@@ -1,3 +1,4 @@
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 
 import { IpGovernanceNotificationService } from "./ip-governance-notification.service";
@@ -7,27 +8,45 @@ import {
   IP_GOVERNANCE_SCHEMA_SQL,
   IpGovernanceRepository,
 } from "./ip-governance.repository";
-import { IpGovernanceService } from "./ip-governance.service";
+import { IpGovernanceService, TRUST_SEAL_NOT_ISSUED_SUMMARY } from "./ip-governance.service";
 
 import type { Pool } from "pg";
 
+function createHarness(pool?: Pool) {
+  const repository = new IpGovernanceRepository(pool ?? null);
+  const notifications = new IpGovernanceNotificationService();
+  const service = new IpGovernanceService(repository, notifications);
+  const controller = new IpGovernanceController(service);
+  const headers = new Map<string, string>();
+  const res = {
+    setHeader(name: string, value: string) {
+      headers.set(name, value);
+    },
+  };
+  return { repository, service, controller, headers, res };
+}
+
+/** 운영자가 모든 확인 항목을 직접 밝힌 발급 요청. */
+const FULLY_VERIFIED_BODY = {
+  seriesTitle: "황녀의 검",
+  verifiedStagesCount: 10,
+  totalStagesCount: 10,
+  commercialAssetsCleared: true,
+  aiTrainingOptOut: true,
+  voiceConsentVerified: true,
+  globalLocalesCount: 2,
+};
+
 describe("IpGovernanceController fullstack lifecycle, persistence & creator alerts", () => {
-  it("issues trust seal with TDMRep headers, emits creator hold alert on revocation, and restores settlement on reissue", async () => {
-    const repository = new IpGovernanceRepository();
-    const notifications = new IpGovernanceNotificationService();
-    const service = new IpGovernanceService(repository, notifications);
-    const controller = new IpGovernanceController(service);
+  it("운영자 발급 → 조회(TDMRep 헤더) → 철회(보류 알림) → 정산 보류 → 재발급(복구 알림) → 정산 지급", async () => {
+    const { controller, headers, res } = createHarness();
 
-    const headers = new Map<string, string>();
-    const resMock = {
-      setHeader(name: string, value: string) {
-        headers.set(name, value);
-      },
-    };
-
-    const issued = await controller.getTitleTrustSeal("empress-sword", "황녀의 검", resMock);
+    const issued = await controller.issueTitleTrustSeal("empress-sword", FULLY_VERIFIED_BODY);
     expect(issued.effectiveStatus).toBe("active");
     expect(issued.effectiveLevel).toBe("verified-10-stage");
+
+    const live = await controller.getTitleTrustSeal("empress-sword", res);
+    expect(live.seal).toEqual(issued.seal);
     expect(headers.get("TDM-Reservation")).toBe("1");
     expect(headers.get("X-ToonStudio-Seal-Digest")).toBe(issued.seal.sealDigestHash);
 
@@ -56,6 +75,7 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
       evidenceReferenceId: "LIC-OFL-2026-01",
     });
     expect(reissued.effectiveStatus).toBe("active");
+    expect(reissued.effectiveLevel).toBe("verified-10-stage");
     expect(reissued.supersededSealDigestHash).toBe(issued.seal.sealDigestHash);
     expect(reissued.seal.sealDigestHash).not.toBe(issued.seal.sealDigestHash);
 
@@ -77,8 +97,7 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
   it("persists seals and revocations through injected PostgreSQL Pool when configured", async () => {
     const queryMock = vi.fn().mockResolvedValue({ rows: [] });
     const fakePool = { query: queryMock } as unknown as Pool;
-    const repo = new IpGovernanceRepository(fakePool);
-    const service = new IpGovernanceService(repo, new IpGovernanceNotificationService());
+    const { service } = createHarness(fakePool);
 
     expect(IP_GOVERNANCE_SCHEMA_SQL).toContain("ip_governance_trust_seals");
     expect(IP_GOVERNANCE_SCHEMA_SQL).toContain("ip_governance_revocations");
@@ -105,5 +124,155 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
         IpGovernanceOperatorGuard,
       );
     }
+  });
+});
+
+describe("공개 조회는 인증을 만들지 않는다", () => {
+  it("발급된 적 없는 작품은 두 번 조회해도 not-issued이고, 헤더를 붙이지 않으며, 저장하지 않는다", async () => {
+    const { controller, repository, headers, res } = createHarness();
+    const expected = {
+      seal: null,
+      effectiveStatus: "not-issued",
+      effectiveLevel: "unverified",
+      matchedRevocation: null,
+      tdmReservation: null,
+      summary: TRUST_SEAL_NOT_ISSUED_SUMMARY,
+      supersededSealDigestHash: null,
+    };
+
+    expect(await controller.getTitleTrustSeal("hwasan-return", res)).toEqual(expected);
+    expect(await controller.getTitleTrustSeal("hwasan-return", res)).toEqual(expected);
+    expect(TRUST_SEAL_NOT_ISSUED_SUMMARY).toBe("발급된 인증이 없어요");
+    expect(headers.size).toBe(0);
+    expect(await repository.findSealBySlug("hwasan-return")).toBeNull();
+  });
+
+  it("PostgreSQL 모드에서도 조회는 SELECT만 실행한다", async () => {
+    const queryMock = vi.fn().mockResolvedValue({ rows: [] });
+    const { controller, headers, res } = createHarness({ query: queryMock } as unknown as Pool);
+
+    const live = await controller.getTitleTrustSeal("pg-unknown-title", res);
+
+    expect(live.effectiveStatus).toBe("not-issued");
+    expect(headers.size).toBe(0);
+    expect(queryMock).toHaveBeenCalled();
+    for (const [sql] of queryMock.mock.calls) {
+      expect(String(sql).trim()).toMatch(/^SELECT\b/u);
+    }
+  });
+
+  it("운영자가 발급한 인증은 이후 조회에서 같은 인증과 헤더로 돌아온다", async () => {
+    const { controller, headers, res } = createHarness();
+
+    const issued = await controller.issueTitleTrustSeal("studio-original", {
+      ...FULLY_VERIFIED_BODY,
+      seriesTitle: "스튜디오 오리지널",
+    });
+    const live = await controller.getTitleTrustSeal("studio-original", res);
+
+    expect(live.effectiveStatus).toBe("active");
+    expect(live.seal).toEqual(issued.seal);
+    expect(live.tdmReservation).toBe(1);
+    expect(headers.get("TDM-Reservation")).toBe("1");
+    expect(headers.get("X-ToonStudio-Seal-Digest")).toBe(issued.seal.sealDigestHash);
+  });
+});
+
+describe("운영자 발급은 밝힌 사실만 담는다", () => {
+  it("제목만 보낸 발급은 확인 항목을 참으로 채우지 않고 unverified가 된다", async () => {
+    const { controller, headers, res } = createHarness();
+
+    const issued = await controller.issueTitleTrustSeal("title-only", { seriesTitle: "제목만 있는 작품" });
+
+    expect(issued.seal).toMatchObject({
+      seriesTitle: "제목만 있는 작품",
+      level: "unverified",
+      verifiedStagesCount: 0,
+      totalStagesCount: 10,
+      commercialAssetsCleared: false,
+      aiTrainingOptOut: false,
+      voiceConsentVerified: false,
+      globalLocalesCount: 0,
+    });
+    expect(issued.effectiveLevel).toBe("unverified");
+    expect(issued.summary).toBe("저작권 인증 대기");
+    expect(issued.tdmReservation).toBe(0);
+
+    await controller.getTitleTrustSeal("title-only", res);
+    expect(headers.get("TDM-Reservation")).toBe("0");
+  });
+
+  it("본문 없이 보낸 발급은 slug를 제목으로 쓰고 unverified가 된다", async () => {
+    const { controller } = createHarness();
+
+    const issued = await controller.issueTitleTrustSeal("no-body-title", undefined);
+
+    expect(issued.seal.seriesTitle).toBe("no-body-title");
+    expect(issued.seal.level).toBe("unverified");
+  });
+
+  it.each([
+    ["문자열 \"false\"", { commercialAssetsCleared: "false" }],
+    ["문자열 단계 수", { verifiedStagesCount: "10" }],
+    ["소수 단계 수", { verifiedStagesCount: 1.5 }],
+    ["빈 제목", { seriesTitle: "  " }],
+  ])("확인 항목 형식이 틀리면(%s) 400이고 아무것도 저장하지 않는다", async (_label, body) => {
+    const { controller, repository } = createHarness();
+
+    await expect(controller.issueTitleTrustSeal("bad-body", body)).rejects.toBeInstanceOf(BadRequestException);
+    expect(await repository.findSealBySlug("bad-body")).toBeNull();
+  });
+
+  it("발급된 인증이 없으면 철회·재발급은 404, 정산은 보류이고 알림·저장이 없다", async () => {
+    const { controller, repository } = createHarness();
+
+    await expect(
+      controller.revokeTitleTrustSeal("ghost-title", {
+        reasonCode: "asset-takedown",
+        reasonDetail: "외부 소재 신고",
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      controller.reissueTitleTrustSeal("ghost-title", {
+        replacementAssetLabel: "CC0 소재",
+        evidenceReferenceId: "EVID-1",
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    const escrow = await controller.executeTitleEscrowSettlement("ghost-title", { grossRevenueKrw: 10_000_000 });
+    expect(escrow.action).toBe("hold");
+    expect(escrow.advanceRecoupedKrw).toBe(0);
+    expect(escrow.creatorPayoutKrw).toBe(0);
+    expect(escrow.studioShareKrw).toBe(0);
+    expect(escrow.reason).toContain("발급된 트러스트 배지가 없어");
+
+    expect(controller.getTitleCreatorAlerts("ghost-title")).toEqual([]);
+    expect(await repository.findSealBySlug("ghost-title")).toBeNull();
+    expect(await repository.findSupersededSealHash("ghost-title")).toBeNull();
+  });
+
+  it("재발급은 이전 인증이 밝히지 않은 상업 소재 확인을 보태지 않는다", async () => {
+    const { controller } = createHarness();
+    const issued = await controller.issueTitleTrustSeal("partial-title", {
+      seriesTitle: "부분 확인작",
+      verifiedStagesCount: 4,
+      totalStagesCount: 10,
+      commercialAssetsCleared: false,
+      aiTrainingOptOut: true,
+    });
+
+    const reissued = await controller.reissueTitleTrustSeal("partial-title", {
+      replacementAssetLabel: "Pretendard Commercial (OFL)",
+      evidenceReferenceId: "LIC-OFL-2026-02",
+    });
+
+    expect(reissued.seal).toMatchObject({
+      level: "unverified",
+      verifiedStagesCount: 4,
+      commercialAssetsCleared: false,
+      aiTrainingOptOut: true,
+      voiceConsentVerified: false,
+    });
+    expect(reissued.supersededSealDigestHash).toBe(issued.seal.sealDigestHash);
   });
 });

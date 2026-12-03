@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 
 import {
   IpGovernanceNotificationService,
@@ -12,7 +12,8 @@ import {
   type ApiTrustSealLevel,
 } from "./ip-governance.repository";
 
-export interface ApiTrustSealLiveResponse {
+/** 운영자가 발급한 인증이 있는 작품의 응답. */
+export interface ApiIssuedTrustSealResponse {
   readonly seal: ApiReaderTrustSeal;
   readonly effectiveStatus: "active" | "revoked";
   readonly effectiveLevel: ApiTrustSealLevel;
@@ -21,6 +22,24 @@ export interface ApiTrustSealLiveResponse {
   readonly summary: string;
   readonly supersededSealDigestHash: string | null;
 }
+
+/**
+ * 발급된 인증이 없는 작품의 응답. 권리자를 대신해 아무것도 진술하지 않으므로
+ * 인증 내용(`seal`)과 TDM 예약(`tdmReservation`)이 모두 비어 있다.
+ */
+export interface ApiNotIssuedTrustSealResponse {
+  readonly seal: null;
+  readonly effectiveStatus: "not-issued";
+  readonly effectiveLevel: "unverified";
+  readonly matchedRevocation: null;
+  readonly tdmReservation: null;
+  readonly summary: string;
+  readonly supersededSealDigestHash: string | null;
+}
+
+export type ApiTrustSealLiveResponse = ApiIssuedTrustSealResponse | ApiNotIssuedTrustSealResponse;
+
+export const TRUST_SEAL_NOT_ISSUED_SUMMARY = "발급된 인증이 없어요";
 
 export interface ApiEscrowSettlementResponse {
   readonly slug: string;
@@ -58,10 +77,20 @@ function computeSealDigest(base: Omit<ApiReaderTrustSeal, "sealDigestHash">): st
   );
 }
 
+function summarizeActiveSeal(level: ApiTrustSealLevel): string {
+  if (level === "verified-10-stage") return "클린 IP 10단계 실시간 유효";
+  if (level === "verified-commercial") return "상업 클린 소재 실시간 유효";
+  return "저작권 인증 대기";
+}
+
 /**
- * 실제 프로덕션 API 서비스: 작품별 Reader Trust Seal 발급·조회,
- * 실시간 철회 원장 등록(+창작자 보류 알림), 대체 에셋 기반 1클릭 재발급(+복구 알림),
- * 철회 연동 에스크로 정산을 영속 저장소(PostgreSQL Pool 지원)와 함께 처리한다.
+ * 작품별 Reader Trust Seal 발급·조회, 철회 원장 등록(+창작자 보류 알림), 대체 소재 재발급(+복구 알림),
+ * 철회 연동 에스크로 정산을 처리한다.
+ *
+ * 인증은 운영자 가드를 거친 발급(POST)으로만 생긴다. 공개 조회(GET)는 발급된 인증을 읽기만 하고,
+ * 없으면 "발급되지 않음"을 돌려준다. 예전 조회는 처음 보는 slug마다 모든 항목이 참인 인증을 만들어
+ * 저장했지만, `IP_GOVERNANCE_POOL`이 어디에서도 주입되지 않아(ip-governance.module.ts·app.module.ts)
+ * 그 인증은 프로세스 메모리에만 있었다. 배포로 프로세스가 다시 뜨면 사라지므로 데이터 이관은 필요 없다.
  */
 @Injectable()
 export class IpGovernanceService {
@@ -72,6 +101,10 @@ export class IpGovernanceService {
     private readonly notifications: IpGovernanceNotificationService,
   ) {}
 
+  /**
+   * 운영자가 밝힌 사실만 담아 인증을 발급한다. 빠진 확인 항목은 "확인되지 않음"(false·0)으로 두므로
+   * 제목만 보내면 `unverified` 인증이 된다.
+   */
   async issueTrustSeal(input: {
     readonly slug: string;
     readonly seriesTitle: string;
@@ -83,13 +116,13 @@ export class IpGovernanceService {
     readonly globalLocalesCount?: number;
     readonly masterAuditHash?: string;
     readonly issuedAtIso?: string;
-  }): Promise<ApiTrustSealLiveResponse> {
-    const verifiedStagesCount = input.verifiedStagesCount ?? 10;
+  }): Promise<ApiIssuedTrustSealResponse> {
+    const verifiedStagesCount = input.verifiedStagesCount ?? 0;
     const totalStagesCount = input.totalStagesCount ?? 10;
-    const commercialAssetsCleared = input.commercialAssetsCleared ?? true;
-    const aiTrainingOptOut = input.aiTrainingOptOut ?? true;
-    const voiceConsentVerified = input.voiceConsentVerified ?? true;
-    const globalLocalesCount = Math.max(0, Math.floor(input.globalLocalesCount ?? 2));
+    const commercialAssetsCleared = input.commercialAssetsCleared ?? false;
+    const aiTrainingOptOut = input.aiTrainingOptOut ?? false;
+    const voiceConsentVerified = input.voiceConsentVerified ?? false;
+    const globalLocalesCount = Math.max(0, Math.floor(input.globalLocalesCount ?? 0));
     const issuedAtIso = input.issuedAtIso ?? new Date().toISOString();
     const masterAuditHash =
       input.masterAuditHash ?? fnv1aHex(`toonstudio:${input.slug}:${input.seriesTitle}`);
@@ -125,52 +158,24 @@ export class IpGovernanceService {
       sealDigestHash: computeSealDigest(base),
     };
     await this.repository.saveSeal(seal);
-    const matchedRevocation = await this.repository.findRevocationBySealHash(seal.sealDigestHash);
-    const effectiveStatus = matchedRevocation ? "revoked" : "active";
-    const effectiveLevel: ApiTrustSealLevel = matchedRevocation ? "unverified" : seal.level;
-    const summary = matchedRevocation
-      ? `인증 철회됨 (${matchedRevocation.reasonCode}: ${matchedRevocation.reasonDetail})`
-      : seal.level === "verified-10-stage"
-        ? "클린 IP 10단계 실시간 유효"
-        : "상업 클린 소재 실시간 유효";
-
-    return {
-      seal,
-      effectiveStatus,
-      effectiveLevel,
-      matchedRevocation,
-      tdmReservation: seal.aiTrainingOptOut ? 1 : 0,
-      summary,
-      supersededSealDigestHash: await this.repository.findSupersededSealHash(input.slug),
-    };
+    return this.describeIssuedSeal(seal);
   }
 
-  async getLiveTrustSeal(slug: string, fallbackTitle?: string): Promise<ApiTrustSealLiveResponse> {
+  /** 공개 조회. 발급된 인증을 읽기만 하며, 없을 때도 새로 만들거나 저장하지 않는다. */
+  async getLiveTrustSeal(slug: string): Promise<ApiTrustSealLiveResponse> {
     const seal = await this.repository.findSealBySlug(slug);
     if (!seal) {
-      return this.issueTrustSeal({
-        slug,
-        seriesTitle: fallbackTitle ?? slug,
-      });
+      return {
+        seal: null,
+        effectiveStatus: "not-issued",
+        effectiveLevel: "unverified",
+        matchedRevocation: null,
+        tdmReservation: null,
+        summary: TRUST_SEAL_NOT_ISSUED_SUMMARY,
+        supersededSealDigestHash: await this.repository.findSupersededSealHash(slug),
+      };
     }
-    const matchedRevocation = await this.repository.findRevocationBySealHash(seal.sealDigestHash);
-    const effectiveStatus = matchedRevocation ? "revoked" : "active";
-    const effectiveLevel: ApiTrustSealLevel = matchedRevocation ? "unverified" : seal.level;
-    const summary = matchedRevocation
-      ? `인증 철회됨 (${matchedRevocation.reasonCode}: ${matchedRevocation.reasonDetail})`
-      : seal.level === "verified-10-stage"
-        ? "클린 IP 10단계 실시간 유효"
-        : "상업 클린 소재 실시간 유효";
-
-    return {
-      seal,
-      effectiveStatus,
-      effectiveLevel,
-      matchedRevocation,
-      tdmReservation: seal.aiTrainingOptOut ? 1 : 0,
-      summary,
-      supersededSealDigestHash: await this.repository.findSupersededSealHash(slug),
-    };
+    return this.describeIssuedSeal(seal);
   }
 
   async revokeTrustSeal(params: {
@@ -178,13 +183,13 @@ export class IpGovernanceService {
     readonly reasonCode: ApiRevocationReasonCode;
     readonly reasonDetail: string;
     readonly revokedAtIso?: string;
-  }): Promise<ApiTrustSealLiveResponse> {
-    const current = await this.getLiveTrustSeal(params.slug);
+  }): Promise<ApiIssuedTrustSealResponse> {
+    const current = await this.requireIssuedSeal(params.slug);
     const revokedAtIso = params.revokedAtIso ?? new Date().toISOString();
     const record: ApiRevocationRecord = {
-      revocationId: `REV-${fnv1aHex(`${params.slug}:${params.reasonCode}:${current.seal.sealDigestHash}`).slice(6)}`,
+      revocationId: `REV-${fnv1aHex(`${params.slug}:${params.reasonCode}:${current.sealDigestHash}`).slice(6)}`,
       slug: params.slug,
-      sealDigestHash: current.seal.sealDigestHash,
+      sealDigestHash: current.sealDigestHash,
       reasonCode: params.reasonCode,
       reasonDetail: params.reasonDetail,
       revokedAtIso,
@@ -192,40 +197,41 @@ export class IpGovernanceService {
     await this.repository.saveRevocation(record);
     this.notifications.notifyRevocationHold({
       slug: params.slug,
-      seriesTitle: current.seal.seriesTitle,
+      seriesTitle: current.seriesTitle,
       reasonCode: params.reasonCode,
       reasonDetail: params.reasonDetail,
       occurredAtIso: revokedAtIso,
     });
-    return this.getLiveTrustSeal(params.slug);
+    return this.describeIssuedSeal(current);
   }
 
+  /** 대체 소재 증빙으로 새 해시의 인증을 다시 발급한다. 이전 인증이 밝힌 사실을 그대로 옮기고 새로 보태지 않는다. */
   async reissueTrustSeal(params: {
     readonly slug: string;
     readonly replacementAssetLabel: string;
     readonly evidenceReferenceId: string;
     readonly reissuedAtIso?: string;
-  }): Promise<ApiTrustSealLiveResponse> {
-    const current = await this.getLiveTrustSeal(params.slug);
+  }): Promise<ApiIssuedTrustSealResponse> {
+    const current = await this.requireIssuedSeal(params.slug);
     const reissuedAtIso = params.reissuedAtIso ?? new Date().toISOString();
-    await this.repository.saveSupersededSealHash(params.slug, current.seal.sealDigestHash);
+    await this.repository.saveSupersededSealHash(params.slug, current.sealDigestHash);
     const restored = await this.issueTrustSeal({
       slug: params.slug,
-      seriesTitle: current.seal.seriesTitle,
-      verifiedStagesCount: current.seal.verifiedStagesCount,
-      totalStagesCount: current.seal.totalStagesCount,
-      commercialAssetsCleared: true,
-      aiTrainingOptOut: current.seal.aiTrainingOptOut,
-      voiceConsentVerified: current.seal.voiceConsentVerified,
-      globalLocalesCount: current.seal.globalLocalesCount,
+      seriesTitle: current.seriesTitle,
+      verifiedStagesCount: current.verifiedStagesCount,
+      totalStagesCount: current.totalStagesCount,
+      commercialAssetsCleared: current.commercialAssetsCleared,
+      aiTrainingOptOut: current.aiTrainingOptOut,
+      voiceConsentVerified: current.voiceConsentVerified,
+      globalLocalesCount: current.globalLocalesCount,
       masterAuditHash: fnv1aHex(
-        `${current.seal.masterAuditHash}:${params.evidenceReferenceId}:${params.replacementAssetLabel}`,
+        `${current.masterAuditHash}:${params.evidenceReferenceId}:${params.replacementAssetLabel}`,
       ),
       issuedAtIso: reissuedAtIso,
     });
     this.notifications.notifyReissuanceRestored({
       slug: params.slug,
-      seriesTitle: current.seal.seriesTitle,
+      seriesTitle: current.seriesTitle,
       replacementAssetLabel: params.replacementAssetLabel,
       occurredAtIso: reissuedAtIso,
     });
@@ -241,6 +247,19 @@ export class IpGovernanceService {
     const live = await this.getLiveTrustSeal(params.slug);
     const gross = Math.max(0, Math.round(params.grossRevenueKrw));
     const advance = Math.max(0, Math.round(params.unrecoupedAdvanceKrw));
+
+    if (!live.seal) {
+      return {
+        slug: params.slug,
+        action: "hold",
+        grossRevenueKrw: gross,
+        advanceRecoupedKrw: 0,
+        creatorPayoutKrw: 0,
+        studioShareKrw: 0,
+        reason: "발급된 트러스트 배지가 없어 정산을 보류해요. 운영자가 배지를 발급한 뒤 다시 실행해 주세요.",
+        settlementFinalityHash: fnv1aHex(`hold:${params.slug}:${gross}:not-issued`),
+      };
+    }
 
     if (live.effectiveStatus !== "active") {
       return {
@@ -283,5 +302,28 @@ export class IpGovernanceService {
 
   listCreatorAlerts(slug: string): readonly CreatorGovernanceAlert[] {
     return this.notifications.listAlertsForSlug(slug);
+  }
+
+  private async requireIssuedSeal(slug: string): Promise<ApiReaderTrustSeal> {
+    const seal = await this.repository.findSealBySlug(slug);
+    if (!seal) {
+      throw new NotFoundException("이 작품에는 발급된 트러스트 배지가 없어요. 먼저 배지를 발급해 주세요.");
+    }
+    return seal;
+  }
+
+  private async describeIssuedSeal(seal: ApiReaderTrustSeal): Promise<ApiIssuedTrustSealResponse> {
+    const matchedRevocation = await this.repository.findRevocationBySealHash(seal.sealDigestHash);
+    return {
+      seal,
+      effectiveStatus: matchedRevocation ? "revoked" : "active",
+      effectiveLevel: matchedRevocation ? "unverified" : seal.level,
+      matchedRevocation,
+      tdmReservation: seal.aiTrainingOptOut ? 1 : 0,
+      summary: matchedRevocation
+        ? `인증 철회됨 (${matchedRevocation.reasonCode}: ${matchedRevocation.reasonDetail})`
+        : summarizeActiveSeal(seal.level),
+      supersededSealDigestHash: await this.repository.findSupersededSealHash(seal.slug),
+    };
   }
 }
