@@ -978,15 +978,13 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 #studio-app-shell .studio-drawing-ergonomics-bar[data-studio-context-aux="popover"] :is([data-studio-options-trigger="popover"],[data-studio-zoom-menu-trigger="true"],[data-studio-brush-active-pill]):focus-visible{outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){.studio-drawing-row-popover-item{transition:none}}
 /* 행1 `제목·저장 점 ⌄`: 제목을 누르면 문서 팝오버. 저장 상태 칩은 문제나 연결 알림이 있을 때만 옆에 드러낸다(평소에는 점과 팝오버 한 줄). */
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]){display:flex;flex:0 1 auto;align-items:center;gap:4px;overflow:visible}
-/* 문제나 연결 알림으로 저장 상태 칩이 함께 설 때는 제목·상태 묶음이 브랜드 구역 남은 폭을 일정하게 써서 안내 증감에도 되돌리기 위치와 캔버스 원점이 흔들리지 않게 한다. */
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]):has([data-studio-save-dot-state="problem"],[data-studio-connection-notice-summary]:not(:empty)){flex:1 1 0%;overflow:hidden}
+.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]){display:flex;flex:1 1 0%;min-width:0;align-items:center;gap:4px;overflow:visible}
 /* 집중처럼 보조 묶음이 비면 빈 테두리 상자와 구분선을 남기지 않는다. */
 .studio-drawing-clarity-header .studio-drawing-header-utility-cluster:not(:has(button)){display:none}
 .studio-drawing-clarity-header:not(:has(.studio-drawing-header-utility-cluster button)) .studio-drawing-header-divider{display:none}
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger])>[data-studio-document-chrome-slot]{flex:1 1 0%;min-width:0;width:auto}
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true],
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)){align-items:center;padding-block:2px}
+.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)){align-items:center;padding-block:0}
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty))>span{display:flex;align-items:center;width:100%;max-height:40px;line-height:1.2}
 .studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]) [data-studio-connection-notice-summary]{width:100%;min-width:0}
 .studio-drawing-clarity-header:has([data-studio-document-popover-trigger]):not(:has([data-studio-save-dot-state="problem"])):not(:has([data-studio-connection-notice-summary]:not(:empty))) .studio-drawing-clarity-title>[data-studio-document-chrome-slot]{display:none}

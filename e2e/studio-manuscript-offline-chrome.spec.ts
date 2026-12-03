@@ -38,6 +38,11 @@ async function openManuscriptHeader(page: Page, expectInitialSummaryVisible: boo
   const pen = page.locator('[data-studio-rail-tool-id="pen"]').or(mobilePen).filter({ visible: true }).first();
   await expect(pen).toBeEnabled({ timeout: 60_000 });
   await expect(pen).toHaveAttribute("aria-pressed", "true", { timeout: 60_000 });
+  const titleTrigger = header.locator('button[data-studio-document-popover-trigger="true"]');
+  // 데스크톱 상단바에서는 제목 오른쪽의 편집 기록(되돌리기·다시), 모바일 상단바에서는 인접 내보내기 버튼이 밀리지 않는지 확인한다.
+  const history = header.getByRole("toolbar", { name: "편집 기록", exact: true })
+    .or(header.locator('[data-studio-clarity-export-btn="true"]'))
+    .first();
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
     // 캔버스가 먼저 보여도 작화 초기화는 진행 중일 수 있다. '간단히' 밀도는 단계 버튼을 문서 팝오버 안으로 옮겼다.
     const inlineStage = header.locator('[data-studio-workflow-stage="draw"]');
@@ -45,10 +50,9 @@ async function openManuscriptHeader(page: Page, expectInitialSummaryVisible: boo
       await expect(inlineStage).toBeEnabled();
       await expect(inlineStage).toHaveAttribute("aria-pressed", "true");
     } else {
-      const docTrigger = header.locator('button[data-studio-document-popover-trigger="true"]');
-      await docTrigger.click();
-      await expect(docTrigger).toHaveAttribute("aria-expanded", "true");
-      const panelId = await docTrigger.getAttribute("aria-controls");
+      await titleTrigger.click();
+      await expect(titleTrigger).toHaveAttribute("aria-expanded", "true");
+      const panelId = await titleTrigger.getAttribute("aria-controls");
       if (!panelId) throw new Error("문서 버튼에 연결된 팝오버가 없습니다.");
       const popover = page.locator(`[data-studio-document-popover="true"][id=${JSON.stringify(panelId)}]`);
       await expect(popover).toBeVisible();
@@ -57,19 +61,20 @@ async function openManuscriptHeader(page: Page, expectInitialSummaryVisible: boo
       await expect(stage).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("Escape");
       await expect(popover).toHaveCount(0);
-      await expect(docTrigger).toHaveAttribute("aria-expanded", "false");
-      await expect(docTrigger).toBeFocused();
+      await expect(titleTrigger).toHaveAttribute("aria-expanded", "false");
+      await expect(titleTrigger).toBeFocused();
     }
   }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect(titleTrigger).toBeVisible();
+  await expect(history).toBeVisible();
   if (expectInitialSummaryVisible) {
     await expectSummaryInteractiveInHeader(header, summary);
   } else {
     // 문제나 연결 알림이 없을 때는 제목 옆 저장 점만 두고 저장 상태 칩을 접어 둔다.
-    await expect(header.locator('[data-studio-document-popover-trigger="true"]')).toBeVisible();
     await expect(summary).toBeHidden();
   }
-  return { header, canvas, summary, notice };
+  return { header, canvas, summary, notice, titleTrigger, history };
 }
 
 async function offlinePhase(page: Page, phase: "partial" | "ready") {
@@ -104,12 +109,12 @@ test("1280 원고에서 일곱 빠른 메뉴와 오프라인 안내가 캔버스
   await expect(notice).toHaveText(message);
   await expect(summary).toHaveAccessibleDescription(message);
   expect(await canvas.boundingBox()).toEqual(before);
-  const noticeLines = await notice.evaluate(element => {
+  const noticeRects = await notice.evaluate(element => {
     const range = document.createRange();
     range.selectNodeContents(element);
-    return range.getClientRects().length;
+    return Array.from(range.getClientRects(), rect => ({ top: rect.top }));
   });
-  expect(noticeLines).toBe(1);
+  expect(new Set(noticeRects.map(rect => Math.round(rect.top))).size).toBe(1);
   // 간단히 화면 구성은 일곱 메뉴를 행1의 `메뉴` 하나로 접는다. 열면 같은 메뉴 막대가 세로로 선다.
   await header.getByRole("button", { name: "메뉴", exact: true }).click();
   const menu = page.locator('[data-studio-clarity-menu-popover="true"]')
@@ -139,20 +144,42 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
   for (const size of [{ width: 1440, height: 1100 }, { width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await test.step(`${size.width}px에서 두 안내를 추가하고 해제한다`, async () => {
       await page.setViewportSize(size);
-      const { header, canvas, summary, notice } = await openManuscriptHeader(page, true);
+      const { header, canvas, summary, notice, titleTrigger, history } = await openManuscriptHeader(page, true);
       const title = header.locator(".studio-drawing-clarity-title");
-      const titleButton = header.locator('button[data-studio-document-popover-trigger="true"]');
-      await expect(titleButton).toBeVisible();
       const retry = summary.locator("[data-studio-draft-save-attention]");
       await expect(retry).toHaveText(retryMessage);
       await offlinePhase(page, "ready");
       await expect(summary).toHaveAccessibleDescription(retryMessage);
       const origin = await canvas.boundingBox();
-      const titleBox = await title.boundingBox();
-      const titleButtonBox = await titleButton.boundingBox();
+      const titleContainerBox = await title.boundingBox();
+      const titleBox = await titleTrigger.boundingBox();
+      const historyBox = await history.boundingBox();
       expect(origin).not.toBeNull();
+      expect(titleContainerBox).not.toBeNull();
       expect(titleBox).not.toBeNull();
-      expect(titleButtonBox).not.toBeNull();
+      expect(historyBox).not.toBeNull();
+      const isMobile = size.width < 1024;
+      const mobileExport = header.locator('[data-studio-clarity-export-btn="true"]');
+      const mobileMore = page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true }).first();
+      let mobileExportBefore: Awaited<ReturnType<typeof mobileExport.boundingBox>> = null;
+      let mobileMoreBefore: Awaited<ReturnType<typeof mobileMore.boundingBox>> = null;
+      if (isMobile) {
+        await expect(mobileExport).toBeVisible();
+        await expect(mobileMore).toBeVisible();
+        mobileExportBefore = await mobileExport.boundingBox();
+        mobileMoreBefore = await mobileMore.boundingBox();
+        if (!mobileExportBefore || !mobileMoreBefore || !titleBox) throw new Error("모바일 상단바 핵심 단추 좌표를 읽을 수 없습니다.");
+        expect(mobileExportBefore.width).toBeGreaterThan(0);
+        expect(mobileExportBefore.x).toBeGreaterThanOrEqual(0);
+        expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(size.width);
+        expect(mobileMoreBefore.width).toBeGreaterThan(0);
+        expect(mobileMoreBefore.x).toBeGreaterThanOrEqual(0);
+        expect(mobileMoreBefore.x + mobileMoreBefore.width).toBeLessThanOrEqual(size.width);
+        expect(titleBox.x + titleBox.width).toBeLessThanOrEqual(mobileExportBefore.x + 0.5);
+        if (Math.abs(mobileMoreBefore.y - mobileExportBefore.y) < 44) {
+          expect(mobileExportBefore.x + mobileExportBefore.width).toBeLessThanOrEqual(mobileMoreBefore.x + 0.5);
+        }
+      }
 
       await offlinePhase(page, "partial");
       await expect(summary).toHaveAccessibleDescription(`${retryMessage} ${message}`);
@@ -168,21 +195,41 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
           range.selectNodeContents(node);
           return Array.from(range.getClientRects(), rect => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }));
         });
-        expect(lines).toHaveLength(1);
-        expect(lines[0].left).toBeGreaterThanOrEqual(hit.x - 1);
-        expect(lines[0].right).toBeLessThanOrEqual(hit.x + hit.width + 1);
-        expect(lines[0].top).toBeGreaterThanOrEqual(hit.y - 1);
-        expect(lines[0].bottom).toBeLessThanOrEqual(hit.y + hit.height + 1);
+        expect(new Set(lines.map(rect => Math.round(rect.top))).size).toBe(1);
+        expect(Math.min(...lines.map(rect => rect.left))).toBeGreaterThanOrEqual(hit.x - 1);
+        expect(Math.max(...lines.map(rect => rect.right))).toBeLessThanOrEqual(hit.x + hit.width + 1);
+        expect(Math.min(...lines.map(rect => rect.top))).toBeGreaterThanOrEqual(hit.y - 1);
+        expect(Math.max(...lines.map(rect => rect.bottom))).toBeLessThanOrEqual(hit.y + hit.height + 1);
         expect(await label.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       }
-      expect(await title.boundingBox()).toEqual(titleBox);
-      expect(await titleButton.boundingBox()).toEqual(titleButtonBox);
+      if (isMobile && mobileExportBefore && mobileMoreBefore) {
+        const titleAfter = await titleTrigger.boundingBox();
+        const exportAfter = await mobileExport.boundingBox();
+        const moreAfter = await mobileMore.boundingBox();
+        if (!titleAfter || !exportAfter || !moreAfter) throw new Error("모바일 알림 상태 단추 좌표를 읽을 수 없습니다.");
+        expect(exportAfter.width).toBeGreaterThan(0);
+        expect(exportAfter.x).toBeGreaterThanOrEqual(0);
+        expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(size.width);
+        expect(moreAfter.width).toBeGreaterThan(0);
+        expect(moreAfter.x).toBeGreaterThanOrEqual(0);
+        expect(moreAfter.x + moreAfter.width).toBeLessThanOrEqual(size.width);
+        expect(titleAfter.x + titleAfter.width).toBeLessThanOrEqual(exportAfter.x + 0.5);
+        if (Math.abs(moreAfter.y - exportAfter.y) < 44) {
+          expect(exportAfter.x + exportAfter.width).toBeLessThanOrEqual(moreAfter.x + 0.5);
+        }
+        expect(Math.abs(exportAfter.x - mobileExportBefore.x)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(moreAfter.x - mobileMoreBefore.x)).toBeLessThanOrEqual(0.5);
+      }
+      expect(await title.boundingBox()).toEqual(titleContainerBox);
+      expect(await titleTrigger.boundingBox()).toEqual(titleBox);
+      expect(await history.boundingBox()).toEqual(historyBox);
       expect(await canvas.boundingBox()).toEqual(origin);
       await offlinePhase(page, "ready");
       await expect(notice).toHaveCount(0);
       await expect(summary).toHaveAccessibleDescription(retryMessage);
-      expect(await title.boundingBox()).toEqual(titleBox);
-      expect(await titleButton.boundingBox()).toEqual(titleButtonBox);
+      expect(await title.boundingBox()).toEqual(titleContainerBox);
+      expect(await titleTrigger.boundingBox()).toEqual(titleBox);
+      expect(await history.boundingBox()).toEqual(historyBox);
       expect(await canvas.boundingBox()).toEqual(origin);
     });
   }
