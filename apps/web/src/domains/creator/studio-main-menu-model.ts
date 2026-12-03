@@ -1,3 +1,4 @@
+import type { StudioCommandExecutionMenuItem } from "./studio-command-execution-registry";
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 import type { LucideIcon } from "lucide-react";
 
@@ -86,6 +87,8 @@ export interface StudioMainMenuGroup {
   /** True when this menu group is a top-priority workflow group for the active creator role. */
   recommendedForRole?: boolean;
   items: readonly StudioMainMenuItem[];
+  /** 저장된 명령 참조는 실행할 수 있지만 메뉴에는 표시하지 않는다. */
+  legacyCommands?: readonly StudioCommandExecutionMenuItem[];
 }
 
 export interface StudioMainMenuProps {

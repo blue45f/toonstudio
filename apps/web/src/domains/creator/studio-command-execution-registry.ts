@@ -28,6 +28,7 @@ export interface StudioCommandExecutionMenuItem {
 
 export interface StudioCommandExecutionMenuGroup {
   readonly items: readonly StudioCommandExecutionMenuItem[];
+  readonly legacyCommands?: readonly StudioCommandExecutionMenuItem[];
 }
 
 /** Families whose menu actions only change tools, selection, colour, view or UI chrome. */
@@ -100,7 +101,8 @@ export function createStudioCommandExecutionBindings(
   const seen = new Set<string>();
   const result: StudioCommandExecutionBinding[] = [];
   for (const group of groups) {
-    for (const item of group.items) {
+    const commands = group.legacyCommands ? [...group.items, ...group.legacyCommands] : group.items;
+    for (const item of commands) {
       const commandId = item.commandId?.trim();
       if (
         !commandId

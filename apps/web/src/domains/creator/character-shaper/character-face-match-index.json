@@ -2,20 +2,20 @@
   "schema": "toonstudio.character-face-match-index",
   "version": 1,
   "extractorVersion": 1,
-  "neutralHead": "studio-vrm-humanoid-mesh v1 · createAvatarForgeState() · 정면 직교 투영",
-  "catalogHash": "92389ab67436caba01ce13c521fb0aa3e416f10ddb3de0bc4e49bad944ae61f4",
+  "neutralHead": "studio-vrm-humanoid-mesh v2 · createAvatarForgeState() · 정면 직교 투영",
+  "catalogHash": "30797bb207806730611c1a8d008d025508877e69a5d265cfb95cddcda19c3dfa",
   "neutral": {
-    "faceWidth": 1.7364,
-    "jawMid": 0.6971,
-    "jawLower": 0.3832,
-    "chinAngle": 111.245,
-    "aspect": 0.5961,
+    "faceWidth": 1.7386,
+    "jawMid": 0.6974,
+    "jawLower": 0.3827,
+    "chinAngle": 111.3354,
+    "aspect": 0.5954,
     "lowerFace": 1.0352,
     "eyeAspect": 0.8881,
     "eyeTilt": 0,
     "eyeSize": 0.6304,
     "eyeSpacing": 0.966,
-    "noseLength": 0.274,
+    "noseLength": 0.1589,
     "noseWidth": 0.24,
     "mouthWidth": 0.3261,
     "lipRatio": 0.3712
@@ -26,7 +26,7 @@
         "faceWidth": 0,
         "jawMid": 0,
         "jawLower": 0,
-        "chinAngle": 6.405,
+        "chinAngle": 6.4012,
         "aspect": 0.0725,
         "lowerFace": 0.126
       },
@@ -34,99 +34,99 @@
         {
           "id": "face-shape:balanced",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 111.245,
-            "aspect": 0.5961,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 111.3354,
+            "aspect": 0.5954,
             "lowerFace": 1.0352
           }
         },
         {
           "id": "face-shape:oval",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 106.2616,
-            "aspect": 0.6535,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 106.3548,
+            "aspect": 0.6527,
             "lowerFace": 1.1348
           }
         },
         {
           "id": "face-shape:round",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 117.0396,
-            "aspect": 0.5336,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 117.126,
+            "aspect": 0.5329,
             "lowerFace": 0.9265
           }
         },
         {
           "id": "face-shape:sharp",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 104.2456,
-            "aspect": 0.6778,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 104.3396,
+            "aspect": 0.6769,
             "lowerFace": 1.1769
           }
         },
         {
           "id": "face-shape:soft-volume",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 114.1975,
-            "aspect": 0.5638,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 114.286,
+            "aspect": 0.563,
             "lowerFace": 0.9789
           }
         },
         {
           "id": "face-shape:angular",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 114.2246,
-            "aspect": 0.5635,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 114.3131,
+            "aspect": 0.5627,
             "lowerFace": 0.9784
           }
         },
         {
           "id": "face-shape:baby",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 121.4424,
-            "aspect": 0.4886,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 121.5251,
+            "aspect": 0.488,
             "lowerFace": 0.8484
           }
         },
         {
           "id": "face-shape:long",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 100.2481,
-            "aspect": 0.728,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 100.3436,
+            "aspect": 0.7271,
             "lowerFace": 1.2641
           }
         },
         {
           "id": "face-shape:heart",
           "d": {
-            "faceWidth": 1.7364,
-            "jawMid": 0.6971,
-            "jawLower": 0.3832,
-            "chinAngle": 115.789,
-            "aspect": 0.5467,
+            "faceWidth": 1.7386,
+            "jawMid": 0.6974,
+            "jawLower": 0.3827,
+            "chinAngle": 115.8764,
+            "aspect": 0.546,
             "lowerFace": 0.9494
           }
         }
@@ -134,10 +134,10 @@
     },
     "eyes": {
       "spread": {
-        "eyeAspect": 0.0171,
-        "eyeTilt": 0.406,
-        "eyeSize": 0.011,
-        "eyeSpacing": 0.0074
+        "eyeAspect": 0.0188,
+        "eyeTilt": 0.3102,
+        "eyeSize": 0.0099,
+        "eyeSpacing": 0.0073
       },
       "entries": [
         {
@@ -152,184 +152,184 @@
         {
           "id": "eyes:romance-sparkle",
           "d": {
-            "eyeAspect": 0.9152,
-            "eyeTilt": 0.1336,
-            "eyeSize": 0.6456,
-            "eyeSpacing": 0.9582
+            "eyeAspect": 0.9178,
+            "eyeTilt": 0.1026,
+            "eyeSize": 0.6435,
+            "eyeSpacing": 0.9555
           }
         },
         {
           "id": "eyes:cat",
           "d": {
-            "eyeAspect": 0.8928,
-            "eyeTilt": 0.8138,
-            "eyeSize": 0.6335,
-            "eyeSpacing": 0.9644
+            "eyeAspect": 0.8933,
+            "eyeTilt": 0.6221,
+            "eyeSize": 0.6331,
+            "eyeSpacing": 0.9639
           }
         },
         {
           "id": "eyes:half-moon",
           "d": {
-            "eyeAspect": 0.8818,
-            "eyeTilt": 0.2055,
-            "eyeSize": 0.6244,
-            "eyeSpacing": 0.9698
+            "eyeAspect": 0.8814,
+            "eyeTilt": 0.1568,
+            "eyeSize": 0.6251,
+            "eyeSpacing": 0.9701
           }
         },
         {
           "id": "eyes:shonen",
           "d": {
-            "eyeAspect": 0.9004,
-            "eyeTilt": 0.4703,
-            "eyeSize": 0.6427,
-            "eyeSpacing": 0.9586
+            "eyeAspect": 0.9014,
+            "eyeTilt": 0.36,
+            "eyeSize": 0.6413,
+            "eyeSpacing": 0.9579
           }
         },
         {
           "id": "eyes:droopy",
           "d": {
-            "eyeAspect": 0.8997,
-            "eyeTilt": -0.6773,
-            "eyeSize": 0.6335,
-            "eyeSpacing": 0.9652
+            "eyeAspect": 0.9009,
+            "eyeTilt": -0.5184,
+            "eyeSize": 0.6328,
+            "eyeSpacing": 0.9638
           }
         },
         {
           "id": "eyes:sharp",
           "d": {
-            "eyeAspect": 0.8704,
-            "eyeTilt": 0.617,
-            "eyeSize": 0.626,
-            "eyeSpacing": 0.9673
+            "eyeAspect": 0.8688,
+            "eyeTilt": 0.4699,
+            "eyeSize": 0.6269,
+            "eyeSpacing": 0.9695
           }
         },
         {
           "id": "eyes:round-baby",
           "d": {
-            "eyeAspect": 0.9252,
-            "eyeTilt": -0.1334,
-            "eyeSize": 0.6456,
-            "eyeSpacing": 0.9594
+            "eyeAspect": 0.929,
+            "eyeTilt": -0.1026,
+            "eyeSize": 0.6431,
+            "eyeSpacing": 0.9553
           }
         },
         {
           "id": "eyes:wide-set",
           "d": {
-            "eyeAspect": 0.9076,
+            "eyeAspect": 0.9104,
             "eyeTilt": 0,
-            "eyeSize": 0.6168,
-            "eyeSpacing": 0.9786
+            "eyeSize": 0.6171,
+            "eyeSpacing": 0.9744
           }
         },
         {
           "id": "eyes:sleepy",
           "d": {
-            "eyeAspect": 0.8685,
-            "eyeTilt": -0.3452,
-            "eyeSize": 0.6184,
-            "eyeSpacing": 0.9727
+            "eyeAspect": 0.8669,
+            "eyeTilt": -0.2628,
+            "eyeSize": 0.62,
+            "eyeSpacing": 0.9744
           }
         },
         {
           "id": "eyes:close-set",
           "d": {
-            "eyeAspect": 0.8821,
+            "eyeAspect": 0.8809,
             "eyeTilt": 0,
-            "eyeSize": 0.6506,
-            "eyeSpacing": 0.9506
+            "eyeSize": 0.6492,
+            "eyeSpacing": 0.9534
           }
         }
       ]
     },
     "nose": {
       "spread": {
-        "noseLength": 0.022,
-        "noseWidth": 0.0097
+        "noseLength": 0.0241,
+        "noseWidth": 0.0141
       },
       "entries": [
         {
           "id": "nose:original",
           "d": {
-            "noseLength": 0.274,
+            "noseLength": 0.1589,
             "noseWidth": 0.24
           }
         },
         {
           "id": "nose:dot",
           "d": {
-            "noseLength": 0.2964,
-            "noseWidth": 0.2305
+            "noseLength": 0.1834,
+            "noseWidth": 0.2245
           }
         },
         {
           "id": "nose:straight",
           "d": {
-            "noseLength": 0.2644,
-            "noseWidth": 0.2366
+            "noseLength": 0.1484,
+            "noseWidth": 0.2348
           }
         },
         {
           "id": "nose:high",
           "d": {
-            "noseLength": 0.2356,
-            "noseWidth": 0.2383
+            "noseLength": 0.1169,
+            "noseWidth": 0.2323
           }
         },
         {
           "id": "nose:low",
           "d": {
-            "noseLength": 0.306,
-            "noseWidth": 0.2461
+            "noseLength": 0.1939,
+            "noseWidth": 0.2452
           }
         },
         {
           "id": "nose:wide",
           "d": {
-            "noseLength": 0.274,
-            "noseWidth": 0.2581
+            "noseLength": 0.1589,
+            "noseWidth": 0.2658
           }
         },
         {
           "id": "nose:long-bridge",
           "d": {
-            "noseLength": 0.2516,
-            "noseWidth": 0.2269
+            "noseLength": 0.1344,
+            "noseWidth": 0.2193
           }
         },
         {
           "id": "nose:snub",
           "d": {
-            "noseLength": 0.2932,
-            "noseWidth": 0.2481
+            "noseLength": 0.1799,
+            "noseWidth": 0.2503
           }
         },
         {
           "id": "nose:aquiline",
           "d": {
-            "noseLength": 0.2452,
-            "noseWidth": 0.2402
+            "noseLength": 0.1274,
+            "noseWidth": 0.2374
           }
         },
         {
           "id": "nose:petite",
           "d": {
-            "noseLength": 0.2836,
-            "noseWidth": 0.224
+            "noseLength": 0.1694,
+            "noseWidth": 0.2168
           }
         }
       ]
     },
     "mouth": {
       "spread": {
-        "mouthWidth": 0.0655,
-        "lipRatio": 0.1556
+        "mouthWidth": 0.0652,
+        "lipRatio": 0.1551
       },
       "entries": [
         {
           "id": "mouth:natural-smile",
           "d": {
-            "mouthWidth": 0.3671,
-            "lipRatio": 0.3796
+            "mouthWidth": 0.3669,
+            "lipRatio": 0.3798
           }
         },
         {
@@ -342,7 +342,7 @@
         {
           "id": "mouth:slight-open",
           "d": {
-            "mouthWidth": 0.3224,
+            "mouthWidth": 0.3223,
             "lipRatio": 0.5563
           }
         },
@@ -356,43 +356,43 @@
         {
           "id": "mouth:thin",
           "d": {
-            "mouthWidth": 0.3317,
-            "lipRatio": 0.3439
+            "mouthWidth": 0.3316,
+            "lipRatio": 0.3441
           }
         },
         {
           "id": "mouth:wide-grin",
           "d": {
-            "mouthWidth": 0.418,
-            "lipRatio": 0.4646
+            "mouthWidth": 0.4175,
+            "lipRatio": 0.4651
           }
         },
         {
           "id": "mouth:pout",
           "d": {
-            "mouthWidth": 0.2659,
-            "lipRatio": 0.6174
+            "mouthWidth": 0.2662,
+            "lipRatio": 0.6166
           }
         },
         {
           "id": "mouth:cat-mouth",
           "d": {
-            "mouthWidth": 0.3665,
-            "lipRatio": 0.479
+            "mouthWidth": 0.3668,
+            "lipRatio": 0.4786
           }
         },
         {
           "id": "mouth:surprised-o",
           "d": {
-            "mouthWidth": 0.2747,
-            "lipRatio": 0.8738
+            "mouthWidth": 0.2751,
+            "lipRatio": 0.8725
           }
         },
         {
           "id": "mouth:teeth-smile",
           "d": {
-            "mouthWidth": 0.5006,
-            "lipRatio": 0.3591
+            "mouthWidth": 0.5002,
+            "lipRatio": 0.3594
           }
         }
       ]

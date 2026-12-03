@@ -128,7 +128,7 @@ export interface StudioMainMenuSurfaceActions {
   /** 그리기 ▸ 실크 대칭 — 미러 생성형 스트로크. */
   enableSilkSymmetry: () => unknown;
   /** 3D ▸ 스컬프트 — 하이브리드 DCC sculpt 표면. */
-  openSculptWorkbench: () => unknown;
+  openDccWorkbench: (mode: "model" | "sculpt") => unknown;
   /** 협업 ▸ 빠른 화이트보드 — 휘발 보드 세션. */
   startEphemeralWhiteboard: () => unknown;
   /** 3D ▸ 캐릭터 — VRM poser 표면. URL `surface=poser`. */

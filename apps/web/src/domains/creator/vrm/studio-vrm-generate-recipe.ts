@@ -150,6 +150,8 @@ const FIRST_MESH_NODE = FIRST_BONE_NODE + BONE_COUNT;
 
 export type StudioVrmGenerateRecipe = {
   readonly version: 1 | typeof STUDIO_VRM_GENERATE_RECIPE_VERSION;
+  /** 새 캐릭터의 팔레트는 sRGB다. 이 필드가 없는 저장 레시피는 원래 재질 계수를 재현한다. */
+  readonly paletteColorSpace?: "srgb";
   readonly presetId: string | null;
   readonly label: string;
   readonly state: AvatarForgeState;
@@ -177,10 +179,14 @@ export function resolveStudioVrmGeneratePresetLabel(presetId: string | null): st
   return AVATAR_FORGE_PRESETS.find((preset) => preset.id === presetId)?.label ?? "커스텀 캐릭터";
 }
 
-export function createStudioVrmGenerateRecipe(input: StudioVrmGenerateRecipeInput = {}): StudioVrmGenerateRecipe {
+export function createStudioVrmGenerateRecipe(
+  input: StudioVrmGenerateRecipeInput = {},
+  paletteColorSpace?: StudioVrmGenerateRecipe["paletteColorSpace"],
+): StudioVrmGenerateRecipe {
   const seed = resolveStudioVrmGenerateSeed(input);
   return {
     version: STUDIO_VRM_GENERATE_RECIPE_VERSION,
+    ...(paletteColorSpace ? { paletteColorSpace } : {}),
     presetId: seed.presetId,
     label: resolveStudioVrmGeneratePresetLabel(seed.presetId),
     state: seed.state,
@@ -266,7 +272,11 @@ function buildHairSpringBone(
     readonly authoring?: StudioVrmHairSwayAuthoring;
     readonly roleOf: ReadonlyMap<string, AvatarForgeHairPart["role"]>;
   },
-  collider: { readonly restHair: StudioVrmHairRig; readonly factor: StudioVrmColliderRadiusFactor },
+  collider: {
+    readonly restHair: StudioVrmHairRig;
+    readonly factor: StudioVrmColliderRadiusFactor;
+    readonly fitEditedTwinTails: boolean;
+  },
 ): StudioVrmExportSpringBoneConfig {
   const { colliders, colliderGroups, groupsForChain, restSurfaceGap } = buildStudioVrmGeneratedHairColliders(
     collider.restHair,
@@ -276,6 +286,9 @@ function buildHairSpringBone(
     meshVersion,
     collider.factor,
   );
+  const originalSurfaceGap = collider.fitEditedTwinTails
+    ? buildStudioVrmGeneratedHairColliders(collider.restHair, rig, hairPivotNode, boneNodeOf, meshVersion).restSurfaceGap
+    : undefined;
   return {
     colliders,
     colliderGroups,
@@ -297,12 +310,25 @@ function buildHairSpringBone(
       // 충돌 반경 배율. three-vrm 은 마디 i 의 반경으로 마디 i+1 위치를 판정하므로 그 위치의 정지 여유가
       // 키울 수 있는 상한이다 — 넘기면 가만히 있어도 첫 프레임부터 밀려난다. 콜라이더는 배율 전 반경으로
       // 맞췄으므로 그대로 두고, 이미 닿아 있는 마디는 원래 굵기에 머문다. 마지막 마디의 반경은 쓰이지 않는다.
+      const originalTailGap = chain.id === "twin-left" || chain.id === "twin-right" ? originalSurfaceGap : undefined;
+      const shapedRadius = (radius: number, gap: number) => reach <= 1 ? radius * reach : Math.max(radius, Math.min(radius * reach, gap));
       const hitRadiusOf = (index: number): number => {
         const radius = chain.joints[index]?.hitRadius ?? 0;
         const next = chain.joints[index + 1];
-        if (reach === 1 || !next) return radius;
-        if (reach < 1) return radius * reach;
-        return Math.max(radius, Math.min(radius * reach, restSurfaceGap(chain.id, next.worldRest)));
+        if (!next) return radius;
+        const originalTail = collider.restHair.joints[chain.jointOffset + index + 1]?.worldRest;
+        if (originalTailGap && originalTail) {
+          // 편집 화면의 마디는 중립 위치에 있고, 내보낸 마디는 구운 살갗을 따라 이동한다.
+          // 원래 겹치지 않은 가닥은 양쪽 위치 모두에서 팔 바깥에 남는 굵기로 제한한다.
+          const originalGap = originalTailGap(chain.id, originalTail);
+          const authored = shapedRadius(radius, originalGap);
+          if (originalGap >= authored) {
+            const liveGap = restSurfaceGap(chain.id, originalTail);
+            const bakedGap = restSurfaceGap(chain.id, next.worldRest);
+            if (liveGap >= 0 && bakedGap >= 0) return Math.min(authored, liveGap, bakedGap);
+          }
+        }
+        return reach <= 1 ? radius * reach : shapedRadius(radius, restSurfaceGap(chain.id, next.worldRest));
       };
       return {
         name: `Hair_${chain.id}`,
@@ -382,7 +408,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
 ): StudioVrmExportSceneSnapshot {
   const { state, label } = recipe;
   // 관절 비율처럼 둘레도 여기서 굽는다. 다시 연 모델은 중립 조형 상태로 시작하므로 두 번 적용되지 않는다.
-  const restMesh = buildStudioVrmHumanoidMesh(state, recipe.version);
+  const restMesh = buildStudioVrmHumanoidMesh(state, recipe.version, recipe.version === 1 ? undefined : recipe.paletteColorSpace);
   const humanoid = bakeStudioVrmBodyShape(restMesh, state.proportions.bodyShape);
   const rig = humanoid.rig;
   // v2부터는 런타임처럼 중립 헤어에 맞춘 콜라이더 반경에 체형 둘레를 적용한다.
@@ -557,7 +583,11 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
         ? buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, recipe.version, {
           authoring: authoring?.hairSway,
           roleOf: hairSwayRoles(state),
-        }, { restHair: recipe.version === 1 ? hairRig : restMesh.hairRig ?? hairRig, factor: colliderFactor })
+        }, {
+          restHair: recipe.version === 1 ? hairRig : restMesh.hairRig ?? hairRig,
+          factor: colliderFactor,
+          fitEditedTwinTails: recipe.version === 2 && state.hair.style === "twintail" && !!state.proportions.bodyShape,
+        })
         : undefined,
       skirtRig ? buildStudioVrmSkirtSpringBone(skirtRig, rig, firstSkirtNode, boneNodeOf, colliderFactor) : undefined,
     )),

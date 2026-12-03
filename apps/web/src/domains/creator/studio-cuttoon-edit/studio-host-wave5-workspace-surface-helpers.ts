@@ -274,7 +274,7 @@ export function buildStudioMainMenuSurfaceActions({
   readonly insertStudioStickyNote: (color: "lemon") => void;
   readonly setSilkGenerativeSpec: Dispatch<SetStateAction<StudioSilkGenerativeSpec>>;
   readonly changeStudioSymmetryType: (type: "silk") => void;
-  readonly openHybridDccWorkspace: (mode: "sculpt") => void;
+  readonly openHybridDccWorkspace: (mode: "model" | "sculpt") => void;
   readonly announceDrawingShortcut: (message: string) => void;
   readonly openCharacterShaperFromMenu: () => void;
   readonly openBackground3dFromMenu: () => void;
@@ -341,7 +341,7 @@ export function buildStudioMainMenuSurfaceActions({
       }));
       changeStudioSymmetryType("silk");
     },
-    openSculptWorkbench: () => openHybridDccWorkspace("sculpt"),
+    openDccWorkbench: openHybridDccWorkspace,
     startEphemeralWhiteboard: () => {
       const session = createStudioWhiteboardEphemeralSession({ title: "빠른 화이트보드" });
       announceDrawingShortcut(`${session.title} · ${session.roomCode}`);

@@ -221,7 +221,7 @@ describe("3D character production-preview color boundary", () => {
     expect(restored).toBeGreaterThan(toggleOff);
   });
 
-  it("dismisses the SQLite-hydrated first-use coach before opening 3D menus", () => {
+  it("첫 사용 안내가 닫힌 뒤 캐릭터 작업실에 들어가 고급 편집의 포즈 삽입을 확인한다", () => {
     const dismissQuickStart = sourceBetween(
       "async function dismissHydratedQuickStart(page: Page): Promise<void>",
       "async function findThreeDTool(page: Page,",
@@ -233,9 +233,11 @@ describe("3D character production-preview color boundary", () => {
     const dismissIndex = productionPreview.indexOf(
       "await dismissHydratedQuickStart(page);",
     );
-    const openMenuIndex = productionPreview.indexOf(
-      'const characterTool = await findThreeDTool(page, "vrm3d");',
-    );
+    const findStudioIndex = productionPreview.indexOf('const characterTool = await findThreeDTool(page, "vrm3d");');
+    const openStudioIndex = productionPreview.indexOf("await characterTool.click();", findStudioIndex);
+    const openAdvancedIndex = productionPreview.indexOf("await enterStudioCharacterAdvancedEditing(page,");
+    const insertPoseIndex = productionPreview.indexOf('name: "이 포즈로 추가"');
+    const applyPoseIndex = productionPreview.indexOf("await insertCharacterButton.click(");
 
     expect(dismissQuickStart).toContain(
       "data-studio-creative-starter=\"true\"",
@@ -245,7 +247,11 @@ describe("3D character production-preview color boundary", () => {
     );
     expect(dismissQuickStart).toContain('state: "detached"');
     expect(dismissIndex).toBeGreaterThanOrEqual(0);
-    expect(openMenuIndex).toBeGreaterThan(dismissIndex);
+    expect(findStudioIndex).toBeGreaterThan(dismissIndex);
+    expect(openStudioIndex).toBeGreaterThan(findStudioIndex);
+    expect(openAdvancedIndex).toBeGreaterThan(openStudioIndex);
+    expect(insertPoseIndex).toBeGreaterThan(openAdvancedIndex);
+    expect(applyPoseIndex).toBeGreaterThan(insertPoseIndex);
   });
 });
 

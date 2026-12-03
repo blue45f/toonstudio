@@ -6,6 +6,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
 } from "react";
 
@@ -622,10 +623,10 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {
 
   // 자연 포즈도 모든 손가락을 저작값으로 포함하므로 자동 그립이 켜진 손에서는 소품
   // 접촉 결과를 최종 권위로 둔다. 자동 그립을 끄면 가려졌던 저작값이 즉시 복원된다.
-  const effectiveFingerEdits = resolveStudioVrmFingerAuthority(
-    fingerEdits,
-    createAutoGripFingerOverrides(vrmPropItems, propDefById, effectivePropRigMetrics),
-  );
+  // 캡처를 시작해도 같은 입력이면 자세를 다시 쓰지 않는다. 그래야 그립 솔버가 맞춘 팔과 소품을 함께 동결한다.
+  const effectiveFingerEdits = useMemo(() => resolveStudioVrmFingerAuthority(
+    fingerEdits, createAutoGripFingerOverrides(vrmPropItems, propDefById, effectivePropRigMetrics),
+  ), [fingerEdits, vrmPropItems, effectivePropRigMetrics]);
 
   Object.assign(h, {
     currentBroadcastPreviewBlockers,

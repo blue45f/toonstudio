@@ -61,7 +61,9 @@ class IrDeckTests(unittest.TestCase):
         text = "\n".join(s.text for s in frames)
         for stale in ["226종", "14,665", "14,928", "42개", "10월 22일 대면"]:
             self.assertNotIn(stale, text)
-        self.assertIn("미확정", text)
+        pricing = "\n".join(s.text for s in self.deck.slides[20].shapes if s.has_text_frame)
+        self.assertIn("팀 5석 29,000원 · 팀 15석 79,000원(2027년 6월 과금 시작)", pricing)
+        self.assertIn("마켓은 향후 계획", pricing)
         self.assertIn("개념", text)
 
 

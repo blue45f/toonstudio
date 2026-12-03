@@ -10,6 +10,8 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { resolveCharacterFaceRenderPlan, type CharacterFaceRenderRequest } from "./character-face-render-plan";
 import { useCharacterFaceRenderSource, useCharacterFaceRenderStyleRevision } from "./character-face-render-source";
 
+import { useCharacterElementVisible } from "./useCharacterElementVisible";
+
 import type { CharacterSlotEntry } from "./character-shaper-contract";
 
 interface CharacterFaceThumbnail {
@@ -46,23 +48,6 @@ function writeCachedFaceThumbnail(vrm: unknown, key: string, url: string): void 
 
 function webglAvailable(): boolean {
   return typeof window !== "undefined" && typeof window.WebGL2RenderingContext !== "undefined";
-}
-
-/** 요소가 화면(앞뒤 여유 포함)에 들어와 있는지. IntersectionObserver 가 없으면 보이는 것으로 본다. */
-function useCharacterElementVisible(ref: RefObject<Element | null>, enabled: boolean): boolean {
-  const [observed, setObserved] = useState(false);
-  const supported = typeof IntersectionObserver !== "undefined";
-  useEffect(() => {
-    const node = ref.current;
-    if (!enabled || !supported || !node) return;
-    const observer = new IntersectionObserver((entries) => {
-      const latest = entries[entries.length - 1];
-      if (latest) setObserved(latest.isIntersecting);
-    }, { rootMargin: "160px 0px" });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [enabled, ref, supported]);
-  return enabled && (!supported || observed);
 }
 
 /**

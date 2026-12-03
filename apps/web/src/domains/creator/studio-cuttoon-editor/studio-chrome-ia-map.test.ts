@@ -194,7 +194,7 @@ function buildLiveMenuGroups() {
     togglePixelArtMode: vi.fn(),
     insertDefaultStickyNote: vi.fn(),
     enableSilkSymmetry: vi.fn(),
-    openSculptWorkbench: vi.fn(),
+    openDccWorkbench: vi.fn(),
     startEphemeralWhiteboard: vi.fn(),
   } satisfies StudioMainMenuUiActions;
 
