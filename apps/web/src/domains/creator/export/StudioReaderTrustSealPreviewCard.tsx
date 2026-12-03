@@ -65,6 +65,11 @@ export function StudioReaderTrustSealPreviewCard({
   const [compactPreview, setCompactPreview] = useState(false);
   const [simulateFontRevocation, setSimulateFontRevocation] = useState(false);
   const [reissuedRecord, setReissuedRecord] = useState<SealReissuanceRecord | null>(null);
+  // 철회 사유 설명은 배지 안내 문구에 그대로 들어가므로 화면 언어를 따른다.
+  const revocationDetail = t(
+    "studio.trustSealPreview.revocationDetail",
+    "외주 타이틀 폰트 연간 라이선스 만료 시뮬레이션",
+  );
 
   const { baseSeal, activeRevocationEntry, activeSeal, derivativeManifest } = useMemo(() => {
     const ts = "2026-11-20T00:00:00.000Z";
@@ -184,7 +189,7 @@ export function StudioReaderTrustSealPreviewCard({
           revocationId: "REV-SIM-FONT-01",
           sealDigestHash: builtSeal.sealDigestHash,
           reasonCode: "font-license-expired",
-          reasonDetail: "외주 타이틀 폰트 연간 라이선스 만료 시뮬레이션",
+          reasonDetail: revocationDetail,
           revokedAtIso: "2026-11-20T00:00:00.000Z",
         }
       : null;
@@ -234,7 +239,7 @@ export function StudioReaderTrustSealPreviewCard({
       activeSeal: effectiveSeal,
       derivativeManifest: manifest,
     };
-  }, [seriesTitle, pack, episodeFeeKrw, simulateFontRevocation, reissuedRecord]);
+  }, [seriesTitle, pack, episodeFeeKrw, simulateFontRevocation, reissuedRecord, revocationDetail]);
 
   function handleSimulatedReissue() {
     if (!activeRevocationEntry) return;

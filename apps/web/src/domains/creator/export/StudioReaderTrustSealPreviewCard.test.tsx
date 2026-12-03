@@ -60,9 +60,10 @@ describe("StudioReaderTrustSealPreviewCard", () => {
     renderCard();
 
     fireEvent.click(screen.getByLabelText("폰트 만료 철회 시뮬레이션"));
-    expect(screen.getByTestId("reader-trust-seal-revocation-alert").textContent).toContain(
-      "외주 폰트 라이선스 만료",
+    expect(screen.getByTestId("reader-trust-seal-revocation-alert").textContent).toBe(
+      "인증이 철회됐어요. 사유: 외주 폰트 라이선스 만료 (외주 타이틀 폰트 연간 라이선스 만료 시뮬레이션)",
     );
+    expect(screen.queryByTestId("reader-trust-seal-facts")).toBeNull();
     expect(screen.getByTestId("reader-trust-seal-preview-status").textContent).toBe(
       "철회 시뮬레이션 · 실제 인증이 아니에요",
     );
@@ -98,11 +99,24 @@ describe("StudioReaderTrustSealPreviewCard", () => {
       "Short-form motion comic: example pass",
     );
 
+    expect(screen.getByTestId("reader-trust-seal-card").textContent).toContain("Clean IP 10-stage certified");
+    expect(screen.getByTestId("reader-trust-seal-facts").textContent).not.toMatch(/[가-힣]/u);
+
     fireEvent.click(screen.getByLabelText("Simulate a font-expiry revocation"));
     expect(screen.getByTestId("reader-trust-seal-preview-status").textContent).toBe(
       "Revocation simulation · Not a real certification",
     );
+    // 배지 이름과 철회 안내도 화면 언어를 따른다(서버·시뮬레이션의 한국어 요약을 그대로 그리지 않는다).
+    expect(screen.getByTestId("reader-trust-seal-card").textContent).toContain("Certification revoked");
+    const alert = screen.getByTestId("reader-trust-seal-revocation-alert");
+    expect(alert.textContent).toBe(
+      "This certification was revoked. Reason: Outsourced font license expired (Simulated expiry of the outsourced title font's annual license)",
+    );
+    expect(alert.textContent).not.toMatch(/[가-힣]/u);
+
     fireEvent.click(screen.getByRole("button", { name: "Simulate a reissue with a replacement font" }));
     expect(screen.getByTestId("reader-trust-seal-reissued-banner").textContent).toContain("Reissue simulation done");
+    fireEvent.click(screen.getByLabelText("Show the compact card badge"));
+    expect(screen.getByTestId("reader-trust-seal-pill").textContent).toBe("Clean IP 10-stage certified");
   });
 });
