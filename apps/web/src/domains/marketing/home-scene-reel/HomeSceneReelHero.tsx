@@ -125,8 +125,8 @@ export function HomeSceneReelHero() {
 
         <div className="home-reel__copy">
           <h1 id="creator-hero-title" className="home-reel__title">
-            <span className="home-reel__line"><span>{bi("상상한 장면을,", "Imagine a scene.")}</span></span>
-            <span className="home-reel__line home-reel__line--accent"><span>{bi("나의 작품으로.", "Make it your story.")}</span></span>
+            <span className="home-reel__line"><span>{bi("웹툰의 첫 컷부터,", "Make your webtoon,")}</span></span>
+            <span className="home-reel__line home-reel__line--accent"><span>{bi("내보내기까지.", "from sketch to export.")}</span></span>
           </h1>
           <p key={scene.id} className="home-reel__promise">{bi(scene.promise.ko, scene.promise.en)}</p>
           <div className="home-reel__actions">
