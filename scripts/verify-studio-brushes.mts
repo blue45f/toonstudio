@@ -96,6 +96,7 @@ import {
 
 import { openStudioBrushCatalogThroughUi } from "./lib/studio-brush-catalog-interactions";
 import { eraserLiftMatchesPreset, type EraserLiftRatio } from "./lib/studio-brush-eraser-evidence";
+import { hideStudioBrushEvidenceChrome } from "./lib/studio-brush-evidence-chrome";
 import { hasMeaningfulPixelChange, matchesStudioBrushHistoryBaseline, prepareStudioBrushHistoryEvidence, verifySettledBrushUndo } from "./lib/studio-brush-history-evidence";
 import { studioLongBrushRoute } from "./lib/studio-brush-long-route";
 import { initializeStudioVerifierPageOnce, installStudioCanvasScaleDiagnostics } from "./lib/studio-brush-verifier-session";
@@ -890,18 +891,8 @@ async function prepareStudioPage(page: Page, studioUrl: string): Promise<void> {
     ), undefined, { timeout: 60_000 });
   // Hide transient evidence chrome before any gesture. Moving the pointer or waiting after
   // pointerup would skip the exact live-to-retained boundary this verifier must measure.
-  await page.addStyleTag({
-    content: [
-      '[data-studio-brush-hud="true"] { display: none !important; }',
-      // The Konva brush-cursor ring is transient chrome, not document ink; hiding its dedicated
-      // canvas keeps live-gesture energy measurements about pigment only.
-      'canvas[data-studio-brush-cursor-canvas="true"] { display: none !important; }',
-      // 필기감 이펙트 겹(지우개 부스러기·연필 가루·크레용 밀랍·잉크 튐)도 출력되지 않는 순간 연출이다.
-      // 문서 표면 위에 그려지므로 숨기지 않으면 누른 채 찍은 장면에만 입자가 남아, 잉크와 무관한 경계·중심
-      // 표류로 장획 품질을 실패시킨다.
-      '[data-studio-nib-vfx-overlay="true"] { display: none !important; }',
-    ].join("\n"),
-  });
+  // HUD·커서 고리·필기감 이펙트 겹은 잉크가 아니므로 획 에너지와 경계·중심 측정에서 뺀다.
+  await hideStudioBrushEvidenceChrome(page);
   await dismissTransientChrome(page);
   // 접힌 warming 안내도 실제 저장·복구 창에서 확인하고 닫은 뒤 그리기 좌표를 정한다.
   // 온라인 연결 진단과 기기 저장 완료 시각은 독립된 관측으로 남긴다.
