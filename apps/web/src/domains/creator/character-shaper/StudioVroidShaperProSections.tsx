@@ -276,7 +276,7 @@ export function VroidProFaceSection({
                 </span>
                 <input
                   type="range"
-                  aria-label={`VRoid ${spec.labelKo}`}
+                  aria-label={spec.labelKo}
                   min={spec.min}
                   max={spec.max}
                   step={spec.step}

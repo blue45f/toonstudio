@@ -71,17 +71,18 @@ import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import type { WardrobeState } from "../vrm/studio-vrm-wardrobe";
 import type { VRM } from "@pixiv/three-vrm";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type VroidProTabId = "hair" | "face" | "body" | "outfit" | "expression" | "pose-ik";
 
-const VROID_PRO_TABS: readonly { readonly id: VroidProTabId; readonly labelKo: string }[] = Object.freeze([
-  { id: "hair", labelKo: "헤어" },
-  { id: "face", labelKo: "얼굴" },
-  { id: "body", labelKo: "체형" },
-  { id: "outfit", labelKo: "의상" },
-  { id: "expression", labelKo: "표정" },
-  { id: "pose-ik", labelKo: "포즈IK" },
+const VROID_PRO_TABS: readonly { readonly id: VroidProTabId; readonly labelKo: string; readonly labelEn: string }[] = Object.freeze([
+  { id: "hair", labelKo: "헤어", labelEn: "Hair" },
+  { id: "face", labelKo: "얼굴", labelEn: "Face" },
+  { id: "body", labelKo: "체형", labelEn: "Body" },
+  { id: "outfit", labelKo: "의상", labelEn: "Clothing" },
+  { id: "expression", labelKo: "표정", labelEn: "Expressions" },
+  { id: "pose-ik", labelKo: "포즈IK", labelEn: "Pose IK" },
 ]);
 
 function tabForSlot(slot?: CharacterSlotKind): VroidProTabId {
@@ -154,6 +155,9 @@ export function StudioVroidShaperProPanel({
   defaultOpen = true,
   onHandoffReady,
 }: StudioVroidShaperProPanelProps) {
+  const bt = useBilingual("StudioCharacterDetails");
+  const panelTitle = bt("캐릭터 세부 편집", "Character detail editor");
+  const panelDescription = bt("헤어·얼굴·체형·의상·표정·포즈", "Hair, face, body, clothing, expressions and poses");
   const tabIdBase = useId();
   const [expanded, setExpanded] = useState(!collapsible || defaultOpen);
   const [activeTab, setActiveTab] = useState<VroidProTabId>(() => tabForSlot(slot));
@@ -330,7 +334,7 @@ export function StudioVroidShaperProPanel({
     );
     binding.commitHairParams(
       { ...forgePatch, replaceOriginal: true },
-      `VRoid 헤어: ${next.group}`,
+      `${bt("헤어", "Hair")}: ${next.group}`,
     );
 
     const pos = bundle.mainMesh.geometry.getAttribute("position");
@@ -420,9 +424,9 @@ export function StudioVroidShaperProPanel({
     setFaceValues(next);
     const applied = applyVroidFaceMorphTargets(next, vrm);
     if (Object.keys(applied.semanticMorphs).length > 0) {
-      binding.commitSemanticMorphs(applied.semanticMorphs, `VRoid 얼굴: ${id}`);
+      binding.commitSemanticMorphs(applied.semanticMorphs, `${bt("얼굴", "Face")}: ${id}`);
     }
-    binding.commitFaceParams(applied.forgeFacePatch, `VRoid 얼굴 윤곽: ${id}`);
+    binding.commitFaceParams(applied.forgeFacePatch, `${bt("얼굴 윤곽", "Face shape")}: ${id}`);
     if (typeof h.invalidateViewport === "function") h.invalidateViewport();
   };
 
@@ -509,7 +513,7 @@ export function StudioVroidShaperProPanel({
     const profile = sampleStudioVrmBodyMtoonProfile(vrm);
     const payload = buildVroidToBg3dHandoffPayload({
       characterId: typeof h.activeModelId === "string" ? h.activeModelId : "vroid-pro-character",
-      characterName: binding.profile.modelName || "ToonStudio VRoid 캐릭터",
+      characterName: binding.profile.modelName || bt("캐릭터", "Character"),
       bodyPlan,
       hairSpringBones: [hairMetrics.springBone],
       faceResult,
@@ -536,7 +540,7 @@ export function StudioVroidShaperProPanel({
 
   return (
     <section
-      aria-label="VRoid Studio · Shaper Pro 통합 아틀리에"
+      aria-label={panelTitle}
       data-testid="studio-vroid-shaper-pro-panel"
       data-active-tab={activeTab}
       className="vroid-pro-shell px-3 py-3"
@@ -545,6 +549,8 @@ export function StudioVroidShaperProPanel({
         <button
           type="button"
           data-testid="vroid-pro-launcher"
+          aria-labelledby={`${tabIdBase}-title`}
+          aria-describedby={`${tabIdBase}-description`}
           aria-expanded={expanded}
           aria-controls={`${tabIdBase}-body`}
           onClick={() => setExpanded((prev) => !prev)}
@@ -553,9 +559,9 @@ export function StudioVroidShaperProPanel({
           <span className="flex min-w-0 items-center gap-2">
             <Wand2 size={15} aria-hidden className="shrink-0 text-accent" />
             <span className="min-w-0">
-              <span className="block truncate text-xs font-bold text-fg">VRoid · Shaper Pro 아틀리에</span>
-              <span className="block truncate text-[0.66rem] text-fg-3">
-                헤어·얼굴 36종, 등신대, 의상, 표정 18종·포즈IK 1클릭 전환
+              <span id={`${tabIdBase}-title`} className="block truncate text-xs font-bold text-fg">{panelTitle}</span>
+              <span id={`${tabIdBase}-description`} className="block truncate text-[0.66rem] text-fg-3">
+                {panelDescription}
               </span>
             </span>
           </span>
@@ -566,10 +572,10 @@ export function StudioVroidShaperProPanel({
           <div className="min-w-0">
             <h3 className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Wand2 size={14} aria-hidden className="text-accent" />
-              VRoid · Shaper Pro 통합 아틀리에
+              {panelTitle}
             </h3>
             <p className="text-[0.66rem] text-fg-3">
-              커스텀 교체 시 법선 용접 · MToon 동기화 · GPU 폐기 자동 검증
+              {panelDescription}
             </p>
           </div>
         </header>
@@ -578,7 +584,7 @@ export function StudioVroidShaperProPanel({
       {expanded ? (
         <div id={`${tabIdBase}-body`} className="mt-2.5 space-y-2.5">
           {/* 모바일에서도 1줄로 유지되는 6대 파이프라인 탭 바 */}
-          <div role="tablist" aria-label="VRoid Pro 제작 탭" className="vroid-pro-tabs">
+          <div role="tablist" aria-label={bt("편집할 항목", "Editing categories")} className="vroid-pro-tabs">
             {VROID_PRO_TABS.map((tab, index) => {
               const selected = activeTab === tab.id;
               return (
@@ -594,7 +600,7 @@ export function StudioVroidShaperProPanel({
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
                   className={cn("vroid-pro-tab", STUDIO_FOCUS_RING)}
                 >
-                  {tab.labelKo}
+                  {bt(tab.labelKo, tab.labelEn)}
                 </button>
               );
             })}

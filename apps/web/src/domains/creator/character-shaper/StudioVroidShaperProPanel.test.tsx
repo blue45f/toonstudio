@@ -16,7 +16,12 @@ import type {
 import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
-afterEach(cleanup);
+import { useI18n } from "@/shared/lib/i18n";
+
+afterEach(() => {
+  cleanup();
+  useI18n.getState().setLang("ko");
+});
 
 function createTestVrm() {
   const scene = new THREE.Group();
@@ -160,13 +165,29 @@ describe("StudioVroidShaperProPanel", () => {
       />,
     );
 
-    const launcher = screen.getByTestId("vroid-pro-launcher");
+    const launcher = screen.getByRole("button", { name: "캐릭터 세부 편집" });
     expect(launcher.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByRole("tablist", { name: "VRoid Pro 제작 탭" })).toBeNull();
+    expect(screen.queryByRole("tablist", { name: "편집할 항목" })).toBeNull();
 
     fireEvent.click(launcher);
     expect(launcher.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("tablist", { name: "편집할 항목" })).toBeTruthy();
     expect(screen.getAllByRole("tab")).toHaveLength(6);
+  });
+
+  it("영어에서도 여는 버튼·패널·제목이 한 이름을 쓰고 항목을 선택할 수 있다", () => {
+    useI18n.getState().setLang("en");
+    const props = { h: makeHost(createTestVrm().vrm), binding: makeBinding() };
+    const view = render(<StudioVroidShaperProPanel {...props} collapsible defaultOpen={false} />);
+    expect(screen.getByRole("region", { name: "Character detail editor" })).toBeTruthy();
+    const launcher = screen.getByRole("button", { name: "Character detail editor" });
+    expect(launcher.textContent).toContain("Character detail editor");
+    fireEvent.click(launcher);
+    expect(screen.getByRole("tablist", { name: "Editing categories" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Face" }));
+    expect(screen.getByRole("tab", { name: "Face" }).getAttribute("aria-selected")).toBe("true");
+    view.rerender(<StudioVroidShaperProPanel {...props} collapsible={false} />);
+    expect(screen.getByRole("heading", { name: "Character detail editor" })).toBeTruthy();
   });
 
   it("등신대 프리셋은 관절 비율만 바꾸고 저장된 체형 둘레(bodyShape)는 그대로 넘긴다", () => {
@@ -205,7 +226,7 @@ describe("StudioVroidShaperProPanel", () => {
     expect(originalHair.visible).toBe(false);
     expect(binding.commitHairParams).toHaveBeenCalledWith(
       expect.objectContaining({ style: "twintail", replaceOriginal: true }),
-      "VRoid 헤어: twintail",
+      "헤어: twintail",
     );
 
     fireEvent.click(screen.getByRole("button", { name: "로판 샴페인 금발" }));
