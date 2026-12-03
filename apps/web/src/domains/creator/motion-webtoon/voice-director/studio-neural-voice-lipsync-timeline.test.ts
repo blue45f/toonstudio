@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { readFileSync } from "node:fs";
+
 import {
   auditVoiceCastingRights,
   buildVoiceDirectorTimeline,
+  defaultVoiceCastFor,
   extractKoreanVisemeTrack,
   parseInlineVoiceTags,
   predictKoreanDialogueDurationMs,
@@ -107,5 +110,23 @@ describe("studio-neural-voice-lipsync-timeline", () => {
     const audit = auditVoiceCastingRights(CASTING_SHEET);
     expect(audit.ok).toBe(false);
     expect(audit.unverifiedCharacterIds).toEqual(["minsu"]);
+  });
+
+  it("캐스팅 시트에 없는 캐릭터의 기본 캐스트는 권리 확인 전이고, 출고 전 점검이 그 캐릭터를 잡는다(REA 14회차)", () => {
+    expect(defaultVoiceCastFor("narrator").rightsConsentVerified).toBe(false);
+    const timeline = buildVoiceDirectorTimeline(
+      [{ id: "n1", cutId: "cut-01", characterId: "narrator", rawText: "그날 밤은 유난히 조용했다." }],
+      CASTING_SHEET,
+    );
+    expect(timeline.clips).toHaveLength(1);
+    expect(auditVoiceCastingRights([defaultVoiceCastFor("narrator")])).toMatchObject({ ok: false, unverifiedCharacterIds: ["narrator"] });
+  });
+
+  it("머리말은 소리를 만들지 않고 외부 음성 서비스를 부르지 않는다고 밝히고, 그런 호출 코드도 없다", () => {
+    const src = readFileSync(new URL("./studio-neural-voice-lipsync-timeline.ts", import.meta.url), "utf8");
+    const header = src.slice(0, src.indexOf("*/"));
+    expect(header).toContain("소리를 만들거나 재생하지 않고");
+    expect(header).toContain("외부 음성 합성 서비스(유료 키 포함)도 부르지 않는다");
+    expect(src).not.toMatch(/\bfetch\(|XMLHttpRequest|speechSynthesis|new Audio\(|AudioContext/u);
   });
 });
