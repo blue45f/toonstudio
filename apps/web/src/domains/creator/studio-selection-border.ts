@@ -64,7 +64,8 @@ function distanceLine(input: Float64Array, output: Float64Array, length: number,
   }
 }
 
-function distancesTo(mask: ColorRangeMask, selected: boolean, xSpacing: number, ySpacing: number) {
+/** 굳은 마스크(알파 ≥ 128)의 선택·비선택 픽셀까지 제곱 거리. 1px 투명 테두리를 둘러 (w+2)×(h+2)로 돌려준다. */
+export function studioSelectionSquaredDistancesTo(mask: ColorRangeMask, selected: boolean, xSpacing: number, ySpacing: number) {
   // A transparent one-pixel frame gives full/inverted selections a real image-edge boundary.
   const width = mask.width + 2;
   const height = mask.height + 2;
@@ -113,8 +114,8 @@ export function buildStudioSelectionBorderMask(mask: ColorRangeMask, options: St
   const ySpacing = options.displayHeight / height;
   const innerWidth = options.placement === "outside" ? 0 : (options.placement === "center" ? Math.ceil(options.widthPx / 2) : options.widthPx);
   const outerWidth = options.placement === "inside" ? 0 : (options.placement === "center" ? Math.floor(options.widthPx / 2) : options.widthPx);
-  const toOutside = innerWidth > 0 ? distancesTo(mask, false, xSpacing, ySpacing) : null;
-  const toInside = outerWidth > 0 ? distancesTo(mask, true, xSpacing, ySpacing) : null;
+  const toOutside = innerWidth > 0 ? studioSelectionSquaredDistancesTo(mask, false, xSpacing, ySpacing) : null;
+  const toInside = outerWidth > 0 ? studioSelectionSquaredDistancesTo(mask, true, xSpacing, ySpacing) : null;
   const result = new Uint8ClampedArray(alpha.length);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {

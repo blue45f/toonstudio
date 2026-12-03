@@ -22,6 +22,7 @@ import {
   expandContractSelection, rotateSelection, flipSelection, translateSelection, scaleSelection, isSelectionUsable,
 } from "./studio-selection-tools";
 import { StudioGapRepairPenControl } from "./selection/StudioGapRepairPenControl";
+import { useStudioSelectionBorderDraw } from "./selection/useStudioSelectionBorderDraw";
 import { StudioBgRemoveButton } from "./StudioBgRemoveButton";
 import { StudioRasterVectorizeButton } from "./StudioRasterVectorizeButton";
 import { StudioAiColorizeExtras } from "./ai/StudioAiColorizeExtras";
@@ -102,6 +103,7 @@ export function StudioInspectorSelectedImageTools({
   } = model;
   const personalImageRoute = useStudioPersonalImageRoute();
   const liquifyStrokeDynamics = useStudioLiquifyStrokeDynamics();
+  const drawSelectionBorder = useStudioSelectionBorderDraw(model);
   const liquifyAdjustPercent = useStudioLiquifyAdjustPercent(selected?.type === "image" ? selected.src : undefined);
   // 효과 양 0% 상태는 원본 그대로라 복원·매끄럽게 할 변위가 없다(효과 양만 다시 올릴 수 있다).
   const refineLiquifyWarp = liquifyAdjustPercent > 0 ? model.refineLiquifyStroke : undefined;
@@ -484,6 +486,7 @@ export function StudioInspectorSelectedImageTools({
                           flipX={selected.flipped === true}
                           flipY={selected.flippedY === true}
                           busy={pixelBusy}
+                          onDrawBorder={selectedWorkAssetDestructiveEditReason ? undefined : drawSelectionBorder} drawColor={color}
                           onCommitSelection={(next, intent) => {
                             clearPolyLassoDraft();
                             commitPixelSelectionState(

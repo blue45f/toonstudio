@@ -112,6 +112,11 @@ function assertStudioColorRangeWorkerRequest(
   ) {
     throw new RangeError("색상 범위 Worker 이미지 크기가 올바르지 않아요.");
   }
+  // 테두리 선택은 이미지 픽셀을 보내지 않고 원본 크기 마스크를 Worker 에서 만든다(정확 선택 상한으로 검사).
+  if (request.kind === "selection-border") {
+    assertStudioSelectionBorderWorkerRequest(request);
+    return;
+  }
   const pixelCount = pixelCountOf(request);
   if (
     !Number.isSafeInteger(pixelCount)
@@ -120,10 +125,6 @@ function assertStudioColorRangeWorkerRequest(
     throw new RangeError(
       `색상 범위 Worker는 최대 ${STUDIO_COLOR_RANGE_WORKER_MAX_PIXELS.toLocaleString("en-US")}픽셀까지 처리할 수 있어요.`,
     );
-  }
-  if (request.kind === "selection-border") {
-    assertStudioSelectionBorderWorkerRequest(request);
-    return;
   }
   if (
     !(request.data instanceof Uint8ClampedArray)

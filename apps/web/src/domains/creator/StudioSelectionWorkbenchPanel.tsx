@@ -1,4 +1,5 @@
 import { EXACT_SELECTION_MAX_AXIS, EXACT_SELECTION_MAX_PIXELS } from "./selection/studio-selection-exact-mask";
+import { StudioSelectionBorderDrawControls } from "./selection/StudioSelectionBorderDrawControls";
 import {
   FolderOpen,
   Layers,
@@ -61,6 +62,8 @@ import { cn } from "@/shared/lib/utils";
 import "./studio-panel-status-i18n";
 import "./status-i18n/studio-panel-status-i18n-r4cat5";
 
+import type { StudioSelectionBorderDrawHandler } from "./selection/useStudioSelectionBorderDraw";
+
 export type StudioSelectionWorkbenchCommitIntent =
   | "select-opaque"
   | "select-subject"
@@ -86,9 +89,12 @@ export interface StudioSelectionWorkbenchPanelProps {
     selection: PixelSelection | null,
     intent: StudioSelectionWorkbenchCommitIntent,
   ) => void;
+  /** 있으면 테두리 상자에서 같은 위치·두께로 선택 테두리를 그린다(drawColor 와 함께). */
+  readonly onDrawBorder?: StudioSelectionBorderDrawHandler;
+  readonly drawColor?: string;
 }
 
-type SourceJob = "opaque" | "subject" | "border" | "smooth" | null;
+type SourceJob = "opaque" | "subject" | "border" | "border-draw" | "smooth" | null;
 
 function browserStorage(explicit: StudioSelectionStorage | null | undefined): StudioSelectionStorage | null {
   if (explicit !== undefined) return explicit;
@@ -139,6 +145,8 @@ export function StudioSelectionWorkbenchPanel({
   savedSelections,
   onSaveSelections,
   onCommitSelection,
+  onDrawBorder,
+  drawColor,
 }: StudioSelectionWorkbenchPanelProps) {
   const t = useT();
   const nameInputId = useId();
@@ -512,6 +520,19 @@ export function StudioSelectionWorkbenchPanel({
               ? t("studio.panelStatus.selectionWorkbench.borderTooLarge", "이미지가 너무 커서 테두리를 계산할 수 없어요. 표시 크기를 줄여 주세요.")
               : "원본 픽셀 경계로 계산 · 최소 1px · 현재 페더 유지"}
         </p>
+        {onDrawBorder && drawColor ? (
+          <StudioSelectionBorderDrawControls
+            selection={selection}
+            imageSource={imageSource}
+            widthPx={effectiveBorderWidth}
+            placement={borderPlacement}
+            color={drawColor}
+            disabled={borderDisabled}
+            onDraw={onDrawBorder}
+            onRunningChange={(running) => setSourceJob(running ? "border-draw" : null)}
+            onStatus={setStatus}
+          />
+        ) : null}
       </div>
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5">

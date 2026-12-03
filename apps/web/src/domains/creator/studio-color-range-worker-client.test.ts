@@ -116,6 +116,20 @@ describe("createStudioColorRangeWorkerSession", () => {
     }
     session.dispose();
   });
+  it("runs border requests for images larger than the color-range raster cap", async () => {
+    const input: StudioSelectionBorderWorkerRunRequest = {
+      kind: "selection-border", selection: { subpaths: [], featherPx: 0, invert: true },
+      width: 2560, height: 1280, displayWidth: 2560, displayHeight: 1280, widthPx: 8, placement: "inside",
+    };
+    const worker = new ControlledWorker();
+    const session = createStudioColorRangeWorkerSession({ workerFactory: () => worker });
+    const pending = session.run(input);
+    worker.emitReady();
+    expect(worker.messages[0]!.request).toEqual(input);
+    worker.emitSuccess(worker.messages[0]!.requestId, null);
+    await expect(pending).resolves.toEqual({ execution: "worker", selection: null });
+    session.dispose();
+  });
   it("uses the bounded direct path for small requests and preserves exact core output", async () => {
     const input = requestFixture();
     const expected = executeStudioColorRangeWorkerRequest(input);
