@@ -7,6 +7,7 @@ import { expect, it, vi } from "vitest";
 import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
 import { useStudioVrmIdleGripClearance } from "./use-studio-vrm-idle-grip-clearance";
 import { createPropInstance, type PropInstance } from "./studio-vrm-props";
+import { useStudioVrmPoserBroadcast } from "./useStudioVrmPoserBroadcast";
 import { useStudioVrmPoserState } from "./useStudioVrmPoserState";
 
 const invalidate = vi.hoisted(() => vi.fn());
@@ -70,5 +71,29 @@ it("소품 준비 중 캡처 상태 갱신은 같은 요청을 유지하고 사�
   await act(async () => { result.current.setBodyScale({ height: 1.2, width: 1 }); });
   await observed;
   expect(cancelled).toHaveBeenCalledWith(expect.objectContaining({ name: "AbortError" }));
+  unmount();
+});
+
+it("캡처 상태 변경에도 양손 소품의 그립 입력을 유지하고 실제 손가락 편집은 반영한다", () => {
+  const props = { open: false, onClose: vi.fn(), onInsert: vi.fn() };
+  const { result, unmount } = renderHook(() => {
+    const host = useStudioVrmPoserState(props);
+    useStudioVrmPoserBroadcast(host);
+    return host;
+  });
+  const book = createPropInstance("book", "left-book");
+  const mug = createPropInstance("mug", "right-mug");
+  if (!book || !mug) throw new Error("책과 머그를 장착하지 못했습니다.");
+  act(() => { result.current.setVrmPropItems([book, mug]); });
+  const equipped = result.current.effectiveFingerEdits;
+  act(() => { result.current.setIsCapturing(true); });
+  expect(result.current.effectiveFingerEdits).toBe(equipped);
+  act(() => { result.current.setIsCapturing(false); });
+  expect(result.current.effectiveFingerEdits).toBe(equipped);
+  act(() => { result.current.setVrmPropItems([]); });
+  expect(result.current.effectiveFingerEdits).not.toBe(equipped);
+  const fingers = { rightIndexProximal: [0, 0, 0.65] };
+  act(() => { result.current.setFingerEdits(fingers); });
+  expect(result.current.effectiveFingerEdits).toEqual(fingers);
   unmount();
 });
