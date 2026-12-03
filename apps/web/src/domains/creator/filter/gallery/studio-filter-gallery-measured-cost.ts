@@ -97,6 +97,16 @@ export const STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS: Readonly<Record<string,
     sliders: { count: [[1, 1], [12, 1], [72, 1.05]], contrast: [[0, 1], [100, 1.06]] },
     selects: { type: { concentric: 1.07, radial: 1.63 }, blend: { multiply: 1.17, screen: 1.14, overlay: 1.27, "soft-light": 1.3 } },
   },
+  // 그라데이션 칠하기: 오버레이·소프트 라이트 합성은 채널마다 계산이 더 있고, 원은 제곱근, 반전은 삼각파, 100% 아래 불투명도는
+  // 원본과 한 번 더 섞는다(2026-12-03 실측, 기본값 대비).
+  "render.gradient": {
+    sliders: { opacity1: [[0, 1.1], [99, 1.1], [100, 1]], opacity2: [[0, 1.1], [99, 1.1], [100, 1]] },
+    selects: {
+      blend: { multiply: 1.26, screen: 1.23, overlay: 1.44, "soft-light": 1.51 },
+      shape: { circle: 1.04 },
+      edge: { reverse: 1.08 },
+    },
+  },
   // 비침 무늬: 원·육각형은 가까운 격자점 넷의 거리를 더하고, 간격이 아주 좁으면 두 띠가 함께 닿는 픽셀이 는다.
   // 렌즈 흐림: 표본 수 = 반경 × 3 + 6(12~64). 2026-11-30 실측 배율(기본 반경 10 대비).
   "blur.lens-bokeh": { sliders: { radius: [[1, 1], [10, 1], [15, 1.31], [31, 1.66], [60, 2.05]] } },

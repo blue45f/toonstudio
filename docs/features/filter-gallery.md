@@ -194,6 +194,8 @@ interface StudioFilterGalleryStack {
     자리마다 앞 자리 결과에 기대는 나눗셈·제곱근이 직렬로 이어져 자리 하나가 픽셀당 약 17~20ns 이다. 센 소용돌이(12개·720°)·짧은
     흐름 물결(진폭 120·길이 20)에서 처음 구현은 경계 픽셀의 부분 표본과 고리를 하나씩 더하는 합산으로 약 80~120 단위까지 늘었다.
     고리 색의 누적 적분(이분 탐색 두 번), 휜 픽셀의 부분 표본 생략, 크게 퍼진 픽셀의 한 점 따라가기로 같은 설정이 약 9~23 단위다.
+  - 2026-12-03 에 더한 그라데이션 칠하기: 같은 방법으로 두 번 잰 기본값 평균이 약 0.71 이라 cost 0.7 이다. 합성 방식(곱하기 1.26·
+    스크린 1.23·오버레이 1.44·소프트 라이트 1.51)·원(1.04)·반전(1.08)·100% 아래 불투명도(1.1)의 기본값 대비 배율은 실측 표에 넣었다.
   - 픽셀 수 × 켜진 겹의 cost 합이 `STUDIO_FILTER_GALLERY_DIRECT_BUDGET`(512K, 약 25~110ms)을 넘으면 이미지 필터 Worker 경로를 쓴다. 메인 스레드에서 수백 ms~수 초 걸리는 스택이 편집기를 멈추지 않게 하기 위해서다.
   - `STUDIO_FILTER_GALLERY_WORK_BUDGET`(2048²×24, 가장 느린 경우 약 22초)을 넘으면 픽셀을 전혀 바꾸지 않는다. 부분 적용으로 결과가 뒤바뀌지 않게 하고, 이미지 필터 Worker 의 30초 시간 제한을 넘는 실행을 받지 않기 위해서다.
 - **결정성**
@@ -209,7 +211,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 147종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 15 · 픽셀화 10 · 렌더 15 · 노이즈 7 · 흐림 10 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
+총 148종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 15 · 픽셀화 10 · 렌더 16 · 노이즈 7 · 흐림 10 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
 
 ### 예술 효과 (`artistic`)
 
@@ -341,6 +343,7 @@ interface StudioFilterGalleryStack {
 | `render.sinus` | 사인 패턴 | 서로의 위상을 흔드는 두 사인파로 두 색 물결 무늬를 만들어 합성합니다. | GIMP · 사인(Sinus) | 가로 배율, 세로 배율, 복잡도, 색 1, 색 2, 합성 방식 | 1 |
 | `render.difference-clouds` | 차이 구름 | 프랙털 구름을 만들어 이미지와 차이(\|원본 − 구름\|)로 섞습니다. | Photoshop · 차이 구름 | 구름 크기, 세부 단계 | 3.5 |
 | `render.qr-code` | QR 코드 | 글자나 주소를 QR 코드로 만들어 정한 크기·위치·색으로 그림 위에 그립니다. 밝은 칸 칠하기를 끄면 어두운 칸만 그립니다. | ibisPaint X · 그리기 필터 QR 코드(Filter (Draw): QR Code)<br>https://ibispaint.com/lecture/index.jsp?no=145 | 글자, 오류 정정, 크기, 가로 위치, 세로 위치, 여백, 어두운 칸 색, 밝은 칸 색, 밝은 칸·여백 칠하기 | 0.2 |
+| `render.gradient` | 그라데이션 칠하기 | 시작점에서 끝점까지 두 색을 직선이나 원 모양으로 이어 칠해 합성합니다. 미리보기를 끌어 두 점을 옮기고, 바깥을 반복·반전할 수 있습니다. | CLIP STUDIO PAINT · 그라데이션 도구(Gradient: 모양·바깥 처리) | 모양, 시작점 X, 시작점 Y, 끝점 X, 끝점 Y, 시작 색, 끝 색, 시작 불투명도, 끝 불투명도, 바깥 처리, 합성 방식 | 0.7 |
 | `render.wave-gradation` | 파형 그라데이션 | 두 색 사이를 되풀이하는 물결 그라데이션을 평행선·동심원·방사선 모양으로 만들어 합성하며, 대비를 올리면 또렷한 줄무늬가 됩니다. | ibisPaint X · 평행 그라데이션(Parallel Gradation)<br>ibisPaint X · 동심원 그라데이션(Concentric Gradation)<br>ibisPaint X · 방사선 그라데이션(Radial Line Gradation) | 종류, 파장, 방사선 수, 대비, 위상, 각도, 중심 X, 중심 Y, 색 1, 색 2, 합성 방식 | 1.2 |
 | `render.traditional-pattern` | 전통 문양 | 청해파·삼잎·귀갑·칠보·바둑판·비늘·화살깃 무늬를 크기·각도·밀도·선 굵기와 두 색으로 그려 합성합니다. 투명 바탕이면 무늬만 덮고, 무작위 색이면 무늬마다 색이 달라집니다. | MediBang Paint · 和柄フィルター(이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색)<br>https://medibangpaint.com/use/2018/08/wagara/ | 무늬, 크기, 각도, 밀도, 선 굵기, 무늬 색, 바탕 색, 투명 바탕, 색 바꾸기, 무작위 색, 합성 방식 | 1.8 |
 | `render.two-tone-noise` | 두 색 노이즈 | 층층이 쌓은 기울기 노이즈로 두 색 사이를 칠합니다. 지속성은 잔무늬의 세기, 컷오프는 색 2, 감마는 색 1 의 몫을 늘리고, 가로·세로 늘이기와 각도로 나뭇결·빗줄기처럼 길게 늘입니다. | MediBang Paint · 커스텀 노이즈(Custom Noise: 색 1·2, 불투명도, X·Y, 각도, 옥타브, 지속성, 컷오프, 감마, 오프셋, 합성 방식)<br>https://medibangpaint.com/en/medibang-pro/manual/effects/custom_noise/ | 색 1, 색 2, 크기, 옥타브, 지속성, 컷오프, 감마, 오프셋, 가로 늘이기, 세로 늘이기, 각도, 포스터화, 합성 방식, 불투명도 | 3.6 |
@@ -440,6 +443,10 @@ interface StudioFilterGalleryStack {
   (기준점 다섯 개까지, 색상·채도·명도, 허용 범위·범위), Photopea 설명서 [Advanced Selecting](https://www.photopea.com/learn/advanced-selecting)
   (색상 범위의 Fuzziness)와 [Adjustments & Filters](https://www.photopea.com/learn/adjustments-filters). 색 거리는 저장소의 색상
   범위 선택(`studio-color-range.ts`)과 같은 redmean 가중 RGB 거리(T. Riemersma, "Colour metric")다.
+- 그라데이션 칠하기(`render.gradient`): CSP 사용 설명서 [Gradient tool](https://help.clip-studio.com/en-us/manual_en/420_fill/Gradient_Tool.htm)·
+  [Sub tool G](https://help.clip-studio.com/en-us/manual_en/810_subtools/G.htm)(끈 자리·길이·각도대로 만들고, 모양 Line·Circle, 바깥 처리
+  Do not repeat·Repeat·Reverse·Do not draw, 마디마다 색·불투명도). 캔버스 끌기 대신 시작점·끝점 % 슬라이더(핀 1·2)를 받고
+  미리보기에서 끌어 옮긴다. "그리지 않음"은 설명서에 동작이 없어 끈 범위 밖을 칠하지 않는 것으로 정했다. 타원과 세 개 이상의 마디는 아직이다.
 - 파형 그라데이션(`render.wave-gradation`): ibisPaint X 강좌 [Parallel Gradation](https://ibispaint.com/lecture/index.jsp?no=72)·
   [Concentric Gradation](https://ibispaint.com/lecture/index.jsp?no=73)·[Radial Line Gradation](https://ibispaint.com/lecture/index.jsp?no=74)
   (대비·개수로 고른 그라데이션 또는 줄무늬, 파장·각도, 시작 위치). 계단 방지는 사인의 상자 필터 평균(cos × sinc)이다.
