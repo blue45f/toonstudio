@@ -20,7 +20,8 @@ export type CoverImagePolicy = "proxy" | "off";
 //   위조하지 않으며(핫링크 보호 우회 금지), 출처는 항상 원 플랫폼으로 링크된다.
 // "off": 제3자 표지 이미지를 일절 표시하지 않고 자체 타이포그래픽 커버만 쓴다(최대 안전·즉시 킬스위치).
 export function coverImagePolicy(): CoverImagePolicy {
-  return process.env.COVER_IMAGE_POLICY === "off" ? "off" : "proxy";
+  const runtime = globalThis as typeof globalThis & { process?: { env?: { COVER_IMAGE_POLICY?: string } } };
+  return runtime.process?.env?.COVER_IMAGE_POLICY === "off" ? "off" : "proxy";
 }
 
 // 성인 전문 플랫폼(탑툰·투믹스·레진 성인관·봄툰 등) — 표지 자체가 노골적일 수 있고 원 플랫폼도

@@ -1,4 +1,5 @@
 import { StudioBrushV6DraftGuard } from "./StudioBrushV6DraftGuard";
+import { isStudioBrushWorkOrRemixScope } from "./brush-studio-version-integration";
 import { downloadBrushStudioSource } from "./brush-studio-source-download";
 import { migrateBrushStudioV6LegacyMixboxAuthoring, serializeBrushStudioV6Authoring, type BrushStudioV6LegacyPigmentAuthoringMigration } from "./brush-studio-v6-authoring-document";
 import {
@@ -319,12 +320,12 @@ function capabilityRows(capabilities: BrushStudioV6Capabilities): readonly { lab
 export function StudioBrushV6Workbench({ scope, initialProgram }: {
   readonly scope: string; readonly initialProgram?: BrushStudioV6Program;
 }) {
-  return <StudioBrushV6DraftGuard key={scope} scope={scope} initialProgram={initialProgram}>{(program) =>
-    <StudioBrushV6Editor scope={scope} initialProgram={program} />}</StudioBrushV6DraftGuard>;
+  return <StudioBrushV6DraftGuard key={scope} scope={scope} initialProgram={initialProgram}>{(program, sourceAlreadyStored) =>
+    <StudioBrushV6Editor scope={scope} initialProgram={program} preserveInitialDraft={sourceAlreadyStored && isStudioBrushWorkOrRemixScope(scope)} />}</StudioBrushV6DraftGuard>;
 }
 
-function StudioBrushV6Editor({ scope, initialProgram }: {
-  readonly scope: string; readonly initialProgram: BrushStudioV6Program;
+function StudioBrushV6Editor({ scope, initialProgram, preserveInitialDraft }: {
+  readonly scope: string; readonly initialProgram: BrushStudioV6Program; readonly preserveInitialDraft: boolean;
 }) {
   const t = useT();
   const storageKey = `toonstudio.brush-program-v6:${encodeURIComponent(scope)}`;
@@ -347,6 +348,7 @@ function StudioBrushV6Editor({ scope, initialProgram }: {
   const controllerRef = useRef<BrushStudioV6LiveController | null>(null);
   const currentRef = useRef(program);
   const editGenerationRef = useRef(0);
+  const lastSavedProgram = useRef(preserveInitialDraft ? program : null);
   currentRef.current = program;
 
   const analysis = analyzeBrushStudioV6Program(program, capabilities);
@@ -376,7 +378,14 @@ function StudioBrushV6Editor({ scope, initialProgram }: {
     try { globalThis.localStorage?.setItem(BRUSH_STUDIO_EXPERIENCE_KEY, experience); } catch { /* UI preference is optional */ }
   }, [experience]);
   useEffect(() => {
-    try { globalThis.localStorage?.setItem(storageKey, serializeBrushStudioV6Authoring(program)); } catch { setStatus(translateNow("studio.brushCanvasStatus.brushLab.v6AutosaveFailed", "설정 자동 저장에 실패했어요. 현재 설정을 JSON으로 내보내 보관하세요.")); }
+    if (lastSavedProgram.current !== program) {
+      try {
+        globalThis.localStorage?.setItem(storageKey, serializeBrushStudioV6Authoring(program));
+        lastSavedProgram.current = program;
+      } catch {
+        setStatus(translateNow("studio.brushCanvasStatus.brushLab.v6AutosaveFailed", "설정 자동 저장에 실패했어요. 현재 설정을 JSON으로 내보내 보관하세요."));
+      }
+    }
     globalThis.dispatchEvent?.(new CustomEvent("toonspectrum:brush-v6-program", { detail: program }));
   }, [program, storageKey]);
   useEffect(() => {
