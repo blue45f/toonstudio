@@ -1079,7 +1079,8 @@ async function run(page: Page, studioUrl: string): Promise<void> {
     `opening /studio/canvas eagerly requested Babylon specialist code:\n${babylonSpecialistRequests.join("\n")}`,
   );
 
-  await (await findThreeDTool(page, "vrm3d")).click();
+  const characterTool = await findThreeDTool(page, "vrm3d");
+  await characterTool.click();
   const characterDialog = await enterStudioCharacterAdvancedEditing(page, 25_000);
   const insertCharacterButton = characterDialog.getByRole("button", {
     name: "이 포즈로 추가",

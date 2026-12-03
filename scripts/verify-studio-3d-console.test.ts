@@ -233,7 +233,8 @@ describe("3D character production-preview color boundary", () => {
     const dismissIndex = productionPreview.indexOf(
       "await dismissHydratedQuickStart(page);",
     );
-    const openStudioIndex = productionPreview.indexOf('await (await findThreeDTool(page, "vrm3d")).click();');
+    const findStudioIndex = productionPreview.indexOf('const characterTool = await findThreeDTool(page, "vrm3d");');
+    const openStudioIndex = productionPreview.indexOf("await characterTool.click();", findStudioIndex);
     const openAdvancedIndex = productionPreview.indexOf("await enterStudioCharacterAdvancedEditing(page,");
     const insertPoseIndex = productionPreview.indexOf('name: "이 포즈로 추가"');
     const applyPoseIndex = productionPreview.indexOf("await insertCharacterButton.click(");
@@ -246,7 +247,8 @@ describe("3D character production-preview color boundary", () => {
     );
     expect(dismissQuickStart).toContain('state: "detached"');
     expect(dismissIndex).toBeGreaterThanOrEqual(0);
-    expect(openStudioIndex).toBeGreaterThan(dismissIndex);
+    expect(findStudioIndex).toBeGreaterThan(dismissIndex);
+    expect(openStudioIndex).toBeGreaterThan(findStudioIndex);
     expect(openAdvancedIndex).toBeGreaterThan(openStudioIndex);
     expect(insertPoseIndex).toBeGreaterThan(openAdvancedIndex);
     expect(applyPoseIndex).toBeGreaterThan(insertPoseIndex);
