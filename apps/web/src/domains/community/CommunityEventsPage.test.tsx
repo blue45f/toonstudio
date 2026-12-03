@@ -62,7 +62,8 @@ it("게스트는 로그인 모달을 열고 공식 행사로 바로 갈 수 있�
   renderEvents();
   const login = screen.getByRole("button", { name: "로그인하고 행사 글 쓰기" });
   fireEvent.click(login);
-  expect(auth.requestOpen).toHaveBeenCalledWith({ reason: "protected-action", source: "community-events", mode: "login", invoker: login });
+  expect(auth.requestOpen).toHaveBeenCalledWith({ reason: "protected-action", source: "community-events", mode: "login" });
+  expect(document.activeElement).toBe(login);
   expect(screen.getByRole("link", { name: "운영팀 공식 이벤트" }).getAttribute("href")).toBe("/events");
 });
 

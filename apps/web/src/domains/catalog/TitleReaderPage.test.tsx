@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { MemoryRouter, parsePath, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Title } from "@/shared/lib/types";
 
 import { TitleReaderPage } from "./TitleReaderPage";
+import { readTitleEpisodeRowState, titleEpisodeRowState } from "./title-episode-navigation";
 import { resetTitleTrustSealEndpointGuard } from "./use-title-trust-seal";
 
 import { readReaderDiaryIntent, setReaderDiaryReturnPending } from "@/domains/engagement/public/reader-diary-intent";
@@ -74,12 +75,14 @@ function makeTitle(overrides: Partial<Title> = {}): Title {
 
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="reader-location">{location.pathname}{location.search}</output>;
+  return <output data-testid="reader-location" data-return-episode={readTitleEpisodeRowState(location.state, "fog-signal") ?? undefined}>
+    {location.pathname}{location.search}{location.hash}
+  </output>;
 }
 
-function readerElement(path: string) {
+function readerElement(path: string, state?: unknown) {
   return (
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[{ ...parsePath(path), state }]}>
       <LocationProbe />
       <Routes>
         <Route path="/title/:slug/read/:episode" element={<TitleReaderPage />} />
@@ -89,7 +92,39 @@ function readerElement(path: string) {
   );
 }
 
-function renderReader(path: string) { return render(readerElement(path)); }
+function renderReader(path: string, state?: unknown) {
+  return render(readerElement(path, state));
+}
+
+describe("회차 목록으로 돌아가기", () => {
+  const fromEpisodes = new URLSearchParams({ fromEpisodes: "episodeRows=16&episodeView=compact&unrelated=ignore" });
+  const detail = "/title/fog-signal?episodeView=compact&episodeRows=16";
+
+  it("다음 화와 키보드 이동 후에도 첫 회차 행과 목록 보기 방식을 복원한다", () => {
+    renderReader(`/title/fog-signal/read/1?${fromEpisodes}`, titleEpisodeRowState("fog-signal", 1));
+    fireEvent.click(screen.getByRole("link", { name: "다음 화" }));
+    fireEvent.keyDown(window, { key: "]" });
+    expect(screen.getByTestId("reader-location").textContent).toContain("/title/fog-signal/read/3?");
+    expect(screen.getByRole("link", { name: "1화 목록으로" }).getAttribute("href")).toBe(detail);
+    expect(screen.getByRole("link", { name: "회차 목록" }).getAttribute("href")).toBe(detail);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByTestId("reader-location").textContent).toBe(detail);
+    expect(screen.getByTestId("reader-location").getAttribute("data-return-episode")).toBe("1");
+  });
+
+  it("다른 작품의 회차 위치는 무시하고 공개 전으로 바뀐 행은 회차 목록으로 연결한다", () => {
+    const path = `/title/fog-signal/read/2?${fromEpisodes}`;
+    const other = renderReader(path, titleEpisodeRowState("other-title", 1));
+    expect(screen.getByRole("link", { name: "작품 상세로 나가기" }).getAttribute("href")).toBe(detail);
+    other.unmount();
+
+    resource.data = { title: makeTitle(), episodes: [{ number: 1, status: "scheduled" }, { number: 2 }] };
+    renderReader(path, titleEpisodeRowState("fog-signal", 1));
+    expect(screen.getByRole("link", { name: "회차 목록으로 돌아가기" }).getAttribute("href")).toBe(`${detail}#episodes`);
+    fireEvent.click(screen.getByRole("link", { name: "회차 목록" }));
+    expect(screen.getByTestId("reader-location").getAttribute("data-return-episode")).toBeNull();
+  });
+});
 
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });

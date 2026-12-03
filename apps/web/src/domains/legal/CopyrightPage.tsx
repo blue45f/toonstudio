@@ -1,5 +1,5 @@
 import { BUSINESS_INFO } from "@toonstudio/core/business";
-import { Link2 } from "lucide-react";
+import { ArrowDown, ArrowRight, Link2 } from "lucide-react";
 
 import { DocumentReadingProgress, LegalDocOutline, LegalRelatedDocs } from "./LegalDocTools";
 import { DocumentToneSurface } from "./document-tone-surface";
@@ -7,8 +7,8 @@ import { DocumentToneSurface } from "./document-tone-surface";
 // copyright.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./copyright-i18n";
 
-import { SectionArt } from "@/shared/components/section-art";
 import { Container } from "@/shared/components/section";
+import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import {
@@ -62,28 +62,28 @@ export function CopyrightPage() {
 
   return (
     <DocumentToneSurface kind="legal">
-      <Container size="prose" className="py-8 sm:py-12 lg:py-16">
+      <Container size="prose" className="py-4 sm:py-7">
         <DocumentReadingProgress />
-        <p className="eyebrow text-accent">COPYRIGHT</p>
-        <h1 className="mt-3 text-pretty text-[clamp(1.6rem,7vw,1.875rem)] font-bold leading-tight sm:text-4xl">
+        <h1 className="border-s-[3px] border-s-accent ps-3 text-pretty text-[clamp(1.6rem,7vw,1.875rem)] font-black leading-tight sm:text-4xl">
           {t("copyright.title")}
         </h1>
 
-        <SectionArt
-          image="explore"
-          className="mt-6 aspect-[21/9] w-full rounded-2xl border border-line object-cover"
-        />
+        <nav aria-label={bi("권리 문의 안내", "Rights request guidance")} className="mt-3 flex flex-wrap gap-2">
+          <Link href="#copyright-section-takedown" className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5" })}>
+            {bi("삭제·정정 요청 안내", "Removal and correction requests")} <ArrowDown size={15} aria-hidden="true" />
+          </Link>
+        </nav>
 
         <LegalDocOutline sections={sections.map((section) => ({ id: section.id, label: section.title }))} />
 
         <div className="mt-8 space-y-7 text-sm leading-relaxed text-fg-2">
           {sections.map((section) => (
-            <section key={section.id} id={section.id} className="scroll-mt-28">
-              <div className="group mb-2 flex items-start gap-2">
-                <h2 className="min-w-0 text-base font-bold text-fg">{section.title}</h2>
+            <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} tabIndex={-1} className="scroll-mt-28">
+              <div className="group mb-2 flex items-center gap-2">
+                <h2 id={`${section.id}-heading`} className="min-w-0 text-base font-bold text-fg">{section.title}</h2>
                 <a
                   href={`#${section.id}`}
-                  className="grid size-9 shrink-0 place-items-center rounded-lg text-fg-3 opacity-70 transition hover:bg-panel hover:text-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 opacity-70 transition hover:bg-panel hover:text-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
                   aria-label={bi(`${section.title} 섹션 링크`, `Link to section: ${section.title}`)}
                   title={bi("이 섹션으로 연결", "Link to this section")}
                 >
@@ -137,11 +137,11 @@ export function CopyrightPage() {
                       )}
                     </li>
                   </ul>
-                  <p className="pt-1">
-                    <Link href="/support" className="text-accent underline underline-offset-2">
-                      {t("copyright.leaveInquiry")}
+                  <div className="pt-1">
+                    <Link href="/support#support-chat" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
+                      {bi("비공개 문의 열기", "Open private support")} <ArrowRight size={14} aria-hidden="true" />
                     </Link>
-                  </p>
+                  </div>
                 </div>
               ) : null}
             </section>

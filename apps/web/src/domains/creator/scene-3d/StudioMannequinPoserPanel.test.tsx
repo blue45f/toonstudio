@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -15,6 +15,7 @@ import { groundStudioMannequinPresetPoseForBody, measureStudioMannequinBodyFloor
 import { STUDIO_MANNEQUIN_POSE_PRESETS, normalizeStudioMannequinPose, type StudioMannequinPose } from "./studio-mannequin-poses";
 
 import { snapshotStudioMannequinLightingPlan, type StudioMannequinSceneHandle } from "./studio-mannequin-scene";
+import { useI18n } from "@/shared/lib/i18n";
 
 // Three.js 뷰포트는 jsdom 에서 만들 수 없으니 씬 계층 전체를 결정적 스텁으로 대체한다.
 // (경로 계약: StudioMannequinPoserPanel 은 씬을 오직 이 모듈을 통해서만 만든다.)
@@ -257,6 +258,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
   localStorage.clear();
   vi.restoreAllMocks();
   resetStudioDestructiveActionLedger();
@@ -1372,6 +1374,29 @@ describe("StudioMannequinPoserPanel 실사용 감사 B 수정", () => {
     expect(screen.getByRole("button", { name: "하이앵글" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "리셋" }));
     expect(screen.getByRole("button", { name: "하이앵글" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it.each([
+    ["ko", "이 구도로 PNG 저장", "캡처 그대로 넣기", "PNG로 저장"],
+    ["en", "Save this composition as PNG", "Insert capture as-is", "save it as a PNG"],
+  ] as const)("구도 브리프의 %s 다운로드 동작은 PNG를 전달하고 포저를 유지한다", async (lang, label, insertLabel, hint) => {
+    useI18n.setState({ lang });
+    const onClose = vi.fn();
+    const onInsert = vi.fn(() => true);
+    const result = { pngDataUrl: "data:image/png;base64,AAAA", width: 640, height: 480 };
+    vi.mocked(sceneHandle.captureDataUrl).mockResolvedValueOnce(result);
+    render(<StudioMannequinPoserPanel open onClose={onClose} onInsert={onInsert} captureTarget="download" />);
+    await waitForPersistenceReady();
+    fireEvent.click(screen.getByRole("button", { name: "카메라·캡처" }));
+    const options = createScene.mock.calls.at(-1)?.[0] as import("./studio-mannequin-scene").StudioMannequinSceneOptions;
+    act(() => options.onCaptureCameraChange?.({ azimuthDegrees: 0, elevationDegrees: 0, framing: "as-framed", fovDegrees: 35 }));
+
+    const brief = within(screen.getByTestId("composition-brief-panel"));
+    expect(brief.getByTestId("composition-brief-provider-pending").textContent).toContain(hint);
+    expect(brief.queryByRole("button", { name: insertLabel })).toBeNull();
+    fireEvent.click(brief.getByRole("button", { name: label }));
+    await waitFor(() => expect(onInsert).toHaveBeenCalledExactlyOnceWith(result));
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("B-01: 독립 진입점(PNG 저장)은 캡처 뒤에도 포저를 열어 두고 저장을 알린다", async () => {

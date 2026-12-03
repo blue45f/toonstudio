@@ -59,14 +59,12 @@ export interface StudioLongBrushQualityPolicy {
 export interface StudioLongBrushQualityRoute {
   readonly points: readonly StudioBrushMediaPixelPoint[];
   readonly crossSectionRadius: number;
-  /**
-   * Explicit endpoint exclusion for a visible UI cursor.
-   *
-   * Production-quality capture should disable the brush cursor before Studio initializes and pass
-   * `0`, which compares every ink pixel and every sampled cross-section without masking.
-   */
+  /** 보이는 커서가 가리는 끝점의 제외 반경. 품질 캡처는 Studio 시작 전에 커서를 끄고
+   * 0을 전달해 모든 잉크 픽셀과 단면을 비교한다. */
   readonly cursorIgnoreRadius: number;
+  /** 원고 좌표계에서의 붓 지름. 화면을 캡처한 검증은 원고 1px당 화면 배율을 함께 넘긴다. */
   readonly nominalWidth: number;
+  readonly screenScale?: number;
   /** 정착 확산 외곽의 이동 거리는 측정 영상과 같은 화면 단위의 붓 지름으로 정규화한다. */
   readonly settledDiffusionWidthPx?: number;
 }
@@ -764,7 +762,7 @@ function analyzeTransition(
     input.route.points,
     input.route.cursorIgnoreRadius,
   );
-  const scale = Math.max(4, input.route.nominalWidth);
+  const scale = Math.max(4, input.route.nominalWidth * (input.route.screenScale ?? 1));
   return {
     from: input.from,
     to: input.to,

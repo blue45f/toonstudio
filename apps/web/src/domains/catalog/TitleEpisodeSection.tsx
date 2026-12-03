@@ -1,5 +1,6 @@
-import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChevronRight, Heart } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, ChevronDown, ChevronRight, Heart } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 
 import type { Title } from "@/shared/lib/types";
 
@@ -7,9 +8,17 @@ import { primaryAuthorName } from "./local-catalog-fallback";
 import { getReaderProgress, isResumable } from "./reader-progress";
 import { resolveExternalPlatformGuide } from "./title-episode-empty-guide";
 import {
+  EPISODE_WINDOW_SIZE,
+  MAX_EPISODE_QUERY_LENGTH,
+  readTitleEpisodeOptions,
+  titleEpisodeGuideHref,
+  titleEpisodeReturnSearch,
+  titleEpisodeRowId,
+  titleEpisodeRowState,
+} from "./title-episode-navigation";
+import {
   resolveTotalEpisodes,
   sortEpisodes,
-  type EpisodeSortOrder,
   type TitleEpisode,
 } from "./title-episodes";
 
@@ -29,8 +38,6 @@ import { cn, formatCount } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { runSameDocumentViewTransition } from "@/shared/navigation/webtoon-platform-router-ux-model";
 
-type EpisodeViewMode = "list" | "compact";
-
 const bi = (ko: string, en: string) =>
   translateBilingualValueForActiveLocale("TitleEpisodeSection", ko, en);
 
@@ -49,12 +56,14 @@ function EpisodeRow({
   episode,
   isNewest,
   readBadge,
+  returnSearch,
   compact = false,
 }: {
   title: Title;
   episode: TitleEpisode;
   isNewest: boolean;
   readBadge: string | null;
+  returnSearch: string;
   compact?: boolean;
 }) {
   const [coverFrom, coverTo] = title.cover;
@@ -131,16 +140,22 @@ function EpisodeRow({
     "ink-frame group flex gap-3.5 rounded-xl border border-line bg-card p-3 transition-colors duration-150 hover:border-line-strong hover:bg-raised sm:gap-4 sm:p-3.5";
   if (scheduled) {
     return (
-      <li className={cn(rowClass, "opacity-75 hover:border-line hover:bg-card")} aria-label={bi("공개 예정 회차", "Scheduled episode")}>
+      <li id={titleEpisodeRowId(episode.number)} tabIndex={-1} className={cn(rowClass, "opacity-75 hover:border-line hover:bg-card")} aria-label={bi("공개 예정 회차", "Scheduled episode")}>
         {content}
       </li>
     );
   }
   return (
     <li>
-      <Link href={`/title/${encodeURIComponent(title.slug)}/read/${episode.number}`} className={rowClass}>
+      <RouterLink
+        id={titleEpisodeRowId(episode.number)}
+        to={titleEpisodeGuideHref(title.slug, episode.number, returnSearch)}
+        state={titleEpisodeRowState(title.slug, episode.number)}
+        data-route-return-focus={`title-episode:${title.slug}:${episode.number}`}
+        className={rowClass}
+      >
         {content}
-      </Link>
+      </RouterLink>
     </li>
   );
 }
@@ -154,10 +169,13 @@ export function TitleEpisodeSection({
 }) {
   useBilingualI18nRevision();
   const { showAvailability } = useAppConfig();
-  const [order, setOrder] = useState<EpisodeSortOrder>("latest");
-  const [viewMode, setViewMode] = useState<EpisodeViewMode>("list");
-  const [episodeQuery, setEpisodeQuery] = useState("");
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  const { order, viewMode, query: episodeQuery, rowCount: visibleCount } = readTitleEpisodeOptions(search);
+  const returnSearch = titleEpisodeReturnSearch(search);
+  const initiallyShowTools = useRef(episodeQuery.length > 0 || order === "oldest" || viewMode === "compact").current;
   const episodeSearchRef = useRef<HTMLInputElement>(null);
+  const pendingRowFocusRef = useRef<number | null>(null);
   const [progress] = useState(() => getReaderProgress(title.slug));
   const total = resolveTotalEpisodes(title, episodes);
   const sorted = episodes ? sortEpisodes(episodes, order) : undefined;
@@ -173,6 +191,25 @@ export function TitleEpisodeSection({
         })
       : sorted
     : undefined;
+  const visibleEpisodes = filteredEpisodes?.slice(0, visibleCount);
+  const remainingEpisodes = Math.max(0, (filteredEpisodes?.length ?? 0) - visibleCount);
+
+  // 상세 → 회차 안내 → 브라우저 뒤로 흐름에서도 검색·정렬·펼친 범위를 URL로 복원한다.
+  const updateEpisodeOptions = (patch: Readonly<Record<string, string | null>>) => {
+    const next = new URLSearchParams(search);
+    for (const [key, value] of Object.entries(patch)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    void navigate({ pathname, search: next.toString(), hash }, { replace: true, preventScrollReset: true });
+  };
+
+  useEffect(() => {
+    const requestedEpisode = pendingRowFocusRef.current;
+    if (requestedEpisode === null) return;
+    pendingRowFocusRef.current = null;
+    document.getElementById(titleEpisodeRowId(requestedEpisode))?.focus();
+  }, [visibleCount]);
   const externalGuide = resolveExternalPlatformGuide(title.availability, {
     availabilityVisible: showAvailability,
   });
@@ -247,7 +284,7 @@ export function TitleEpisodeSection({
           </span>
           <p className="min-w-0 flex-1 text-sm font-medium text-fg">{continueTarget.label}</p>
           <Link
-            href={`/title/${encodeURIComponent(title.slug)}/read/${continueTarget.episode}`}
+            href={titleEpisodeGuideHref(title.slug, continueTarget.episode, returnSearch)}
             className="inline-flex min-h-12 [min-block-size:3rem]! items-center rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-colors hover:bg-accent-2"
           >
             {continueTarget.action}
@@ -256,14 +293,15 @@ export function TitleEpisodeSection({
       )}
 
       {sorted && sorted.length > 1 && (
-        <details className="title-episode-tools">
+        <details className="title-episode-tools" open={initiallyShowTools || undefined}>
           <summary>{bi("회차 찾기 · 보기 설정", "Find episodes and change view")}</summary>
           <div className="title-episode-tools-controls">
             <input
               type="search"
               ref={episodeSearchRef}
               value={episodeQuery}
-              onChange={(event) => setEpisodeQuery(event.target.value)}
+              maxLength={MAX_EPISODE_QUERY_LENGTH}
+              onChange={(event) => updateEpisodeOptions({ episodeQ: event.target.value, episodeRows: null })}
               placeholder={bi("회차 번호·제목 검색", "Filter episode # or title")}
               aria-label={bi("회차 번호 또는 제목 검색", "Search episode number or title")}
               data-testid="episodes-search-input"
@@ -280,7 +318,7 @@ export function TitleEpisodeSection({
                   key={option.value}
                   type="button"
                   aria-pressed={order === option.value}
-                  onClick={() => setOrder(option.value)}
+                  onClick={() => updateEpisodeOptions({ episodeOrder: option.value === "oldest" ? "oldest" : null, episodeRows: null })}
                   className={cn(
                     "min-h-12 [min-block-size:3rem]! rounded-md px-3.5 text-xs font-medium transition-colors duration-150",
                     order === option.value ? "bg-accent text-on-accent" : "text-fg-3 hover:text-fg",
@@ -308,7 +346,7 @@ export function TitleEpisodeSection({
                   aria-pressed={viewMode === option.value}
                   onClick={() => {
                     runSameDocumentViewTransition(() => {
-                      setViewMode(option.value);
+                      updateEpisodeOptions({ episodeView: option.value === "compact" ? "compact" : null });
                     });
                   }}
                   className={cn(
@@ -340,7 +378,7 @@ export function TitleEpisodeSection({
           <button
             type="button"
             onClick={() => {
-              setEpisodeQuery("");
+              updateEpisodeOptions({ episodeQ: null, episodeRows: null });
               const tools = episodeSearchRef.current?.closest("details");
               if (tools) tools.open = true;
               episodeSearchRef.current?.focus();
@@ -350,22 +388,38 @@ export function TitleEpisodeSection({
             {bi("검색 지우기", "Clear search")}
           </button>
         </div>
-      ) : hasEpisodes && filteredEpisodes ? (
+      ) : hasEpisodes && visibleEpisodes ? (
+        <>
         <ol
           key={`${order}-${viewMode}`}
           className={cn("ink-cascade grid gap-2.5", viewMode === "compact" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1")}
         >
-          {filteredEpisodes.map((episode) => (
+          {visibleEpisodes.map((episode) => (
             <EpisodeRow
               key={episode.number}
               title={title}
               episode={episode}
               isNewest={episode.number === newestNumber && episode.status !== "scheduled"}
               readBadge={readBadgeFor(episode)}
+              returnSearch={returnSearch}
               compact={viewMode === "compact"}
             />
           ))}
         </ol>
+        {remainingEpisodes > 0 ? (
+          <button
+            type="button"
+            onClick={() => {
+              pendingRowFocusRef.current = filteredEpisodes?.[visibleCount]?.number ?? null;
+              updateEpisodeOptions({ episodeRows: String(visibleCount + EPISODE_WINDOW_SIZE) });
+            }}
+            className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-medium text-fg transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+          >
+            {formatI18nTemplate(bi("회차 더 보기 · {v0}개 남음", "Show more episodes · {v0} left"), { v0: formatCount(remainingEpisodes) })}
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+        ) : null}
+        </>
       ) : (
         <div
           data-testid="title-episodes-empty"

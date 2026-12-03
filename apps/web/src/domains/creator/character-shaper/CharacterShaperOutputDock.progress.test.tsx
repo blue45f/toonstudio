@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CharacterShaperOutputDock } from "./CharacterShaperOutputDock";
 
 import type { ExportCharacterSemanticPsdInput } from "./character-shaper-semantic-psd";
+import type { CharacterTurnaroundExportInput } from "./character-shaper-turnaround-export";
 import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
 const exportPsd = vi.hoisted(() => vi.fn());
+const exportTurnaround = vi.hoisted(() => vi.fn());
 vi.mock("./character-shaper-semantic-psd", () => ({
   exportCharacterSemanticPsd: exportPsd,
   boundCharacterSemanticCaptureSize: (width: number, height: number) => ({ width, height }),
@@ -19,6 +21,9 @@ vi.mock("../vrm/studio-vrm-raster-capture", () => ({
 }));
 vi.mock("../vrm/studio-vrm-poser-helpers", () => ({
   roundExportSize: () => ({ width: 512, height: 640 }),
+}));
+vi.mock("./character-shaper-turnaround-export", () => ({
+  exportCharacterTurnaround: exportTurnaround,
 }));
 
 function fixture() {
@@ -44,8 +49,8 @@ function fixture() {
     captureRef: { current: { gl: { domElement: document.createElement("canvas") }, scene: {}, camera: {} } },
   } as unknown as StudioVrmPoserHost;
   const binding = { busyReason: null, previewEntryId: null } as unknown as CharacterShaperBinding;
-  const element = (h = host) => <CharacterShaperOutputDock h={h} binding={binding} drawer={null}
-    onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={false} />;
+  const element = (h = host, compact = false, collapsedSettings = false) => <CharacterShaperOutputDock h={h} binding={binding} drawer={null}
+    onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={compact} collapsedSettings={collapsedSettings} />;
   return { host, operation, releaseHelpers, element };
 }
 
@@ -86,6 +91,46 @@ async function rejectCancelled(state: Awaited<ReturnType<typeof start>>) {
 }
 
 describe("CharacterShaperOutputDock cooperative progress", () => {
+  it.each([
+    [true, false, "내보내기 더 보기"],
+    [false, true, "출력 설정"],
+  ] as const)("설정화가 시작되면 출력 설정을 접고 취소를 가리지 않는다 (%s, %s)", async (compact, collapsedSettings, label) => {
+    const state = fixture();
+    exportTurnaround.mockImplementationOnce(({ signal }: CharacterTurnaroundExportInput) =>
+      new Promise((_, reject) => signal.addEventListener(
+        "abort", () => reject(new DOMException("cancelled", "AbortError")), { once: true },
+      )),
+    );
+    render(state.element(state.host, compact, collapsedSettings));
+    const toggle = screen.getByRole("button", { name: label });
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "8방향 설정화" }));
+    expect(screen.queryByRole("group", { name: /^내보내기$/u })).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("group", { name: /^내보내기$/u })).toBeNull();
+    await waitFor(() => expect(exportTurnaround).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "내보내기 취소" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("내보내기를 취소했어요."));
+    expect(toggle.getAttribute("aria-disabled")).toBeNull();
+    expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
+    fireEvent.click(toggle);
+    expect(screen.getByRole("group", { name: /^내보내기$/u })).toBeTruthy();
+  });
+
+  it("설정화 캡처를 받을 수 없으면 설정을 그대로 둔다", () => {
+    const state = fixture();
+    state.operation.current = "other";
+    render(state.element(state.host, true));
+    fireEvent.click(screen.getByRole("button", { name: "내보내기 더 보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "4방향 설정화" }));
+
+    expect(screen.getByRole("group", { name: /^내보내기$/u })).toBeTruthy();
+    expect(exportTurnaround).not.toHaveBeenCalled();
+  });
+
   it("renders per-pass progress without resizing the viewport and transitions to encoding", async () => {
     const state = await start();
     act(() => state.input.onProgress?.({ pass: "flat", phase: "render", completed: 1, total: 4 }));

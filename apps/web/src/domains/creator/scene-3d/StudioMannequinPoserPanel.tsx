@@ -1789,6 +1789,7 @@ export function StudioMannequinPoserPanel({
                     <StudioCompositionGenerationBriefPanel
                       snapshot={compositionSnapshot}
                       onInsertCaptureFallback={handleCapture}
+                      captureFallbackMode={captureTarget}
                     />
                   </div>
                 </>

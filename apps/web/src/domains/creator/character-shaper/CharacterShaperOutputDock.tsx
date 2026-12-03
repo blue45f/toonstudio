@@ -263,6 +263,7 @@ export function CharacterShaperOutputDock({
   const entries: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
   const modelName = entries.find((entry) => entry.id === h.activeModelId)?.name ?? "character";
   const exportBusy = running !== null;
+  const turnaroundBusy = running === "sheet4" || running === "sheet8";
   const auditionActive = binding.previewEntryId != null;
   const exportBlocked = capturing || !modelReady || exportBusy || binding.busyReason !== null || auditionActive;
   // Without an open document there is nothing to insert into; the transparent PNG leads instead.
@@ -279,6 +280,10 @@ export function CharacterShaperOutputDock({
     return capture;
   };
 
+  const toggleOutputSettings = () => {
+    if (!turnaroundBusy) setSheetOpen((open) => !open);
+  };
+
   const runExport = (kind: ExportKind) => {
     if (exportBlocked || exportRef.current !== null) return;
     const capture = readCapture();
@@ -293,6 +298,10 @@ export function CharacterShaperOutputDock({
     }
     exportRef.current = session;
     setRunning(kind);
+    if (sheetOpen && (kind === "sheet4" || kind === "sheet8")) {
+      setSheetOpen(false);
+      sheetTriggerRef.current?.focus({ preventScroll: true });
+    }
     setNotice(null);
     setProgress(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.progressPng", "PNG로 굽는 중") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.progressPsd", "레이어를 나누는 중 · 밑색 · 음영 · 하이라이트 · 선화") : t("studio.r3c04Status.shaper.outputDock.progressSheet", "다각도 설정화 준비 중"));
     void (async () => {
@@ -596,8 +605,9 @@ export function CharacterShaperOutputDock({
     >
       {compact ? null : collapsedSettings ? (
         <button ref={sheetTriggerRef} type="button" aria-expanded={sheetOpen} aria-controls={sheetId}
+          aria-disabled={turnaroundBusy || undefined}
           data-character-output-settings="true" className={cn(BUTTON, sheetOpen && ACTIVE_BUTTON)}
-          onClick={() => setSheetOpen((open) => !open)}>
+          onClick={toggleOutputSettings}>
           <Layers size={16} aria-hidden />{t("studio.character.workspace.outputSettings", "출력 설정")}
         </button>
       ) : <div className="w-full">{exportSettings}</div>}
@@ -671,10 +681,11 @@ export function CharacterShaperOutputDock({
             type="button"
             aria-expanded={sheetOpen}
             aria-controls={sheetId}
+            aria-disabled={turnaroundBusy || undefined}
             data-character-dock-action="export"
             aria-label="내보내기 더 보기"
             title="내보내기 더 보기"
-            onClick={() => setSheetOpen((open) => !open)}
+            onClick={toggleOutputSettings}
             className={cn(ICON_BUTTON, sheetOpen && ACTIVE_BUTTON)}
           >
             <Ellipsis size={16} aria-hidden />

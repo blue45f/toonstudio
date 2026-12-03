@@ -64,8 +64,7 @@ export function AppRouter() {
   const { pathname, search, hash, state } = useLocation();
   const routeTitle = useRouteTitle(pathname, search);
   useRouteSeoPolicy(pathname);
-  // 라우터가 이 경로를 404로 그리는지. 깊은 404(/library/없는-경로)는 첫 마디만으로 가려낼 수 없다.
-  const notFound = matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found";
+  const notFound = matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found"; // 깊은 404 판별용
 
   const legacyEditorHref = legacyStudioEditorHref(pathname, search, hash);
   if (legacyEditorHref) return <Navigate replace state={state} to={legacyEditorHref} />;
