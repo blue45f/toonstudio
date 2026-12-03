@@ -104,12 +104,16 @@ jobs:
           languages: swift
           build-mode: manual
       - name: Build iOS app
+        # -target 빌드에서 플러그인과 CapApp-SPM이 같은 module map을 찾도록
+        # 프로젝트마다 달라지는 기본 build 디렉터리 대신 공통 절대 경로를 쓴다.
         run: |
           xcodebuild build \
             -project apps/mobile/ios/App/App.xcodeproj \
             -target App \
             -configuration Debug \
             -sdk iphoneos \
+            OBJROOT="$RUNNER_TEMP/codeql-swift/Intermediates" \
+            SYMROOT="$RUNNER_TEMP/codeql-swift/Products" \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
