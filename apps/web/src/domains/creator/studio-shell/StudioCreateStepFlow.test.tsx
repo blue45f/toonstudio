@@ -59,6 +59,7 @@ describe("같은 생성 정본을 쓰는 세 단계", () => {
     expect(name().value).toBe("내가 정한 여덟 컷");
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /시작 템플릿|Starting template/u }).value).toBe("cuttoon-portrait-8");
     fireEvent.click(screen.getByRole("button", { name: "다음: 시작 확인" }));
+    expect(within(screen.getByRole("region", { name: "이 설정으로 시작해요" })).getByText("내가 정한 여덟 컷")).toBeTruthy();
     const start = container.querySelector<HTMLButtonElement>('[data-studio-start-point="storyboard"]');
     if (!start) throw new Error("콘티 시작점이 없습니다.");
     fireEvent.click(start);

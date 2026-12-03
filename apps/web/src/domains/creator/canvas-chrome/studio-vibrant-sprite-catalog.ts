@@ -284,7 +284,7 @@ const ADAPTIVE_TOOL_SPRITE_MAP: Readonly<Record<string, StudioVibrantSpriteBindi
 };
 
 /** 적응형 크롬 바 도구별 선 글리프. 한 모드 안(핵심·보조)에서 윤곽이 겹치지 않는다. */
-const ADAPTIVE_TOOL_LINE_ICONS: Readonly<Record<string, LucideIcon>> = {
+const ADAPTIVE_TOOL_LINE_ICONS: Readonly<Partial<Record<string, LucideIcon>>> = {
   "rough-pencil": Pencil, "panel-cut": LayoutPanelLeft, "bubble-draft": MessageCircle, "lasso-move": Lasso,
   "rough-eraser": Eraser, "fit-view": Maximize2, "eye-flow-guide": Eye, "gutter-rhythm": Rows3,
   "beat-memo": StickyNote, "ref-board": Images,

@@ -1,6 +1,6 @@
 import { canonicalJson } from "@toonstudio/studio-project-model";
 
-import { parseStudioReviewEditorRequest, type StudioReviewEditorRequest } from "../review-handoff/studio-review-editor-handoff";
+import { parseStudioReviewEditorRequest, type StudioReviewEditorRequest } from "../review-handoff/studio-review-editor-request";
 import { studioReviewEditorRequestFromLocation } from "../review-handoff/studio-review-editor-route";
 import { studioVirtualSpaceReviewHref } from "../virtual-space/studio-virtual-space-review-invitation";
 import { parseStudioVirtualSpaceReviewSubject, type StudioVirtualSpaceReviewSubject } from "../virtual-space/studio-virtual-space-review-subject";

@@ -74,7 +74,7 @@ describe("StudioTemplatesPage", () => {
     );
 
     expect(screen.getByRole("link", { name: /작품 시작하기로 돌아가기|Back to start a work/u }).getAttribute("href")).toBe("/create");
-    expect(screen.getByRole("link", { name: /빈 캔버스로 시작|Start blank/u }).getAttribute("href")).toBe("/studio/new");
+    expect(screen.getByRole("link", { name: /빈 캔버스로 시작|Start blank/u }).getAttribute("href")).toBe("/studio/new?lane=blank");
     // 필터가 없을 때 카드마다 시작 링크가 있고, href가 그 카드의 템플릿을 가리킨다.
     const cardStartLinks = screen.getAllByRole("link", { name: /이 템플릿으로 시작|Start with this template/u });
     expect(cardStartLinks.length).toBeGreaterThan(1);
