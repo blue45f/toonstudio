@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { STUDIO_OFFLINE_AUTOMATION_EVENT } from "../apps/web/src/domains/creator/offline/studio-offline-automation";
 
@@ -11,10 +11,25 @@ test.beforeEach(async ({ page }) => {
   await installGuestOfflineEnvironment(page, { dismissStartDock: true });
 });
 
+async function headerButtonBounds(header: Locator, button: Locator) {
+  await expect(button).toBeVisible();
+  const headerBounds = await header.boundingBox();
+  const hit = await button.boundingBox();
+  if (!headerBounds || !hit) throw new Error("원고 상단바의 조작 영역을 찾을 수 없습니다.");
+  expect(hit.width).toBeGreaterThanOrEqual(44);
+  expect(hit.height).toBeGreaterThanOrEqual(44);
+  expect(hit.y).toBeGreaterThanOrEqual(0);
+  expect(hit.y).toBeGreaterThanOrEqual(headerBounds.y);
+  expect(hit.y + hit.height).toBeLessThanOrEqual(headerBounds.y + headerBounds.height);
+  await button.click({ trial: true });
+  return hit;
+}
+
 async function openManuscriptHeader(page: Page) {
   await page.goto("/studio/draft/compact-header-offline-status?language=ko", { waitUntil: "domcontentloaded" });
   const header = page.locator("[data-studio-drawing-clarity-header=true]");
   const canvas = page.locator("[data-studio-canvas-viewport]").first();
+  const documentButton = header.locator('button[data-studio-document-popover-trigger="true"]');
   const summary = header.getByRole("button", { name: /^저장 상태 열기/ });
   const notice = summary.locator("[data-studio-offline-important=true]");
   await page.locator("[data-studio-offline-panel][data-studio-offline-presentation=status-center]").waitFor({ state: "attached", timeout: 60_000 });
@@ -26,22 +41,21 @@ async function openManuscriptHeader(page: Page) {
   await expect(pen).toBeEnabled({ timeout: 60_000 });
   await expect(pen).toHaveAttribute("aria-pressed", "true", { timeout: 60_000 });
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
-    // 캔버스가 먼저 보여도 작화 초기화는 진행 중일 수 있다. 공정 버튼의 선택 상태가
-    // 바뀌며 헤더 글꼴 굵기도 달라지므로, 실제 준비 완료 뒤 오프라인 안내의 기준 폭을 잰다.
-    const drawingStage = header.locator('[data-studio-workflow-stage="draw"]');
+    // 간단히 구성의 작업 단계는 문서 메뉴에서 연다. 레이아웃을 재기 전에 실제 작화 단계와 포커스 복귀를 확인한다.
+    await expect(documentButton).toHaveAccessibleName(/문서 메뉴$/u);
+    await documentButton.click();
+    const stages = page.getByRole("group", { name: "작업 단계", exact: true });
+    const drawingStage = stages.getByRole("button", { name: "그리기", exact: true });
     await expect(drawingStage).toBeEnabled();
     await expect(drawingStage).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(stages).toBeHidden();
+    await expect(documentButton).toBeFocused();
   }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await expect(summary).toBeVisible();
-  const headerBounds = await header.boundingBox();
-  const hit = await summary.boundingBox();
-  if (!headerBounds || !hit) throw new Error("원고 상단바에서 저장 상태 버튼을 찾을 수 없습니다.");
-  expect(hit.y).toBeGreaterThanOrEqual(0);
-  expect(hit.y).toBeGreaterThanOrEqual(headerBounds.y);
-  expect(hit.y + hit.height).toBeLessThanOrEqual(headerBounds.y + headerBounds.height);
-  await summary.click({ trial: true });
-  return { header, canvas, summary, notice };
+  // 정상 저장 상태는 제목과 저장 점으로 표시한다. 주의 메시지가 생긴 뒤에는 별도 상태 버튼을 검사한다.
+  await headerButtonBounds(header, documentButton);
+  return { header, canvas, summary, notice, documentButton };
 }
 
 async function offlinePhase(page: Page, phase: "partial" | "ready") {
@@ -72,6 +86,7 @@ test("1280 원고에서 일곱 빠른 메뉴와 오프라인 안내가 캔버스
   await offlinePhase(page, "partial");
   const message = "일부 오프라인 도구 준비 필요";
   await expect(notice).toHaveText(message);
+  await headerButtonBounds(header, summary);
   await expect(summary).toHaveAccessibleDescription(message);
   expect(await canvas.boundingBox()).toEqual(before);
   const noticeLines = await notice.evaluate(element => {
@@ -108,8 +123,7 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
   for (const size of [{ width: 1440, height: 1100 }, { width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await test.step(`${size.width}px에서 두 안내를 추가하고 해제한다`, async () => {
       await page.setViewportSize(size);
-      const { header, canvas, summary, notice } = await openManuscriptHeader(page);
-      const title = header.locator(".studio-drawing-clarity-title");
+      const { header, canvas, summary, notice, documentButton: title } = await openManuscriptHeader(page);
       const retry = summary.locator("[data-studio-draft-save-attention]");
       await expect(retry).toHaveText(retryMessage);
       await offlinePhase(page, "ready");
@@ -121,10 +135,7 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
 
       await offlinePhase(page, "partial");
       await expect(summary).toHaveAccessibleDescription(`${retryMessage} ${message}`);
-      const hit = await summary.boundingBox();
-      if (!hit) throw new Error("저장 상태 버튼의 터치 영역이 없습니다.");
-      expect(hit.width).toBeGreaterThanOrEqual(44);
-      expect(hit.height).toBeGreaterThanOrEqual(44);
+      const hit = await headerButtonBounds(header, summary);
       for (const [label, expected] of [[retry, retryMessage], [notice, message]] as const) {
         await expect(label).toHaveText(expected);
         await expect(label).toBeVisible();
