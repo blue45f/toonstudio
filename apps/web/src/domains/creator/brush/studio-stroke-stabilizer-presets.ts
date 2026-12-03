@@ -11,7 +11,7 @@
  *
  * 강도는 엔진 스케일(0..STABILIZER_MAX)로 환산해 둔다. 초안 amount 0..1 기준:
  * subtle 0.18→1.8, pulled-string 0.72→7.2, massive 0.9→9, weighted 0.6→6,
- * speed-smooth 0.55→5.5, fast-strokes 0.6→6(standard), precision-ink 0.85→8.5.
+ * speed-smooth 0.55→5.5, fast-strokes 0.6→6(standard), steady-fast 0.75→7.5(standard), precision-ink 0.85→8.5.
  */
 
 import { STABILIZER_MAX } from "../studio-brush";
@@ -29,6 +29,7 @@ export const STUDIO_STABILIZER_PRESET_IDS = [
   "weighted",
   "speed-smooth",
   "fast-strokes",
+  "steady-fast",
   "precision-ink",
 ] as const;
 
@@ -98,6 +99,17 @@ export const STUDIO_STABILIZER_PRESETS: readonly StudioStabilizerPreset[] = [
     mode: "standard",
     strength: presetStrength(0.6),
     speedGate: { minSpeed: 0, maxSpeed: 0.6, invert: true },
+  },
+  {
+    // ibisPaint 강좌 Stabilizer(lecture no=50) › Real Time 은 Constant(펜 속도와 상관없이 같은 세기)와 Fast Strokes(빠를수록
+    // 세게)를 함께 켤 수 있다. 그 조합의 근사: 늘 강도 7.5 의 절반(floor 0.5)을 걸고, 0.3 CSS px/ms 를 넘으면 1.5 px/ms 까지
+    // 넓은 램프(1.2)로 이어 올려 빠를수록 전체 강도에 가까워진다. 7.5 는 1 단위 슬라이더로 만들 수 없어 수동 설정과 겹치지 않는다.
+    id: "steady-fast",
+    label: "고정 + 빠를 때",
+    description: "늘 약하게 보정하고, 빠르게 그을수록 보정을 더 세게 걸어요.",
+    mode: "standard",
+    strength: presetStrength(0.75),
+    speedGate: { minSpeed: 0, maxSpeed: 0.3, invert: true, ramp: 1.2, floor: 0.5 },
   },
   {
     id: "precision-ink",
