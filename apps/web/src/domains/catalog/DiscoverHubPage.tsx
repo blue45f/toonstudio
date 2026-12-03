@@ -96,7 +96,6 @@ function DiscoverCardArt({
       aria-hidden="true"
       loading="lazy"
       decoding="async"
-      data-fallback-active="false"
       onError={() => setFailedSrc(src)}
       className={className}
     />
