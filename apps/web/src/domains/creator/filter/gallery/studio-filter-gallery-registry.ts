@@ -30,17 +30,21 @@ import { withStudioFilterGalleryMeasuredCost } from "./studio-filter-gallery-mea
 import { STUDIO_FILTER_GALLERY_PARALLEL_EXTRUDE_EFFECTS } from "./studio-filter-gallery-parallel-extrude";
 import { STUDIO_FILTER_GALLERY_PENCIL_DRAWING_EFFECTS } from "./studio-filter-gallery-pencil-drawing";
 import { STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS } from "./studio-filter-gallery-waterdrop";
+import { STUDIO_FILTER_GALLERY_RELIEF_3D_EFFECTS } from "./studio-filter-gallery-relief-3d";
 import { STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS } from "./studio-filter-gallery-perspective-extrude";
 import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-pixelate";
 import { STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS } from "./studio-filter-gallery-pixelate-lattice";
 import { STUDIO_FILTER_GALLERY_POLAR_EFFECTS } from "./studio-filter-gallery-polar";
 import { STUDIO_FILTER_GALLERY_RADIAL_WARP_EFFECTS } from "./studio-filter-gallery-radial-warp";
+import { STUDIO_FILTER_GALLERY_ZIGZAG_WAVE_EFFECTS } from "./studio-filter-gallery-zigzag-wave";
 import { STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS } from "./studio-filter-gallery-mesh-distort";
 import { STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS } from "./studio-filter-gallery-procedural-noise";
 import { STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS } from "./studio-filter-gallery-qr-code";
+import { STUDIO_FILTER_GALLERY_TABLE_EFFECTS } from "./studio-filter-gallery-table";
 import { STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS } from "./studio-filter-gallery-remove-tones";
 import { STUDIO_FILTER_GALLERY_SMART_SMOOTHING_EFFECTS } from "./studio-filter-gallery-smart-smoothing";
 import { STUDIO_FILTER_GALLERY_RENDER_EFFECTS } from "./studio-filter-gallery-render";
+import { STUDIO_FILTER_GALLERY_REPEAT_EFFECTS } from "./studio-filter-gallery-repeat";
 import { STUDIO_FILTER_GALLERY_REPLACE_COLOR_EFFECTS } from "./studio-filter-gallery-replace-color";
 import { STUDIO_FILTER_GALLERY_RETRO_FILM_EFFECTS } from "./studio-filter-gallery-retro-film";
 import { STUDIO_FILTER_GALLERY_SHEER_EFFECTS } from "./studio-filter-gallery-sheer";
@@ -48,6 +52,7 @@ import { STUDIO_FILTER_GALLERY_SCREENTONE_EFFECTS } from "./studio-filter-galler
 import { STUDIO_FILTER_GALLERY_SKETCH_EFFECTS } from "./studio-filter-gallery-sketch";
 import { STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS } from "./studio-filter-gallery-spectral-pigment";
 import { STUDIO_FILTER_GALLERY_SUMINAGASHI_EFFECTS } from "./studio-filter-gallery-suminagashi";
+import { STUDIO_FILTER_GALLERY_RAIN_EFFECTS } from "./studio-filter-gallery-rain";
 import { STUDIO_FILTER_GALLERY_STYLIZE_EFFECTS } from "./studio-filter-gallery-stylize";
 import { STUDIO_FILTER_GALLERY_TEXTURE_EFFECTS } from "./studio-filter-gallery-texture-stylize";
 import { STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS } from "./studio-filter-gallery-traditional-pattern";
@@ -85,22 +90,26 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS,
   STUDIO_FILTER_GALLERY_PARALLEL_EXTRUDE_EFFECTS,
   STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS,
+  STUDIO_FILTER_GALLERY_RELIEF_3D_EFFECTS,
   STUDIO_FILTER_GALLERY_DISTORT_EFFECTS,
   STUDIO_FILTER_GALLERY_CHROMATIC_ABERRATION_EFFECTS,
   STUDIO_FILTER_GALLERY_POLAR_EFFECTS,
   STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS,
   STUDIO_FILTER_GALLERY_RADIAL_WARP_EFFECTS,
+  STUDIO_FILTER_GALLERY_ZIGZAG_WAVE_EFFECTS,
   STUDIO_FILTER_GALLERY_GLITCH_EFFECTS,
   STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS,
   STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS,
   STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS,
   STUDIO_FILTER_GALLERY_RENDER_EFFECTS,
   STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS,
+  STUDIO_FILTER_GALLERY_TABLE_EFFECTS,
   STUDIO_FILTER_GALLERY_GRADIENT_FILL_EFFECTS,
   STUDIO_FILTER_GALLERY_WAVE_GRADATION_EFFECTS,
   STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS,
   STUDIO_FILTER_GALLERY_TWO_TONE_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_SUMINAGASHI_EFFECTS,
+  STUDIO_FILTER_GALLERY_RAIN_EFFECTS,
   STUDIO_FILTER_GALLERY_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS,
@@ -119,6 +128,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_LIGHT_EFFECTS,
   STUDIO_FILTER_GALLERY_DECOR_EFFECTS,
   STUDIO_FILTER_GALLERY_MAP_EFFECTS,
+  STUDIO_FILTER_GALLERY_REPEAT_EFFECTS,
   STUDIO_FILTER_GALLERY_NORMAL_MAP_EFFECTS,
 ];
 
