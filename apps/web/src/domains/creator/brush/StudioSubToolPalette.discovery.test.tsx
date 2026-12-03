@@ -22,6 +22,34 @@ describe("shortcut palette discovery interactions", () => {
     const description = document.getElementById(option.getAttribute("aria-describedby")!);
     expect(description?.textContent).toContain("웹툰 선화");
   });
+  it("delegates free-text search and keeps the active brush and purpose shortcuts", () => {
+    const select = vi.fn(), category = vi.fn(), openFullCatalog = vi.fn();
+    render(<StudioSubToolPalette activeCategory="pen" activeSubToolId="gpen"
+      onSelectSubTool={select} onCategoryChange={category} onOpenFullCatalog={openFullCatalog} />);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    const launcher = screen.getByRole("button", { name: "전체 브러시 검색" });
+    const selected = screen.getByRole("option", { selected: true });
+    expect(launcher.getAttribute("aria-haspopup")).toBe("dialog");
+    launcher.focus();
+    fireEvent.click(launcher);
+    expect(openFullCatalog).toHaveBeenCalledExactlyOnceWith(launcher);
+    expect(screen.getByRole("option", { selected: true })).toBe(selected);
+    expect(select).not.toHaveBeenCalled();
+    expect(category).not.toHaveBeenCalled();
+
+    const purpose = screen.getByRole("button", { name: "#수채" });
+    fireEvent.click(purpose);
+    expect(purpose.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByRole("option").length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("option").length).toBeLessThan(18);
+    expect(select).not.toHaveBeenCalled();
+    fireEvent.click(purpose);
+    expect(screen.getByRole("option", { selected: true })).toBeTruthy();
+    const eraser = screen.getByRole("tab", { name: "지우개" });
+    fireEvent.click(eraser);
+    expect(category).toHaveBeenCalledExactlyOnceWith("eraser");
+  });
+
   it("AND-searches legacy names and use cases across all shortcut categories without selecting", () => {
     const { select } = mount();
     const input = screen.getByRole("searchbox", { name: "빠른 브러시 검색" });

@@ -280,6 +280,7 @@ export function StudioInspectorDrawingSection({
                 <StudioSubToolPalette
                   activeCategory={subToolPaletteCategory}
                   activeSubToolId={activeInspectorBrushId}
+                  onOpenFullCatalog={openBrushCatalog}
                   onCategoryChange={(category) => {
                     setSubToolPaletteBrowsedCategory(category);
                     const nextDrawMode =
