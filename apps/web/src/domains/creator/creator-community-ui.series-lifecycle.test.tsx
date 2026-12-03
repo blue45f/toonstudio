@@ -2,19 +2,22 @@
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 
+import { CreateSeriesPage } from "./CreateSeriesPage";
 import { SeriesForm, WorkCard } from "./creator-community-ui";
+import { AppApiError } from "@/platform/api-error";
 import type { WorkSummary } from "@/platform/creator-client";
 
 const creatorClient = vi.hoisted(() => ({
   createSeries: vi.fn(),
+  getSeries: vi.fn(),
   updateSeries: vi.fn(),
 }));
 
-vi.mock("@/platform/creator-client", () => ({
-  createSeries: creatorClient.createSeries,
-  updateSeries: creatorClient.updateSeries,
+vi.mock("@/platform/creator-client", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/platform/creator-client")>(),
+  ...creatorClient,
 }));
 
 const SAVED_SERIES = {
@@ -55,6 +58,31 @@ describe("공개 작품 카드의 목록 복귀 문맥", () => {
     expect(link?.getAttribute("href")).toBe("/showcase/work/public-work");
     expect(link?.textContent).toContain("별빛 기록");
     expect(link?.textContent).toContain("별빛 작가");
+  });
+});
+
+describe("공개 시리즈의 조회 복구", () => {
+  const renderSeries = () => render(
+    <MemoryRouter initialEntries={["/showcase/series/series-1"]}>
+      <Routes><Route path="/showcase/series/:id" element={<CreateSeriesPage />} /></Routes>
+    </MemoryRouter>,
+  );
+
+  it("오류 문구에 404가 없어도 HTTP 상태로 찾을 수 없음 화면을 연다", async () => {
+    creatorClient.getSeries.mockRejectedValue(new AppApiError("시리즈를 찾을 수 없습니다.", { kind: "not_found", status: 404 }));
+    renderSeries();
+
+    expect(await screen.findByRole("heading", { name: "페이지를 찾을 수 없어요" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "재시도" })).toBeNull();
+  });
+
+  it("일시적인 서버 오류에서는 같은 시리즈를 다시 조회할 수 있다", async () => {
+    creatorClient.getSeries.mockRejectedValue(new AppApiError("잠시 뒤 다시 시도해 주세요.", { kind: "capability_unavailable", status: 503 }));
+    renderSeries();
+
+    expect((await screen.findByRole("alert")).textContent).toContain("시리즈를 불러오지 못했어요.");
+    fireEvent.click(screen.getByRole("button", { name: "재시도" }));
+    await waitFor(() => expect(creatorClient.getSeries).toHaveBeenCalledTimes(2));
   });
 });
 
