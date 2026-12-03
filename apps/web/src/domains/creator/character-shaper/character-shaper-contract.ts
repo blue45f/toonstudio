@@ -393,7 +393,7 @@ export interface CharacterHostSnapshot {
   readonly hairBaseColor: string;
   readonly hairTipColor: string;
   readonly proportionPresetId: string | null;
-  readonly bodyPresetId: AvatarForgeBodyPresetId;
+  readonly bodyPresetId: AvatarForgeBodyPresetId | null;
   readonly wardrobe: Readonly<Partial<Record<WardrobeSlot, { readonly itemId: string; readonly color: string }>>>;
   readonly propIds: readonly string[];
   readonly activePoseId: string | null;

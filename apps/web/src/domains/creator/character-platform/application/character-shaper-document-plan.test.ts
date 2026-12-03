@@ -8,6 +8,7 @@ import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/stud
 import { createWardrobeEquip } from "../../vrm/studio-vrm-wardrobe";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document-v2";
 import { migrateCharacterDocumentV2ToV3, validateCharacterDocumentV3 } from "../document/character-document-v3";
+import { characterBodyLayer } from "./character-document-body";
 import { applyCharacterSnapshotSteps, characterDocumentHair, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "./character-shaper-document-plan";
 
 import type { CharacterCapabilityProfile } from "../../character-shaper/character-shaper-contract";
@@ -28,6 +29,16 @@ function document() {
 }
 
 describe("문서 기반 Shaper apply-plan", () => {
+  it("체형 레이어를 끄면 기존 선택을 복원하고 수동 체형에는 실루엣을 표시하지 않는다", () => {
+    const original = document();
+    const manual = characterBodyLayer({ ...createAvatarForgeState(), bodyPresetId: undefined });
+    const read = (enabled: boolean) => characterDocumentSnapshot({
+      ...original, deformation: { layers: [{ ...manual, enabled }] },
+    }, profile, "both");
+    expect(read(true).bodyPresetId).toBeNull();
+    expect(read(false).bodyPresetId).toBe(characterDocumentSnapshot(original, profile, "both").bodyPresetId);
+  });
+
   it("색만 바꾸어도 외부 파츠·정밀 레이어·추가 팔레트·손 원본을 유지한다", () => {
     const initial = document();
     const external = { entryId: "vendor:custom", entryVersion: "4", providerId: "vendor", catalogRevision: "catalog:4", overrides: { fit: 1.2 } };

@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Group, Object3D } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { serializeCharacterDocumentV3 } from "../character-platform/document/character-document-v3";
 import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-character-platform-workbench";
 import { createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_KEYS, type StudioVrmProportions } from "../vrm/studio-vrm-proportion-core";
@@ -114,6 +115,36 @@ describe("CharacterShaperInspector 2D 체형 패드: 둘레만 움직이면 관�
     expect(forge().proportions.bodyShape).toEqual({ thighThickness: 0.3 });
     expect(joints(forge().proportions)).toEqual({ ...joints(createAvatarForgeState().proportions), legLength: 1.2 });
   }, 30_000);
+
+  it("실루엣 칩과 저장된 체형이 적용·되돌리기·재개방에서 함께 바뀐다", async () => {
+    render(<Harness initialForge={createAvatarForgeState()} />);
+    await settle();
+    const group = within(screen.getByRole("group", { name: "실루엣 프리셋" }));
+    const chip = (name: string) => group.getByRole("button", { name, exact: true });
+    const workbench = () => {
+      if (!latest) throw new Error("캐릭터 작업실이 준비되지 않았습니다.");
+      return latest.workbench;
+    };
+    async function assertSelection(name: string, id: string, legLength: number) {
+      await waitFor(() => expect(forge().bodyPresetId).toBe(id));
+      expect(forge().proportions.legLength).toBe(legLength);
+      expect(chip(name).getAttribute("aria-pressed")).toBe("true");
+      expect(group.getAllByRole("button", { pressed: true })).toEqual([chip(name)]);
+    }
+    fireEvent.click(chip("롱라인"));
+    await assertSelection("롱라인", "long-line", 1.1);
+    const saved = serializeCharacterDocumentV3(workbench().authoring.snapshot.document);
+    fireEvent.click(chip("컴팩트"));
+    await assertSelection("컴팩트", "compact", 0.94);
+    act(() => workbench().binding.undo());
+    await assertSelection("롱라인", "long-line", 1.1);
+    act(() => workbench().binding.redo());
+    await assertSelection("컴팩트", "compact", 0.94);
+    fireEvent.click(chip("소프트"));
+    await assertSelection("소프트", "soft", 0.99);
+    await act(async () => { expect(await workbench().authoring.importJson(saved)).toBe(true); });
+    await assertSelection("롱라인", "long-line", 1.1);
+  });
 
   it("keeps the 히어로 silhouette's joints and preset when only 허벅지 굵기 moves", async () => {
     render(<Harness initialForge={createAvatarForgeState()} />);

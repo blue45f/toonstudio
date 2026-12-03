@@ -308,7 +308,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         <Section title="실루엣 프리셋" hint="두신 비율은 그대로 두고 어깨, 몸통, 팔, 다리만 바꿔요.">
           <CharacterChipGroup
             label="실루엣 프리셋"
-            value={binding.snapshot.bodyPresetId ?? forgeState?.bodyPresetId ?? null}
+            value={binding.snapshot.bodyPresetId}
             disabled={disabled}
             columns={2}
             options={AVATAR_FORGE_BODY_PRESETS.map((preset) => ({

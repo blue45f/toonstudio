@@ -6,7 +6,7 @@ import { planCharacterSlotApply } from "../../character-shaper/character-shaper-
 import { CHARACTER_SLOT_CATALOG } from "../../character-shaper/character-shaper-catalog";
 import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { projectCharacterShaperDocument } from "../../character-shaper/character-shaper-document-projection";
-import { createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../../vrm/studio-vrm-avatar-forge";
+import { AVATAR_FORGE_BODY_PRESETS, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../../vrm/studio-vrm-avatar-forge";
 import { applyWardrobeItemSelection, applyWardrobeSet, createWardrobeEquip, selectableWardrobeSetById } from "../../vrm/studio-vrm-wardrobe";
 import { EXPRESSION_PRESETS } from "../../studio-pose-presets";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
@@ -110,6 +110,10 @@ export function characterDocumentSnapshot(document: CharacterDocumentV3, profile
   }
   for (const layer of document.deformation.layers) {
     if (!layer.enabled) continue;
+    if (layer.kind === "proportion" && layer.layerId === CHARACTER_BODY_LAYER) {
+      const silhouette = AVATAR_FORGE_BODY_PRESETS.find(preset => preset.id === layer.silhouetteId);
+      snapshot = { ...snapshot, bodyPresetId: silhouette?.id ?? null, proportionPresetId: layer.presetId ?? null };
+    }
     if (layer.kind === "semantic-morph") snapshot = { ...snapshot, semanticMorphs: { ...snapshot.semanticMorphs, ...layer.values } };
     if (layer.kind === "control-cage" && layer.layerId === "deform:face-controls") snapshot = { ...snapshot,
       forgeFace: { ...snapshot.forgeFace, ...Object.fromEntries(Object.entries(layer.controlPoints).map(([key, value]) => [key, value[0]])) } };
