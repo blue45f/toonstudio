@@ -11,6 +11,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
@@ -214,6 +215,22 @@ export function buildDisposableApiEnv({
     AUTH_SESSION_SECRET: randomBytes(32).toString("hex"), AUTH_STATE_SECRET: randomBytes(32).toString("hex"),
     ...extra,
   }, { postgresBinDir });
+}
+
+const LOCAL_WEB_RUNNER = fileURLToPath(new URL("./local-test-web.mjs", import.meta.url));
+
+export function buildDisposableWebLaunch({
+  environment = process.env, apiPort, webPort, cacheDir, postgresBinDir = null,
+}) {
+  return {
+    args: [LOCAL_WEB_RUNNER, String(parsePortValue(webPort, "--web-port"))],
+    env: buildIsolatedLocalEnv(environment, {
+      NEST_API_URL: `http://127.0.0.1:${parsePortValue(apiPort, "--api-port")}`,
+      TOONSTUDIO_VITE_DISABLE_WATCH: "1",
+      TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS: "1",
+      ...(cacheDir ? { TOONSPECTRUM_VITE_CACHE_DIR: cacheDir } : {}),
+    }, { postgresBinDir }),
+  };
 }
 
 export function apiHealthUrl(apiPort) { return `http://127.0.0.1:${apiPort}/api/health/live`; }
@@ -722,8 +739,12 @@ async function main(argv, environment = process.env) {
       throw new Error(`Web 포트 ${options.webPort}가 이미 다른 프로세스에 의해 점유되었습니다. --web-port로 다른 포트를 지정하세요.`);
     }
     log(`[web] Vite 기동 중 (포트 ${options.webPort})…`);
-    const web = spawn("pnpm", ["dev", "--port", String(options.webPort)], {
-      env: { ...environment, NEST_API_URL: `http://127.0.0.1:${options.apiPort}` },
+    const launch = buildDisposableWebLaunch({
+      environment, apiPort: options.apiPort, webPort: options.webPort,
+      cacheDir: join(tmpdir(), `toonstudio-local-test-vite-${options.webPort}`),
+    });
+    const web = spawn(process.execPath, launch.args, {
+      env: launch.env,
       cwd: process.cwd(), detached: true, stdio: ["ignore", "pipe", "pipe"],
     });
     trackChild(web, "web");
