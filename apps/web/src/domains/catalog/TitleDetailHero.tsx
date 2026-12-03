@@ -108,7 +108,8 @@ export function TitleDetailHero({
   const showBlurredBackdrop = Boolean(
     backdropCoverSrc && title.ageRating !== "19" && failedBackdropSrc !== backdropCoverSrc,
   );
-  const trustSeal = useTitleTrustSeal(title.slug, title.title);
+  // 운영자가 발급하고 서명 해시가 맞는 인증만 배지로 보여준다. 없으면 자리를 비우지 않고 빼 둔다.
+  const trustSeal = useTitleTrustSeal(title.slug);
 
   const handleSaveToggle = () => {
     if (current === "want") {
@@ -158,7 +159,9 @@ export function TitleDetailHero({
               <span>{TYPE_LABEL[title.type]}</span>
               <span>{STATUS_LABEL[title.status]}</span>
               <span>{AGE_LABEL[title.ageRating]}</span>
-              <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
+              {trustSeal ? (
+                <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
+              ) : null}
             </div>
             <h1>{title.title}</h1>
             <p className="title-detail-byline">

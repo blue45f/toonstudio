@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Title } from "@/shared/lib/types";
 
 import { TitleDetailHero } from "./TitleDetailHero";
+import { resetTitleTrustSealEndpointGuard } from "./use-title-trust-seal";
 
+import { buildReaderTrustSeal } from "@/shared/lib/reader-trust-seal";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
 
@@ -331,4 +333,85 @@ it("우측 콘텐츠를 .title-detail-hero-content로 묶어 빈 그리드 행�
   expect(heroStyleText).not.toContain("grid-row: 1 / 5");
   expect(heroStyleText).toContain(".title-detail-hero-content");
   expect(heroStyleText).not.toMatch(/\.title-purpose-section :is\(a, button, select, summary\)/u);
+});
+
+describe("TitleDetailHero — 독자 트러스트 배지", () => {
+  const originalFetch = globalThis.fetch;
+  const issuedSeal = buildReaderTrustSeal({
+    seriesTitle: "안개 속의 신호",
+    verifiedStagesCount: 10,
+    totalStagesCount: 10,
+    commercialAssetsCleared: true,
+    aiTrainingOptOut: true,
+    voiceConsentVerified: true,
+    globalLocalesCount: 2,
+    masterAuditHash: "hero-audit-hash-01",
+    issuedAtIso: "2026-12-01T00:00:00.000Z",
+  });
+
+  /** 트러스트 배지 조회만 응답하고, 그 밖의 조회는 jsdom 기본처럼 실패시킨다. */
+  function stubTrustSealFetch(body: unknown) {
+    const mockFetch = vi.fn<typeof fetch>(async (input) => {
+      if (!String(input).includes("/trust-seal")) throw new TypeError("Failed to fetch");
+      return { ok: true, status: 200, json: async () => body } as unknown as Response;
+    });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+    return () => mockFetch.mock.calls.filter(([input]) => String(input).includes("/trust-seal"));
+  }
+
+  async function settleFetches() {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  beforeEach(() => {
+    resetTitleTrustSealEndpointGuard();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("외부 플랫폼 작품에는 배지를 그리지 않고 인증 조회도 하지 않는다", async () => {
+    const trustSealCalls = stubTrustSealFetch({ seal: issuedSeal, effectiveStatus: "active" });
+    const { container } = renderHero(makeTitle({ slug: "nw-769209" }));
+    await settleFetches();
+
+    expect(trustSealCalls()).toHaveLength(0);
+    expect(screen.queryByTestId("reader-trust-seal-pill")).toBeNull();
+    expect(container.querySelector(".title-detail-badges")?.children).toHaveLength(3);
+  });
+
+  it("발급된 인증이 없으면 빈 자리 없이 배지를 뺀다", async () => {
+    const trustSealCalls = stubTrustSealFetch({
+      seal: null,
+      effectiveStatus: "not-issued",
+      effectiveLevel: "unverified",
+      matchedRevocation: null,
+      tdmReservation: null,
+      summary: "발급된 인증이 없어요",
+      supersededSealDigestHash: null,
+    });
+    const { container } = renderHero(makeTitle());
+    await waitFor(() => expect(trustSealCalls()).toHaveLength(1));
+    await settleFetches();
+
+    expect(screen.queryByTestId("reader-trust-seal-pill")).toBeNull();
+    expect(container.querySelector(".title-detail-badges")?.children).toHaveLength(3);
+  });
+
+  it("운영자가 발급한 인증만 배지로 보여준다", async () => {
+    stubTrustSealFetch({
+      seal: issuedSeal,
+      effectiveStatus: "active",
+      effectiveLevel: issuedSeal.level,
+      matchedRevocation: null,
+      summary: "클린 IP 10단계 실시간 유효",
+    });
+    renderHero(makeTitle());
+
+    const pill = await screen.findByTestId("reader-trust-seal-pill");
+    expect(pill.textContent).toContain("클린 IP 10단계 완전 인증작");
+  });
 });
