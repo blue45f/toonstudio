@@ -210,6 +210,9 @@ interface StudioFilterGalleryStack {
   - 2026-12-03 에 더한 지그재그·물결: 같은 512² 사진형 그림에서 위 보정 효과 14종의 cost/시간 중앙값으로 단위를 바꿔 기본값과
     무거운 값(지그재그 물결 높이 200px·물결 수 50·45°, 물결 물결 수 50·가장자리 늘이기·삼각 파형 진폭 200px)을 쟀다. 가장 큰 값 ×
     1.15(지그재그 2.19·물결 1.58)를 0.1 단위로 올렸다. 이동이 줄·열마다 하나라 물결 수와 거의 상관없다.
+  - 2026-12-03 에 더한 반복·표: 같은 512² 사진형 그림에서 기본값과 무거운 값을 쟀다. 반복은 기본값·크기 5%·200%·각도 45°·크기
+    100%·간격 0·크기 20%·간격 0·각도 30° 를 두 번 재어 가장 큰 크기 200% 의 2.58(× 1.15)을 0.1 단위로 올렸다(기본값 2.10). 표는 선
+    띠 픽셀만 바꿔 기본값 0.12, 가장 큰 열·행 20 이 0.29(× 1.15)라 0.3 이다.
   - 픽셀 수 × 켜진 겹의 cost 합이 `STUDIO_FILTER_GALLERY_DIRECT_BUDGET`(512K, 약 25~110ms)을 넘으면 이미지 필터 Worker 경로를 쓴다. 메인 스레드에서 수백 ms~수 초 걸리는 스택이 편집기를 멈추지 않게 하기 위해서다.
   - `STUDIO_FILTER_GALLERY_WORK_BUDGET`(2048²×24, 가장 느린 경우 약 22초)을 넘으면 픽셀을 전혀 바꾸지 않는다. 부분 적용으로 결과가 뒤바뀌지 않게 하고, 이미지 필터 Worker 의 30초 시간 제한을 넘는 실행을 받지 않기 위해서다.
 - **결정성**
@@ -225,7 +228,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 155종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 21 · 픽셀화 10 · 렌더 16 · 노이즈 7 · 흐림 11 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
+총 157종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 21 · 픽셀화 10 · 렌더 17 · 노이즈 7 · 흐림 11 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 9
 
 ### 예술 효과 (`artistic`)
 
@@ -363,6 +366,7 @@ interface StudioFilterGalleryStack {
 | `render.sinus` | 사인 패턴 | 서로의 위상을 흔드는 두 사인파로 두 색 물결 무늬를 만들어 합성합니다. | GIMP · 사인(Sinus) | 가로 배율, 세로 배율, 복잡도, 색 1, 색 2, 합성 방식 | 1 |
 | `render.difference-clouds` | 차이 구름 | 프랙털 구름을 만들어 이미지와 차이(\|원본 − 구름\|)로 섞습니다. | Photoshop · 차이 구름 | 구름 크기, 세부 단계 | 3.5 |
 | `render.qr-code` | QR 코드 | 글자나 주소를 QR 코드로 만들어 정한 크기·위치·색으로 그림 위에 그립니다. 밝은 칸 칠하기를 끄면 어두운 칸만 그립니다. | ibisPaint X · 그리기 필터 QR 코드(Filter (Draw): QR Code)<br>https://ibispaint.com/lecture/index.jsp?no=145 | 글자, 오류 정정, 크기, 가로 위치, 세로 위치, 여백, 어두운 칸 색, 밝은 칸 색, 밝은 칸·여백 칠하기 | 0.2 |
+| `render.table` | 표 | 그림 가장자리에서 여백만큼 들어온 넓이를 열·행 수로 똑같이 나눈 표를 정한 색으로 그립니다. 칸 간격이 0 이면 이웃 칸이 선 하나를 함께 쓰고, 간격을 띄우면 칸마다 따로 테두리를 둘러 네 칸 만화 칸처럼 됩니다. 픽셀이 선에 덮인 넓이를 알파로 원래 그림 위에 덮어 그립니다. | ibisPaint X · 프레임 필터 표(Filter (Frame): Table (Count))<br>https://ibispaint.com/lecture/index.jsp?no=92 | 열 수, 행 수, 선 굵기, 여백, 칸 간격, 선 색 | 0.3 |
 | `render.gradient` | 그라데이션 칠하기 | 시작점에서 끝점까지 두 색을 직선·원·타원 모양으로 이어 칠해 합성합니다. 중간 마디를 켜면 세 색을 잇고, 미리보기를 끌어 두 점을 옮기고, 바깥을 반복·반전할 수 있습니다. | CLIP STUDIO PAINT · 그라데이션 도구(Gradient: 모양·바깥 처리) | 모양, 타원 비율, 시작점 X, 시작점 Y, 끝점 X, 끝점 Y, 시작 색, 끝 색, 시작 불투명도, 끝 불투명도, 중간 마디, 중간 위치, 중간 색, 중간 불투명도, 바깥 처리, 합성 방식 | 0.8 |
 | `render.wave-gradation` | 파형 그라데이션 | 두 색 사이를 되풀이하는 물결 그라데이션을 평행선·동심원·방사선 모양으로 만들어 합성하며, 대비를 올리면 또렷한 줄무늬가 됩니다. | ibisPaint X · 평행 그라데이션(Parallel Gradation)<br>ibisPaint X · 동심원 그라데이션(Concentric Gradation)<br>ibisPaint X · 방사선 그라데이션(Radial Line Gradation) | 종류, 파장, 방사선 수, 대비, 위상, 각도, 중심 X, 중심 Y, 색 1, 색 2, 합성 방식 | 1.2 |
 | `render.traditional-pattern` | 전통 문양 | 청해파·삼잎·귀갑·칠보·바둑판·비늘·화살깃 무늬를 크기·각도·밀도·선 굵기와 두 색으로 그려 합성합니다. 투명 바탕이면 무늬만 덮고, 무작위 색이면 무늬마다 색이 달라집니다. | MediBang Paint · 和柄フィルター(이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색)<br>https://medibangpaint.com/use/2018/08/wagara/ | 무늬, 크기, 각도, 밀도, 선 굵기, 무늬 색, 바탕 색, 투명 바탕, 색 바꾸기, 무작위 색, 합성 방식 | 1.8 |
@@ -455,6 +459,7 @@ interface StudioFilterGalleryStack {
 | `map.small-tiles` | 작은 타일 | 그림을 줄인 사본을 가로세로 타일 수만큼 바둑판처럼 되풀이하고, 뒤집기를 고르면 한 칸 건너 하나씩 뒤집습니다. | GIMP · 타일(작은 타일)<br>Krita · 작은 타일 | 타일 수, 뒤집기 | 3.5 |
 | `map.tile-seamless` | 이음매 없는 타일 | 절반만큼 감싸 민 사본과 가장자리로 갈수록 커지는 부드러운 가중치로 섞어, 이어 붙여도 이음매가 보이지 않는 타일로 만듭니다. | GIMP · 이음매 없는 타일 | 섞기 | 0.4 |
 | `map.displace` | 변위 | 밝기 또는 노이즈 변위 맵의 (값 − 0.5) × 배율 px 만큼 픽셀을 밀고, 그림 밖 좌표는 감싸기·가장자리 반복·투명(알파 0) 중 고른 방식으로 채웁니다. | Photoshop · 변위<br>GIMP · 변위 | 가로 배율, 세로 배율, 변위 맵, 노이즈 크기, 가장자리 | 5 |
+| `map.repeat` | 반복 | 그림 내용(알파가 있는 픽셀의 경계 상자)을 타일로 삼아 그림 전체에 무늬처럼 되풀이합니다. 크기만큼 줄이거나 키운 타일 사이를 가로·세로 간격만큼 비우고(틈은 투명), 줄 밀기는 한 줄 내려갈 때마다 가로 주기의 그 비율만큼 밀며, 각도는 무늬 전체를 원래 내용의 가운데를 축으로 돌립니다(양수는 화면에서 시계 반대 방향). | Photopea · 반복(Filter › Other › Repeat)<br>https://www.photopea.com/tuts/add-watermark-to-photo/ | 크기, 줄 밀기, 가로 간격, 세로 간격, 각도 | 2.6 |
 | `map.normal-map` | 노멀 맵 | 밝기를 높이로 보고 3D 텍스처용 노멀 맵(평평한 곳은 연보라)을 만듭니다. Z 축 크기가 클수록 표면이 평평해지고, Y 방향은 OpenGL(Y 위)·DirectX(Y 아래) 중에서 고릅니다. | CLIP STUDIO PAINT · 노멀 맵(Normal map)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | Z 축 크기(강도), Y 방향 | 0.6 |
 <!-- gallery-table:end -->
 
@@ -527,6 +532,12 @@ interface StudioFilterGalleryStack {
   방향·길이 슬라이더로 받는다. 설명서가 밝히지 않은 것, 곧 선분 밖 픽셀은 가까운 끝의 값을 쓰는 것, 두 조절점 사이 방향·길이의
   선형 보간, 방향을 선분 방향 기준 각도로 두는 것, 흐림 방향(양쪽·앞으로·뒤로)은 여기서 정했다. 선분은 하나이고 여러 선분·곡선
   경로는 아직이다.
+- 반복(`map.repeat`): Photopea 튜토리얼 [Add Watermark to Photo](https://www.photopea.com/tuts/add-watermark-to-photo/)의
+  Filter › Other › Repeat(워터마크를 그림 전체에 무늬처럼 되풀이, Scale·Row Shift·Spacing·Angle). 튜토리얼이 밝히지 않은 것, 곧
+  타일을 알파가 있는 픽셀의 경계 상자로 잡고 첫 타일을 원래 내용의 가운데에 두는 것, 간격의 틈을 투명하게 두는 것, 줄 밀기를
+  가로 주기의 비율로 두는 것, 각도가 원래 내용의 가운데를 축으로 무늬 전체를 돌리는 것, 타일 가장자리를 덮인 몫으로 계단 없이
+  그리는 것, 값 범위와 기본값은 여기서 정했다. 간격은 문서 px 라 context.scale 을 곱한다. 그림 전체를 줄여 바둑판으로 되풀이하는
+  `map.small-tiles` 는 그대로 둔다.
 - 결정화(`pixelate.crystallize`): CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
   의 Crystallize(결정·보석 같은 무작위 모자이크, 칸 크기, 무작위도는 0 이면 완전한 격자, 타일링은 텍스처로 이음매 없이 반복되게
   가장자리를 맞춤). 칸은 씨앗점마다 가장 가까운 영역(보로노이)이고 칸 색은 격자 모자이크와 같은 알파 가중 평균이다.
@@ -539,6 +550,11 @@ interface StudioFilterGalleryStack {
   만들고 그리기만 새로 썼다. 위치는 캔버스 위 끌기 대신 % 슬라이더이고, 오류 정정 단계·여백·밝은 칸 칠하기는 여기서 더했다.
   글자 입력을 위해 갤러리 매개변수에 한 줄 글자 칸(`text`, 제어 문자 빼고 최대 글자 수로 자름)을 더했다. "QR Code" 는
   DENSO WAVE INCORPORATED 의 등록상표다.
+- 표(`render.table`): ibisPaint X 강좌 [Filter (Frame): Table](https://ibispaint.com/lecture/index.jsp?no=92)의 표(칸 수)(열 수·
+  행 수를 정해 똑같이 나눈 표, 선 굵기·여백·간격 등을 슬라이더로 맞춤, 일정표·네 칸 만화의 칸·건물 창·모눈종이에 씀). 간격이
+  0 이면 이웃 칸이 선 하나를 함께 쓰고 간격을 띄우면 칸마다 따로 테두리를 두르는 것, 간격을 칸 너비가 1px 아래로 줄지 않게
+  줄이는 것, 픽셀이 선에 덮인 넓이(겹친 곳은 한 번만)를 알파로 원래 그림 위에 덮어 그리는 것, 값 범위와 기본값은 여기서
+  정했다. 여백·선 굵기·간격은 문서 px 라 context.scale 을 곱한다.
 - 스마트 스무딩(`noise.smart-smoothing`): CLIP STUDIO PAINT 사용 설명서 [Smart Tools](https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm)
   의 Smart Smoothing(해상도를 바꾸거나 변형해 키운 그림의 픽셀 노이즈를 줄이고 매끄럽게 함, 세기 약·중·강은 2·3·4배로 키운 그림용,
   노이즈 제거 선택). 설명서 기능은 학습 모델이지만 여기서는 결정적 근사다. 노이즈 제거를 켜면 3×3 중앙값, 이어서 배율 k 로 넓이
