@@ -154,12 +154,13 @@ describe("Studio VRM asset runtime ownership boundary", () => {
     const libraryLoad = source.slice(libraryStart, libraryEnd);
 
     expectInOrder(libraryLoad, [
-      "const requestId = beginModelLoad(entry.id);",
+      // 프리셋 전환·언마운트 때 preflight HEAD 요청을 끊으려고 요청 번호와 함께 중단 신호를 받는다.
+      "const { requestId, signal } = beginModelLoad(entry.id);",
       'const storedModel = entry.source === "memory"',
       ": await getStoredVrmModel(entry.id);",
       "if (requestId !== loadRequestRef.current) return;",
       "const objectUrl = URL.createObjectURL(storedModel.blob);",
-      "const loadedVrm = await loadVrmAsset(objectUrl);",
+      "const loadedVrm = await loadVrmAsset(objectUrl, { signal });",
       "if (requestId !== loadRequestRef.current) {",
       "disposeVrm(loadedVrm);",
       "installVrm(loadedVrm, storedModel.name, storedModel.id);",
