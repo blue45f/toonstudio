@@ -7,7 +7,14 @@ import { useI18n } from "@/shared/lib/i18n";
 import { StudioRecoveryNotice } from "./StudioRecoveryNotice";
 import { createStudioRecoveryNewDrawingHref } from "./studio-recovery-notice-model";
 
-afterEach(() => { cleanup(); useI18n.setState({ lang: "ko" }); });
+const resetFailedOwnership = vi.hoisted(() => vi.fn(async () => false));
+vi.mock("../studio-local-database-runtime", () => ({ resetFailedStudioLocalDatabaseOwnership: resetFailedOwnership }));
+
+afterEach(() => {
+  resetFailedOwnership.mockClear();
+  cleanup();
+  useI18n.setState({ lang: "ko" });
+});
 const handlers = () => ({ autoRestore: true, onRestore: vi.fn(), onBackup: vi.fn(), onDelete: vi.fn() });
 
 describe("low-friction studio recovery", () => {
@@ -16,6 +23,7 @@ describe("low-friction studio recovery", () => {
     render(<StudioRecoveryNotice blockedReason={null} {...props} />);
 
     expect(props.onRestore).toHaveBeenCalledOnce();
+    expect(resetFailedOwnership).not.toHaveBeenCalled();
     const status = screen.getByText("마지막 작업을 이어 여는 중이에요").closest("[role='status']");
     expect(status?.getAttribute("aria-busy")).toBe("true");
     expect(status?.getAttribute("data-studio-auto-resume")).toBe("true");
@@ -191,8 +199,11 @@ describe("low-friction studio recovery", () => {
     render(<StudioRecoveryNotice blockedReason={null} {...props} />);
     const restore = await screen.findByRole("button", { name: "다시 이어 열기" });
 
-    act(() => { restore.click(); restore.click(); });
-    expect(props.onRestore).toHaveBeenCalledTimes(2);
+    expect(resetFailedOwnership).not.toHaveBeenCalled();
+    await act(async () => { restore.click(); restore.click(); });
+    await vi.waitFor(() => expect(props.onRestore).toHaveBeenCalledTimes(2));
+    expect(resetFailedOwnership).toHaveBeenCalledOnce();
+    expect(resetFailedOwnership.mock.invocationCallOrder[0]).toBeLessThan(props.onRestore.mock.invocationCallOrder[1]);
     expect(screen.getByRole("button", { name: "그림 여는 중…" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /새 그림 그리기/ }).getAttribute("aria-disabled")).toBe("true");
 
