@@ -21,6 +21,12 @@ describe("title not-found recovery", () => {
     expect(titleSlugSearchQuery(undefined)).toBeNull();
   });
 
+  it("keeps a multibyte title at the query boundary encodable", () => {
+    const query = titleSlugSearchQuery(`${"빛".repeat(79)}🎨날개`);
+    expect(query).toBe(`${"빛".repeat(79)}🎨`);
+    expect(() => encodeURIComponent(query ?? "")).not.toThrow();
+  });
+
   it("links straight to a search for the recovered title and back to discovery", () => {
     render(
       <MemoryRouter>

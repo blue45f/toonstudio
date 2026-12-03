@@ -33,11 +33,23 @@ function clamp(value: number, min: number, max: number): number {
 export function readStudioMainMenuViewport(
   view: Window | null = typeof window === "undefined" ? null : window,
 ): StudioMainMenuViewport {
+  const visual = view?.visualViewport;
+  const root = view?.document.documentElement;
+  const rootBounds = root?.getBoundingClientRect();
+  const viewportLeft = visual?.offsetLeft ?? 0;
+  const top = visual?.offsetTop ?? 0;
+  const layoutWidth = root?.clientWidth || view?.innerWidth || 1024;
+  const layoutHeight = root?.clientHeight || view?.innerHeight || 768;
+  // scrollbar-gutter로 예약한 공간은 clientWidth에 포함될 수 있지만 hit-test 영역은 아니다.
+  const contentBounds = rootBounds && rootBounds.width > 0 ? rootBounds : null;
+  const left = Math.max(viewportLeft, contentBounds?.left ?? 0);
+  const layoutRight = Math.min(layoutWidth, contentBounds?.right ?? layoutWidth);
+  const visualRight = visual ? viewportLeft + visual.width : layoutWidth;
   return {
-    left: view?.visualViewport?.offsetLeft ?? 0,
-    top: view?.visualViewport?.offsetTop ?? 0,
-    width: view?.visualViewport?.width ?? view?.innerWidth ?? 1024,
-    height: view?.visualViewport?.height ?? view?.innerHeight ?? 768,
+    left,
+    top,
+    width: Math.max(1, Math.min(visualRight, layoutRight) - left),
+    height: Math.max(1, Math.min(visual?.height ?? layoutHeight, layoutHeight - top)),
   };
 }
 
