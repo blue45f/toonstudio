@@ -229,7 +229,7 @@ describe("운영자 발급은 밝힌 사실만 담는다", () => {
       masterAuditHash: "golden-audit-hash",
     });
 
-    // apps/web/src/domains/catalog/use-title-trust-seal.test.ts가 같은 값을 웹 쪽에서 고정한다.
+    // 웹 독자 화면의 배지 훅 시험(catalog/use-title-trust-seal.test.ts)이 같은 값을 웹 쪽에서 고정한다.
     expect(issued.seal.aiTrainingOptOut).toBeNull();
     expect(issued.seal.sealDigestHash).toBe("fnv1a-0fb397a6");
   });
