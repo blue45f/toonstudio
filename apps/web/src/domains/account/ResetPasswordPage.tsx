@@ -1,11 +1,14 @@
 import { AlertCircle, Check, CheckCircle2, Circle, KeyRound, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { api, apiPath } from "@/platform/api";
 
 import { AuthSplitLayout } from "./AuthSplitLayout";
+
+// 확인 API는 사용할 수 없는 토큰을 이 400 오류 문구로 구분한다.
+const UNUSABLE_RESET_LINK_ERROR = "만료되었거나 이미 사용된 비밀번호 재설정 링크예요.";
 
 function readError(payload: unknown, fallback: string): string {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
@@ -16,21 +19,32 @@ function readError(payload: unknown, fallback: string): string {
 }
 
 export function ResetPasswordPage() {
-  const t = useBilingual("ResetPasswordPage");
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token")?.trim() ?? "";
+  return <ResetPasswordForm key={token} token={token} />;
+}
+
+function ResetPasswordForm({ token }: { readonly token: string }) {
+  const t = useBilingual("ResetPasswordPage");
   const invalidLinkMessage = t("재설정 링크가 올바르지 않아요.", "This password reset link is not valid.");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [linkRejected, setLinkRejected] = useState(false);
   const [error, setError] = useState(token ? "" : invalidLinkMessage);
+  const recoveryLink = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (linkRejected) recoveryLink.current?.focus();
+  }, [linkRejected]);
 
   const lengthOk = Array.from(password).length >= 15;
   const matchOk = confirmPassword.length > 0 && password === confirmPassword;
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (submitting || linkRejected) return;
     setError("");
     if (!token) {
       setError(invalidLinkMessage);
@@ -53,7 +67,14 @@ export function ResetPasswordPage() {
       });
       const payload = await response.json<unknown>().catch(() => null);
       if (!response.ok) {
-        setError(readError(payload, t("비밀번호를 재설정하지 못했어요.", "Could not reset your password.")));
+        const message = readError(payload, t("비밀번호를 재설정하지 못했어요.", "Could not reset your password."));
+        if (response.status === 400 && message === UNUSABLE_RESET_LINK_ERROR) {
+          setPassword("");
+          setConfirmPassword("");
+          setLinkRejected(true);
+        } else {
+          setError(message);
+        }
         return;
       }
       setPassword("");
@@ -93,6 +114,24 @@ export function ResetPasswordPage() {
             className="ml-2 inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised"
           >
             {t("홈으로 가기", "Go home")}
+          </Link>
+        </div>
+      ) : linkRejected ? (
+        <div className="mt-4 space-y-3">
+          <p role="alert" className="flex items-start gap-1.5 rounded-lg border border-bad/30 bg-bad/5 px-3 py-2 text-sm leading-relaxed text-bad">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {t("만료되었거나 이미 사용된 비밀번호 재설정 링크예요.", "This password reset link has expired or has already been used.")}
+          </p>
+          <p className="text-sm leading-relaxed text-fg-2">
+            {t("로그인 화면에서 이메일을 입력하고 ‘비밀번호를 잊으셨나요?’를 선택해 주세요.", "Enter your email on the sign-in screen and choose ‘Forgot your password?’")}
+          </p>
+          <Link
+            ref={recoveryLink}
+            to="/auth/login"
+            replace
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {t("새 재설정 링크 요청하기", "Request a new reset link")}
           </Link>
         </div>
       ) : (
