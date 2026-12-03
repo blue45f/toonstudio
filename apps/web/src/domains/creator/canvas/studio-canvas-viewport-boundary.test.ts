@@ -248,12 +248,14 @@ describe("Studio canvas viewport module boundary", () => {
     expect(workspaceIndex).toBeGreaterThan(-1);
     const workspaceRowSlice = workspace.source.slice(workspaceIndex, canvasColumnIndex);
     // 기본(오른쪽 도킹)은 예전과 같은 정방향 한 행, 왼쪽 도킹만 행 방향을 뒤집는다.
+    // 12-02(aa48f13ae)부터 편집기 본문·모바일 덮개와 함께 한 행으로 바뀌는 너비가 lg 에서 md 로 내려왔다.
     expect(workspaceRowSlice).toContain(
-      '"relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row"',
+      '"relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:flex-row"',
     );
     expect(workspaceRowSlice).toContain(
-      '"relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row-reverse"',
+      '"relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:flex-row-reverse"',
     );
+    expect(workspaceRowSlice).not.toContain("lg:flex-row");
     expect(workspaceRowSlice).toContain("data-studio-inspector-dock={inspectorDockSide}");
     expect(canvasColumnIndex).toBeGreaterThan(workspaceIndex);
     expect(inspectorColumnIndex).toBeGreaterThan(canvasColumnIndex);

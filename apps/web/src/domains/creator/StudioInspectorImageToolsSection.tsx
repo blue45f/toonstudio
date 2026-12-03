@@ -7,6 +7,7 @@ import { uid } from "./studio-id";
 import { studioWorkspaceDocumentIdentity } from "./studio-workspace-route";
 import { executeStudioInspectorArmedChange, executeStudioInspectorArmedToggle } from "./studio-inspector-tool-transition";
 import { LIQUIFY_RADIUS_RANGE, LIQUIFY_STRENGTH_RANGE } from "./studio-liquify-contract";
+import { updateStudioLiquifyStrokeDynamics, useStudioLiquifyStrokeDynamics } from "./liquify/studio-liquify-stroke-dynamics-store";
 import {
   StudioAiColorizePanel,
   StudioOnnxLineExtractPanel, StudioColorPalettePanel, StudioFloodFillPanel, StudioAutoColorHintsPanel,
@@ -99,6 +100,7 @@ export function StudioInspectorSelectedImageTools({
     wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
   } = model;
   const personalImageRoute = useStudioPersonalImageRoute();
+  const liquifyStrokeDynamics = useStudioLiquifyStrokeDynamics();
   if (!selected) return null;
   return (
     <>
@@ -573,6 +575,10 @@ export function StudioInspectorSelectedImageTools({
                           onModeChange={setLiquifyMode}
                           onRadiusChange={setLiquifyRadius}
                           onStrengthChange={setLiquifyStrength}
+                          distortion={liquifyStrokeDynamics.distortion}
+                          momentum={liquifyStrokeDynamics.momentum}
+                          onDistortionChange={(distortion) => updateStudioLiquifyStrokeDynamics({ distortion })}
+                          onMomentumChange={(momentum) => updateStudioLiquifyStrokeDynamics({ momentum })}
                           onReconstruct={model.refineLiquifyStroke && (() => model.refineLiquifyStroke?.("reconstruct"))}
                           onSmooth={model.refineLiquifyStroke && (() => model.refineLiquifyStroke?.("smooth"))}
                           onOpenTutorial={() => openFeatureTutorial("liquify")}

@@ -1,8 +1,9 @@
 /**
- * 확장 전문 도구 56종 라이브 엔진 모듈 검사 및 실제 export 실행기.
+ * 확장 전문 도구 56종 엔진 모듈 검사 및 실제 export 예시 실행기.
  *
  * - 56종 엔진 모듈에 대해 정적 import 0을 유지하고, 동적 로드된 실제 `loadedModule` export를 호출한다.
- * - 가짜 목업 결과를 반환하지 않으며, 오버라이드 모듈은 실제 export를 리플렉션으로 안전하게 실행한다.
+ * - 입력은 고정된 예시 데이터(또는 인자 없음)이고, 결과는 실행 화면에만 보인다. 사용자 문서·작업 사본에는 쓰지 않는다.
+ * - 오버라이드 모듈은 실제 export를 리플렉션으로 안전하게 실행한다.
  */
 import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
 
@@ -21,6 +22,8 @@ export interface LoadedModuleInspection {
 
 export interface LiveEngineExecutionReport {
   readonly status: "ok" | "error" | "inspect-only";
+  /** 무엇을 넣어 실행했는지. 고정 예시 데이터(sample) 또는 인자 없음(no-args). 구조만 본 경우는 없다. */
+  readonly input?: "sample" | "no-args";
   readonly invokedExportName: string | null;
   readonly elapsedMs: number;
   readonly resultType: string;
@@ -50,7 +53,7 @@ function isClassExport(fn: unknown): boolean {
   return /^class\s/u.test(Function.prototype.toString.call(fn));
 }
 
-function summarizeValue(val: unknown): string {
+export function summarizeValue(val: unknown): string {
   if (val === null) return "null";
   if (val === undefined) return "undefined";
   if (typeof val === "string") return val.length > 36 ? `"${val.slice(0, 36)}…"` : `"${val}"`;
@@ -85,7 +88,7 @@ export function inspectLoadedEcosystemModule(mod: Record<string, unknown>): Load
   return { totalExports: functions.length + constants.length, functions, constants };
 }
 
-function safeJsonPreview(value: unknown, maxChars = 1400): string {
+export function safeJsonPreview(value: unknown, maxChars = 1400): string {
   const seen = new WeakSet<object>();
   try {
     const raw = JSON.stringify(
@@ -371,13 +374,14 @@ const CURATED_ENGINE_PROBES: Readonly<Partial<Record<StudioEcosystemLoaderId, En
   },
 };
 
-function runExportSafely(exportName: string, fn: () => unknown): LiveEngineExecutionReport {
+function runExportSafely(exportName: string, fn: () => unknown, input: "sample" | "no-args"): LiveEngineExecutionReport {
   const started = performance.now();
   try {
     const result = fn();
     const elapsedMs = Math.max(0, Math.round((performance.now() - started) * 100) / 100);
     return {
       status: "ok",
+      input,
       invokedExportName: exportName,
       elapsedMs,
       resultType: summarizeValue(result),
@@ -389,6 +393,7 @@ function runExportSafely(exportName: string, fn: () => unknown): LiveEngineExecu
     const message = caught instanceof Error ? caught.message : String(caught);
     return {
       status: "error",
+      input,
       invokedExportName: exportName,
       elapsedMs,
       resultType: "오류",
@@ -415,8 +420,10 @@ export function executeNamedModuleExport(
       errorMessage: "호출 가능한 함수가 아니에요.",
     };
   }
-  return runExportSafely(exportName, () =>
-    isClassExport(target) ? new (asConstructable(target))() : asCallable(target)(),
+  return runExportSafely(
+    exportName,
+    () => (isClassExport(target) ? new (asConstructable(target))() : asCallable(target)()),
+    "no-args",
   );
 }
 
@@ -427,7 +434,7 @@ export function executeLiveEngineSample(
 ): LiveEngineExecutionReport {
   const curated = CURATED_ENGINE_PROBES[loaderId];
   if (curated && typeof mod[curated.exportName] === "function") {
-    return runExportSafely(curated.exportName, () => curated.invoke(mod[curated.exportName], mod));
+    return runExportSafely(curated.exportName, () => curated.invoke(mod[curated.exportName], mod), "sample");
   }
   if (primaryExportName && typeof mod[primaryExportName] === "function") {
     const primaryFn = mod[primaryExportName] as CallableExport;

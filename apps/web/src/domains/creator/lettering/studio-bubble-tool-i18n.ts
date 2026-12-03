@@ -40,6 +40,7 @@ registerI18nLocaleEntries("ko", {
   "studio.bubble.scenePlacement.loading": "자리 추천을 불러오고 있어요.",
   "studio.bubble.scenePlacement.applied": "고른 자리에 말풍선을 넣었어요.",
   "studio.bubble.scenePlacement.selectFrame": "컷을 먼저 선택하면 그 컷 안에서 자리를 골라 드려요.",
+  "studio.bubble.scenePlacement.requestLabel": "새 말풍선",
 });
 
 registerI18nLocaleEntries("en", {
@@ -69,4 +70,5 @@ registerI18nLocaleEntries("en", {
   "studio.bubble.scenePlacement.loading": "Loading spot suggestions.",
   "studio.bubble.scenePlacement.applied": "Added a bubble at the chosen spot.",
   "studio.bubble.scenePlacement.selectFrame": "Select a panel first to get spot suggestions inside it.",
+  "studio.bubble.scenePlacement.requestLabel": "New bubble",
 });

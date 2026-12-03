@@ -82,6 +82,34 @@ export class IpGovernanceNotificationService {
     return alert;
   }
 
+  /**
+   * 재발급했지만 새 인증이 아직 미인증 수준이라 정산 보류가 이어질 때 보내는 알림. 보류 해제로 잘못 알리지 않도록
+   * 보류 알림(`revocation-hold`)으로 남기고, 아직 확인되지 않은 항목이 있으면 그 이름을 알려 준다.
+   */
+  notifyReissuanceHeld(params: {
+    readonly slug: string;
+    readonly seriesTitle: string;
+    readonly reasonCode: ApiRevocationReasonCode | "reissued";
+    readonly pendingFactLabel: string | null;
+    readonly occurredAtIso: string;
+  }): CreatorGovernanceAlert {
+    const alert: CreatorGovernanceAlert = {
+      alertId: `ALT-${fnv1aHex(`${params.slug}:reissue-hold:${params.occurredAtIso}`).slice(6)}`,
+      slug: params.slug,
+      kind: "revocation-hold",
+      reasonCode: params.reasonCode,
+      title: `[정산 보류 유지] ${params.seriesTitle} 트러스트 배지 재발급 — 확인 필요`,
+      remediationGuide: params.pendingFactLabel
+        ? `재발급한 인증에 ${params.pendingFactLabel} 확인이 아직 없어 정산 보류를 유지해요. 대체 소재 증빙을 운영팀에 보내 확인을 요청해 주세요.`
+        : "재발급한 인증이 아직 미인증 수준이라 정산 보류를 유지해요. 확인 항목 증빙을 운영팀에 보내 확인을 요청해 주세요.",
+      createdAtIso: params.occurredAtIso,
+    };
+    const list = this.alertsBySlug.get(params.slug) ?? [];
+    list.unshift(alert);
+    this.alertsBySlug.set(params.slug, list);
+    return alert;
+  }
+
   listAlertsForSlug(slug: string): readonly CreatorGovernanceAlert[] {
     return this.alertsBySlug.get(slug) ?? [];
   }

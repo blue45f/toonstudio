@@ -9,7 +9,7 @@ import type { Title } from "@/shared/lib/types";
 import { isPlaceholderAuthorName } from "./local-catalog-fallback";
 import { resolveExternalPlatformGuide } from "./title-episode-empty-guide";
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
-import { useTitleTrustSeal } from "./use-title-trust-seal";
+import type { TitleTrustSeal } from "./use-title-trust-seal";
 import { ReaderTrustSealBadge } from "@/shared/components/ReaderTrustSealBadge";
 import { TitlePoster } from "@/shared/components/title-poster";
 import { isRenderableCoverUrl, proxiedCoverSrc } from "@/shared/lib/cover-proxy";
@@ -71,6 +71,7 @@ export function TitleDetailHero({
   showSynopsis,
   showAvailability = true,
   firstEpisodeHref,
+  trustSeal = null,
 }: {
   title: Title;
   reviewAvg: number;
@@ -80,6 +81,11 @@ export function TitleDetailHero({
   showAvailability?: boolean;
   /** 확인된 공개 회차의 내부 안내 경로. 회차가 확인되지 않으면 null이다. */
   firstEpisodeHref: string | null;
+  /**
+   * 운영자가 발급하고 서명 해시가 맞는 인증만 배지로 보여준다(useTitleTrustSeal). 작품 상세가 한 번 조회해
+   * 리뷰 신뢰 카드와 함께 쓴다. 없으면 자리를 비우지 않고 빼 둔다.
+   */
+  trustSeal?: TitleTrustSeal | null;
 }) {
   useBilingualI18nRevision();
   const location = useLocation();
@@ -108,8 +114,6 @@ export function TitleDetailHero({
   const showBlurredBackdrop = Boolean(
     backdropCoverSrc && title.ageRating !== "19" && failedBackdropSrc !== backdropCoverSrc,
   );
-  const trustSeal = useTitleTrustSeal(title.slug, title.title);
-
   const handleSaveToggle = () => {
     if (current === "want") {
       setRead(title.id, null);
@@ -158,7 +162,9 @@ export function TitleDetailHero({
               <span>{TYPE_LABEL[title.type]}</span>
               <span>{STATUS_LABEL[title.status]}</span>
               <span>{AGE_LABEL[title.ageRating]}</span>
-              <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
+              {trustSeal ? (
+                <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} compact />
+              ) : null}
             </div>
             <h1>{title.title}</h1>
             <p className="title-detail-byline">

@@ -122,6 +122,55 @@ describe("suggestScenePlacement — 감정 매처 정합", () => {
     const s = suggestScenePlacement(balloonReq, baseScene);
     expect(s.emotion).toBeUndefined();
   });
+
+  it("어긋난 감정·형상은 화면이 번역할 경고 코드로도 같은 순서로 남긴다", () => {
+    const s = suggestScenePlacement(
+      { ...balloonReq, text: "당장 꺼져!!", emotion: "whisper-secret", bubbleShape: "cloud-thought" },
+      baseScene,
+    );
+    expect(s.warningDetails).toEqual([
+      { code: "emotion-mismatch", requested: "whisper-secret", detected: "rage-shout" },
+      { code: "shape-mismatch", requested: "cloud-thought", recommended: "shout-spiky" },
+    ]);
+    expect(s.warnings).toHaveLength(s.warningDetails.length);
+  });
+});
+
+describe("suggestScenePlacement — 경고 코드와 근거의 정직성", () => {
+  it("없는 화자·효과음 대상·자리 없음은 경고 문장과 같은 순서의 코드로 남는다", () => {
+    const speaker = suggestScenePlacement({ ...balloonReq, speakerId: "ghost" }, baseScene);
+    expect(speaker.warningDetails).toEqual([{ code: "speaker-not-found", id: "ghost" }]);
+    expect(speaker.warnings).toHaveLength(1);
+
+    const anchor = suggestScenePlacement(
+      { kind: "sfx", id: "s9", width: 200, height: 80, category: "impact", anchorFigureId: "ghost" },
+      baseScene,
+    );
+    expect(anchor.warningDetails).toEqual([{ code: "anchor-not-found", id: "ghost" }]);
+
+    const tooBig = suggestScenePlacement({ ...balloonReq, width: 900, height: 700 }, baseScene);
+    expect(tooBig.warningDetails).toEqual([{ code: "no-fit" }]);
+    expect(tooBig.warnings).toHaveLength(1);
+
+    expect(suggestScenePlacement(balloonReq, baseScene).warningDetails).toEqual([]);
+  });
+
+  it("인물 바운즈를 받은 장면만 '캐릭터를 가리지 않음' 근거를 붙인다", () => {
+    const withFigures = suggestScenePlacement(balloonReq, baseScene);
+    const withFigureReasons = withFigures.candidates.flatMap((candidate) => candidate.reasons);
+    expect(withFigureReasons).toContain("clear-of-figures");
+    expect(withFigureReasons).not.toContain("clear-of-elements");
+
+    // 호스트가 인물을 읽지 않은 장면(빈 figures)에서는 같은 빈자리를 "다른 요소와 겹치지 않음"으로만 말한다.
+    const noFigures = suggestScenePlacement(
+      { kind: "balloon", id: "b9", width: 220, height: 110 },
+      { panel: baseScene.panel, figures: [] },
+    );
+    const noFigureReasons = noFigures.candidates.flatMap((candidate) => candidate.reasons);
+    expect(noFigures.candidates.length).toBeGreaterThan(0);
+    expect(noFigureReasons).toContain("clear-of-elements");
+    expect(noFigureReasons).not.toContain("clear-of-figures");
+  });
 });
 
 describe("suggestScenePlacement — 효과음", () => {

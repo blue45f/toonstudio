@@ -9,15 +9,16 @@ import {
   readStudioProjectPlanning,
   saveStudioEpisodePlan,
 } from "../planning/studio-planning-store";
-import { isDeferredEcosystemModule, loadEcosystemModule } from "./studio-ecosystem-lazy-registry";
+import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
 import {
   STUDIO_EXPANDED_TOOL_COMMIT_EVENT,
-  TOP15_LIVE_ENGINE_ADAPTER_IDS,
+  clearLegacyEngineSampleRecords,
   commitDialoguePagesToLivePlanning,
+  commitExpandedLiveWorkspace,
   commitUnderpaintingJob,
   dispatchCanvasZoneDragTransfer,
   enterUnderpaintingMarkingWorkflow,
-  executeLiveEngineAdapterAndCommit,
+  hasLegacyEngineSampleRecord,
   readDialoguePagesFromLivePlanning,
   readExpandedLiveWorkspace,
   readProjectStoryLivingSpecRecord,
@@ -27,8 +28,18 @@ import {
   updateUnderpaintingBatchCuts,
   writeExpandedLiveWorkspace,
   writeProjectStoryLivingSpecRecord,
+  type ExpandedEngineLiveCommitRecord,
   type ExpandedToolCommitEnvelope,
 } from "./studio-expanded-tool-live-adapters";
+
+/** 예전 "작업공간에 적용"이 남기던 모양 그대로 기록을 심는다(그때도 commitExpandedLiveWorkspace를 거쳤다). */
+function seedLegacyEngineRecord(projectId: string, loaderId: StudioEcosystemLoaderId, summaryKo: string) {
+  const record: ExpandedEngineLiveCommitRecord = {
+    loaderId, targetSurfaceKo: "활성 컷", badgeTextKo: `${summaryKo} · 실스토어 반영`, summaryKo,
+    params: {}, payload: {}, committedAt: "2026-11-20T00:00:00.000Z",
+  };
+  commitExpandedLiveWorkspace(projectId, loaderId, summaryKo, (prev) => ({ ...prev, engineCommits: { ...prev.engineCommits, [loaderId]: record } }), { target: null });
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -130,56 +141,52 @@ describe("studio-expanded-tool-live-adapters", () => {
     expect(setItem).not.toHaveBeenCalled();
   });
 
-  it("Top 15 엔진 라이브 어댑터 15종 전체가 실제 모듈을 실행·영속 저장하고 commit 이벤트를 브로드캐스트한다", async () => {
-    expect(TOP15_LIVE_ENGINE_ADAPTER_IDS).toHaveLength(15);
-    const projectId = "proj-top15-engines";
+  it("엔진 예시 실행은 더 이상 작업 사본에 쓰지 않는다: 예전 적용 경로가 이 모듈에서 빠졌다(REA 14회차)", async () => {
+    const exported = Object.keys(await import("./studio-expanded-tool-live-adapters"));
+    expect(exported).not.toContain("executeLiveEngineAdapterAndCommit");
+    expect(exported).not.toContain("TOP15_LIVE_ENGINE_ADAPTER_IDS");
+    expect(exported).not.toContain("getLiveEngineAdapter");
+  });
+
+  it("예전 기록 지우기는 그 도구의 engineCommits·envelope만 빼고 원고 시야 가이드·다른 도구 기록은 남기며 이벤트를 보내지 않는다", () => {
+    const projectId = "proj-legacy-engine";
     const received: ExpandedToolCommitEnvelope[] = [];
-    const unsubscribe = subscribeExpandedToolCommits((env) => received.push(env));
-
+    const unsubscribe = subscribeExpandedToolCommits((envelope) => received.push(envelope));
     try {
-      for (const loaderId of TOP15_LIVE_ENGINE_ADAPTER_IDS) {
-        const mod = await loadEcosystemModule(loaderId);
-        expect(isDeferredEcosystemModule(mod), loaderId).toBe(false);
-        if (isDeferredEcosystemModule(mod)) continue;
+      // 원고 시야 가이드는 실제 생산자이므로 commit 이벤트를 그대로 보낸다.
+      commitExpandedLiveWorkspace(projectId, "webtoon-view-area-overlay", "원고 시야 가이드를 바꿨어요.",
+        (prev) => ({ ...prev, webtoonViewArea: { ...prev.webtoonViewArea, visible: false, maskOpacity: 0.72, scrollTop: 240 } }));
+      seedLegacyEngineRecord(projectId, "planned-rive-state-machine", "Rive 상태머신을 활성 컷에 바인딩했어요.");
+      seedLegacyEngineRecord(projectId, "patchmatch-inpaint-engine", "내용 인식 채우기를 레이어에 반영했어요.");
+      expect(hasLegacyEngineSampleRecord(projectId, "planned-rive-state-machine")).toBe(true);
+      expect(hasLegacyEngineSampleRecord(projectId, "screentone-live-mask-engine")).toBe(false);
+      expect(received.map((envelope) => envelope.loaderId)).toEqual(["webtoon-view-area-overlay"]);
 
-        const outcome = executeLiveEngineAdapterAndCommit(projectId, loaderId, mod);
-        expect(outcome.report.status, `${loaderId}: ${outcome.report.errorMessage ?? ""}`).toBe("ok");
-        expect(outcome.commitRecord, loaderId).not.toBeNull();
-        expect(outcome.workspace.engineCommits[loaderId]?.badgeTextKo).toBeTruthy();
-      }
-
-      const persisted = readExpandedLiveWorkspace(projectId);
-      expect(Object.keys(persisted.engineCommits)).toHaveLength(15);
-      expect(received).toHaveLength(15);
-      expect(received.every((item) => item.projectId === projectId)).toBe(true);
+      clearLegacyEngineSampleRecords(projectId, ["planned-rive-state-machine"]);
+      expect(received, "지우기는 문서 내용 변경이 아니라 이벤트를 보내지 않는다").toHaveLength(1);
     } finally {
       unsubscribe();
     }
-  }, 20_000);
 
-  it("Rive 상태머신 어댑터는 2D 조이스틱(X/Y) · ViewModel(스크롤·음성) · SFX 트리거를 실스토어에 커밋한다", async () => {
-    const projectId = "proj-rive-live";
-    const mod = await loadEcosystemModule("planned-rive-state-machine");
-    if (isDeferredEcosystemModule(mod)) throw new Error("Rive 모듈 로드 실패");
+    const after = readExpandedLiveWorkspace(projectId);
+    expect(Object.keys(after.engineCommits)).toEqual(["patchmatch-inpaint-engine"]);
+    expect(after.commitHistory.map((envelope) => envelope.loaderId)).toEqual(["webtoon-view-area-overlay", "patchmatch-inpaint-engine"]);
+    expect(after.webtoonViewArea).toMatchObject({ visible: false, maskOpacity: 0.72, scrollTop: 240 });
+    expect(hasLegacyEngineSampleRecord(projectId, "planned-rive-state-machine")).toBe(false);
+    expect(hasLegacyEngineSampleRecord(projectId, "patchmatch-inpaint-engine")).toBe(true);
 
-    const outcome = executeLiveEngineAdapterAndCommit(projectId, "planned-rive-state-machine", mod, {
-      joystickX: 80,
-      joystickY: -50,
-      scrollPct: 75,
-      voicePct: 60,
-      sfxTrigger: "impact_sfx",
-    });
+    // 지울 기록이 없으면 저장소에 다시 쓰지 않는다.
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    clearLegacyEngineSampleRecords(projectId, ["planned-rive-state-machine"]);
+    expect(setItem).not.toHaveBeenCalled();
+  });
 
-    expect(outcome.report.status).toBe("ok");
-    const saved = readExpandedLiveWorkspace(projectId).engineCommits["planned-rive-state-machine"];
-    expect(saved?.payload).toMatchObject({
-      joystickX: 0.8,
-      joystickY: -0.5,
-      scroll01: 0.75,
-      voice01: 0.6,
-      sfxTrigger: "impact_sfx",
-    });
-    expect(saved?.badgeTextKo).toContain("impact_sfx");
+  it("저장이 거절되면 예전 기록이 그대로 남아 호출부가 다시 읽어 실패를 알 수 있다", () => {
+    const projectId = "proj-legacy-engine-blocked";
+    seedLegacyEngineRecord(projectId, "planned-rive-state-machine", "Rive 상태머신을 활성 컷에 바인딩했어요.");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("저장 한도 초과"); });
+    clearLegacyEngineSampleRecords(projectId, ["planned-rive-state-machine"]);
+    expect(hasLegacyEngineSampleRecord(projectId, "planned-rive-state-machine")).toBe(true);
   });
 
   it("4구역 양방향 드래그 전송이 선택 항목·일관성 소재 스트립·활성 컷을 실스토어에 동기화한다", () => {

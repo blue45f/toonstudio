@@ -1,9 +1,16 @@
 /**
- * 한국어 감정 연기 성우 캐스팅 · 한글 Viseme 립싱크 · SFX 자동 큐 · 탄성 리플 타임라인 엔진.
+ * 한국어 대사 입모양(Viseme) 시간표 어림 · SFX 자동 큐 · 탄성 리플 계산기(순수 함수).
  *
- * Typecast(7대 감정 + 0.0~2.0 감정 강도), Supertone Supertonic 3(온디바이스 ONNX 무비용 초안 +
- * 사전 발화 길이 예측), ElevenLabs v3(인라인 오디오 태그·SFX 다중 이벤트), Sync Labs(음소 립싱크),
- * Vrew(대사 수정·삭제 시 후속 클립 탄성 리플 동기화) 워크플로를 클린룸 순수 모듈로 통합한다.
+ * 대사 글자 수·문장부호·감정 태그로 말하는 시간을 어림하고, 한글 자모로 입모양 7종 키프레임을 만들고, 컷 분위기로 효과음
+ * 큐를 잡아 대사 클립을 이어 붙인 시간표를 돌려준다. 대사를 고치거나 지우면 뒤 클립을 빈틈 없이 당기거나 민다(리플).
+ * 소리를 만들거나 재생하지 않고, 외부 음성 합성 서비스(유료 키 포함)도 부르지 않는다. `engineKind`·`voiceId`·
+ * `estimatedCredits`는 시간표에 적어 두는 표시용 값이다(외부 엔진을 쓴다면 들 글자 수 비례 어림값일 뿐 실제 비용을 쓰지
+ * 않는다). 대사를 실제로 소리로 들으려면 모션 웹툰 플레이어의 '음성 켜기'(motion-webtoon-dialogue-speaker.ts, 브라우저
+ * Web Speech)를 쓴다.
+ *
+ * 캐스팅 시트에 없는 캐릭터에 쓰는 기본 캐스트는 권리 확인 전(`rightsConsentVerified: false`)으로 둔다. 아무도 확인하지 않은
+ * 목소리를 확인했다고 적지 않기 위해서다(REA 14회차). 기본 캐스트는 시트에 들어가지 않으므로 출고 전 점검
+ * (auditVoiceCastingRights)은 시트와 함께 대사 줄이나 시간표 클립을 받아, 시트에 없이 말하는 캐릭터도 확인 필요로 알린다.
  */
 
 import {
@@ -199,7 +206,8 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function defaultVoiceCastFor(characterId: string): CharacterVoiceCast {
+/** 캐스팅 시트에 없는 캐릭터의 기본 캐스트. 아무도 권리를 확인하지 않았으므로 확인 전으로 둔다. */
+export function defaultVoiceCastFor(characterId: string): CharacterVoiceCast {
   return {
     characterId,
     characterName: characterId,
@@ -210,7 +218,7 @@ function defaultVoiceCastFor(characterId: string): CharacterVoiceCast {
     emotionIntensity: 1,
     speakingRate: 1,
     pitchSemitones: 0,
-    rightsConsentVerified: true,
+    rightsConsentVerified: false,
   };
 }
 
@@ -456,7 +464,7 @@ function buildClipWithSfx(
 }
 
 /**
- * 말풍선 대사 목록과 성우 캐스팅 시트에서 음성·Viseme·SFX 다중 트랙 타임라인을 자동 구축한다.
+ * 말풍선 대사 목록과 성우 캐스팅 시트로 대사 클립(소리 없음)·Viseme·SFX 큐 다중 트랙 시간표를 만든다.
  */
 export function buildVoiceDirectorTimeline(
   lines: readonly DialogueScriptLineInput[],
@@ -607,13 +615,23 @@ export function rippleDeleteDialogueClip(
 
 /**
  * 출고 전 Rights BOM 보이스 라이선스·동의 증빙을 점검한다.
+ *
+ * `speakers`에는 대사 줄(`DialogueScriptLineInput`)이나 시간표 클립(`timeline.clips`)을 넘긴다. 시트에서 확인 전인
+ * 캐릭터에 더해, 대사에는 나오지만 시트에 없어 기본 캐스트(권리 확인 전)로 읽히는 캐릭터도 확인 필요로 알린다.
+ * 기본 캐스트는 시트에 들어가지 않아 시트만 보면 놓치기 때문이다(REA 14회차). 시트 순서 다음 대사 등장 순서로 한 번씩 담는다.
  */
 export function auditVoiceCastingRights(
   castingSheet: readonly CharacterVoiceCast[],
+  speakers: readonly Pick<DialogueScriptLineInput, "characterId">[],
 ): VoiceRightsAuditReport {
-  const unverified = castingSheet
-    .filter((c) => !c.rightsConsentVerified)
-    .map((c) => c.characterId);
+  const castIds = new Set(castingSheet.map((c) => c.characterId));
+  const unverifiedIds = new Set(
+    castingSheet.filter((c) => !c.rightsConsentVerified).map((c) => c.characterId),
+  );
+  for (const { characterId } of speakers) {
+    if (!castIds.has(characterId)) unverifiedIds.add(characterId);
+  }
+  const unverified = [...unverifiedIds];
   return {
     ok: unverified.length === 0,
     unverifiedCharacterIds: Object.freeze(unverified),

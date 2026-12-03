@@ -9,7 +9,7 @@
 
 > **2026-10-23 인프라 변경 및 2026-12-02 상시 승인 확대:** Core API는 onpod `toonstudio-api`(서울), PostgreSQL 원장은 onpod `toonstudio-db`로 옮겼고 Render `toonspectrum-core-api`는 삭제했다. 현재 사실·절차는 [인프라 지도](docs/operations/infrastructure-map.md)가 정본이다. 이 문서의 Render·Supabase·과거 Neon 서술은 퇴역 기록이다. 2026-12-02 저장소 소유자 결정으로 onpod Core API 비파괴 이미지 교체·안전 플랜 최적화·비파괴 환경변수 동기화도 상시 승인 범위(`deploy/STANDING_APPROVAL.json`)에 포함됐다.
 
-> 상태: **current** — 배포 진입 안내. 공급자 상태의 마지막 직접 조회 기록은 인프라 지도의 2026-10-29 기록이며, 현재 세션의 공급자 조회 결과가 아닙니다. 아래에서 별도로 표시한 과거 절차는 운영 대상 확인 없이 실행하지 않습니다.
+> 상태: **current** — 배포 진입 안내. onpod API·DB 구성·스키마 점검과 원장 무결성·잠금 감사(16:33:42 KST)는 2026-12-03 기록을 따른다. 같은 날 Cloudflare CLI OAuth의 Worker·R2 조회 HTTP 200도 확인했지만, 운영 버전·R2 객체 구성의 마지막 상세 기록은 2026-10-29이며 이번에 갱신하지 않았다. `running`·live 200은 DB 준비성·제품 기능 정상 판정을 대신하지 않는다. 최신 준비성 결과는 인프라 지도 7.3절을 확인하고, 별도로 표시한 과거 절차는 운영 대상 확인 없이 실행하지 않는다.
 
 기본 운영 권위는 무료 우선으로 분리합니다. Cloudflare Static Assets가 SPA와 정적 카탈로그를
 직접 제공하고, 최소 Worker gateway는 API·Socket.IO·OG crawler 경로만 검토된 Core API origin으로
@@ -27,13 +27,15 @@ Supabase 저장소는 컷오버 기록에서 비활성(`SUPABASE_OBJECT_STORAGE_
 | 프론트 | Vite + React SPA | Cloudflare Static Assets | `dist/` |
 | 카탈로그 | 정적 스냅샷 | Cloudflare Static Assets | `apps/web/public/data/*.json` |
 | Edge gateway | Cloudflare Worker | Cloudflare | 동적 경로만 Core API로 전달 |
-| Core API | NestJS | onpod `toonstudio-api`(서울, 2026-10-23~; Render는 삭제) | 인증·ACL·거래·원장 transaction |
-| DB | PostgreSQL | onpod `toonstudio-db`(서울, 2026-10-23~; Supabase는 미사용, Neon은 삭제) | 동적 데이터 + checksum migration 원장 |
+| Core API | NestJS | onpod `toonstudio-api`(서울, Pro 2 vCPU·4 GB, single·always-on; 2026-12-03 조회) | 인증·ACL·거래·원장 transaction |
+| DB | PostgreSQL | onpod `toonstudio-db`(서울, Dev·PG 17; 2026-12-03 구성 조회) | 동적 데이터 + checksum migration 원장 |
 | Studio realtime | Durable Objects | Cloudflare | presence·comment invalidation·screen-share signaling |
 | 분산 제한/조정 | Redis | Upstash(선택) | auth rate-limit·lease·coordination |
 | 대형 공개 에셋 | object storage | Cloudflare R2 | Worker의 `LARGE_ASSETS` binding |
 | 선택형 private object storage | 목적별 private buckets | Supabase/R2/B2 연동 구현 | 실제 활성 여부는 인프라 지도와 기능별 설정 확인 |
 | 개인 프로젝트 | OPFS/로컬/BYOS | 사용자 기기·저장소 | 운영자 중앙 저장 최소화 |
+
+2026-12-03의 API는 무료 절전 앱이 아니라 Pro 상시 가동 구성이다. 공개 플랜 JSON의 월 730시간 환산 표시액은 Pro 103,950원, 검토 후보 Standard(1 vCPU·2 GB) 42,525원이다. 이는 비교 기준이며 실제 사용액·청구액·달성한 절감액이 아니다. 단일 앱의 Pro→Standard 축소는 현재 제공된 선택지와 문서에서 지원 경로를 확인하지 못했으므로 실행하지 않는다. DB의 공급자 용량 표시는 97 GB, 연결 한도는 30개이며, 97 GB나 사용률을 논리 DB 크기로 해석하지 않는다. 백업 설정과 실제 복원 성공도 구분한다. 관측 시각·OOM 이력·리소스 조정 조건은 [인프라 지도 4절](docs/operations/infrastructure-map.md#4-onpod-자원-대장)을 따른다.
 
 `render.yaml`은 **퇴역한 Blueprint**이며 현재 운영 배포 명세가 아닙니다. 이 파일은 두 런타임을 정의합니다. `toonspectrum-core-api`는
 `API_RUNTIME_ROLE=full`인 동적 HTTP 권위이고, `toonspectrum-studio-live`는 선택형 Socket.IO
@@ -130,6 +132,7 @@ pnpm run deploy:cloud -- --sync-api-env --confirm-onpod     # ONPOD_API_ENV_JSON
 ```
 
 - `2026-11-22` 보강: `scripts/lib/deploy-change-scope.mjs` 기반 `--smart` 선별 실행, `scripts/lib/deploy-preflight-drift.mjs` 드리프트 점검(마이그레이션 133건·상시 승인·`build-meta.json`·env 키 존재 여부), `node scripts/verify-production-post-deploy-smoke.mjs` 배포 직후 스모크·안전 롤백 명령 안내 가드를 함께 지원합니다.
+- 운영 읽기 전용 감사는 수동 `onpod-admin-readonly-audit.yml`에 현재 main의 정확한 `release_sha`를 전달한다. Pro 같은 실행 중인 단일 상시 가동 유료 앱은 `allow_paid_running_app=true`를 명시해야 하며 기본값은 `false`다. 이 허용은 재기동·플랜 변경·DB 변경을 포함하지 않는다([인프라 지도 6.5절](docs/operations/infrastructure-map.md#65-배포-확인)).
 
 보안·비용 경계:
 - 전권 `ONPOD_TOKEN`, `ONPOD_DATABASE_URL*`, 퇴역 공급자 키, 개발용 `VITE_*` 비밀은 GitHub에 업로드하지 않으며 `toonstudio-api` 단일 앱 범위·90일 만료 키(`ONPOD_DEPLOY_TOKEN`)와 `DATABASE_URL`을 제외한 검증된 `ONPOD_API_ENV_JSON`만 `gh secret set`(표준 입력 파이프)으로 등록합니다.
@@ -154,7 +157,7 @@ pnpm run deploy:cloud -- --sync-api-env --confirm-onpod     # ONPOD_API_ENV_JSON
 | `cloudflare-apex-redirect-production` | `pnpm run verify:cloudflare-apex-redirect` 통과 후 `wrangler versions upload` → `wrangler versions deploy <version-id>@100 --yes` (`deploy/cloudflare-apex-redirect/README.md`) | 직전 Worker 버전 |
 | `core-api-container-release` | `api-container-release.yml` 또는 `cloud-production-deploy.yml`에 `origin/main` 끝의 40자리 SHA를 넣어 GHCR 이미지(`ghcr.io/blue45f/toonspectrum-core-api:<sha>`)를 1회 발행한다 | 해당 없음(불변 이미지 생성) |
 | `onpod-core-api-image-deploy` | 서울 onpod `toonstudio-api`에 검증된 불변 GHCR 이미지를 이미지 지정 교체(`onpod app update toonstudio-api --image ghcr.io/blue45f/toonspectrum-core-api:<40자리-sha>` 또는 `pnpm run deploy:cloud -- --api-onpod --confirm-onpod --watch`). `--confirm-onpod` / `CONFIRM-ONPOD-TOONSTUDIO-API`는 실수 방지 안전 확인 문구로 상시 승인 범위 내에서 자율 입력한다. **`--attach-db`, `onpod app rollback`, `onpod app rm`, `onpod db rm`은 절대 금지** | 직전 정상 이미지 SHA로 같은 `onpod app update toonstudio-api --image` 명령 실행 |
-| `onpod-core-api-plan-optimization` | `toonstudio-api` 메모리·컴퓨트 병목 해소를 위한 비파괴 플랜·리소스 조정(데이터·DB 삭제 없이 예산 한도 내 안전 스케일링). 파괴적 재생성(`--attach-db`·`rm`) 금지 | 이전 플랜·리소스 설정으로 비파괴 복구 |
+| `onpod-core-api-plan-optimization` | `toonstudio-api` 메모리·컴퓨트 병목 해소를 위한 비파괴 플랜·리소스 조정. 실제 사용량·목표 용량·예산과 공급자가 지원하는 동일 앱 변경 경로를 먼저 확인한다. 단일 앱 Pro→Standard는 지원 미확인 상태이며 파괴적 재생성(`--attach-db`·`rm`)으로 우회하지 않는다 | 공급자가 지원하는 이전 플랜 복귀 경로를 변경 전에 확인한다. 이미지 복구가 플랜 복구를 보장하지 않는다 |
 | `onpod-core-api-env-sync` | 검증된 비파괴 런타임 환경변수 추가·동기화(`pnpm run deploy:cloud -- --sync-api-env --confirm-onpod` 또는 `onpod app env set`). **`DATABASE_URL` 덮어쓰기 및 `--replace-env` 전체 초기화 금지** | 직전 정상 키 값으로 개별 `onpod app env set` 복구 |
 | `production-database-migrations-additive` | 추가형 SQL migration만 적용(새 테이블·인덱스·제약·트리거). 삭제·이름 변경·제약 강화 등 파괴적 migration과 `adopt`·`repair` 모드는 제외 | 추가형이라 구 runtime과 호환되며, 되돌림이 필요하면 별도 롤백 SQL 검토 |
 

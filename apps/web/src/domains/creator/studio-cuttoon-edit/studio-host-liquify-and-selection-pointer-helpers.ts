@@ -2,6 +2,7 @@ import type { StudioImageNodeLike, StudioReadonlyRef, StudioStageLike } from "..
 import type { MutableRefObject } from "react";
 
 import type { El } from "../studio-element-model";
+import { studioLiquifyStrokeDynamicsOptions } from "../liquify/studio-liquify-stroke-dynamics-store";
 import { createStudioPixelEditCanvas } from "../studio-legacy-editor-runtime-helpers";
 import type { StudioLiquifyMode } from "../studio-liquify-contract";
 import {
@@ -138,6 +139,7 @@ export async function runStudioLiquifyLivePreviewPump(
           mode: session.mode,
           stabilizer: 0.12,
           spacingRatio: 0.45,
+          ...studioLiquifyStrokeDynamicsOptions("preview"),
         } as const;
         const node = input.liquifyPreviewImageRef.current;
         if (!node) continue;

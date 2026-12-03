@@ -20,6 +20,9 @@ import {
 
 const commitEscape = vi.hoisted(() => ({ armed: false, sent: false }));
 
+/** 실행 호스트는 지연 로드라 부하가 있으면 기본 1초를 조금 넘긴다(측정 1021–1028ms). 호스트가 붙기를 기다릴 때만 넉넉히 둔다. */
+const LAZY_RUNNER_WAIT = { timeout: 5000 } as const;
+
 vi.mock("./StudioExpandedToolRunnerHost", async (importOriginal) => {
   const { StudioExpandedToolRunnerHost: Runner } =
     await importOriginal<typeof import("./StudioExpandedToolRunnerHost")>();
@@ -259,7 +262,7 @@ describe("StudioExpandedToolsDrawer", () => {
     const { rerender } = render(<StudioExpandedToolsDrawer {...props} commands={[head]} />);
     if (mode === "mobile-search") fireEvent.click(screen.getByRole("button", { name: /^확장 도구 검색$/u }));
     fireEvent.click(screen.getByTestId(`expanded-tool-card-${head.id}`));
-    const runner = await screen.findByTestId("studio-expanded-tool-runner");
+    const runner = await screen.findByTestId("studio-expanded-tool-runner", {}, LAZY_RUNNER_WAIT);
 
     rerender(<StudioExpandedToolsDrawer {...props} commands={[]} />);
     fireEvent.keyDown(runner, { key: "Escape" });
@@ -297,7 +300,7 @@ describe("StudioExpandedToolsDrawer", () => {
     fireEvent.click(card);
 
     // 지연 로드된 러너 호스트와 실제 3D 두상 믹서 패널이 마운트되어야 한다
-    const runner = await screen.findByTestId("studio-expanded-tool-runner");
+    const runner = await screen.findByTestId("studio-expanded-tool-runner", {}, LAZY_RUNNER_WAIT);
     expect(runner.getAttribute("data-runner-tool-id")).toBe(headCmd.id);
     expect(screen.getByTestId("studio-3d-head-mixer-panel")).toBeTruthy();
     expect(onLaunchTool).toHaveBeenCalledOnce();
@@ -335,7 +338,7 @@ describe("StudioExpandedToolsDrawer", () => {
     if (!headCmd) throw new Error("head-mixer-3d-panel 커맨드를 찾을 수 없습니다.");
 
     fireEvent.click(screen.getByTestId(`expanded-tool-card-${headCmd.id}`));
-    await screen.findByTestId("studio-expanded-tool-runner");
+    await screen.findByTestId("studio-expanded-tool-runner", {}, LAZY_RUNNER_WAIT);
 
     expect(launcher.getAttribute("data-recent-expanded-tool")).toBe(headCmd.id);
     expect(launcher.getAttribute("title")).toContain(headCmd.koreanLabel);
@@ -367,7 +370,7 @@ describe("StudioExpandedToolsDrawer", () => {
 
     const warm = render(<StudioCommandSearchHost />);
     await openDrawerAndLaunch();
-    await screen.findByTestId("studio-expanded-tool-runner");
+    await screen.findByTestId("studio-expanded-tool-runner", {}, LAZY_RUNNER_WAIT);
     warm.unmount();
 
     render(<StudioCommandSearchHost />);

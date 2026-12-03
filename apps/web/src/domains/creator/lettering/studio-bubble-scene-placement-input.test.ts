@@ -75,6 +75,17 @@ describe("말풍선 자리 추천 입력", () => {
     });
   });
 
+  it("화면 언어로 옮긴 요청 이름은 label로 붙이고, 비어 있으면 붙이지 않는다", () => {
+    expect(buildBubbleScenePlacementRequest(studioBubbleSpawnSize("speech"), "", " New bubble ")).toEqual({
+      id: BUBBLE_SCENE_PLACEMENT_REQUEST_ID,
+      kind: "balloon",
+      width: 260,
+      height: 140,
+      label: "New bubble",
+    });
+    expect(buildBubbleScenePlacementRequest(studioBubbleSpawnSize("speech"), "", "   ")).not.toHaveProperty("label");
+  });
+
   it("패치의 왼쪽 위 좌표를 addBubble이 받는 중심 좌표로 바꾼다", () => {
     expect(bubbleScenePlacementCenter({ x: 10, y: 20 }, { width: 260, height: 140 })).toEqual({ x: 140, y: 90 });
   });

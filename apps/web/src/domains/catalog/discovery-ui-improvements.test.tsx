@@ -387,7 +387,9 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
     const emptyImg = container.querySelector('img[src="/images/empty-generic.webp"]') as HTMLImageElement;
     expect(emptyImg).not.toBeNull();
     fireEvent.error(emptyImg);
-    expect(emptyImg.getAttribute("data-fallback-active")).toBe("true");
+    // 깨진 그림은 숨겨 두지 않고 문서에서 빼며, 그 자리에 안내 배지를 세운다.
+    expect(emptyImg.isConnected).toBe(false);
+    expect(container.querySelector('img[src="/images/empty-generic.webp"]')).toBeNull();
     expect(screen.getByTestId("explore-empty-art-fallback")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
@@ -476,9 +478,11 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
 
     const trackImg = container.querySelector("#discover-track-panel img") as HTMLImageElement;
     expect(trackImg).not.toBeNull();
+    const fallbackCountBefore = screen.queryAllByTestId("discover-art-fallback").length;
     fireEvent.error(trackImg);
-    expect(trackImg.getAttribute("data-fallback-active")).toBe("true");
-    expect(screen.getAllByTestId("discover-art-fallback").length).toBeGreaterThan(0);
+    // 깨진 그림은 숨겨 두지 않고 문서에서 빼며, 그 자리에 안내 배지를 하나 더 세운다.
+    expect(trackImg.isConnected).toBe(false);
+    expect(screen.getAllByTestId("discover-art-fallback").length).toBe(fallbackCountBefore + 1);
   });
 
   it("SearchPage, AuthorsPage, AuthorPage, TagsPage의 이미지 404 fallback 및 빈 검색 복구 동선이 동작한다", () => {

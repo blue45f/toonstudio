@@ -21,8 +21,6 @@ describe.skipIf(!url)("org worldview server contract actual Postgres", () => {
   let pool: Pool;
   let repository: OrgWorldviewRepository;
   let organizations: OrganizationRepository;
-  const orgId = randomUUID();
-  const workId = randomUUID();
 
   beforeAll(async () => {
     validatePostgresIntegrationUrl(url);
@@ -47,16 +45,34 @@ describe.skipIf(!url)("org worldview server contract actual Postgres", () => {
     await pool.query(`INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,$2,$3,$4)`, [id, name, `${id}@example.test`, new Date()]);
     return id;
   }
-  async function seedOrg(owner: string, member: string): Promise<void> {
-    await pool.query(`INSERT INTO production_organization(id,name,kind,description,owner_user_id) VALUES($1,'본편 스튜디오','studio','', $2)`, [orgId, owner]);
-    await pool.query(`INSERT INTO production_organization_member(organization_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'member')`, [orgId, owner, member]);
+  /** 조직 행과 대표 구성원 행은 한 트랜잭션에 넣는다. 대표 소유 불변식 트리거가 커밋 때 둘을 함께 확인한다. */
+  async function insertOrganization(organizationId: string, name: string, owner: string, member: string): Promise<void> {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(`INSERT INTO production_organization(id,name,kind,description,owner_user_id) VALUES($1,$2,'studio','', $3)`, [organizationId, name, owner]);
+      await client.query(`INSERT INTO production_organization_member(organization_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'member')`, [organizationId, owner, member]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  /** 시험마다 새 조직과 작품을 만든다. 같은 id를 다시 넣으면 기본 키가 겹친다. */
+  async function seedOrg(owner: string, member: string): Promise<{ orgId: string; workId: string }> {
+    const orgId = randomUUID();
+    const workId = randomUUID();
+    await insertOrganization(orgId, "본편 스튜디오", owner, member);
     await pool.query(`INSERT INTO creator_work(id,"userId",title) VALUES($1,$2,'본편 1화')`, [workId, member]);
+    return { orgId, workId };
   }
 
   it("세계관 생성·캐릭터·작품 연결·변경 내역이 이어진다", async () => {
     const owner = await user("대표");
     const member = await user("구성원");
-    await seedOrg(owner, member);
+    const { orgId, workId } = await seedOrg(owner, member);
     const created = await repository.create(owner, orgId, { title: "공유 세계관", summary: "본편 세계관", mutationId: randomUUID() });
     expect(created.revision).toBe(0);
     const added = await repository.command(owner, orgId, created.worldviewId,
@@ -79,8 +95,7 @@ describe.skipIf(!url)("org worldview server contract actual Postgres", () => {
     const owner = await user("대표2");
     const member = await user("퇴사자");
     const org2 = randomUUID();
-    await pool.query(`INSERT INTO production_organization(id,name,kind,description,owner_user_id) VALUES($1,'퇴사 테스트','studio','', $2)`, [org2, owner]);
-    await pool.query(`INSERT INTO production_organization_member(organization_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'member')`, [org2, owner, member]);
+    await insertOrganization(org2, "퇴사 테스트", owner, member);
     const created = await repository.create(owner, org2, { title: "퇴사 세계관", summary: "", mutationId: randomUUID() });
     const orgDetail = await organizations.detail(owner, org2);
     await organizations.command(owner, org2, { type: "remove-member", userId: member, expectedRevision: orgDetail.organization.revision, mutationId: randomUUID() });
@@ -94,7 +109,7 @@ describe.skipIf(!url)("org worldview server contract actual Postgres", () => {
     const owner = await user("대표3");
     const member = await user("구성원3");
     const outsider = await user("외부인");
-    await seedOrg(owner, member);
+    const { orgId } = await seedOrg(owner, member);
     const item = await repository.createSharedLibraryPlacement(owner, { kind: "asset", title: "조직 공용 배경",
       placement: { scope: "organization", workId: null, workspaceId: null, organizationId: orgId } });
     expect(item.placement.scope).toBe("organization");

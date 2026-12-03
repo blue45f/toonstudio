@@ -49,6 +49,8 @@ import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { findFreePort } from "./lib/studio-verify-preview-harness.mjs";
 
 const QUICKSTART_KEY = "toonstudio-studio-quick-start-dismissed";
+/** 너비 맞춤(fitStudioViewToWidth)이 페이지 양쪽에 남기는 페이스트보드·윤곽선 여백(기본값, CSS px). */
+const STUDIO_FIT_PASTEBOARD_PADDING_PX = 24;
 const EXISTING_ORIGIN = process.env.TOONSPECTRUM_VERIFY_ORIGIN?.replace(/\/$/u, "") ?? "";
 const SCRATCH = process.env.TOONSPECTRUM_VERIFY_DIR
   ?? join(tmpdir(), "toonstudio-studio-collaboration-sync");
@@ -198,14 +200,15 @@ async function enableBrushTool(page: Page): Promise<void> {
   }
   await selectStudioCollaborationPen(page);
   // 작은 초기·복원 배율도 정상 맞춤 버튼으로 준비하고 실제 Stage 너비가 반영된 뒤 기존 hit-test를 수행한다.
+  // 너비 맞춤은 페이지 양쪽에 페이스트보드 여백을 남기므로, 맞춘 Stage는 뷰포트보다 그 두 배만큼 좁다.
   await page.waitForFunction(() => document.fonts.status === "loaded", undefined, { timeout: 20_000 });
   await page.locator('[data-studio-status-bar="true"]:visible').getByRole("button", { name: "맞춤", exact: true }).click();
-  await page.waitForFunction(() => {
+  await page.waitForFunction((pasteboardPadding) => {
     const viewport = document.querySelector<HTMLElement>('[data-studio-canvas-viewport="true"]');
     const stage = viewport?.querySelector<HTMLElement>(".konvajs-content");
     return viewport !== null && viewport.clientWidth > 0 && stage !== undefined && stage !== null
-      && stage.getBoundingClientRect().width >= viewport.clientWidth - 1;
-  }, undefined, { timeout: 20_000 });
+      && stage.getBoundingClientRect().width >= viewport.clientWidth - pasteboardPadding * 2 - 1;
+  }, STUDIO_FIT_PASTEBOARD_PADDING_PX, { timeout: 20_000 });
 }
 
 async function canvasFingerprint(page: Page): Promise<StudioCompositedCanvasFingerprint> {

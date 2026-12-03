@@ -1,16 +1,23 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { El } from "../studio-element-model";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 import { StudioBubbleScenePlacementDisclosure } from "./StudioBubbleScenePlacementDisclosure";
 import { buildBubbleScenePlacementRequest, buildBubbleScenePlacementScene } from "./studio-bubble-scene-placement-input";
 import { suggestScenePlacements } from "./studio-scene-placement-suggestion";
 
+beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
+});
+
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
 });
 
 const FRAME = { x: 100, y: 200, width: 600, height: 400 };
@@ -101,5 +108,41 @@ describe("StudioBubbleScenePlacementDisclosure", () => {
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     expect(screen.getByRole("status").textContent).toBe("");
     expect(onInsertBubble).toHaveBeenCalledTimes(1);
+  });
+  it("제안 패널에는 내부 id 대신 요청 이름 '새 말풍선'이 보인다", async () => {
+    const { container } = render(
+      <StudioBubbleScenePlacementDisclosure
+        frame={FRAME}
+        elements={[]}
+        variant="speech"
+        sampleText=""
+        onInsertBubble={vi.fn()}
+      />,
+    );
+
+    openDisclosure(container);
+    const region = await screen.findByRole("region", { name: "씬 배치 제안" });
+    expect(region.textContent).toContain("말풍선 · 새 말풍선");
+    expect(region.textContent).not.toContain("new-bubble");
+  });
+
+  it("영어 화면에서는 요청 이름과 적용 단추도 영어로 보인다", async () => {
+    useI18n.setState({ lang: "en" });
+    const { container } = render(
+      <StudioBubbleScenePlacementDisclosure
+        frame={FRAME}
+        elements={[]}
+        variant="speech"
+        sampleText=""
+        onInsertBubble={vi.fn()}
+      />,
+    );
+
+    openDisclosure(container);
+    const region = await screen.findByRole("region", { name: "Scene placement suggestions" });
+    expect(region.textContent).toContain("Speech bubble · New bubble");
+    expect(region.textContent).not.toContain("새 말풍선");
+    expect(region.textContent).not.toContain("new-bubble");
+    expect(screen.getByRole("button", { name: "Apply selected placements" })).toBeTruthy();
   });
 });

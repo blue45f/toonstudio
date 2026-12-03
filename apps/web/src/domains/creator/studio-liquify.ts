@@ -32,6 +32,7 @@
  * studio-layer-mask.ts의 동일한 선례 참고). 화면 반전(flipX/flipY)은 이미 되돌려진 상태로 이 모듈에
  * 들어와야 한다 — 호출부(StudioPage)가 flipNormalizedPoint로 되돌린 뒤 자연 해상도로 스케일해서 넘긴다.
  */
+import { applyLiquifyDistortion, planLiquifyMomentumDabs } from "./liquify/studio-liquify-stroke-dynamics";
 import {
   sampleRgbaWithResampler,
   type StudioTransformResampleMode,
@@ -265,6 +266,8 @@ export interface LiquifyBrushDab {
   readonly strength: number;
   readonly moveX: number;
   readonly moveY: number;
+  /** 흐트러짐이 단 dab 중심 둘레 비틀림 각(라디안, 셀 가중치를 곱한다). 없으면 0. */
+  readonly twist?: number;
 }
 
 export interface LiquifyBrushDabPlan {
@@ -273,7 +276,10 @@ export interface LiquifyBrushDabPlan {
   readonly complete: boolean;
 }
 
-/** Worker-safe, deterministic sampling contract shared by deformation and field refinement. */
+/**
+ * Worker-safe, deterministic sampling contract shared by deformation and field refinement.
+ * 관성(손을 뗀 뒤 이어지는 dab)과 흐트러짐(이동 방향·비틀림 잡음)도 여기서 입힌다. 둘 다 0 이면 이전과 같다.
+ */
 export function planLiquifyBrushDabs(
   points: readonly LiquifyPixelPoint[],
   radiusPx: number,
@@ -298,7 +304,8 @@ export function planLiquifyBrushDabs(
   const stabilizer = clampFloat(options.stabilizer ?? 0, 0, 1);
   const spacingRatio = clampFloat(options.spacingRatio ?? LIQUIFY_STEP_RATIO, 0.1, 0.75);
   const stabilized = stabilizeLiquifyPath(points, stabilizer);
-  const resampled = resampleLiquifyPath(stabilized, Math.max(1, radius * spacingRatio));
+  const step = Math.max(1, radius * spacingRatio);
+  const resampled = resampleLiquifyPath(stabilized, step);
   if (resampled.length < minimumPointCount) {
     return { dabs: [], estimatedCellVisits: 0, complete: true };
   }
@@ -346,7 +353,21 @@ export function planLiquifyBrushDabs(
       moveY: directional ? (point.y - previous.y) * dabStrength : 0,
     });
   }
-  return { dabs, estimatedCellVisits, complete };
+  const momentum = clampFloat(options.momentum ?? 0, 0, 1);
+  for (const dab of planLiquifyMomentumDabs(resampled, dabs.at(-1), radius, step, momentum, directional)) {
+    const diameterCells = Math.ceil(dab.radius) * 2 + 1;
+    estimatedCellVisits += diameterCells * diameterCells;
+    if (!Number.isSafeInteger(estimatedCellVisits) || estimatedCellVisits > LIQUIFY_MAX_DAB_CELL_VISITS) {
+      return { dabs: [], estimatedCellVisits, complete: false };
+    }
+    dabs.push(dab);
+  }
+  const distortion = clampFloat(options.distortion ?? 0, 0, 1);
+  return {
+    dabs: distortion > 0 ? applyLiquifyDistortion(dabs, radius, distortion, directional) : dabs,
+    estimatedCellVisits,
+    complete,
+  };
 }
 
 /**
@@ -515,6 +536,7 @@ export function buildLiquifyDisplacementField(
     const segY = curr.moveY;
     if (directional && segX === 0 && segY === 0) continue;
     const [edgeX, edgeY] = mode === "edge" ? liquifyEdgeDirection(plan.dabs, i) : [1, 0];
+    const twist = curr.twist ?? 0;
 
     const localRadius = Math.ceil(curr.radius);
     const minLocalX = clampInt(Math.floor(curr.x - localRadius), originX, endX);
@@ -531,6 +553,12 @@ export function buildLiquifyDisplacementField(
         const weight = liquifyBrushWeight(offsetX, offsetY, curr.radius, hardness);
         if (weight <= 0) continue;
         const idx = rowOffset + (x - originX);
+        if (twist !== 0) {
+          // 흐트러짐: dab 중심 둘레로 가중치만큼 비튼다(방식 변위와 따로 더한다).
+          const cos = Math.cos(twist * weight);
+          const sin = Math.sin(twist * weight);
+          accumulate(idx, offsetX * cos - offsetY * sin - offsetX, offsetX * sin + offsetY * cos - offsetY);
+        }
         if (mode === "push") {
           accumulate(idx, segX * weight, segY * weight);
           continue;

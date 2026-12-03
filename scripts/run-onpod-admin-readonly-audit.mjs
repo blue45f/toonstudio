@@ -15,6 +15,8 @@ import {
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const ONPOD_AUDIT_APP = "toonstudio-api";
+const FREE_APP_PLANS = Object.freeze(["cpu_micro", "free", "dev"]);
+const PAID_APP_PLANS = Object.freeze(["hobby", "standard", "pro", "business"]);
 const MAX_OUTPUT_BYTES = 1024 * 1024;
 const MIGRATION_DIRECTORY = "apps/api/src/platform/database/migrations";
 const SHA = /^[a-f0-9]{40}$/u;
@@ -30,7 +32,7 @@ const DB_REASONS = new Set([
 const AUDIT_REASONS = new Set([
   "MANUAL_MAIN_ONLY", "RELEASE_SHA_MISMATCH", "DIRTY_CHECKOUT", "MANIFEST_INVALID",
   "APP_TOKEN_UNAVAILABLE", "APP_STATUS_UNAVAILABLE", "APP_STATUS_INVALID",
-  "FREE_TIER_UNVERIFIED", "APP_NOT_RUNNING", "PAYLOAD_INVALID", "EXEC_RESULT_INVALID",
+  "FREE_TIER_UNVERIFIED", "APP_PLAN_UNVERIFIED", "APP_NOT_RUNNING", "PAYLOAD_INVALID", "EXEC_RESULT_INVALID",
   "EXEC_FAILED", "DATABASE_AUDIT_INCOMPLETE", "AUDIT_FAILED",
 ]);
 const bool = (value) => typeof value === "boolean" ? value : null;
@@ -100,8 +102,10 @@ export function parseOnpodAuditStatus(raw) {
     return {
       state: choice(value.state, ["running", "sleeping", "stopped", "pending", "starting", "deploying", "failed", "error"], "unknown"),
       image: image(value.image), previousImage: image(value.previous_image),
-      plan: choice(value.plan, ["cpu_micro", "free", "dev", "hobby", "business"], "unknown"),
-      freeTier: bool(value.free_tier),
+      plan: choice(value.plan, [...FREE_APP_PLANS, ...PAID_APP_PLANS], "unknown"),
+      freeTier: bool(value.free_tier), freeTierPresent: Object.hasOwn(value, "free_tier"),
+      shape: choice(value.shape, ["single"], "unknown"),
+      alwaysOn: bool(value.always_on), sleepsWhenIdle: bool(value.sleeps_when_idle),
     };
   } catch {
     throw new Error("APP_STATUS_INVALID");
@@ -250,6 +254,7 @@ export async function runOnpodAdminReadonlyAudit({
 } = {}) {
   const report = {
     schemaVersion: 1, mode: "read-only", appName: ONPOD_AUDIT_APP, releaseSha: matching(env.RELEASE_SHA, SHA),
+    allowPaidRunningApp: env.ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP === "true",
     status: "blocked", reason: null, app: null, appStatusFailure: null, audit: null, cloudflare: null,
   };
   try {
@@ -272,8 +277,15 @@ export async function runOnpodAdminReadonlyAudit({
       throw new Error("APP_STATUS_UNAVAILABLE");
     }
     report.app = parseOnpodAuditStatus(status.stdout);
-    if (report.app.freeTier !== true) throw new Error("FREE_TIER_UNVERIFIED");
     if (report.app.state !== "running") throw new Error("APP_NOT_RUNNING");
+    const freeAppVerified = FREE_APP_PLANS.includes(report.app.plan) && report.app.freeTier === true;
+    // 현재 onpod 응답은 free_tier를 생략할 수 있다. 생략과 잘못된 값을 구분하고 유료 진단은 명시적으로 허용한 경우만 실행한다.
+    const paidAppVerified = PAID_APP_PLANS.includes(report.app.plan)
+      && (report.app.freeTier === false || !report.app.freeTierPresent)
+      && report.app.shape === "single" && report.app.alwaysOn === true && report.app.sleepsWhenIdle === false;
+    if (!freeAppVerified && !(report.allowPaidRunningApp && paidAppVerified)) {
+      throw new Error(report.allowPaidRunningApp ? "APP_PLAN_UNVERIFIED" : "FREE_TIER_UNVERIFIED");
+    }
     const executed = command(spawnImpl, "onpod", ["exec", ONPOD_AUDIT_APP, "--stdin", "--timeout", "40", "--", "node", "--max-old-space-size=64", "-"], {
       root, env: onpodEnv, input: payload, timeout: 60_000,
     });

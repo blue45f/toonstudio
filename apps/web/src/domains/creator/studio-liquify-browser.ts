@@ -3,6 +3,7 @@ import { studioLiquifySmoothMarginPx } from "./liquify/studio-liquify-smooth-ker
 import {
   LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO,
   isDirectionalStudioLiquifyMode,
+  liquifyMomentumReachPx,
   normalizeStudioLiquifyMode,
   type StudioLiquifyBrushDynamics,
   type StudioLiquifyMode,
@@ -95,12 +96,14 @@ function regionWithSamplingHalo(
  * Stroke field의 가능한 출력 영역과 backward bilinear sampling halo를 함께 잡는다. 실제 field
  * 생성은 계속 Worker가 담당한다. Stabilize/resample은 입력 점의 축별 최솟값/최댓값 바깥으로
  * 나가지 않고 pressure dynamics는 base radius를 키우지 않으므로 이 계획은 모든 mode에 보수적이다.
+ * 관성(momentum) dab 은 마지막 점에서 `liquifyMomentumReachPx` 안쪽에 놓이므로 그 거리만큼 더 넓힌다.
  */
 export function planLiquifyStrokeRasterRegion(
   points: readonly LiquifyPixelPoint[],
   radiusPx: number,
   width: number,
   height: number,
+  momentum?: number,
 ): LiquifyRasterRegion {
   const full = { x: 0, y: 0, width, height };
   if (points.length === 0 || !Number.isFinite(radiusPx) || radiusPx <= 0) return full;
@@ -121,11 +124,12 @@ export function planLiquifyStrokeRasterRegion(
   );
   // +1은 bilinear sample의 floor 좌표 오른쪽/아래 이웃까지 포함한다.
   const halo = Math.ceil(maximumDisplacement) + 1;
+  const reach = radiusPx + liquifyMomentumReachPx(radiusPx, momentum);
   return regionWithSamplingHalo(
-    Math.floor(minX - radiusPx),
-    Math.floor(minY - radiusPx),
-    Math.ceil(maxX + radiusPx),
-    Math.ceil(maxY + radiusPx),
+    Math.floor(minX - reach),
+    Math.floor(minY - reach),
+    Math.ceil(maxX + reach),
+    Math.ceil(maxY + reach),
     halo,
     halo,
     width,
@@ -299,7 +303,13 @@ async function bakeLiquifyRequestToCanvas(
     ? operation.refine?.mode === "smooth"
       ? growRasterRegion(fieldRegion!, studioLiquifySmoothMarginPx(operation.refine.radiusPx), width, height)
       : fieldRegion!
-    : planLiquifyStrokeRasterRegion(operation.stroke.points, operation.stroke.radiusPx, width, height);
+    : planLiquifyStrokeRasterRegion(
+      operation.stroke.points,
+      operation.stroke.radiusPx,
+      width,
+      height,
+      operation.stroke.options?.momentum,
+    );
 
   // 결과 canvas는 기존 문서/PNG 계약 때문에 full-size지만, pixel snapshot과 Worker 왕복은
   // sampling halo를 포함한 ROI 하나뿐이다. work는 원본이 이미 그려져 있어 ROI 밖도 자동 보존된다.
@@ -424,6 +434,8 @@ function prepareLiquifyStrokePoints(
         pressureAffectsStrength: opts?.pressureAffectsStrength,
         stabilizer: opts?.stabilizer,
         spacingRatio: opts?.spacingRatio,
+        distortion: opts?.distortion,
+        momentum: opts?.momentum,
       },
     },
   };
@@ -513,6 +525,7 @@ export async function bakeLiquifyStrokeRoiPreview(
     prepared.stroke.radiusPx,
     prepared.w,
     prepared.h,
+    prepared.stroke.options?.momentum,
   );
   const roiPixels = region.width * region.height;
   const maxRoiPixels = opts?.maxRoiPixels ?? 1_500_000;

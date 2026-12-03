@@ -12,6 +12,7 @@
  */
 import { createStudioPixelEditCanvas } from "../studio-legacy-editor-runtime-helpers";
 import { pushStudioLiquifySession } from "../liquify/studio-liquify-session-history";
+import { studioLiquifyStrokeDynamicsOptions } from "../liquify/studio-liquify-stroke-dynamics-store";
 import { thinStudioLiquifyPointsForApply } from "../studio-liquify-stroke-sampling";
 import {
   loadStudioLiquifyBrowserRuntime,
@@ -111,6 +112,7 @@ export async function runStudioLiquifyStrokeCommit(
       {
         flipX: target.flipped ?? false, flipY: target.flippedY ?? false,
         mode, stabilizer: 0.18, spacingRatio: 0.4, signal: controller.signal,
+        ...studioLiquifyStrokeDynamicsOptions("commit"),
       },
     );
     if (!out?.canvas) return;

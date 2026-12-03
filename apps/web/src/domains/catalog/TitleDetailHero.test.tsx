@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Title } from "@/shared/lib/types";
 
 import { TitleDetailHero } from "./TitleDetailHero";
+import type { TitleTrustSeal } from "./use-title-trust-seal";
 
+import { buildReaderTrustSeal } from "@/shared/lib/reader-trust-seal";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
 
@@ -331,4 +333,67 @@ it("우측 콘텐츠를 .title-detail-hero-content로 묶어 빈 그리드 행�
   expect(heroStyleText).not.toContain("grid-row: 1 / 5");
   expect(heroStyleText).toContain(".title-detail-hero-content");
   expect(heroStyleText).not.toMatch(/\.title-purpose-section :is\(a, button, select, summary\)/u);
+});
+
+describe("TitleDetailHero — 독자 트러스트 배지", () => {
+  const originalFetch = globalThis.fetch;
+  const issuedSeal = buildReaderTrustSeal({
+    seriesTitle: "안개 속의 신호",
+    verifiedStagesCount: 10,
+    totalStagesCount: 10,
+    commercialAssetsCleared: true,
+    aiTrainingOptOut: true,
+    voiceConsentVerified: true,
+    globalLocalesCount: 2,
+    masterAuditHash: "hero-audit-hash-01",
+    issuedAtIso: "2026-12-01T00:00:00.000Z",
+  });
+
+  function renderHeroWithSeal(trustSeal: TitleTrustSeal | null) {
+    return render(
+      <MemoryRouter initialEntries={["/title/fog-signal"]}>
+        <TitleDetailHero
+          title={makeTitle()}
+          reviewAvg={9.8}
+          reviewCount={4210}
+          estimated={false}
+          showSynopsis
+          firstEpisodeHref="/title/fog-signal/read/1"
+          trustSeal={trustSeal}
+        />
+      </MemoryRouter>,
+    );
+  }
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("히어로는 인증을 따로 조회하지 않고, 작품 상세가 넘긴 인증이 없으면 빈 자리 없이 배지를 뺀다", () => {
+    const mockFetch = vi.fn<typeof fetch>(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+    const { container } = renderHeroWithSeal(null);
+
+    expect(mockFetch.mock.calls.filter(([input]) => String(input).includes("/trust-seal"))).toHaveLength(0);
+    expect(screen.queryByTestId("reader-trust-seal-pill")).toBeNull();
+    expect(container.querySelector(".title-detail-badges")?.children).toHaveLength(3);
+  });
+
+  it("작품 상세가 넘긴 운영자 발급 인증을 배지로 보여준다", () => {
+    renderHeroWithSeal({
+      seal: issuedSeal,
+      liveStatus: {
+        effectiveStatus: "active",
+        effectiveLevel: issuedSeal.level,
+        digestValid: true,
+        matchedRevocation: null,
+        summary: "클린 IP 10단계 실시간 유효",
+        evaluatedAtIso: "2026-12-03T00:00:00.000Z",
+      },
+    });
+
+    expect(screen.getByTestId("reader-trust-seal-pill").textContent).toContain("클린 IP 10단계 완전 인증작");
+  });
 });
