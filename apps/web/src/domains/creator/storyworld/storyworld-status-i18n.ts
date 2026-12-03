@@ -6,7 +6,8 @@
  * 형태로 호출하므로 키가 없어도 한국어 폴백 문구가 그대로 노출된다.
  * 정본 패턴은 creator/studio-panel-status-i18n.ts와 동일하다.
  * 대상 표면: StudioStoryworldBoard·StudioStoryworldIssues·
- * StudioStoryworldSettings·StudioStoryworldUniverse·plausibility 8파일.
+ * StudioStoryworldSettings·StudioStoryworldUniverse·StudioStoryworldBibleDocumentsDisclosure·
+ * plausibility 8파일.
  */
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
@@ -22,6 +23,7 @@ registerI18nLocaleEntries("ko", {
   "studio.storyworldStatus.settings.noSelectableItems": "선택할 항목이 없어요.",
   "studio.storyworldStatus.settings.loadingCrosslink": "연결 지도를 여는 중…",
   "studio.storyworldStatus.settings.loadingChangeImpact": "변경 영향 점검을 여는 중…",
+  "studio.storyworldStatus.overview.loadingBibleDocs": "바이블 문서를 여는 중…",
   "studio.storyworldStatus.universe.loadFailed": "공유 세계관을 열 수 없어요.",
   "studio.storyworldStatus.universe.loadFailedTitle": "공유 세계관을 열 수 없어요",
   "studio.storyworldStatus.universe.saveFailed": "공유 세계관을 저장하지 못했어요. 변경은 이 탭에만 남아 있어요.",
@@ -75,6 +77,7 @@ registerI18nLocaleEntries("en", {
   "studio.storyworldStatus.settings.noSelectableItems": "No items to select.",
   "studio.storyworldStatus.settings.loadingCrosslink": "Opening the connection map…",
   "studio.storyworldStatus.settings.loadingChangeImpact": "Opening the change impact check…",
+  "studio.storyworldStatus.overview.loadingBibleDocs": "Opening the bible documents…",
   "studio.storyworldStatus.universe.loadFailed": "Could not open the shared universe.",
   "studio.storyworldStatus.universe.loadFailedTitle": "Could not open the shared universe",
   "studio.storyworldStatus.universe.saveFailed": "Could not save the shared universe. Changes remain in this tab only.",

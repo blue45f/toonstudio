@@ -95,6 +95,7 @@ const VRM_PANEL_STATUS_KEYS = [
 const BG3D_PANEL_STATUS_KEYS = [
   "studio.bg3dPanelStatus.editorSidebar.modelingLoading",
   "studio.bg3dPanelStatus.editorSidebar.compositeLoading",
+  "studio.bg3dPanelStatus.editorSidebar.verifiedScenesLoading",
   "studio.bg3dPanelStatus.measurement.document-rejected",
   "studio.bg3dPanelStatus.measurement.measurement-invalid",
   "studio.bg3dPanelStatus.measurement.scene-unavailable",
