@@ -117,7 +117,7 @@ export function buildStudioComicMenuItems({
 }
 
 export function buildStudio3dMenuItems({ ui }: {
-  ui: Pick<StudioMainMenuItemContext["ui"], "openBackground3d" | "openMannequinPoser" | "openCharacterShaper" | "openSculptWorkbench">;
+  ui: Pick<StudioMainMenuItemContext["ui"], "openBackground3d" | "openMannequinPoser" | "openCharacterShaper" | "openDccWorkbench">;
 }): StudioMainMenuItem[] {
   return [
     {
@@ -154,12 +154,14 @@ export function buildStudio3dMenuItems({ ui }: {
       },
     },
     {
-      id: "sculpt",
-      commandId: "insert.sculpt-3d",
+      id: "model",
+      commandId: "insert.model-3d",
+      searchActivation: "execute",
       label: "정밀 3D 모델링…",
+      labelEn: "Precision 3D modeling…",
       icon: Box,
       onSelect: () => {
-        ui.openSculptWorkbench();
+        ui.openDccWorkbench("model");
       },
     },
   ];

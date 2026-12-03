@@ -104,7 +104,7 @@ for (const theme of ["dark", "light", "contrast"]) {
   });
 }
 
-for (const viewport of [{ width: 320, height: 800 }, { width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 844, height: 390 }]) {
+for (const viewport of [{ width: 320, height: 800 }, { width: 375, height: 812 }, { width: 390, height: 844 }, { width: 820, height: 1180 }, { width: 844, height: 390 }]) {
   test(`터치 ${viewport.width}×${viewport.height}에서 카테고리·시트·뷰포트가 충돌하지 않는다`, async ({ browser, baseURL }, info) => {
     const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 1, baseURL });
     try {
@@ -135,6 +135,19 @@ for (const viewport of [{ width: 320, height: 800 }, { width: 390, height: 844 }
       await expect(root.locator('[data-character-shaper-sheet="half"]')).toBeVisible();
       await root.getByRole("tab", { name: "정밀 조절", exact: true }).tap();
       await expect(root.locator('[data-character-shaper-inspector-body="hair"]')).toBeVisible();
+      if (viewport.width === 375) {
+        const guide = root.locator("[data-character-gesture-guide]");
+        if (await guide.isVisible()) await guide.getByRole("button", { name: "확인", exact: true }).tap();
+        const canvas = root.locator("[data-character-shaper-stage] canvas");
+        const fringe = root.getByRole("slider", { name: "앞머리", exact: true });
+        await fringe.scrollIntoViewIfNeeded();
+        for (const height of ["half", "full"] as const) {
+          if (height === "full") await root.locator("[data-character-shaper-sheet-handle]").press("ArrowUp");
+          await expect(root.locator(`[data-character-shaper-sheet="${height}"]`)).toBeVisible();
+          await expect.poll(async () => (await canvas.boundingBox())?.height ?? 0).toBeGreaterThan(220);
+          await expect(canvas).toBeInViewport({ ratio: 0.9 });
+        }
+      }
       await assertContained(page);
       await root.getByRole("button", { name: "모델 크게 보기", exact: true }).tap();
       await expect(root.locator('[data-character-shaper-sheet="collapsed"]')).toHaveCount(1);

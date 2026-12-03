@@ -132,11 +132,19 @@
   height: 100%;
   min-height: 0;
 }
+/* 세로 도구 시트의 백분율 높이를 작업실 본체에 맞춰 계산한다. */
+[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-character-shaper-mobile-body][data-tools-open="true"] > [data-character-shaper-mobile-tools] {
+  display: contents;
+}
 [data-character-shaper-sheet] {
   height: min(40%, 24rem, calc(100% - 248px));
   flex-shrink: 0;
 }
 [data-character-shaper-sheet="full"] { height: min(64%, 34rem, calc(100% - 248px)); }
+/* 전체 높이에서도 카메라·도구 줄 아래에 모델을 확인할 공간을 남긴다. */
+[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape], [data-studio-3d-keyboard-open]) [data-character-shaper-sheet="full"] {
+  max-height: max(46%, calc(100% - 22rem));
+}
 /* 접힌 높이에도 홈 인디케이터 여백을 더해 그래버가 손가락에 닿지 않게 한다. */
 [data-character-shaper-sheet="collapsed"] {
   height: calc(56px + env(safe-area-inset-bottom, 0px));
@@ -188,6 +196,17 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
+}
+/* 시트 편집 중엔 가로로 넘기는 카메라 한 줄로 모델의 세로 공간을 보존한다. */
+[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-tools-open] [data-character-shaper-camera-pill-bar] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+[data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]) [data-tools-open] [data-character-shaper-camera-pill-bar] > [role="group"] {
+  flex: none;
+  width: auto;
+  overflow: visible;
 }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-pill-bar] > button[aria-expanded] { display: inline-flex; }
 [data-character-shaper-layout="mobile"] [data-character-shaper-camera-bar] > [role="group"] {

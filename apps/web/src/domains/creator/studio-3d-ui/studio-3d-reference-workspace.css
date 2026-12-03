@@ -120,6 +120,7 @@
 .character-library__name { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 5px; }
 .character-library__name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-fg); font-size: 12px; font-weight: 650; }
 .character-library__name small { color: var(--color-fg-3); font-size: 10px; }
+.character-library__list button[aria-pressed="true"] .character-library__name small { color: var(--color-fg-2); }
 .character-library__check { position: absolute; top: 8px; right: 7px; color: var(--color-accent); }
 .character-library__footer { flex-shrink: 0; padding: 12px; border-top: 1px solid var(--color-line); }
 .character-library__import { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-raised); font-size: 12px; }
@@ -217,15 +218,15 @@
     overflow-x: auto; overscroll-behavior-x: contain; padding: 0; border: 0;
   }
 }
-/* 도구가 접혀 있을 때만 우측 상단에 컴팩트 토글과 안내 버튼만 띄워 3D 캐릭터 뷰포트를 열어 둔다. */
+/* 긴 세로 화면에서는 가장자리 보기 도구가 접혀 있으면 시트 높이에 관계없이 모델 공간을 확보한다. */
 @media (min-height: 720px) {
-  [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"]) [data-character-shaper-hud] {
+  [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"], [data-character-hud-tools][data-compact-tools-open="false"]) [data-character-shaper-hud] {
     grid-area: 1 / 1; position: absolute; inset: 0; display: block; height: auto; padding: 0; background: transparent; border: 0; pointer-events: none;
   }
-  [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"]) [data-character-shaper-hud] > [data-character-shaper-hud-controls="true"] {
+  [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"], [data-character-hud-tools][data-compact-tools-open="false"]) [data-character-shaper-hud] > [data-character-shaper-hud-controls="true"] {
     position: absolute; inset: 56px 8px auto auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; padding: 0; min-height: 0; pointer-events: auto;
   }
-  [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"]) [data-character-shaper-hud] > [data-character-hud-status="true"] {
+  [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"], [data-character-hud-tools][data-compact-tools-open="false"]) [data-character-shaper-hud] > [data-character-hud-status="true"] {
     position: absolute; inset: auto auto 8px 8px; max-width: 70%; pointer-events: auto;
   }
   [data-studio-3d-reference][data-character-shaper-layout="mobile"]:not([data-character-shaper-landscape]):has([data-character-shaper-sheet="collapsed"]) [data-character-hud-tools="true"][data-compact-tools-open="true"] {

@@ -1474,6 +1474,7 @@ function primitiveOf(
 export function buildStudioVrmHumanoidMesh(
   state: AvatarForgeState,
   meshVersion: StudioVrmGeneratedMeshVersion = STUDIO_VRM_GENERATED_MESH_VERSION,
+  paletteColorSpace?: "srgb",
 ): StudioVrmHumanoidMesh {
   const rig = buildStudioVrmRig({ proportions: state.proportions, face: state.face });
 
@@ -1518,9 +1519,8 @@ export function buildStudioVrmHumanoidMesh(
       ),
     },
   ];
-  const facePartIndex = 1;
 
-  const materials = buildStudioVrmHumanoidMaterials(state);
+  const materials = buildStudioVrmHumanoidMaterials(state, paletteColorSpace);
   const hair = buildHair(rig, state, materials, meshVersion);
   if (hair) {
     parts.push({
@@ -1558,7 +1558,7 @@ export function buildStudioVrmHumanoidMesh(
     rig,
     materials,
     parts,
-    facePartIndex,
+    facePartIndex: 1,
     morphTargetNames: morphs === STUDIO_VRM_DEFAULT_FACE_MORPHS
       ? STUDIO_VRM_HUMANOID_MORPH_TARGET_NAMES
       : Object.freeze(morphs.map((morph) => morph.name)),

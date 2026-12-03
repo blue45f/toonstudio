@@ -158,6 +158,8 @@ export function useCharacterAuthoringAuthority(
     const generation = ++generationRef.current;
     let active = true;
     let settled = false;
+    let provisionalHydration: Promise<void> | null = null;
+    let provisionalDocument: CharacterDocumentV3 | null = null;
     ++saveGenerationRef.current;
     hydrationRef.current = null;
     persistedDocumentRef.current = null;
@@ -203,6 +205,7 @@ export function useCharacterAuthoringAuthority(
       synchronizedFingerprintRef.current = fingerprint;
       synchronizedProjectionRef.current = projectionRef.current;
       persistedDocumentRef.current = null;
+      provisionalDocument = authority.getSnapshot().document;
       // 저장소 덮어쓰기를 막은 채(hydrationRef=null) 현재 세션에서 표정·얼굴·포즈 편집을 즉시 허용한다.
       hydrationRef.current = null;
       setHydrationOwner({ authority, repository, placement, sessionOnly: true });
@@ -214,8 +217,7 @@ export function useCharacterAuthoringAuthority(
     const fallbackTimer = !linkedCut && typeof window !== "undefined"
       ? window.setTimeout(() => {
         if (!active || settled || generation !== generationRef.current) return;
-        settled = true;
-        void hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
+        provisionalHydration = hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
       }, 2_500)
       : null;
 
@@ -228,6 +230,12 @@ export function useCharacterAuthoringAuthority(
     void repository.load(projection.documentId).then(async (stored) => {
       if (!active || settled || generation !== generationRef.current) return;
       const seed = stored ?? (await resolveSeedDocument(projectionRef.current));
+      if (provisionalHydration) {
+        await provisionalHydration;
+        // 임시 세션에서 확정했거나 미리 보는 편집을 늦게 도착한 저장본으로 덮지 않는다.
+        const current = authority.getSnapshot();
+        if (current.document !== provisionalDocument || current.previewDocument) return;
+      }
       if (!active || settled || generation !== generationRef.current) return;
       settled = true;
       clearFallbackTimer();
@@ -256,6 +264,7 @@ export function useCharacterAuthoringAuthority(
       if (!active || settled || generation !== generationRef.current) return;
       settled = true;
       clearFallbackTimer();
+      if (provisionalHydration) return;
       if (isStudioLocalDatabaseOwnershipBusyError(error)) {
         await hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
         return;

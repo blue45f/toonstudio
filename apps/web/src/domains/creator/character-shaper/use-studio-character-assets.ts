@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { getCharacterDocumentV3Repository } from "../character-platform/document/character-document-v3-repository";
+import { STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT } from "../studio-local-database-ownership";
 import { linkStudioVrmCapturedScene } from "../vrm/studio-vrm-captured-scene";
 import { createStudioCharacterAsset, readStudioCharacterAssets, sceneUsesCharacterModel, type StudioCharacterAsset } from "./studio-character-asset-library";
 
@@ -122,8 +123,16 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
     if (!authoring.hydrated || !model || pending.current || !sceneUsesCharacterModel(result.scene.model, model)) return false;
     let documentId = activeId ?? bound.current?.documentId;
     if (documentId) {
-      if (authoring.authority.getSnapshot().document.documentId !== documentId || !await authoring.saveNow()
-        || owner.current !== authoring.authority) return false;
+      if (authoring.authority.getSnapshot().document.documentId !== documentId) return false;
+      const saved = await authoring.saveNow();
+      if (owner.current !== authoring.authority) return false;
+      if (!saved) {
+        if (authoring.persistenceError === STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT) {
+          throw new Error(bt("캐릭터 원본을 저장하지 못해 컷에 적용하지 않았어요. 로컬 저장소가 준비된 뒤 다시 시도해 주세요.",
+            "The character could not be saved. Try updating the cut again when local storage is ready."));
+        }
+        return false;
+      }
     } else {
       const created = await saveAs(model.name);
       if (!created) return false;

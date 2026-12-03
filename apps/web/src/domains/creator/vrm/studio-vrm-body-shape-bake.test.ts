@@ -311,6 +311,43 @@ describe("generated VRM body-shape bake", () => {
     expect(bakedRadii.filter((radius, index) => Math.abs(radius - neutralRadii[index]!) > 1e-4).length).toBeGreaterThan(3);
   }, 60_000);
 
+  it.each(["pop-twin", "ink-twin"])("%s의 위팔을 굵게 하고 다시 열어도 팔이 첫 프레임에 머리 메시를 밀지 않는다", async (presetId) => {
+    const recipe = createStudioVrmGenerateRecipe({ presetId });
+    const bodyShape = { upperArmThickness: 1 };
+    const bytes = exportStudioVrmFromGenerateRecipe({ ...recipe, state: {
+      ...recipe.state, proportions: { ...recipe.state.proportions, bodyShape },
+    } });
+    const live = await loadVrmBytes(exportStudioVrmFromGenerateRecipe(recipe));
+    const runtime = createStudioVrmProportionRigRuntime(createStudioVrmProportionVrmAdapter({
+      vrm: live, getCurrentModelGeneration: () => 1, reapplyAuthoredPose: () => true,
+    }), { headLength: 0.2 });
+    if (!runtime.ok) throw new Error(runtime.message);
+    expect(runtime.runtime.apply({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, bodyShape }).ok).toBe(true);
+    const baked = await loadVrmBytes(bytes);
+    const radii = (vrm: VRM) => [...(vrm.springBoneManager?.joints ?? [])]
+      .filter((joint) => /^HairJoint_twin-(left|right)_1$/.test(joint.bone.name))
+      .map((joint) => joint.settings.hitRadius);
+    const bakedRadii = radii(baked);
+    const liveRadii = radii(live);
+    expect(bakedRadii).toHaveLength(2);
+    bakedRadii.forEach((radius, i) => expect(radius).toBeCloseTo(liveRadii[i]!, 6));
+
+    const control = await loadVrmBytes(bytes);
+    for (const joint of control.springBoneManager?.joints ?? []) {
+      joint.colliderGroups = joint.colliderGroups.filter((group) => !["LeftUpperArm", "RightUpperArm"].includes(group.name ?? ""));
+    }
+    const firstFrameHair = (vrm: VRM) => {
+      vrm.update(1 / 60);
+      const hair = vrm.scene.getObjectByName("Hair");
+      if (!(hair instanceof SkinnedMesh)) throw new Error("양갈래 머리 메시를 찾지 못했습니다.");
+      return restPositions(vrm, hair);
+    };
+    const actual = firstFrameHair(baked);
+    const withoutArms = firstFrameHair(control);
+    expect(actual.length).toBeGreaterThan(1000);
+    expect(Math.max(...actual.map((point, i) => point.distanceTo(withoutArms[i]!)))).toBeLessThan(1e-6);
+  });
+
   it("exports the same body the runtime shows on the neutral export, without a second application on reload", async () => {
     // 뷰포트 규칙: 생성 파일은 새 중립 조형 상태로 다시 열린다. 둘레를 구운 파일 = 중립 파일 + 런타임 둘레여야 하고,
     // 구운 파일에는 둘레 모프가 없어 다시 열어도 한 번만 적용된다.

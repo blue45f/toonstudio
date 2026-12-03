@@ -85,7 +85,7 @@ export async function generateStudioVrmCharacter(
     readonly host?: StudioVrmGenerateMcpHost;
   } = {},
 ): Promise<StudioVrmGenerateResult> {
-  const recipe = createStudioVrmGenerateRecipe(input);
+  const recipe = createStudioVrmGenerateRecipe(input, "srgb");
   const host = dependencies.host ?? resolveStudioVrmGenerateMcpHost();
   try {
     if (!(await host.isAvailable())) {

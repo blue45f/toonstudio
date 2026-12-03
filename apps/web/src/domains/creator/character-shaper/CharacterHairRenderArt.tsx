@@ -4,7 +4,7 @@
  */
 import { useCharacterHairThumbnail, type CharacterHairPreviewSpec } from "./character-hair-thumbnail-source";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 /** SVG 안에서 선화 도해를 실제 헤어 렌더로 바꿔 그린다(80×100 프레임 전체). */
 export function CharacterHairRenderArt({
@@ -16,17 +16,21 @@ export function CharacterHairRenderArt({
   readonly selected: boolean;
   readonly children: ReactNode;
 }) {
-  const url = useCharacterHairThumbnail(spec, selected);
-  if (!url) return <>{children}</>;
+  const targetRef = useRef<SVGGElement>(null);
+  const url = useCharacterHairThumbnail(spec, selected, targetRef);
   return (
-    <image
-      data-character-hair-render="true"
-      href={url}
-      x={0}
-      y={0}
-      width={80}
-      height={100}
-      preserveAspectRatio="xMidYMid slice"
-    />
+    <g ref={targetRef}>
+      {url ? (
+        <image
+          data-character-hair-render="true"
+          href={url}
+          x={0}
+          y={0}
+          width={80}
+          height={100}
+          preserveAspectRatio="xMidYMid slice"
+        />
+      ) : children}
+    </g>
   );
 }

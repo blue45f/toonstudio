@@ -188,8 +188,9 @@ describe("§15.3 menu group spec", () => {
       groupsWithItems: 17,
       emptyGroupIds: [],
       specRows: 137,
-      rowsPresent: 39,
-      rowsPartial: 38,
+      // 3D 메뉴는 모델링 탭으로 진입하고 작업대 안에서 불리언과 조형을 실행한다.
+      rowsPresent: 38,
+      rowsPartial: 39,
       rowsAbsent: 60,
       // 2026-08-20: CSP 경계 효과(layer/border-effect)도 §15.3 행이 없어 extras(37 → 38).
       // 2026-08-27: View 중복이던 검수·미리보기 3종과 창 그룹의 앱 설정 두 번째

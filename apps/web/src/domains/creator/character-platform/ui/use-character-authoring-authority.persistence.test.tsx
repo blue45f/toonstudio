@@ -342,6 +342,35 @@ describe("캐릭터 저작 문서 저장 수명주기", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it.each(["없음", "확정", "미리보기"])("늦게 읽은 원본을 복원할 때 세션의 편집을 보존한다 (편집 %s)", async (edit) => {
+    const f = fixture();
+    const source = document();
+    const stored = { ...source, look: { ...source.look, colors: { ...source.look.colors, iris: "#226644" } } };
+    await f.repository.save(stored);
+    const pending = deferred<CharacterDocumentV3 | null>();
+    vi.spyOn(f.repository, "load").mockReturnValueOnce(pending.promise);
+    const hook = renderHook(() => useCharacterAuthoringAuthority(source, "fp:a", {
+      repository: f.repository, autosave: false, synchronizeProjection: false,
+    }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(2600); });
+    expect(hook.result.current.hydrated).toBe(true);
+    if (edit !== "없음") {
+      const current = hook.result.current.snapshot.document;
+      const apply = edit === "확정" ? hook.result.current.dispatch : hook.result.current.beginPreview;
+      act(() => { apply({
+        commandId: "test/iris", label: "세션 눈 색 변경", source: "user",
+        expectedDocumentId: current.documentId, expectedRevision: current.revision,
+        operations: [{ kind: "set-color", target: "iris", color: "#882233" }],
+      }); });
+    }
+    await act(async () => { pending.resolve(stored); });
+    const { document: committed, previewDocument } = hook.result.current.snapshot;
+    expect((previewDocument ?? committed).look.colors.iris).toBe(edit === "없음" ? "#226644" : "#882233");
+    expect(Boolean(previewDocument)).toBe(edit === "미리보기");
+    await act(async () => { expect(await hook.result.current.saveNow()).toBe(edit === "없음"); });
+    expect((await f.repository.load(source.documentId))?.look.colors.iris).toBe("#226644");
+  });
+
   it("과거 백업 복원은 새 revision으로 확정하고 실행 취소할 수 있다", async () => {
     const f = fixture();
     const source = document("character:persistence-a", 10);

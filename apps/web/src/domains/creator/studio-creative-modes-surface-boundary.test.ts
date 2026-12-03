@@ -47,7 +47,7 @@ describe("Studio creative modes surface", () => {
     expect(commandCatalog).toContain('labels: [ko("실크 대칭"), en("Silk symmetry")]');
     expect(canvasMenu).toContain('commandId: "canvas.sticky-note"');
     expect(canvasMenu).toContain("스티키 노트");
-    expect(storyMenu).toContain('commandId: "insert.sculpt-3d"');
+    expect(storyMenu).toContain('commandId: "insert.model-3d"');
     expect(storyMenu).toContain("정밀 3D 모델링…");
     expect(collabMenu).toContain('commandId: "collaboration.ephemeral-board"');
     expect(collabMenu).toContain("빠른 화이트보드…");
