@@ -32,6 +32,7 @@ import { STUDIO_FILTER_GALLERY_PENCIL_DRAWING_EFFECTS } from "./studio-filter-ga
 import { STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS } from "./studio-filter-gallery-waterdrop";
 import { STUDIO_FILTER_GALLERY_RELIEF_3D_EFFECTS } from "./studio-filter-gallery-relief-3d";
 import { STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS } from "./studio-filter-gallery-perspective-extrude";
+import { STUDIO_FILTER_GALLERY_PHOTO_WATERCOLOR_EFFECTS } from "./studio-filter-gallery-photo-watercolor";
 import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-pixelate";
 import { STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS } from "./studio-filter-gallery-pixelate-lattice";
 import { STUDIO_FILTER_GALLERY_POLAR_EFFECTS } from "./studio-filter-gallery-polar";
@@ -77,6 +78,7 @@ import type {
 const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_ARTISTIC_EFFECTS,
   STUDIO_FILTER_GALLERY_ARTISTIC_EXTRA_EFFECTS,
+  STUDIO_FILTER_GALLERY_PHOTO_WATERCOLOR_EFFECTS,
   STUDIO_FILTER_GALLERY_COLOR_AND_LINES_EFFECTS,
   STUDIO_FILTER_GALLERY_BRUSH_STROKES_EFFECTS,
   STUDIO_FILTER_GALLERY_SKETCH_EFFECTS,
