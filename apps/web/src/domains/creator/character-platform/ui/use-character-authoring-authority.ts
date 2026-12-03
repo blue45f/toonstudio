@@ -213,7 +213,8 @@ export function useCharacterAuthoringAuthority(
       setPersistenceError(errorMessage);
     };
 
-    const fallbackTimer = typeof window !== "undefined"
+    // 연결된 컷은 원본 캐릭터에 다시 저장하므로 저장소의 복원 결과를 기다린다.
+    const fallbackTimer = !linkedCut && typeof window !== "undefined"
       ? window.setTimeout(() => {
         if (!active || settled || generation !== generationRef.current) return;
         provisionalHydration = hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
