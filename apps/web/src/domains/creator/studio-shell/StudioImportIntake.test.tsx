@@ -10,6 +10,7 @@ import type { LaunchParamsLike } from "@/shared/lib/pwa-file-launch-queue";
 import { studioAutosaveKey } from "../studio-autosave";
 import { StudioImportHandoffHost } from "../studio-cuttoon-editor/StudioImportHandoffHost";
 import { studioDocumentPersistenceWorkId } from "../studio-document-persistence-scope";
+import { consumeStudioImportHandoff, STUDIO_IMPORT_HANDOFF_QUERY_KEY } from "../studio-import-handoff";
 import { resolveStudioRoute } from "../studio-router/studio-route-manifest";
 import { resolveStudioRouterCanonicalHref } from "../studio-router/studio-router-canonical-href";
 import { createStudioProject, readStudioProjectLibrary } from "../studio-project-library-store";
@@ -32,22 +33,44 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-it("원본 .clip은 열지 않고 PSD 또는 PNG 사본으로 가져오도록 안내한다", () => {
+function StudioCanvasLocationProbe() {
+  const location = useLocation();
+  return <output aria-label="편집기 주소">{`${location.pathname}${location.search}`}</output>;
+}
+
+it("원본 .clip은 편집 가능한 요소로 바꿔 가져오되 손실 확인과 원본 별도 보관을 먼저 안내한다", async () => {
   const view = render(
     <MemoryRouter initialEntries={["/studio/import"]}>
-      <StudioImportIntake locale="ko" />
+      <Routes>
+        <Route path="/studio/import" element={<StudioImportIntake locale="ko" />} />
+        <Route path="/studio/canvas" element={<StudioCanvasLocationProbe />} />
+      </Routes>
     </MemoryRouter>,
   );
   const input = view.getByLabelText("파일 선택");
-  fireEvent.change(input, { target: { files: [new File(["original"], "episode.CLIP", { type: "image/png" })] } });
+  const clip = new File(["original"], "episode.CLIP", { type: "image/png" });
+  fireEvent.change(input, { target: { files: [clip] } });
 
-  expect(view.getByText("가져오기 차단")).toBeTruthy();
-  expect(view.getByText(/원본 \.clip은 그대로 보관하세요/u).textContent).toMatch(/PSD 사본.*PNG 사본/u);
-  expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(true);
+  // #3090부터 .clip은 막지 않고 편집 가능한 Studio 요소로 바꾼다. 가져오기 전에 손실을 확인하게 하고,
+  // 원본 .clip 파일은 프로젝트에 남지 않는다고 먼저 알린다.
+  expect(view.queryByText("가져오기 차단")).toBeNull();
+  expect(view.getByText("변환 내용 확인 필요")).toBeTruthy();
+  expect(view.getByText(/원본 \.clip 파일은 프로젝트에 보관되지 않으니 따로 보관하세요/u)).toBeTruthy();
+  expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(false);
 
   fireEvent.change(input, { target: { files: [new File(["copy"], "episode.psd")] } });
-  expect(view.queryByText(/원본 \.clip은 그대로 보관하세요/u)).toBeNull();
+  expect(view.queryByText(/원본 \.clip 파일은 프로젝트에 보관되지 않으니/u)).toBeNull();
   expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(false);
+
+  // 안내만 하고 막다른 길이 되지 않도록, 실제로 편집기의 교환 문서 가져오기로 파일을 한 번 넘긴다.
+  fireEvent.change(input, { target: { files: [clip] } });
+  fireEvent.click(view.getByRole("button", { name: "편집기에서 가져오기" }));
+  const editorHref = await view.findByLabelText("편집기 주소");
+  const token = new URL(editorHref.textContent ?? "", "https://toonstudio.test").searchParams.get(STUDIO_IMPORT_HANDOFF_QUERY_KEY);
+  expect(token).toBeTruthy();
+  const handoff = consumeStudioImportHandoff(token ?? "");
+  expect(handoff?.target).toBe("interchange");
+  expect(handoff?.file).toBe(clip);
 });
 
 describe("StudioImportIntake open failure recovery", () => {
