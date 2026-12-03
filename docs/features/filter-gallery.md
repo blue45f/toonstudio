@@ -221,6 +221,8 @@ interface StudioFilterGalleryStack {
     빗줄기를 뽑는 띠 넓이(그림 밖으로 떨어지는 빗줄기 포함)에 비례하는 몫을 더한 식으로, 같은 512² 사진형 그림에서 잰 조합
     10가지(양 100%, 길이 400px, 굵기 20px, 그 조합과 바람 60°·흔들림 30°, 길이 0 의 눈송이, 원근 0% 등, × 1.15)를 모두 덮게 계수를
     정했다. 기본값은 0.2, 가장 무거운 값(양 100%·길이 400px·굵기 20px·원근 0%)은 5.5 다.
+  - 2026-12-03 에 극좌표에 더한 여백 비율·뒤집기·원: 비율·뒤집기는 같은 사상이라 작업량이 그대로고, 원을 끈 타원은 띠가 그림
+    넓이에서 차지하는 비율이 잰 정사각형 그림의 원과 같아(π/4) cost 2.3 을 넘지 않는다.
   - 픽셀 수 × 켜진 겹의 cost 합이 `STUDIO_FILTER_GALLERY_DIRECT_BUDGET`(512K, 약 25~110ms)을 넘으면 이미지 필터 Worker 경로를 쓴다. 메인 스레드에서 수백 ms~수 초 걸리는 스택이 편집기를 멈추지 않게 하기 위해서다.
   - `STUDIO_FILTER_GALLERY_WORK_BUDGET`(2048²×24, 가장 느린 경우 약 22초)을 넘으면 픽셀을 전혀 바꾸지 않는다. 부분 적용으로 결과가 뒤바뀌지 않게 하고, 이미지 필터 Worker 의 30초 시간 제한을 넘는 실행을 받지 않기 위해서다.
 - **결정성**
@@ -333,7 +335,7 @@ interface StudioFilterGalleryStack {
 | `distort.kaleidoscope` | 만화경 | 중심 둘레의 각도를 거울 반사한 쐐기 하나로 접어 조각 수만큼 회전 대칭인 만화경 무늬를 만듭니다(그림 밖은 가장자리 반복). | GIMP · 만화경 | 조각 수, 각도, 중심 X, 중심 Y | 2.5 |
 | `distort.mirror` | 미러 | 그림의 절반(사분면이면 왼쪽 위 4분의 1)을 반대쪽에 거울처럼 복사해 좌우·상하·사분면 대칭으로 만듭니다. | 사진·그림 앱 공통 · 미러 효과 | 방향 | 0.2 |
 | `distort.chromatic-aberration` | 색수차 | 빨강·파랑 평면을 서로 반대쪽으로 밀어(초록은 제자리) 색이 갈라진 렌즈 테두리를 만들고 이동·확대·원근(맑은 영역·전환) 방식을 고릅니다. 투명 바탕에서는 덮이지 않은 채널을 흰 종이(기본) 또는 빛 없음(검정)으로 봅니다(알파는 세 채널 덮임 중 큰 값, 그림 밖은 가장자리 반복). | Procreate · 색수차(Chromatic Aberration)<br>ibisPaint · 색수차(이동)·(확대)<br>https://help.procreate.com/procreate/handbook/adjustments/chromatic-aberration<br>https://ibispaint.com/lecture/index.jsp?no=88 | 방식, 세기, 중심 X, 중심 Y, 전환, 감쇠, 각도, 거리, 바탕 | 2.2 |
-| `distort.polar-coordinates` | 극좌표 | 직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둡니다. 구면화는 내접 타원 안을 공 겉면에 비춘 듯 가운데를 부풀립니다(반구 정사영). | ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)<br>CLIP STUDIO PAINT · 극좌표(Polar coordinates: 직교 → 극·극 → 직교·구면화)<br>Photoshop · 극좌표 | 변환, 위상, 위아래 여백, 좌우 여백 | 2.3 |
+| `distort.polar-coordinates` | 극좌표 | 직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 두며, 위 여백 비율·왼쪽 여백 비율로 여백을 위·아래, 왼쪽·오른쪽에 나눕니다. 위아래 뒤집기는 원본 아래쪽을 바깥으로, 좌우 뒤집기는 감는 방향을 시계 반대 방향으로 바꾸고, 원을 끄면 그림 가로·세로에 맞춘 타원으로 감습니다. 구면화는 내접 타원 안을 공 겉면에 비춘 듯 가운데를 부풀립니다(반구 정사영). | ibisPaint X · 극좌표(Polar Coordinates: 위상·위/아래/왼쪽/오른쪽 여백·위아래 뒤집기·좌우 뒤집기·원)<br>CLIP STUDIO PAINT · 극좌표(Polar coordinates: 직교 → 극·극 → 직교·구면화)<br>Photoshop · 극좌표 | 변환, 위상, 위아래 여백, 위 여백 비율, 좌우 여백, 왼쪽 여백 비율, 위아래 뒤집기, 좌우 뒤집기, 원 | 2.3 |
 | `distort.curved-surface` | 곡면 | 그림을 원통이나 공 겉면에 비친 것처럼 휘게 합니다. 세기가 양수면 앞으로 볼록, 음수면 뒤로 오목해지고, 범위를 반지름·모양으로 좁힐 수 있습니다(정규화 거리 r 의 원본을 볼록 (2/π)·asin(r)·오목 sin(r·π/2) 쪽으로 세기만큼). | CLIP STUDIO PAINT · 곡면(Curved surface: 세기·방식·각도·범위·반지름·모양) | 세기, 방식, 원통 각도, 범위, 반지름, 모양, 중심 X, 중심 Y | 3.4 |
 | `distort.panorama` | 파노라마 변환 | 360° 카메라로 찍은 파노라마처럼 원통에 펼쳐 휘게 합니다. 중심축과 나란한 직선은 곧게 남고, 가장자리 빈틈은 확대 배율로 가립니다(원통 각도 θ 의 원본 (tan θ, 높이 ÷ cos θ)). | CLIP STUDIO PAINT · 파노라마 변환(Convert to Panorama: 왜곡·각도·확대 배율) | 왜곡, 중심축 각도, 확대 배율, 중심 X, 중심 Y | 2.3 |
 | `distort.geometric` | 기하 왜곡 | 그림을 렌즈처럼 휘게 합니다. 왜곡이 양수면 가운데가 밖으로 볼록(술통), 음수면 안으로 오목(실패)해지고, 가장자리 빈틈은 확대 배율로 가립니다(원본 반지름 r·(1 − 0.5·d·r²)). | CLIP STUDIO PAINT · 기하 왜곡(Geometric Distortion: 왜곡·확대 배율) | 왜곡, 확대 배율, 중심 X, 중심 Y | 2.3 |
@@ -501,7 +503,14 @@ interface StudioFilterGalleryStack {
 - 젖빛 유리(`blur.frosted-glass`): ibisPaint X 강좌 [Filter (Blur): Frosted Glass](https://ibispaint.com/lecture/index.jsp?no=112)
   (잡음으로 흐림, 보통·확대·이동, 반경·편차). 이동의 각도는 여기서 더했다.
 - 극좌표(`distort.polar-coordinates`): ibisPaint X 강좌 [Filter (Transform): Polar Coordinates](https://ibispaint.com/lecture/index.jsp?no=131)
-  (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백). 구면화는 CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
+  (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백)와 같은 앱의 [새 기능 안내](https://ibispaint.com/newFeature.jsp)(Polar
+  Coordinates 에 Phase, Top/Bottom/Left/Right Margin, Invert Vertically/Horizontally, Circle 이 더해짐). 위·아래·왼쪽·오른쪽 여백 네
+  값은 문서에 저장된 위아래·좌우 여백을 그대로 살리려고 전체 여백과 위 여백 비율·왼쪽 여백 비율로 받는다. 안내가 밝히지 않은 것,
+  곧 위 여백 비율 기본 50%(위아래 여백 m·비율 s 일 때 바깥 반지름 R·(1 − m·s), 안쪽 반지름 R·m·(1 − s)), 왼쪽 여백 비율 기본
+  0%(틈을 모두 끝에), 위아래 뒤집기를 원본 아래쪽을 바깥으로·좌우 뒤집기를 시계 반대 방향 감기로 둔 것, 원을 끄면 가로·세로를 각각
+  R 에 맞춘 좌표에서 같은 사상을 써 그림에 맞춘 타원으로 감는 것은 여기서 정했다. 새 값의 기본값은 더하기 전과 바이트까지 같은
+  결과다.
+  구면화는 CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
   의 Polar coordinates › Spherize(그림을 공 겉면에 비춘 것처럼)다. 내접 타원·반구 정사영((2/π)·asin(r))은 여기서 정했다.
 - 곡면·파노라마 변환·기하 왜곡(`distort.curved-surface`·`distort.panorama`·`distort.geometric`): CLIP STUDIO PAINT 사용 설명서
   [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)의 Distort › Curved surface(세기 ±·원통/구면·각도·범위 반지름·모양),
@@ -718,7 +727,8 @@ interface StudioFilterGalleryStack {
 - 2026-11-30 추가한 다섯 효과(슬라이더 19개):
   - 192×144, 기본값과 방식·종류·변환을 하나씩 바꾼 맥락에서 이웃 칸을 훑었다. 남은 무효 칸은 다른 방식에서만 쓰이는 값뿐이다:
     글리치의 양·블록 크기는 아티팩트·시그널, 진폭·주파수는 웨이브, 빨강·초록·파랑 이동은 디버지에서만 쓰이고(확대·글리치는 네
-    방식 모두), 젖빛 유리의 각도는 이동에서만 쓰인다. 극좌표·평행 돌출·평균색은 무효 칸이 없다.
+    방식 모두), 젖빛 유리의 각도는 이동에서만 쓰인다. 극좌표·평행 돌출·평균색은 무효 칸이 없다. 2026-12-03 에 극좌표에 더한 위
+    여백 비율·왼쪽 여백 비율은 위아래·좌우 여백이 0 이면(나눌 여백이 없다), 두 비율과 뒤집기·원은 구면화에서 쓰이지 않는다.
   - 글리치는 처음 구현에서 이동을 정수 px 로 반올림하고 줄·블록을 문턱에서 켜고 끄고 블록 수를 반올림해, 기본값 맥락에서 양
     슬라이더의 이웃 칸 44개 중 42개가 같은 그림이었다(디버지의 색 이동 한도도 약 3.5px 뿐). 이동을 소수 px(알파를 곱한 쌍선형),
     줄·블록을 문턱 근처에서 서서히 자라게, 블록 수를 소수로 바꿔 모든 칸이 이어서 바뀐다. 디버지 이동 한도는 짧은 변의 10%(적어도
