@@ -42,15 +42,18 @@ function parseRegisterModule(source: string): Record<"ko" | "en", Record<string,
 
 const PANEL_STATUS_KEYS = [
   "studio.panelStatus.communityPublication.creating",
+  "studio.panelStatus.communityPublication.decideFailed",
   "studio.panelStatus.communityPublication.externalRemoveFailed",
   "studio.panelStatus.communityPublication.externalSaveFailed",
   "studio.panelStatus.communityPublication.loadFailed",
+  "studio.panelStatus.communityPublication.publishFailed",
   "studio.panelStatus.communityPublication.releaseCreateFailed",
   "studio.panelStatus.communityPublication.releasesEmpty",
   "studio.panelStatus.communityPublication.reportSubmitFailed",
   "studio.panelStatus.communityPublication.reportSubmitting",
   "studio.panelStatus.communityPublication.saving",
   "studio.panelStatus.communityPublication.settingsSaveFailed",
+  "studio.panelStatus.communityPublication.unpublishFailed",
   "studio.panelStatus.fileCenter.actionCommandNotFound",
   "studio.panelStatus.fileCenter.actionTargetNotFound",
   "studio.panelStatus.fileCenter.actionUnavailableInState",
@@ -156,6 +159,8 @@ const PANEL_STATUS_CONSUMERS = [
   "StudioSharedWorksPanel.tsx",
   "StudioCommunityMarketplaceLifecycle.tsx",
   "CreatorCommunityPublicationPanel.tsx",
+  // #3092가 연재 회차 목록·발행 흐름을 publish/로 옮기며 communityPublication 상태 문구도 함께 옮겼다.
+  "publish/CreatorCommunityPublicationReleases.tsx",
   "StudioSceneSnapshotPanel.tsx",
   "StudioSelectionWorkbenchPanel.tsx",
 ] as const;
