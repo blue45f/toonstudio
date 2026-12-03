@@ -126,6 +126,30 @@ describe("verify-toonstudio-master-checklist CLI & scoring gate", () => {
     }
   });
 
+  it("허브 배너 식별자·서재 목록·사이트맵의 기술 링크가 빠지면 각각 실패 사유를 남긴다", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "toonstudio-hub-check-"));
+    const mutations = [
+      ["apps/web/src/domains/catalog/DiscoverHubPage.tsx", 'pageId="discover"', 'pageId="other"', "discover 배너 마운트"],
+      ["apps/web/src/domains/catalog/LibraryPage.tsx", "<LibraryView", "<OtherView", "서재 목록 마운트"],
+      ["apps/web/src/domains/legal/site-directory-data.ts", 'destination("/tech"', 'destination("/other"', "목록의 기술 쇼케이스 링크"],
+    ];
+    try {
+      for (const [file, before, after] of mutations) {
+        const source = readFileSync(path.join(REPO_ROOT, file), "utf8");
+        assert.ok(source.includes(before), file);
+        mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+        writeFileSync(path.join(root, file), source.replace(before, after));
+      }
+      const hub = runMasterChecklist({ repoRoot: root }).checks.find((check) => check.index === 18);
+      assert.equal(hub.passed, false);
+      for (const [file, , , reason] of mutations) {
+        assert.ok(hub.missingReasons.some((message) => message.includes(file) && message.endsWith(reason)), reason);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("--strict-wave8 모드에서 Track 1·Track 2·신규 9종 스프라이트가 모두 갖춰지면 23/23을 통과한다", () => {
     const tmpRoot = mkdtempSync(path.join(os.tmpdir(), "toonstudio-strict-wave8-"));
     try {

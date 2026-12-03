@@ -39,15 +39,11 @@ const CORE_REQUIRED_SPRITES = [
   "device-digitizer.webp",
 ];
 
-const SITEWIDE_8_HUB_BANNER_PAGES = [
-  "apps/web/src/domains/catalog/DiscoverHubPage.tsx",
-  "apps/web/src/domains/catalog/LibraryPage.tsx",
-  "apps/web/src/domains/community/CommunityPage.tsx",
-  "apps/web/src/domains/market/pages/MarketHomePage.tsx",
-  "apps/web/src/domains/marketing/PricingWorkstyleMatcher.tsx",
-  "apps/web/src/domains/legal/SitemapPage.tsx",
-  `${CREATOR}/workspace/StudioWorkspaceLiveHome.tsx`,
-  `${CREATOR}/CharacterShaperLandingPage.tsx`,
+const HUB_IDENTITY_BANNERS = [
+  ["apps/web/src/domains/catalog/DiscoverHubPage.tsx", "discover"],
+  ["apps/web/src/domains/market/pages/MarketHomePage.tsx", "market"],
+  [`${CREATOR}/workspace/StudioWorkspaceLiveHome.tsx`, "studio"],
+  [`${CREATOR}/CharacterShaperLandingPage.tsx`, "character"],
 ];
 
 const REQUIRED_9_LLM_CLIENTS = [
@@ -512,18 +508,44 @@ function createCoreCheckDefinitions() {
     specCheck({
       index: 18,
       id: "sitewide-8hub-banners-and-footer-links",
-      title: "전 페이지 8대 허브 아이소메트릭 배너 & 푸터 /compare/studio·/tech 연결",
-      remediation: "VibrantPageIdentityBanner 8대 허브 마운트와 site-footer.tsx 링크를 확인하세요.",
+      title: "8개 허브의 화면 안내와 푸터에서 도구 비교·기술 쇼케이스까지 이어지는 경로",
+      remediation: "허브별 배너 또는 주요 기능, 푸터에서 전체 기능 목록과 두 목적지로 이어지는 링크를 확인하세요.",
       files: [
         "apps/web/src/shared/ui/vibrant-identity/VibrantPageIdentityBanner.tsx",
         "apps/web/src/shared/ui/vibrant-identity/page-identity-catalog.ts",
-        "apps/web/src/shared/components/site-footer.tsx",
       ],
       patterns: [
-        ...SITEWIDE_8_HUB_BANNER_PAGES.map((file) => [file, [["<VibrantPageIdentityBanner 마운트", "<VibrantPageIdentityBanner"]]]),
-        ["apps/web/src/shared/components/site-footer.tsx", [["푸터 /compare/studio 링크", 'href="/compare/studio"'], ["푸터 /tech 링크", 'href="/tech"']]],
+        ...HUB_IDENTITY_BANNERS.map(([file, pageId]) => [file, [
+          [`${pageId} 배너 마운트`, new RegExp(`<VibrantPageIdentityBanner\\b[^>]*?\\bpageId="${pageId}"`, "u")],
+        ]]),
+        ["apps/web/src/domains/catalog/LibraryPage.tsx", [
+          ["서재 제목", /<h1\b[^>]*>[\s\S]*?내 서재[\s\S]*?<\/h1>/u], ["서재 목록 마운트", "<LibraryView"],
+        ]],
+        ["apps/web/src/domains/community/CommunityPage.tsx", [
+          ["커뮤니티 제목", /<h1>\{t\(COPY\.heroTitle\)\}<\/h1>/u], ["커뮤니티 피드 마운트", /<FanCafePanel\b[^>]*scope="all"/u],
+        ]],
+        ["apps/web/src/app/routes/pricing-page.tsx", [["요금제 맞춤 도구 마운트", "<PricingWorkstyleMatcher"]]],
+        ["apps/web/src/domains/marketing/PricingWorkstyleMatcher.tsx", [
+          ["작업 방식 선택", "onChangeInput(getDefaultInputForWorkstyle(preset.id))"], ["맞춤 요금제 결과", 'data-testid="pricing-matcher-result"'],
+        ]],
+        ["apps/web/src/domains/legal/SitemapPage.tsx", [
+          ["기능 검색", /<input\b[^>]*?type="search"/u], ["전체 기능 목록 링크", /<Link\b[^>]*?href="\/sitemap\/all"/u],
+        ]],
+        ["apps/web/src/shared/components/site-footer.tsx", [["푸터 사이트맵 링크", /<Link\b[^>]*?href=\{sitemap\.href\}/u]]],
+        ["apps/web/src/shared/components/site-navigation.ts", [["사이트맵 목적지", /allMenu:\s*item\(\s*"all-menu",\s*"\/sitemap"/u]]],
+        ["apps/web/src/app/routes/groups/legal.routes.tsx", [
+          ["사이트맵 화면 연결", /path: "\/sitemap", element: <SitemapPage/u],
+          ["전체 기능 목록 화면 연결", /path: "\/sitemap\/all", element: <SitemapDirectoryPage/u],
+        ]],
+        ["apps/web/src/domains/legal/SitemapDirectoryPage.tsx", [
+          ["목록 검색 마운트", /<SiteDirectorySearch\b[^>]*?entries=\{SITEMAP_DIRECTORY_ENTRIES\}/u],
+          ["전체 기능의 목적지 링크", /SITEMAP_EXTENDED_DESTINATION_GROUPS\.map[\s\S]*?group\.items\.map[\s\S]*?<Link\b[^>]*?href=\{item\.href\}/u],
+        ]],
+        ["apps/web/src/domains/legal/site-directory-data.ts", [
+          ["목록의 도구 비교 링크", /destination\(\s*"\/compare\/studio"/u], ["목록의 기술 쇼케이스 링크", /destination\(\s*"\/tech"/u],
+        ]],
       ],
-      evidence: "8대 허브 페이지 배너 실마운트 + 푸터 /compare/studio·/tech 연결 확인",
+      evidence: "시각 배너 4개·서재·커뮤니티·요금제·사이트맵의 기능과 푸터에서 두 쇼케이스로 이어지는 경로 확인",
     }),
     specCheck({
       index: 19,
