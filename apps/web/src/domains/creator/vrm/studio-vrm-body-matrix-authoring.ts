@@ -16,11 +16,11 @@ export const STUDIO_VRM_BODY_MATRIX_JOINT_AXES = [
 ] as const;
 export const STUDIO_VRM_BODY_MATRIX_AXES = [...STUDIO_VRM_BODY_MATRIX_JOINT_AXES, ...STUDIO_VRM_BODY_SHAPE_KEYS] as const;
 type BodyMatrixAxis = (typeof STUDIO_VRM_BODY_MATRIX_AXES)[number];
-export interface StudioVrmBodyMatrixAuthoring {
+export type StudioVrmBodyMatrixAuthoring = {
   readonly base: StudioVrmProportions;
   readonly matrix: { readonly muscularityX: number; readonly fullnessY: number };
   readonly sliderOffsets: Partial<Record<BodyMatrixAxis, number>>;
-}
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

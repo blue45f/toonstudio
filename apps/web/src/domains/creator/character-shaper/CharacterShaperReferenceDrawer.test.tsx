@@ -13,7 +13,7 @@ import type {
   CharacterSlotAvailability,
   CharacterSlotEntry,
 } from "./character-shaper-contract";
-import type { CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperDrawerMode } from "./character-shaper-ui-contract";
+import type { CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperReferenceDrawerProps } from "./character-shaper-ui-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 
 const extractCharacterReferencePalette = vi.hoisted(() => vi.fn());
@@ -138,7 +138,7 @@ function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
 }
 
 function renderDrawer(
-  options: { mode?: Exclude<CharacterShaperDrawerMode, null>; h?: StudioVrmPoserHost; binding?: CharacterShaperBinding } = {},
+  options: { mode?: CharacterShaperReferenceDrawerProps["mode"]; h?: StudioVrmPoserHost; binding?: CharacterShaperBinding } = {},
 ) {
   const h = options.h ?? makeHost();
   const binding = options.binding ?? makeBinding();
@@ -155,7 +155,7 @@ function renderDrawer(
   );
   // The drawer does not own `mode` — the shell does. Switching tabs in a test therefore means
   // re-rendering the same element with the mode the shell would have set.
-  const setMode = (next: Exclude<CharacterShaperDrawerMode, null>) => {
+  const setMode = (next: CharacterShaperReferenceDrawerProps["mode"]) => {
     view.rerender(
       <CharacterShaperReferenceDrawer
         h={h}
