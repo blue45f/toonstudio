@@ -174,7 +174,7 @@ export const OPENING_SLIDES = [
     points: [],
     modules: [
       { id: "canvas", icon: "canvas", title: t("캔버스 편집기", "Canvas editor"), body: t("브러시, 레이어, 컷, 말풍선으로 원고 작업", "Brushes, layers, panels and balloons"), href: "/studio/new", stack: ["Pointer Events", "CanvasKit (Skia)", "WebGPU"] },
-      { id: "character", icon: "character", title: t("캐릭터 셰이퍼", "Character shaper"), body: t("3D 체형·포즈로 그리기 위한 밑그림", "3D body and pose as underdrawing"), href: "/studio/assets/characters/new", stack: ["three.js", "@pixiv/three-vrm"] },
+      { id: "character", icon: "character", title: t("3D 캐릭터 작업실", "3D Character Studio"), body: t("3D 체형·포즈로 그리기 위한 밑그림", "3D body and pose as underdrawing"), href: "/studio/assets/characters/new", stack: ["three.js", "@pixiv/three-vrm"] },
       { id: "space", icon: "space", title: t("가상 스튜디오", "Virtual studio"), body: t("아바타로 걷고 만나는 2D 협업 공간", "A 2D space to walk and meet as avatars"), href: "/studio/space", stack: ["Phaser 3", "WebRTC"] },
       { id: "collab", icon: "collab", title: t("실시간 협업", "Realtime collaboration"), body: t("같은 문서 편집·접속 상태·근접 허들", "Shared editing, presence and huddles"), stack: ["Yjs", "Cloudflare Durable Objects"] },
       { id: "ai", icon: "ai", title: t("AI 보조", "AI assistance"), body: t("글 도구는 제안, 확정은 사람", "Text tools propose, people decide"), stack: ["onnxruntime-web", "MediaPipe"] },
@@ -236,7 +236,7 @@ export const OPENING_SLIDES = [
       },
       {
         href: "/studio/assets/characters/new",
-        action: t("캐릭터 셰이퍼에서 체형·포즈 조정", "Adjust body and pose in the character shaper"),
+        action: t("3D 캐릭터 작업실에서 체형·포즈 조정", "Adjust body and pose in the 3D Character Studio"),
         expected: t("3D 뷰포트에서 캐릭터가 바로 반응합니다", "The character reacts instantly in the 3D viewport"),
         fallback: t("기술 스토리의 3D 챕터를 대신 보여 주기", "Use the 3D chapter of the engineering story"),
       },

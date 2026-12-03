@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "huvudmenyn",
+  "studio.mainMenu.item.3d.character": "3D-figurstudion",
   "studio.mainMenu.itemUnavailableHint": "Ta reda på varför det här kommandot inte är tillgängligt i dess nuvarande tillstånd.",
   "studio.mainMenu.unavailableReason": "Förutsättningar",
   "studio.mainMenu.group.file.label": "Fil",

@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "pagrindinis meniu",
+  "studio.mainMenu.item.3d.character": "3D personažų studija",
   "studio.mainMenu.itemUnavailableHint": "Sužinokite, kodėl ši komanda nepasiekiama dabartinėje būsenoje.",
   "studio.mainMenu.unavailableReason": "Naudojimo sąlygos",
   "studio.mainMenu.group.file.label": "Failas",

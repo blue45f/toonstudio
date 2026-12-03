@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "menú principal",
+  "studio.mainMenu.item.3d.character": "Estudi de personatges 3D",
   "studio.mainMenu.itemUnavailableHint": "Descobriu per què aquesta ordre no està disponible en el seu estat actual.",
   "studio.mainMenu.unavailableReason": "Condicions requerides",
   "studio.mainMenu.group.file.label": "Fitxer",

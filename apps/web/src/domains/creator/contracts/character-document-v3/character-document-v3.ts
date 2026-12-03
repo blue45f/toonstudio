@@ -51,6 +51,9 @@ export type CharacterDeformationLayerV3 =
       readonly name: string;
       readonly enabled: boolean;
       readonly measurements: Readonly<Record<string, number>>;
+      readonly presetId?: string;
+      readonly silhouetteId?: string;
+      readonly forgePresetId?: string;
     }
   | {
       readonly kind: "control-cage";
@@ -217,6 +220,12 @@ function validateDeformationLayer(layer: CharacterDeformationLayerV3): Character
   }
   if (layer.kind === "proportion") {
     finiteRecord(layer.measurements, "deformation.measurement");
+    if (layer.presetId !== undefined) assertId(layer.presetId, "deformation.presetId");
+    if (layer.forgePresetId !== undefined && (typeof layer.forgePresetId !== "string" || !layer.forgePresetId.trim()
+      || layer.forgePresetId.length > 64 || layer.forgePresetId !== layer.forgePresetId.trim())) {
+      throw new CharacterDocumentV3Error("CHARACTER_V3_ID_INVALID", "아바타 프리셋 ID 형식이 올바르지 않아요.");
+    }
+    if (layer.silhouetteId !== undefined) assertId(layer.silhouetteId, "deformation.silhouetteId");
     return Object.freeze({ ...layer, measurements: Object.freeze({ ...layer.measurements }) });
   }
   if (layer.kind === "control-cage") {

@@ -128,6 +128,9 @@ export function installStudioCommandExecutionBindings(
   for (const binding of bindings) {
     if (!next.has(binding.commandId)) next.set(binding.commandId, binding);
   }
+  // 저장된 명령 참조를 같은 메뉴 동작으로 복원한다.
+  const characterStudio = next.get("insert.character-3d");
+  if (characterStudio) next.set("insert.character-shaper", characterStudio);
   activeInstallation = installation;
   bindingsSnapshot = next;
   emit();

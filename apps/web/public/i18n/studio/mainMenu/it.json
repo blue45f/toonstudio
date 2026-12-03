@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "menù principale",
+  "studio.mainMenu.item.3d.character": "Studio dei personaggi 3D",
   "studio.mainMenu.itemUnavailableHint": "Scopri perché questo comando non è disponibile nel suo stato attuale.",
   "studio.mainMenu.unavailableReason": "Condizioni richieste",
   "studio.mainMenu.group.file.label": "File",

@@ -204,7 +204,7 @@ const ENGLISH_TUTORIAL_COPY: Readonly<Record<string, TutorialCopy>> = {
     ],
   },
   "character-shaper": {
-    title: "Character Shaper",
+    title: "3D Character Studio",
     summary: "Pick face, hair and clothing from preset cards, then export a transparent PNG or a layered PSD.",
     tryLabel: "Open Shaper",
     steps: [

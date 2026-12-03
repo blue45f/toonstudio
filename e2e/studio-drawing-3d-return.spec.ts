@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
 
 const tools = [
-  { id: "vrm3d", dialog: "3D 캐릭터 만들기", close: "닫기" },
-  { id: "character-shaper", dialog: "캐릭터 셰이퍼", close: "닫기" },
+  { id: "vrm3d", dialog: "3D 캐릭터 작업실", close: "닫기" },
   { id: "bg3d", dialog: "장면 도우미", close: "2D 원고로 복귀" },
 ] as const;
 

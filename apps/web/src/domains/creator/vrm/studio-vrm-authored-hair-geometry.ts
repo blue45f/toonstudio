@@ -243,14 +243,7 @@ function clumpWidth(t: number, taper: number): number {
   return Math.max(0.012, rootSwell * tip * featherFinish);
 }
 
-/**
- * A faceted, tapered, closed hair clump. Unlike the legacy radial capsule, this geometry has a
- * broad graphic face, a shallow back, a highlighted centre ridge, and a near-zero-width tip.
- */
-export function createStudioVrmAuthoredHairClumpGeometry(
-  part: AvatarForgeHairPart,
-  rootGirthScale = 1,
-): THREE.BufferGeometry {
+function createClumpSurface(part: AvatarForgeHairPart, rootGirthScale = 1): THREE.BufferGeometry {
   const columns = CLUMP_CROSS_SEGMENTS + 1;
   const rows = CLUMP_LENGTH_SEGMENTS + 1;
   const layerStride = rows * columns;
@@ -334,6 +327,18 @@ export function createStudioVrmAuthoredHairClumpGeometry(
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
+  return geometry;
+}
+
+/**
+ * A faceted, tapered, closed hair clump. Unlike the legacy radial capsule, this geometry has a
+ * broad graphic face, a shallow back, a highlighted centre ridge, and a near-zero-width tip.
+ */
+export function createStudioVrmAuthoredHairClumpGeometry(
+  part: AvatarForgeHairPart,
+  rootGirthScale = 1,
+): THREE.BufferGeometry {
+  const geometry = createClumpSurface(part, rootGirthScale);
   geometry.computeVertexNormals();
   // 앞/뒤 층이 만나는 좌우·끝단 경계 정점 법선을 완전 용접해 얇은 리본 가장자리 각짐과 외곽선 찢어짐을 제거한다.
   smoothStudioVrmCoincidentNormals(geometry, { creaseAngleDeg: 180 });
@@ -636,10 +641,16 @@ export function mergeStudioVrmAuthoredHairGeometry(
       setShellColors(drape, part);
       return drape.applyMatrix4(matrix);
     }
-    const geometry = createStudioVrmAuthoredHairGeometry(part, options, rootGirthScale);
-    if (spine && part.primitive === "tapered-capsule") bendStudioVrmAuthoredHairAlongSpine(geometry, spine);
-    else geometry.applyMatrix4(matrix);
-    return geometry;
+    if (spine && part.primitive === "tapered-capsule") {
+      if (Math.min(spine.points.length, spine.normals.length) < 2) {
+        return createStudioVrmAuthoredHairClumpGeometry(part, rootGirthScale);
+      }
+      // 중심선을 따라 굽힌 뒤 최종 좌표에서만 법선을 계산하고 이음새를 용접한다.
+      const surface = createClumpSurface(part, rootGirthScale);
+      bendStudioVrmAuthoredHairAlongSpine(surface, spine);
+      return surface;
+    }
+    return createStudioVrmAuthoredHairGeometry(part, options, rootGirthScale).applyMatrix4(matrix);
   });
   if (geometries.length === 0) return null;
   const capIndex = instances.findIndex(({ part }) => part.role === "cap");

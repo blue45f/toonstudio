@@ -246,7 +246,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     setOnionSkin,
     setPageSequenceOpen,
     setPointCommentComposer,
-    setPoserVrmOpen,
+    setCharacterShaperOpen,
     setPuppetWarpPins,
     setQuickShapeActive,
     setQuickStartOpen,
@@ -628,7 +628,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           setMasterPanelOpen={setMasterPanelOpen}
           setOnionSkin={setOnionSkin}
           setPageSequenceOpen={setPageSequenceOpen}
-          setPoserVrmOpen={setPoserVrmOpen}
+          setCharacterShaperOpen={setCharacterShaperOpen}
           setPuppetWarpPins={setPuppetWarpPins}
           setQuickShapeActive={setQuickShapeActive}
           setQuickStartOpen={setQuickStartOpen}

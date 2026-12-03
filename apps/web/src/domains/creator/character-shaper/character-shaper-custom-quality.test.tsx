@@ -143,6 +143,7 @@ function makeBinding(): CharacterShaperBinding {
     redo: vi.fn(),
     setCompareActive: vi.fn(),
     resetToBaseline: vi.fn(),
+    genreStarter: { matches: () => false, apply: vi.fn() },
     commitFaceParams: vi.fn(),
     commitSemanticMorphs: vi.fn(),
     commitHairParams: vi.fn(),
@@ -316,9 +317,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(CHARACTER_GENRE_STARTERS).toHaveLength(6);
     assertAllControlsNamed();
     fireEvent.click(screen.getByTestId("shaper-genre-starter-rofan-noble"));
-    expect(binding.commitFaceParams).toHaveBeenCalled();
-    expect(binding.commitHairParams).toHaveBeenCalledWith(expect.objectContaining({ replaceOriginal: true }), expect.any(String));
-    expect(binding.commitColor).toHaveBeenCalledWith("skin", "#f9e4d6");
+    expect(binding.genreStarter?.apply).toHaveBeenCalledExactlyOnceWith(CHARACTER_GENRE_STARTERS[0], expect.objectContaining({ apply: expect.any(Function), undo: expect.any(Function) }));
     cleanup();
 
     const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);

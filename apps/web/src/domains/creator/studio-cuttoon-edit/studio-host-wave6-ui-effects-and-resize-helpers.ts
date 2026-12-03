@@ -208,7 +208,7 @@ export function buildStudioWrapPanAndMinimapHandlers({
 export function runStudioCompanionPanelCommand({
   command, setMenu, setTool, companionPendingTextTimerRef,
   setLeftPanelOpenWithOverride, companionUiRef, setStudioUiDensityFromCompanion,
-  setPoserVrmOpen, setBg3dOpen, setCanvasOnlyMode,
+  setCharacterShaperOpen, setBg3dOpen, setCanvasOnlyMode,
 }: {
   readonly command: string;
   readonly setMenu: (next: "template" | "bubble" | "aiAssist" | null) => void;
@@ -217,7 +217,7 @@ export function runStudioCompanionPanelCommand({
   readonly setLeftPanelOpenWithOverride: (open: boolean) => void;
   readonly companionUiRef: MutableRefObject<{ uiDensityMode: string; canvasOnlyMode: boolean }>;
   readonly setStudioUiDensityFromCompanion: (density: "simple") => void;
-  readonly setPoserVrmOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setCharacterShaperOpen: Dispatch<SetStateAction<boolean>>;
   readonly setBg3dOpen: Dispatch<SetStateAction<boolean>>;
   readonly setCanvasOnlyMode: Dispatch<SetStateAction<boolean>>;
 }): void {
@@ -250,7 +250,7 @@ export function runStudioCompanionPanelCommand({
       setMenu("aiAssist");
       break;
     case "3d-character":
-      setPoserVrmOpen(true);
+      setCharacterShaperOpen(true);
       break;
     case "3d-bg":
       setBg3dOpen(true);

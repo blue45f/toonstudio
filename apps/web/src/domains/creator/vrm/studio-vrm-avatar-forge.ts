@@ -16,6 +16,7 @@
 //        (JSON.stringify 결과가 v1과 문자 단위로 같아야 하므로).
 //   studio-vrm-avatar-forge.test.ts의 V1_GEOMETRY_DIGESTS가 이 계약을 SHA-256으로 잠근다.
 
+import { parseStudioVrmBodyMatrixAuthoring, type AvatarForgeBodyParams, type StudioVrmBodyMatrixAuthoring } from "./studio-vrm-body-matrix-authoring";
 import { composeHairSections, mergeAvatarForgeHair, sanitizeHairSections, type AvatarForgeHairParams } from "./studio-vrm-hair-sections";
 import {
   decorateAvatarForgeHairParts,
@@ -92,17 +93,7 @@ export type AvatarForgeSemanticFaceMorphId =
 export type AvatarForgeSemanticFaceMorphState =
   Partial<Record<AvatarForgeSemanticFaceMorphId, number>>;
 
-export type AvatarForgeBodyParams = {
-  shoulderWidth: number;
-  torsoLength: number;
-  /**
-   * @deprecated v3 호환 메타데이터. proportion core에는 골반 폭 파라미터가 없으며,
-   * 이 값을 메시 볼륨/비균등 스케일로 해석하면 안 된다.
-   */
-  hipWidth: number;
-  armLength: number;
-  legLength: number;
-};
+export type { AvatarForgeBodyParams } from "./studio-vrm-body-matrix-authoring";
 
 export type AvatarForgeBodyPresetId =
   | "balanced"
@@ -133,6 +124,7 @@ export type AvatarForgeState = {
    * v4 체형의 단일 권위. 관절을 이동하고 말단만 균등 스케일하는 안전한 비율 코어 상태다.
    */
   proportions: StudioVrmProportions;
+  bodyMatrix?: StudioVrmBodyMatrixAuthoring;
   /**
    * @deprecated v3 UI/런타임 호환 뷰. v4에서는 proportions에서 결정적으로 투영된다.
    */
@@ -570,6 +562,7 @@ export function sanitizeAvatarForgeState(raw: unknown): AvatarForgeState {
   const legacyBody = preBodySchema
     ? { ...DEFAULT_BODY }
     : sanitizeLegacyAvatarForgeBody(source.body);
+  const bodyMatrix = parseStudioVrmBodyMatrixAuthoring(source.bodyMatrix);
   const hasCanonicalProportions = sourceVersion >= 4 && isRecord(source.proportions);
   const proportions = hasCanonicalProportions
     ? sanitizeStudioVrmProportions(source.proportions)
@@ -623,6 +616,7 @@ export function sanitizeAvatarForgeState(raw: unknown): AvatarForgeState {
     ...(semanticFaceMorphs ? { semanticFaceMorphs } : {}),
     proportions,
     body: resolvedBody,
+    ...(bodyMatrix ? { bodyMatrix } : {}),
     ...(legacyHipWidth !== DEFAULT_BODY.hipWidth ? { legacyHipWidth } : {}),
     hair: {
       style,

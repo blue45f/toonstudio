@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "aðalvalmynd",
+  "studio.mainMenu.item.3d.character": "Stúdíó fyrir þrívíddarpersónur",
   "studio.mainMenu.itemUnavailableHint": "Finndu út hvers vegna þessi skipun er ekki tiltæk í núverandi ástandi.",
   "studio.mainMenu.unavailableReason": "Skilyrði fyrir notkun",
   "studio.mainMenu.group.file.label": "Skrá",

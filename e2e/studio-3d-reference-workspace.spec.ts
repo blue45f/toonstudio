@@ -93,7 +93,7 @@ for (const theme of ["dark", "light", "contrast"]) {
     await expect(root.getByRole("button", { name: "캔버스에 추가", exact: true })).toBeEnabled({ timeout: 90_000 });
     await expect(root.locator("[data-character-reference-controls]")).toHaveCSS("background-color",
       theme === "light" ? "rgb(246, 246, 251)" : "rgb(38, 41, 50)");
-    await expect(root.getByRole("heading", { name: "캐릭터 셰이퍼", exact: true })).toHaveCSS("color",
+    await expect(root.getByRole("heading", { name: "3D 캐릭터 작업실", exact: true })).toHaveCSS("color",
       theme === "light" ? "rgb(35, 33, 50)" : "rgb(245, 244, 250)");
     const accessibility = await new AxeBuilder({ page }).include(ROOT).withRules(["color-contrast"]).analyze();
     expect(accessibility.violations).toEqual([]);

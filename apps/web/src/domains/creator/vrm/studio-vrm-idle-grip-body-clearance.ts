@@ -1,6 +1,6 @@
 import { Box3, Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { gripIntersectsBody, bookSolids, gripBodySurface, turnGripBodySurface, type GripBodySurface, type GripBodyCollisionSolid } from "./studio-vrm-grip-body-surface";
-import { mugCollisionSolid } from "./studio-vrm-mug-collision-shape";
+import { mugCollisionSolid, mugFrontClearance } from "./studio-vrm-mug-collision-shape";
 import { solveTwoBoneTarget } from "../studio-rig-two-bone-ik";
 import { NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
@@ -56,22 +56,27 @@ export function createIdleGripBodyClearance(vrm: VRM, item: PropInstance, metric
   function* solve() {
     solids ??= mug ? yield* mugCollisionSolid(root) : yield* bookSolids(root);
     if (!solids.length) return;
-    const shapes = solids;
     const { hand, upper, lower, leg, other, hips, spine } = rig;
     const wrist = hand.getWorldPosition(new Vector3()), wristRotation = hand.getWorldQuaternion(new Quaternion());
     const orientation = wristRotation.clone().multiply(rotation), inverseRotation = orientation.clone().invert();
     const origin = hand.localToWorld(new Vector3(...fit.socketPosition)).sub(new Vector3(...fit.anchor.position).multiplyScalar(fit.scale).applyQuaternion(orientation));
     const inverseGrip = new Matrix4().compose(origin, orientation, size).invert();
-    const bounds = shapes.reduce((box, solid) => box.union(solid.bounds), new Box3());
-    const maxShift = metrics.avatarHeight * 0.22 / fit.scale;
-    const surface = yield* gripBodySurface(vrm, inverseGrip, bounds.expandByScalar(maxShift), mug);
-    const offset = new Vector3();
-    if (!(yield* gripIntersectsBody(surface, shapes, offset))) return;
     const up = spine.getWorldPosition(new Vector3()).sub(hips.getWorldPosition(new Vector3())).normalize();
     const outward = leg.getWorldPosition(new Vector3()).sub(other.getWorldPosition(new Vector3()));
     outward.addScaledVector(up, -outward.dot(up)).normalize();
     if (outward.lengthSq() < 0.9 || up.lengthSq() < 0.9) return;
     const forward = up.clone().cross(outward).normalize();
+    // 캐릭터의 좌우와 모델의 위쪽 축을 써서 카메라를 돌려도 같은 원고 파지를 유지한다.
+    const opening = mug ? mugFrontClearance(root,
+      new Vector3(0, 1, 0).applyQuaternion(vrm.scene.getWorldQuaternion(new Quaternion()))
+        .cross(outward).normalize().multiplyScalar(side === "right" ? 1 : -1).applyQuaternion(inverseRotation),
+    ) : null;
+    const shapes = opening ? [...solids, opening] : solids;
+    const bounds = shapes.reduce((box, solid) => box.union(solid.bounds), new Box3());
+    const maxShift = metrics.avatarHeight * 0.22 / fit.scale;
+    const surface = yield* gripBodySurface(vrm, inverseGrip, bounds.expandByScalar(maxShift), mug);
+    const offset = new Vector3();
+    if (!(yield* gripIntersectsBody(surface, shapes, offset))) return;
     const shoulder = upper.getWorldPosition(new Vector3()), elbow = lower.getWorldPosition(new Vector3());
     function reachableTarget(axis: Vector3, distance: number) {
       const requested = wrist.clone().addScaledVector(axis, distance * fit.scale);

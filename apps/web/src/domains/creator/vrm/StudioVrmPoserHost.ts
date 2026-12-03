@@ -52,6 +52,7 @@ export interface StudioVrmPoserShaperSurface {
   readonly setActiveExpressionId?: (id: string) => void;
   readonly setExpressionWeights?: (weights: unknown) => void;
   readonly setBodyRotation?: (rotation: number) => void;
+  readonly resettlePhysics?: () => void;
 }
 
 function pickFn<K extends keyof StudioVrmPoserShaperSurface>(
@@ -92,6 +93,7 @@ export function readStudioVrmPoserShaperSurface(host: StudioVrmPoserHost): Studi
     setActiveExpressionId: pickFn(host, "setActiveExpressionId"),
     setExpressionWeights: pickFn(host, "setExpressionWeights"),
     setBodyRotation: pickFn(host, "setBodyRotation"),
+    resettlePhysics: pickFn(host, "resettlePhysics"),
   });
 }
 

@@ -594,7 +594,7 @@ function hybridDccCommitGeometryCommand(
   const forwardPayload = JSON.parse(
     JSON.stringify({
       assetId,
-      meshHash: hashStudioEditableMesh(mesh),
+      meshHash: committedMeshHash,
       mesh: serializeStudioEditableMesh(mesh),
       ...(command.receipt === undefined ? {} : { receipt: command.receipt }),
     }),

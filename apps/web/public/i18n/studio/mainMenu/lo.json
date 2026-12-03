@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "ເມນູຫຼັກ",
+  "studio.mainMenu.item.3d.character": "ສະຕູດິໂອຕົວລະຄອນ 3 ມິຕິ",
   "studio.mainMenu.itemUnavailableHint": "ກວດເບິ່ງວ່າເປັນຫຍັງຈຶ່ງໃຊ້ຄຳສັ່ງນີ້ບໍ່ໄດ້ໃນສະຖານະປະຈຸບັນ.",
   "studio.mainMenu.unavailableReason": "ເງື່ອນໄຂການນໍາໃຊ້",
   "studio.mainMenu.group.file.label": "ໄຟລ໌",

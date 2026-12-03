@@ -363,7 +363,7 @@ export const SHAPER_3D_BREAKTHROUGH_PILLARS: readonly Shaper3dBreakthroughPillar
   {
     id: "three-layer-lt-canvas-drop",
     title: bi("④ 캔버스 직결 3레이어 출고 (가변 굵기 선화 · 셀 음영 · 파트 ID 마스크)", "4. Direct 3-Layer Canvas Output (Variable Lineart · Cel · Mask)"),
-    honestGapNow: bi("3D 셰이퍼 결과물이 단순 3D 스냅샷으로만 들어가면 2D 웹툰 컷 위에서 이질적으로 떠 보여요.", "Dropping flat 3D snapshots onto a 2D comic panel creates visual mismatch."),
+    honestGapNow: bi("3D 캐릭터 작업실 결과물이 단순 3D 스냅샷으로만 들어가면 2D 웹툰 컷 위에서 이질적으로 떠 보여요.", "Dropping flat 3D snapshots onto a 2D comic panel creates visual mismatch."),
     breakthroughArchitecture: bi("캐릭터 배치 즉시 [1] 크리즈+인버티드 헐 가변 굵기 흑백 선화, [2] 조명 연동 셀 음영, [3] 머리카락·피부·의상 파트 ID 마스크 3개 레이어로 자동 분해해 2D 브러시로 1초 만에 덧칠할 수 있게 해요.", "Splits any posed character into editable variable-width ink lineart, cel-shading and per-part ID masks in one click."),
     repoAnchor: "apps/web/src/domains/creator/studio-scale-and-3d-fit/",
     status: "current",

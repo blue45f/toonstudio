@@ -72,6 +72,7 @@ import {
 import { StudioVrmGarmentRegionPicker } from "./StudioVrmGarmentRegionPicker";
 
 import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
+import { useStudioVrmGripIntent } from "./use-studio-vrm-grip-intent";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { StudioVrmTexturePaintPanelSettings } from "./StudioVrmTexturePaintPanel";
 import type {
@@ -242,6 +243,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
     handleWardrobeSurfaceReceipt,
     handleWardrobeXpbdCaptureSyncChange,
   } = h;
+  const gripDisabled = webcamActive || broadcastPreviewActive || persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging || texturePaintInteractionEnabled;
+  const idleGripPoseId = idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId;
+  const gripIntent = useStudioVrmGripIntent(vrm, vrmPropItems, effectivePropRigMetrics, lockedPoseBones, gripDisabled ? undefined : idleGripPoseId, proportionRigRevision);
   const captureActive = Boolean(isCapturing || isThumbnailCapturing || isSharingPose || broadcastPreviewActive);
   const viewportBudget = useStudioVrmViewportBudget(broadcastViewportHostRef, captureActive);
   const effectiveDpr = broadcastPreviewActive ? broadcastCanvasDpr : h.vrmLowQualityMode ? Math.min(1, viewportBudget.dpr) : viewportBudget.dpr;
@@ -415,7 +419,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                     vrm={vrm}
                     interactionLocked={viewportCameraInteractionLocked || broadcastPreviewActive}
                   />
-                  <ViewportController onReady={handleViewportReady} />
+                  <ViewportController onReady={handleViewportReady} vrm={vrm} presetId={activeCameraId} cutCameraRef={h.cutCameraRef} />
                   <VrmLighting
                     tone={lightingTone}
                     lighting={lighting}
@@ -464,6 +468,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                   ) : null}
                   {vrm ? (
                     <StudioVrmAvatarForge
+                      thumbnailHair={h.thumbnailHair}
                       vrm={vrm}
                       state={avatarForgeReferencePreviewActive?.state ?? avatarForgeState}
                       rigRevision={proportionRigRevision}
@@ -536,8 +541,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       metrics={effectivePropRigMetrics}
                       rigRevision={proportionRigRevision}
                       lockedBones={lockedPoseBones} capturePaused={isCapturing}
-                      idleGripPoseId={idleAnimation || ikConstraints.some((constraint: StudioVrmIkConstraint) => constraint.enabled) ? undefined : h.activePoseId}
-                      disabled={webcamActive || broadcastPreviewActive || persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging || texturePaintInteractionEnabled}
+                      idleGripPoseId={idleGripPoseId} gripIntent={gripIntent}
+                      disabled={gripDisabled}
                     />
                   ) : null}
                   {vrm ? <StudioVrmGarmentRegionPicker vrm={vrm} /> : null}

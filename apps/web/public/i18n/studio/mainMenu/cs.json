@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "hlavní menu",
+  "studio.mainMenu.item.3d.character": "Studio 3D postav",
   "studio.mainMenu.itemUnavailableHint": "Zjistěte, proč tento příkaz není v aktuálním stavu dostupný.",
   "studio.mainMenu.unavailableReason": "Podmínky použití",
   "studio.mainMenu.group.file.label": "Soubor",

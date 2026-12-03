@@ -453,7 +453,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
       "배움: 프리셋, 슬라이더, 직접 그리기·머리카락 가이드로 캐릭터 제작의 문턱을 낮춤. 다르게 한 점: 도형 기반 샘플을 전문가 품질로 표시하지 않고 제대로 만든 자산의 반입은 따로 운영.",
       "Learned: presets, sliders, direct texture painting and hair guides lower the barrier to making characters. Done differently: simple primitive samples are not shown as professional quality; authored assets are admitted separately.",
     ),
-    overlap: t("캐릭터 셰이퍼의 부위 슬롯·안전 범위와 VRM 내보내기.", "Character Shaper part slots, safe ranges and VRM delivery."),
+    overlap: t("3D 캐릭터 작업실의 부위 슬롯·안전 범위와 VRM 내보내기.", "3D Character Studio part slots, safe ranges and VRM delivery."),
     evidence: [
       FIELD_NOTES,
       "docs/reports/shaper-competitive-benchmark-2026-09-12.md",
@@ -563,7 +563,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
       "문서 간 불일치, 확인 필요: 07-19·09-12 문서는 3D 캐릭터 제작 도구로, 09-03 AI 문서는 ‘AI 러프 스케처’로 적음. 앞의 두 문서를 따랐고 ‘2D를 3D로 자동 복원’한다는 설명은 정정됨.",
       "Documents disagree, needs confirmation: the 07-19 and 09-12 documents call it a 3D character-making tool, the 09-03 AI document an 'AI rough sketcher'. We follow the first two; the idea that it rebuilds 3D from 2D art automatically was corrected.",
     ),
-    overlap: t("캐릭터 셰이퍼의 프리셋 카탈로그, VRM 아바타 제작소, 포즈 프리셋.", "Character Shaper preset catalog, VRM avatar forge, pose presets."),
+    overlap: t("3D 캐릭터 작업실의 프리셋 카탈로그, VRM 아바타 제작소, 포즈 프리셋.", "3D Character Studio preset catalog, VRM avatar forge, pose presets."),
     evidence: [
       "docs/reports/shaper-competitive-benchmark-2026-09-12.md",
       "docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md",

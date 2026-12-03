@@ -483,7 +483,7 @@ describe("접힌 3D 섹션의 '3D 데생 인형' 바로가기 (B-15)", () => {
           items: [
             { id: "bg3d", label: "장면 도우미" },
             { id: "mannequin3d", label: "기본 데생 인형" },
-            { id: "char", label: "인물·포즈 편집" },
+            { id: "character", label: "3D 캐릭터 작업실" },
           ],
         }
         : group,

@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "主菜单",
+  "studio.mainMenu.item.3d.character": "3D 角色工作室",
   "studio.mainMenu.itemUnavailableHint": "了解为什么此命令在当前状态下不可用。",
   "studio.mainMenu.unavailableReason": "使用条件",
   "studio.mainMenu.group.file.label": "文件",

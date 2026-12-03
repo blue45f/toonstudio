@@ -14,6 +14,11 @@ vi.mock("@toonstudio/core/fx", () => ({
 }));
 
 describe("메뉴와 명령 팔레트의 목적지 일치", () => {
+  it("원고 밖에서 예전 이름으로 검색해도 3D 캐릭터 편집기를 바로 연다", () => {
+    const [result] = rankPaletteStudioTools(PALETTE_STUDIO_TOOLS, "쉐이퍼");
+    expect(result.item.actionPath).toBe("/studio/assets/characters/new?editor=open");
+  });
+
   it("전역 메뉴의 모든 목적지를 같은 명칭·주소로 검색한다", () => {
     for (const item of Object.values(SITE_NAVIGATION_ITEMS)) {
       const pages = PALETTE_PAGES.filter((page) => page.href === item.href);

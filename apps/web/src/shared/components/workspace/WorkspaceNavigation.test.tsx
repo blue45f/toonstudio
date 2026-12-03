@@ -64,7 +64,7 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     const links = within(shortcuts).getAllByRole("link");
     expect(links.map((link) => [link.textContent?.trim(), link.getAttribute("href")])).toEqual([
       ["작품 시작하기", "/create"],
-      ["캐릭터 만들기", "/studio/assets/characters/new"],
+      ["3D 캐릭터 작업실", "/studio/assets/characters/new"],
       ["배경 · 3D", "/studio/bg3d"],
       ["작품 재료", "/studio/assets"],
       ["가상 스튜디오", "/studio/space"],
@@ -107,7 +107,7 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
   it("캐릭터 경로는 작품 재료보다 구체적인 캐릭터 바로가기를 현재로 표시한다", () => {
     renderAt("/studio/assets/characters/new");
     const shortcuts = screen.getByRole("navigation", { name: "제작 바로가기" });
-    expect(within(shortcuts).getByRole("link", { name: "캐릭터 만들기" }).getAttribute("aria-current")).toBe("page");
+    expect(within(shortcuts).getByRole("link", { name: "3D 캐릭터 작업실" }).getAttribute("aria-current")).toBe("page");
     expect(within(shortcuts).getByRole("link", { name: "작품 재료" }).getAttribute("aria-current")).toBeNull();
   });
 

@@ -13,6 +13,7 @@
 import * as THREE from "three";
 
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "./studio-vrm-asset-runtime";
+import { isStudioVrmHairView } from "./studio-vrm-portrait-framing";
 
 import type { CameraPreset } from "./studio-vrm-poser-catalogs";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
@@ -338,15 +339,17 @@ export function normalizeCameraPresetForVrmForward(
   options: { readonly alignToFullYaw?: boolean } = {},
 ): CameraPreset {
   if (!subject) return preset;
+  // 헤어 검수의 정면·측면·후면은 사용자가 돌려 놓은 캐릭터를 기준으로 한다.
+  const alignToFullYaw = options.alignToFullYaw ?? isStudioVrmHairView(preset.id);
   const resolution = isForwardAxisResolution(subject)
     ? subject
     : isVrmForwardSource(subject)
       ? resolveVrmForwardAxisFromVrm(subject, {
-          ignoreUserBodyRotation: !(options.alignToFullYaw ?? false),
+          ignoreUserBodyRotation: !alignToFullYaw,
         })
-      : resolveVrmForwardAxis(subject);
+      : resolveVrmForwardAxis(alignToFullYaw ? { ...subject, ignoreUserBodyRotation: false } : subject);
 
-  const yawRad = options.alignToFullYaw
+  const yawRad = alignToFullYaw
     ? resolution.cameraYawCorrectionRad
     : resolution.needsFlipForFrontCamera
       ? resolution.cameraYawCorrectionRad

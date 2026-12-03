@@ -235,7 +235,8 @@ export function findCatalogEntriesBySource(
   source: StudioCommandSource,
   nativeId: string,
 ): StudioCommandCatalogEntry[] {
-  const entries = findBaseEntries(source, nativeId).map((entry) =>
+  const currentId = source === "menu" && (nativeId === "3d/char" || nativeId === "insert/char") ? "3d/character" : nativeId;
+  const entries = findBaseEntries(source, currentId).map((entry) =>
     STUDIO_COMMAND_CATALOG.find((candidate) => candidate.id === entry.id) ?? entry,
   );
   if (source !== "menu") return entries;
@@ -383,8 +384,7 @@ export const STUDIO_TOOL_INVENTORY: readonly StudioCommandInventoryEntry[] =
     { id: "tool:perspective", nativeId: "perspective", label: "투시 가이드", tier: "contextual", surfaces: ["toolbar"], stage: "art", catalogId: "view.perspective-guide", note: "라벨 divergence: 카탈로그 정본은 「원근 도우미 보기」 — 표면 라벨을 verbatim으로 고정하고 통합은 후속 판단으로 남긴다.", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },
     { id: "tool:frame-anim", nativeId: "frame-anim", label: "프레임 애니메이션", tier: "advanced", surfaces: ["toolbar"], stage: "art", catalogId: "animation.frame-cel", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },
     { id: "tool:mannequin3d", nativeId: "mannequin3d", label: "기본 데생 인형", tier: "advanced", surfaces: ["toolbar"], stage: "storyboard", catalogId: "insert.mannequin-3d", note: "라벨 divergence: 카탈로그 정본은 「3D 데생 인형」 — 표면 라벨을 verbatim으로 고정하고 통합은 후속 판단으로 남긴다.", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },
-    { id: "tool:vrm3d", nativeId: "vrm3d", label: "인물·포즈 편집", tier: "advanced", surfaces: ["toolbar"], stage: "storyboard", catalogId: "insert.character-3d", note: "라벨 divergence: 카탈로그 정본은 「3D 캐릭터」 — 표면 라벨을 verbatim으로 고정하고 통합은 후속 판단으로 남긴다.", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },
-    { id: "tool:character-shaper", nativeId: "character-shaper", label: "캐릭터 만들기", tier: "advanced", surfaces: ["toolbar"], stage: "storyboard", catalogId: "insert.character-shaper", note: "라벨 divergence: 카탈로그 정본은 「캐릭터 셰이퍼」 — 표면 라벨을 verbatim으로 고정하고 통합은 후속 판단으로 남긴다.", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },
+    { id: "tool:vrm3d", nativeId: "vrm3d", label: "3D 캐릭터 작업실", tier: "advanced", surfaces: ["toolbar"], stage: "storyboard", catalogId: "insert.character-3d", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },
     { id: "tool:bg3d", nativeId: "bg3d", label: "장면 도우미", tier: "advanced", surfaces: ["toolbar"], stage: "storyboard", catalogId: "insert.background-3d", note: "라벨 divergence: 카탈로그 정본은 「3D 배경」 — 표면 라벨을 verbatim으로 고정하고 통합은 후속 판단으로 남긴다.", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },
     { id: "tool:hybrid-dcc", nativeId: "hybrid-dcc", label: "외부 3D 편집 연결", tier: "advanced", surfaces: ["toolbar"], stage: "storyboard", note: "카탈로그에 대응 항목이 없는 레일 전용 도구 — S3-12는 등록만 하고 통합하지 않는다.", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },
     { id: "tool:reference", nativeId: "reference", label: "참고 이미지", tier: "contextual", surfaces: ["toolbar"], stage: "art", catalogId: "window.reference-panel", note: "라벨 divergence: 카탈로그 정본은 「참고 이미지 창」 — 표면 라벨을 verbatim으로 고정하고 통합은 후속 판단으로 남긴다.", source: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG" } },

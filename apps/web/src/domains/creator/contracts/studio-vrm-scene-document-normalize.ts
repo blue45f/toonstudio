@@ -9,6 +9,7 @@ import {
   containsControlCharacter,
   isStudioVrmCharacterDocumentId,
   normalizedDataOrNull,
+  studioVrmPresetSelection,
 } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import {
   canonicalizeStudioVrmTexturePaintChannel,
@@ -718,10 +719,14 @@ function normalizeSurfacePaint(value: unknown): StudioVrmSurfacePaintSettings {
 }
 
 export function normalizeDecodedDocumentFields(value: Record<string, unknown>): StudioVrmSceneDocument {
+  const presetSelection = isRecord(value.presetSelection)
+    ? studioVrmPresetSelection(value.presetSelection.poseId, value.presetSelection.expressionId)
+    : undefined;
   return {
     kind: STUDIO_VRM_SCENE_DOCUMENT_KIND,
     version: STUDIO_VRM_SCENE_DOCUMENT_VERSION,
     ...(isStudioVrmCharacterDocumentId(value.characterDocumentId) ? { characterDocumentId: value.characterDocumentId } : {}),
+    ...(presetSelection ? { presetSelection } : {}),
     model: normalizeModel(value.model),
     pose: normalizePose(value.pose),
     expressions: normalizeExpressions(value.expressions),

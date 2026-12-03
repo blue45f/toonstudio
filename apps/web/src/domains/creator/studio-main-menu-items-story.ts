@@ -18,7 +18,6 @@ import {
   Plus,
   Settings2,
   Shapes,
-  Sparkles,
   Type as TypeIcon,
   Wand2,
   WandSparkles,
@@ -145,19 +144,10 @@ export function buildStudio3dMenuItems({
       },
     },
     {
-      id: "char",
-      commandId: "insert.character-3d",
-      legacyPath: "insert/char",
-      label: "인물·포즈 편집",
-      icon: Sparkles,
-      onSelect: () => {
-        ui.openVrmPoser();
-      },
-    },
-    {
       id: "character",
-      commandId: "insert.character-shaper",
-      label: "캐릭터 만들기",
+      commandId: "insert.character-3d",
+      searchActivation: "execute",
+      label: "3D 캐릭터 작업실",
       icon: Wand2,
       onSelect: () => {
         ui.openCharacterShaper();

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { getCharacterDocumentV3Repository } from "../character-platform/document/character-document-v3-repository";
+import { linkStudioVrmCapturedScene } from "../vrm/studio-vrm-captured-scene";
 import { createStudioCharacterAsset, readStudioCharacterAssets, sceneUsesCharacterModel, type StudioCharacterAsset } from "./studio-character-asset-library";
 
 import type { CharacterAuthoringAuthorityHookResult } from "../character-platform/ui/use-character-authoring-authority";
@@ -128,7 +129,8 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
       if (!created) return false;
       documentId = created.documentId;
     }
-    return place({ ...result, scene: { ...result.scene, characterDocumentId: documentId } });
+    const scene = linkStudioVrmCapturedScene(result.scene, documentId);
+    return scene ? place({ ...result, scene }) : false;
   }
 
   const reload = useCallback(() => setRetry(value => value + 1), []);

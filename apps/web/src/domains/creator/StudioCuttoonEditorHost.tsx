@@ -3971,8 +3971,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         announceDrawingShortcut(t("studio.tutorialTry.layers"));
         break;
       case "character":
-        setPoserVrmOpen(true);
-        break;
       case "character-shaper":
         openCharacterShaperFromMenu();
         break;
@@ -5215,10 +5213,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [poserSeedPropId, setPoserSeedPropId] = useState<string | null>(null);
   const [bg3dOpen, setBg3dOpen] = useState(false);
   const [bg3dMarketplaceModelId, setBg3dMarketplaceModelId] = useState<string | null>(null);
-  function openVrmPoserFromMenu() {
-    // 메뉴와 전체 도구 모두 열림 전이에서 URL을 한 번 쓴다. 이전 3D 표면은 새 라우트가 닫는다.
-    setPoserVrmOpen(true);
-  }
   function openCharacterShaperFromMenu() {
     setCharacterShaperOpen(true);
   }
@@ -10615,7 +10609,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       runStudioCompanionPanelCommand({
         command, setMenu, setTool, companionPendingTextTimerRef,
         setLeftPanelOpenWithOverride, companionUiRef, setStudioUiDensityFromCompanion,
-        setPoserVrmOpen, setBg3dOpen, setCanvasOnlyMode,
+        setCharacterShaperOpen, setBg3dOpen, setCanvasOnlyMode,
       });
     };
     return () => {
@@ -19592,7 +19586,7 @@ function clearSelectionForEdit() {
       setShowGrid, setShowWebtoonGuides,
       toggleEraseToIntersectionMode, setDialogueBatchOpen, setDialogueTranslateOpen, setPixelArtMode,
       insertStudioStickyNote, setSilkGenerativeSpec, changeStudioSymmetryType, openHybridDccWorkspace,
-      announceDrawingShortcut, openVrmPoserFromMenu, openCharacterShaperFromMenu, openBackground3dFromMenu,
+      announceDrawingShortcut, openCharacterShaperFromMenu, openBackground3dFromMenu,
     }));
   // 무장된 픽셀 선택 도구를 메뉴가 읽는 단일 문자열로 환원한다. 원형 마퀴는
   // `ellipse` + forceCircle 조합이고 색 범위는 별도 플래그라, 라디오 체크 표시를

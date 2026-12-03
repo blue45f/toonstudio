@@ -1,4 +1,5 @@
 
+import { withJosa } from "@/shared/lib/hangul";
 import { AlertTriangle, ArrowLeft, RotateCcw } from "lucide-react";
 import {
   Component,
@@ -119,7 +120,7 @@ function StudioSurfaceRecoveryFallback({
               <AlertTriangle size={22} aria-hidden="true" />
             </span>
             <h2 id={titleId} className="mt-4 text-base font-bold text-fg">
-              {surfaceLabel}를 계속 열 수 없어요.
+              {withJosa(surfaceLabel, "을/를")} 계속 열 수 없어요.
             </h2>
             <p id={detailId} className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-fg-2">
               {detail}

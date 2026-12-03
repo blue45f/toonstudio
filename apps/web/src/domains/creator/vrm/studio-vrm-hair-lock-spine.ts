@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { createStudioVrmScalpLockSampler } from "./studio-vrm-hair-surface-fit";
+
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 import type { StudioVrmAuthoredHairSpine } from "./studio-vrm-authored-hair-geometry";
 import type { StudioVrmHeadFit } from "./studio-vrm-head-fit";
@@ -15,31 +17,14 @@ export function fitStudioVrmHairLockSpine(
   placement: { position: THREE.Vector3; quaternion: THREE.Quaternion; scale: THREE.Vector3 },
 ): StudioVrmAuthoredHairSpine {
   const { position, quaternion, scale } = placement;
-  const { center: [cx, cy, cz], radiusX, radiusY, radiusZ, frontSign } = fit;
   const tip = new THREE.Vector3(0, -Math.abs(scale.y), 0).applyQuaternion(quaternion).add(position);
-  const dx = (position.x - cx) / radiusX;
-  const dz = (position.z - cz) / radiusZ;
-  const azimuth = Math.atan2(dx, dz);
-  const rootHeight = (part.role === "back" ? 0.83 : 0.79) + 0.05 * Math.cos(4 * azimuth);
-  // 긴 옆머리의 끝이 두 번이나 아래로 밀리지 않도록, 실제 두상 비례로 저작된 길이를 사용한다.
-  const designedTipY = cy + (part.position[1] - 0.18 - Math.abs(part.scale[1])) * radiusY / 0.46;
-  const tipHeight = Math.min(-0.32, (Math.max(tip.y, designedTipY) - cy) / radiusY);
-  const sweep = Math.sign(dx * frontSign || 1) * (part.role === "side" ? 0.43 : 0.22);
+  const sample = createStudioVrmScalpLockSampler(part, fit, [position.x, position.y, position.z], tip.y);
   const points: THREE.Vector3[] = [];
   const normals: THREE.Vector3[] = [];
   for (let index = 0; index <= 20; index += 1) {
-    const t = index / 20;
-    const h = THREE.MathUtils.lerp(rootHeight, tipHeight, t);
-    // 적도 아래의 가닥은 두개골을 따라 안으로 파고들지 않고 귀·목을 타고 흘러내린다.
-    const radial = Math.sqrt(1 - Math.max(h, 0) ** 2);
-    const emerge = THREE.MathUtils.smoothstep(t, 0, Math.min(0.48, 0.62 / (rootHeight - tipHeight)));
-    const lower = THREE.MathUtils.smoothstep(-h, 0.25, Math.max(1, -tipHeight));
-    const distance = radial * (0.9 + emerge * 0.12) + lower * (part.role === "back" ? 0.015 : -0.11);
-    const angle = azimuth - sweep * (1 - t) ** 2;
-    const nx = Math.sin(angle);
-    const nz = Math.cos(angle);
-    points.push(new THREE.Vector3(cx + radiusX * nx * distance, cy + radiusY * h, cz + radiusZ * (nz * distance - frontSign * lower * (part.role === "back" ? 0.15 : 0.06))));
-    normals.push(new THREE.Vector3(nx * radial / radiusX, Math.max(0, h) / radiusY, nz * radial / radiusZ).normalize());
+    const { point, normal } = sample(index / 20);
+    points.push(new THREE.Vector3(...point));
+    normals.push(new THREE.Vector3(...normal).normalize());
   }
   return { points, normals, halfWidth: Math.abs(scale.x), thickness: Math.abs(scale.z) };
 }

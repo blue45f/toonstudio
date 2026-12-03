@@ -247,16 +247,29 @@ describe("studio-vrm-authored-hair-geometry", () => {
     // 앞면(국소 +z)은 중심선 법선(+z) 쪽, 뒷면은 반대쪽이다.
     expect(new THREE.Vector3().fromBufferAttribute(position, 12 * columns + 4).z).toBeGreaterThan(points[4]!.z);
     expect(new THREE.Vector3().fromBufferAttribute(position, (25 + 12) * columns + 4).z).toBeLessThan(points[4]!.z);
+    const separate = createStudioVrmAuthoredHairClumpGeometry(part);
+    bendStudioVrmAuthoredHairAlongSpine(separate, spine);
+    for (const name of ["position", "normal", "color", "uv"]) {
+      expect(merged!.getAttribute(name).array).toEqual(separate.getAttribute(name).array);
+    }
+    expect(merged!.getIndex()!.array).toEqual(separate.getIndex()!.array);
+    separate.dispose();
     merged!.dispose();
   });
 
   it("중심선 점이 둘 미만이면 지오메트리를 건드리지 않는다", () => {
     const geometry = createStudioVrmAuthoredHairClumpGeometry(CLUMP);
     const before = Array.from(geometry.getAttribute("position").array);
-    bendStudioVrmAuthoredHairAlongSpine(geometry, {
+    const spine = {
       points: [new THREE.Vector3()], normals: [new THREE.Vector3(0, 0, 1)], halfWidth: 1, thickness: 1,
-    });
+    };
+    bendStudioVrmAuthoredHairAlongSpine(geometry, spine);
     expect(Array.from(geometry.getAttribute("position").array)).toEqual(before);
+    const merged = mergeStudioVrmAuthoredHairGeometry([{ part: CLUMP, matrix: new THREE.Matrix4().makeScale(2, 2, 2), spine }])!;
+    for (const name of ["position", "normal"]) {
+      expect(merged.getAttribute(name).array).toEqual(geometry.getAttribute(name).array);
+    }
+    merged.dispose();
     geometry.dispose();
   });
 

@@ -29,6 +29,45 @@ afterEach(() => {
 });
 
 describe("studio-webtoon-21-body-and-3part-hair & StudioBodyRatioMatrixPad", () => {
+  it("2D 패드의 표시점이 실제 클릭한 축 좌표에 놓인다", () => {
+    const commit = vi.fn();
+    render(<StudioBodyRatioMatrixPad state={createDefaultBodyAndHairState()} onChange={commit} />);
+    const pad = screen.getByRole("slider", { name: "2D 체형 비율 매트릭스 패드" });
+    vi.spyOn(pad, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 200));
+    fireEvent.pointerDown(pad, { button: 0, clientX: 144, clientY: 12 });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit).toHaveBeenCalledWith(expect.objectContaining({
+      matrix: { muscularityX: expect.closeTo(0.5), fullnessY: expect.closeTo(-1) },
+    }));
+  });
+
+  it("연속 체형 드래그는 손을 놓을 때 한 번만 확정하며 취소 시 이전 값을 유지한다", () => {
+    const commit = vi.fn();
+    const preview = vi.fn();
+    const cancel = vi.fn();
+    const editor = render(<StudioBodyRatioMatrixPad state={createDefaultBodyAndHairState()} onPreview={preview} onCancel={cancel} onChange={commit} />);
+    const slider = screen.getByRole("slider", { name: "목 길이" });
+    fireEvent.pointerDown(slider, { pointerId: 1, button: 0 });
+    fireEvent.change(slider, { target: { value: "0.2" } });
+    fireEvent.change(slider, { target: { value: "0.4" } });
+    expect(preview).toHaveBeenCalledTimes(2);
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent.pointerUp(slider, { pointerId: 1 });
+    fireEvent.lostPointerCapture(slider, { pointerId: 1 });
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit.mock.calls[0]?.[0].sliderOffsets.neckLength).toBe(0.4);
+    fireEvent.pointerDown(slider, { pointerId: 2, button: 0 });
+    fireEvent.change(slider, { target: { value: "-0.3" } });
+    fireEvent.pointerCancel(slider, { pointerId: 2 });
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(commit).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(slider, { pointerId: 3, button: 0 });
+    fireEvent.change(slider, { target: { value: "0.3" } });
+    editor.unmount();
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
   it("defines exactly 21 body sliders and maps 2D matrix coordinates into StudioVrmProportions", () => {
     expect(WEBTOON_21_BODY_SLIDER_SPECS).toHaveLength(21);
 

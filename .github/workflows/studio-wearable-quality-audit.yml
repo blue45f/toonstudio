@@ -54,6 +54,18 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: ${{ matrix.mode == 'hair' && 2 || 1 }}
+      - name: 헤어 비교에 사용할 PR 기준 커밋 확보
+        if: matrix.mode == 'hair' && github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          # main이 전진하면 이벤트의 기준 커밋이 합성 병합 커밋의 두 부모에 없을 수 있다.
+          if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            git -c credential.helper= -c 'credential.https://github.com.helper=!gh auth git-credential' \
+              fetch --no-tags --no-recurse-submodules --depth=1 origin "$BASE_SHA"
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24'

@@ -109,7 +109,7 @@ describe("홈 미니 작업공간의 탐색과 예시 조작", () => {
     await modules("en");
     const region = screen.getByRole("region", { name: "One place for every part of your story" });
     expect(within(region).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
-      "Projects", "Character studio", "Background studio", "Asset library", "Story planning", "AI creative director", "Publish & share", "Community",
+      "Projects", "3D Character Studio", "Background studio", "Asset library", "Story planning", "AI creative director", "Publish & share", "Community",
     ]);
     expect(within(region).getByRole("group", { name: "Choose an example character" })).toBeTruthy();
     expect(within(region).getByRole("button", { name: "View palace background" })).toBeTruthy();

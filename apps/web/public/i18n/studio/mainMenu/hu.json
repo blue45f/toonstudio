@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "főmenü",
+  "studio.mainMenu.item.3d.character": "3D karakterstúdió",
   "studio.mainMenu.itemUnavailableHint": "Nézze meg, miért nem érhető el ez a parancs jelenlegi állapotában.",
   "studio.mainMenu.unavailableReason": "Szükséges feltételek",
   "studio.mainMenu.group.file.label": "Fájl",

@@ -961,7 +961,7 @@ export const ENGINEERING_REFERENCE_PRODUCTS = [
     name: "VRoid Studio",
     role: "applied-pattern",
     lesson: { ko: "preset, slider, 직접 texture·hair guide로 낮춘 캐릭터 제작 진입장벽", en: "Lower character-authoring barriers through presets, sliders, direct texture and hair guides" },
-    applied: { ko: "캐릭터 shaper의 semantic part, 안전한 범위와 VRM 전달 흐름에 반영", en: "Informed semantic parts, safe ranges and VRM delivery in Character Shaper" },
+    applied: { ko: "3D 캐릭터 작업실의 semantic part, 안전한 범위와 VRM 전달 흐름에 반영", en: "Informed semantic parts, safe ranges and VRM delivery in 3D Character Studio" },
     boundary: { ko: "primitive 기반 샘플을 전문 품질로 표시하지 않고 authored asset admission을 별도 운영", en: "Primitive samples are not presented as professional quality; authored asset admission remains separate" },
     url: "https://vroid.com/en/studio",
   },

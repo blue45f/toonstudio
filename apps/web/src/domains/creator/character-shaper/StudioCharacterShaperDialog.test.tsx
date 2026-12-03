@@ -574,7 +574,7 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(root?.getAttribute("data-character-shaper-layout")).toBe("desktop");
     expect((h.dialogRef as { current: HTMLElement | null }).current).toBe(root);
     expect((h.closeButtonRef as { current: HTMLElement | null }).current?.getAttribute("aria-label")).toBe("닫기");
-    expect(screen.getByRole("heading", { name: "캐릭터 셰이퍼" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "3D 캐릭터 작업실" })).toBeTruthy();
     // 15개 슬롯을 한 줄에 몰지 않고, 카테고리 6개 + 지금 카테고리(얼굴)의 세부 부위 7개만 보인다.
     expect(document.querySelectorAll("[data-character-category]")).toHaveLength(6);
     expect(subslots().querySelectorAll("[data-character-slot]")).toHaveLength(7);

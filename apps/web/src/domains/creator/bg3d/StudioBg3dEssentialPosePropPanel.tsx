@@ -185,7 +185,7 @@ export function StudioBg3dEssentialPosePropPanel({
               disabled={disabled || busyId !== null}
               aria-label="포즈·소품 이름 검색"
               data-testid="bg3d-essential-search-input"
-              placeholder="셰이퍼, 에스프레소, 칠판, 책상, 소파, 포장마차, 카타나..."
+              placeholder="흉상, 에스프레소, 칠판, 책상, 소파, 포장마차, 카타나..."
               onChange={(event) => setQuery(event.target.value)}
               className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
             />

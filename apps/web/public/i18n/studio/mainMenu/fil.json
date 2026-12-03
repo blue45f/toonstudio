@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "pangunahing menu",
+  "studio.mainMenu.item.3d.character": "Studio ng mga 3D na karakter",
   "studio.mainMenu.itemUnavailableHint": "Alamin kung bakit hindi available ang command na ito sa kasalukuyang estado nito.",
   "studio.mainMenu.unavailableReason": "Mga kinakailangang kondisyon",
   "studio.mainMenu.group.file.label": "Talaksan",

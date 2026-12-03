@@ -49,6 +49,7 @@ export const EXISTING_TOOL_STUDIO_COMMAND_IDS: Readonly<Record<string, string>> 
   "tool-text": "insert.balloon",
   "tool-hand": "tool.hand",
   "tool-zoom": "tool.zoom",
+  "tool-character-shaper": "insert.character-3d",
 });
 
 export const EXISTING_TOOL_COMPETITOR_ALIASES: Readonly<

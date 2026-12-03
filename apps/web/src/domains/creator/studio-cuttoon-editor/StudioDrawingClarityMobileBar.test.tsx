@@ -330,10 +330,10 @@ describe("웹 모바일 기본 상단", () => {
   it("인물·포즈의 정본 명령이 있을 때에만 그리기 도구에서 3D 캐릭터를 연다", () => {
     const value = session(), onSelect = vi.fn();
     show({ ...value, studioMainMenuGroups: [{ id: "3d", label: "3D", items: [
-      { id: "char", commandId: "insert.character-3d", label: "인물·포즈 편집", onSelect },
+      { id: "character", commandId: "insert.character-3d", label: "3D 캐릭터 작업실", onSelect },
     ] }] });
     more("drawing");
-    fireEvent.click(screen.getByRole("button", { name: "3D 캐릭터·포즈" }));
+    fireEvent.click(screen.getByRole("button", { name: "3D 캐릭터 작업실" }));
     expect(onSelect).toHaveBeenCalledOnce();
     expect(value.setMobileSheet).toHaveBeenCalledWith(null);
   });

@@ -143,7 +143,7 @@ export const STUDIO_MOBILE_TOUCH_PLANS: Readonly<Record<StudioWorkspaceSurface, 
   character: {
     surface: "character",
     tier: "touch-edit",
-    label: { ko: "캐릭터 셰이퍼", en: "Character shaper" },
+    label: { ko: "3D 캐릭터 작업실", en: "3D Character Studio" },
     canDo: [
       { ko: "얼굴·헤어·의상·포즈 프리셋을 골라 적용하거나 실행 취소하기", en: "Apply face, hair, clothing and pose presets, or undo a change" },
       { ko: "편집한 캐릭터를 PNG로 저장하기", en: "Save the edited character as a PNG" },

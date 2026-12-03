@@ -677,7 +677,7 @@ export const TOON_SHADING_OUTLINE: EngineeringAtlasEntry = {
       ],
     },
     {
-      feature: t("캐릭터 셰이퍼 · 이미지 파일 LT 변환", "Character shaper · image-file LT conversion"),
+      feature: t("3D 캐릭터 작업실 · 이미지 파일 LT 변환", "3D Character Studio · image-file LT conversion"),
       role: t(
         "이미지 파일을 선화·톤 두 레이어로 바꿉니다(Gaussian, Sobel, 임계, 팽창, Bayer 4×4 톤). 3D 뷰 캡처 연결은 아직 없어 파일 변환과 PNG 저장만 쓸 수 있습니다.",
         "Turns an image file into line and tone layers (Gaussian, Sobel, threshold, dilation, Bayer 4×4 tone). There is no 3D-view capture connection yet, so only file conversion and PNG saving work.",

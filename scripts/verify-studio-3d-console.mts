@@ -41,6 +41,7 @@ import { openStudioAllTools, openStudioBg3dEnginePanel, openStudioBg3dProfession
 import { installStudioOfflinePreviewFixture } from "./lib/studio-offline-preview-fixture.mjs";
 import { isStaticPreviewReadinessUnavailable as isStudio3dStaticPreviewReadinessUnavailable } from "./lib/studio-preview-readiness";
 import { readStudioProductionThreeModuleUrls, resolveStudioProductionThreeExports } from "./lib/studio-production-three-exports.mjs";
+import { enterStudioCharacterAdvancedEditing } from "./lib/studio-shell-interactions";
 import { findFreePort, spawnVitePreview, waitForServer } from "./lib/studio-verify-preview-harness.mjs";
 
 const previewDist = resolve(process.env.TOONSPECTRUM_VERIFY_DIST?.trim() || DIST_DIR);
@@ -877,7 +878,7 @@ async function findThreeDTool(page: Page, id: "vrm3d" | "bg3d"): Promise<Locator
   await menu.waitFor({ state: "visible", timeout: 5_000 });
   const fold = menu.locator('[data-studio-menu-item-id="advanced-sections-fold:insert"]');
   if (await fold.count() > 0 && await fold.getAttribute("aria-expanded") !== "true") await fold.click();
-  return menu.getByRole("menuitem", { name: id === "vrm3d" ? "인물·포즈 편집" : "장면 도우미", exact: true });
+  return menu.getByRole("menuitem", { name: id === "vrm3d" ? "3D 캐릭터 작업실" : "장면 도우미", exact: true });
 }
 
 async function closeCanvasDialog(dialog: Locator, page: Page): Promise<void> {
@@ -1078,10 +1079,8 @@ async function run(page: Page, studioUrl: string): Promise<void> {
     `opening /studio/canvas eagerly requested Babylon specialist code:\n${babylonSpecialistRequests.join("\n")}`,
   );
 
-  const characterTool = await findThreeDTool(page, "vrm3d");
-  await characterTool.click();
-  const characterDialog = page.locator('[data-studio-vrm-dialog="true"]');
-  await characterDialog.waitFor({ state: "visible", timeout: 25_000 });
+  await (await findThreeDTool(page, "vrm3d")).click();
+  const characterDialog = await enterStudioCharacterAdvancedEditing(page, 25_000);
   const insertCharacterButton = characterDialog.getByRole("button", {
     name: "이 포즈로 추가",
     exact: true,
@@ -1170,8 +1169,7 @@ async function run(page: Page, studioUrl: string): Promise<void> {
   );
 
   await (await findThreeDTool(page, "vrm3d")).click();
-  const liveLossDialog = page.locator('[data-studio-vrm-dialog="true"]');
-  await liveLossDialog.waitFor({ state: "visible", timeout: 25_000 });
+  const liveLossDialog = await enterStudioCharacterAdvancedEditing(page, 25_000);
   await page.waitForTimeout(1_000);
   const diagnosticsBeforeLiveLoss = liveContextLossDiagnostics;
   expectingLiveContextLoss = true;

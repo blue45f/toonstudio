@@ -12,6 +12,7 @@ import {
   sanitizeStudioVrmBodyShape,
   type StudioVrmBodyShape,
 } from "../vrm/studio-vrm-body-shape-core";
+import { parseStudioVrmBodyMatrixAuthoring, type StudioVrmBodyMatrixAuthoring } from "../vrm/studio-vrm-body-matrix-authoring";
 import { BACK_HAIR_PART_OPTIONS, FRONT_HAIR_PART_OPTIONS, SIDE_HAIR_PART_OPTIONS } from "../vrm/studio-vrm-hair-sections";
 import {
   createStudioVrmHandPose,
@@ -22,6 +23,7 @@ import {
 import {
   STUDIO_VRM_PROPORTION_KEYS,
   sanitizeStudioVrmProportions,
+  NEUTRAL_STUDIO_VRM_PROPORTIONS,
   type StudioVrmProportions,
 } from "../vrm/studio-vrm-proportion-core";
 
@@ -243,17 +245,17 @@ export const WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON =
  * 21체형 슬라이더 값을 기존 `StudioVrmProportions`(중립 1.0 기준) 계약으로 변환한다. 둘레 12개는 값 그대로
  * `bodyShape`(-1..1)가 되고, 모두 0 이면 정규화가 키를 지운다.
  */
-export function toStudioVrmProportions(values: WebtoonBody21Values): StudioVrmProportions {
+export function toStudioVrmProportions(values: WebtoonBody21Values, base = NEUTRAL_STUDIO_VRM_PROPORTIONS): StudioVrmProportions {
   return sanitizeStudioVrmProportions({
-    overallHeight: 1 + values.height * 0.18,
-    headBodyRatio: 1 + values.headBodyRatio * 0.25 - values.headScale * 0.12,
-    armLength: 1 + values.armLength * 0.18,
-    legLength: 1 + values.legLength * 0.22,
-    torsoLength: 1 + values.torsoLength * 0.16,
-    shoulderWidth: 1 + values.shoulderWidth * 0.22,
-    handScale: 1 + values.handFootScale * 0.2,
-    footScale: 1 + values.handFootScale * 0.18,
-    neckLength: 1 + values.neckLength * 0.24,
+    overallHeight: base.overallHeight + values.height * 0.18,
+    headBodyRatio: base.headBodyRatio - values.headBodyRatio * 0.25 + values.headScale * 0.12,
+    armLength: base.armLength + values.armLength * 0.18,
+    legLength: base.legLength + values.legLength * 0.22,
+    torsoLength: base.torsoLength + values.torsoLength * 0.16,
+    shoulderWidth: base.shoulderWidth + values.shoulderWidth * 0.22,
+    handScale: base.handScale + values.handFootScale * 0.2,
+    footScale: base.footScale + values.handFootScale * 0.18,
+    neckLength: base.neckLength + values.neckLength * 0.24,
     bodyShape: Object.fromEntries(STUDIO_VRM_BODY_SHAPE_KEYS.map((key) => [key, values[key]])),
   });
 }
@@ -313,6 +315,32 @@ export function applyBodyMatrixChangeToForge(
     return { ...base, presetId: undefined, proportions: after };
   }
   return { ...base, proportions: sanitizeStudioVrmProportions({ ...base.proportions, bodyShape: after.bodyShape }) };
+}
+
+/** 다른 도구가 비율을 편집했다면 그 캐릭터의 현재 체형에서 다음 매트릭스 편집을 시작한다. */
+export function currentBodyMatrix(forge: AvatarForgeState): StudioVrmBodyMatrixAuthoring | undefined {
+  const saved = forge.bodyMatrix;
+  if (!saved) return undefined;
+  const applied = toStudioVrmProportions(resolveBodyMatrixTo21Sliders(saved.matrix, saved.sliderOffsets), saved.base);
+  return STUDIO_VRM_PROPORTION_KEYS.every(key => applied[key] === forge.proportions[key]) ? saved : undefined;
+}
+
+export function applyBodyMatrixEdit(forge: AvatarForgeState, next: StudioWebtoonBodyAndHairState, effective = forge.proportions): AvatarForgeState {
+  const saved = currentBodyMatrix(forge);
+  const base = saved?.base ?? effective;
+  const bodyMatrix = parseStudioVrmBodyMatrixAuthoring({ base, matrix: next.matrix, sliderOffsets: next.sliderOffsets });
+  if (!bodyMatrix) return forge;
+  const values = resolveBodyMatrixTo21Sliders(bodyMatrix.matrix, bodyMatrix.sliderOffsets);
+  const nextProportions = toStudioVrmProportions(values, base);
+  const before = saved
+    ? toStudioVrmProportions(resolveBodyMatrixTo21Sliders(saved.matrix, saved.sliderOffsets), base)
+    : base;
+  if (STUDIO_VRM_PROPORTION_KEYS.every(key => before[key] === nextProportions[key])) {
+    if (!saved && JSON.stringify(forge.proportions.bodyShape) === JSON.stringify(nextProportions.bodyShape)) return forge;
+    const proportions = sanitizeStudioVrmProportions({ ...forge.proportions, bodyShape: nextProportions.bodyShape });
+    return { ...forge, proportions, bodyMatrix: saved ? bodyMatrix : undefined };
+  }
+  return { ...forge, presetId: undefined, bodyPresetId: undefined, proportions: nextProportions, bodyMatrix };
 }
 
 /** 3분할 헤어 파츠를 교체한다. `lockMainColor`가 켜져 있으면 메인 색상을 그대로 고정 유지한다. */

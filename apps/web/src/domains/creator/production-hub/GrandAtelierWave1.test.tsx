@@ -96,7 +96,7 @@ function createEditorSession(): StudioCuttoonEditorViewSession {
 }
 
 describe("Grand Atelier V4 Wave 1 — 3번 드로잉 & 4번 협업 통합 검증", () => {
-  it("3번 드로잉: 전체 도구 35종이 카테고리 벽 없이 0클릭으로 즉시 노출된다", () => {
+  it("3번 드로잉: 전체 도구 34종이 카테고리 벽 없이 0클릭으로 즉시 노출된다", () => {
     render(
       <StudioAllToolsCatalog
         definitions={createDefinitions()}

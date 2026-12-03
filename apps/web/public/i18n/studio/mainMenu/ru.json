@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "главное меню",
+  "studio.mainMenu.item.3d.character": "Студия 3D-персонажей",
   "studio.mainMenu.itemUnavailableHint": "Узнайте, почему эта команда недоступна в текущем состоянии.",
   "studio.mainMenu.unavailableReason": "Необходимые условия",
   "studio.mainMenu.group.file.label": "Файл",

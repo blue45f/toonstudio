@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "հիմնական մենյու",
+  "studio.mainMenu.item.3d.character": "Եռաչափ կերպարների ստուդիա",
   "studio.mainMenu.itemUnavailableHint": "Պարզեք, թե ինչու այս հրամանը հասանելի չէ ներկայիս վիճակում:",
   "studio.mainMenu.unavailableReason": "Օգտագործման պայմաններ",
   "studio.mainMenu.group.file.label": "Ֆայլ",

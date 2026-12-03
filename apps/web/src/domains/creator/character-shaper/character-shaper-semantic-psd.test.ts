@@ -1032,7 +1032,7 @@ describe("character shaper semantic PSD — end to end", () => {
     const scene = buildCharacterScene();
 
     const { blob, receipt } = await exportCharacterSemanticPsd(
-      { ...baseInput(scene), title: "캐릭터 셰이퍼" },
+      { ...baseInput(scene), title: "3D 캐릭터 작업실" },
       { ...fakeRenderer().dependencies, assemblePsd: async (passes, skipped, options) => buildCharacterSemanticPsd(passes, skipped, options) },
     );
 

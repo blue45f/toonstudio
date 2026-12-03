@@ -138,7 +138,7 @@ export const SCENE_NODES_B: ReactNode[] = [
           <div className="body">
             <div className="no">DEEP 03 · CHARACTER · POSE · 3D</div>
             <h3>구도는 3D로 탐색하고, 제작은 2D로</h3>
-            <p><b>캐릭터와 포즈, 배경과 카메라를 3D 장면으로 구성</b>해 구도를 탐색하고, 그 결과를 현재 컷의 2D 제작에 활용합니다. 인물은 <b>3D 캐릭터 셰이퍼</b>로 체형과 포즈를 조정하며, 사용할 모델과 프리셋의 준비 상태는 제품에서 확인합니다.</p>
+            <p><b>캐릭터와 포즈, 배경과 카메라를 3D 장면으로 구성</b>해 구도를 탐색하고, 그 결과를 현재 컷의 2D 제작에 활용합니다. 인물은 <b>3D 캐릭터 작업실</b>로 체형과 포즈를 조정하며, 사용할 모델과 프리셋의 준비 상태는 제품에서 확인합니다.</p>
           </div>
         </article>
         <article className="deep-card rv">

@@ -354,7 +354,7 @@ describe("StudioLeftToolRail", () => {
     try {
       const settings = defaultStudioAppSettings();
       const launch = vi.fn();
-      const pins = (toolbar: typeof settings.toolbar) => createProps({ appSettings: { ...settings, toolbar }, setPoserVrmOpen: launch });
+      const pins = (toolbar: typeof settings.toolbar) => createProps({ appSettings: { ...settings, toolbar }, setCharacterShaperOpen: launch });
       const view = render(<StudioLeftToolRail {...pins(settings.toolbar)} pinnedToolHost={host} />);
       expect(host.childElementCount).toBe(0);
       const added = pinStudioToolbarTools(studioDrawingPinnedToolbar(settings.toolbar), ["vrm3d", "bg3d", "vrm3d"]);
@@ -963,7 +963,7 @@ describe("StudioLeftToolRail", () => {
     render(<StudioLeftToolRail {...props} />);
 
     expect(screen.getByText("선택·변형·이동")).toBeTruthy();
-    expect(screen.getByText(`고정 ${studioDrawingVisibleTools(appSettings.toolbar.visibleIds).length} · 전체 35`)).toBeTruthy();
+    expect(screen.getByText(`고정 ${studioDrawingVisibleTools(appSettings.toolbar.visibleIds).length} · 전체 34`)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /선택·변형·이동.*3개 도구/u }));
     fireEvent.click(screen.getByRole("button", { name: "화면 이동 고정" }));
 
@@ -1142,12 +1142,12 @@ it("renders every saved tool in actual DOM order including view tools and pinned
   const ids = Array.from(view.container.querySelectorAll("[data-studio-rail-tool-id]"))
     .map((node) => node.getAttribute("data-studio-rail-tool-id"));
   expect(ids).toEqual(appSettings.toolbar.visibleIds);
-  expect(ids).toHaveLength(35);
+  expect(ids).toHaveLength(34);
   fireEvent.click(screen.getByRole("button", { name: "참고 이미지" }));
   expect(props.setReferencePanelOpen).toHaveBeenCalledWith(true);
 });
 
-it("restores all 35 tools in a single settings update without changing other preferences", async () => {
+it("restores all 34 tools in a single settings update without changing other preferences", async () => {
   stubAnimationFrame();
   const appSettings = hiddenToolSettings();
   const props = createProps({ appSettings, isRailToolVisible: (id) => id === "select", railMoreOpen: true });
@@ -1173,7 +1173,7 @@ it("finds hidden tools by familiar aliases and reports an empty result", () => {
 });
 
 
-it.each([1, 27, 35])("retains exactly %i configured pins and still permits unpinned tool execution", (count) => {
+it.each([1, 27, 34])("retains exactly %i configured pins and still permits unpinned tool execution", (count) => {
   stubAnimationFrame();
   const appSettings = defaultStudioAppSettings();
   appSettings.toolbar = { ...appSettings.toolbar, configured: true, visibleIds: [...DEFAULT_STUDIO_RAIL_TOOL_ORDER].reverse().slice(0, count) };

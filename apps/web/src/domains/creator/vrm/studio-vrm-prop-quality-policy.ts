@@ -31,7 +31,7 @@ export const STUDIO_VRM_PROP_VISUAL_QUARANTINE: Readonly<Record<string, string>>
   staff: "지팡이의 조형 없이 막대와 구만 조합됨",
   fan: "부챗살과 접힘 없이 반원 평판으로 표현됨",
   bouquet: "꽃잎 대신 구형 조각과 원뿔 포장으로 표현됨",
-  umbrella: "우산살·곡면 없이 단순 원뿔형 천으로 표현됨",
+  umbrella: "아리시아의 기본 대기 자세에서 우산이 옆을 향하고 보조손과 축 사이가 벌어짐",
   flute: "키·관 구조가 없는 초기 막대형 악기",
   wand: "조형 디테일이 없는 막대, 구, 원뿔 조합",
   laptop: "키보드, 힌지, 입력 면이 없는 초기 평판형 노트북",

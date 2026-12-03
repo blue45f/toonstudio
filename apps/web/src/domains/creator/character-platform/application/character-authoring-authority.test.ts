@@ -133,6 +133,22 @@ describe("Character V3 authoring authority", () => {
     expect(authority.getSnapshot().document.look.colors.iris).toBe("#3366ff");
   });
 
+  it("드래그를 원래 값에서 마치면 문서와 이력을 유지하고 다음 편집의 잠금을 해제한다", () => {
+    const authority = new CharacterAuthoringAuthority(document());
+    const baseline = authority.getSnapshot().document;
+    const command = colorCommand();
+    expect(authority.beginPreview(command).status).toBe("applied");
+    expect(authority.beginPreview({ ...command,
+      operations: [{ kind: "set-color", target: "iris", color: null }],
+    }, true).status).toBe("noop");
+    expect(authority.commitPreview()?.status).toBe("noop");
+    expect(authority.getSnapshot().previewCommandId).toBeNull();
+    expect(authority.getSnapshot().previewDocument).toBeNull();
+    expect(authority.getSnapshot().document).toBe(baseline);
+    expect(authority.getSnapshot().historyLength).toBe(0);
+    expect(authority.beginPreview(command).status).toBe("applied");
+  });
+
   it("rejects stale worker results instead of overwriting newer edits", () => {
     const authority = new CharacterAuthoringAuthority(document());
     const token = authority.beginJob("job:pose-photo", 100);

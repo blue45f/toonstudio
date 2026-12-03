@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "메인 메뉴",
+  "studio.mainMenu.item.3d.character": "3D 캐릭터 작업실",
   "studio.mainMenu.itemUnavailableHint": "현재 상태에서 이 명령을 사용할 수 없는 이유를 확인하세요.",
   "studio.mainMenu.unavailableReason": "사용 조건",
   "studio.mainMenu.group.file.label": "파일",

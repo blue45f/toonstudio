@@ -245,7 +245,7 @@ export function StudioBg3dBundleThemePackPanel({
               <p className="flex items-start gap-1.5 text-xs leading-relaxed text-fg-2">
                 <Users size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                 배경 군중 캐릭터는 장면에 직접 배치하는 모델이 아니라, 배경 렌더에 사람 실루엣을
-                채우는 렌더 전용 소재예요. 셰이퍼의 마네킹과는 섞지 않고 따로 관리해요.
+                채우는 렌더 전용 소재예요. 데생 인형은 인물 도구에서 관리해요.
               </p>
               {data.crowdPacks.map((pack) => (
                 <div

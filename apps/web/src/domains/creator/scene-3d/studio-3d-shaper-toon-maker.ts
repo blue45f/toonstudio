@@ -670,7 +670,7 @@ export function buildShaperCharacterMannequinPrimitives(
   }
 
   const labelKo = `${archetypeSpec.labelKo} (${clampedHeads.toFixed(1)}등신 · ${hairSpec.labelKo} · ${outfitSpec.labelKo})`;
-  const summaryKo = `3D 셰이퍼 캐릭터 배치 완료: ${labelKo} · ${celSpec.labelKo}(외곽선 ${state.outlineThicknessMm.toFixed(1)}mm) · 총 ${primitives.length}개 파츠`;
+  const summaryKo = `3D 장면 캐릭터 배치 완료: ${labelKo} · ${celSpec.labelKo}(외곽선 ${state.outlineThicknessMm.toFixed(1)}mm) · 총 ${primitives.length}개 파츠`;
 
   return { primitives, labelKo, summaryKo };
 }

@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "പ്രധാന മെനു",
+  "studio.mainMenu.item.3d.character": "3D കഥാപാത്ര സ്റ്റുഡിയോ",
   "studio.mainMenu.itemUnavailableHint": "ഈ കമാൻഡ് അതിൻ്റെ നിലവിലെ അവസ്ഥയിൽ ലഭ്യമല്ലാത്തത് എന്തുകൊണ്ടെന്ന് കണ്ടെത്തുക.",
   "studio.mainMenu.unavailableReason": "ആവശ്യമായ വ്യവസ്ഥകൾ",
   "studio.mainMenu.group.file.label": "ഫയൽ",

@@ -537,7 +537,7 @@ describe("CharacterShaperReferenceDrawer photo and webcam tabs", () => {
     const h = makeHost({ webcamActive: true, faceDetected: true });
     renderDrawer({ mode: "webcam", h });
 
-    fireEvent.click(screen.getByRole("button", { name: /표정 굳히기/u }));
+    fireEvent.click(screen.getByRole("button", { name: /포즈·표정 고정/u }));
     expect(h.handleCapturePose).toHaveBeenCalledTimes(1);
 
     const mirror = screen.getByRole("switch", { name: /거울 모드/u });
@@ -547,6 +547,16 @@ describe("CharacterShaperReferenceDrawer photo and webcam tabs", () => {
       previous: Record<string, unknown>,
     ) => Record<string, unknown>;
     expect(updater({ mirrorMode: true })).toEqual({ mirrorMode: false });
+  });
+
+  it("손만 보이면 손 포즈 고정을 허용하고 얼굴이나 손이 모두 사라지면 버튼을 끈다", () => {
+    const h = makeHost({ webcamActive: true, faceDetected: false, handDetected: true });
+    const first = renderDrawer({ mode: "webcam", h });
+    fireEvent.click(screen.getByRole("button", { name: "손 포즈 고정" }));
+    expect(h.handleCapturePose).toHaveBeenCalledTimes(1);
+    first.unmount();
+    renderDrawer({ mode: "webcam", h: makeHost({ webcamActive: true, faceDetected: false, handDetected: false }) });
+    expect(screen.getByRole("button", { name: "포즈 고정" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("권한 거부 시 복구 안내와 명시적 재시도를 제공하고 동의를 건너뛰지 않는다", () => {

@@ -75,7 +75,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
               decoding="async"
             />
             <span className="text-xs font-medium text-fg-2 [word-break:keep-all]">
-              {bt("캐릭터 셰이퍼", "Character Shaper")}
+              {bt("3D 캐릭터 작업실", "3D Character Studio")}
             </span>
           </div>
           <h1 className="mt-3 text-balance [word-break:keep-all] text-[clamp(1.9rem,5vw,3rem)] font-bold leading-[1.12] tracking-tight text-fg">
@@ -166,7 +166,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
           </div>
           <Studio3dIllustration responsiveCompact />
           <nav
-            aria-label={bt("셰이퍼에서 하는 일", "What you do in the Shaper")}
+            aria-label={bt("작업실에서 하는 일", "What you do in the character studio")}
             className="studio-character-guide__stage-strip"
           >
             {STAGE_STEPS.map((step) => (

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
-import { BufferGeometry, Euler, Float32BufferAttribute, MathUtils, Matrix4, Mesh, Quaternion, SkinnedMesh, Vector3 } from "three";
+import { BufferGeometry, Euler, Float32BufferAttribute, MathUtils, Matrix4, Mesh, Quaternion, SkinnedMesh, Triangle, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshBVH } from "three-mesh-bvh";
 import { expect, it } from "vitest";
@@ -8,6 +8,7 @@ import { expect, it } from "vitest";
 import { pickNaturalIdlePose } from "../studio-pose-presets";
 import { createStudioVrmGripContactPasses } from "./StudioVrmGripContactRefine";
 import { resolveStudioVrmHeldPropContacts } from "./studio-vrm-held-prop-contacts";
+import { mugFrontClearance } from "./studio-vrm-mug-collision-shape";
 import { createIdleGripBodyClearance, idleGripClearanceItems } from "./studio-vrm-idle-grip-body-clearance";
 import { applyFingerRotations, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
@@ -106,3 +107,26 @@ it("알리시아의 실제 치맛단과 컵 교선을 제거하고 두 손의 �
   expect(hand.getWorldPosition(new Vector3()).distanceTo(original)).toBeLessThan(1e-8);
   expect(JSON.stringify(items)).toBe(manuscript);
 }, 120_000);
+
+it("원본 머그 가까이에서 정면을 가린 옷의 안쪽만 자동 파지 여유 공간으로 처리한다", async () => {
+  const cup = (await load("apps/web/public/assets/3d/everyday_mug.glb")).scene;
+  // 원고 장면의 부모 변환은 GLB 내부 기준점에 중복 적용하지 않는다.
+  cup.position.set(2, 1, -3);
+  cup.rotation.y = 0.8;
+  const front = new Vector3(0, 0, 1);
+  const sight = mugFrontClearance(cup, front);
+  if (!sight) throw new Error("실제 도자기 컵에서 정면 여유 공간을 만들 수 없습니다.");
+  const center = sight.bounds.min.clone();
+  const cloth = (depth: number) => new Triangle(
+    center.clone().add(new Vector3(-0.04, -0.04, depth)),
+    center.clone().add(new Vector3(0.04, -0.04, depth)),
+    center.clone().add(new Vector3(0, 0.04, depth)),
+  );
+  const inset = cloth(0.08);
+  const origin = new Vector3();
+  expect(sight.intersects(inset, origin)).toBe(true);
+  expect(sight.intersects(new Triangle(inset.c, inset.b, inset.a), origin)).toBe(false);
+  expect(sight.intersects(cloth(0.2), origin)).toBe(false);
+  expect(sight.intersects(cloth(-0.03), origin)).toBe(false);
+  expect(sight.intersects(inset, new Vector3(0.1, 0, 0))).toBe(false);
+});

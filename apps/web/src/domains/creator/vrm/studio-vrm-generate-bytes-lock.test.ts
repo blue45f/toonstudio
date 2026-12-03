@@ -19,7 +19,7 @@ import { createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe } from
  * 이 시험이 실패하면 생성 출력이 바뀐 것이다. 의도한 변경이면 이 표를 새 값으로 갱신하고 PR 설명에 무엇이
  * 왜 바뀌었는지 적는다. 의도하지 않았다면 그 변경이 기본 출력에 새어 든 것이다.
  */
-const LOCKED: readonly (readonly [id: string, sha256: string, bytes: number])[] = [
+const LOCKED_V1: readonly (readonly [id: string, sha256: string, bytes: number])[] = [
   ["(default)", "b5ed6315ea4e638299e047a83332c4652795f3c8073b589d6835c61a67812c19", 517948],
   ["natural-short", "b5ed6315ea4e638299e047a83332c4652795f3c8073b589d6835c61a67812c19", 517948],
   ["soft-bob", "e82a275c3a306c9694c6c9d4a8a3ce0e90ce4bdd0ca6677f3ac21cecaf49c48d", 548912],
@@ -42,6 +42,31 @@ const LOCKED: readonly (readonly [id: string, sha256: string, bytes: number])[] 
   ["wolf-rebel", "6e99b510a4683ef04d7ce903b39380e293e0b77d8afc9735de6ac6a4728df1b7", 609720],
   ["halfup-idol", "408c1e87c89e9f56357a7cc9e52b93f5d4850ba8d3e6e7cc953a34d390bd4f97", 616204],
   ["pixie-sport", "dde382451c71224b2284693a30b2295969f5d86fd665ca9a073b8d9abb35100b", 566476],
+];
+
+const LOCKED_V2: readonly (readonly [id: string, sha256: string, bytes: number])[] = [
+  ["(default)", "add54fed1ab22406a11bb51d81e704e81653e5935f8e530ed72f6c2aeb61f08e", 579944],
+  ["natural-short", "add54fed1ab22406a11bb51d81e704e81653e5935f8e530ed72f6c2aeb61f08e", 579944],
+  ["soft-bob", "b16e1b5594251ac9e56f209c4aeb900b94eefe251f38c82342e38c5eb1202952", 680640],
+  ["romance-long", "9d372aadda9127edbf010824c072e981030c63593c1878b85afdaf17e2bde304", 680120],
+  ["action-pony", "7b4e13970f622d652afd79bf3c9e116b256e1e3f059ad58259a8aa9f734b6ee3", 575480],
+  ["pop-twin", "4bfd301910d967ce73658035cbc39bfceb05c14352d4798dad7542d0c14b62f0", 579856],
+  ["elegant-bun", "32fdee5f86cfc1c5bad036e5e0899410f92032274af93cc8059c63400d7cbfc7", 598116],
+  ["androgynous-crop", "3ce4ce84dae8824869db1318af3a304696b1a95e443776fc5f8390b7aa4e5228", 580004],
+  ["silver-senior", "bf8dd1f4ea5ee0247333d4652be9bda3c831e25d03482f009391f4d2e7a116c4", 680632],
+  ["fiery-long", "ce8296adc228e5f10b421c21c25ef8909566c173db8001aa7c7c58363edf361f", 680100],
+  ["mint-bob", "2ccac68c8e877b6560dd8aecf2f6247a27f65cafa9dfff2b08c7316eadb24dbf", 680632],
+  ["gold-pony", "f4a4455a0225cd67521932ac480692f747a2d6959378e90e8e921a225b817d53", 575468],
+  ["ink-twin", "bd4d3d3a365103fb166b0d0b7963d7b122141c8a1c8d639d3ef7291af78d401f", 579836],
+  ["sakura-bun", "272bee5accd4e7e5ef74f108bd390c108dfccbe694cd73a77063586576f3ae68", 598164],
+  ["hero-crop", "262e2710b5fd362ae35b508ce6c5ce9f27b65d4cc62265ce4e7d6de800766145", 579464],
+  ["wave-diva", "e1a46af17a53f1429db7b83353873db93782d4705f543ac1338262f99d26ab5c", 758860],
+  ["braid-scholar", "60c70fe730b14cbc88973f1aa8c7f1b34abf7d213c6bb57dbf978724d160bfac", 703316],
+  ["twin-braid-village", "f6ca04f0ff64889939b303758bf73e9d0f921e85136935c360ff423d1dd337cc", 863776],
+  ["hime-noble", "3d1dd4ca77fad575df9cfcb443ca0b1df01651b30b2886101af680dccbb1abd5", 783572],
+  ["wolf-rebel", "e186cdd9c76e24667156bab1863c49a1974d78c2fa7b245861708cb432505ee7", 671724],
+  ["halfup-idol", "95c6b07caa44522c485759d08f111311f125fddfda3217b93c6d4b1eadbccfd0", 747968],
+  ["pixie-sport", "966f55b692982ddd432b90bc7113ceb6b38ba79c9014055165da07a267e8f040", 628480],
 ];
 
 function digest(bytes: Uint8Array): string {
@@ -101,21 +126,22 @@ function canonicalDigest(bytes: Uint8Array): string {
 }
 
 describe("생성 VRM 출력 바이트 잠금", () => {
-  it("스타일 프리셋 목록이 잠금 표와 같다 — 프리셋을 더하거나 바꾸면 표도 함께 갱신한다", () => {
-    expect(AVATAR_FORGE_PRESETS.map(({ id }) => id)).toEqual(LOCKED.slice(1).map(([id]) => id));
-  });
+  describe.each([{ version: 1 as const, locks: LOCKED_V1 }, { version: 2 as const, locks: LOCKED_V2 }])("레시피 v$version", ({ version, locks }) => {
+    it("스타일 프리셋 목록이 잠금 표와 같다", () => {
+      expect(AVATAR_FORGE_PRESETS.map(({ id }) => id)).toEqual(locks.slice(1).map(([id]) => id));
+    });
 
-  it.each(LOCKED.map(([id, sha256, bytes]) => ({ id, sha256, bytes })))(
-    "$id 의 생성 VRM 이 잠근 바이트와 같다",
-    ({ id, sha256, bytes }) => {
-      const output = exportStudioVrmFromGenerateRecipe(
-        id === "(default)"
+    it.each(locks.map(([id, sha256, bytes]) => ({ id, sha256, bytes })))(
+      "$id 의 생성 VRM 이 잠근 바이트와 같다",
+      ({ id, sha256, bytes }) => {
+        const recipe = id === "(default)"
           ? createStudioVrmGenerateRecipe({ state: createAvatarForgeState() })
-          : createStudioVrmGenerateRecipe({ presetId: id }),
-      );
-      expect({ sha256: canonicalDigest(output), bytes: output.byteLength }, id).toEqual({ sha256, bytes });
-    },
-  );
+          : createStudioVrmGenerateRecipe({ presetId: id });
+        const output = exportStudioVrmFromGenerateRecipe({ ...recipe, version });
+        expect({ sha256: canonicalDigest(output), bytes: output.byteLength }, id).toEqual({ sha256, bytes });
+      },
+    );
+  });
 
   it("굳힌 해시는 수의 끝자리 차이를 흡수하고 실제로 움직인 값은 놓치지 않는다", () => {
     const output = exportStudioVrmFromGenerateRecipe(createStudioVrmGenerateRecipe({ presetId: "wave-diva" }));

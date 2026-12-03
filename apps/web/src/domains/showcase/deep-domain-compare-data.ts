@@ -474,10 +474,10 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
   {
     id: "studio3d",
     order: 5,
-    shortLabel: bi("3D 셰이퍼 · 세트", "3D Shaper & Stage"),
-    title: bi("05 · 3D 셰이퍼 & 3D 배경 세트장 (8대 기준)", "05 · 3D Character Shaper & In-Browser 3D Stage (8 Criteria)"),
+    shortLabel: bi("3D 캐릭터 · 세트", "3D Characters & Stage"),
+    title: bi("05 · 3D 캐릭터 편집과 배경 세트장 (8대 기준)", "05 · 3D Character Editing & In-Browser 3D Stage (8 Criteria)"),
     subtitle: bi(
-      "브라우저 3D 배경 세트장, VRM 42-소켓 캐릭터 셰이퍼, 15관절 손 자동 그립, 3점 역광, 180° 카메라 코치, 4층 UV 페인팅, 3D→2D 셀 변환, 매니폴드-0 검증을 대조해요.",
+      "브라우저 3D 배경 세트장, VRM 캐릭터 편집과 42개 장착 위치, 15관절 손 자동 그립, 3점 역광, 180° 카메라 코치, 4층 UV 페인팅, 3D→2D 셀 변환, 매니폴드-0 검증을 대조해요.",
       "Compares browser 3D stages, VRM 42-socket character shaping, 15-joint hand auto-grip, 3-point backlighting, 180-degree camera coach, 4-layer UV paint, cel shading and Manifold-0 validation.",
     ),
     candidTakeaway: bi(
@@ -493,13 +493,13 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
           photoshop: c("none", "기존 3D 워크스페이스 종료", "Legacy 3D workspace retired"), rebelle7: c("none", "2D 전통 회화 전용", "2D traditional media only"),
           blender: c("native-strength", "대규모 3D 건축·씬 조립 절대 강자", "Unmatched 3D architectural staging"), ibispaint: c("none", "3D 배경 세트장 미지원", "No 3D background stage"),
         }),
-      row("s3d-vrm-42socket", ["VRM 42-소켓 캐릭터 셰이퍼", "VRM 42-Socket Character Shaper"],
+      row("s3d-vrm-42socket", ["VRM 캐릭터 편집과 42개 장착 위치", "VRM Character Editing and 42 Attachment Points"],
         ["42-소켓 VRM Auto-Fit 기반 구현 완료 · VRoid·CC4 수준의 미형 프리셋 다양성을 고도화 중", "42-socket VRM Auto-Fit foundation shipped; actively expanding stylized preset variety toward VRoid/CC4"],
         "apps/web/src/domains/creator/studio-scale-and-3d-fit/vrm-autofit-socket-registry.ts", {
-          toonstudio: c("partial", "42-소켓 Auto-Fit 구현 · 미형 다양성 고도화", "42-socket base live; presets WIP"), magma: c("none", "3D 캐릭터 셰이퍼 없음", "No 3D character shaper"),
-          csp: c("native-strength", "3D 데생인형 체형·머리 셰이퍼 표준", "Proven 3D figure & head shaper"), procreate: c("none", "3D 캐릭터 셰이퍼 미지원", "No 3D character shaper"),
-          photoshop: c("none", "3D 캐릭터 셰이퍼 미지원", "No 3D character shaper"), rebelle7: c("none", "3D 기능 미지원", "No 3D character tools"),
-          blender: c("native-strength", "풀 스컬프팅·아마추어·셰이프키 최강", "Full sculpting, rigs & shape keys"), ibispaint: c("limited", "기본 3D 포즈 인형 · 체형 셰이퍼 제한", "Basic pose doll; minimal shaping"),
+          toonstudio: c("partial", "42-소켓 Auto-Fit 구현 · 미형 다양성 고도화", "42-socket base live; presets WIP"), magma: c("none", "3D 캐릭터 편집 기능 없음", "No 3D character editing"),
+          csp: c("native-strength", "3D 데생 인형의 체형·머리 조절", "3D figure and head adjustments"), procreate: c("none", "3D 캐릭터 편집 미지원", "No 3D character editing"),
+          photoshop: c("none", "3D 캐릭터 편집 미지원", "No 3D character editing"), rebelle7: c("none", "3D 기능 미지원", "No 3D character tools"),
+          blender: c("native-strength", "풀 스컬프팅·아마추어·셰이프키 최강", "Full sculpting, rigs & shape keys"), ibispaint: c("limited", "기본 3D 포즈 인형 · 체형 조절 제한", "Basic pose doll; minimal shaping"),
         }),
       row("s3d-hand-autogrip", ["3D 소품 15관절 손 자동 그립", "15-Joint 3D Prop Auto-Grip"],
         ["검·컵·스마트폰 등 소품 형태에 맞춰 15관절 손가락 포즈를 자동 제안하고 비파괴 미세 보정", "Proposes 15-joint finger grips for props (swords, cups, phones) with non-destructive fine tuning"],

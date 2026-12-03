@@ -87,7 +87,7 @@ test("태블릿과 PC에서 전문 도구의 순서와 프로젝트가 같고 �
     const stage = suite.getByRole("link", { name: "3D 배경 편집기" });
     await stage.focus();
     await page.keyboard.press("Tab");
-    const character = suite.getByRole("link", { name: "3D 캐릭터 셰이퍼" });
+    const character = suite.getByRole("link", { name: "3D 캐릭터 작업실" });
     await expect(character).toBeFocused();
     await expect(character).toHaveAttribute("href", "/studio/assets/characters/new?project=keyboard-art");
     await expect(character.locator('[data-studio-tool-art="performer"] img[data-ready]')).toBeVisible();

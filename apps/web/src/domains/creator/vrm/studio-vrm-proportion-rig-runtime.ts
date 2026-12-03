@@ -202,6 +202,9 @@ export type StudioVrmProportionRigRuntime = {
   readonly runtimeVersion: typeof STUDIO_VRM_PROPORTION_RIG_RUNTIME_VERSION;
   readonly modelGeneration: StudioVrmProportionModelGeneration;
   readonly snapshot: StudioVrmBoneHierarchySnapshot;
+  readonly sourceProportionsOnly?: boolean;
+  /** 기존 스킨 메시의 둘레만 미리 본다. 관절 · 포즈 · 커밋 상태는 건드리지 않는다. */
+  readonly previewBodyShape?: (shape: StudioVrmBodyShape | undefined) => boolean;
   readonly disposed: boolean;
   readonly apply: (proportions: unknown) => StudioVrmProportionRigApplyResult;
   readonly restore: () => StudioVrmProportionRigApplyResult;
@@ -1041,9 +1044,11 @@ export function createStudioVrmProportionRigRuntime(
     runtimeVersion: STUDIO_VRM_PROPORTION_RIG_RUNTIME_VERSION,
     modelGeneration: initialGeneration.value,
     snapshot,
-    get disposed() {
-      return disposed;
-    },
+    sourceProportionsOnly: hierarchy.sourceProportionsOnly,
+    ...(adapter.applyBodyShape ? {
+      previewBodyShape: (shape: StudioVrmBodyShape | undefined) => !disposed && currentGeneration().current && runBodyShape(shape),
+    } : {}),
+    get disposed() { return disposed; },
     apply: (proportions) => applyInternal(proportions, "apply"),
     restore: () => applyInternal(NEUTRAL_STUDIO_VRM_PROPORTIONS, "restore"),
     dispose: () => {

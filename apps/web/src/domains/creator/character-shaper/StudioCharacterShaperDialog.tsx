@@ -20,6 +20,7 @@ import { useStudio3dVisualViewport } from "../studio-3d-ui/useStudio3dVisualView
 import "./studio-character-shaper-workspace.css";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 import "../studio-3d-ui/studio-3d-reference-workspace.css";
+import { CharacterCreationDrawer } from "./CharacterCreationDrawer";
 import { CharacterShaperLibrary } from "./CharacterShaperLibrary";
 import { CharacterShaperCategoryRail, CharacterShaperSubslotTabs } from "./CharacterShaperCategoryRail";
 import { CharacterShaperPerformanceStrip } from "./CharacterShaperPerformanceStrip";
@@ -63,6 +64,7 @@ import type { ChangeEvent, ReactNode, RefObject } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { ModalStatusSlot } from "@/shared/components/modal-status-slot";
 
@@ -97,6 +99,7 @@ function ShelfSkeleton() {
 
 export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced, onInsertLtLayers, outputTarget = "canvas", projectFile }: StudioCharacterShaperDialogProps) {
   const t = useT();
+  const bt = useBilingual("CharacterCreationDrawer");
   useStudio3dVisualViewport(h.dialogRef as RefObject<HTMLElement | null>);
   const isDesktop = useMediaQuery(CHARACTER_SHAPER_DESKTOP_QUERY);
   const isTablet = useMediaQuery(CHARACTER_SHAPER_TABLET_QUERY);
@@ -493,7 +496,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         {t("studio.character.library.title", "캐릭터 라이브러리")}
       </button>
       <div id={compactLibraryId} className="min-h-0 flex-1 overflow-y-auto" hidden={!compactLibraryOpen}>
-        {compactLibraryOpen && <CharacterShaperLibrary h={h} binding={binding} assets={assets} />}
+        {compactLibraryOpen && <CharacterShaperLibrary h={h} binding={binding} assets={assets} onCreate={() => openDrawer("generate")} />}
       </div>
       {!compactLibraryOpen && <div className="min-h-0 flex-1">{presetShelf}</div>}
     </div>
@@ -514,20 +517,20 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       ref={drawerRef}
       tabIndex={-1}
       role="region"
-      aria-label="참고 도구"
+      aria-label={ui.drawer === "generate" ? bt("캐릭터 만들기", "Create character") : "참고 도구"}
       data-character-shaper-drawer={ui.drawer}
       className={cn(
         "absolute inset-y-0 left-0 z-30 flex min-h-0 flex-col overflow-hidden border-r border-line bg-panel shadow-[12px_0_40px_oklch(0.05_0.01_70/0.45)] outline-none",
         layout === "mobile" ? "right-0" : "w-[min(30rem,80vw)]",
       )}
     >
-      <CharacterShaperReferenceDrawer
+      {ui.drawer === "generate" ? <CharacterCreationDrawer h={h} binding={binding} onClose={closeDrawer} /> : <CharacterShaperReferenceDrawer
         h={h}
         binding={binding}
         mode={ui.drawer}
         onModeChange={(mode) => dispatch({ type: "open-drawer", mode })}
         onClose={closeDrawer}
-      />
+      />}
     </div>
   ) : null;
 
@@ -679,7 +682,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
         data-inspector-column={ui.inspectorOpen ? "true" : undefined}
         className="relative grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)]">
         <div className="min-h-0 min-w-0" inert={ui.drawer !== null ? true : undefined}>
-          <CharacterShaperLibrary h={h} binding={binding} assets={assets} />
+          <CharacterShaperLibrary h={h} binding={binding} assets={assets} onCreate={() => openDrawer("generate")} />
         </div>
         <div data-character-reference-stage-column="true" className="flex min-h-0 min-w-0 flex-col"
           inert={ui.drawer !== null ? true : undefined}>

@@ -334,7 +334,7 @@ export const SCENE_NODES_A: ReactNode[] = [
         </article>
         <article className="frag-card rv">
           <div className="f-cat">Pose · Shaper</div>
-          <h3>3D 포즈 · 셰이퍼</h3>
+          <h3>3D 캐릭터 작업실</h3>
           <div className="frag-tools">
             <span>Design Doll<small>일본</small></span>
             <span>Magic Poser<small>미국</small></span>

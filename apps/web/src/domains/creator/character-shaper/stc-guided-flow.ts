@@ -46,7 +46,7 @@ export const STC_FLOW_STEP_GUIDES: Readonly<Record<StcFlowStep, string>> = Objec
     "정면을 바라본 밝은 사진이 좋아요. 본인 사진이거나 사용해도 된다는 동의를 받은 사진만 올려 주세요. 자동 분석도 이 기기 안에서 해서 사진이 기기를 벗어나지 않아요.",
   features:
     "캐릭터에 반영할 특징이에요. 자동으로 읽힌 값이 있으면 표시하고, 아니면 기본값에서 시작해요. 실제와 다르면 여기서 직접 바꿔 주세요.",
-  draft: "아래 초안을 캐릭터 셰이퍼로 보내면 얼굴, 눈, 코, 입, 헤어가 한 번에 적용돼요. 보낸 뒤에도 셰이퍼에서 언제든 되돌리고 다듬을 수 있어요.",
+  draft: "아래 초안을 3D 캐릭터 작업실로 보내면 얼굴, 눈, 코, 입, 헤어가 한 번에 적용돼요. 보낸 뒤에도 작업실에서 언제든 되돌리고 다듬을 수 있어요.",
 });
 
 /* -------------------------------------------------------------------------- */
@@ -527,7 +527,7 @@ export function stcFlowAdvance(state: StcFlowState): StcFlowAdvanceResult {
     const draft = buildStcShaperDraft(state.profile);
     return Object.freeze({ ok: true, state: Object.freeze({ ...state, step: "draft", draft }) });
   }
-  return Object.freeze({ ok: false, state, reason: "마지막 단계예요. 셰이퍼로 보내기를 눌러 주세요." });
+  return Object.freeze({ ok: false, state, reason: "마지막 단계예요. 작업실로 보내기를 눌러 주세요." });
 }
 
 export function stcFlowBack(state: StcFlowState): StcFlowState {

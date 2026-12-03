@@ -248,7 +248,7 @@ export function StudioPoserPage(): ReactElement {
 
         {workbenchOpen ? (
           <aside
-            aria-label={pickLang("체형·의상 정밀 워크벤치 및 세계관 셰이퍼 도크", "Body & outfit workbench and shaper dock")}
+            aria-label={pickLang("체형·의상 정밀 워크벤치 및 웹툰 인물 외형 도구", "Body and outfit workbench with character appearance controls")}
             data-testid="studio-poser-varco3d-workbench-dock"
             className="w-full"
           >

@@ -518,7 +518,7 @@ export const LEARN_CURRICULUM_ROADMAP_TRACKS: readonly LearnCurriculumTrack[] = 
     badge: "3D · STAGE · TOON",
     description: "3D 캐릭터 커스터마이징과 배경 투시·카메라 앵글·툰 셰이더 합성을 익히는 실전 트랙",
     practiceHref: "/studio/assets/characters/new",
-    practiceLabel: "3D 캐릭터 셰이퍼",
+    practiceLabel: "3D 캐릭터 작업실",
     derivedFrom: ["coloso-academy", "vroid-studio", "acon3d", "sketchfab-3d"],
   },
   {

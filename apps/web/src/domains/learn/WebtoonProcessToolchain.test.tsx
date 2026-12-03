@@ -118,7 +118,7 @@ describe("공정별 도구 섹션 렌더", () => {
       "투닝 플러스 (Tooning Plus)",
       "OpenArt",
       "에이블러 (ABLUR)",
-      "캐릭터 셰이퍼",
+      "3D 캐릭터 작업실",
       "세계관 랩",
       "스토리→웹툰 & 마크업 즉시 변환 워크벤치",
       "인서툰 (Insertoon) / KomikoAI",
@@ -134,7 +134,7 @@ describe("공정별 도구 섹션 렌더", () => {
     expect(screen.getAllByText("툰스튜디오 내장").length).toBeGreaterThan(0);
     const storyworldLink = screen.getByRole("link", { name: /세계관 랩/u });
     expect(storyworldLink.getAttribute("href")).toBe("/studio/storyworld");
-    const shaperLink = screen.getByRole("link", { name: /캐릭터 셰이퍼/u });
+    const shaperLink = screen.getByRole("link", { name: /3D 캐릭터 작업실/u });
     expect(shaperLink.getAttribute("href")).toBe("/studio/assets/characters/new");
   });
 

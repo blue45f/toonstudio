@@ -65,7 +65,6 @@ export interface StudioMainMenuSurfaceHandlerBundle {
   readonly enableSilkSymmetry: () => unknown;
   readonly openSculptWorkbench: () => unknown;
   readonly startEphemeralWhiteboard: () => unknown;
-  readonly openVrmPoserFromMenu: () => unknown;
   readonly openCharacterShaperFromMenu: () => unknown;
   readonly openBackground3dFromMenu: () => unknown;
   readonly openWebtoonAssistant?: () => unknown;
@@ -115,7 +114,6 @@ export function bindStudioMainMenuSurfaceActions(
     enableSilkSymmetry: actions.enableSilkSymmetry,
     openSculptWorkbench: actions.openSculptWorkbench,
     startEphemeralWhiteboard: actions.startEphemeralWhiteboard,
-    openVrmPoser: actions.openVrmPoserFromMenu,
     openCharacterShaper: actions.openCharacterShaperFromMenu,
     openBackground3d: actions.openBackground3dFromMenu,
     openWebtoonAssistant: actions.openWebtoonAssistant,

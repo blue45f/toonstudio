@@ -19,6 +19,7 @@
  *    덕분에 생성 캐릭터가 눈 깜빡임 안정화·웹캠 트래킹·표정 적용 경로에 그대로 올라탄다.
  */
 
+import { fitStudioVrmGeneratedHairLock, type StudioVrmGeneratedHairFit } from "./studio-vrm-generated-hair-lock-fit";
 import {
   buildAvatarForgeHairParts,
   type AvatarForgeHairPart,
@@ -81,7 +82,16 @@ import {
   studioVrmTorsoSkin as torsoSkin,
   type StudioVrmTorsoProfile as TorsoProfile,
 } from "./studio-vrm-humanoid-body-frame";
+import {
+  buildHead,
+  headSurface,
+  headSurfaceDepth,
+  STUDIO_VRM_GENERATED_MESH_VERSION,
+  type StudioVrmGeneratedMeshVersion,
+  type StudioVrmHeadSurface,
+} from "./studio-vrm-humanoid-head";
 import { buildStudioVrmBottomsShell } from "./studio-vrm-humanoid-bottoms";
+import { addGeneratedPonytail, fitGeneratedPonytail } from "./studio-vrm-generated-ponytail";
 import { buildStudioVrmSkirtMesh } from "./studio-vrm-generate-skirt-mesh";
 import { buildStudioVrmSkirtRig, type StudioVrmSkirtRig } from "./studio-vrm-generate-skirt-rig";
 import {
@@ -97,8 +107,9 @@ import type {
   StudioVrmExportPrimitive,
 } from "./studio-vrm-export-plan";
 
+export { studioVrmHeadSurfaceDepth, type StudioVrmHeadSurface } from "./studio-vrm-humanoid-head";
 export { STUDIO_VRM_HUMANOID_MATERIALS, studioVrmTorsoSectionHeights };
-export const STUDIO_VRM_HUMANOID_MESH_VERSION = 1 as const;
+export const STUDIO_VRM_HUMANOID_MESH_VERSION = STUDIO_VRM_GENERATED_MESH_VERSION;
 
 // 스킨 바인딩 도우미·몸 단위·몸통 앵커·다리 단면표는 studio-vrm-humanoid-body-frame 에 있다(생성 의상과 공유).
 
@@ -138,8 +149,8 @@ const UV = Object.freeze({
 
 const LIMB_SEGMENTS = 14;
 
-function buildTorso(builder: SurfaceBuilder, rig: StudioVrmRig, state: AvatarForgeState): void {
-  const { h, waistY, shoulderY } = torsoAnchors(rig);
+function buildTorso(builder: SurfaceBuilder, rig: StudioVrmRig, state: AvatarForgeState, meshVersion: StudioVrmGeneratedMeshVersion): void {
+  const { h, waistY, shoulderY, trapY, neckMidY } = torsoAnchors(rig);
   const unit = bodyUnit(rig);
   const shoulder = meshClamp(state.proportions.shoulderWidth, 0.7, 1.4);
 
@@ -151,10 +162,12 @@ function buildTorso(builder: SurfaceBuilder, rig: StudioVrmRig, state: AvatarFor
   // 어깨 너비는 위쪽 단면에만 실린다 — 골반까지 같이 넓어지면 체형이 무너진다.
   const rings: LoftRing[] = profiles.map(([y, rx, rz, exponent], index) => {
     const lateral = meshLerp(1, shoulder, smoothstep(waistY, shoulderY, y));
+    // 턱 아래 목젖이 입보다 앞에 나오지 않도록 승모근에서 뒤통수 아래로 이어지는 목축을 만든다.
+    const neck = meshVersion === 1 ? 0 : smoothstep(trapY, neckMidY, y);
     return verticalRing(
-      [0, y, 0],
-      rx * unit * lateral,
-      rz * unit,
+      [0, y, neck > 0 ? -0.021 * h * neck : 0],
+      rx * unit * lateral * (1 - 0.16 * neck),
+      rz * unit * (1 - 0.20 * neck),
       torsoSkin(rig, y, h),
       index / (profiles.length - 1),
       exponent,
@@ -492,152 +505,6 @@ function buildFoot(
     // 14각형이면 최저 샘플이 0.979 지점이라 발이 1mm 가량 떠 보인다.
     { segments: 16, uvRect, capStart: true, capEnd: true },
   );
-}
-
-/* -------------------------------------------------------------------------- */
-/* 두상                                                                        */
-/* -------------------------------------------------------------------------- */
-
-const HEAD_COLUMNS = 30;
-const HEAD_ROWS = 22;
-
-/**
- * 두개골 표면의 **모양 파라미터**. 두상 격자({@link buildHead})와 이목구비 투영
- * ({@link facePatchPoint})이 반드시 같은 값을 공유해야 한다.
- */
-export type StudioVrmHeadSurface = {
-  readonly fit: StudioVrmRigHeadFit;
-  /** 아래 절반 세로 신장(턱 길이). */
-  readonly chin: number;
-  /** 광대 볼륨 0~1. */
-  readonly cheek: number;
-};
-
-function headSurface(rig: StudioVrmRig, state: AvatarForgeState): StudioVrmHeadSurface {
-  return {
-    fit: rig.head,
-    chin: meshClamp(state.face.chinLength, 0.8, 1.25),
-    cheek: meshClamp(state.face.cheekVolume, 0, 1),
-  };
-}
-
-/**
- * 위도(구면 `cosθ`)에 대한 두개골 변형 계수.
- *
- *  - `narrow` — 아래 절반 좌우·앞뒤 공통 수축(턱).
- *  - `cheekGain` — 눈높이 살짝 아래에서 **좌우로만** 붙는 광대 볼륨.
- *  - `stretch` — 아래 절반 세로 신장.
- */
-function headLatitudeShape(
-  surface: StudioVrmHeadSurface,
-  cosTheta: number,
-): { narrow: number; cheekGain: number; stretch: number } {
-  const lower = meshClamp(-cosTheta, 0, 1);
-  const cheekFalloff = Math.exp(-(((cosTheta + 0.18) / 0.34) ** 2));
-  return {
-    narrow: 1 - 0.42 * lower ** 1.45,
-    cheekGain: 1 + surface.cheek * 0.13 * cheekFalloff,
-    stretch: cosTheta < 0 ? surface.chin : 1,
-  };
-}
-
-/** 정면은 살짝 눌러 애니메 특유의 평평한 얼굴 면을 만든다. `zUnit` 은 단위 구면의 +Z 성분. */
-function headFrontFlatten(zUnit: number): number {
-  return zUnit > 0 ? 1 - 0.13 * zUnit : 1;
-}
-
-/**
- * 두개골 **정면 표면의 깊이**(+Z, 두개골 중심 기준) — 얼굴 평면 좌표 `(fx, fy)` 에서.
- * {@link buildHead} 가 격자를 찍는 식과 정확히 같다.
- *
- * 변형식이 위도·경도에 대해 단조라 역산이 닫힌 형태로 나온다: 세로 위치에서 위도를 얻고
- * (아래 절반은 턱 신장을 되돌린다), 가로 위치에서 `narrow · cheekGain` 을 나눠 경도를 얻은 뒤,
- * 정면 반구(+Z)를 골라 같은 식으로 깊이를 계산한다.
- */
-function headSurfaceDepth(surface: StudioVrmHeadSurface, fx: number, fy: number): number {
-  const head = surface.fit;
-  // 두상은 `y = radiusY · cosθ · stretch` 이고 아래 절반에만 stretch(=chin)가 걸리므로,
-  // 부호로 어느 절반인지 가른 뒤 그 배율만 되돌린다.
-  const cosTheta = meshClamp(
-    fy < 0 ? fy / (head.radiusY * surface.chin) : fy / head.radiusY,
-    -1,
-    1,
-  );
-  const sinTheta = Math.sqrt(Math.max(0, 1 - cosTheta * cosTheta));
-  const { narrow, cheekGain } = headLatitudeShape(surface, cosTheta);
-  // `x = radiusX · xUnit · narrow · cheekGain` 를 뒤집고, 단위 구면에서
-  // `xUnit² + zUnit² = sin²θ` 로 정면 반구의 깊이를 얻는다.
-  const xUnit = fx / (head.radiusX * narrow * cheekGain);
-  // 0.05 하한은 피처가 두개골 옆면으로 넘어가 깊이가 0 에 붙는 것을 막는다.
-  const zUnit = Math.sqrt(Math.max(0.0025, sinTheta * sinTheta - xUnit * xUnit));
-  return head.radiusZ * zUnit * narrow * headFrontFlatten(zUnit);
-}
-
-/**
- * 조형 상태 하나에 대한 두개골 정면 표면의 깊이. 이목구비가 실제 살갗에 붙어 있는지
- * 검증할 때 쓴다(회귀 테스트의 기준면).
- */
-export function studioVrmHeadSurfaceDepth(
-  rig: StudioVrmRig,
-  state: AvatarForgeState,
-  planarX: number,
-  planarY: number,
-): number {
-  return headSurfaceDepth(headSurface(rig, state), planarX, planarY);
-}
-
-/**
- * 두개골 — 타원체를 아래쪽에서 턱으로 좁히고 광대에 볼륨을 얹은 형태.
- * 얼굴 비율(headWidth/Height/Depth)은 여기서 굽지 않는다. 머리 **노드 스케일**로 들어가므로
- * 이중 적용이 된다(리그 파일의 바인드 규약 참고).
- */
-function buildHead(builder: SurfaceBuilder, rig: StudioVrmRig, surface: StudioVrmHeadSurface): void {
-  const head = rig.head;
-  const skin = only(rig, "head");
-  const [u0, v0, u1, v1] = UV.head;
-
-  const grid: number[][] = [];
-  for (let row = 0; row <= HEAD_ROWS; row += 1) {
-    const theta = (row / HEAD_ROWS) * Math.PI;
-    const cosTheta = Math.cos(theta);
-    const sinTheta = Math.sin(theta);
-    const { narrow, cheekGain, stretch } = headLatitudeShape(surface, cosTheta);
-    const line: number[] = [];
-    for (let column = 0; column <= HEAD_COLUMNS; column += 1) {
-      const phi = (column / HEAD_COLUMNS) * Math.PI * 2;
-      const x = -Math.cos(phi) * sinTheta;
-      const z = Math.sin(phi) * sinTheta;
-
-      const earRelief = Math.abs(x) > 0.88 && Math.abs(z) < 0.24 && cosTheta > -0.24 && cosTheta < 0.14
-        ? 1 + 0.11 * (1 - Math.abs(z) / 0.24) * (1 - Math.abs(cosTheta + 0.05) / 0.19) : 1;
-      line.push(
-        builder.vertex([
-          head.center[0] + head.radiusX * x * narrow * cheekGain * earRelief,
-          head.center[1] + head.radiusY * cosTheta * stretch,
-          head.center[2] + head.radiusZ * z * narrow * headFrontFlatten(z),
-        ],
-          [
-            meshLerp(u0, u1, column / HEAD_COLUMNS),
-            meshLerp(v0, v1, 1 - row / HEAD_ROWS),
-          ] satisfies MeshVec2,
-          skin,
-        ),
-      );
-    }
-    grid.push(line);
-  }
-
-  for (let row = 0; row < HEAD_ROWS; row += 1) {
-    for (let column = 0; column < HEAD_COLUMNS; column += 1) {
-      // (row, col) → (row+1, col) → (row+1, col+1) → (row, col+1) 순서가 바깥을 본다.
-      builder.quad(
-        grid[row][column],
-        grid[row + 1][column],
-        grid[row + 1][column + 1],
-        grid[row][column + 1],
-      );
-    }
-  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1327,6 +1194,8 @@ function pushOutsideSkull(
   return [head.center[0] + dx * gain, translation[1], head.center[2] + dz * gain];
 }
 
+type GeneratedHairInput = StudioVrmHairPartInput & { readonly lock?: StudioVrmGeneratedHairFit };
+
 /**
  * 헤어 파츠의 두개골 적합 변환과 그 위에 심은 체인. 메시와 흔들림 묶음 판정이 같은 값을 쓴다.
  * `hairRig` 는 흔들림 저작의 본 수로 다시 놓은 리그, `hairAutoRig` 는 기본 배치 리그다(본 수를 정하지
@@ -1336,13 +1205,20 @@ function planHairRig(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   parts: readonly AvatarForgeHairPart[],
-): { readonly transforms: readonly HairTransform[]; readonly hairRig: StudioVrmHairRig | null; readonly hairAutoRig: StudioVrmHairRig | null } {
+  meshVersion: StudioVrmGeneratedMeshVersion,
+): { readonly inputs: readonly GeneratedHairInput[]; readonly hairRig: StudioVrmHairRig | null; readonly hairAutoRig: StudioVrmHairRig | null } {
   // 가닥마다 두개골 적합까지 끝난 변환을 먼저 확정한다 — 체인 조인트가 그 변환 위에 놓인다.
   // 여기까지는 **조형 스케일 이전** 좌표다.
-  const transforms = parts.map((part) =>
-    fitHairPartToSkull(part, hairPartTransform(part, rig.head), rig.head, state.hair.fringe),
-  );
-  const inputs: StudioVrmHairPartInput[] = parts.map((part, index) => ({ part, transform: transforms[index] }));
+  const inputs: GeneratedHairInput[] = parts.map((part) => {
+    const transform = fitHairPartToSkull(part, hairPartTransform(part, rig.head), rig.head, state.hair.fringe);
+    const lock = meshVersion === 2 ? fitStudioVrmGeneratedHairLock(part, transform, rig.head) : undefined;
+    return lock ? { part, transform, lock, spine: lock.spineAt } : { part, transform };
+  });
+  if (meshVersion === 2) {
+    const knot = inputs.find(({ part }) => part.id === "pony-root");
+    const tail = inputs.findIndex(({ part }) => part.id === "pony-tail");
+    if (knot && tail >= 0) inputs[tail] = fitGeneratedPonytail(inputs[tail], knot.transform);
+  }
   const head = rig.worldRest.head;
   const shape = (built: StudioVrmHairRig | null) => shapeStudioVrmHairRig(built, head, rig.nodeScale.head ?? [1, 1, 1], rig.heightScale);
   const hairAutoRig = shape(buildStudioVrmHairRig(inputs, head, rig.heightScale));
@@ -1351,7 +1227,7 @@ function planHairRig(
     ? shape(buildStudioVrmHairRig(inputs, head, rig.heightScale, (part) =>
       resolveStudioVrmHairSwayBones(sway, studioVrmHairSwayGroupForRole(part.role), part.id)))
     : hairAutoRig;
-  return { transforms, hairRig, hairAutoRig };
+  return { inputs, hairRig, hairAutoRig };
 }
 
 /**
@@ -1361,20 +1237,21 @@ function planHairRig(
 export function buildStudioVrmHumanoidHairRig(state: AvatarForgeState): StudioVrmHairRig | null {
   const parts = buildAvatarForgeHairParts(state);
   if (parts.length === 0) return null;
-  return planHairRig(buildStudioVrmRig({ proportions: state.proportions, face: state.face }), state, parts).hairAutoRig;
+  return planHairRig(buildStudioVrmRig({ proportions: state.proportions, face: state.face }), state, parts, STUDIO_VRM_HUMANOID_MESH_VERSION).hairAutoRig;
 }
 
 function buildHair(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   materials: StudioVrmExportMaterial[],
+  meshVersion: StudioVrmGeneratedMeshVersion,
 ): { readonly primitives: StudioVrmExportPrimitive[]; readonly hairRig: StudioVrmHairRig | null } | null {
   const parts = buildAvatarForgeHairParts(state);
   if (parts.length === 0) return null;
 
   const builders = new Map<number, SurfaceBuilder>();
   const skin = only(rig, "head");
-  const { transforms, hairRig } = planHairRig(rig, state, parts);
+  const { inputs, hairRig } = planHairRig(rig, state, parts, meshVersion);
 
   const jointBase = rig.bones.length;
 
@@ -1398,13 +1275,22 @@ function buildHair(
   parts.forEach((part, index) => {
     // 파츠마다 세로 띠 하나씩 — 같은 머티리얼을 쓰므로 UV 가 겹치면 안 된다.
     const uvRect: MeshUvRect = [0, index / parts.length, 1, (index + 1) / parts.length];
-    const transform = transforms[index];
+    const input = inputs[index];
+    const { transform } = input;
     const partSkin = skinFor(part.id);
     const material = materialForStudioVrmHairColor(part.baseColor, state.hair.baseColor, materials);
     let builder = builders.get(material);
     if (!builder) {
       builder = new SurfaceBuilder();
       builders.set(material, builder);
+    }
+    if (input.lock) {
+      input.lock.write(builder, partSkin, uvRect);
+      return;
+    }
+    if (part.id === "pony-tail" && input.spine) {
+      addGeneratedPonytail(builder, input, input.spine, partSkin, uvRect);
+      return;
     }
     if (part.primitive === "tapered-capsule") {
       addHairStrand(builder, part, transform, partSkin, uvRect);
@@ -1550,7 +1436,7 @@ export type StudioVrmHumanoidMeshPart = {
 };
 
 export type StudioVrmHumanoidMesh = {
-  readonly version: typeof STUDIO_VRM_HUMANOID_MESH_VERSION;
+  readonly version: StudioVrmGeneratedMeshVersion;
   readonly rig: StudioVrmRig;
   readonly materials: readonly StudioVrmExportMaterial[];
   readonly parts: readonly StudioVrmHumanoidMeshPart[];
@@ -1585,14 +1471,17 @@ function primitiveOf(
 }
 
 /** 조형 상태 하나를 파트별 스킨드 메시 묶음으로 굽는다. */
-export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHumanoidMesh {
+export function buildStudioVrmHumanoidMesh(
+  state: AvatarForgeState,
+  meshVersion: StudioVrmGeneratedMeshVersion = STUDIO_VRM_GENERATED_MESH_VERSION,
+): StudioVrmHumanoidMesh {
   const rig = buildStudioVrmRig({ proportions: state.proportions, face: state.face });
 
-  const surface = headSurface(rig, state);
+  const surface = headSurface(rig, state, meshVersion);
 
   const body = new SurfaceBuilder();
-  buildTorso(body, rig, state);
-  buildHead(body, rig, surface);
+  buildTorso(body, rig, state, meshVersion);
+  buildHead(body, rig, surface, UV.head);
   buildArm(body, rig, 1, UV.armLeft);
   buildArm(body, rig, -1, UV.armRight);
   buildHand(body, rig, 1, UV.handLeft, UV.fingersLeft);
@@ -1632,7 +1521,7 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
   const facePartIndex = 1;
 
   const materials = buildStudioVrmHumanoidMaterials(state);
-  const hair = buildHair(rig, state, materials);
+  const hair = buildHair(rig, state, materials, meshVersion);
   if (hair) {
     parts.push({
       nodeName: "Hair",
@@ -1665,7 +1554,7 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
   );
 
   return {
-    version: STUDIO_VRM_HUMANOID_MESH_VERSION,
+    version: meshVersion,
     rig,
     materials,
     parts,

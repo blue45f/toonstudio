@@ -15,6 +15,10 @@ type HostReceipt = {
   readonly pending: boolean;
 };
 
+// 체형 드래그는 뼈의 임시 위치로 표시하며 실제 리그·의상 재구성은 확정 시 한 번 수행한다.
+const targetDocument = (state: CharacterAuthoringAuthorityHookResult["snapshot"]) => state.previewCommandId?.startsWith("shaper.body/")
+    ? state.document : state.previewDocument ?? state.document;
+
 export function useCharacterDocumentHostRuntime({ h, binding, current, authoring }: {
   readonly h: StudioVrmPoserHost;
   readonly binding: CharacterShaperBinding;
@@ -25,7 +29,7 @@ export function useCharacterDocumentHostRuntime({ h, binding, current, authoring
   const applied = useRef<{ readonly owner: HostReceipt["owner"]; readonly vrm: unknown; readonly request: string } | null>(null);
   const [receipt, setReceipt] = useState<HostReceipt | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const target = authoring.snapshot.previewDocument ?? authoring.snapshot.document;
+  const target = targetDocument(authoring.snapshot);
   const unsupported = target.surfacePaint.layers.some((layer) => layer.atlasResourceHash) ? ["외부 텍스처 atlas"] : [];
   const key = characterHostDocumentKey(target);
   const isCurrent = receipt?.owner === authoring.authority && receipt.vrm === h.vrm && receipt.key === key;
@@ -35,7 +39,7 @@ export function useCharacterDocumentHostRuntime({ h, binding, current, authoring
     if (!authoring.hydrated || h.status !== "ready" || binding.compareActive || binding.previewEntryId || binding.busyReason) return;
     // 호환 projection effect가 같은 flush에서 authority를 갱신할 수 있다.
     const snapshot = authoring.authority.getSnapshot();
-    const nextTarget = snapshot.previewDocument ?? snapshot.document;
+    const nextTarget = targetDocument(snapshot);
     const currentKey = characterHostDocumentKey(nextTarget);
     const request = `${currentKey}/${JSON.stringify([current.recipe, current.colors, current.customControls, current.expression, current.render, h.avatarForgeState])}`;
     if (applied.current?.owner === authoring.authority && applied.current.vrm === h.vrm && applied.current.request === request) return;

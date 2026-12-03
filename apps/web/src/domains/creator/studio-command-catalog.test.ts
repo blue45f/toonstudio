@@ -243,6 +243,14 @@ describe("studio command catalog — coverage of the five live lists", () => {
     expectSourceCoverage("quick-access", STUDIO_QUICK_ACCESS_COMMAND_IDS);
   });
 
+  it("기존 메뉴 경로와 현재 경로에서 같은 캐릭터 작업실 명령을 찾는다", () => {
+    const studios = STUDIO_COMMAND_CATALOG.filter(entry => entry.aliases.some(alias => alias.term === "캐릭터 셰이퍼"));
+    expect(studios.map(entry => entry.id)).toEqual(["insert.character-3d"]);
+    for (const path of ["3d/character", "3d/char", "insert/char"]) {
+      expect(findCatalogEntriesBySource("menu", path).map(entry => entry.id)).toEqual(["insert.character-3d"]);
+    }
+  });
+
   it("covers STUDIO_EDIT_MENU_COMMAND_ORDER (edit menu, 20)", () => {
     expectSourceCoverage("edit-menu", STUDIO_EDIT_MENU_COMMAND_ORDER);
   });

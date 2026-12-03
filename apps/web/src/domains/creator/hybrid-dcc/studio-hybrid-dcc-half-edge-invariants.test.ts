@@ -46,6 +46,7 @@ import {
   createStudioHybridDccWorkspace,
   workspaceAddUnitCube,
   workspaceComponentSelectionSource,
+  workspaceInsetActive,
   workspaceRedo,
   workspaceUndo,
   type StudioHybridDccWorkspace,
@@ -170,6 +171,41 @@ describe("half-edge 연산 불변식(시드 고정)", () => {
       expect(Math.abs(after.totalArea - before.totalArea), `area ${round}`).toBeLessThanOrEqual(before.totalArea * 1e-9);
     }
     expect(checked).toBeGreaterThan(ROUNDS * 0.9);
+  });
+
+  it("여러 면의 안쪽 테두리는 선택한 순서로 정점을 만들고, 원고의 3D 메시와 2D 참조를 함께 되돌린다", () => {
+    const source = workspaceAddUnitCube(createStudioHybridDccWorkspace("inset-selection-order"), "cube");
+    const original = source.session.state.geometry.records.cube!;
+    const ids = [5, 1, 3];
+    const expected = ids.flatMap(id => {
+      const face = original.mesh.faces[id]!;
+      const points: StudioMeshVec3[] = [];
+      let cursor = face.he;
+      do {
+        const edge = original.mesh.halfEdges[cursor]!;
+        const origin = original.mesh.halfEdges[edge.prev]!.vertex;
+        points.push(original.mesh.vertices[origin]!.position);
+        cursor = edge.next;
+      } while (cursor !== face.he);
+      const middle = (axis: keyof StudioMeshVec3) => points.reduce((sum, p) => sum + p[axis], 0) / points.length;
+      return points.map(p => ({ x: p.x + (middle("x") - p.x) * 0.2,
+        y: p.y + (middle("y") - p.y) * 0.2, z: p.z + (middle("z") - p.z) * 0.2 }));
+    });
+    const result = workspaceInsetActive(source, 0.2, ids);
+    const edited = result.session.state.geometry.records.cube!;
+    expect(edited.mesh.vertices.slice(original.mesh.vertices.length).map(vertex => vertex.position)).toEqual(expected);
+    const linkedMesh = (ws: StudioHybridDccWorkspace) => ws.bridge.set.objects.find(object => object.id === "cube")?.geometryHash;
+    expect(linkedMesh(result)).toBe(edited.meshHash);
+    expect(result.session.journal.records.at(-1)).toMatchObject({
+      command: { kind: "geometry.commit", payload: { meshHash: edited.meshHash } },
+      inverse: { kind: "geometry.commit.undo", payload: { meshHash: original.meshHash } },
+    });
+    const undo = workspaceUndo(result);
+    expect(undo.session.state.geometry.records.cube!.meshHash).toBe(original.meshHash);
+    expect(linkedMesh(undo)).toBe(original.meshHash);
+    const redo = workspaceRedo(undo);
+    expect(redo.session.state.geometry.records.cube!.meshHash).toBe(edited.meshHash);
+    expect(linkedMesh(redo)).toBe(edited.meshHash);
   });
 
   it("모서리 모따기: 모서리 하나~셋을 깎아도 닫힘·방향·퇴화 없음이 유지되고 부피는 줄어든다", () => {

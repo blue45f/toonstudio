@@ -80,7 +80,7 @@ export function StudioCanvasViewportHudOverlays({
     setMasterPanelOpen,
     setOnionSkin,
     setPageSequenceOpen,
-    setPoserVrmOpen,
+    setCharacterShaperOpen,
     setQuickShapeActive,
     setQuickStartOpen,
     setSelectedId,
@@ -195,7 +195,7 @@ export function StudioCanvasViewportHudOverlays({
               onOpenTemplate={() => openQuickStartMenu("template")}
               onOpenCharacter={() => {
                 dismissQuickStart();
-                setPoserVrmOpen(true);
+                setCharacterShaperOpen(true);
               }}
               onOpenBackground3d={() => {
                 dismissQuickStart();

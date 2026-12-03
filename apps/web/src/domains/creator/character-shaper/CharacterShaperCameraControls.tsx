@@ -294,7 +294,7 @@ export function CharacterShaperCameraStyleSelect({
         <option value="max">{bt("3ds Max · Alt+중간 회전", "3ds Max · Alt+middle")}</option>
       </select>
       {!settings && !compactPill ? (
-        <span className="block">{bt("셰이퍼 작업실에서만 조작 방식을 바꿀 수 있어요.", "Control styles are available in the Shaper workspace.")}</span>
+        <span className="block">{bt("캐릭터 작업실에서만 조작 방식을 바꿀 수 있어요.", "Control styles are available in the character studio.")}</span>
       ) : null}
     </label>
   );

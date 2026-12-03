@@ -94,7 +94,6 @@ import type {
   StudioVrmRigProfileId,
 } from "./studio-vrm-rig-profile";
 import type {
-  StudioVrmCameraSettings,
   StudioVrmIkConstraint,
   StudioVrmPoseTranslations,
 } from "./studio-vrm-scene-document";
@@ -166,6 +165,7 @@ import {
   type StudioVrmIkTransaction,
   type StudioVrmPoserProps,
   type TexturePaintPersistenceStatus,
+  type StudioVrmCutCamera,
   type ViewportApi,
   type VrmCreativePersistenceStatus,
 } from "./StudioVrmPoserTypes";
@@ -470,7 +470,7 @@ export function useStudioVrmPoserState({
   const [wardrobeSurfaceReceipts, setWardrobeSurfaceReceipts] =
     useState<Partial<Record<WardrobeSlot, StudioVrmWardrobeSurfaceReceipt>>>({});
   const [propRigMetrics, setPropRigMetrics] = useState<VrmPropRigMetrics>(DEFAULT_VRM_PROP_RIG_METRICS);
-  const effectivePropRigMetrics = scaleVrmPropRigMetrics(propRigMetrics, bodyScale);
+  const effectivePropRigMetrics = useMemo(() => scaleVrmPropRigMetrics(propRigMetrics, bodyScale), [propRigMetrics, bodyScale]);
   const [wardrobeAutoHide, setWardrobeAutoHide] = useState(true);
   const wardrobeFitReport = inspectStudioVrmGarmentFit(wardrobeState, wardrobeMetrics, { bones: customBones });
   const wardrobeAuthoredIdentity = JSON.stringify(
@@ -589,8 +589,7 @@ export function useStudioVrmPoserState({
   const sharedPoseSelectAbortRef = useRef<AbortController | null>(null);
   const captureRef = useRef<CaptureState>({ camera: null, gl: null, scene: null });
   const captureRequestRef = useRef(0);
-  const pendingCameraRestoreRef = useRef<StudioVrmCameraSettings | null>(null);
-  const pendingCameraRestoreFrameRef = useRef<number | null>(null);
+  const cutCameraRef = useRef<StudioVrmCutCamera | null>(null);
   const panelScrollRef = useRef<HTMLDivElement>(null);
   const manualPoseDetailsRef = useRef<HTMLDetailsElement>(null);
   const directJointRotationTransactionRef =
@@ -979,8 +978,7 @@ export function useStudioVrmPoserState({
     sharedPoseSelectAbortRef,
     captureRef,
     captureRequestRef,
-    pendingCameraRestoreRef,
-    pendingCameraRestoreFrameRef,
+    cutCameraRef,
     panelScrollRef,
     manualPoseDetailsRef,
     directJointRotationTransactionRef,

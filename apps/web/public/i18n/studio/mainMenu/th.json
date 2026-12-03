@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "เมนูหลัก",
+  "studio.mainMenu.item.3d.character": "สตูดิโอตัวละคร 3 มิติ",
   "studio.mainMenu.itemUnavailableHint": "ค้นหาว่าเหตุใดคำสั่งนี้จึงไม่สามารถใช้งานได้ในสถานะปัจจุบัน",
   "studio.mainMenu.unavailableReason": "เงื่อนไขการใช้งาน",
   "studio.mainMenu.group.file.label": "ไฟล์",

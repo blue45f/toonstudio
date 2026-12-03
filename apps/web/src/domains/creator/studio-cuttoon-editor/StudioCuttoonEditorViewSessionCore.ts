@@ -379,7 +379,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   isLatestLayerContentMutationLocked: (id: string) => boolean;
   isMobile: boolean;
   isPanning: boolean;
-  isRailToolVisible: (id: "select" | "pen" | "eraser" | "lasso-fill" | "hand" | "transform" | "text" | "image" | "fill" | "bubble" | "comment" | "reference" | "bg3d" | "pixel-pencil" | "blend" | "wet-mix" | "dodge-burn" | "liquify" | "eyedropper" | "marquee-rect" | "marquee-circle" | "lasso" | "crop" | "smart-shape" | "shape-rect" | "shape-ellipse" | "perspective" | "frame-anim" | "mannequin3d" | "vrm3d" | "character-shaper" | "hybrid-dcc" | "zoom" | "zoom-fit" | "rotate-view") => boolean;
+  isRailToolVisible: (id: "select" | "pen" | "eraser" | "lasso-fill" | "hand" | "transform" | "text" | "image" | "fill" | "bubble" | "comment" | "reference" | "bg3d" | "pixel-pencil" | "blend" | "wet-mix" | "dodge-burn" | "liquify" | "eyedropper" | "marquee-rect" | "marquee-circle" | "lasso" | "crop" | "smart-shape" | "shape-rect" | "shape-ellipse" | "perspective" | "frame-anim" | "mannequin3d" | "vrm3d" | "hybrid-dcc" | "zoom" | "zoom-fit" | "rotate-view") => boolean;
   isSpacePressed: boolean;
   isStudioCommentAnchorValid: (anchor: { type: "page"; pageId: string; } | { type: "frame"; pageId: string; frameId: string; } | { type: "element"; pageId: string; elementId: string; frameId?: string | undefined; } | { type: "point"; pageId: string; x: number; y: number; } | { type: "pdf-page"; documentId: string; sourcePageIndex: number; x?: number | undefined; y?: number | undefined; } | { type: "compare-image"; poolItemId: string; x: number; y: number; pairedPoolItemId?: string | undefined; }) => boolean;
   isometricAngleDeg: number;

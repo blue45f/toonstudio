@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "hovedmenu",
+  "studio.mainMenu.item.3d.character": "3D-figurstudie",
   "studio.mainMenu.itemUnavailableHint": "Find ud af, hvorfor denne kommando ikke er tilgængelig i den nuværende tilstand.",
   "studio.mainMenu.unavailableReason": "Vilkår for brug",
   "studio.mainMenu.group.file.label": "Fil",

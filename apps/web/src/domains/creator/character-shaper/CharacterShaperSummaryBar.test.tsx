@@ -159,7 +159,7 @@ describe("CharacterShaperSummaryBar", () => {
   it("shows model, style, palette and the changed count, and drives undo / redo", () => {
     const binding = makeBinding();
     render(<Harness binding={binding} host={baseHost()} onSaved={vi.fn()} />);
-    expect(screen.getByRole("heading", { name: "캐릭터 셰이퍼" }).id).toBe("title");
+    expect(screen.getByRole("heading", { name: "3D 캐릭터 작업실" }).id).toBe("title");
     expect((screen.getByLabelText("모델") as HTMLSelectElement).value).toBe("lumi");
     expect(screen.getByText("7두신 · 보브 · 교복")).toBeTruthy();
     expect(screen.getByText("변경 1")).toBeTruthy();

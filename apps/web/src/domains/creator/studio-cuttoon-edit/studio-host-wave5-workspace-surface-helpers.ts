@@ -234,7 +234,7 @@ export function buildStudioMainMenuSurfaceActions({
   toggleEraseToIntersectionMode, setDialogueBatchOpen, setDialogueTranslateOpen,
   setPixelArtMode, insertStudioStickyNote, setSilkGenerativeSpec,
   changeStudioSymmetryType, openHybridDccWorkspace, announceDrawingShortcut,
-  openVrmPoserFromMenu, openCharacterShaperFromMenu, openBackground3dFromMenu,
+  openCharacterShaperFromMenu, openBackground3dFromMenu,
 }: {
   readonly activatePixelSelectionToolFromInspector: StudioMainMenuSurfaceHandlerBundle["activatePixelSelectionToolFromInspector"];
   readonly setRightPanelOpenWithOverride: (open: boolean) => void;
@@ -276,7 +276,6 @@ export function buildStudioMainMenuSurfaceActions({
   readonly changeStudioSymmetryType: (type: "silk") => void;
   readonly openHybridDccWorkspace: (mode: "sculpt") => void;
   readonly announceDrawingShortcut: (message: string) => void;
-  readonly openVrmPoserFromMenu: () => void;
   readonly openCharacterShaperFromMenu: () => void;
   readonly openBackground3dFromMenu: () => void;
 }): StudioMainMenuSurfaceHandlerBundle {
@@ -347,7 +346,6 @@ export function buildStudioMainMenuSurfaceActions({
       const session = createStudioWhiteboardEphemeralSession({ title: "빠른 화이트보드" });
       announceDrawingShortcut(`${session.title} · ${session.roomCode}`);
     },
-    openVrmPoserFromMenu,
     openCharacterShaperFromMenu,
     openBackground3dFromMenu,
   };

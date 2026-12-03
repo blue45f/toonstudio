@@ -136,7 +136,6 @@ function buildLiveMenuGroups() {
     openAssetMenu: vi.fn(),
     requestImageInsert: vi.fn(),
     openMannequinPoser: vi.fn(),
-    openVrmPoser: vi.fn(),
     openCharacterShaper: vi.fn(),
     openBackground3d: vi.fn(),
     openReferencePanel: vi.fn(),

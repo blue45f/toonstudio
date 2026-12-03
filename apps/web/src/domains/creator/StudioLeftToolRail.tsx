@@ -6,7 +6,7 @@ import {
   Box, Boxes, Circle, CircleDashed, Crop, Droplets, Eraser, Film, Hand, ImagePlus,
   Lasso, Maximize2, MessageCircle, MessageSquare, MousePointer2, Move, PaintBucket,
   Paintbrush, Grid3X3, Pencil, PersonStanding, PictureInPicture2, Pipette, Settings2,
-  Search, ScanLine, RotateCw, X, Shapes, Sparkles, Square, SquareDashedMousePointer,
+  Search, ScanLine, RotateCw, X, Shapes, Square, SquareDashedMousePointer,
   Sun, Triangle, Type as TypeIcon, UsersRound, Wind,
 } from "lucide-react";
 import { Fragment, memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type SetStateAction } from "react";
@@ -187,7 +187,6 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
     railMoreOpen,
     referencePanelOpen,
     mannequinPoserOpen,
-    poserVrmOpen,
     characterShaperOpen,
     bg3dOpen,
     hybridDccOpen,
@@ -357,13 +356,6 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
           "setMannequinPoserOpen",
           resolveStateAction(next, mannequinPoserOpen),
         );
-      }
-    : undefined;
-  const setPoserVrmOpen = client.availability(
-    STUDIO_LEFT_TOOL_RAIL_COMMANDS.setPoserVrmOpen,
-  ).state === "enabled"
-    ? (next: SetStateAction<boolean>): void => {
-        void invokeRail("setPoserVrmOpen", resolveStateAction(next, poserVrmOpen));
       }
     : undefined;
   const setCharacterShaperOpen = client.availability(
@@ -966,18 +958,8 @@ function StudioLeftToolRailConnected({ pinnedToolHost }: Pick<StudioLeftToolRail
 "data-studio-rail-tool-id": "vrm3d",
 "launcher": true,
 "icon": UsersRound,
-"label": "3D 캐릭터",
-"description": "기본 캐릭터를 고른 뒤 포즈, 표정, 의상, 색을 맞춰 투명 배경 이미지로 넣어요.",
-"active": poserVrmOpen,
-"accented": true,
-"onClick": () => setPoserVrmOpen?.((v) => !v)
-},
-"character-shaper": {
-"data-studio-rail-tool-id": "character-shaper",
-"launcher": true,
-"icon": Sparkles,
-"label": "캐릭터 셰이퍼",
-"description": "얼굴, 헤어, 체형, 의상을 골라 캐릭터와 포즈를 만들고 투명 PNG나 PSD로 내보내요.",
+"label": "3D 캐릭터 작업실",
+"description": "캐릭터를 만들고 얼굴·헤어·체형·의상·포즈를 조절해 원고에 넣습니다.",
 "active": characterShaperOpen,
 "accented": true,
 "onClick": () => setCharacterShaperOpen?.((v) => !v)

@@ -165,6 +165,26 @@ describe("vrm-forward-axis-normalizer (#030)", () => {
     expect(fullYawResolved.needsFlipForFrontCamera).toBe(true);
   });
 
+  it.each([0, 45, 90, -90, 180])("전신을 %i도 회전해도 헤어 검수는 캐릭터 기준의 세 방향을 유지한다", (degrees) => {
+    const yaw = THREE.MathUtils.degToRad(degrees);
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const metaVersion of ["0", "1"]) {
+      const baseRotationY = metaVersion === "0" ? Math.PI : 0;
+      const vrm = createSyntheticVrm({ metaVersion, baseRotationY, sceneRotationY: baseRotationY + yaw });
+      for (const id of ["hairFront", "hairProfile", "hairBack"]) {
+        const preset = CAMERA_PRESETS.find((value) => value.id === id);
+        if (!preset) throw new Error(id);
+        const projected = normalizeCameraPresetForVrmForward(preset, vrm);
+        const target = new THREE.Vector3(...preset.target);
+        const expected = new THREE.Vector3(...preset.position).sub(target).applyAxisAngle(up, yaw).add(target);
+        expect(new THREE.Vector3(...projected.position).distanceTo(expected)).toBeLessThan(1e-6);
+        expect(projected.target).toEqual(preset.target);
+        expect(projected.fov).toBe(preset.fov);
+      }
+      expect(normalizeCameraPresetForVrmForward(FRONT_PRESET, vrm)).toBe(FRONT_PRESET);
+    }
+  });
+
   it("normalizes VRM scene root rotation idempotently without double-rotating", () => {
     const rawVrm0 = createSyntheticVrm({ metaVersion: "0", sceneRotationY: 0 });
     const first = normalizeVrmSceneForwardAxis(rawVrm0);

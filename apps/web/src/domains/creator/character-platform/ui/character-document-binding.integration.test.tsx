@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
-import { useMemo, useState } from "react";
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { Group } from "three";
+import { useEffect, useMemo, useState } from "react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { Group, Mesh, MeshBasicMaterial } from "three";
+import { CharacterPrecisionRange } from "../../character-shaper/CharacterPrecisionRange";
+import { HairRange } from "../../character-shaper/CharacterShaperHairRange";
+import { CharacterShaperGenreStarters } from "../../character-shaper/CharacterShaperGenreStarters";
+import { CharacterShaperSessionSettingsProvider } from "../../character-shaper/CharacterShaperSessionSettingsProvider";
+import { useCharacterShaperMaterialSettings } from "../../character-shaper/character-shaper-session-settings";
+import { CHARACTER_GENRE_STARTERS } from "../../character-shaper/character-shaper-custom-quality";
 import { EXPRESSION_PRESETS } from "../../studio-pose-presets";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +15,7 @@ import { useCharacterShaperBinding } from "../../character-shaper/useCharacterSh
 import { listCharacterSlotEntries } from "../../character-shaper/character-shaper-catalog";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { serializeCharacterDocumentV3 } from "../document/character-document-v3";
+import { startCharacterPrecisionGesture } from "./character-precision-gesture";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 import { applyWardrobeItemSelection } from "../../vrm/studio-vrm-wardrobe";
 import type { WardrobeSlot, WardrobeEquip, WardrobeState } from "../../vrm/studio-vrm-wardrobe";
@@ -22,14 +29,19 @@ vi.mock("../../studio-local-database-runtime", () => ({
   }) }),
 }));
 
-function useFixture({ modelId = "unified-authoring", withExpressions = false } = {}) {
+function useFixture({ modelId = "unified-authoring", withExpressions = false, withIris = false } = {}) {
   const [customColors, setCustomColors] = useState<Record<string, string>>({});
   const [transparentBackground, setTransparentBackground] = useState(true);
   const [avatarForgeState, handleAvatarForgeChange] = useState(createAvatarForgeState);
   const [wardrobeState, setWardrobeState] = useState<WardrobeState>({});
   const [activeExpressionId, setActiveExpressionId] = useState(withExpressions ? "neutral" : "");
   const [expressionWeights, setExpressionWeights] = useState<Record<string, number>>({});
-  const vrm = useMemo(() => { const scene = new Group(); scene.name = modelId; return { scene, ...(withExpressions ? { expressionManager: { expressionMap: { happy: {} } } } : {}) }; }, [modelId, withExpressions]);
+  const vrm = useMemo(() => {
+    const scene = new Group();
+    scene.name = modelId;
+    if (withIris) scene.add(new Mesh(undefined, new MeshBasicMaterial({ name: "Iris" })));
+    return { scene, ...(withExpressions ? { expressionManager: { expressionMap: { happy: {} } } } : {}) };
+  }, [modelId, withExpressions, withIris]);
   const h = { activeModelId: modelId, status: "ready", vrm, customColors, setCustomColors,
     transparentBackground, setTransparentBackground, avatarForgeState, handleAvatarForgeChange,
     wardrobeMetrics: {}, wardrobeState, setWardrobeState,
@@ -58,6 +70,190 @@ async function ready(hook: { readonly result: { readonly current: ReturnType<typ
 }
 
 describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
+  it("얼굴과 헤어 드래그를 프레임당 한 번만 모델에 표시하고 놓기·취소·문서 전환을 분리한다", async () => {
+    let current: ReturnType<typeof useFixture>;
+    function Inspector({ modelId }: { modelId: string }) {
+      const fixture = useFixture({ modelId });
+      useEffect(() => { current = fixture; }, [fixture]);
+      const { binding, h } = fixture;
+      const locked = binding.busyReason !== null || binding.previewEntryId != null;
+      return <>
+        <CharacterPrecisionRange binding={binding} disabled={locked} label="얼굴 폭" editLabel="얼굴 폭"
+          min={0.85} max={1.2} step={0.01} defaultValue={1} value={binding.snapshot.forgeFace.headWidth}
+          stepForValue={value => ({ kind: "forge-face", face: { headWidth: value } })}
+          onCommit={value => binding.commitFaceParams({ headWidth: value }, "얼굴 폭")} />
+        <HairRange binding={binding} hair={h.avatarForgeState.hair} limitKey="length" locked={locked}
+          onCommit={(key, value) => binding.commitHairParams({ [key]: value }, "헤어 길이")} />
+      </>;
+    }
+    const panel = render(<Inspector modelId="precision-one" />);
+    const settled = () => waitFor(() => expect(current.workbench.authoring.hydrated && !current.workbench.hostRuntime.pending).toBe(true));
+    await settled();
+    act(() => current.binding.commitHairParams({ style: "bob", replaceOriginal: true }, "단발"));
+    await settled();
+    const authority = current!.workbench.authoring.authority;
+    const baseline = authority.getSnapshot().document;
+    const revise = vi.spyOn(authority, "beginPreview");
+    const face = screen.getByRole("slider", { name: "얼굴 폭" });
+    const hair = screen.getAllByRole("slider").find(slider => slider !== face);
+    if (!hair) throw new Error("헤어 길이 조절이 없습니다.");
+    const change = (range: HTMLElement, value: number) => fireEvent.change(range, { target: { value: String(value) } });
+    act(() => { change(face, 1.04); change(face, 1.08); change(face, 1.12); });
+    await waitFor(() => expect(current.h.avatarForgeState.face.headWidth).toBe(1.12));
+    expect(revise).toHaveBeenCalledTimes(1);
+    expect(authority.getSnapshot().document).toBe(baseline);
+    expect(face.hasAttribute("disabled")).toBe(false);
+    expect(hair.hasAttribute("disabled")).toBe(true);
+    fireEvent.keyDown(face, { key: "Escape" });
+    await waitFor(() => expect(current.h.avatarForgeState.face.headWidth).toBe(1));
+    expect(authority.getSnapshot().document).toBe(baseline);
+    const length = current!.h.avatarForgeState.hair.length;
+    const value = length + 0.1;
+    change(hair, value);
+    await waitFor(() => expect(current.h.avatarForgeState.hair.length).toBeCloseTo(value));
+    expect(authority.getSnapshot().document).toBe(baseline);
+    change(hair, value + 0.1);
+    fireEvent.pointerUp(hair);
+    await settled();
+    expect(current!.h.avatarForgeState.hair.length).toBeCloseTo(value + 0.1);
+    expect(authority.getSnapshot().historyLength).toBe(2);
+    act(() => current.binding.undo());
+    await settled();
+    expect(current!.h.avatarForgeState.hair.length).toBeCloseTo(length);
+    change(face, 1.1);
+    await waitFor(() => expect(current.h.avatarForgeState.face.headWidth).toBe(1.1));
+    fireEvent.pointerCancel(face);
+    await waitFor(() => expect(current.h.avatarForgeState.face.headWidth).toBe(1));
+    expect(authority.getSnapshot().historyLength).toBe(1);
+    change(face, 1.1);
+    await waitFor(() => expect(current.h.avatarForgeState.face.headWidth).toBe(1.1));
+    const candidate = listCharacterSlotEntries("hair").find(entry => entry.apply.kind === "forge-hair" && entry.apply.hair.style === "long");
+    if (!candidate) throw new Error("긴 머리 카드가 없습니다.");
+    act(() => {
+      authority.cancelPreview();
+      current.binding.preview?.(candidate);
+    });
+    await waitFor(() => expect(authority.getSnapshot().previewCommandId).toBe(`shaper.preview/${candidate.id}`));
+    fireEvent.pointerUp(face);
+    expect(authority.getSnapshot().previewCommandId).toBe(`shaper.preview/${candidate.id}`);
+    act(() => authority.cancelPreview());
+    await settled();
+    fireEvent.keyDown(face, { key: "ArrowRight" });
+    fireEvent.keyUp(face, { key: "ArrowRight" });
+    await settled();
+    expect(current!.binding.snapshot.forgeFace.headWidth).toBe(1.01);
+    act(() => current.binding.undo());
+    await settled();
+    change(face, 1.11);
+    await waitFor(() => expect(current.h.avatarForgeState.face.headWidth).toBe(1.11));
+    panel.rerender(<Inspector modelId="precision-two" />);
+    await settled();
+    fireEvent.pointerUp(screen.getByRole("slider", { name: "얼굴 폭" }));
+    expect(current!.binding.history.length).toBe(0);
+    expect(authority.getSnapshot().previewDocument).toBeNull();
+  });
+
+  it("마지막 미리보기 값이 문서 검증에서 거절돼도 원고 삽입과 다음 편집을 다시 허용한다", async () => {
+    const hook = renderHook(() => useFixture());
+    await ready(hook);
+    const authority = hook.result.current.workbench.authoring.authority;
+    const original = authority.getSnapshot().document;
+    const gesture = startCharacterPrecisionGesture<string>(authority, "shaper.precision/test", "색상 편집",
+      (base, iris) => ({ ...base, look: { ...base.look, colors: { ...base.look.colors, iris } } }));
+    if (!gesture) throw new Error("색상 편집을 시작할 수 없습니다.");
+    act(() => { expect(gesture.preview("#3366ff")).toBe(true); });
+    expect(hook.result.current.binding.previewEntryId).toBe(gesture.id);
+    act(() => gesture.commit("invalid-color"));
+    await waitFor(() => expect(hook.result.current.binding.previewEntryId).toBeNull());
+    expect(authority.getSnapshot().document).toBe(original);
+    expect(authority.getSnapshot().historyLength).toBe(0);
+    await ready(hook);
+    act(() => hook.result.current.binding.commitFaceParams({ headWidth: 1.05 }, "얼굴 폭"));
+    await ready(hook);
+    expect(hook.result.current.h.avatarForgeState.face.headWidth).toBe(1.05);
+  });
+
+  it.each([true, false])("장르를 적용하고 한 번씩 취소·재실행하면 얼굴·헤어·색과 화면 음영이 함께 돌아온다 (눈 색 지원 %s)", async (withIris) => {
+    function MaterialControls() {
+      const { shaperMaterial, setShaperMaterial } = useCharacterShaperMaterialSettings();
+      return <>
+        <output>{shaperMaterial.shadePos}</output>
+        <button onClick={() => setShaperMaterial(current => ({ ...current, shadePos: 0.21 }))}>사용자 음영</button>
+      </>;
+    }
+    const hook = renderHook(({ modelId }) => useFixture({ modelId, withIris }), { initialProps: { modelId: "starter-first" } });
+    await ready(hook);
+    const panel = () => <CharacterShaperSessionSettingsProvider>
+      <CharacterShaperGenreStarters binding={hook.result.current.binding} disabled={false} />
+      <MaterialControls />
+    </CharacterShaperSessionSettingsProvider>;
+    const editor = render(panel());
+    const update = () => editor.rerender(panel());
+    const binding = () => hook.result.current.binding;
+    const card = () => screen.getByRole("button", { name: "로판 영애 스타일 바로 적용" });
+    const starter = CHARACTER_GENRE_STARTERS[0];
+    if (!starter) throw new Error("장르 프리셋이 필요합니다.");
+    expect(binding().profile.irisTintable).toBe(withIris);
+    fireEvent.click(screen.getByRole("button", { name: "사용자 음영" }));
+    const original = hook.result.current.workbench.authoring.snapshot.document;
+    fireEvent.click(card());
+    await ready(hook);
+    update();
+    expect(binding().history.length).toBe(1);
+    expect(binding().snapshot.forgeFace).toMatchObject(starter.face);
+    expect(hook.result.current.h.avatarForgeState.hair).toMatchObject(starter.hair);
+    expect(binding().recipe.colors).toMatchObject({ skin: starter.skinHex, iris: withIris ? starter.irisHex : original.look.colors.iris ?? null });
+    expect(screen.getByRole("status").textContent).toBe(String(starter.material.shadePos));
+    expect(card().getAttribute("aria-pressed")).toBe("true");
+    act(() => binding().undo());
+    await ready(hook);
+    update();
+    const restored = hook.result.current.workbench.authoring.snapshot.document;
+    expect(restored.recipe).toEqual(original.recipe);
+    expect(restored.deformation).toEqual(original.deformation);
+    expect(restored.look).toEqual(original.look);
+    expect(screen.getByRole("status").textContent).toBe("0.21");
+    expect(card().getAttribute("aria-pressed")).toBe("false");
+    act(() => binding().redo());
+    await ready(hook);
+    update();
+    expect(card().getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(card());
+    expect(binding().history.length).toBe(1);
+    const materialOnlyBase = hook.result.current.workbench.authoring.snapshot.document;
+    fireEvent.click(screen.getByRole("button", { name: "사용자 음영" }));
+    expect(card().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(card());
+    expect(binding().history.length).toBe(2);
+    expect(hook.result.current.workbench.authoring.snapshot.document).toBe(materialOnlyBase);
+    act(() => binding().undo());
+    expect(screen.getByRole("status").textContent).toBe("0.21");
+    act(() => binding().redo());
+    expect(screen.getByRole("status").textContent).toBe(String(starter.material.shadePos));
+    expect(hook.result.current.workbench.authoring.snapshot.document).toBe(materialOnlyBase);
+    act(() => binding().undo());
+    hook.rerender({ modelId: "starter-second" });
+    await ready(hook);
+    update();
+    expect(card().getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("여섯 장르를 차례로 적용해도 캐릭터의 다른 얼굴 수치와 명시적 헤어·눈 팔레트를 유지한다", async () => {
+    const hook = renderHook(() => useFixture({ withIris: true }));
+    await ready(hook);
+    act(() => hook.result.current.binding.commitFaceParams({ headDepth: 1.07 }, "사용자 두상 깊이"));
+    for (const starter of CHARACTER_GENRE_STARTERS) {
+      act(() => hook.result.current.binding.genreStarter?.apply(starter));
+      await ready(hook);
+      const { binding, h } = hook.result.current;
+      expect(binding.genreStarter?.matches(starter)).toBe(true);
+      expect(h.avatarForgeState.face.headDepth).toBe(1.07);
+      expect(h.avatarForgeState.hair).toMatchObject(starter.hair);
+      expect(binding.recipe.colors.iris).toBe(starter.irisHex);
+    }
+    expect(hook.result.current.binding.history.length).toBe(1 + CHARACTER_GENRE_STARTERS.length);
+  });
+
   it("색과 정밀 얼굴을 문서에 먼저 확정하고 호스트 복원·undo·redo는 이력을 추가하지 않는다", async () => {
     const hook = renderHook(useFixture);
     await ready(hook);
@@ -224,4 +420,42 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
     expect(hook.result.current.workbench.hostRuntime.error).toBeNull();
   });
 
+});
+
+it("원고 체형과 매트릭스를 저장하고 V3 실행 취소 한 번으로 직전 수동 체형을 복구한다", async () => {
+  const { applyBodyMatrixEdit, createDefaultBodyAndHairState } = await import("../../character-shaper/studio-webtoon-21-body-and-3part-hair");
+  const hook = renderHook(() => useFixture({ modelId: "body-v3" }));
+  await ready(hook);
+  const state = () => hook.result.current;
+  const before = state().h.avatarForgeState;
+  const tall = { ...before, proportions: { ...before.proportions, overallHeight: 1.25, armLength: 1.1 } };
+  act(() => state().binding.commitBodyShape?.(tall, "수동 키 조절"));
+  await ready(hook);
+  const next = applyBodyMatrixEdit(state().h.avatarForgeState, { ...createDefaultBodyAndHairState(), sliderOffsets: { neckLength: 0.05, chestDepth: 0.35 } });
+  const drag = state().binding.startBodyGesture?.();
+  if (!drag) throw new Error("체형 드래그를 시작할 수 없습니다.");
+  const intermediate = applyBodyMatrixEdit(tall, { ...createDefaultBodyAndHairState(), sliderOffsets: { neckLength: 0.02, chestDepth: 0.1 } });
+  act(() => { expect(drag.preview(intermediate)).toBe(true); });
+  await waitFor(() => expect(state().binding.previewEntryId).toBe(drag.id));
+  expect(state().binding.history.length).toBe(1);
+  expect(state().h.avatarForgeState.proportions).toEqual(tall.proportions);
+  expect(state().binding.startBodyGesture?.()).toBeNull();
+  act(() => { drag.commit(next); });
+  await ready(hook);
+  expect(state().binding.history.length).toBe(2);
+  const json = serializeCharacterDocumentV3(state().workbench.authoring.snapshot.document);
+  expect(state().h.avatarForgeState.proportions).toMatchObject({ overallHeight: 1.25, armLength: 1.1, neckLength: 1.012, bodyShape: { chestDepth: 0.35 } });
+  act(() => state().binding.undo());
+  await ready(hook);
+  expect(state().h.avatarForgeState.proportions).toEqual(tall.proportions);
+  expect(state().h.avatarForgeState.bodyMatrix).toBeUndefined();
+  act(() => state().binding.redo());
+  await ready(hook);
+  expect(state().h.avatarForgeState.bodyMatrix?.sliderOffsets).toEqual({ neckLength: 0.05, chestDepth: 0.35 });
+  act(() => state().binding.undo());
+  await ready(hook);
+  await act(async () => { expect(await state().workbench.authoring.importJson(json)).toBe(true); });
+  await ready(hook);
+  expect(state().h.avatarForgeState.proportions).toEqual(next.proportions);
+  expect(state().h.avatarForgeState.bodyMatrix).toEqual(next.bodyMatrix);
 });

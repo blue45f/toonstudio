@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "منوی اصلی",
+  "studio.mainMenu.item.3d.character": "استودیوی شخصیت‌های سه‌بعدی",
   "studio.mainMenu.itemUnavailableHint": "دریابید که چرا این دستور در حالت فعلی در دسترس نیست.",
   "studio.mainMenu.unavailableReason": "شرایط استفاده",
   "studio.mainMenu.group.file.label": "فایل",

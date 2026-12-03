@@ -136,7 +136,7 @@ const STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS = 6;
 const STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES = 20;
 
 const TABS: readonly { id: MannequinTabId; label: string; icon: ReactElement }[] = Object.freeze([
-  { id: "shaper", label: "셰이퍼", icon: <Wand2 size={13} aria-hidden /> },
+  { id: "shaper", label: "인형 외형", icon: <Wand2 size={13} aria-hidden /> },
   { id: "body", label: "체형", icon: <UserRound size={13} aria-hidden /> },
   { id: "pose", label: "포즈", icon: <PersonStanding size={13} aria-hidden /> },
   { id: "magic", label: "매직 포저", icon: <Move3d size={13} aria-hidden /> },

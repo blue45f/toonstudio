@@ -81,7 +81,7 @@ export const STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES: readonly StudioBg3dEssentia
       id: "blender-hero-v12-prop-3d",
       labelKo: "블렌더 플래그십 히어로 V12",
       labelEn: "Blender Flagship Hero Props V12",
-      descriptionKo: "3D 셰이퍼 웹툰 두상 흉상·판타지 각성 룬 대검 제단·모던 에스프레소 카페 바·헌터 홀로 게이트 터미널 4종",
+      descriptionKo: "웹툰 두상 흉상·판타지 각성 룬 대검 제단·모던 에스프레소 카페 바·헌터 홀로 게이트 터미널 4종",
     },
     {
       id: "blender-modeler-kit-v13-prop-3d",
@@ -209,7 +209,7 @@ const RAW_KITBASH_V11_ROWS: readonly RawAssetRow[] = [
 ];
 
 const RAW_BLENDER_HERO_V12_ROWS: readonly RawAssetRow[] = [
-  ["webtoon-shaper-anime-bust-v12", "3D 셰이퍼 웹툰 주인공 두상·흉상 (V12)", "Webtoon Shaper Anime Hero Bust V12"],
+  ["webtoon-shaper-anime-bust-v12", "웹툰 주인공 두상·흉상 (V12)", "Webtoon Hero Bust V12"],
   ["fantasy-runic-sword-altar-v12", "로판·판타지 각성 룬 대검 제단 (V12)", "Fantasy Runic Greatsword Altar V12"],
   ["modern-cafe-espresso-bar-v12", "모던 에스프레소 카페 바·쇼케이스 (V12)", "Modern Cafe Espresso Bar & Showcase V12"],
   ["hunter-gate-holo-terminal-v12", "헌터 각성 포털 링·홀로 터미널 (V12)", "Hunter Gate Portal & Holo Terminal V12"],

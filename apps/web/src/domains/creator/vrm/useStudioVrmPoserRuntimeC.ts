@@ -22,6 +22,7 @@ import {
 import {
   resolveStudioVrmAvatarReferenceAppearanceState,
 } from "./studio-vrm-avatar-reference-product";
+import type { StudioVrmCutPresetSource } from "./studio-vrm-cut-preset-selection";
 import {
   cloneStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
@@ -62,6 +63,7 @@ import {
   type StudioVrmIkConstraint,
   type StudioVrmPoseTranslations,
 } from "./studio-vrm-scene-document";
+import { planStudioVrmWebcamFreeze } from "./studio-vrm-webcam-freeze";
 import {
   commitStudioVrmFullStateHistoryTransaction,
 } from "./studio-vrm-state-history";
@@ -85,11 +87,9 @@ import {
 import type { TrackingCalibration } from "./studio-vrm-tracking-calibration";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type { VrmLibraryEntry } from "./vrm-library";
-import type {
-  VRMHumanBoneName,
-} from "@pixiv/three-vrm";
 
 export interface PendingPoseData {
+    cutPresetSource?: StudioVrmCutPresetSource;
     poseId?: string;
     bones?: PoseBoneMap;
     yOffset?: number;
@@ -232,7 +232,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
     proportionRigRuntimeRef,
     proportionPoseReapplyRef,
     captureRef,
-    pendingCameraRestoreRef,
     jointIkTransactionRef,
     persistentIkReconcileRevisionRef,
     persistentIkResolvedSignatureRef,
@@ -482,6 +481,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
         fingerOverrides[boneName] = [rotation[0], rotation[1], rotation[2]];
       }
       const poseData: PendingPoseData = {
+        cutPresetSource: { scene: initialScene, src: initialDataUrl },
         bones: poseBones,
         yOffset: initialScene.pose.yOffset,
         poseTranslations: cloneStudioVrmPoseTranslations(initialScene.pose.translations),
@@ -508,7 +508,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
         mannequin: initialScene.appearance.mannequin,
       };
       pendingPoseDataRef.current = poseData;
-      pendingCameraRestoreRef.current = initialScene.camera;
       setTransparentBackground(initialScene.render.transparentBackground);
       setInsertBackgroundColor(initialScene.render.backgroundColor);
       setMannequinMode(initialScene.appearance.mannequin);
@@ -550,7 +549,6 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
       }
     } else if (!open) {
       pendingPoseDataRef.current = null;
-      pendingCameraRestoreRef.current = null;
       resetFullStateHistory();
     }
   }, [open, initialDataUrl, initialScene, resetFullStateHistory]);
@@ -694,33 +692,24 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
   };
 
   const handleCapturePose = () => {
-    if (!trackingDataRef.current) return;
-    const data = trackingDataRef.current;
-
-    setCustomBones((prev: PoseBoneMap) => {
-      const next = { ...prev };
-      Object.entries(data.bones as Record<string, [number, number, number]>).forEach(([boneName, rot]) => {
-        next[boneName as VRMHumanBoneName] = {
-          rotation: [rot[0], rot[1], rot[2]] as const,
-        };
-      });
-      return next;
-    });
-
-    setExpressionWeights((prev: Record<string, number>) => {
-      const next = { ...prev };
-      Object.entries(data.expressions).forEach(([name, val]) => {
-        next[name] = val as number;
-      });
-      return next;
-    });
-
+    if (!webcamActive || !vrm || !trackingDataRef.current) return;
+    const before = captureFullState();
+    const after = planStudioVrmWebcamFreeze(before, trackingDataRef.current, h.lockedPoseBones,
+      (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)));
+    if (!after) return;
+    const history = commitStudioVrmFullStateHistoryTransaction(fullStateHistoryRef.current, before, after, activeModelId);
+    fullStateHistoryRef.current = history;
+    setCanUndo(history.index > 0);
+    setCanRedo(history.index < history.entries.length - 1);
+    setCustomBones(after.bones);
+    h.setFingerEdits(after.fingerOverrides);
+    setExpressionWeights(after.expressionWeights);
     setWebcamActive(false);
   };
 
   // 웹캠 트래킹 세션(getUserMedia + MediaPipe rVFC 루프 + 캘리브레이션) —
   // use-studio-vrm-webcam-session 이 소유한다. 동작은 동일하고 상태는 여기 남는다.
-  useStudioVrmWebcamSession({
+  const handDetected = useStudioVrmWebcamSession({
     blinkStabilizerRef,
     calibrating,
     calibrationCountdown,
@@ -790,6 +779,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
     handleStartCalibration,
     handleClearCalibration,
     handleCapturePose,
+    handDetected,
     vrmCreativeReadOnly,
   });
 }

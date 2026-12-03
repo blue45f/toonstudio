@@ -151,7 +151,7 @@ export function StudioHybridDccDialog({
                 ["/studio/bg3d", bt("3D 배경", "3D Background"), "bg3d"],
                 ["/studio/poser", bt("3D 포즈", "3D Poser"), "mannequin"],
                 ["/studio/lift3d", bt("Lift3D", "Lift3D"), "layers"],
-                ["/studio/assets/characters/new", bt("캐릭터 셰이퍼", "Character Shaper"), "character"],
+                ["/studio/assets/characters/new", bt("3D 캐릭터 작업실", "3D Character Studio"), "character"],
               ] as const).map(([href, label, art]) => (
                 <a
                   key={href}

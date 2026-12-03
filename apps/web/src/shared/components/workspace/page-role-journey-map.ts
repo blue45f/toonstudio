@@ -202,7 +202,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     [
       nextStep("/studio/canvas", "드로잉 캔버스", "Drawing canvas", "구상한 장면과 레퍼런스를 바로 캔버스에 그리기", "Sketch planned scenes directly on the canvas", "creation"),
       nextStep("/studio/bg3d", "배경 · 3D 스테이지", "Background · 3D stage", "구상한 구도를 3D 카메라와 조명, 잉크선으로 배치", "Stage layouts with 3D camera, lighting and ink lines", "three-d"),
-      nextStep("/studio/character", "캐릭터 만들기", "Character shaper", "장면에 세울 캐릭터 표정·포즈 레퍼런스 맞추기", "Match character expressions and poses for the scene", "three-d"),
+      nextStep("/studio/character", "3D 캐릭터 작업실", "3D Character Studio", "장면에 세울 캐릭터 표정·포즈 레퍼런스 맞추기", "Match character expressions and poses for the scene", "three-d"),
     ]),
   pageRole("/studio/generate", 2, "three-d", ["AI 생성 실험실", "AI Generation Lab"],
     ["영상·3D·스토리보드 생성 도구의 조건을 비교하고 장면을 실험하는 공간", "Compare tool conditions and experiment with scene generation"],
@@ -220,7 +220,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
       nextStep("/devices", "기기·연결 설정", "Devices & companion", "보조 기기와 홈 GPU 페어링 점검", "Check companion devices & home GPU", "support"),
       nextStep("/integrations", "연동 · MCP · CLI", "MCP & CLI integrations", "외부 AI 클라이언트·CLI 설정 보기", "Inspect external MCP & CLI guides", "support"),
     ]),
-  pageRole("/studio/assets/characters", 2, "three-d", ["캐릭터 만들기", "Character shaper"],
+  pageRole("/studio/assets/characters", 2, "three-d", ["3D 캐릭터 작업실", "3D Character Studio"],
     ["캐릭터 외형과 표정, 포즈, 3D 마네킹 레퍼런스를 만들고 저장하는 작업대", "Design characters, expressions, poses and 3D figure references"],
     ["작품 전체에서 작화를 일관되게 지키는 캐릭터 시트와 3D 포즈 전용 도구예요", "Consistent character sheets and 3D pose rigs for every episode"],
     [

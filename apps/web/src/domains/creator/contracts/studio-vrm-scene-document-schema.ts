@@ -5,6 +5,7 @@ import {
   STUDIO_VRM_FINGER_BONES,
   STUDIO_VRM_HUMANOID_BONES,
   type StudioVrmCanonicalData,
+  type StudioVrmPresetSelection,
 } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import {
   STUDIO_VRM_RIG_PROFILE_PURPOSE,
@@ -271,6 +272,8 @@ export interface StudioVrmSceneDocument {
   readonly version: typeof STUDIO_VRM_SCENE_DOCUMENT_VERSION;
   /** 라이브러리에서 제작한 캐릭터의 문서 ID. 같은 VRM을 쓰는 별개 캐릭터를 구분한다. */
   readonly characterDocumentId?: string;
+  /** 라이브러리에서 마지막으로 선택한 항목. 실제 관절·표정 값은 장면에 별도로 저장한다. */
+  readonly presetSelection?: StudioVrmPresetSelection;
   readonly model: StudioVrmSceneModel;
   readonly pose: StudioVrmPoseState;
   readonly expressions: Readonly<Record<string, number>>;
@@ -447,7 +450,7 @@ export const VERSION_FIVE_ROOT_KEYS = new Set([
   ...VERSION_TWO_TO_FOUR_ROOT_KEYS,
   "surfacePaint",
 ]);
-const VERSION_ONE_POSE_KEYS = new Set([
+export const VERSION_ONE_POSE_KEYS = new Set([
   "bones",
   "yOffset",
   "bodyRotationY",

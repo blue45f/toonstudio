@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "ዋና ምናሌ",
+  "studio.mainMenu.item.3d.character": "የ3D ገጸ ባሕርይ ስቱዲዮ",
   "studio.mainMenu.itemUnavailableHint": "ይህ ትዕዛዝ አሁን ባለበት ሁኔታ ለምን እንደማይገኝ ይወቁ።",
   "studio.mainMenu.unavailableReason": "የአጠቃቀም ሁኔታዎች",
   "studio.mainMenu.group.file.label": "ፋይል",

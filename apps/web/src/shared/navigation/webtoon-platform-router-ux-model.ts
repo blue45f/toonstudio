@@ -486,7 +486,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
       { id: "studio", href: "/studio", koLabel: "통합 스튜디오", enLabel: "Studio Home", badge: "AI STUDIO", exact: true },
       { id: "studio-new", href: "/studio/new", koLabel: "신작 개설", enLabel: "New Series", badge: "NEW" },
       { id: "studio-comic", href: "/studio/comic", koLabel: "원고 에디터", enLabel: "Comic Editor" },
-      { id: "character-shaper", href: "/studio/assets/characters/new", koLabel: "3D 캐릭터 셰이퍼", enLabel: "3D Character Shaper", badge: "3D·ASSET" },
+      { id: "character-shaper", href: "/studio/assets/characters/new", koLabel: "3D 캐릭터 작업실", enLabel: "3D Character Studio", badge: "3D·ASSET" },
       { id: "studio-import", href: "/studio/import", koLabel: "원고 변환·검수", enLabel: "Import & Convert" },
       { id: "showcase-promo", href: "/showcase/promo", koLabel: "예고편 스튜디오", enLabel: "Promo Trailer", badge: "SHORT-VOD" },
       { id: "studio-publish", href: "/studio/publish", koLabel: "회차 게시", enLabel: "Episode publishing" },

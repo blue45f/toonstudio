@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "menuja kryesore",
+  "studio.mainMenu.item.3d.character": "Studio e personazheve 3D",
   "studio.mainMenu.itemUnavailableHint": "Zbuloni pse kjo komandë nuk është e disponueshme në gjendjen e saj aktuale.",
   "studio.mainMenu.unavailableReason": "Kushtet e kërkuara",
   "studio.mainMenu.group.file.label": "Skedar",

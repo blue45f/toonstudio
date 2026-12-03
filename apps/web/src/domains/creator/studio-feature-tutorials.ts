@@ -637,11 +637,11 @@ export const STUDIO_FEATURE_TUTORIALS: StudioFeatureTutorial[] = [
   {
     id: "character-shaper",
     category: "threed",
-    title: "캐릭터 셰이퍼",
+    title: "3D 캐릭터 작업실",
     summary: "프리셋 카드로 얼굴, 헤어, 의상을 고르고 투명 PNG나 레이어 PSD로 내보내요.",
     badge: "셰",
     tryAction: "character-shaper",
-    tryLabel: "셰이퍼 열기",
+    tryLabel: "작업실 열기",
     steps: [
       {
         title: "모델 고르고 카드 고르기",

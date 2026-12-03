@@ -11,6 +11,18 @@ import {
 afterEach(resetStudioCommandExecutionBindingsForTests);
 
 describe("studio command execution registry", () => {
+  it("저장된 옛 캐릭터 명령도 작업실의 현재 메뉴 동작으로 실행한다", () => {
+    const execute = vi.fn();
+    const [binding] = createStudioCommandExecutionBindings([{ items: [{
+      commandId: "insert.character-3d", label: "3D 캐릭터 작업실", onSelect: execute, searchActivation: "execute",
+    }] }]);
+    installStudioCommandExecutionBindings([binding!]);
+    const live = getStudioCommandExecutionBindings();
+    expect(live.get("insert.character-shaper")).toBe(live.get("insert.character-3d"));
+    live.get("insert.character-shaper")?.execute();
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
   it("publishes only explicitly opted-in, non-dangerous menu rows", () => {
     const execute = vi.fn();
     const bindings = createStudioCommandExecutionBindings([

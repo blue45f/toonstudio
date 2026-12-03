@@ -1,6 +1,8 @@
+import { writeCharacterBody } from "../application/character-document-body";
+import { startCharacterPrecisionGesture } from "./character-precision-gesture";
 import { VRM } from "@pixiv/three-vrm";
 import { Euler, Quaternion } from "three";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove } from "../../character-shaper/character-shaper-apply-plan";
 import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
@@ -11,8 +13,10 @@ import { createStudioVrmHandPose, STUDIO_VRM_HAND_POSE_TYPES } from "../../vrm/s
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
+import { matchesCharacterShaperPatch } from "../../character-shaper/character-shaper-custom-quality";
 import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
-import { characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-shaper-document-plan";
+import { characterDocumentHair, characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-shaper-document-plan";
 
 import type { CharacterShaperBinding, CharacterShaperCommitResult } from "../../character-shaper/character-shaper-ui-contract";
 import type { CharacterApplyPlan, CharacterApplyStep, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
@@ -23,6 +27,7 @@ import type { CharacterDocumentV3 } from "../document/character-document-v3";
 export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, authoring: CharacterAuthoringAuthorityHookResult, h: StudioVrmPoserHost): CharacterShaperBinding {
   const baseline = useRef<{ owner: typeof authoring.authority; document: CharacterDocumentV3 } | null>(null);
   const sequence = useRef(0);
+  const precisionOwner = useMemo(() => ({ authority: authoring.authority, vrm: h.vrm }), [authoring.authority, h.vrm]);
   const preview = authoring.snapshot.previewCommandId;
   const compareActive = preview?.startsWith("shaper.compare/") ?? false;
   const previewEntryId = preview?.startsWith("shaper.preview/") ? preview.slice("shaper.preview/".length) : null;
@@ -34,11 +39,11 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     if (authoring.hydrated && baseline.current?.owner !== authoring.authority) baseline.current = { owner: authoring.authority, document: authoring.authority.getSnapshot().document };
   }, [authoring.authority, authoring.hydrated]);
 
-  const dispatchTarget = useCallback((target: CharacterDocumentV3, label: string, previewId?: string) => {
+  const dispatchTarget = useCallback((target: CharacterDocumentV3, label: string, previewId?: string, sessionEdit?: CharacterAuthoringSessionEdit) => {
     const current = authoring.authority.getSnapshot().document;
     const command = { commandId: previewId ?? `shaper.edit/${++sequence.current}`, label, source: "user" as const,
       expectedDocumentId: current.documentId, expectedRevision: current.revision, operations: [{ kind: "restore-document" as const, document: target }] };
-    return previewId ? authoring.beginPreview(command) : authoring.dispatch(command);
+    return previewId ? authoring.beginPreview(command) : authoring.authority.dispatch(command, sessionEdit);
   }, [authoring]);
   const planSteps = (current: CharacterDocumentV3, steps: readonly CharacterApplyStep[], colors: Partial<CharacterRecipe["colors"]> = {}, expression?: CharacterDocumentV3["expression"]) => {
     const poseStep = steps.findLast((step) => step.kind === "pose-preset");
@@ -112,6 +117,38 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       if (busyReason || baseline.current?.owner !== authoring.authority) return;
       authoring.cancelPreview();
       dispatchTarget(baseline.current.document, "처음 상태로 되돌리기");
+    },
+    precisionEditor: {
+      owner: precisionOwner,
+      canContinue: !busyReason,
+      start: (label) => busyReason ? null : startCharacterPrecisionGesture(
+        authoring.authority, `shaper.precision/${++sequence.current}`, label,
+        (base, step) => planSteps(base, [step]),
+      ),
+    },
+    genreStarter: {
+      matches: (starter) => matchesCharacterShaperPatch(snapshot.forgeFace, starter.face)
+        && matchesCharacterShaperPatch(characterDocumentHair(document), starter.hair)
+        && recipe.colors.skin === starter.skinHex
+        && (!runtime.profile.irisTintable || recipe.colors.iris === starter.irisHex),
+      apply: (starter, materialEdit) => {
+        if (busyReason || authoring.authority.getSnapshot().previewDocument) return;
+        const current = authoring.authority.getSnapshot().document;
+        const target = planSteps(current, [{ kind: "forge-face", face: starter.face }, { kind: "forge-hair", hair: starter.hair }], {
+          skin: starter.skinHex,
+          ...(starter.hair.baseColor ? { hairBase: starter.hair.baseColor } : {}),
+          ...(starter.hair.tipColor ? { hairTip: starter.hair.tipColor } : {}),
+          ...(runtime.profile.irisTintable ? { iris: starter.irisHex } : {}),
+        });
+        dispatchTarget(target, `빠른 시작: ${starter.labelKo}`, undefined, materialEdit);
+      },
+    },
+    startBodyGesture: () => busyReason ? null : startCharacterPrecisionGesture(
+      authoring.authority, `shaper.body/${++sequence.current}`, "체형 비율 조절", writeCharacterBody,
+    ),
+    commitBodyShape: (forge, label) => {
+      if (busyReason || authoring.authority.getSnapshot().previewDocument) return;
+      dispatchTarget(writeCharacterBody(authoring.authority.getSnapshot().document, forge), label);
     },
     commitFaceParams: (face, label) => precision([{ kind: "forge-face", face }], label),
     commitSemanticMorphs: (morphs, label) => precision([{ kind: "semantic-morph", morphs }], label),

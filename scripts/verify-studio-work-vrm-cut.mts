@@ -10,7 +10,7 @@ import { chromium, type BrowserContext, type Locator, type Page } from "playwrig
 
 import { validateIsolatedMarketApiTarget } from "./isolated-market-api.mjs";
 import { openStudioBg3dEnginePanel, openStudioBg3dProfessionalMode } from "./lib/studio-bg3d-ui-interactions";
-import { openStudioLayerNavigator } from "./lib/studio-shell-interactions";
+import { enterStudioCharacterAdvancedEditing, openStudioLayerNavigator } from "./lib/studio-shell-interactions";
 import { confirmStudioVrmCutRights, editStudioVrmCutChannels, paintStudioVrmCut, verifyStudioVrmCutBytes } from "./lib/studio-vrm-cut-paint-qa";
 import { createStudioReviewHostActor, createStudioReviewHostFixture, inviteStudioReviewHostEditor, STUDIO_REVIEW_HOST_TITLE } from "./studio-review-host-steps";
 
@@ -28,14 +28,14 @@ async function manuscript(context: BrowserContext, origin: URL, workId: string, 
   page.setDefaultTimeout(timeout);
   await page.goto(`${origin.origin}/studio/work/${encodeURIComponent(workId)}/canvas?language=ko`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: STUDIO_REVIEW_HOST_TITLE, exact: true }).waitFor();
-  await page.getByTitle("전체 도구 35종 모두 보기", { exact: true }).waitFor();
+  await page.locator('[data-studio-rail-all-tools="true"]').filter({ visible: true }).waitFor();
   return page;
 }
 
 async function placeCharacter(page: Page) {
-  await page.getByTitle("전체 도구 35종 모두 보기", { exact: true }).click();
+  await page.locator('[data-studio-rail-all-tools="true"]').filter({ visible: true }).click();
   await page.getByRole("dialog", { name: "전체 도구", exact: true }).locator('button[data-studio-catalog-tool-id="vrm3d"]').click();
-  const poser = page.locator("[data-studio-vrm-dialog]").filter({ visible: true });
+  const poser = await enterStudioCharacterAdvancedEditing(page, timeout);
   await poser.locator("canvas").first().waitFor();
   const authoredPixels = painted ? await paintStudioVrmCut(page, poser, modelPath, output) : {};
   const add = poser.getByRole("button", { name: /이 포즈로 추가/u });

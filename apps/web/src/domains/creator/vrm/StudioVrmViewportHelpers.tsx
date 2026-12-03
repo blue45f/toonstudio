@@ -20,6 +20,7 @@ import {
   pauseStudioVrmCaptureOrbit,
   type OrbitLike,
   type CaptureState,
+  type StudioVrmCutCamera,
   type ViewportApi,
 } from "./StudioVrmPoserTypes";
 
@@ -31,13 +32,18 @@ export { CameraDirector } from "./StudioVrmCameraDirector";
 // ── ViewportController ──────────────────────────────────────────────
 
 // Canvas 내부에서 OrbitControls/카메라를 잡아 줌 등 명령형 동작을 패널 오버레이로 노출.
-export function ViewportController({ onReady }: { onReady: (api: ViewportApi | null) => void }) {
+export function ViewportController({ onReady, vrm, presetId, cutCameraRef }: {
+  onReady: (api: ViewportApi | null, previous?: ViewportApi) => void;
+  vrm: VRM | null;
+  presetId: string;
+  cutCameraRef: { current: StudioVrmCutCamera | null };
+}) {
   const camera = useThree((s) => s.camera);
   const controls = useThree((s) => s.controls) as OrbitLike;
   const invalidate = useThree((s) => s.invalidate);
 
   useEffect(() => {
-    onReady({
+    const api: ViewportApi = {
       pauseOrbit: () => pauseStudioVrmCaptureOrbit(controls),
       zoomBy: (factor: number) => {
         const target = controls?.target ?? new THREE.Vector3(0, 1, 0);
@@ -68,11 +74,29 @@ export function ViewportController({ onReady }: { onReady: (api: ViewportApi | n
       restoreCamera: (settings: StudioVrmCameraSettings) => {
         restorePerspectiveCamera(camera, controls, settings, invalidate);
       },
-    });
-    return () => {
-      onReady(null);
     };
-  }, [camera, controls, invalidate, onReady]);
+    const shot = cutCameraRef.current;
+    if (shot && shot.vrm === vrm) {
+      if (presetId !== "custom") {
+        cutCameraRef.current = null;
+      } else if (controls?.target && camera instanceof THREE.PerspectiveCamera) {
+        const settings = shot.read?.() ?? shot.settings;
+        const distance = Math.hypot(...settings.position.map((value, i) => value - settings.target[i]));
+        if (controls.minDistance !== undefined) controls.minDistance = Math.min(controls.minDistance, distance);
+        if (controls.maxDistance !== undefined) controls.maxDistance = Math.max(controls.maxDistance, distance);
+        api.restoreCamera(settings);
+        shot.read = api.readCamera;
+      }
+    }
+    onReady(api);
+    return () => {
+      if (shot && cutCameraRef.current === shot && shot.read === api.readCamera) {
+        shot.settings = api.readCamera() ?? shot.settings;
+        delete shot.read;
+      }
+      onReady(null, api);
+    };
+  }, [camera, controls, invalidate, onReady, vrm, presetId, cutCameraRef]);
 
   return null;
 }

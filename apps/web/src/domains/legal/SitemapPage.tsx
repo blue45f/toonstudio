@@ -278,7 +278,7 @@ const EXTRA_PRO_ENTRIES: readonly ExtraProEntry[] = [
 const ROUTE_SYNONYMS: Readonly<Record<string, string>> = {
   "/studio/comic": "드로잉 펜 선화 말풍선 컷 분할 원근 자 벡터 지우개 손떨림 보정",
   "/studio/bg3d": "3D 배경 선화 추출 카메라 소실점 blender glb",
-  "/studio/assets/characters/new": "3D 캐릭터 셰이퍼 포즈 등신대 얼굴 체형 vrm",
+  "/studio/assets/characters/new": "3D 캐릭터 작업실 셰이퍼 쉐이퍼 포즈 등신대 얼굴 체형 vrm",
   "/production": "협업 팀원 초대 역할 권한 공동 작업 핀 댓글 검수 승인 수정 이력 복원",
   "/market": "소재 마켓 브러시 스크린톤 상업용 무료 no-ai",
   "/my": "내 공간 서재 정산 알림 최근 작업",

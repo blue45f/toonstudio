@@ -65,8 +65,7 @@ export const STUDIO_RAIL_TOOL_CATALOG = [
   { id: "perspective", label: "투시 가이드", labelKey: "studio.settings.tool.perspective", defaultShortcut: "" },
   { id: "frame-anim", label: "프레임 애니메이션", labelKey: "studio.settings.tool.frameAnim", defaultShortcut: "" },
   { id: "mannequin3d", label: "기본 데생 인형", labelKey: "studio.settings.tool.mannequin", defaultShortcut: "" },
-  { id: "vrm3d", label: "인물·포즈 편집", labelKey: "studio.settings.tool.vrm3d", defaultShortcut: "" },
-  { id: "character-shaper", label: "캐릭터 만들기", labelKey: "studio.settings.tool.characterShaper", defaultShortcut: "" },
+  { id: "vrm3d", label: "3D 캐릭터 작업실", labelKey: "studio.settings.tool.vrm3d", defaultShortcut: "" },
   { id: "bg3d", label: "장면 도우미", labelKey: "studio.settings.tool.bg3d", defaultShortcut: "" },
   { id: "hybrid-dcc", label: "외부 3D 편집 연결", labelKey: "studio.settings.tool.hybridDcc", defaultShortcut: "" },
   { id: "reference", label: "참고 이미지", labelKey: "studio.settings.tool.reference", defaultShortcut: "" },
@@ -307,35 +306,29 @@ export function isStudioShortcutActionId(value: unknown): value is StudioShortcu
   return typeof value === "string" && STUDIO_SHORTCUT_ACTIONS.some((action) => action.id === value);
 }
 
-/** Normalize visible rail order: unique and catalog-only; invalid empty state gets the guided rail. */
+function currentRailToolId(id: unknown): unknown {
+  return id === "character-shaper" || id === "tool:character-shaper" ? "vrm3d" : id;
+}
+
+function knownRailIds(raw: unknown): StudioRailToolId[] {
+  return Array.isArray(raw) ? [...new Set(raw.map(currentRailToolId).filter(isStudioRailToolId))] : [];
+}
+
 export function normalizeStudioRailVisibleIds(value: unknown): StudioRailToolId[] {
-  const catalog = new Set(DEFAULT_STUDIO_RAIL_TOOL_ORDER);
-  const seen = new Set<StudioRailToolId>();
-  const out: StudioRailToolId[] = [];
-  if (Array.isArray(value)) {
-    for (const entry of value) {
-      if (!isStudioRailToolId(entry) || seen.has(entry) || !catalog.has(entry)) continue;
-      seen.add(entry);
-      out.push(entry);
-    }
-  }
-  // New/invalid state gets a compact, predictable creation path. Persist every valid user choice.
-  if (out.length === 0) return [...DEFAULT_STUDIO_RAIL_VISIBLE_IDS];
-  return out;
+  const ids = knownRailIds(value);
+  return ids.length ? ids : [...DEFAULT_STUDIO_RAIL_VISIBLE_IDS];
 }
 
 /** A stored array is an explicit choice even when it equals an old recommendation. */
 export function normalizeStudioToolbarPreferences(value: unknown): StudioToolbarPreferences {
   const record = value && typeof value === "object" ? value as Record<string, unknown> : {};
-  const known = (raw: unknown): StudioRailToolId[] => Array.isArray(raw)
-    ? [...new Set(raw.filter(isStudioRailToolId))] : [];
   const supplied = Array.isArray(record.visibleIds);
-  const pinned = known(record.visibleIds);
+  const pinned = knownRailIds(record.visibleIds);
   const configured = typeof record.configured === "boolean" ? record.configured : supplied;
   const view = (raw: unknown): StudioToolbarView => raw === "double" || raw === "list" ? raw : "single";
   const archivedIds = [...new Set([
     ...(Array.isArray(record.archivedIds) ? record.archivedIds : []),
-    ...(supplied ? (record.visibleIds as unknown[]).filter((id) => !isStudioRailToolId(id)) : []),
+    ...(supplied ? (record.visibleIds as unknown[]).filter((id) => !isStudioRailToolId(currentRailToolId(id))) : []),
   ].filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 128))].slice(0, 256);
   const profiles: StudioToolbarProfile[] = [];
   if (Array.isArray(record.profiles)) for (const raw of record.profiles.slice(0, 12)) {
@@ -343,7 +336,7 @@ export function normalizeStudioToolbarPreferences(value: unknown): StudioToolbar
     const item = raw as Record<string, unknown>;
     if (typeof item.id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/u.test(item.id)
       || typeof item.name !== "string" || !item.name.trim() || profiles.some(({ id }) => id === item.id)) continue;
-    const ids = known(item.visibleIds);
+    const ids = knownRailIds(item.visibleIds);
     if (!ids.length) continue;
     profiles.push({ id: item.id, name: item.name.trim().slice(0, 48), visibleIds: ids, view: view(item.view) });
   }

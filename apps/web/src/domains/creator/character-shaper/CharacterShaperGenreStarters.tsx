@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
-import { CHARACTER_GENRE_STARTERS, type CharacterGenreStarterPreset } from "./character-shaper-custom-quality";
+import { CHARACTER_GENRE_STARTERS, matchesCharacterShaperPatch, type CharacterGenreStarterPreset } from "./character-shaper-custom-quality";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
 
 import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
@@ -26,19 +26,16 @@ export function CharacterShaperGenreStarters({
   readonly compact?: boolean;
 }) {
   const [open, setOpen] = useState(!compact);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const { setShaperMaterial } = useCharacterShaperMaterialSettings();
+  const { shaperMaterial, setShaperMaterial } = useCharacterShaperMaterialSettings();
 
   const applyStarter = (starter: CharacterGenreStarterPreset) => {
-    if (disabled) return;
-    setActiveId(starter.id);
-    binding.commitFaceParams(starter.face, `빠른 시작: ${starter.labelKo} 얼굴`);
-    binding.commitHairParams(starter.hair, `빠른 시작: ${starter.labelKo} 헤어`);
-    binding.commitColor("skin", starter.skinHex);
-    if (binding.profile.irisTintable) {
-      binding.commitColor("iris", starter.irisHex);
-    }
-    setShaperMaterial((prev) => ({ ...prev, ...starter.material }));
+    if (disabled || !binding.genreStarter) return;
+    const patch = starter.material;
+    const previous = Object.fromEntries(Object.keys(patch).map(key => [key, shaperMaterial[key as keyof typeof shaperMaterial]]));
+    binding.genreStarter.apply(starter, matchesCharacterShaperPatch(shaperMaterial, patch) ? undefined : {
+      apply: () => setShaperMaterial(current => ({ ...current, ...patch })),
+      undo: () => setShaperMaterial(current => ({ ...current, ...previous })),
+    });
   };
 
   return (
@@ -75,7 +72,7 @@ export function CharacterShaperGenreStarters({
           </p>
           <div role="group" aria-label="장르 프리셋 선택" className="grid grid-cols-2 gap-1.5">
             {CHARACTER_GENRE_STARTERS.map((starter) => {
-              const selected = activeId === starter.id;
+              const selected = binding.genreStarter?.matches(starter) === true && matchesCharacterShaperPatch(shaperMaterial, starter.material);
               return (
                 <button
                   key={starter.id}
@@ -83,7 +80,7 @@ export function CharacterShaperGenreStarters({
                   data-testid={`shaper-genre-starter-${starter.id}`}
                   aria-pressed={selected}
                   aria-label={`${starter.labelKo} 스타일 바로 적용`}
-                  disabled={disabled}
+                  disabled={disabled || !binding.genreStarter}
                   onClick={() => applyStarter(starter)}
                   className={cn(
                     "shaper-spectrum-card flex min-h-11 flex-col items-start justify-center rounded-xl border px-2.5 py-1.5 text-left [word-break:keep-all]",

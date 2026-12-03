@@ -60,6 +60,9 @@ interface ColorLike {
 
 interface MtoonMutableMaterial {
   readonly name?: string;
+  readonly defines?: Record<string, string | number | boolean>;
+  readonly isOutline?: boolean;
+  readonly outlineWidthMode?: string;
   readonly isMToonMaterial?: boolean;
   readonly isMToonNodeMaterial?: boolean;
   shadingToonyFactor?: number;
@@ -72,7 +75,7 @@ interface MtoonMutableMaterial {
   shadeColorFactor?: ColorLike;
   parametricRimColorFactor?: ColorLike;
   outlineColorFactor?: ColorLike;
-  userData?: Record<string, unknown>;
+  userData?: Record<string, unknown> & { shaperMaterialUniforms?: ShaperMaterialDataUniforms };
   needsUpdate?: boolean;
 }
 
@@ -89,7 +92,27 @@ interface MtoonBaseline {
   readonly outlineColorHex?: string;
 }
 
+type MtoonFactor = Exclude<keyof MtoonBaseline, "shadeColorHex" | "rimColorHex" | "outlineColorHex">;
+
+type ProgramSettings = Pick<MtoonMutableMaterial, "defines" | "isOutline" | "outlineWidthMode">;
+
 const materialBaselines = new WeakMap<object, MtoonBaseline>();
+const lastProgramSettings = new WeakMap<MtoonMutableMaterial, ProgramSettings>();
+
+function programSettingsChanged(material: MtoonMutableMaterial): boolean {
+  const previous = lastProgramSettings.get(material);
+  const defines = material.defines ?? {};
+  const keys = Object.keys(defines);
+  if (previous && previous.isOutline === material.isOutline && previous.outlineWidthMode === material.outlineWidthMode
+    && keys.length === Object.keys(previous.defines ?? {}).length && keys.every(key => previous.defines?.[key] === defines[key])) {
+    return false;
+  }
+  lastProgramSettings.set(material, {
+    defines: { ...defines }, isOutline: material.isOutline, outlineWidthMode: material.outlineWidthMode,
+  });
+  return true;
+}
+
 const HAIR_MESH_OR_MATERIAL_PATTERN = /(?:hair|bang|ponytail|twintail|braid|ahoge|scalp|strand|머리|헤어)/iu;
 const HEAD_OR_FACE_PATTERN = /(?:face|head|eye|iris|brow|lash|mouth|lip|얼굴|눈)/iu;
 const HEX_COLOR_PATTERN = /^#?[0-9a-f]{6}$/iu;
@@ -104,14 +127,16 @@ function readColorHex(color: ColorLike | undefined): string | undefined {
   return `#${color.getHexString()}`;
 }
 
-function writeColorHex(color: ColorLike | undefined, hex: string | null | undefined, fallbackHex: string | undefined): void {
-  if (!color || typeof color.set !== "function") return;
+function writeColorHex(color: ColorLike | undefined, hex: string | null | undefined, fallbackHex: string | undefined): boolean {
+  if (!color || typeof color.set !== "function") return false;
+  const { r, g, b } = color;
   if (typeof hex === "string" && HEX_COLOR_PATTERN.test(hex.trim())) {
     const clean = hex.trim().startsWith("#") ? hex.trim() : `#${hex.trim()}`;
     color.set(clean);
   } else if (fallbackHex) {
     color.set(fallbackHex);
   }
+  return color.r !== r || color.g !== g || color.b !== b;
 }
 
 function captureBaseline(material: MtoonMutableMaterial): MtoonBaseline {
@@ -202,34 +227,45 @@ export function applyShaperMtoonUniformsToVrm(
       const baseline = captureBaseline(mat);
       const hair = isHairTarget(meshName, typeof mat.name === "string" ? mat.name : "");
 
-      mat.shadingToonyFactor = isModeling ? 0.25 : uniforms.mtoonShadingToonyFactor;
-      mat.shadingShiftFactor = isModeling ? -0.1 : uniforms.mtoonShadingShiftFactor;
-      mat.parametricRimLiftFactor = isModeling ? 0.08 : uniforms.mtoonParametricRimLift;
-      mat.parametricRimFresnelPowerFactor = fresnelPower;
-      mat.rimLightingMixFactor = isModeling ? 0.15 : rimMix;
+      let factorChanged = false;
+      const setFactor = (name: MtoonFactor, value: number) => {
+        if (mat[name] === value) return;
+        mat[name] = value;
+        factorChanged = true;
+      };
+      setFactor("shadingToonyFactor", isModeling ? 0.25 : uniforms.mtoonShadingToonyFactor);
+      setFactor("shadingShiftFactor", isModeling ? -0.1 : uniforms.mtoonShadingShiftFactor);
+      setFactor("parametricRimLiftFactor", isModeling ? 0.08 : uniforms.mtoonParametricRimLift);
+      setFactor("parametricRimFresnelPowerFactor", fresnelPower);
+      setFactor("rimLightingMixFactor", isModeling ? 0.15 : rimMix);
 
-      writeColorHex(mat.shadeColorFactor, isModeling ? null : input.shadeColorHex, baseline.shadeColorHex);
-      writeColorHex(mat.parametricRimColorFactor, isModeling ? null : input.rimColorHex, baseline.rimColorHex);
-      writeColorHex(mat.outlineColorFactor, isModeling ? null : input.outlineColorHex, baseline.outlineColorHex);
+      const shadeChanged = writeColorHex(mat.shadeColorFactor, isModeling ? null : input.shadeColorHex, baseline.shadeColorHex);
+      const rimChanged = writeColorHex(mat.parametricRimColorFactor, isModeling ? null : input.rimColorHex, baseline.rimColorHex);
+      const outlineChanged = writeColorHex(mat.outlineColorFactor, isModeling ? null : input.outlineColorHex, baseline.outlineColorHex);
 
       if (typeof baseline.outlineWidthFactor === "number") {
         // 헤어 내선 억제(hID*1) 활성 시 머리카락 내부 겹침 주선 간섭을 줄이기 위해 0.35x로 감쇠
         const hairFactor = hair && uniforms.hairShaderVariant === "simpleDisableInlineMatCapShader" ? 0.35 : 1.0;
-        mat.outlineWidthFactor = Number((baseline.outlineWidthFactor * outlineScale * hairFactor).toFixed(5));
+        setFactor("outlineWidthFactor", Number((baseline.outlineWidthFactor * outlineScale * hairFactor).toFixed(5)));
         if (hair && hairFactor < 1) hairSuppressedMaterials += 1;
       } else if (hair && uniforms.hairShaderVariant === "simpleDisableInlineMatCapShader") {
         hairSuppressedMaterials += 1;
       }
 
       if (typeof mat.outlineLightingMixFactor === "number") {
-        mat.outlineLightingMixFactor = uniforms.outlineAspectRatio > 1 ? 0.2 : (baseline.outlineLightingMixFactor ?? 0.5);
+        setFactor("outlineLightingMixFactor", uniforms.outlineAspectRatio > 1 ? 0.2 : (baseline.outlineLightingMixFactor ?? 0.5));
       }
 
       const userData = (mat.userData ??= {});
+      const mode = isModeling ? "modeling" : "toon";
+      const suppressed = hair && uniforms.hairShaderVariant === "simpleDisableInlineMatCapShader";
+      const variantChanged = userData.shaperShaderMode !== mode || userData.shaperHairInlineSuppressed !== suppressed
+        || userData.shaperMaterialUniforms?.hairShaderVariant !== uniforms.hairShaderVariant;
       userData.shaperMaterialUniforms = uniforms;
-      userData.shaperShaderMode = isModeling ? "modeling" : "toon";
-      userData.shaperHairInlineSuppressed = hair && uniforms.hairShaderVariant === "simpleDisableInlineMatCapShader";
-      mat.needsUpdate = true;
+      userData.shaperShaderMode = mode;
+      userData.shaperHairInlineSuppressed = suppressed;
+      // 두 번째 프레임에도 비동기 재질을 찾되 같은 값으로 프로그램 버전을 올리지 않는다.
+      if (programSettingsChanged(mat) || factorChanged || shadeChanged || rimChanged || outlineChanged || variantChanged) mat.needsUpdate = true;
     }
   });
 

@@ -48,7 +48,7 @@ const ALL_TOOL_IDS: readonly DeepCompareToolId[] = DEEP_COMPARE_TOOLS.map((tool)
 const COPY = {
   ko: {
     eyebrow: "5-DOMAIN DEEP MATRIX · 8 TOOLS INCLUDING MAGMA STUDIO",
-    heading: "브러시 · 필터 · 드로잉 · 협업 · 3D 셰이퍼 5대 심층 도표 비교 (8종)",
+    heading: "브러시 · 필터 · 드로잉 · 협업 · 3D 캐릭터 편집 5대 심층 도표 비교 (8종)",
     subtitle:
       "ToonStudio와 Magma Studio·CSP·Procreate·Photoshop·Rebelle 7·Blender·ibisPaint 8종을 5개 전문 탭(총 42개 실무 항목)으로 나란히 비교해요. 경쟁사의 검증된 강점(★)도 숨기지 않고 표기해요.",
     tablistAria: "5대 심층 비교 도메인 탭",

@@ -55,7 +55,7 @@ function ProjectShelf({ bi }: { bi: Localize }) {
 function CharacterSheet({ bi }: { bi: Localize }) {
   const [character, setCharacter] = useState<"pink" | "blue">("pink");
   return (
-    <Workspace kind="character" title={bi("캐릭터 스튜디오", "Character studio")} href="/studio/assets/characters/new" icon={Users} caption={bi("인물의 표정과 머리 모양, 의상을 나란히 놓고 맞춰요", "Match face, hair and outfit sheets in one view")} bi={bi}>
+    <Workspace kind="character" title={bi("3D 캐릭터 작업실", "3D Character Studio")} href="/studio/assets/characters/new" icon={Users} caption={bi("인물의 표정과 머리 모양, 의상을 나란히 놓고 맞춰요", "Match face, hair and outfit sheets in one view")} bi={bi}>
       <div className="rd-mini-character-portrait"><MiniArt name={`character-${character}`} /><span>{bi("캐릭터 예시", "Character example")}</span></div>
       <div className="rd-mini-character-sheet">
         <div className="rd-mini-character-picker" role="group" aria-label={bi("예시 캐릭터 선택", "Choose an example character")}>

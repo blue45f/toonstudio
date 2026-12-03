@@ -67,17 +67,18 @@ export function createStudioVrmProportionPoseTransaction(
   input: StudioVrmProportionPoseTransactionInput,
 ) {
   return createStudioVrmProportionFitTransaction(vrm, () => {
-      applyPoserVisualState(vrm, {
-        bones: input.bones,
-        yOffset: input.yOffset,
-        poseTranslations: input.poseTranslations,
-        fingerEdits: input.fingerEdits,
-        bodyScale: input.bodyScale,
-      });
-      applyRotationToVrm(vrm, input.bodyRotation);
-      applyExpressionWeightsToVrm(vrm, input.expressionWeights);
-      vrm.scene.updateMatrixWorld(true);
-      return true;
+    // 체형 측정이 중립화한 루트를 먼저 복원해야 방향 기반 팔다리와 치마 충돌체가 같은 쪽을 향한다.
+    applyRotationToVrm(vrm, input.bodyRotation);
+    applyPoserVisualState(vrm, {
+      bones: input.bones,
+      yOffset: input.yOffset,
+      poseTranslations: input.poseTranslations,
+      fingerEdits: input.fingerEdits,
+      bodyScale: input.bodyScale,
+    });
+    applyExpressionWeightsToVrm(vrm, input.expressionWeights);
+    vrm.scene.updateMatrixWorld(true);
+    return true;
   });
 }
 

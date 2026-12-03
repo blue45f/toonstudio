@@ -27,6 +27,7 @@ import {
 } from "./studio-vrm-virtual-fingertip";
 
 import type { VrmPropRigMetrics, ResolvedPropAttachment } from "./studio-vrm-prop-rig";
+import type { StudioVrmGripFrameIntent } from "./use-studio-vrm-grip-intent";
 import type { PropInstance, PropAnchorDef } from "./studio-vrm-props";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
@@ -291,7 +292,7 @@ export function createStudioVrmGripContactPasses(
 
 const NO_LOCKS: readonly string[] = [];
 
-export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, lockedBones = NO_LOCKS, disabled = false, capturePaused = false, idleGripPoseId }: {
+export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, lockedBones = NO_LOCKS, disabled = false, capturePaused = false, idleGripPoseId, gripIntent }: {
   vrm: VRM;
   items: readonly PropInstance[];
   metrics: VrmPropRigMetrics;
@@ -300,9 +301,10 @@ export function StudioVrmGripContactRefine({ vrm, items, metrics, rigRevision, l
   disabled?: boolean;
   capturePaused?: boolean;
   idleGripPoseId?: string;
+  gripIntent?: StudioVrmGripFrameIntent;
 }) {
   const invalidate = useThree((state) => state.invalidate);
-  const gripFrame = useStudioVrmIdleGripClearance(vrm, items, metrics, lockedBones, disabled ? undefined : idleGripPoseId, rigRevision, capturePaused);
+  const gripFrame = useStudioVrmIdleGripClearance(vrm, items, metrics, lockedBones, disabled ? undefined : idleGripPoseId, rigRevision, capturePaused, gripIntent);
   const passes = useMemo(() => {
     void rigRevision;
     return disabled ? [] : createStudioVrmGripContactPasses(vrm, items, metrics, lockedBones);

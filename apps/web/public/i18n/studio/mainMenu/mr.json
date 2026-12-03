@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "मुख्य मेनू",
+  "studio.mainMenu.item.3d.character": "3D पात्रांचा स्टुडिओ",
   "studio.mainMenu.itemUnavailableHint": "ही कमांड सध्याच्या स्थितीत का उपलब्ध नाही ते शोधा.",
   "studio.mainMenu.unavailableReason": "वापराच्या अटी",
   "studio.mainMenu.group.file.label": "फाइल",

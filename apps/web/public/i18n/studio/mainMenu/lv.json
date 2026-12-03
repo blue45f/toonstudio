@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "galvenā izvēlne",
+  "studio.mainMenu.item.3d.character": "3D tēlu studija",
   "studio.mainMenu.itemUnavailableHint": "Uzziniet, kāpēc šī komanda pašreizējā stāvoklī nav pieejama.",
   "studio.mainMenu.unavailableReason": "Lietošanas nosacījumi",
   "studio.mainMenu.group.file.label": "Fails",

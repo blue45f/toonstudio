@@ -39,7 +39,7 @@ export const GENERATIVE_MODES: readonly GenerativeMode[] = Object.freeze([
       ko: "캐릭터의 실루엣과 의상 형태를 유지해요.",
       en: "Keep the character's silhouette and outfit shape.",
     },
-    alternative: { href: "/studio/assets/characters/new", label: { ko: "캐릭터 3D 셰이퍼로 직접 만들기", en: "Build it in Character Shaper" } },
+    alternative: { href: "/studio/assets/characters/new", label: { ko: "3D 캐릭터 작업실에서 직접 만들기", en: "Build it in 3D Character Studio" } },
   },
   {
     kind: "render-to-2d",

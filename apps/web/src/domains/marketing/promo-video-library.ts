@@ -662,8 +662,8 @@ const toolCopy = {
     en: { title: "Poser · Drawing mannequin", body: "Turning a drawing mannequin through poses." },
   },
   shaper: {
-    ko: { title: "캐릭터 셰이퍼", body: "3D 캐릭터를 빚는 작업의 분위기를 그린 클립이에요." },
-    en: { title: "Character shaper", body: "The mood of shaping a 3D character." },
+    ko: { title: "3D 캐릭터 작업실", body: "3D 캐릭터를 빚는 작업의 분위기를 그린 클립이에요." },
+    en: { title: "3D Character Studio", body: "The mood of shaping a 3D character." },
   },
   ailab: {
     ko: { title: "AI 변환실", body: "선화가 채색으로 바뀌는 AI 보조의 흐름을 그린 클립이에요." },

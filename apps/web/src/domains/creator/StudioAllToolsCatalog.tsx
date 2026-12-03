@@ -21,7 +21,7 @@ const QUICK_TOOL_ALIASES = [
   { query: "원근 자", ko: "원근 자", en: "Perspective" },
   { query: "칸 나누기", ko: "칸 나누기", en: "Cut split" },
   { query: "말풍선", ko: "말풍선", en: "Bubble" },
-  { query: "캐릭터 셰이퍼", ko: "캐릭터 셰이퍼", en: "Shaper" },
+  { query: "3D 캐릭터 작업실", ko: "3D 캐릭터 작업실", en: "3D Character Studio" },
   { query: "3D 배치", ko: "3D 배치", en: "3D place" },
   { query: "컷 댓글", ko: "컷 댓글", en: "Review pin" },
 ] as const;

@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "Hovedmeny",
+  "studio.mainMenu.item.3d.character": "3D-figurstudio",
   "studio.mainMenu.itemUnavailableHint": "Finn ut hvorfor denne kommandoen ikke er tilgjengelig i den nåværende tilstanden.",
   "studio.mainMenu.unavailableReason": "Krav for bruk",
   "studio.mainMenu.group.file.label": "Fil",
