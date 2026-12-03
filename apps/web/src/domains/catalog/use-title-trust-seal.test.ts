@@ -165,21 +165,69 @@ describe("useTitleTrustSeal", () => {
 
   it("서명 해시가 맞지 않는 인증은 지어내 보여주지 않고 null로 둔다", async () => {
     const tampered: ReaderTrustSealPayload = { ...issuedSeal(), seriesTitle: "바꿔치기한 작품" };
-    mockFetchWith(async () => jsonResponse({ seal: tampered, effectiveStatus: "active", summary: "유효" }));
+    const mockFetch = mockFetchWith(async () => jsonResponse({ seal: tampered, effectiveStatus: "active", summary: "유효" }));
 
     const { result } = renderHook(() => useTitleTrustSeal("studio-live-1"));
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
     await settleFetches();
 
     expect(result.current).toBeNull();
   });
 
   it("알 수 없는 상태 값이면 배지를 그리지 않는다", async () => {
-    mockFetchWith(async () => jsonResponse({ seal: issuedSeal(), summary: "상태 없음" }));
+    const mockFetch = mockFetchWith(async () => jsonResponse({ seal: issuedSeal(), summary: "상태 없음" }));
 
     const { result } = renderHook(() => useTitleTrustSeal("studio-live-1"));
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
     await settleFetches();
 
     expect(result.current).toBeNull();
+  });
+
+  it("AI 학습 거부 여부를 밝히지 않은(null) 서버 인증도 서버와 같은 해시로 검증해 그대로 돌려준다", async () => {
+    // 서버가 제목·감사 해시만 받아 발급한 인증 그대로다. ip-governance.controller.test.ts가 같은 해시를 서버 쪽에서 고정한다.
+    const undeclared = {
+      sealSchemaVersion: 1,
+      slug: "golden-title",
+      seriesTitle: "골든 해시 작품",
+      level: "unverified",
+      verifiedStagesCount: 0,
+      totalStagesCount: 10,
+      commercialAssetsCleared: false,
+      aiTrainingOptOut: null,
+      voiceConsentVerified: false,
+      globalLocalesCount: 0,
+      masterAuditHash: "golden-audit-hash",
+      issuedAtIso: "2026-12-03T00:00:00.000Z",
+      sealDigestHash: "fnv1a-0fb397a6",
+    };
+    mockFetchWith(async () => jsonResponse({
+      seal: undeclared,
+      effectiveStatus: "active",
+      effectiveLevel: "unverified",
+      matchedRevocation: null,
+      tdmReservation: null,
+      summary: "저작권 인증 대기",
+      supersededSealDigestHash: null,
+    }));
+
+    const { result } = renderHook(() => useTitleTrustSeal("golden-title"));
+    await waitFor(() => expect(result.current).not.toBeNull());
+
+    expect(result.current?.seal.aiTrainingOptOut).toBeNull();
+    expect(result.current?.liveStatus.digestValid).toBe(true);
+    expect(result.current?.liveStatus.effectiveLevel).toBe("unverified");
+    expect(
+      issuedSeal({
+        seriesTitle: "골든 해시 작품",
+        verifiedStagesCount: 0,
+        commercialAssetsCleared: false,
+        aiTrainingOptOut: null,
+        voiceConsentVerified: false,
+        globalLocalesCount: 0,
+        masterAuditHash: "golden-audit-hash",
+      }).sealDigestHash,
+    ).toBe("fnv1a-0fb397a6");
   });
 
   it("철회된 인증은 철회·미인증 상태 그대로 돌려준다", async () => {

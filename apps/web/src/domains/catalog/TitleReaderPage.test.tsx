@@ -704,9 +704,32 @@ describe("독자 페이지 트러스트 배지", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("외부 플랫폼 작품에는 배지를 그리지 않고 인증 조회도 하지 않는다", async () => {
+  function fogSignalSeal() {
+    return buildReaderTrustSeal({
+      seriesTitle: "안개 속의 신호",
+      verifiedStagesCount: 10,
+      totalStagesCount: 10,
+      commercialAssetsCleared: true,
+      aiTrainingOptOut: true,
+      voiceConsentVerified: true,
+      globalLocalesCount: 2,
+      masterAuditHash: "reader-audit-hash-01",
+      issuedAtIso: "2026-12-01T00:00:00.000Z",
+    });
+  }
+
+  it("외부 플랫폼 작품은 서버가 유효한 인증을 돌려줘도 조회하지 않고 배지를 그리지 않는다", async () => {
     resource.data = { title: makeTitle({ slug: "nw-769209" }), episodes: [{ number: 1 }, { number: 2 }] };
-    const trustSealCalls = stubTrustSealFetch({ seal: null, effectiveStatus: "not-issued" });
+    const seal = fogSignalSeal();
+    const trustSealCalls = stubTrustSealFetch({
+      seal,
+      effectiveStatus: "active",
+      effectiveLevel: seal.level,
+      matchedRevocation: null,
+      tdmReservation: 1,
+      summary: "클린 IP 10단계 실시간 유효",
+      supersededSealDigestHash: null,
+    });
     renderReader("/title/nw-769209/read/2");
     await settleFetches();
 
@@ -732,17 +755,7 @@ describe("독자 페이지 트러스트 배지", () => {
   });
 
   it("운영자가 발급했다가 철회한 인증은 철회 상태로 정직하게 보여준다", async () => {
-    const seal = buildReaderTrustSeal({
-      seriesTitle: "안개 속의 신호",
-      verifiedStagesCount: 10,
-      totalStagesCount: 10,
-      commercialAssetsCleared: true,
-      aiTrainingOptOut: true,
-      voiceConsentVerified: true,
-      globalLocalesCount: 2,
-      masterAuditHash: "reader-audit-hash-01",
-      issuedAtIso: "2026-12-01T00:00:00.000Z",
-    });
+    const seal = fogSignalSeal();
     stubTrustSealFetch({
       seal,
       effectiveStatus: "revoked",
@@ -761,5 +774,14 @@ describe("독자 페이지 트러스트 배지", () => {
     const card = await screen.findByTestId("reader-trust-seal-card");
     expect(card.textContent).toContain("인증 철회됨");
     expect(card.textContent).not.toContain("클린 IP 10단계 완전 인증작");
+    // 철회된 인증의 확인 항목(초록 확인 표시)은 그리지 않고, 사유만 알린다.
+    expect(within(card).queryByTestId("reader-trust-seal-facts")).toBeNull();
+    for (const fact of ["상업 클린 소재 인증", "AI 무단 학습 금지", "정식 성우 음성권 계약 인증", "현지화 검증"]) {
+      expect(card.textContent).not.toContain(fact);
+    }
+    expect(card.querySelector(".text-good")).toBeNull();
+    expect(within(card).getByTestId("reader-trust-seal-revocation-alert").textContent).toBe(
+      "인증이 철회됐어요. 사유: 외주 폰트 라이선스 만료 (폰트 라이선스 만료)",
+    );
   });
 });
