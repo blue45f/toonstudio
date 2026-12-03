@@ -29,6 +29,7 @@ import {
 import { StudioPublishVerdictCard } from "./StudioPublishVerdictCard";
 import type { PublishVerdictInput } from "./studio-publish-verdict";
 
+import { PublishShareActions } from "./publishing/PublishShareActions";
 import { creatorWorkHref } from "./publishing/showcase-links";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -176,6 +177,14 @@ export function StudioPublishResultReceipt({
       </dl>
 
       {verdict && recoverable ? <StudioPublishVerdictCard verdict={verdict} /> : null}
+
+      <PublishShareActions
+        className="mt-4"
+        kind={kind}
+        workId={workId}
+        title={details?.title ?? ""}
+        description={details?.community.altText || undefined}
+      />
 
       {recoveryError ? (
         <p

@@ -26,6 +26,7 @@ import type { StudioProjectLibraryEntry, StudioProjectStatus } from "../studio-p
 import { PersonalCloudConnectionPanel } from "./PersonalCloudConnectionPanel";
 import { PersonalCloudUploadActions } from "./PersonalCloudUploadActions";
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
+import { StudioProjectLibraryEmptyVisual } from "./StudioProjectLibraryEmptyVisual";
 import { StudioQuickStart } from "./StudioQuickStart";
 import { usePersonalCloudConnections } from "./usePersonalCloudConnections";
 import { useStudioProjectLibrary } from "./useStudioProjectLibrary";
@@ -493,20 +494,26 @@ export function StudioSaveFirstProjectLibraryPage({
               ) : null}
             </div>
             {filteredProjects.length === 0 ? (
-              <div className="mt-5 rounded-3xl border border-dashed border-line bg-card/60 px-5 py-14 text-center">
-                <FolderOpen size={24} className="mx-auto text-fg-3" aria-hidden="true" />
-                <h2 className="mt-3 text-xl font-black text-fg">{bt("표시할 작업이 없어요", "No work to show")}</h2>
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                  {query.trim().length > 0 ? (
-                    <button type="button" onClick={() => setQuery("")} className={buttonClass({ variant: "outline", size: "sm" })}>{bt("검색어 지우기", "Clear search")}</button>
-                  ) : null}
-                  {view === "active" ? (
-                    <Link href="/studio/new" className={buttonClass({ className: "gap-2" })}><Plus size={16} aria-hidden="true" />{bt("새 작품 만들기", "Create new work")}</Link>
-                  ) : (
-                    <Link href="/studio" className={buttonClass({ variant: "outline", size: "sm" })}>{bt("내 작업으로 돌아가기", "Back to My work")}</Link>
-                  )}
+              view === "active" && query.trim().length === 0 ? (
+                <div className="mt-5">
+                  <StudioProjectLibraryEmptyVisual locale={legacyLocale} />
                 </div>
-              </div>
+              ) : (
+                <div className="mt-5 rounded-3xl border border-dashed border-line bg-card/60 px-5 py-14 text-center">
+                  <FolderOpen size={24} className="mx-auto text-fg-3" aria-hidden="true" />
+                  <h2 className="mt-3 text-xl font-black text-fg">{bt("표시할 작업이 없어요", "No work to show")}</h2>
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                    {query.trim().length > 0 ? (
+                      <button type="button" onClick={() => setQuery("")} className={buttonClass({ variant: "outline", size: "sm" })}>{bt("검색어 지우기", "Clear search")}</button>
+                    ) : null}
+                    {view === "active" ? (
+                      <Link href="/studio/new" className={buttonClass({ className: "gap-2" })}><Plus size={16} aria-hidden="true" />{bt("새 작품 만들기", "Create new work")}</Link>
+                    ) : (
+                      <Link href="/studio" className={buttonClass({ variant: "outline", size: "sm" })}>{bt("내 작업으로 돌아가기", "Back to My work")}</Link>
+                    )}
+                  </div>
+                </div>
+              )
             ) : view === "active" ? (
               <div className="mt-5 grid gap-3.5 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {filteredProjects.map((project) => {

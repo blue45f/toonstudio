@@ -45,12 +45,10 @@ const minimapViewportBoxSource = readFileSync(
   new URL("./StudioMinimapViewportBox.tsx", import.meta.url),
   "utf8",
 );
-const leftToolRailSource = [
+const leftToolRailSource = readFileSync(
   new URL("./StudioLeftToolRail.tsx", import.meta.url),
-  new URL("./StudioLeftToolRailViewToolsCluster.tsx", import.meta.url),
-]
-  .map((url) => readFileSync(url, "utf8"))
-  .join("\n");
+  "utf8",
+);
 const viewHudLoaderSource = readFileSync(
   new URL("./studio-view-tools-hud-loader.ts", import.meta.url),
   "utf8",
@@ -100,8 +98,8 @@ describe("StudioPage view integration contract", () => {
 
   it("shows effective magnification and exposes an accessible rail-to-toolbar relationship", () => {
     expect(stickyBannersSource).toContain("magnification={effScale}");
-    expect(leftToolRailSource).toContain('aria-controls="studio-view-tools-hud-zoom"');
-    expect(leftToolRailSource).toContain('data-studio-view-tool-trigger="rotate"');
+    expect(leftToolRailSource).toContain('"aria-controls": "studio-view-tools-hud-zoom"');
+    expect(leftToolRailSource).toContain('"data-studio-view-tool-trigger": "rotate"');
   });
 
   it("keeps the legacy canvas zoom cluster out of the full editor dock", () => {

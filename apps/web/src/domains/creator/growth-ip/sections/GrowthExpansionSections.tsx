@@ -1,9 +1,11 @@
 // 판권 제안 CRM · IP 확장 스튜디오 · SNS 공유 · 사용 환경과 앱 설치 · 교육 과정 섹션.
 import { BookOpen, Clapperboard, Copy, ExternalLink, GraduationCap, MonitorCheck, Plus, Scale, Share2 } from "lucide-react";
+import { StudioCreativeHoursCard } from "../../StudioCreativeHoursCard";
+import { createCreativeWorkTimeTracker } from "../../studio-creative-work-time-tracker";
 import { StudioFreshIdeasV2WorkbenchCard } from "../../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
 import { StudioIpMarketAndInteractiveGuideHub } from "../../ip-market-guide-hub";
 import { StudioIpExpansionPanel } from "../../storyworld/StudioIpExpansionPanel";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { SharePageButton } from "@/shared/components/share-page-button";
@@ -210,6 +212,24 @@ export function SocialShareSection({
   };
 
   const remixTitle = state?.synopsis.title.trim() || "웹툰 신작 런칭 · 비하인드 기획 노트";
+  const [sessionStartedAt, setSessionStartedAt] = useState(() => Date.now());
+  const synopsisTitle = state?.synopsis.title.trim() || "growth-ip-workbench";
+  const novelChapterCount = state?.novelChapters.length ?? 1;
+  const adaptationEpisodeCount = state?.adaptationEpisodes.length ?? 1;
+  const creativeTracker = useMemo(
+    () =>
+      createCreativeWorkTimeTracker(
+        synopsisTitle,
+        Math.max(1800, novelChapterCount * 1800),
+        Math.max(120, adaptationEpisodeCount * 240),
+        sessionStartedAt,
+      ),
+    [adaptationEpisodeCount, novelChapterCount, sessionStartedAt, synopsisTitle],
+  );
+  const resetCreativeSession = useCallback(() => {
+    setSessionStartedAt(Date.now());
+    notify(bi("이번 세션 작업 시간을 초기화했어요.", "Reset the current session timer."));
+  }, [notify]);
   const remixSummary =
     [state?.synopsis.logline, state?.synopsis.premise, state?.novelChapters[0]?.summary]
       .map((s) => s?.trim())
@@ -251,6 +271,12 @@ export function SocialShareSection({
               : undefined
           }
           onStatusChange={notify}
+        />
+      </div>
+      <div className="mt-4">
+        <StudioCreativeHoursCard
+          tracker={creativeTracker}
+          onResetSession={resetCreativeSession}
         />
       </div>
     </GrowthSection>
