@@ -124,16 +124,20 @@ function describeCutField(key: CutContextField, difference: CutDifference): stri
   return field;
 }
 
-/** The live viewport may have a different aspect. Keep its camera untouched during readback. */
-export function cameraForLinkedCut(source: Camera, frame: LinkedCutFrame): PerspectiveCamera {
+/** 캡처의 수평 투영은 원고에 저장하는 정수 프레임으로 고정하고 표시 카메라는 유지한다. */
+function cameraForRenderFrame(source: Camera, render: StudioVrmSceneDocument["render"]): PerspectiveCamera {
   if (!(source as PerspectiveCamera).isPerspectiveCamera) throw new Error("저장한 컷의 원근 카메라를 복원할 수 없어요.");
   const camera = (source as PerspectiveCamera).clone();
   source.updateWorldMatrix(true, false);
   source.matrixWorld.decompose(camera.position, camera.quaternion, camera.scale);
-  camera.aspect = frame.source.render.width / frame.source.render.height;
+  camera.aspect = render.width / render.height;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
   return camera;
+}
+
+export function cameraForLinkedCut(source: Camera, frame: LinkedCutFrame): PerspectiveCamera {
+  return cameraForRenderFrame(source, frame.source.render);
 }
 
 /** Validate scene match and return the capture camera for a live insert or linked-cut refresh. */
@@ -143,7 +147,7 @@ export function resolveVrmCaptureCameraForFrame(
   frame: LinkedCutFrame | undefined,
   editableFrame?: LinkedCutFrame,
 ): Camera {
-  if (!frame) return editableFrame ? cameraForLinkedCut(viewportCamera, editableFrame) : viewportCamera;
+  if (!frame) return cameraForRenderFrame(viewportCamera, (editableFrame?.source ?? sceneDocument).render);
   const mismatches: string[] = [];
   for (const key of cutContextKeys) {
     const difference = firstCutDifference(frame.source[key], sceneDocument[key]);
