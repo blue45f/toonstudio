@@ -91,9 +91,126 @@ function fixture({ clarity = true, duplicate = false }: { clarity?: boolean; dup
   return { page, state, timings };
 }
 
+function standardMenuFixture(mode: "compact" | "inline", duplicate = false) {
+  const original = fixture({ clarity: false });
+  const editor = document.querySelector<HTMLElement>('[data-studio-editor="true"]:not([hidden])');
+  if (!editor) throw new Error("현재 편집기 fixture가 없습니다.");
+  editor.dataset.studioDrawingClarity = "true";
+  // StudioMainMenu presentation="quick"과 정본 7대 그룹의 실제 DOM 계약이다.
+  const groupIds = ["file", "edit", "canvas-layer", "webtoon-lettering", "3d-motion", "collab-ai", "view-help"];
+  const buttons = [...groupIds, ...(duplicate ? ["canvas-layer"] : [])]
+    .map(id => `<button role="menuitem" aria-haspopup="menu" aria-expanded="false" data-studio-main-menu-trigger="${id}">${id}</button>`).join("");
+  const quickMenu = `<div data-studio-drawing-quick-menu="true">${buttons}</div>`;
+  editor.innerHTML = mode === "compact"
+    ? '<button data-studio-clarity-menu-trigger="true" aria-expanded="false">메뉴</button>'
+    : `<nav data-studio-standard-seven-menu="true">${quickMenu}</nav>`;
+  // 팝오버와 하위 메뉴는 실제 제품처럼 각각 편집기 바깥 body에 마운트된다.
+  document.body.insertAdjacentHTML("beforeend", `<div id="standard-menu" data-studio-clarity-menu-popover="true" data-studio-standard-seven-menu="true" hidden>${quickMenu}</div>`);
+  const popover = document.getElementById("standard-menu");
+  const toggle = editor.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger="true"]');
+  if (!popover) throw new Error("표준 메뉴 fixture가 없습니다.");
+  const state = { opens: 0, keys: [] as string[], groups: [] as string[], items: [] as string[] };
+  const itemIds: Readonly<Record<string, string>> = { file: "export-json", "canvas-layer": "filter-gallery", "view-help": "fit" };
+  if (toggle) toggle.onclick = () => {
+    popover.hidden = !popover.hidden;
+    toggle.setAttribute("aria-expanded", String(!popover.hidden));
+    if (popover.hidden) toggle.removeAttribute("aria-controls");
+    else toggle.setAttribute("aria-controls", popover.id);
+    state.opens += 1;
+  };
+  for (const owner of [editor, popover]) {
+    owner.querySelectorAll<HTMLElement>("[data-studio-main-menu-trigger]").forEach(trigger => {
+      const open = () => {
+        const group = trigger.dataset.studioMainMenuTrigger!;
+        const itemId = itemIds[group];
+        const panelId = `submenu-${group}`;
+        state.groups.push(group);
+        trigger.setAttribute("aria-expanded", "true");
+        trigger.setAttribute("aria-controls", panelId);
+        const panel = document.createElement("section");
+        panel.dataset.studioMainMenuPanel = "true";
+        panel.innerHTML = `<div id="${panelId}" role="menu" data-owner="${mode}" data-studio-main-menu-scroll="true">${itemId ? `<button role="menuitem" data-studio-menu-item-id="${itemId}">${itemId}</button>` : ""}</div>`;
+        const item = panel.querySelector<HTMLElement>("button");
+        if (item && itemId) item.onclick = () => {
+          original.state.selected.push(mode);
+          state.items.push(itemId);
+          panel.remove();
+          trigger.setAttribute("aria-expanded", "false");
+          trigger.removeAttribute("aria-controls");
+          if (toggle) { popover.hidden = true; toggle.setAttribute("aria-expanded", "false"); toggle.removeAttribute("aria-controls"); }
+        };
+        document.body.append(panel);
+      };
+      trigger.onclick = open;
+      trigger.onkeydown = event => {
+        state.keys.push(event.key);
+        if (event.key === "ArrowDown") open();
+      };
+    });
+  }
+  // 세로 팝오버의 capture가 ArrowRight를 click으로 전환한다. 수평 메뉴는 ArrowDown을 직접 처리한다.
+  popover.addEventListener("keydown", event => {
+    const trigger = event.target instanceof HTMLElement ? event.target : null;
+    if (!trigger?.matches("[data-studio-main-menu-trigger]") || trigger.getAttribute("aria-expanded") === "true"
+      || event.isComposing || event.key !== "ArrowRight") return;
+    state.keys.push(event.key);
+    event.preventDefault();
+    event.stopPropagation();
+    trigger.click();
+  }, true);
+  return { ...original, standard: state };
+}
+
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren(); document.onkeydown = null; });
 
 describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
+  it("간단히 화면의 body 팝오버를 열고 세로 메뉴의 오른쪽 방향키로 같은 명령을 실행한다", async () => {
+    const { page, state, standard } = standardMenuFixture("compact");
+    for (const [group, item] of [["view", "fit"], ["file", "export-json"], ["filter", "filter-gallery"]] as const) {
+      const menu = await openStudioMainMenu(page, group);
+      expect(await menu.getAttribute("data-owner")).toBe("compact");
+      await menu.locator(`[role="menuitem"][data-studio-menu-item-id="${item}"]`).click();
+    }
+    expect(standard.groups).toEqual(["view-help", "file", "canvas-layer"]);
+    expect(standard.items).toEqual(["fit", "export-json", "filter-gallery"]);
+    expect(standard.opens).toBe(3);
+    expect(standard.keys).toEqual(["ArrowRight", "ArrowRight", "ArrowRight"]);
+    expect(state.selected).toEqual(["compact", "compact", "compact"]);
+    expect(state.projectOpens).toBe(0);
+    expect(state.escapes).toBe(0);
+    expect(state.selectedImage).toBe(true);
+  });
+
+  it("현재 진입 버튼과 연결되지 않은 body 팝오버는 조작하지 않는다", async () => {
+    const { page, state, standard } = standardMenuFixture("compact");
+    const toggle = document.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger="true"]');
+    if (!toggle) throw new Error("표준 메뉴 진입 버튼이 없습니다.");
+    toggle.addEventListener("click", () => toggle.setAttribute("aria-controls", "previous-editor-menu"));
+    await expect(openStudioMainMenu(page, "view")).rejects.toThrow("현재 편집기의 진입 버튼과 연결되지 않았습니다");
+    expect(standard.keys).toEqual([]);
+    expect(state.selected).toEqual([]);
+  });
+
+  it("전체 화면의 펼친 표준 메뉴는 추가 프로젝트 패널을 열지 않고 아래 방향키로 실행한다", async () => {
+    const { page, state, standard } = standardMenuFixture("inline");
+    for (const [group, item] of [["view", "fit"], ["file", "export-json"], ["filter", "filter-gallery"]] as const) {
+      const menu = await openStudioMainMenu(page, group);
+      expect(await menu.getAttribute("data-owner")).toBe("inline");
+      await menu.locator(`[role="menuitem"][data-studio-menu-item-id="${item}"]`).click();
+    }
+    expect(standard.groups).toEqual(["view-help", "file", "canvas-layer"]);
+    expect(standard.items).toEqual(["fit", "export-json", "filter-gallery"]);
+    expect(standard.keys).toEqual(["ArrowDown", "ArrowDown", "ArrowDown"]);
+    expect(standard.opens).toBe(0);
+    expect(state.projectOpens).toBe(0);
+    expect(state.selectedImage).toBe(true);
+  });
+
+  it.each(["compact", "inline"] as const)("새 표준 메뉴(%s)의 중복 그룹도 첫 항목으로 숨기지 않는다", async mode => {
+    const { page } = standardMenuFixture(mode, true);
+    await expect(openStudioMainMenu(page, "filter")).rejects.toThrow("등록된 Studio 메뉴가 하나여야 합니다: filter");
+  });
+
   it("빠른 메뉴와 같은 그룹이 있어도 프로젝트 메뉴를 열고 닫힌 패널을 다음 명령에서 다시 준비한다", async () => {
     const { page, state } = fixture();
     for (const group of ["filter", "layer", "filter"]) {

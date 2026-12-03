@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { queryAllByRole } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -6,9 +7,11 @@ import {
   DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS,
   filterStudioLayerNavigatorItems,
   summarizeStudioLayerNavigator,
+  type StudioLayerNavigatorItem,
 } from "../../apps/web/src/domains/creator/layer/studio-layer-navigator";
 import { windowStudioLayerNavigatorNodes } from "../../apps/web/src/domains/creator/layer/studio-layer-navigator-window";
 import {
+  findStudioLayerPanelOpener,
   readStudioPageReadiness,
   readStudioRecoveryStatus,
   studioPageIsApplied,
@@ -101,7 +104,7 @@ describe("실제 메모리 DOM을 이용한 원고 복원 준비", () => {
 
   it("접힌 원본의 미마운트 행과 전체 요소 수를 구분하고 원고를 바꾸지 않는다", () => {
     const before = JSON.stringify(converted);
-    const items = converted.elements.map((element) => ({ ...element, label: element.id }));
+    const items: StudioLayerNavigatorItem[] = converted.elements.map((element, zIndex) => ({ ...element, label: element.id, zIndex }));
     const stats = summarizeStudioLayerNavigator(items, converted.groups);
     const results = filterStudioLayerNavigatorItems(items, converted.groups, "", DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS);
     const nodes = buildStudioLayerNavigatorNodes(results, converted.groups, { filterActive: false });
@@ -159,5 +162,104 @@ describe("자동 복원과 실제 수동 fallback 구분", () => {
     button.textContent = "다시 이어 열기";
     button.disabled = true;
     expect(studioRecoveryStep(readStudioRecoveryStatus(), false)).toBe("blocked");
+  });
+});
+
+/** 저장소·메모리를 주입하지 않고 실제 DOM 버튼을 클릭하는 최소 화면 어댑터다. */
+function layerPanelUi(): Parameters<typeof findStudioLayerPanelOpener>[0] {
+  const control = (resolve: () => HTMLElement[]) => ({
+    isVisible: async () => {
+      const elements = resolve();
+      if (elements.length > 1) throw new Error("표시된 레이어 단추가 중복됩니다.");
+      return elements.length === 1;
+    },
+    click: async () => {
+      const elements = resolve();
+      const element = elements[0];
+      if (elements.length !== 1 || !element) throw new Error("레이어 단추가 하나여야 합니다.");
+      element.click();
+    },
+  });
+  return {
+    locator: (selector) => ({
+      filter: ({ visible }) => control(() => Array.from(document.querySelectorAll<HTMLElement>(selector))
+        .filter((element) => (element.closest("[hidden]") === null) === visible)),
+    }),
+    getByRole: (role, options) => ({
+      getByRole: (childRole, childOptions) => control(() => queryAllByRole(document.body, role, options)
+        .flatMap((parent) => queryAllByRole(parent, childRole, childOptions))),
+    }),
+  };
+}
+
+function layerOpenButton(parent: HTMLElement, header = false) {
+  const button = document.createElement("button");
+  button.textContent = "레이어";
+  if (header) button.dataset.studioClarityLayersBtn = "true";
+  parent.append(button);
+  return button;
+}
+
+function drawingRail() {
+  const rail = document.createElement("nav");
+  rail.setAttribute("aria-label", "기본 그리기");
+  document.body.append(rail);
+  return rail;
+}
+
+describe("실제 레이어 열기 진입점", () => {
+  it("그리기 레일 밖 새 상단 버튼으로 열고 나서도 정확한 원고 DOM을 요구한다", async () => {
+    drawingRail();
+    const unrelated = layerOpenButton(document.body);
+    let unrelatedClicks = 0;
+    unrelated.onclick = () => { unrelatedClicks += 1; };
+    const header = document.createElement("div");
+    header.setAttribute("role", "group");
+    header.setAttribute("aria-label", "저장, 공유 및 출고");
+    document.body.append(header);
+    layerOpenButton(header, true).onclick = () => { layerPanel(); };
+    const opener = await findStudioLayerPanelOpener(layerPanelUi());
+    expect(opener).not.toBeNull();
+    expect(studioPageIsApplied(readStudioPageReadiness(), expected)).toBe(false);
+    if (!opener) throw new Error("현재 상단 레이어 단추를 찾지 못했습니다.");
+    await opener.click();
+    expect(studioPageIsApplied(readStudioPageReadiness(), expected)).toBe(true);
+    expect(unrelatedClicks).toBe(0);
+  });
+
+  it("상단 버튼이 숨겨져 있으면 기존 그리기 레일의 단추를 사용한다", async () => {
+    const hiddenHeader = layerOpenButton(document.body, true);
+    hiddenHeader.hidden = true;
+    layerOpenButton(drawingRail()).onclick = () => { layerPanel(); };
+    const opener = await findStudioLayerPanelOpener(layerPanelUi());
+    if (!opener) throw new Error("기존 레일의 레이어 단추를 찾지 못했습니다.");
+    await opener.click();
+    expect(studioPageIsApplied(readStudioPageReadiness(), expected)).toBe(true);
+  });
+
+  it("숨은 이전 상단 버튼은 제외하고 현재 상단 버튼을 레일보다 우선한다", async () => {
+    const hiddenHeader = layerOpenButton(document.body, true);
+    hiddenHeader.hidden = true;
+    let headerClicks = 0;
+    let railClicks = 0;
+    layerOpenButton(document.body, true).onclick = () => { headerClicks += 1; };
+    layerOpenButton(drawingRail()).onclick = () => { railClicks += 1; };
+    const opener = await findStudioLayerPanelOpener(layerPanelUi());
+    if (!opener) throw new Error("현재 상단 레이어 단추를 찾지 못했습니다.");
+    await opener.click();
+    expect(headerClicks).toBe(1);
+    expect(railClicks).toBe(0);
+  });
+
+  it("표시된 상단 진입점이 중복되면 첫 단추를 골라 숨기지 않는다", async () => {
+    layerOpenButton(document.body, true);
+    layerOpenButton(document.body, true);
+    await expect(findStudioLayerPanelOpener(layerPanelUi())).rejects.toThrow("중복");
+  });
+
+  it("관련 없는 같은 이름의 단추만 있으면 열기 요청이나 복원 성공으로 보지 않는다", async () => {
+    layerOpenButton(document.body).onclick = () => { layerPanel(); };
+    expect(await findStudioLayerPanelOpener(layerPanelUi())).toBeNull();
+    expect(studioPageIsApplied(readStudioPageReadiness(), expected)).toBe(false);
   });
 });

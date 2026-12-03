@@ -343,9 +343,9 @@ test("기본 권리 차단과 자체 안료 선택·SQLite 저장·재열기·�
   await expect(page.locator("[data-studio-brush-active-pill]")).toContainText("QA 자체 안료 기능 보존");
   const originalUrl = page.url();
   const key = currentKey(page);
-  // Fit through the real view controls; a visible Konva stage alone can still be covered by chrome.
-  await page.getByRole("group", { name: "캔버스 상태 및 보기", exact: true })
-    .getByRole("button", { name: "맞춤", exact: true }).click();
+  // 현재 셸의 보기 메뉴로 맞춘다. 캔버스가 보여도 주변 도구에 가려질 수 있다.
+  const viewMenu = await openStudioMainMenu(page, "view");
+  await viewMenu.locator('[data-studio-menu-item-id="fit"]').click();
   await page.locator('[data-studio-rail-tool-id="pen"]').click();
   const emptyPng = await downloadPng(page, testInfo, "before-drawing.png");
   const viewport = page.locator("[data-studio-canvas-viewport]:visible");
