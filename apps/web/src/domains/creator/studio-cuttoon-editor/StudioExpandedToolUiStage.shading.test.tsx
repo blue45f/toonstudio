@@ -9,6 +9,8 @@ import {
   type StudioShadingAssistOpenOutcome,
 } from "../shading/studio-shading-assist-open-request";
 
+import * as shadingOpenCardModule from "./StudioExpandedShadingOpenCard";
+import { getEcosystemLazyEntry } from "./studio-ecosystem-lazy-registry";
 import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
 import { commitUnderpaintingJob } from "./studio-expanded-tool-live-adapters";
 
@@ -77,24 +79,26 @@ describe("확장 도구 서랍 · 자동 음영 보조 실행", () => {
 
 describe("확장 도구 서랍 · 3층 언더페인팅(REA 10회차)", () => {
   function renderUnderpainting(onActivity = vi.fn(), onCloseDrawer = vi.fn()) {
-    const UnderpaintingPanel = vi.fn(() => <p>예제 언더페인팅 패널</p>);
     render(
       <StudioExpandedToolUiStage
         loaderId="underpainting-panel"
-        primaryExportName="StudioUnderpaintingPanel"
-        loadedModule={{ StudioUnderpaintingPanel: UnderpaintingPanel }}
+        primaryExportName="StudioExpandedShadingOpenCard"
+        loadedModule={shadingOpenCardModule}
         projectId="underpainting-test"
         onBack={vi.fn()}
         onActivity={onActivity}
         onCloseDrawer={onCloseDrawer}
       />,
     );
-    return { onActivity, onCloseDrawer, UnderpaintingPanel };
+    return { onActivity, onCloseDrawer };
   }
 
-  it("예제 패널을 그리지 않고 문서에 그리지 않는다고 밝힌 뒤, 단추로 실제 자동 명암 열기를 요청한다", () => {
-    const { onActivity, onCloseDrawer, UnderpaintingPanel } = renderUnderpainting();
-    expect(UnderpaintingPanel).not.toHaveBeenCalled();
+  it("지연 레지스트리는 예전 3층 언더페인팅 패널 대신 작은 카드 모듈만 불러온다", () => {
+    expect(getEcosystemLazyEntry("underpainting-panel")).toMatchObject({ modulePath: "./StudioExpandedShadingOpenCard", primaryExportName: "StudioExpandedShadingOpenCard" });
+  });
+
+  it("문서에 그리지 않는다고 밝힌 뒤, 단추로 실제 자동 명암 열기를 요청한다", () => {
+    const { onActivity, onCloseDrawer } = renderUnderpainting();
     expect(screen.getByText("3층 자동 채색은 아직 문서에 그리지 않아요. 선화를 '참조'로 두고 밑색 레이어에서 '자동 명암'을 쓰면 그림자·빛 레이어를 실제로 만들어요.")).toBeTruthy();
     expect(screen.queryByText(/반영했어요/u)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "선택한 그림에서 자동 명암 열기" }));

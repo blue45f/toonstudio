@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetStudioShadingLineArtCacheForTest, useStudioShadingLineArt, type UseStudioShadingLineArtInput } from "./useStudioShadingLineArt";
 
+import type { StudioShadingLineArtComposer } from "./studio-shading-lineart-compose";
 import type { StudioShadingImageElement } from "./studio-shading-lineart-reference";
 import type { El } from "../studio-element-model";
 import type { StudioImageDataLike } from "../studio-filters";
@@ -31,8 +32,8 @@ const TARGET = image("color");
 const LINE = image("line", { fillReference: true, name: "선화" });
 const OTHER = image("other", { layerRole: "lineart", name: "다른 선화" });
 
-const compose = vi.fn(async () => ({ dataUrl: "data:image/png;base64,COMPOSITE", layerCount: 1 }));
-const decodeSource = vi.fn(async () => COMPOSITE);
+const compose = vi.fn<StudioShadingLineArtComposer>(async () => COMPOSITE);
+const NATURAL = { width: WIDTH * 4, height: HEIGHT * 4 };
 
 function props(overrides: Partial<UseStudioShadingLineArtInput> = {}, elements: El[] = [TARGET, LINE, OTHER]): UseStudioShadingLineArtInput {
   return {
@@ -41,8 +42,8 @@ function props(overrides: Partial<UseStudioShadingLineArtInput> = {}, elements: 
     src: TARGET.src,
     work: WORK,
     workSrc: TARGET.src,
+    natural: NATURAL,
     active: true,
-    decodeSource,
     compose,
     ...overrides,
   };
@@ -51,7 +52,7 @@ function props(overrides: Partial<UseStudioShadingLineArtInput> = {}, elements: 
 beforeEach(() => {
   resetStudioShadingLineArtCacheForTest();
   compose.mockClear();
-  decodeSource.mockClear();
+  compose.mockImplementation(async () => COMPOSITE);
   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("fetch는 쓰지 않아요"))));
 });
 
@@ -60,7 +61,7 @@ afterEach(() => {
 });
 
 describe("useStudioShadingLineArt", () => {
-  it("참조 레이어를 기본으로 골라 대상 픽셀 공간에 합성하고 부위를 나눈 선 벽을 만든다(fetch 0회)", async () => {
+  it("참조 레이어를 기본으로 골라 대상 픽셀 공간의 작업 해상도로 바로 합성하고 부위를 나눈 선 벽을 만든다(fetch 0회)", async () => {
     const { result } = renderHook((input: UseStudioShadingLineArtInput) => useStudioShadingLineArt(input), { initialProps: props() });
     expect(result.current.selectedId).toBe("line");
     expect(result.current.selectedName).toBe("선화");
@@ -68,10 +69,7 @@ describe("useStudioShadingLineArt", () => {
     await waitFor(() => expect(result.current.phase).toBe("ready"));
     expect(result.current.partCount).toBe(2);
     expect(result.current.walls).toMatchObject({ width: WIDTH, height: HEIGHT, strength: 0.5 });
-    const [layers, targetId, scope] = compose.mock.calls[0] as unknown as [Array<{ id: string; src: string; fillReference?: boolean; hidden?: boolean }>, string, string];
-    expect(targetId).toBe("color");
-    expect(scope).toBe("reference");
-    expect(layers.map((layer) => [layer.id, layer.fillReference, layer.hidden])).toEqual([["color", false, false], ["line", true, false]]);
+    expect(compose.mock.calls[0]?.[0]).toMatchObject({ target: { id: "color" }, layer: { id: "line", src: LINE.src }, targetNatural: NATURAL, width: WIDTH, height: HEIGHT });
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
   });
 
@@ -106,7 +104,7 @@ describe("useStudioShadingLineArt", () => {
     expect(flat.result.current.phase).toBe("off");
     await new Promise((resolve) => setTimeout(resolve, 260));
     expect(compose).not.toHaveBeenCalled();
-    decodeSource.mockResolvedValueOnce(raster((x) => (x % 4 ? [10, 10, 10, 255] : null)));
+    compose.mockResolvedValueOnce(raster((x) => (x % 4 ? [10, 10, 10, 255] : null)));
     const painted = renderHook((input: UseStudioShadingLineArtInput) => useStudioShadingLineArt(input), { initialProps: props() });
     await waitFor(() => expect(painted.result.current.phase).toBe("failed"));
     expect(painted.result.current.failure).toMatchObject({ code: "notLineArt" });
@@ -123,5 +121,53 @@ describe("useStudioShadingLineArt", () => {
     act(() => result.current.select(null));
     expect(result.current.isCurrent(captured)).toBe(false);
     expect(result.current.isCurrent(null)).toBe(true);
+  });
+
+  it("대상에 획을 그어도(같은 자연 크기·변형) 합성을 다시 하지 않고 마스크 단계만 다시 한다", async () => {
+    const { result, rerender } = renderHook((input: UseStudioShadingLineArtInput) => useStudioShadingLineArt(input), { initialProps: props() });
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    const before = result.current.walls;
+    // 왼쪽 원만 남긴 새 픽셀(오른쪽 반은 지움) → 마스크가 바뀌어 벽도 새 배열이지만 합성은 한 번뿐이다.
+    const stroked = raster((x) => (x < 20 ? [90, 110, 170, 255] : null));
+    rerender(props({ src: "data:image/png;base64,STROKED", workSrc: "data:image/png;base64,STROKED", work: stroked }));
+    expect(result.current.phase).toBe("ready");
+    expect(result.current.walls).not.toBe(before);
+    expect(result.current.walls?.data[10 * WIDTH + 25]).toBe(0);
+    expect(compose).toHaveBeenCalledTimes(1);
+  });
+
+  it("대상 디코드가 실패하면 loading에 머물지 않고 unavailable(막지 않음)로 알린다", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook((input: UseStudioShadingLineArtInput) => useStudioShadingLineArt(input), { initialProps: props({ work: null, workSrc: null, natural: null, workFailed: true }) });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(result.current.phase).toBe("unavailable");
+      expect(result.current.walls).toBeNull();
+      expect(compose).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("일시적 읽기 실패는 캐시하지 않아 같은 레이어를 다시 고르면 다시 읽는다(문구는 자동 명암 키)", async () => {
+    compose.mockRejectedValueOnce(new RangeError("고급 채우기 크기 한도 문구"));
+    const { result } = renderHook((input: UseStudioShadingLineArtInput) => useStudioShadingLineArt(input), { initialProps: props() });
+    await waitFor(() => expect(result.current.phase).toBe("failed"));
+    expect(result.current.failure).toEqual({ code: "read" });
+    act(() => result.current.select(null));
+    act(() => result.current.select("line"));
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    expect(compose).toHaveBeenCalledTimes(2);
+  });
+
+  it("기울인 대상은 후보를 만들지 않고, 쓸 수 없게 된 고른 레이어는 gone으로 선화 없이 계산한다", async () => {
+    const skewed = renderHook((input: UseStudioShadingLineArtInput) => useStudioShadingLineArt(input), { initialProps: props({ target: { ...TARGET, skewX: 12 } }, [{ ...TARGET, skewX: 12 }, LINE]) });
+    expect([skewed.result.current.targetBlock, skewed.result.current.candidates, skewed.result.current.phase]).toEqual(["skewed", [], "off"]);
+    const { result, rerender } = renderHook((input: UseStudioShadingLineArtInput) => useStudioShadingLineArt(input), { initialProps: props() });
+    act(() => result.current.select("line"));
+    rerender(props({}, [TARGET, { ...LINE, maskSrc: "data:image/png;base64,MASK" }, OTHER]));
+    expect([result.current.gone, result.current.selectedId, result.current.walls]).toEqual([true, null, null]);
   });
 });

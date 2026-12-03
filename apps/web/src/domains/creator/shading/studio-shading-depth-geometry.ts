@@ -14,8 +14,8 @@
  * (REA 10회차) 참조 선화의 선 벽 B(1 = 선)가 있으면:
  *  - 부위 팽창: P = M ∧ ¬B 안에서 가장 가까운 벽(투명 ∪ 선)까지의 거리로 같은 식의 partInflation을 만든다(dmax는 P 안 99%).
  *  - 섞기 infl = (1 − β)·inflation + β·partInflation(β = 부위 나누기 세기, 기본 0.5).
- *  - 매끄럽게: 가우스 대신 벽을 넘지 않는 도메인 변환 재귀 필터(Gastal·Oliveira 2011, RF, 3회). 선 픽셀의 높이는 벽 아닌
- *    4이웃의 평균이다(선 위 소벨이 절벽이 되지 않게).
+ *  - 매끄럽게: 같은 높이를 가우스와 벽을 넘지 않는 도메인 변환 재귀 필터(Gastal·Oliveira 2011, RF, 3회)로 각각 다듬어
+ *    β로 섞는다(β에 연속). 벽 매끄럽게에서 선 픽셀의 높이는 벽 아닌 4이웃의 평균이다(선 위 소벨이 절벽이 되지 않게).
  *  - 벽이 없거나 β = 0이면 예전과 바이트까지 같다.
  */
 import {
@@ -292,20 +292,41 @@ export function smoothStudioShadingHeightsWithWalls(values: Float32Array, walls:
   return out;
 }
 
-/** 선 벽이 있을 때의 높이(부위 팽창 섞기·벽 매끄럽게·선 픽셀은 이웃 평균). */
-function wallAwareHeights(base: StudioShadingGeometryBase, shape: StudioShadingShape, beta: number, barrier: Uint8Array, partInflation: Float32Array): Float32Array {
-  const { width, height, mask, depth, inflation } = base;
-  const count = width * height;
+/** 섞기 전 높이 raw = (1 − ρ)·d + ρ·infl, infl = (1 − β)·inflation + β·partInflation(부위 팽창이 없으면 inflation). */
+function rawHeights(base: StudioShadingGeometryBase, shape: StudioShadingShape, beta: number, partInflation: Float32Array | null): Float32Array {
+  const { mask, depth, inflation } = base;
   const rho = depth ? shape.roundness : 1;
-  const raw = new Float32Array(count);
-  const walls = new Uint8Array(count);
-  for (let index = 0; index < count; index += 1) {
-    if (!mask[index] || barrier[index]) walls[index] = 1;
+  const raw = new Float32Array(mask.length);
+  for (let index = 0; index < mask.length; index += 1) {
     if (!mask[index]) continue;
-    const infl = (1 - beta) * inflation[index] + beta * partInflation[index];
+    const infl = partInflation ? (1 - beta) * inflation[index] + beta * partInflation[index] : inflation[index];
     raw[index] = (1 - rho) * (depth ? depth[index] : 0) + rho * infl;
   }
-  const smoothed = smoothStudioShadingHeightsWithWalls(raw, walls, width, height, (shape.smoothing * Math.max(width, height)) / 384);
+  return raw;
+}
+
+/** 마스크 정규화 가우스 h_s = G(raw·M)/G(M). */
+function gaussianHeights(base: StudioShadingGeometryBase, raw: Float32Array, sigma: number): Float32Array {
+  const { width, height, mask } = base;
+  const weight = new Float32Array(mask.length);
+  for (let index = 0; index < mask.length; index += 1) if (mask[index]) weight[index] = 1;
+  const blurredHeight = gaussianBlur(raw, width, height, sigma);
+  const blurredWeight = gaussianBlur(weight, width, height, sigma);
+  const heights = new Float32Array(mask.length);
+  for (let index = 0; index < mask.length; index += 1) {
+    if (!mask[index] || blurredWeight[index] <= 1e-6) continue;
+    heights[index] = clamp(blurredHeight[index] / blurredWeight[index], 0, 1);
+  }
+  return heights;
+}
+
+/** 선 벽이 있을 때의 높이(벽 매끄럽게·선 픽셀은 이웃 평균). */
+function wallAwareHeights(base: StudioShadingGeometryBase, raw: Float32Array, sigma: number, barrier: Uint8Array): Float32Array {
+  const { width, height, mask } = base;
+  const count = width * height;
+  const walls = new Uint8Array(count);
+  for (let index = 0; index < count; index += 1) if (!mask[index] || barrier[index]) walls[index] = 1;
+  const smoothed = smoothStudioShadingHeightsWithWalls(raw, walls, width, height, sigma);
   const heights = new Float32Array(count);
   for (let index = 0; index < count; index += 1) {
     if (!mask[index]) continue;
@@ -326,37 +347,29 @@ function wallAwareHeights(base: StudioShadingGeometryBase, shape: StudioShadingS
   return heights;
 }
 
-/** 슬라이더를 적용해 높이·법선을 만든다(설계 7.1절 4~7단계). */
+/**
+ * 슬라이더를 적용해 높이·법선을 만든다(설계 7.1절 4~7단계). 선 벽이 있으면 같은 raw(β 섞기)를 가우스와 벽 매끄럽게로
+ * 각각 다듬어 h = (1 − β)·가우스 + β·벽 매끄럽게로 섞는다. β가 0에서 조금 움직여도 높이가 뛰지 않고, β = 0이면 예전과 같다.
+ */
 export function finishStudioShadingGeometry(base: StudioShadingGeometryBase, shapeInput: StudioShadingShapeInput): StudioShadingGeometryField {
   const shape = normalizeStudioShadingShape(shapeInput);
-  const { width, height, mask, depth, inflation } = base;
+  const { width, height, mask } = base;
   const count = width * height;
   const partStrength = shapeInput.partStrength;
   const beta = typeof partStrength === "number" && Number.isFinite(partStrength) ? clamp(partStrength, 0, 1) : 0.5;
-  const heights = new Float32Array(count);
-  const scaled = new Float32Array(count);
   const scale = shape.relief * 0.104 * Math.max(width, height);
-  if (base.barrier && base.partInflation && beta > 0) {
-    heights.set(wallAwareHeights(base, shape, beta, base.barrier, base.partInflation));
-    for (let index = 0; index < count; index += 1) scaled[index] = heights[index] * scale;
-  } else {
-    const rho = depth ? shape.roundness : 1;
-    const raw = new Float32Array(count);
-    const weight = new Float32Array(count);
+  const sigma = (shape.smoothing * Math.max(width, height)) / 384;
+  const withWalls = base.barrier !== null && base.partInflation !== null && beta > 0;
+  const raw = rawHeights(base, shape, beta, withWalls ? base.partInflation : null);
+  const heights = beta < 1 || !withWalls ? gaussianHeights(base, raw, sigma) : new Float32Array(count);
+  if (withWalls && base.barrier) {
+    const walled = wallAwareHeights(base, raw, sigma, base.barrier);
     for (let index = 0; index < count; index += 1) {
-      if (!mask[index]) continue;
-      raw[index] = (1 - rho) * (depth ? depth[index] : 0) + rho * inflation[index];
-      weight[index] = 1;
-    }
-    const sigma = (shape.smoothing * Math.max(width, height)) / 384;
-    const blurredHeight = gaussianBlur(raw, width, height, sigma);
-    const blurredWeight = gaussianBlur(weight, width, height, sigma);
-    for (let index = 0; index < count; index += 1) {
-      if (!mask[index] || blurredWeight[index] <= 1e-6) continue;
-      heights[index] = clamp(blurredHeight[index] / blurredWeight[index], 0, 1);
-      scaled[index] = heights[index] * scale;
+      if (mask[index]) heights[index] = clamp((1 - beta) * heights[index] + beta * walled[index], 0, 1);
     }
   }
+  const scaled = new Float32Array(count);
+  for (let index = 0; index < count; index += 1) if (mask[index]) scaled[index] = heights[index] * scale;
   const normals = computeStudioShadingSobelNormals(scaled, width, height, STUDIO_SHADING_NORMAL_Z) as Float32Array;
   for (let index = 0; index < count; index += 1) {
     if (mask[index]) continue;

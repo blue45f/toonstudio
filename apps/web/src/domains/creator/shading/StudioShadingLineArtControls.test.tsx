@@ -11,13 +11,14 @@ import { useI18n } from "@/shared/lib/i18n";
 function state(patch: Partial<StudioShadingLineArtState> = {}): StudioShadingLineArtState {
   return {
     candidates: [
-      { id: "line", name: "펜선", above: true, reference: true, lineartRole: false },
-      { id: "bg", name: "배경", above: false, reference: false, lineartRole: false },
+      { id: "line", name: "펜선", above: true, reference: true, lineartRole: false, unavailable: null },
+      { id: "bg", name: "배경", above: false, reference: false, lineartRole: false, unavailable: null },
     ],
     selectedId: "line",
     selectedName: "펜선",
     disabled: false,
     gone: false,
+    targetBlock: null,
     active: true,
     phase: "ready",
     failure: null,
@@ -95,5 +96,19 @@ describe("StudioShadingLineArtControls", () => {
     expect(screen.getByText("Line art: 펜선")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Split into 3 parts by the line art.");
     expect(screen.getByRole("slider", { name: "Part separation" }).getAttribute("aria-valuetext")).toBe("Part separation 50%");
+  });
+
+  it("쓸 수 없는 후보는 이유와 함께 고를 수 없게 보이고, 대상 기울임·대상 읽기 실패·필터 한계를 밝힌다", () => {
+    const skewed = { id: "skew", name: "기운 선", above: true, reference: false, lineartRole: true, unavailable: "skewed" as const };
+    const { rerender } = render(<StudioShadingLineArtControls state={state({ candidates: [...state().candidates, skewed] })} mode="silhouette" />);
+    const option = screen.getByRole("option", { name: "기운 선 (위 · 선화 역할 · 기울임 — 쓸 수 없음)" }) as HTMLOptionElement;
+    expect(option.disabled).toBe(true);
+    expect(screen.getByText("선화 레이어의 필터·효과는 빼고 원래 선으로 읽어요.")).toBeTruthy();
+    rerender(<StudioShadingLineArtControls state={state({ phase: "unavailable" })} mode="silhouette" />);
+    expect(screen.getByText("그림 픽셀을 읽지 못해 선화 없이 계산해요. 그림 레이어를 다시 선택해 보세요.")).toBeTruthy();
+    rerender(<StudioShadingLineArtControls state={state({ targetBlock: "skewed", candidates: [], selectedId: null, selectedName: null, phase: "off" })} mode="silhouette" />);
+    expect(screen.getByRole("status").textContent).toBe("기울인 그림에는 선화를 맞춰 읽을 수 없어요. 기울임을 풀면 쓸 수 있어요.");
+    rerender(<StudioShadingLineArtControls state={state({ phase: "failed", failure: { code: "read" } })} mode="silhouette" />);
+    expect(screen.getByRole("alert").textContent).toBe("선화를 읽지 못했어요. 다시 골라 주세요.");
   });
 });
