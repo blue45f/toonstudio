@@ -1,17 +1,11 @@
 /**
  * 스튜디오 하드웨어 · 웨어러블 · QR 모바일 리모컨 실캔버스 커맨드 버스.
  *
- * - Watch BLE GATT, WebHID 왼손 리모컨, QR 모바일 리모컨(WebRTC/BroadcastChannel) 입력을 단일 커맨드로 정규화한다.
+ * - 기기 패널이 정규화한 Watch BLE·WebHID 명령과 QR 모바일 리모컨 입력을 실캔버스로 전달한다.
  * - 펜 다운 스트로크 중 파괴적 명령(Undo/Redo/레이어 가시성/스포이드/도구 전환)은 큐에 보류하고
  *   스트로크 종료(`notifyHardwareBusStrokeState(false)`) 시 FIFO 순서로 즉시 플러시한다.
  * - 초기 진입 번들 비대화를 막기 위해 타입 전용(`import type`) 의존성만 사용한다.
  */
-
-import type { LeftHandStudioActionId } from "../drawing/studio-webhid-left-hand-device";
-import type {
-  WatchCompanionRouteResult,
-  WatchCompanionStudioState,
-} from "../spatial-device-hub/mac-ipad-watch-companion";
 
 export type HardwareCommandSource = "watch-ble" | "webhid-left-hand" | "qr-mobile-remote" | "companion-bridge";
 export type StudioHardwareToolId = "select" | "pen" | "eraser";
@@ -80,9 +74,6 @@ let cachedSnapshot: StudioHardwareBusSnapshot = Object.freeze({
   lastEntry: null,
 });
 
-const clampNumber = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value));
-
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value) as unknown;
@@ -138,65 +129,6 @@ export function formatHardwareCommandSummaryKo(command: StudioHardwareCommand): 
       return `팔레트 ${command.labelKo}`;
     case "light-angle":
       return `3D 조명 ${command.azimuthDeg}°`;
-  }
-}
-
-/** WebHID 왼손 리모컨 액션 ID와 변화량을 정규 캔버스 커맨드로 결정적 변환한다. */
-export function mapLeftHandHidActionToHardwareCommand(
-  actionId: LeftHandStudioActionId,
-  delta?: number,
-): StudioHardwareCommand | null {
-  if (delta !== undefined && (!Number.isFinite(delta) || delta === 0)) return null;
-  switch (actionId) {
-    case "brush.size+":
-      return Object.freeze({ kind: "brush-size-delta", deltaPx: clampNumber(Math.round(Math.abs(delta ?? 1)), 1, 100), source: "webhid-left-hand" });
-    case "brush.size-":
-      return Object.freeze({ kind: "brush-size-delta", deltaPx: -clampNumber(Math.round(Math.abs(delta ?? 1)), 1, 100), source: "webhid-left-hand" });
-    case "canvas.rotate": {
-      const deg = clampNumber(Math.round(delta ?? 15), -180, 180);
-      return deg === 0 ? null : Object.freeze({ kind: "canvas-rotate-delta", deltaDeg: deg, source: "webhid-left-hand" });
-    }
-    case "history.undo":
-      return Object.freeze({ kind: "history-undo", source: "webhid-left-hand" });
-    case "history.redo":
-      return Object.freeze({ kind: "history-redo", source: "webhid-left-hand" });
-    case "eyedropper":
-      return Object.freeze({ kind: "activate-eyedropper", source: "webhid-left-hand" });
-    default:
-      return null;
-  }
-}
-
-/** 워치 BLE 컴패니언 라우팅 결과를 이전 상태 대비 실캔버스 커맨드로 변환한다. */
-export function mapWatchRouteResultToHardwareCommand(
-  prevState: WatchCompanionStudioState,
-  routeResult: WatchCompanionRouteResult,
-): StudioHardwareCommand | null {
-  if (!routeResult.handled) return null;
-  switch (routeResult.action) {
-    case "adjust-brush-size": {
-      const deltaPx = Math.round(routeResult.nextState.brushSizePx - prevState.brushSizePx);
-      return Number.isFinite(deltaPx) && deltaPx !== 0 ? Object.freeze({ kind: "brush-size-delta", deltaPx, source: "watch-ble" }) : null;
-    }
-    case "adjust-canvas-zoom": {
-      const deltaPercent = Math.round(routeResult.nextState.canvasZoomPercent - prevState.canvasZoomPercent);
-      return Number.isFinite(deltaPercent) && deltaPercent !== 0 ? Object.freeze({ kind: "canvas-zoom-delta", deltaPercent, source: "watch-ble" }) : null;
-    }
-    case "adjust-layer-opacity": {
-      const deltaPercent = Math.round(routeResult.nextState.layerOpacityPercent - prevState.layerOpacityPercent);
-      return Number.isFinite(deltaPercent) && deltaPercent !== 0 ? Object.freeze({ kind: "layer-opacity-delta", deltaPercent, source: "watch-ble" }) : null;
-    }
-    case "toggle-layer-visibility":
-      return Object.freeze({ kind: "toggle-layer-visibility", source: "watch-ble" });
-    case "history-undo":
-      return Object.freeze({ kind: "history-undo", source: "watch-ble" });
-    case "history-redo":
-      return Object.freeze({ kind: "history-redo", source: "watch-ble" });
-    case "scrub-timeline":
-    case "cycle-crown-mode":
-    case "noop":
-    default:
-      return null;
   }
 }
 

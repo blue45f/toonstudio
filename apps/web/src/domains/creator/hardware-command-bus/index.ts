@@ -9,8 +9,6 @@ export {
   getStudioHardwareBusSubscriberCount,
   isDestructiveHardwareCommand,
   isHardwareBusStrokeActive,
-  mapLeftHandHidActionToHardwareCommand,
-  mapWatchRouteResultToHardwareCommand,
   notifyHardwareBusStrokeState,
   parseQrMobileRemoteMessage,
   subscribeStudioHardwareBusState,
@@ -25,6 +23,11 @@ export {
   type StudioHardwareDispatchStatus,
   type StudioHardwareToolId,
 } from "./studio-hardware-command-bus";
+
+export {
+  mapLeftHandHidActionToHardwareCommand,
+  mapWatchRouteResultToHardwareCommand,
+} from "./studio-hardware-command-mapping";
 
 export {
   applyStudioHardwareCommandToEditor,
