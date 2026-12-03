@@ -112,10 +112,12 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
       rawSize: [700, 320, 1750],
       rawMinY: 0,
     });
+    const onConfirm = vi.fn();
     render(
       <StudioBg3dPlacementPreviewBar
         asset={{ modelId: "cafe-chair", name: "카페 의자.glb" }}
-        targetKind="ground"
+        targetKind="floor"
+        onConfirm={onConfirm}
         glbDiagnostics={report}
         viewportButtonClassName="btn"
         onRotateCounterClockwise={vi.fn()}
@@ -126,6 +128,9 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
     const alert = screen.getByTestId("bg3d-glb-unit-axis-preview-alert");
     expect(alert.textContent).toContain("GLB 밀리미터");
     expect(alert.textContent).toContain("위쪽 축(Z-up → Y-up) 오류 의심");
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "이 위치에 배치" }));
+    expect(onConfirm).toHaveBeenCalledOnce();
   });
 
   it("번들 카드와 같은 이름을 사용하고 직접 보관한 모델의 이름과 데스크톱 조작 안내를 유지한다", () => {
@@ -138,6 +143,7 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
     const controls = {
       targetKind: "surface" as const,
       modelLibrary,
+      onConfirm: vi.fn(),
       viewportButtonClassName: "btn",
       onRotateCounterClockwise: vi.fn(),
       onRotateClockwise: vi.fn(),
@@ -150,7 +156,7 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
     expect(group.getAttribute("aria-describedby")).toBe(screen.getByText("표면 ·", { exact: false }).id);
     expect(screen.queryByText("kr_modern_apartment_living 배치")).toBeNull();
     expect(screen.getByText("클릭해서 놓고, Shift로 축을 고정하고, [ ]로 15°씩 돌려요").className).toContain("pointer-coarse:hidden");
-    expect(screen.getByText("장면을 탭해 배치 · 버튼으로 15° 회전").className).toContain("hidden pointer-coarse:inline");
+    expect(screen.getByText("장면을 탭해 위치를 고른 뒤 ‘이 위치에 배치’를 누르세요.").className).toContain("hidden pointer-coarse:inline");
 
     view.rerender(<StudioBg3dPlacementPreviewBar {...controls}
       asset={{ modelId: "custom-chair", name: "내 작업용 의자.glb" }} />);
@@ -165,7 +171,8 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
     useI18n.setState({ lang: "en" });
     render(<StudioBg3dPlacementPreviewBar
       asset={{ modelId: "custom-chair", name: "오후 빛의 의자.glb" }}
-      targetKind="ground"
+      targetKind="floor"
+      onConfirm={vi.fn()}
       viewportButtonClassName="btn"
       onRotateCounterClockwise={vi.fn()}
       onRotateClockwise={vi.fn()}
@@ -174,7 +181,8 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
     expect(screen.getByRole("group", { name: "Place 오후 빛의 의자.glb" })).toBeTruthy();
     expect(screen.getByText("Floor ·", { exact: false })).toBeTruthy();
     expect(screen.getByText("Click to place · Hold Shift to lock the axis · [ ] to rotate 15°")).toBeTruthy();
-    expect(screen.getByText("Tap the scene to place · Use the buttons to rotate 15°")).toBeTruthy();
+    expect(screen.getByText("Tap the scene to aim, then select Place here.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Place here" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Cancel 3D model placement" })).toBeTruthy();
   });
 

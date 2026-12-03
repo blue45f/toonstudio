@@ -9,10 +9,11 @@
 import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   exportMotionEpisode,
+  MotionExportImageError,
   type MotionExportFormat,
   type MotionExportPlan,
 } from "./motion-webtoon-export";
@@ -73,7 +74,12 @@ export function MotionWebtoonExportPanel(props: MotionWebtoonExportPanelProps): 
     } catch (error) {
       setStatus({
         kind: "error",
-        message: error instanceof Error ? error.message : t(L.exportFailed.titleKo, L.exportFailed.titleEn),
+        message: error instanceof MotionExportImageError
+          ? formatI18nTemplate(t(
+              "컷 {v0}의 이미지를 불러오지 못했어요. 이 컷의 이미지를 다시 골라 주세요.",
+              "We couldn't load the image for cut {v0}. Choose its image again.",
+            ), { v0: String(error.cutNumber) })
+          : error instanceof Error ? error.message : t(L.exportFailed.titleKo, L.exportFailed.titleEn),
       });
     }
   };

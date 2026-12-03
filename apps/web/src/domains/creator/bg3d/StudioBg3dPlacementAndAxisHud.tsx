@@ -1,5 +1,5 @@
-import { AlertTriangle, Crosshair, Magnet, MoveDown, RotateCcw, RotateCw, X } from "lucide-react";
-import { useId, type Dispatch, type SetStateAction } from "react";
+import { AlertTriangle, Check, Crosshair, Magnet, MoveDown, RotateCcw, RotateCw, X } from "lucide-react";
+import { useEffect, useId, useRef, type Dispatch, type SetStateAction } from "react";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -17,12 +17,15 @@ import {
   type StudioBg3dSnapSettings,
 } from "./studio-bg3d-object-ops";
 
+import type { StudioBg3dPlacementTargetKind } from "./studio-bg3d-placement-session";
+
 export interface StudioBg3dPlacementPreviewBarProps {
   readonly asset: Pick<StudioBg3dPlacementPreviewAsset, "modelId" | "name">;
   readonly modelLibrary?: readonly Pick<Bg3dModelLibraryEntry, "id" | "name" | "source">[];
-  readonly targetKind: "ground" | "surface";
+  readonly targetKind: StudioBg3dPlacementTargetKind;
   readonly glbDiagnostics?: StudioBg3dGlbUnitAxisReport;
   readonly viewportButtonClassName: string;
+  readonly onConfirm: () => void;
   readonly onRotateCounterClockwise: () => void;
   readonly onRotateClockwise: () => void;
   readonly onCancel: () => void;
@@ -51,12 +54,22 @@ export function StudioBg3dPlacementPreviewBar({
   targetKind,
   glbDiagnostics,
   viewportButtonClassName,
+  onConfirm,
   onRotateCounterClockwise,
   onRotateClockwise,
   onCancel,
 }: StudioBg3dPlacementPreviewBarProps) {
   const id = useId();
   const bt = useBilingual("StudioBg3dPlacementPreviewBar");
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const controlClassName = cx(viewportButtonClassName, "min-h-11 min-w-11 shrink-0");
+  useEffect(() => {
+    const button = confirmRef.current;
+    const ownerWindow = button?.ownerDocument.defaultView;
+    if (!button || !ownerWindow) return;
+    const compact = ownerWindow.matchMedia?.("(max-width: 599px), (max-width: 1023px) and (orientation: portrait)").matches;
+    if (compact || button.ownerDocument.activeElement?.matches(":focus-visible")) button.focus();
+  }, []);
   const assetName = modelLibrary?.find((entry) => entry.source === "sample" && entry.id === asset.modelId)?.name ?? asset.name;
   const placementTitle = formatI18nTemplate(bt("{assetName} 배치", "Place {assetName}"), { assetName });
   return (
@@ -78,15 +91,27 @@ export function StudioBg3dPlacementPreviewBar({
               {bt("클릭해서 놓고, Shift로 축을 고정하고, [ ]로 15°씩 돌려요", "Click to place · Hold Shift to lock the axis · [ ] to rotate 15°")}
             </span>
             <span className="hidden pointer-coarse:inline">
-              {bt("장면을 탭해 배치 · 버튼으로 15° 회전", "Tap the scene to place · Use the buttons to rotate 15°")}
+              {bt("장면을 탭해 위치를 고른 뒤 ‘이 위치에 배치’를 누르세요.", "Tap the scene to aim, then select Place here.")}
             </span>
           </p>
         </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          ref={confirmRef}
+          type="button"
+          data-testid="bg3d-confirm-placement"
+          className="mr-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent hover:bg-accent/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          onClick={onConfirm}
+        >
+          <Check size={16} aria-hidden />
+          {bt("이 위치에 배치", "Place here")}
+        </button>
         <button
           type="button"
           aria-label={bt("3D 배치 왼쪽으로 15도 회전", "Rotate 3D placement left by 15 degrees")}
           title={bt("왼쪽 15° ([)", "Rotate left 15° ([)")}
-          className={viewportButtonClassName}
+          className={controlClassName}
           onClick={onRotateCounterClockwise}
         >
           <RotateCcw size={16} aria-hidden />
@@ -95,7 +120,7 @@ export function StudioBg3dPlacementPreviewBar({
           type="button"
           aria-label={bt("3D 배치 오른쪽으로 15도 회전", "Rotate 3D placement right by 15 degrees")}
           title={bt("오른쪽 15° (])", "Rotate right 15° (])")}
-          className={viewportButtonClassName}
+          className={controlClassName}
           onClick={onRotateClockwise}
         >
           <RotateCw size={16} aria-hidden />
@@ -104,7 +129,7 @@ export function StudioBg3dPlacementPreviewBar({
           type="button"
           aria-label={bt("3D 모델 배치 취소", "Cancel 3D model placement")}
           title={bt("배치 취소 (Esc)", "Cancel placement (Esc)")}
-          className={cx(viewportButtonClassName, "text-bad hover:text-bad")}
+          className={cx(controlClassName, "text-bad hover:text-bad")}
           onClick={onCancel}
         >
           <X size={16} aria-hidden />

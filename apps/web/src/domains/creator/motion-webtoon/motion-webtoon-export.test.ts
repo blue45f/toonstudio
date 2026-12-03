@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   coverFitSize,
+  exportMotionEpisode,
   motionExportFileName,
   motionExportMimeType,
   planMotionExportFrames,
@@ -78,6 +79,86 @@ function cut(id: string, durationSeconds: number): MotionCut {
 function episode(cuts: MotionCut[]): MotionEpisode {
   return { id: "ep-1", titleKo: "회차", titleEn: "Episode", characters: [], cuts };
 }
+
+describe("컷 이미지 내보내기", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function mockImageRendering(sources: Readonly<Record<string, readonly [number, number]>>) {
+    const urls: string[] = [];
+    vi.stubGlobal("Image", class {
+      naturalWidth = 0;
+      naturalHeight = 0;
+      url = "";
+      onload?: () => void;
+      onerror?: () => void;
+
+      set src(url: string) {
+        this.url = url;
+        urls.push(url);
+        queueMicrotask(() => {
+          const size = sources[url];
+          if (!size) {
+            this.onerror?.();
+            return;
+          }
+          [this.naturalWidth, this.naturalHeight] = size;
+          this.onload?.();
+        });
+      }
+    });
+
+    const drawImage = vi.fn<(image: { url: string }) => void>();
+    const context = {
+      fillRect: vi.fn(), save: vi.fn(), translate: vi.fn(), rotate: vi.fn(),
+      scale: vi.fn(), restore: vi.fn(), drawImage,
+      getImageData: (x: number, y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4).fill(255),
+      }),
+    };
+    const createElement = vi.fn(() => ({ width: 0, height: 0, getContext: () => context }));
+    vi.stubGlobal("document", { createElement });
+    return { createElement, drawImage, urls };
+  }
+
+  it.each([
+    ["", [], "이미지가 비었을 때"],
+    ["   ", [], "이미지가 공백일 때"],
+    ["https://example.test/failed.png", ["https://example.test/failed.png", "https://example.test/failed.png"], "두 이미지 요청이 실패했을 때"],
+    ["https://example.test/zero.png", ["https://example.test/zero.png"], "이미지 크기가 0일 때"],
+  ] as const)("%j (%j) %s 해당 컷을 알리고 빈 GIF를 만들지 않는다", async (imageUrl, attempts, _description) => {
+    const valid = cut("valid", 2);
+    const broken = { ...cut("broken", 2), imageUrl };
+    const { createElement, urls } = mockImageRendering({ [valid.imageUrl]: [32, 16], "https://example.test/zero.png": [0, 16] });
+    const onProgress = vi.fn();
+    await expect(exportMotionEpisode(episode([valid, broken]), {
+      format: "gif", fps: 1, width: 2, height: 2, onProgress,
+    })).rejects.toMatchObject({ name: "MotionExportImageError", cutNumber: 2 });
+    expect(urls).toEqual([valid.imageUrl, ...attempts]);
+    expect(createElement).not.toHaveBeenCalled();
+    expect(onProgress).not.toHaveBeenCalled();
+  });
+
+  it("정상 컷을 입력 순서와 지정 크기로 그려 GIF 파일을 만든다", async () => {
+    const first = cut("first", 2);
+    const second = cut("second", 2);
+    const { drawImage, urls } = mockImageRendering({ [first.imageUrl]: [32, 16], [second.imageUrl]: [16, 32] });
+    const onProgress = vi.fn();
+    const output = await exportMotionEpisode(episode([first, second]), {
+      format: "gif", fps: 1, width: 4, height: 5, onProgress,
+    });
+    expect(output.blob.type).toBe("image/gif");
+    expect(output.fileName).toBe("회차-motion.gif");
+    const bytes = await output.blob.arrayBuffer();
+    expect(new TextDecoder().decode(bytes.slice(0, 6))).toBe("GIF89a");
+    expect(new DataView(bytes).getUint16(6, true)).toBe(4);
+    expect(new DataView(bytes).getUint16(8, true)).toBe(5);
+    expect(urls).toEqual([first.imageUrl, second.imageUrl]);
+    expect(drawImage.mock.calls.map(([image]) => image.url)).toEqual([
+      first.imageUrl, first.imageUrl, second.imageUrl, second.imageUrl,
+    ]);
+    expect(onProgress).toHaveBeenLastCalledWith(1);
+  });
+});
 
 describe("planMotionExportFrames — 프레임 계획", () => {
   it("총 길이는 컷 길이 합과 같고 프레임 수는 fps × 길이이다", () => {
