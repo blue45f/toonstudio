@@ -5,6 +5,8 @@
  * - 엔진 준비 완료 모듈(56종): 실제 로드된 모듈의 export를 검사하고 예시 데이터로 실행해 결과를 이 화면에만 보인다.
  *   엔진 15종은 값을 조절해 [예시로 실행해 보기]를 할 수 있다. 어느 쪽도 사용자 문서·작업 사본에 쓰지 않는다(REA 14회차).
  *   예전 "작업공간에 적용"이 남긴 기록은 "이전 기록(문서에는 반영되지 않았어요)"으로만 보이고 지울 수 있다.
+ *   같은 일을 실제 원고에 하는 도구가 있으면(PatchMatch → 그림 레이어 AI 지우기, 음성 → 모션 웹툰 '음성 켜기') 맨 위
+ *   카드(StudioExpandedEngineRealToolCard)로 잇는다.
  * - 초기 정적 그래프(`studio-eager-graph`)를 0바이트도 늘리지 않는다.
  */
 import {
@@ -30,6 +32,7 @@ import {
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import type { StudioExpandedEcosystemCommand } from "../shortcuts/studio-expanded-ecosystem-commands";
+import { StudioExpandedEngineRealToolCard } from "./StudioExpandedEngineRealToolCard";
 import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
 import {
   getEcosystemLazyEntry,
@@ -140,6 +143,7 @@ interface EngineToolStageProps {
   readonly primaryExportName?: string;
   readonly projectId: string;
   readonly onActivity: (message: string) => void;
+  readonly onCloseDrawer?: () => void;
 }
 
 type Translate = ReturnType<typeof useT>;
@@ -176,6 +180,7 @@ function EngineToolStage({
   primaryExportName,
   projectId,
   onActivity,
+  onCloseDrawer,
 }: EngineToolStageProps): ReactElement {
   const t = useT();
   const inspection = useMemo(() => inspectLoadedEcosystemModule(loadedModule), [loadedModule]);
@@ -204,6 +209,8 @@ function EngineToolStage({
 
   return (
     <div data-testid="expanded-tool-engine-stage" className="space-y-4 [word-break:keep-all]">
+      {/* 실제 원고에 같은 일을 하는 도구가 있으면 그리로 잇는다(없으면 아무것도 그리지 않는다) */}
+      <StudioExpandedEngineRealToolCard loaderId={command.panelLoaderId} onCloseDrawer={onCloseDrawer} />
       {/* 엔진 15종: 값을 조절해 예시 데이터로 실행한다(문서에는 반영하지 않는다) */}
       {sampleAdapter ? (
         <section
@@ -610,6 +617,7 @@ export function StudioExpandedToolRunnerHost({
               primaryExportName={primaryExportName}
               projectId={resolvedProjectId}
               onActivity={setActivityMessage}
+              onCloseDrawer={onCloseDrawer}
             />
             {activityNotice}
           </div>

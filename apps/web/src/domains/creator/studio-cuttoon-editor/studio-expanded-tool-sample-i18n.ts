@@ -2,7 +2,8 @@
  * 확장 도구 서랍 엔진 예시 실행 화면의 ko/en 문구 사전(REA 14회차).
  *
  * 엔진 15종 어댑터(studio-expanded-tool-sample-adapters.ts)와 실행 화면(StudioExpandedToolRunnerHost.tsx)은 실제 엔진
- * 모듈을 예시 데이터로만 실행하고 문서에는 반영하지 않는다. 그 사실을 화면 언어로 알리는 문구를
+ * 모듈을 예시 데이터로만 실행하고 문서에는 반영하지 않는다. 그 사실과, 실제 원고에 같은 일을 하는 도구로 잇는 카드
+ * (StudioExpandedEngineRealToolCard.tsx)의 안내를 화면 언어로 알리는 문구를
  * `registerI18nLocaleEntries`로 등록한다(ai/studio-ai-queue-route-i18n.ts와 같은 지연 등록 패턴). 화면은
  * `t(key, 한국어 기본 문구)`로 부르고, 어댑터는 [키, 한국어 기본 문구] 표를 넘기므로 기본 문구는 아래 ko 값과 같아야 한다.
  * 실행 화면 청크가 이 모듈을 side-effect import 해서 서랍 청크가 평가될 때 동기로 등록된다(스튜디오 진입 그래프에는
@@ -32,6 +33,10 @@ registerI18nLocaleEntries("ko", {
   "studio.expandedToolSample.legacy.clear": "이전 기록 지우기",
   "studio.expandedToolSample.legacy.cleared": "이전 기록을 지웠어요. 원고는 그대로예요.",
   "studio.expandedToolSample.legacy.clearFailed": "이전 기록을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+  "studio.expandedToolSample.patchmatch.realTool": "실제 그림에서 물체를 지우려면 그림 레이어의 'AI로 지우기·채우기·넓히기'를 여세요. '기기에서 지우기'는 주변 무늬로 메우고 그림이 기기를 떠나지 않아요.",
+  "studio.expandedToolSample.patchmatch.open": "선택한 그림 레이어에서 AI 지우기·채우기 열기",
+  "studio.expandedToolSample.voice.body": "이 예시 시간표는 소리를 내지 않아요. 대사를 소리로 들으려면 모션 웹툰 플레이어에서 '음성 켜기'를 누르고 재생하세요. 브라우저에 있는 음성으로 읽어요.",
+  "studio.expandedToolSample.voice.open": "모션 웹툰 열기(새 탭)",
   "studio.expandedToolSample.smartObject.title": "스마트 오브젝트 배치",
   "studio.expandedToolSample.smartObject.description": "예시 원본 문서로 비파괴 서브문서 인스턴스와 워프 격자를 만들어 봐요.",
   "studio.expandedToolSample.smartObject.summary": "예시 원본으로 스마트 오브젝트 인스턴스({instanceId})와 {divs}×{divs} 워프 격자를 만들어 봤어요.",
@@ -101,6 +106,10 @@ registerI18nLocaleEntries("en", {
   "studio.expandedToolSample.legacy.clear": "Clear earlier record",
   "studio.expandedToolSample.legacy.cleared": "Cleared the earlier record. Your manuscript is unchanged.",
   "studio.expandedToolSample.legacy.clearFailed": "Couldn't clear the earlier record. Try again in a moment.",
+  "studio.expandedToolSample.patchmatch.realTool": "To erase objects from your real artwork, open \"Erase, fill and expand with AI\" on an image layer. \"Erase on this device\" fills from nearby texture and the image never leaves this device.",
+  "studio.expandedToolSample.patchmatch.open": "Open AI erase and fill on the selected image layer",
+  "studio.expandedToolSample.voice.body": "This sample timeline makes no sound. To hear dialogue, press \"Turn voice on\" in the Motion Webtoon player and play it. It reads with the voices available in your browser.",
+  "studio.expandedToolSample.voice.open": "Open Motion Webtoon (new tab)",
   "studio.expandedToolSample.smartObject.title": "Smart object placement",
   "studio.expandedToolSample.smartObject.description": "Builds a non-destructive sub-document instance and a warp grid from a sample source document.",
   "studio.expandedToolSample.smartObject.summary": "Made a smart object instance ({instanceId}) and a {divs}×{divs} warp grid from the sample source.",

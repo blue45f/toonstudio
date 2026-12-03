@@ -75,7 +75,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * 16차 등록 (REA 13 포트폴리오 일괄 재발급을 예시로 표시, 2026-12-03): export/StudioPortfolioBatchReissuanceCard 1파일.
  * 표시 정본은 studio.portfolioBatchReissue.* (export/studio-portfolio-batch-reissue-i18n 등록) 키
  * (studio-portfolio-batch-reissue-i18n 계약과 짝).
- * 17차 등록 (REA 14 확장 도구 엔진 예시 실행, 2026-12-03): studio-cuttoon-editor/StudioExpandedToolRunnerHost 1파일.
+ * 17차 등록 (REA 14 확장 도구 엔진 예시 실행, 2026-12-03): studio-cuttoon-editor/StudioExpandedToolRunnerHost·
+ * StudioExpandedEngineRealToolCard 2파일.
  * 표시 정본은 studio.expandedToolSample.* (studio-cuttoon-editor/studio-expanded-tool-sample-i18n 등록) 키
  * (studio-expanded-tool-sample-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
@@ -485,6 +486,7 @@ const GUARDED_FILES = [
   "studio-cuttoon-editor/StudioCuttoonEditorWorkspace.tsx",
   "studio-cuttoon-editor/StudioImportHandoffHost.tsx",
   "studio-cuttoon-editor/StudioExpandedToolRunnerHost.tsx",
+  "studio-cuttoon-editor/StudioExpandedEngineRealToolCard.tsx",
   "studio-mobile-dock-presets.tsx",
   "studio-production/CreatorProjectRoleSwitcher.tsx",
   "studio-production/CreatorRoleNotificationCenter.tsx",

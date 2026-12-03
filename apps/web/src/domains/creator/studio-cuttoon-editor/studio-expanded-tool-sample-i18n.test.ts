@@ -18,6 +18,7 @@ const read = (relative: string) => readFileSync(new URL(relative, import.meta.ur
 const DICTIONARY = read("./studio-expanded-tool-sample-i18n.ts");
 const CONSUMERS: Readonly<Record<string, string>> = {
   runner: read("./StudioExpandedToolRunnerHost.tsx"),
+  realToolCard: read("./StudioExpandedEngineRealToolCard.tsx"),
   adapters: read("./studio-expanded-tool-sample-adapters.ts"),
 };
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
@@ -114,9 +115,10 @@ describe("확장 도구 엔진 예시 실행 문구 사전", () => {
     expect(Object.keys(ko).filter((key) => !referenced.has(key)).sort(), "쓰이지 않는 키").toEqual([]);
   });
 
-  it("실행 화면 청크가 사전을 등록하고, 어댑터 모듈은 사전을 싣지 않는다", () => {
+  it("실행 화면·실제 도구 카드 청크가 사전을 등록하고, 어댑터 모듈은 사전을 싣지 않는다", () => {
     const sideEffect = 'import "./studio-expanded-tool-sample-i18n";';
     expect(CONSUMERS.runner).toContain(sideEffect);
+    expect(CONSUMERS.realToolCard).toContain(sideEffect);
     expect(CONSUMERS.adapters).not.toContain(sideEffect);
   });
 

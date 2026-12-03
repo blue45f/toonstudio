@@ -160,7 +160,7 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
   ]),
   cmd("eco.layer.patchmatch-inpaint", "canvas-layer", "로컬 내용 인식 채우기", "patchmatch-inpaint-engine", [
     al("Photoshop", ["content-aware fill", "patchmatch", "내용 인식 채우기", "인페인트"], "외부 서버 없이 주변 텍스처 패치를 조합해 불필요 요소를 자연 제거"),
-  ], undefined, "채울 영역을 선택 도구로 지정하면 내용 인식 채우기가 활성화돼요."),
+  ]),
   cmd("eco.layer.recolor-artwork", "canvas-layer", "조화 색상 휠 일괄 재배색", "recolor-artwork-engine", [
     al("Illustrator", ["recolor artwork", "color harmony wheel", "아트워크 다시 칠하기", "재배색"], "명도 대비를 지키면서 컷 전체 팔레트를 조화 휠로 한 번에 회전"),
   ], "Alt+Shift+C"),
@@ -305,7 +305,7 @@ export const STUDIO_EXPANDED_ECOSYSTEM_COMMANDS: readonly StudioExpandedEcosyste
     al("Storyboarder", ["animatic timing", "shot list", "애니매틱 컷 타이밍"], "대사 길이에 맞춰 컷 재생 시간과 샷 리스트를 자동 계산"),
   ]),
   cmd("eco.motion.voice-lipsync", "3d-motion", "감정 성우 캐스팅·립싱크 타임라인", "neural-voice-lipsync-engine", [
-    al("Typecast", ["ai voice actor", "lipsync timeline", "타입캐스트 성우", "립싱크"], "캐릭터별 감정 성우 음성과 입모양 키프레임을 리플 타임라인에 동기화"),
+    al("Typecast", ["ai voice actor", "lipsync timeline", "타입캐스트 성우", "립싱크"], "대사 글자로 말하는 시간과 입모양 키프레임 시간표를 어림(소리는 만들지 않음)"),
   ]),
   cmd("eco.motion.live2d-artmesh", "3d-motion", "2D 아트메쉬 리깅·진자 물리 모션", "planned-live2d-artmesh-rig", [
     al("Live2D", ["artmesh", "deformer", "pendulum physics", "라이브2D", "머리카락 흔들림"], "2D 일러스트 파츠를 메시 디포머와 진자 물리로 생동감 있게 구동"),

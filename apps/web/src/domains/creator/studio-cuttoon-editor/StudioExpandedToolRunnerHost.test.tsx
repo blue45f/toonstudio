@@ -7,6 +7,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import {
+  isStudioFreeLayerEditOpenDetail,
+  STUDIO_FREE_LAYER_EDIT_OPEN_EVENT,
+  takeStudioFreeLayerEditRequest,
+} from "../ai/studio-free-image-layer-edit-request";
 import { STUDIO_EXPANDED_ECOSYSTEM_COMMANDS } from "../shortcuts/studio-expanded-ecosystem-commands";
 import { StudioExpandedToolRunnerHost } from "./StudioExpandedToolRunnerHost";
 import {
@@ -200,6 +205,7 @@ describe("StudioExpandedToolRunnerHost", () => {
       resolve(__dirname, "./studio-expanded-tool-live-adapters.ts"),
       resolve(__dirname, "./studio-expanded-tool-sample-adapters.ts"),
       resolve(__dirname, "./studio-expanded-tool-sample-i18n.ts"),
+      resolve(__dirname, "./StudioExpandedEngineRealToolCard.tsx"),
       resolve(__dirname, "./StudioExpandedToolsDrawer.tsx"),
     ];
     const rawColorRe =
@@ -332,6 +338,64 @@ describe("StudioExpandedToolRunnerHost", () => {
     fireEvent.click(screen.getByRole("button", { name: "이전 기록 지우기" }));
     expect(screen.getByTestId("expanded-tool-workbench-activity").textContent).toBe("이전 기록을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     expect(screen.getByTestId("expanded-tool-legacy-record")).toBeTruthy();
+  });
+
+  it("PatchMatch·음성 엔진은 맨 위 카드로 실제 도구를 잇고, 그림 레이어 대화 상자가 열리면 서랍을 닫는다", async () => {
+    const requested: string[] = [];
+    const answerOpened = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (!isStudioFreeLayerEditOpenDetail(detail)) return;
+      requested.push(detail.mode);
+      detail.outcome = "opened";
+    };
+    window.addEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, answerOpened);
+    try {
+      const onCloseDrawer = vi.fn();
+      const pmCard = getCardForLoader("patchmatch-inpaint-engine");
+      const pmRender = render(
+        <StudioExpandedToolRunnerHost
+          command={pmCard.command}
+          card={pmCard}
+          loadedModule={await loadEcosystemModule("patchmatch-inpaint-engine")}
+          projectId="proj-runner-real-tool"
+          onBack={vi.fn()}
+          onCloseDrawer={onCloseDrawer}
+        />,
+      );
+      const stage = screen.getByTestId("expanded-tool-engine-stage");
+      expect(stage.firstElementChild?.getAttribute("data-real-tool")).toBe("free-layer-erase");
+      fireEvent.click(screen.getByRole("button", { name: "선택한 그림 레이어에서 AI 지우기·채우기 열기" }));
+      expect(requested).toEqual(["remove"]);
+      expect(onCloseDrawer).toHaveBeenCalledOnce();
+      pmRender.unmount();
+
+      const voiceCard = getCardForLoader("neural-voice-lipsync-engine");
+      const voiceRender = render(
+        <StudioExpandedToolRunnerHost
+          command={voiceCard.command}
+          card={voiceCard}
+          loadedModule={await loadEcosystemModule("neural-voice-lipsync-engine")}
+          onBack={vi.fn()}
+        />,
+      );
+      expect(screen.getByTestId("expanded-tool-engine-stage").textContent).toContain("이 예시 시간표는 소리를 내지 않아요.");
+      expect(screen.getByRole("link", { name: "모션 웹툰 열기(새 탭)" }).getAttribute("href")).toBe("/studio/motion-webtoon");
+      voiceRender.unmount();
+
+      const riveCard = getCardForLoader("planned-rive-state-machine");
+      render(
+        <StudioExpandedToolRunnerHost
+          command={riveCard.command}
+          card={riveCard}
+          loadedModule={await loadEcosystemModule("planned-rive-state-machine")}
+          onBack={vi.fn()}
+        />,
+      );
+      expect(screen.queryByTestId("expanded-tool-real-tool-card")).toBeNull();
+    } finally {
+      window.removeEventListener(STUDIO_FREE_LAYER_EDIT_OPEN_EVENT, answerOpened);
+      takeStudioFreeLayerEditRequest();
+    }
   });
 
   it("화면 언어가 영어면 예시 실행 안내·결과 머리말도 영어로 보인다", async () => {
