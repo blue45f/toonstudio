@@ -409,6 +409,8 @@ describe("StudioCharacterShaperUnifiedPanel interactions", () => {
   it("dispatches one-click handoff payloads for 2D canvas and 3D background stage with GLB format", () => {
     render(<StudioCharacterShaperUnifiedPanel />);
 
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("region", { name: "3D 캐릭터 프리셋 빠른 투입" })).toBeTruthy();
     expect(screen.queryByText(/페이지 중복 정리/u)).toBeNull();
 
     fireEvent.click(screen.getByTestId("csu-handoff-canvas-btn"));
@@ -438,10 +440,15 @@ describe("StudioCharacterShaperUnifiedPanel interactions", () => {
   it("navigates to the page consolidation map tab via keyboard when internalAudit is enabled and filters the 4 groups", () => {
     render(<StudioCharacterShaperUnifiedPanel showInternalAudit />);
 
-    const shaperTab = screen.getByRole("tab", { name: "통합 3D 캐릭터 작업실" });
+    const shaperTab = screen.getByRole("tab", { name: "3D 캐릭터 작업실", selected: true });
+    const auditTab = screen.getByRole("tab", { name: /페이지 중복 정리/, selected: false });
+    shaperTab.focus();
     fireEvent.keyDown(shaperTab, { key: "ArrowRight" });
 
-    const auditPanel = screen.getByTestId("csu-audit-tabpanel");
+    expect(document.activeElement).toBe(auditTab);
+    expect(auditTab.tabIndex).toBe(0);
+    expect(shaperTab.tabIndex).toBe(-1);
+    const auditPanel = screen.getByRole("tabpanel", { name: /페이지 중복 정리/ });
     expect(within(auditPanel).getByTestId("csu-audit-group-discover-consolidation")).toBeTruthy();
     expect(within(auditPanel).getByTestId("csu-audit-group-support-consolidation")).toBeTruthy();
     expect(within(auditPanel).getByTestId("csu-audit-group-materials-assets-separation")).toBeTruthy();
@@ -456,6 +463,15 @@ describe("StudioCharacterShaperUnifiedPanel interactions", () => {
     expect(screen.queryByTestId("csu-audit-group-discover-consolidation")).toBeNull();
     expect(screen.getByTestId("csu-audit-group-materials-assets-separation")).toBeTruthy();
     expect(screen.getByTestId("csu-audit-group-collaboration-convergence")).toBeTruthy();
+
+    for (const key of ["ArrowLeft", "Home"]) {
+      fireEvent.keyDown(auditTab, { key });
+      expect(document.activeElement).toBe(shaperTab);
+      expect(screen.getByRole("tabpanel", { name: "3D 캐릭터 작업실" })).toBeTruthy();
+      fireEvent.keyDown(shaperTab, { key: "End" });
+      expect(document.activeElement).toBe(auditTab);
+      expect(auditTab.getAttribute("aria-selected")).toBe("true");
+    }
   });
 
   it("mounts StudioCharacterShaperUnifiedPanel lazily only when CharacterShaperLandingPage disclosure opens", async () => {

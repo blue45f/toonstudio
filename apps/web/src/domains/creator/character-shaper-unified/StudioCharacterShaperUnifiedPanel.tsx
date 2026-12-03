@@ -1,7 +1,8 @@
 import "./character-shaper-unified.css";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
+import { useT } from "@/shared/lib/i18n";
 
 import {
   applyBodyBasePreset,
@@ -104,7 +105,7 @@ export interface StudioCharacterShaperUnifiedPanelProps {
 }
 
 /**
- * 툰스튜디오 내장 3D 캐릭터 셰이퍼 빠른 프리셋 · 스튜디오 투입 워크벤치.
+ * 툰스튜디오 3D 캐릭터 작업실의 빠른 프리셋과 스튜디오 전환 패널.
  *
  * - 한국 웹툰 6종 체형 베이스 · 8축 비율 · 헤어 밀착 · 의상 레이어 · 15-DOF 손 포즈 ·
  *   소품 소켓 · VRM 1.0/GLB 규격 검증 · 캔버스/배경 3D 스테이지 원클릭 전환
@@ -113,9 +114,12 @@ export function StudioCharacterShaperUnifiedPanel({
   showInternalAudit,
 }: StudioCharacterShaperUnifiedPanelProps = {}) {
   const uid = useId();
+  const t = useT();
   const inRouter = useInRouterContext();
   const auditTabEnabled = showInternalAudit ?? shouldEnableInternalAuditByDefault();
   const [activeTab, setActiveTab] = useState<UnifiedWorkbenchTab>("shaper");
+  const shaperTab = useRef<HTMLButtonElement>(null);
+  const auditTab = useRef<HTMLButtonElement>(null);
   const [shaperState, setShaperState] = useState<CharacterShaperUnifiedState>(() =>
     createCharacterShaperUnifiedState("rofan-noble"),
   );
@@ -157,10 +161,24 @@ export function StudioCharacterShaperUnifiedPanel({
   };
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (!auditTabEnabled) return;
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    let next: UnifiedWorkbenchTab;
+    switch (event.key) {
+      case "Home":
+        next = "shaper";
+        break;
+      case "End":
+        next = "page-audit";
+        break;
+      case "ArrowLeft":
+      case "ArrowRight":
+        next = event.currentTarget === shaperTab.current ? "page-audit" : "shaper";
+        break;
+      default:
+        return;
+    }
     event.preventDefault();
-    setActiveTab((current) => (current === "shaper" ? "page-audit" : "shaper"));
+    setActiveTab(next);
+    (next === "shaper" ? shaperTab : auditTab).current?.focus();
   };
 
   return (
@@ -171,7 +189,7 @@ export function StudioCharacterShaperUnifiedPanel({
             <p className="csu-kicker">
               체형 · 비율 · 15관절 손 포즈 · 소품 소켓 빠른 설정
             </p>
-            <h2 className="csu-title">3D 캐릭터 프리셋 빠른 투입</h2>
+            <h2 id={`${uid}-title`} className="csu-title">3D 캐릭터 프리셋 빠른 투입</h2>
             <p className="csu-subtitle">
               한국 웹툰 6종 기본 체형과 8축 비율, 헤어 밀착, 15관절 손 포즈를 맞춘 뒤 2D 원고 캔버스나 배경 3D 스테이지로 바로 보내세요.
             </p>
@@ -196,6 +214,7 @@ export function StudioCharacterShaperUnifiedPanel({
           <div className="csu-tablist" role="tablist" aria-label="통합 3D 캐릭터 조형 및 페이지 정본 지도 탭">
             <button
               id={`${uid}-tab-shaper`}
+              ref={shaperTab}
               type="button"
               role="tab"
               className="csu-tab"
@@ -205,10 +224,11 @@ export function StudioCharacterShaperUnifiedPanel({
               onClick={() => setActiveTab("shaper")}
               onKeyDown={handleTabKeyDown}
             >
-              통합 3D 캐릭터 셰이퍼
+              {t("route.shaper", "3D 캐릭터 작업실")}
             </button>
             <button
               id={`${uid}-tab-audit`}
+              ref={auditTab}
               type="button"
               role="tab"
               className="csu-tab"
@@ -226,8 +246,8 @@ export function StudioCharacterShaperUnifiedPanel({
         {!auditTabEnabled || activeTab === "shaper" ? (
           <section
             id={`${uid}-panel-shaper`}
-            role="tabpanel"
-            aria-labelledby={`${uid}-tab-shaper`}
+            role={auditTabEnabled ? "tabpanel" : "region"}
+            aria-labelledby={auditTabEnabled ? `${uid}-tab-shaper` : `${uid}-title`}
             data-testid="csu-shaper-tabpanel"
             className="csu-shaper-grid"
           >
