@@ -81,7 +81,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
           pnpm run typecheck
       - name: Bootstrap disposable loopback QA database
         id: bootstrap
@@ -118,9 +118,9 @@ jobs:
         run: |
           set -euo pipefail
           pnpm run prebuild
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
           pnpm run build:bundle
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
       - name: Verify complete unit and real API evidence
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
         env:
