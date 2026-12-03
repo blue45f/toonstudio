@@ -73,16 +73,17 @@ const FAMILY_DOMAINS: readonly [SiteDesignDomain, readonly string[]][] = [
   // 드로잉 앱 실행 별칭은 /studio(작업 홈)로 넘어가므로 도착 화면과 같은 프로젝트 문맥을 쓴다.
   ["projects", ["/draw-app"]],
   ["ai", ["/settings/ai"]],
-  ["characters", ["/onboarding/character"]],
+  ["characters", ["/onboarding/character", "/character"]],
   ["backgrounds", ["/read/spatial", "/research/3d-assets", "/research/material-assets", "/research/space-assets", "/research/weather-light"]],
   ["publish", ["/publish", "/showcase", "/create", "/market/publish", "/community/promote", "/studio/growth", "/studio/analytics", "/creator/revenue", "/creator/early-access", "/creator/membership"]],
   ["production", ["/production", "/automation", "/team/people", "/share/version", "/studio/mcp"]],
   ["community", ["/team", "/community", "/collaborate", "/messages", "/reviews", "/pencafe", "/creators", "/u", "/opportunities", "/events", "/ecosystem/collaboration", "/ecosystem/fandom", "/cuts", "/newsletter", "/character-chat"]],
   ["story", ["/story-lab", "/studio/branching-cuttoon"]],
   ["assets", ["/market", "/research/assets", "/research/packs", "/research/vam", "/research/rijksmuseum", "/research/fonts", "/research/creatures", "/research/music-metadata", "/research/archive", "/research/open-data"]],
-  ["learn", ["/learn", "/guide", "/references", "/research", "/developers", "/integrations", "/help", "/about/compare", "/about/workflow", "/about/technology", "/about/studio", "/product-tour", "/brand-film", "/promo-library", "/features", "/ir", "/business-plan", "/ecosystem/education", "/ecosystem", "/tech", "/devices", "/docs", "/manual"]],
+  ["learn", ["/learn", "/guide", "/manual", "/references", "/research", "/developers", "/integrations", "/help", "/about/compare", "/about/workflow", "/about/technology", "/about/studio", "/product-tour", "/brand-film", "/promo-library", "/features", "/ir", "/business-plan", "/ecosystem/education", "/ecosystem", "/tech", "/devices", "/docs"]],
   ["account", ["/settings", "/my", "/me", "/auth", "/notifications", "/membership", "/memberships", "/pricing", "/onboarding/taste", "/account/points"]],
   ["catalog", ["/hub", "/discover", "/ranking", "/search", "/recommend", "/explore", "/calendar", "/library", "/compare", "/random", "/insights", "/tags", "/authors", "/news", "/title", "/author", "/lists", "/now", "/fortune", "/play"]],
+  ["editor", ["/draw-app"]],
   ["system", ["/admin", "/about", "/status", "/accessibility", "/design", "/sitemap", "/terms", "/privacy", "/copyright", "/contact", "/business", "/support-us", "/support-creators", "/support", "/feedback", "/install", "/offline", "/watch"]],
 ];
 
@@ -172,7 +173,10 @@ export function resolveRouteStageDesign(
       return design(
         domain,
         "site-family",
-        belongsTo(pathname, "/read/spatial") || belongsTo(pathname, "/admin") || belongsTo(pathname, "/watch")
+        belongsTo(pathname, "/read/spatial")
+          || belongsTo(pathname, "/admin")
+          || belongsTo(pathname, "/watch")
+          || belongsTo(pathname, "/draw-app")
           ? "none"
           : "chrome",
       );

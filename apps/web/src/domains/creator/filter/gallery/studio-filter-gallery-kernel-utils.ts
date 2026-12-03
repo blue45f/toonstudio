@@ -238,6 +238,32 @@ export function sampleBilinear(source: Uint8ClampedArray, width: number, height:
 }
 
 /**
+ * 알파 곱(premultiplied) 쌍선형 샘플(가장자리 복제). 네 이웃의 색을 알파로 무게 매겨 섞어 투명 픽셀의 숨은 RGB 가 새지 않는다.
+ * out 에 직선 알파 [r, g, b, a] 를 쓴다(알파 0 이면 [0, 0, 0, 0]). 불투명 그림에서는 sampleBilinear 와 같다.
+ */
+export function sampleBilinearPremultiplied(
+  source: Uint8ClampedArray, width: number, height: number, x: number, y: number, out: Float32Array,
+): void {
+  const fx = clamp(x, 0, width - 1), fy = clamp(y, 0, height - 1);
+  const x0 = Math.floor(fx), y0 = Math.floor(fy);
+  const x1 = Math.min(width - 1, x0 + 1), y1 = Math.min(height - 1, y0 + 1);
+  const tx = fx - x0, ty = fy - y0;
+  const o00 = (y0 * width + x0) * 4, o10 = (y0 * width + x1) * 4, o01 = (y1 * width + x0) * 4, o11 = (y1 * width + x1) * 4;
+  const w00 = source[o00 + 3]! * (1 - tx) * (1 - ty), w10 = source[o10 + 3]! * tx * (1 - ty);
+  const w01 = source[o01 + 3]! * (1 - tx) * ty, w11 = source[o11 + 3]! * tx * ty;
+  const alpha = w00 + w10 + w01 + w11;
+  if (alpha <= 0) {
+    out[0] = 0; out[1] = 0; out[2] = 0; out[3] = 0;
+    return;
+  }
+  for (let channel = 0; channel < 3; channel += 1) {
+    const sum = source[o00 + channel]! * w00 + source[o10 + channel]! * w10 + source[o01 + channel]! * w01 + source[o11 + channel]! * w11;
+    out[channel] = sum / alpha;
+  }
+  out[3] = alpha;
+}
+
+/**
  * 역사상(inverse map) 왜곡 도구: 각 출력 픽셀의 원본 좌표를 map 이 알려 주면 쌍선형으로 다시 샘플한다.
  * map 이 false 를 돌려주면 그 픽셀을 투명하게 둔다(그림 밖).
  */

@@ -116,10 +116,10 @@ describe("render.gradient", () => {
     ]);
   });
 
-  it("등록부의 렌더 분류에서 QR 코드 뒤·파형 그라데이션 앞에 있고, 무거운 합성은 실측 배율을 낸다", () => {
+  it("등록부의 렌더 분류에서 QR 코드·표 뒤·파형 그라데이션 앞에 있고, 무거운 합성은 실측 배율을 낸다", () => {
     const render = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "render").map((candidate) => candidate.id);
     const index = render.indexOf("render.gradient");
-    expect(render.slice(index - 1, index + 2)).toEqual(["render.qr-code", "render.gradient", "render.wave-gradation"]);
+    expect(render.slice(index - 2, index + 2)).toEqual(["render.qr-code", "render.table", "render.gradient", "render.wave-gradation"]);
     const registered = findStudioFilterGalleryEffect("render.gradient")!;
     expect(registered.costFor?.({})).toBe(effect.cost);
     expect(registered.costFor?.({ blend: "soft-light" })).toBeCloseTo(effect.cost * 1.51, 6);

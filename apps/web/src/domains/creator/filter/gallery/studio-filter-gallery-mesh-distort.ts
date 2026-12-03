@@ -16,6 +16,7 @@
  * cost 는 2026-12-01 실측이다(문서 3절 방법, 512² 사진형 그림 기본값 × 1.15): 곡면 3.4(구면 기준, 원통 약 2.6), 파노라마 변환
  * 2.3(실측 약 2.3), 기하 왜곡 2.3(실측 약 1.8).
  */
+import { WARP_AREA_PARAMS, WARP_CENTER_X, WARP_CENTER_Y, readWarpAreaEllipse } from "./studio-filter-gallery-warp-area";
 import { remapImage } from "./studio-filter-gallery-kernel-utils";
 import { paramChoices, paramSelect, paramSlider, readSelect, readSlider } from "./studio-filter-gallery-param-specs";
 
@@ -23,25 +24,14 @@ import type { StudioFilterGalleryEffectDef } from "./studio-filter-gallery-types
 
 const HALF_PI = Math.PI / 2;
 
-/** 중심 X·Y(%) 슬라이더 한 쌍. */
-function centerParams(prefix = "") {
-  return [paramSlider(`${prefix}centerX`, "중심 X", 0, 100, 50, "%"), paramSlider(`${prefix}centerY`, "중심 Y", 0, 100, 50, "%")] as const;
-}
-
 // ── 곡면 ──────────────────────────────────────────────────────────────
 
 const CURVED_METHODS = [["sphere", "구면"], ["cylinder", "원통"]] as const;
 type CurvedMethod = (typeof CURVED_METHODS)[number][0];
-const CURVED_AREAS = [["entire", "그림 전체"], ["radius", "반지름·모양으로 지정"]] as const;
-type CurvedArea = (typeof CURVED_AREAS)[number][0];
 
 const CS_STRENGTH = paramSlider("strength", "세기", -100, 100, 60, "%");
 const CS_METHOD = paramSelect<CurvedMethod>("method", "방식", paramChoices(...CURVED_METHODS), "sphere");
 const CS_ANGLE = paramSlider("angle", "원통 각도", -90, 90, 0, "°");
-const CS_AREA = paramSelect<CurvedArea>("area", "범위", paramChoices(...CURVED_AREAS), "entire");
-const CS_RADIUS = paramSlider("radius", "반지름", 1, 100, 40, "%");
-const CS_SHAPE = paramSlider("shape", "모양", -90, 90, 0, "%");
-const [CS_CENTER_X, CS_CENTER_Y] = centerParams();
 
 /** 정규화 거리 r(0..1)에서 가져올 원본 거리. 볼록(s>0)은 가운데를 키우고, 오목(s<0)은 가운데를 줄인다. */
 function curvedSourceRadius(r: number, strength: number): number {
@@ -56,26 +46,14 @@ const curvedSurface: StudioFilterGalleryEffectDef = {
   description:
     "그림을 원통이나 공 겉면에 비친 것처럼 휘게 해요. 세기가 양수면 앞으로 볼록, 음수면 뒤로 오목해지고, 범위를 반지름·모양으로 좁힐 수 있어요.",
   references: ["CLIP STUDIO PAINT · 곡면(Curved surface: 세기·방식·각도·범위·반지름·모양)"],
-  params: [CS_STRENGTH, CS_METHOD, CS_ANGLE, CS_AREA, CS_RADIUS, CS_SHAPE, CS_CENTER_X, CS_CENTER_Y],
+  params: [CS_STRENGTH, CS_METHOD, CS_ANGLE, ...WARP_AREA_PARAMS],
   cost: 3.4,
   apply(image, params) {
     const { width, height } = image;
     const strength = readSlider(params, CS_STRENGTH) / 100;
     if (strength === 0 || width < 2 || height < 2) return;
     const cylinder = readSelect(params, CS_METHOD) === "cylinder";
-    const entire = readSelect(params, CS_AREA) === "entire";
-    const centerX = (readSlider(params, CS_CENTER_X) / 100) * width, centerY = (readSlider(params, CS_CENTER_Y) / 100) * height;
-    let radiusX: number, radiusY: number;
-    if (entire) {
-      radiusX = width / 2;
-      radiusY = height / 2;
-    } else {
-      // 모양 양수는 가로를, 음수는 세로를 좁힌다(설명서: 양수면 가로로 좁은 범위).
-      const base = (readSlider(params, CS_RADIUS) / 100) * Math.min(width, height);
-      const shape = readSlider(params, CS_SHAPE) / 100;
-      radiusX = Math.max(0.5, base * (1 - Math.max(0, shape)));
-      radiusY = Math.max(0.5, base * (1 + Math.min(0, shape)));
-    }
+    const { entire, centerX, centerY, radiusX, radiusY } = readWarpAreaEllipse(params, width, height);
     const radians = (readSlider(params, CS_ANGLE) * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians);
     remapImage(image, (x, y, out) => {
       const nx = (x - centerX) / radiusX, ny = (y - centerY) / radiusY;
@@ -114,7 +92,6 @@ const curvedSurface: StudioFilterGalleryEffectDef = {
 const PN_DISTORTION = paramSlider("distortion", "왜곡", 0, 100, 50, "%");
 const PN_ANGLE = paramSlider("angle", "중심축 각도", -90, 90, 0, "°");
 const PN_SCALE = paramSlider("scale", "확대 배율", 50, 300, 100, "%");
-const [PN_CENTER_X, PN_CENTER_Y] = centerParams();
 
 /** 왜곡 100% 에서 그림 반폭이 원통 각도로 이만큼(라디안)이 된다(약 81°). */
 const PANORAMA_MAX_HALF_ANGLE = 1.42;
@@ -126,14 +103,14 @@ const panorama: StudioFilterGalleryEffectDef = {
   description:
     "360° 카메라로 찍은 파노라마처럼 원통에 펼쳐 휘게 해요. 중심축과 나란한 직선은 곧게 남고, 가장자리 빈틈은 확대 배율로 가려요.",
   references: ["CLIP STUDIO PAINT · 파노라마 변환(Convert to Panorama: 왜곡·각도·확대 배율)"],
-  params: [PN_DISTORTION, PN_ANGLE, PN_SCALE, PN_CENTER_X, PN_CENTER_Y],
+  params: [PN_DISTORTION, PN_ANGLE, PN_SCALE, WARP_CENTER_X, WARP_CENTER_Y],
   cost: 2.3,
   apply(image, params) {
     const { width, height } = image;
     const distortion = readSlider(params, PN_DISTORTION) / 100;
     const scale = readSlider(params, PN_SCALE) / 100;
     if ((distortion <= 0 && scale === 1) || width < 2 || height < 2 || scale <= 0) return;
-    const centerX = (readSlider(params, PN_CENTER_X) / 100) * width, centerY = (readSlider(params, PN_CENTER_Y) / 100) * height;
+    const centerX = (readSlider(params, WARP_CENTER_X) / 100) * width, centerY = (readSlider(params, WARP_CENTER_Y) / 100) * height;
     const radians = (readSlider(params, PN_ANGLE) * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians);
     // 축에 수직인 방향의 반폭을 원통 각도 θmax 에 맞춘다(왜곡 0 이면 투영 없이 확대만).
     const halfAcross = (Math.abs(cos) * width + Math.abs(sin) * height) / 2;
@@ -159,7 +136,6 @@ const panorama: StudioFilterGalleryEffectDef = {
 
 const GD_DISTORTION = paramSlider("distortion", "왜곡", -100, 100, 40, "%");
 const GD_SCALE = paramSlider("scale", "확대 배율", 50, 300, 100, "%");
-const [GD_CENTER_X, GD_CENTER_Y] = centerParams();
 
 const geometric: StudioFilterGalleryEffectDef = {
   id: "distort.geometric",
@@ -168,14 +144,14 @@ const geometric: StudioFilterGalleryEffectDef = {
   description:
     "그림을 렌즈처럼 휘게 해요. 왜곡이 양수면 가운데가 밖으로 볼록(술통), 음수면 안으로 오목(실패)해지고, 가장자리 빈틈은 확대 배율로 가려요.",
   references: ["CLIP STUDIO PAINT · 기하 왜곡(Geometric Distortion: 왜곡·확대 배율)"],
-  params: [GD_DISTORTION, GD_SCALE, GD_CENTER_X, GD_CENTER_Y],
+  params: [GD_DISTORTION, GD_SCALE, WARP_CENTER_X, WARP_CENTER_Y],
   cost: 2.3,
   apply(image, params) {
     const { width, height } = image;
     const distortion = readSlider(params, GD_DISTORTION) / 100;
     const scale = readSlider(params, GD_SCALE) / 100;
     if ((distortion === 0 && scale === 1) || width < 2 || height < 2 || scale <= 0) return;
-    const centerX = (readSlider(params, GD_CENTER_X) / 100) * width, centerY = (readSlider(params, GD_CENTER_Y) / 100) * height;
+    const centerX = (readSlider(params, WARP_CENTER_X) / 100) * width, centerY = (readSlider(params, WARP_CENTER_Y) / 100) * height;
     const halfDiagonal = Math.hypot(width, height) / 2;
     remapImage(image, (x, y, out) => {
       const dx = (x - centerX) / scale, dy = (y - centerY) / scale;
