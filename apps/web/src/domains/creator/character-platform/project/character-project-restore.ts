@@ -47,7 +47,7 @@ import {
 import type { CharacterProjectOpenPlan, CharacterProjectSurfacePaintPlan } from "./character-project-decode";
 import type { CharacterAuthoringCommand, CharacterAuthoringOperation, CharacterAuthoringReceipt } from "../application/character-authoring-authority";
 import type { CharacterDocumentV3 } from "../document/character-document-v3";
-import type { CharacterPartPresetV1 } from "../presets/character-part-preset";
+import type { CharacterPartPreset } from "../presets/character-part-preset";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 export type CharacterProjectRestoreStep = "model" | "document" | "forge" | "paint" | "presets";
@@ -64,7 +64,7 @@ export interface CharacterProjectRestoreLive {
   readonly h: StudioVrmPoserHost;
   readonly authoring: CharacterProjectAuthoringPort;
   readonly hostRuntime: { readonly pending: boolean; readonly error: string | null };
-  readonly presets: readonly CharacterPartPresetV1[];
+  readonly presets: readonly CharacterPartPreset[];
   readonly importPresets: (json: string) => Promise<number>;
 }
 

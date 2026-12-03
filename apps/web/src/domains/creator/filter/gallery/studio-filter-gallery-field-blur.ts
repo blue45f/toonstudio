@@ -77,5 +77,5 @@ const fieldBlur: StudioFilterGalleryEffectDef = {
   },
 };
 
-/** 필드 흐림(분류 blur). 등록부가 아이리스 흐림 뒤, 움직임·방사·회전 흐림 앞에 둔다. */
+/** 필드 흐림(분류 blur). 등록부가 아이리스 흐림 뒤, 경로 흐림 앞에 둔다. */
 export const STUDIO_FILTER_GALLERY_FIELD_BLUR_EFFECTS: readonly StudioFilterGalleryEffectDef[] = [fieldBlur];

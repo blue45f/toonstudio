@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import type { CharacterShaperHistoryState } from "./character-shaper-ui-contract";
+import type { CharacterPresetCommitInk, CharacterShaperHistoryState } from "./character-shaper-ui-contract";
 
 /** Maximum number of undo steps kept per dialog session (brief §4). */
 export const CHARACTER_SHAPER_HISTORY_LIMIT = 60;
@@ -25,11 +25,21 @@ export const CHARACTER_SHAPER_HISTORY_MAX_ESTIMATED_BYTES = 8 * 1024 * 1024;
 /** How many labels the summary bar tooltip shows. */
 export const CHARACTER_SHAPER_HISTORY_LABEL_PREVIEW = 5;
 
+/**
+ * 호스트 스냅숏 밖에 있는 값(G12: 프리셋과 함께 바꾼 3D 펜선)을 같은 기록 단계로 묶는다. 실행 취소 · 다시 실행이
+ * 스냅숏을 되돌릴 때 함께 부른다. 기록이 반대쪽 더미로 옮겨 가도 링크는 그 단계를 따라간다.
+ */
+export interface CharacterShaperHistoryLink {
+  undo(): void;
+  redo(): void;
+}
+
 export interface CharacterShaperHistoryEntry<TSnapshot> {
   /** Korean step label, e.g. "눈: 순정 반짝눈". */
   readonly label: string;
   /** Host state as it was before the labelled step ran. */
   readonly snapshot: TSnapshot;
+  readonly link?: CharacterShaperHistoryLink;
 }
 
 export interface CharacterShaperHistoryStack<TSnapshot> {
@@ -105,6 +115,8 @@ export interface CharacterShaperHistoryTravel<TSnapshot> {
   /** The snapshot to restore, or `null` when there was nothing to travel to. */
   readonly restore: TSnapshot | null;
   readonly label: string | null;
+  /** 그 단계에 묶인 스냅숏 밖 변경. */
+  readonly link?: CharacterShaperHistoryLink;
 }
 
 /**
@@ -122,11 +134,12 @@ export function undoCharacterShaperHistory<TSnapshot>(
       past: stack.past.slice(0, -1),
       future: trimCharacterShaperHistory([
         ...stack.future,
-        { label: entry.label, snapshot: current },
+        { label: entry.label, snapshot: current, ...(entry.link ? { link: entry.link } : {}) },
       ]),
     },
     restore: entry.snapshot,
     label: entry.label,
+    ...(entry.link ? { link: entry.link } : {}),
   };
 }
 
@@ -141,12 +154,13 @@ export function redoCharacterShaperHistory<TSnapshot>(
     stack: {
       past: trimCharacterShaperHistory([
         ...stack.past,
-        { label: entry.label, snapshot: current },
+        { label: entry.label, snapshot: current, ...(entry.link ? { link: entry.link } : {}) },
       ]),
       future: stack.future.slice(0, -1),
     },
     restore: entry.snapshot,
     label: entry.label,
+    ...(entry.link ? { link: entry.link } : {}),
   };
 }
 
@@ -169,7 +183,7 @@ export function characterShaperHistoryState<TSnapshot>(
 export interface CharacterShaperHistoryController<TSnapshot> {
   readonly state: CharacterShaperHistoryState;
   /** Records one committed step. `before` is the host state prior to the step. */
-  push(label: string, before: TSnapshot): void;
+  push(label: string, before: TSnapshot, link?: CharacterShaperHistoryLink): void;
   /** Returns the snapshot to restore, or `null` when there is nothing to undo. */
   undo(current: TSnapshot): TSnapshot | null;
   redo(current: TSnapshot): TSnapshot | null;
@@ -204,9 +218,9 @@ export function useCharacterShaperHistory<TSnapshot>(
     if (!enabled) setStack(null);
   }, [enabled]);
 
-  const push = useCallback((label: string, before: TSnapshot) => {
+  const push = useCallback((label: string, before: TSnapshot, link?: CharacterShaperHistoryLink) => {
     if (!enabled) return;
-    setStack((current) => pushCharacterShaperHistory(current ?? createCharacterShaperHistory<TSnapshot>(), { label, snapshot: before }));
+    setStack((current) => pushCharacterShaperHistory(current ?? createCharacterShaperHistory<TSnapshot>(), { label, snapshot: before, ...(link ? { link } : {}) }));
   }, [enabled]);
 
   const undo = useCallback((current: TSnapshot): TSnapshot | null => {
@@ -214,6 +228,7 @@ export function useCharacterShaperHistory<TSnapshot>(
     const travel = undoCharacterShaperHistory(stack, current);
     if (travel.restore === null) return null;
     setStack(travel.stack);
+    travel.link?.undo();
     return travel.restore;
   }, [enabled, stack]);
 
@@ -222,6 +237,7 @@ export function useCharacterShaperHistory<TSnapshot>(
     const travel = redoCharacterShaperHistory(stack, current);
     if (travel.restore === null) return null;
     setStack(travel.stack);
+    travel.link?.redo();
     return travel.restore;
   }, [enabled, stack]);
 
@@ -239,4 +255,17 @@ export function useCharacterShaperHistory<TSnapshot>(
     () => ({ state, push, undo, redo, reset }),
     [state, push, undo, redo, reset],
   );
+}
+
+/**
+ * 프리셋 펜선(G12)을 지금 쓰고, 같은 기록 단계로 되돌릴 링크를 돌려준다. 펜선을 쓰지 못하면 오류를 던져
+ * 호출자가 호스트 변경도 되돌리게 한다. 펜선 변경이 없으면 undefined.
+ */
+export function linkCharacterPresetInkHistory(ink: CharacterPresetCommitInk | undefined): CharacterShaperHistoryLink | undefined {
+  if (!ink) return undefined;
+  if (!ink.write(ink.next)) throw new Error("프리셋 펜선을 적용하지 못했어요.");
+  return Object.freeze({
+    undo: () => { ink.write(ink.previous); },
+    redo: () => { ink.write(ink.next); },
+  });
 }

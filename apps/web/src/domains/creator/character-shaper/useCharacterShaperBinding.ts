@@ -51,7 +51,7 @@ import {
   serializeShaperSession,
   shaperCharacterFromRecipe,
 } from "./character-shaper-grade-bridge";
-import { useCharacterShaperHistory } from "./useCharacterShaperHistory";
+import { linkCharacterPresetInkHistory, useCharacterShaperHistory } from "./useCharacterShaperHistory";
 import { CHARACTER_SHAPER_COLOR_LABELS as COLOR_LABELS, CHARACTER_SHAPER_EMPTY_SNAPSHOT as EMPTY_SNAPSHOT } from "./character-binding-defaults";
 
 import type { ShaperCharacter, ShaperImage } from "./character-shaper-grade";
@@ -930,7 +930,7 @@ export function useCharacterShaperBinding(
     if (runSteps([], { [target]: color })) pushHistory(`색: ${COLOR_LABELS[target]}`, before);
   }, [cancelPreview, captureHostState, runSteps, pushHistory]);
 
-  const commitPreset = useCallback<CharacterShaperBinding["commitPreset"]>((preset, document) => {
+  const commitPreset = useCallback<CharacterShaperBinding["commitPreset"]>((preset, document, options) => {
     const blocked = busyRef.current;
     if (blocked !== null) return { ok: false, reason: blocked };
     if (previewRef.current !== null) return { ok: false, reason: shaperPreviewLockReason() };
@@ -950,7 +950,7 @@ export function useCharacterShaperBinding(
         host.setActiveExpressionId(prepared.expression.activeEntryId ?? "");
         host.setExpressionWeights({ ...prepared.expression.weights });
       }
-      pushHistory(`프리셋: ${preset.name}`, before);
+      pushHistory(`프리셋: ${preset.name}`, before, linkCharacterPresetInkHistory(options?.ink)); // G12: 펜선도 같은 단계
       return { ok: true, reason: null };
     } catch (error) {
       const reason = error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.shaper.presetApplyFailed", "프리셋을 적용하지 못했어요.");

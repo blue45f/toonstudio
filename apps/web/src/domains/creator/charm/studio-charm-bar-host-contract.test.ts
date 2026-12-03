@@ -470,6 +470,19 @@ describe("참 바 호스트 계약: 놓이는 크기(격자 스냅의 전제)", 
     expect(readHostBubbleSizeBinding(declaration, host)).toEqual([
       { isConst: true, initializer: "studioBubbleSpawnSize(variant)" },
     ]);
+    // 받은 크기를 바꾸지 않고 그대로 자리 잡기에 쓴다.
+    expect(declaration.body?.getText(host) ?? "").toContain("spawnCenter({ width, height, margin: 8 }, at)");
+  });
+
+  it("말풍선 크기표는 부수효과 호출이 없는 순수 표다", () => {
+    const sizeModule = sourceFileOf("../lettering/studio-bubble-spawn-size.ts");
+    let nestedCalls = 0;
+    const countCalls = (node: ts.Node): void => {
+      if (ts.isCallExpression(node)) nestedCalls += 1;
+      ts.forEachChild(node, countCalls);
+    };
+    countCalls(sizeModule);
+    expect(nestedCalls, "studioBubbleSpawnSize 는 부수효과 호출 없는 순수 크기표여야 한다").toBe(0);
   });
 
   it("참 바가 격자에 맞추는 말풍선 크기가 변종마다 호스트가 놓는 크기와 같다", () => {

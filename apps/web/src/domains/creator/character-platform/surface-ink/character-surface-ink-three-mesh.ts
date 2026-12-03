@@ -12,6 +12,7 @@ import {
 } from "three";
 
 import { createSha256Portable } from "../../studio-sha256";
+import { resolveStudioVrmAdaptiveFaceSourceGeometry } from "../../vrm/studio-vrm-adaptive-face-deformer";
 
 import { buildCharacterSurfaceInkRibbon } from "./character-surface-ink";
 
@@ -83,8 +84,22 @@ function geometryDigest(geometry: BufferGeometry): string {
   return digest;
 }
 
+function surfaceRevision(modelKey: string, mesh: Mesh, geometry: BufferGeometry): string {
+  return [modelKey, characterSurfaceObjectPath(mesh), "geometry-v2", geometryDigest(geometry)].join(":");
+}
+
+/**
+ * 표면 개정. 적응형 얼굴 조형이 바꿔 끼운 지오메트리는 조형 전 원본으로 지문을 낸다(G12). 조형은 정점 위치만 바꾸고
+ * 삼각형 연결은 그대로라 무게중심 표면점이 그대로 맞고, 리본은 지금 지오메트리에서 다시 만든다. 그래서 눈 · 코 카드나
+ * 그것을 담은 프리셋을 적용해도 그 얼굴의 펜선이 숨지 않는다.
+ */
 export function characterSurfaceTopologyRevision(modelKey: string, mesh: Mesh): string {
-  return [modelKey, characterSurfaceObjectPath(mesh), "geometry-v2", geometryDigest(mesh.geometry)].join(":");
+  return surfaceRevision(modelKey, mesh, resolveStudioVrmAdaptiveFaceSourceGeometry(mesh.geometry));
+}
+
+/** 지금 끼워진 지오메트리 그대로의 개정. 조형 중 지오메트리로 적힌 예전 획도 그 조형이 걸린 동안은 맞게 둔다. */
+export function characterSurfaceLiveTopologyRevision(modelKey: string, mesh: Mesh): string {
+  return surfaceRevision(modelKey, mesh, mesh.geometry);
 }
 
 function tuple4(
@@ -167,7 +182,8 @@ export function reconcileCharacterSurfaceInkTopology(
     let layerChanged = false;
     const strokes = layer.strokes.map((stroke) => {
       const source = sources.get(stroke.meshAssetId);
-      const status = source && characterSurfaceTopologyRevision(modelKey, source) === stroke.topologyRevision
+      const status = source && (characterSurfaceTopologyRevision(modelKey, source) === stroke.topologyRevision
+        || characterSurfaceLiveTopologyRevision(modelKey, source) === stroke.topologyRevision)
         && stroke.anchors.every((anchor) => characterSurfaceTriangle(source, anchor.triangleIndex) !== null)
         ? "valid" : "needs-reprojection";
       if (status === stroke.status) return stroke;

@@ -1,3 +1,7 @@
+import { sanitizeCharacterSurfaceInkPartScope, type CharacterSurfaceInkPartScope } from "./character-surface-ink-part-scope";
+
+export type { CharacterSurfaceInkPartScope } from "./character-surface-ink-part-scope";
+
 export type CharacterInkVector2 = readonly [number, number];
 export type CharacterInkVector3 = readonly [number, number, number];
 export type CharacterInkVector4 = readonly [number, number, number, number];
@@ -39,6 +43,8 @@ export interface CharacterSurfaceInkStroke {
   readonly anchors: readonly CharacterSurfaceInkAnchor[];
   readonly style: CharacterSurfaceInkStyle;
   readonly status: "valid" | "needs-reprojection" | "orphaned";
+  /** 그릴 때 맞은 파츠(G12). 없으면 범위 없음 — 예전 획은 이 필드가 없다. */
+  readonly partScope?: CharacterSurfaceInkPartScope;
 }
 
 export interface CharacterSurfaceInkLayer {
@@ -448,8 +454,12 @@ export function validateCharacterSurfaceInkDocument(
           skinWeights: Object.freeze([...anchor.skinWeights] as [number, number, number, number]),
         });
       });
+      // 파츠 범위는 보조 정보다. 형식이 틀리면 범위 없음으로 읽고 획은 그대로 둔다.
+      const { partScope: rawScope, ...rest } = stroke;
+      const partScope = sanitizeCharacterSurfaceInkPartScope(rawScope);
       return Object.freeze({
-        ...stroke,
+        ...rest,
+        ...(partScope ? { partScope } : {}),
         style: Object.freeze({ ...stroke.style }),
         anchors: Object.freeze(anchors),
       });

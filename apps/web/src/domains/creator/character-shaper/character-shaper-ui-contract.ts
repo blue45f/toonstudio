@@ -1,4 +1,5 @@
 import type { CharacterGarmentLookV3 } from "../contracts/character-document-v3/character-garment-look";
+import type { CharacterSurfaceInkDocument } from "../contracts/character-document-v3/character-surface-ink";
 import type { StudioLtInsertLayers } from "../lt-convert/studio-lt-raster-output";
 /**
  * Character Shaper — UI/binding contract shared by the shell, the panels, and the host binding.
@@ -21,7 +22,7 @@ import type {
 import type { CharacterOutputFraming } from "./character-shaper-framing";
 import type { CharacterProjectFileControl } from "./use-character-project-file";
 import type { CharacterDocumentV2 } from "../character-platform/document/character-document-v2";
-import type { CharacterPartPresetV1 } from "../character-platform/presets/character-part-preset";
+import type { CharacterPartPreset } from "../character-platform/presets/character-part-preset";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import type { ReactNode } from "react";
 
@@ -50,6 +51,20 @@ export interface CharacterShaperBatchCommitResult {
   readonly applied: readonly string[];
   readonly skipped: readonly { readonly entryId: string; readonly reason: string | null }[];
   readonly reason: string | null;
+}
+
+/** G12: 프리셋과 같은 커밋(실행 취소 한 단계)에 싣는 3D 펜선 변경. */
+export interface CharacterPresetCommitInk {
+  /** 적용 전 펜선 문서. 호스트 이력 바인딩의 실행 취소가 이 값으로 되돌린다. */
+  readonly previous: CharacterSurfaceInkDocument;
+  /** 적용 뒤 펜선 문서. */
+  readonly next: CharacterSurfaceInkDocument;
+  /** 호스트 이력 바인딩이 펜선을 쓰는 함수. 문서 권한 바인딩은 `next` 를 같은 문서 명령에 넣고 부르지 않는다. */
+  readonly write: (document: CharacterSurfaceInkDocument) => boolean;
+}
+
+export interface CharacterPresetCommitOptions {
+  readonly ink?: CharacterPresetCommitInk;
 }
 
 export interface CharacterShaperBinding {
@@ -81,8 +96,11 @@ export interface CharacterShaperBinding {
   cancelPreview?(): void;
   /** Promote the matching preview to one committed history transaction. */
   commitPreview?(entry: CharacterSlotEntry): CharacterShaperCommitResult;
-  /** Apply a complete supported preset atomically; an unsupported field rejects the whole edit. */
-  commitPreset(preset: CharacterPartPresetV1, document: CharacterDocumentV2): { readonly ok: boolean; readonly reason: string | null };
+  /**
+   * Apply a complete supported preset atomically; an unsupported field rejects the whole edit.
+   * `options.ink` 가 있으면 펜선 변경도 같은 기록 단계로 적용한다(G12).
+   */
+  commitPreset(preset: CharacterPartPreset, document: CharacterDocumentV2, options?: CharacterPresetCommitOptions): { readonly ok: boolean; readonly reason: string | null };
   /** 서로 다른 슬롯의 항목 여러 개를 기록(실행 취소) 한 단계로 적용한다(얼굴 파츠 추천). */
   commitEntries?(entries: readonly CharacterSlotEntry[], label: string): CharacterShaperBatchCommitResult;
   /** Clear a slot back to "없음 / 원본" where the slot supports it. */

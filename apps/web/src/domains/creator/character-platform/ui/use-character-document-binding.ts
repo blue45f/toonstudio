@@ -186,12 +186,14 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
         return receipt.status === "applied" || receipt.status === "noop";
       } catch { return false; }
     },
-    commitPreset: (preset) => {
+    commitPreset: (preset, _document, options) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
       try {
         const current = authoring.authority.getSnapshot().document;
         const prepared = planCharacterPresetApplication(characterDocumentCompatibilityView(current), preset, runtime.profile, context());
-        const target = planSteps(current, prepared.steps, prepared.colors, prepared.expression);
+        const planned = planSteps(current, prepared.steps, prepared.colors, prepared.expression);
+        // G12: 프리셋 펜선은 같은 문서 명령에 실어 실행 취소 한 단계로 묶는다.
+        const target = options?.ink ? { ...planned, surfaceInk: options.ink.next } : planned;
         const receipt = dispatchTarget(target, `프리셋: ${preset.name}`);
         return { ok: receipt.status === "applied" || receipt.status === "noop", reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
       } catch (error) { return { ok: false, reason: error instanceof Error ? error.message : "프리셋을 계산하지 못했어요." }; }
