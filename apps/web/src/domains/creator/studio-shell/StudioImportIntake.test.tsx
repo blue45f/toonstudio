@@ -178,23 +178,49 @@ describe("편집기로 넘길 길이 없는 형식은 막다른 길 대신 차�
     }
   });
 
-  it("영어 화면에서 .clip은 변환 가능 여부와 원본 보관 안내를 영어로 표시한다", () => {
+  it("영어 CLIP은 손실과 원본 별도 보관을 알리고 명시적으로 누른 뒤에만 변환기로 넘긴다", async () => {
     useI18n.getState().setLang("en");
-    const { view } = chooseOnPhone("episode.clip");
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(IPHONE_UA);
+    Object.defineProperty(window.navigator, "maxTouchPoints", { configurable: true, get: () => 5 });
+    const view = render(
+      <MemoryRouter initialEntries={["/studio/import"]}>
+        <Routes>
+          <Route path="/studio/import" element={<StudioImportIntake locale="en" />} />
+          <Route path="/studio/canvas" element={<StudioCanvasLocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const clip = new File(["original"], "episode.clip");
+    fireEvent.change(view.getByLabelText("Choose file"), { target: { files: [clip] } });
     const summary = view.container.querySelector("article");
     expect(summary?.textContent).toContain("Review conversion");
-    expect(summary?.textContent).toContain("Keep the original .clip file separately");
+    expect(summary?.textContent).not.toContain("Import blocked");
     expect(summary?.textContent).not.toMatch(/[ㄱ-ㆎ가-힣]/u);
-    expect(view.getByRole("button", { name: "Import in editor" }).hasAttribute("disabled")).toBe(false);
+    expect(summary?.textContent).toContain("Layer effects · some blend modes · 3D/material/keyframe editing · original file retention");
+    expect(view.getByText("Convert CLIP layers to editable Studio elements. Review what is lost before importing. Keep the original .clip file separately because it is not stored in the project.")).toBeTruthy();
+    expect(view.queryByLabelText("편집기 주소")).toBeNull();
+    const continueButton = view.getByRole("button", { name: "Import in editor" });
+    expect(continueButton.hasAttribute("disabled")).toBe(false);
+
+    fireEvent.click(continueButton);
+    const editorHref = await view.findByLabelText("편집기 주소");
+    const token = new URL(editorHref.textContent ?? "", "https://toonstudio.test").searchParams.get(STUDIO_IMPORT_HANDOFF_QUERY_KEY);
+    expect(token).toBeTruthy();
+    const handoff = consumeStudioImportHandoff(token ?? "");
+    expect(handoff?.target).toBe("interchange");
+    expect(handoff?.file).toBe(clip);
+    expect(consumeStudioImportHandoff(token ?? "")).toBeNull();
   });
 
-  it("영어 화면에서는 차단 안내에 한글이 남지 않는다", () => {
+  it("영어 화면에서도 지원하지 않는 형식은 차단하고 안내에 한글이 남지 않는다", () => {
     useI18n.getState().setLang("en");
     for (const fileName of ["episode.psb", "book.pdf", "set.glb", "clip.mp4"]) {
       const { view } = chooseOnPhone(fileName);
       const summary = view.container.querySelector("article");
       expect(summary?.textContent, fileName).toContain("Import blocked");
+      expect(summary?.textContent, fileName).not.toContain("Review conversion");
       expect(summary?.textContent, fileName).not.toMatch(/[ㄱ-ㆎ가-힣]/u);
+      expect(view.getByRole("button", { name: "Import in editor" }).hasAttribute("disabled"), fileName).toBe(true);
       cleanup();
     }
   });

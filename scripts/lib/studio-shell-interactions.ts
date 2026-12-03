@@ -1,5 +1,7 @@
 import { errors, type Locator, type Page } from "playwright";
 
+import { studioStandardSevenMenuGroupFor } from "../../apps/web/src/domains/creator/studio-shell/studio-standard-seven-menu-projection";
+
 /** 숨은 이전 셸과 현재 셸이 함께 마운트되어도 실제 조작 대상은 하나여야 한다. */
 export async function visibleStudioControl(locator: Locator, description: string, timeoutMs?: number): Promise<Locator> {
   const visible = locator.filter({ visible: true });
@@ -149,24 +151,48 @@ export async function showStudioProjectWindowTools(page: Page): Promise<void> {
 }
 
 export async function openStudioMainMenu(page: Page, groupId: string): Promise<Locator> {
-  await showStudioProjectWindowTools(page);
   if (await page.locator('[data-studio-main-menu-panel="true"]').filter({ visible: true }).count() > 0) {
     await page.keyboard.press("Escape");
   }
-  // Clarity 빠른 메뉴와 프로젝트 전체 메뉴는 같은 그룹 ID를 가진다. 실제 도구 패널 안에서만 찾는다.
-  const projectTools = page.locator('[data-studio-drawing-project-tools="true"]').filter({ visible: true });
-  const menuScope = await visibleStudioControl(await projectTools.count() > 0
-    ? projectTools : page.locator('[data-studio-editor="true"]'), "Studio 메뉴 영역");
-  const triggers = menuScope.locator('[data-studio-main-menu="true"] [data-studio-main-menu-trigger]').filter({ visible: true });
+  const editor = await visibleStudioControl(page.locator('[data-studio-editor="true"]'), "Studio 편집기");
+  let vertical = false;
+  let menuScope: Locator | undefined;
+  if (await editor.getAttribute("data-studio-drawing-clarity") === "true") {
+    const compact = editor.locator('[data-studio-clarity-menu-trigger="true"]').filter({ visible: true });
+    const standard = editor.locator('[data-studio-standard-seven-menu="true"]').filter({ visible: true });
+    vertical = await compact.count() > 0;
+    if (vertical) {
+      const toggle = await visibleStudioControl(compact, "Studio 표준 메뉴 열기");
+      if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+      menuScope = await visibleStudioControl(page.locator('[data-studio-clarity-menu-popover="true"]'), "Studio 표준 메뉴");
+      const popoverId = await menuScope.getAttribute("id");
+      if (!popoverId || await toggle.getAttribute("aria-controls") !== popoverId) {
+        throw new Error("표준 메뉴 팝오버가 현재 편집기의 진입 버튼과 연결되지 않았습니다.");
+      }
+    } else if (await standard.count() > 0) {
+      menuScope = await visibleStudioControl(standard, "Studio 표준 메뉴");
+    }
+  }
+  const projected = menuScope !== undefined;
+  if (!menuScope) {
+    await showStudioProjectWindowTools(page);
+    // 이전 Clarity 빠른 메뉴와 전체 메뉴의 같은 그룹 ID는 프로젝트 도구 범위로 구분한다.
+    const projectTools = page.locator('[data-studio-drawing-project-tools="true"]').filter({ visible: true });
+    menuScope = await visibleStudioControl(await projectTools.count() > 0 ? projectTools : editor, "Studio 메뉴 영역");
+  }
+  // 새 표준 메뉴는 quick 렌더러를 쓰며 원본 그룹을 명령 손실 없이 7개 그룹으로 묶는다.
+  const menuRoot = projected ? '[data-studio-drawing-quick-menu="true"]' : '[data-studio-main-menu="true"]';
+  const renderedGroupId = projected ? studioStandardSevenMenuGroupFor(groupId) ?? groupId : groupId;
+  const triggers = menuScope.locator(`${menuRoot} [data-studio-main-menu-trigger]`).filter({ visible: true });
   await triggers.first().waitFor({ state: "visible" });
   const ids = await triggers.evaluateAll(buttons => buttons.map(button => button.getAttribute("data-studio-main-menu-trigger")));
-  const index = ids.indexOf(groupId);
-  if (index === -1 || ids.lastIndexOf(groupId) !== index) throw new Error(`등록된 Studio 메뉴가 하나여야 합니다: ${groupId}`);
+  const index = ids.indexOf(renderedGroupId);
+  if (index === -1 || ids.lastIndexOf(renderedGroupId) !== index) throw new Error(`등록된 Studio 메뉴가 하나여야 합니다: ${groupId}`);
   const trigger = triggers.nth(index);
   // 빈 캔버스에서 Escape를 누르면 활성 선택 영역이 해제된다. 메뉴가 열려 있을 때만 닫는다.
-  // focus + ArrowDown은 hover로 이미 열리는 메뉴를 click으로 다시 닫는 경쟁도 피한다.
+  // 세로 팝오버는 오른쪽, 수평 메뉴는 아래 방향키로 열어 hover·click 토글 경합을 피한다.
   await trigger.focus();
-  await trigger.press("ArrowDown");
+  await trigger.press(vertical ? "ArrowRight" : "ArrowDown");
   return visibleStudioControl(page.locator('[data-studio-main-menu-panel="true"] [role="menu"]'), `Studio ${groupId} 메뉴 항목`);
 }
 
