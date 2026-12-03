@@ -14,6 +14,7 @@
  * - 격자 스냅: `snapStudioObjectDragPosition` — 객체를 끌 때와 같은 자석 스냅(화면 px 허용 거리)을 왼쪽 위 모서리에 적용한다.
  */
 
+import { studioBubbleSpawnSize } from "../lettering/studio-bubble-spawn-size";
 import { svgToDataUrl } from "../studio-characters";
 import {
   cascadeCanvasPlacementAnchor,
@@ -111,21 +112,13 @@ export interface StudioCharmPlacementPlan {
 
 /** 호스트 `addSticker` 가 놓는 스티커 크기(중심 기준 80×80). */
 const STICKER_FOOTPRINT = Object.freeze({ width: 80, height: 80 });
-/** 호스트 `addBubble` 이 변종마다 정하는 말풍선 크기. 기본값과 다른 변종만 적는다. */
-const BUBBLE_DEFAULT_FOOTPRINT = Object.freeze({ width: 260, height: 140 });
-const BUBBLE_FOOTPRINT_OVERRIDES: Readonly<Partial<Record<BubbleVariant, { readonly width: number; readonly height: number }>>> = Object.freeze({
-  double: Object.freeze({ width: 280, height: 180 }),
-  system: Object.freeze({ width: 280, height: 150 }),
-  heart: Object.freeze({ width: 200, height: 180 }),
-});
-
 /**
  * 말풍선이 놓일 크기. 호스트는 말풍선을 중심점 기준으로 놓으므로, 왼쪽 위 모서리를 격자에 맞추려면
- * 실제 크기를 알아야 한다. 값이 호스트와 어긋나지 않도록 `studio-charm-bar-host-contract.test.ts` 가
- * 호스트 소스와 대조한다.
+ * 실제 크기를 알아야 한다. 호스트 `addBubble` 과 같은 `studioBubbleSpawnSize` 에서 받아 따로 표를 두지 않고,
+ * `studio-charm-bar-host-contract.test.ts` 가 호스트도 그 함수로 크기를 정하는지 소스에서 확인한다.
  */
 export function studioCharmBubbleFootprint(variant: BubbleVariant): { readonly width: number; readonly height: number } {
-  return BUBBLE_FOOTPRINT_OVERRIDES[variant] ?? BUBBLE_DEFAULT_FOOTPRINT;
+  return studioBubbleSpawnSize(variant);
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {

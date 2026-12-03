@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { studioBubbleSpawnSize } from "../lettering/studio-bubble-spawn-size";
 import { BUBBLE_VARIANTS } from "../studio-assets";
 import { isStudioUndoRedoChord, shouldHandleStudioEditEvent } from "../studio-edit-controls";
 import { studioCharmBubbleFootprint } from "./studio-charm-insert";
@@ -44,11 +45,12 @@ const CHARM_INSERT_COMMANDS: readonly { readonly name: string; readonly writes: 
  * `studio-charm-host-writes.test-support.ts` 에 있다. 목록에 없는 새 호출이 생기면 시험이 실패한다:
  * 그 호출이 문서를 바꾸는지(되돌리기 한 단계가 유지되는지) 확인한 뒤 여기에 더한다.
  * `reject`·`resolve`·`String` 은 파일을 읽는 Promise 콜백 안의 호출이다. `t` 는 실패 안내 문구를 만드는 번역 함수라 문서를 바꾸지 않는다.
+ * `studioBubbleSpawnSize` 는 변종마다 말풍선 크기를 돌려주는 순수 함수라 문서를 바꾸지 않는다.
  */
 const REVIEWED_CALLEES: Readonly<Record<string, readonly string[]>> = {
   addRenderedImage: ["setError", "createCanvasImageElement", "uid", "nextAssetInsertionPlacement", "addEl"],
   addSticker: ["setMenu", "spawnCenter", "addEl", "uid", "triggerStudioUiMicroFoleyIfLoaded"],
-  addBubble: ["setMenu", "spawnCenter", "uid", "addEl", "setPendingLetteringEdit"],
+  addBubble: ["setMenu", "studioBubbleSpawnSize", "spawnCenter", "uid", "addEl", "setPendingLetteringEdit"],
   addBuiltinRasterAsset: [
     "captureStudioMutationTicket",
     "nextAssetInsertionPlacement",
@@ -107,41 +109,25 @@ function findFunctions(file: ts.SourceFile, name: string): ts.FunctionDeclaratio
   return found;
 }
 
-interface BubbleSize {
-  width: number;
-  height: number;
-}
-
-/** 호스트 `addBubble` 이 변종마다 정하는 크기를 AST 에서 읽는다. 키 "default" 는 변종이 따로 정하지 않을 때의 크기다. */
-function readHostBubbleSizes(fn: ts.FunctionDeclaration): Map<string, BubbleSize> {
-  const numeric = (node: ts.Expression | undefined): number => (node && ts.isNumericLiteral(node) ? Number(node.text) : Number.NaN);
-  const defaults: BubbleSize = { width: Number.NaN, height: Number.NaN };
-  const statements = fn.body?.statements ?? [];
-  for (const statement of statements) {
+/**
+ * 호스트 `addBubble` 이 말풍선 크기를 어디서 받는지 AST 에서 읽는다. 변종별 크기는 `studioBubbleSpawnSize` 한 곳에서
+ * 정하므로, 호스트가 그 결과를 `const` 로 받아 그대로 써야 참 바가 격자에 맞춘 크기와 실제로 놓이는 크기가 같다.
+ */
+function readHostBubbleSizeBinding(fn: ts.FunctionDeclaration, file: ts.SourceFile): { readonly isConst: boolean; readonly initializer: string }[] {
+  const bindings: { isConst: boolean; initializer: string }[] = [];
+  for (const statement of fn.body?.statements ?? []) {
     if (!ts.isVariableStatement(statement)) continue;
+    const isConst = (statement.declarationList.flags & ts.NodeFlags.Const) !== 0;
     for (const declaration of statement.declarationList.declarations) {
-      if (!ts.isIdentifier(declaration.name)) continue;
-      if (declaration.name.text === "width") defaults.width = numeric(declaration.initializer);
-      if (declaration.name.text === "height") defaults.height = numeric(declaration.initializer);
+      const names = ts.isObjectBindingPattern(declaration.name)
+        ? declaration.name.elements.map((element) => element.name.getText(file))
+        : [declaration.name.getText(file)];
+      if (names.includes("width") || names.includes("height")) {
+        bindings.push({ isConst, initializer: declaration.initializer?.getText(file) ?? "" });
+      }
     }
   }
-  const sizes = new Map<string, BubbleSize>([["default", defaults]]);
-  const visit = (node: ts.IfStatement): void => {
-    const condition = node.expression;
-    if (ts.isBinaryExpression(condition) && ts.isIdentifier(condition.left) && condition.left.text === "variant" && ts.isStringLiteral(condition.right)) {
-      const size: BubbleSize = { ...defaults };
-      for (const inner of ts.isBlock(node.thenStatement) ? node.thenStatement.statements : []) {
-        if (!ts.isExpressionStatement(inner) || !ts.isBinaryExpression(inner.expression)) continue;
-        const { left, right } = inner.expression;
-        if (ts.isIdentifier(left) && left.text === "width") size.width = numeric(right);
-        if (ts.isIdentifier(left) && left.text === "height") size.height = numeric(right);
-      }
-      sizes.set(condition.right.text, size);
-    }
-    if (node.elseStatement && ts.isIfStatement(node.elseStatement)) visit(node.elseStatement);
-  };
-  for (const statement of statements) if (ts.isIfStatement(statement)) visit(statement);
-  return sizes;
+  return bindings;
 }
 
 let host: ts.SourceFile;
@@ -479,12 +465,17 @@ describe("참 바 호스트 계약: 편집 잠금 값", () => {
 });
 
 describe("참 바 호스트 계약: 놓이는 크기(격자 스냅의 전제)", () => {
-  it("말풍선 크기표가 호스트 addBubble 이 변종마다 정하는 크기와 같다", () => {
+  it("호스트 addBubble 은 말풍선 크기를 studioBubbleSpawnSize 에서 한 번 받아 바꾸지 않는다", () => {
     const [declaration] = findFunctions(host, "addBubble");
-    const hostSizes = readHostBubbleSizes(declaration);
-    expect(hostSizes.get("default")).toEqual({ width: 260, height: 140 });
+    expect(readHostBubbleSizeBinding(declaration, host)).toEqual([
+      { isConst: true, initializer: "studioBubbleSpawnSize(variant)" },
+    ]);
+  });
+
+  it("참 바가 격자에 맞추는 말풍선 크기가 변종마다 호스트가 놓는 크기와 같다", () => {
+    expect(studioBubbleSpawnSize("speech")).toEqual({ width: 260, height: 140 });
     for (const { id } of BUBBLE_VARIANTS) {
-      expect(studioCharmBubbleFootprint(id), `${id} 말풍선 크기`).toEqual(hostSizes.get(id) ?? hostSizes.get("default"));
+      expect(studioCharmBubbleFootprint(id), `${id} 말풍선 크기`).toEqual(studioBubbleSpawnSize(id));
     }
   });
 
