@@ -150,7 +150,7 @@ describe("메뉴 브라우저 검증의 3D 명령 의미", () => {
       openMannequinPoser: vi.fn(),
       openBackground3d: vi.fn(),
       openCharacterShaper: vi.fn(),
-      openSculptWorkbench: vi.fn(),
+      openDccWorkbench: vi.fn(),
     };
     const items = buildStudio3dMenuItems({ ui: callbacks });
     expect(items.some(item => item.id === "char")).toBe(false);

@@ -72,7 +72,17 @@ export function buildStudioMainMenuGroups({
       continue;
     }
     const items = studioMainMenuItemsFor(spec.id, context);
-    if (items.length > 0) groups.push(groupShell(spec, items, korean));
+    if (items.length === 0) continue;
+    const group = groupShell(spec, items, korean);
+    if (spec.id === "3d") {
+      group.legacyCommands = [{
+        commandId: "insert.sculpt-3d",
+        label: korean ? "3D 스컬프트" : "3D sculpt",
+        searchActivation: "execute",
+        onSelect: () => ui.openDccWorkbench("sculpt"),
+      }];
+    }
+    groups.push(group);
   }
 
   return localizeStudioMainMenuGroups(withDisabledMainMenuReasons(groups, state), state, t);

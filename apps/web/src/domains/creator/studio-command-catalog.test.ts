@@ -251,6 +251,12 @@ describe("studio command catalog — coverage of the five live lists", () => {
     }
   });
 
+  it("모델링 메뉴와 이전 조형 메뉴 경로의 명령을 구분한다", () => {
+    expect(findCatalogEntriesBySource("menu", "3d/model").map(entry => entry.id)).toEqual(["insert.model-3d"]);
+    expect(findCatalogEntriesBySource("menu", "3d/sculpt").map(entry => entry.id)).toEqual(["insert.sculpt-3d"]);
+    expect(catalogNativeIds("menu")).not.toContain("3d/sculpt");
+  });
+
   it("covers STUDIO_EDIT_MENU_COMMAND_ORDER (edit menu, 20)", () => {
     expectSourceCoverage("edit-menu", STUDIO_EDIT_MENU_COMMAND_ORDER);
   });

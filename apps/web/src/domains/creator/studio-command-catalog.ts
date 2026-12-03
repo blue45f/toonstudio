@@ -35,6 +35,7 @@ export type {
   StudioCommandSourceInfo,
 } from "./studio-command-catalog-base";
 
+const MODEL_MENU_ID = "3d/model";
 const MANUAL_MENU_ID = "help/user-manual";
 const BRUSH_LAB_MENU_ID = "brush/brush-lab";
 const FLOATING_LAYOUT_MENU_ID = "view/floating-layout";
@@ -93,6 +94,15 @@ const NORMALIZED_BASE_CATALOG: readonly StudioCommandCatalogEntry[] = Object.fre
     return entry;
   }),
 );
+
+const MODEL_COMMAND: StudioCommandCatalogEntry = {
+  id: "insert.model-3d",
+  category: "insert",
+  labels: [{ locale: "ko", label: "정밀 3D 모델링" }, { locale: "en", label: "Precision 3D modeling" }],
+  aliases: [{ vendor: "toonstudio", locale: "ko", term: "3D 모델링" }],
+  helpNodeId: "help/insert/model-3d",
+  origins: [{ source: "menu", nativeId: MODEL_MENU_ID }],
+};
 
 const MANUAL_COMMAND: StudioCommandCatalogEntry = {
   id: "help.user-manual",
@@ -184,6 +194,7 @@ const FILTER_GALLERY_COMMAND: StudioCommandCatalogEntry = {
 export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
   Object.freeze([
     ...NORMALIZED_BASE_CATALOG,
+    MODEL_COMMAND,
     MANUAL_COMMAND,
     BRUSH_LAB_COMMAND,
     FLOATING_LAYOUT_COMMAND,
@@ -240,6 +251,7 @@ export function findCatalogEntriesBySource(
     STUDIO_COMMAND_CATALOG.find((candidate) => candidate.id === entry.id) ?? entry,
   );
   if (source !== "menu") return entries;
+  if (nativeId === MODEL_MENU_ID) return [...entries, MODEL_COMMAND];
   if (nativeId === MANUAL_MENU_ID) return [...entries, MANUAL_COMMAND];
   if (nativeId === BRUSH_LAB_MENU_ID) return [...entries, BRUSH_LAB_COMMAND];
   if (nativeId === FLOATING_LAYOUT_MENU_ID) {
@@ -259,6 +271,7 @@ export function catalogNativeIds(source: StudioCommandSource): string[] {
   return source === "menu"
     ? [
         ...ids,
+        MODEL_MENU_ID,
         MANUAL_MENU_ID,
         BRUSH_LAB_MENU_ID,
         FLOATING_LAYOUT_MENU_ID,
@@ -490,7 +503,7 @@ export const STUDIO_COMMAND_INVENTORY: readonly StudioCommandInventoryEntry[] =
 
 /** Measured counts the drift guards assert against, per inventory source. */
 export const STUDIO_COMMAND_INVENTORY_SOURCES = Object.freeze({
-  tools: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG", measuredCount: 35 },
+  tools: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG", measuredCount: 34 },
   panels: { file: "apps/web/src/domains/creator/studio-inspector-layout.ts", declaration: "studioInspectorActions + STUDIO_INSPECTOR_*_SECTIONS", measuredCount: 11 },
   menubar: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS", measuredCount: 17 },
   launcher: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES", measuredCount: 6 },

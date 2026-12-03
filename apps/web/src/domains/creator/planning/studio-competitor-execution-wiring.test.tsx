@@ -198,7 +198,7 @@ function createTrackedMocks() {
     togglePixelArtMode: track(),
     insertDefaultStickyNote: track(),
     enableSilkSymmetry: track(),
-    openSculptWorkbench: track(),
+    openDccWorkbench: track(),
     startEphemeralWhiteboard: track(),
   };
 

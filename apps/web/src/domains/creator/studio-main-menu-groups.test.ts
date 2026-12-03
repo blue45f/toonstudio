@@ -1,3 +1,4 @@
+import { createStudioCommandExecutionBindings } from "./studio-command-execution-registry";
 import { describe, expect, it, vi } from "vitest";
 
 import { resolveTranslationForDisplay } from "@/shared/lib/i18n-core";
@@ -192,7 +193,7 @@ function createUiActions(): StudioMainMenuUiActions {
     togglePixelArtMode: vi.fn(),
     insertDefaultStickyNote: vi.fn(),
     enableSilkSymmetry: vi.fn(),
-    openSculptWorkbench: vi.fn(),
+    openDccWorkbench: vi.fn(),
     startEphemeralWhiteboard: vi.fn(),
   };
 }
@@ -236,6 +237,18 @@ function menuItem(
 }
 
 describe("buildStudioMainMenuGroups", () => {
+  it("정밀 모델링 메뉴와 저장된 조형 명령이 각각 자기 모드를 연다", () => {
+    const { groups, ui } = buildMenu();
+    const group = groups.find(({ id }) => id === "3d")!;
+    const model = menuItem(groups, "3d", "model");
+    expect(group.items.some(({ commandId }) => commandId === "insert.sculpt-3d")).toBe(false);
+    model.onSelect();
+    const commands = createStudioCommandExecutionBindings(groups);
+    commands.find(({ commandId }) => commandId === "insert.model-3d")!.execute();
+    commands.find(({ commandId }) => commandId === "insert.sculpt-3d")!.execute();
+    expect(vi.mocked(ui.openDccWorkbench).mock.calls).toEqual([["model"], ["model"], ["sculpt"]]);
+  });
+
   it("preserves authored menu names through the real display resolver when locale keys are missing", () => {
     const known: Record<string, string> = {
       "studio.mainMenu.item.view.feature-tutorials": "기능 튜토리얼",

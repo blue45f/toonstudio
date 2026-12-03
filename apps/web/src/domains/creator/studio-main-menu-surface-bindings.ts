@@ -63,7 +63,7 @@ export interface StudioMainMenuSurfaceHandlerBundle {
   readonly togglePixelArtMode: () => unknown;
   readonly insertDefaultStickyNote: () => unknown;
   readonly enableSilkSymmetry: () => unknown;
-  readonly openSculptWorkbench: () => unknown;
+  readonly openDccWorkbench: (mode: "model" | "sculpt") => unknown;
   readonly startEphemeralWhiteboard: () => unknown;
   readonly openCharacterShaperFromMenu: () => unknown;
   readonly openBackground3dFromMenu: () => unknown;
@@ -112,7 +112,7 @@ export function bindStudioMainMenuSurfaceActions(
     togglePixelArtMode: actions.togglePixelArtMode,
     insertDefaultStickyNote: actions.insertDefaultStickyNote,
     enableSilkSymmetry: actions.enableSilkSymmetry,
-    openSculptWorkbench: actions.openSculptWorkbench,
+    openDccWorkbench: actions.openDccWorkbench,
     startEphemeralWhiteboard: actions.startEphemeralWhiteboard,
     openCharacterShaper: actions.openCharacterShaperFromMenu,
     openBackground3d: actions.openBackground3dFromMenu,

@@ -68,7 +68,8 @@ export type StudioCommandOriginStatus =
   | "wired"
   | "dead"
   | "advertised-only"
-  | "documented-only";
+  | "documented-only"
+  | "legacy";
 
 export interface StudioCommandOrigin {
   source: StudioCommandSource;
@@ -504,7 +505,7 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   "3d/bg3d",
   "3d/mannequin3d",
   "3d/character",
-  "3d/sculpt",
+  "3d/model",
   // collaboration (5) — Wave E doors + ephemeral whiteboard + 비교 검수 보내기
   "collaboration/team",
   "collaboration/comments",
@@ -1779,7 +1780,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       id: "insert.sculpt-3d",
       labels: [ko("3D 스컬프트"), en("3D sculpt")],
       aliases: [ours("스컬프트 작업대"), krita("Sculpt")],
-      origins: [menu("3d/sculpt")],
+      origins: [menu("3d/sculpt", { status: "legacy", note: "저장된 조형 명령이 조형 탭을 연다." })],
     }),
     defineCommand({
       id: "insert.page",
@@ -2729,7 +2730,7 @@ export function catalogNativeIds(source: StudioCommandSource): string[] {
   const ids = new Set<string>();
   for (const entry of STUDIO_COMMAND_CATALOG) {
     for (const origin of entry.origins) {
-      if (origin.source === source) ids.add(origin.nativeId);
+      if (origin.source === source && origin.status !== "legacy") ids.add(origin.nativeId);
     }
   }
   return [...ids];
