@@ -125,8 +125,10 @@ describe("StudioFileControlCenter", () => {
     })).toBeTruthy();
   });
 
-  it("fails closed for unsupported proprietary documents and gives a conversion route", async () => {
-    render(<Fixture />);
+  // e2d32c7ad(#3090)가 .clip을 교환 형식 가져오기로 열게 했다(모델 시험과 같은 기준).
+  it("routes a CLIP document to the interchange importer and keeps the original-file warning", async () => {
+    const interchange = vi.fn();
+    render(<Fixture actions={{ interchange }} />);
     const input = screen.getByLabelText("파일 선택 또는 놓기") as HTMLInputElement;
     fireEvent.change(input, {
       target: {
@@ -134,9 +136,25 @@ describe("StudioFileControlCenter", () => {
       },
     });
 
+    expect(await screen.findByText("가져오기 가능 · 손실 확인")).toBeTruthy();
+    expect(screen.getByText(/원본 \.clip 문서는 프로젝트에 보관되지 않아요/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "ORA · CBZ · WILL · CLIP 가져오기 열기" }));
+    expect(interchange).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails closed for unsupported proprietary documents and gives a conversion route", async () => {
+    render(<Fixture />);
+    const input = screen.getByLabelText("파일 선택 또는 놓기") as HTMLInputElement;
+    fireEvent.change(input, {
+      target: {
+        files: [new File(["kra"], "sketch.kra", { type: "application/octet-stream" })],
+      },
+    });
+
     expect(await screen.findByText("직접 가져오기 미지원")).toBeTruthy();
-    expect(screen.getByText(/CLIP STUDIO PAINT에서 편집 구조가 필요하면/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /\.clip.*열기/u })).toBeNull();
+    expect(screen.getByText(/Krita에서 ORA 또는 PSD 사본을 만들고/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /\.kra.*열기/u })).toBeNull();
+    expect(screen.queryByRole("button", { name: /가져오기 열기$/u })).toBeNull();
   });
 
   it("reports actual browser storage protection separately from server save and requests persistence only on a user action", async () => {
