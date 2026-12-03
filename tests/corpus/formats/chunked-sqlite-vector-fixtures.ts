@@ -12,6 +12,8 @@ export interface VectorPointSpec {
   readonly segment?: readonly [number, number, number, number];
   /** 점 +88부터 쓸 조종점 실수(104바이트 점은 둘, 120바이트 점은 넷). 없으면 그 자리도 채움 바이트다. */
   readonly controls?: readonly number[];
+  /** 점 +40부터 쓸 실수(10개까지)와 +80(u32)·+84(i32)(27차 개정). 주지 않은 칸은 채움 바이트로 남는다. */
+  readonly details?: { readonly values?: readonly number[]; readonly randomState?: number; readonly tipCounter?: number };
 }
 
 export interface VectorObjectSpec {
@@ -75,9 +77,12 @@ export function encodeVectorObject(spec: VectorObjectSpec): Uint8Array {
     (point.segment ?? [0, 0, 0, 0]).forEach((value, corner) => view.setInt32(at + 16 + corner * 4, value, false));
     view.setUint32(at + 32, point.flags ?? 0, false);
     view.setFloat32(at + 36, point.pressure ?? 1, false);
-    // 뜻을 모르는 나머지 바이트는 0이 아닌 값으로 채워 읽기 코드가 건드리지 않는지 본다.
+    // 쓰지 않은 나머지 바이트는 0이 아닌 값으로 채워 읽기 코드가 건드리지 않는지(또는 그대로 옮기는지) 본다.
     for (let filler = at + 40; filler < at + pointSize; filler += 1) bytes[filler] = 0x5a;
     (point.controls ?? []).forEach((value, index) => view.setFloat64(at + 88 + index * 8, value, false));
+    (point.details?.values ?? []).forEach((value, index) => view.setFloat32(at + 40 + index * 4, value, false));
+    if (point.details?.randomState !== undefined) view.setUint32(at + 80, point.details.randomState, false);
+    if (point.details?.tipCounter !== undefined) view.setInt32(at + 84, point.details.tipCounter, false);
   });
   return bytes;
 }

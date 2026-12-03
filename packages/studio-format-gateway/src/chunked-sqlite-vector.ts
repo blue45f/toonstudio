@@ -8,14 +8,17 @@
  *
  * 18차 개정: 곡선 종류(플래그 0x10·0x20·0x40·0x80)와 104·120바이트 점의 구간 조종점을 읽는다. 비트를 보는 순서는 CLIP STUDIO PAINT 5.1.5(맥)의
  * 구간 계산 함수를 정적 분석해 알았고(R1), 조종점이 다음 점까지의 구간에 속한다는 것은 CELSYS 공식 샘플(R0)로 맞춰 보았다.
+ *
+ * 27차 개정: 점의 나머지 칸(+40~+87)을 요청받았을 때만 읽는다(`pointDetails`). 칸의 뜻은 CSP가 점을 저장하고 구간을 그리는 코드(R1)와 R0의 분포로
+ * 정했다(`CLIP_VECTOR_POINT_VALUE`).
  */
 
 import { readClipVectorListRows, type ClipReaderContext, type ClipVectorListRow, type ClipVectorListRows } from "./chunked-sqlite-document-reader";
-import { ClipDocumentError } from "./chunked-sqlite-document-types";
+import { CLIP_VECTOR_POINT_VALUE, ClipDocumentError } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText } from "./chunked-sqlite-issues";
 import { readClipVectorLinks } from "./chunked-sqlite-layer-cells";
 
-import type { ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorPoints } from "./chunked-sqlite-document-types";
+import type { ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorPointDetails, ClipVectorPoints } from "./chunked-sqlite-document-types";
 import type { ClipIssueList } from "./chunked-sqlite-issues";
 import type { ClipLayerVectorLinks } from "./chunked-sqlite-layer-model";
 
@@ -45,6 +48,12 @@ export interface ClipVectorIssue {
   readonly message: string;
 }
 
+/** 벡터 데이터 해석의 선택. */
+export interface ClipVectorParseOptions {
+  /** 참이면 점의 나머지 칸(+40~+87)을 `points.details`에 싣는다(27차 개정). 기본은 false(null). */
+  readonly pointDetails?: boolean;
+}
+
 export interface ClipVectorParseResult {
   readonly objects: readonly ClipVectorObject[];
   /** 모든 객체의 점 수 합. */
@@ -58,8 +67,15 @@ const COMMON_HEADER_BYTES = 72;
 const HEADER_MARK_4 = 72;
 const HEADER_MARK_12 = 88;
 const KNOWN_HEADER_SIZES: ReadonlySet<number> = new Set([76, 88, 92, 96]);
-/** 점은 x·y(f64), 구간 외접 사각형(i32 × 4), 플래그(u32), 필압(f32)까지 앞 40바이트를 읽고, 104·120이면 +88부터 조종점을 읽는다. */
+/**
+ * 점은 x·y(f64), 구간 외접 사각형(i32 × 4), 플래그(u32), 필압(f32)까지 앞 40바이트를 읽고, 104·120이면 +88부터 조종점을 읽는다. 요청받으면
+ * +40~+76의 실수 10개와 +80(u32)·+84(i32)도 읽는다(27차 개정).
+ */
 const KNOWN_POINT_SIZES: ReadonlySet<number> = new Set([88, 104, 120]);
+/** 나머지 칸이 시작하는 점 안의 자리와 정수 둘의 자리(27차 개정). */
+const DETAIL_VALUES_OFFSET = 40;
+const RANDOM_STATE_OFFSET = 80;
+const TIP_COUNTER_OFFSET = 84;
 /** 조종점이 시작하는 점 안의 자리. 그 뒤가 104바이트 점은 실수 둘(조종점 하나), 120바이트 점은 실수 넷(둘)이다. */
 const CONTROL_OFFSET = 88;
 const CLOSED_FLAG = 0x1000;
@@ -85,8 +101,9 @@ const CLOSED_SHAPE_TYPES: ReadonlySet<number> = new Set([CLIP_VECTOR_SHAPE_TYPES
  * 점이 없는 객체가 함께 쓰는 빈 점 묶음을 만든다(객체마다 빈 타입 배열을 만들지 않아 메모리를 아낀다). 목록 하나를 풀 때마다 새로 만들어 그 목록의
  * 객체끼리만 함께 쓴다. 모듈 전역 하나를 쓰면 어느 결과의 버퍼를 `transfer`로 넘겼을 때 그 뒤 모든 결과의 빈 점 묶음이 떨어져 나간다.
  */
-function emptyPoints(): ClipVectorPoints {
-  return Object.freeze({ count: 0, x: new Float64Array(0), y: new Float64Array(0), flags: new Uint32Array(0), pressure: new Float32Array(0), controls: null });
+function emptyPoints(withDetails: boolean): ClipVectorPoints {
+  const details = withDetails ? Object.freeze({ values: new Float32Array(0), randomState: new Uint32Array(0), tipCounter: new Int32Array(0) }) : null;
+  return Object.freeze({ count: 0, x: new Float64Array(0), y: new Float64Array(0), flags: new Uint32Array(0), pressure: new Float32Array(0), controls: null, details });
 }
 
 function curveOf(flags: number): ClipVectorCurve | null {
@@ -99,7 +116,22 @@ function colorAt(view: DataView, at: number): { readonly r: number; readonly g: 
   return { r: view.getUint32(at, false) >>> 24, g: view.getUint32(at + 4, false) >>> 24, b: view.getUint32(at + 8, false) >>> 24 };
 }
 
-function readPoints(view: DataView, start: number, count: number, pointSize: number): ClipVectorPoints {
+/** 점의 나머지 칸(+40~+87)을 읽는다(27차 개정). 실수 칸은 점마다 `CLIP_VECTOR_POINT_VALUE.stride`개씩 이어 붙인다. */
+function readPointDetails(view: DataView, start: number, count: number, pointSize: number): ClipVectorPointDetails {
+  const stride = CLIP_VECTOR_POINT_VALUE.stride;
+  const values = new Float32Array(count * stride);
+  const randomState = new Uint32Array(count);
+  const tipCounter = new Int32Array(count);
+  for (let index = 0; index < count; index += 1) {
+    const at = start + index * pointSize;
+    for (let value = 0; value < stride; value += 1) values[index * stride + value] = view.getFloat32(at + DETAIL_VALUES_OFFSET + value * 4, false);
+    randomState[index] = view.getUint32(at + RANDOM_STATE_OFFSET, false);
+    tipCounter[index] = view.getInt32(at + TIP_COUNTER_OFFSET, false);
+  }
+  return { values, randomState, tipCounter };
+}
+
+function readPoints(view: DataView, start: number, count: number, pointSize: number, withDetails: boolean): ClipVectorPoints {
   const x = new Float64Array(count);
   const y = new Float64Array(count);
   const flags = new Uint32Array(count);
@@ -117,7 +149,7 @@ function readPoints(view: DataView, start: number, count: number, pointSize: num
       for (let value = 0; value < perPoint; value += 1) controls[index * perPoint + value] = view.getFloat64(at + CONTROL_OFFSET + value * 8, false);
     }
   }
-  return { count, x, y, flags, pressure, controls };
+  return { count, x, y, flags, pressure, controls, details: withDetails ? readPointDetails(view, start, count, pointSize) : null };
 }
 
 /**
@@ -146,7 +178,13 @@ function brushFields(view: DataView, at: number, headerSize: number): Pick<ClipV
  * 남은 몫). 넘는 객체부터 읽지 않고 알린다. 한도와 몫은 머리와 점의 바이트가 다 있는 객체에만 적용한다. 그래서 손상된 점 수나 한도 뒤의 망가진
  * 꼬리는 한도가 아니라 잘린 데이터·머리 오류로 알린다. 점 없는 객체들은 이 호출에서 만든 빈 점 묶음 하나를 함께 쓴다.
  */
-export function parseClipVectorData(data: Uint8Array, limits: ClipVectorLimits = CLIP_VECTOR_LIMITS, budget: ClipVectorBudget = UNLIMITED): ClipVectorParseResult {
+export function parseClipVectorData(
+  data: Uint8Array,
+  limits: ClipVectorLimits = CLIP_VECTOR_LIMITS,
+  budget: ClipVectorBudget = UNLIMITED,
+  options: ClipVectorParseOptions = {},
+): ClipVectorParseResult {
+  const withDetails = options.pointDetails === true;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const issues: ClipVectorIssue[] = [];
   const objects: ClipVectorObject[] = [];
@@ -200,7 +238,7 @@ export function parseClipVectorData(data: Uint8Array, limits: ClipVectorLimits =
       subColor: colorAt(view, offset + 52),
       opacity: view.getFloat64(offset + 64, false),
       ...brush,
-      points: count === 0 ? (empty ??= emptyPoints()) : readPoints(view, offset + headerSize, count, pointSize),
+      points: count === 0 ? (empty ??= emptyPoints(withDetails)) : readPoints(view, offset + headerSize, count, pointSize, withDetails),
     });
     pointCount += count;
     offset += headerSize + pointBytes;
@@ -236,6 +274,8 @@ export interface ClipVectorReadOptions {
   readonly documentLimits?: ClipVectorDocumentLimits;
   /** 목록 하나를 풀기 전마다 부른다(이벤트 루프 양보와 중단 확인). */
   readonly pace?: () => Promise<void>;
+  /** 참이면 점의 나머지 칸을 싣는다(`ClipVectorParseOptions.pointDetails`). */
+  readonly pointDetails?: boolean;
 }
 
 const NO_LINKS: ClipLayerVectorLinks = Object.freeze({ stroke: null, fill: null, balloon: null });
@@ -347,7 +387,12 @@ export async function readClipLayerVectors(
         continue;
       }
       await options.pace?.();
-      const parsed = parseClipVectorData(found.data, limits, { objects: documentLimits.maxObjects - objectsRead, points: documentLimits.maxPoints - pointsRead });
+      const parsed = parseClipVectorData(
+        found.data,
+        limits,
+        { objects: documentLimits.maxObjects - objectsRead, points: documentLimits.maxPoints - pointsRead },
+        { pointDetails: options.pointDetails === true },
+      );
       parsedByChunk.set(chunkKey, parsed);
       for (const issue of parsed.issues) {
         if (RESOURCE_CODES.has(issue.code)) unsupported.add("resource", issue.code, issue.message, where);

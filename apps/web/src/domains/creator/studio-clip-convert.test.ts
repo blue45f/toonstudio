@@ -229,6 +229,7 @@ describe("convertClipDocumentToStudioElements", () => {
                     flags: new Uint32Array(3),
                     pressure: new Float32Array([1, 0.5, 1]),
                     controls: null,
+                    details: null,
                   },
                 },
               ],

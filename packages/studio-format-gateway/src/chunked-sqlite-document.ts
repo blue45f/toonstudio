@@ -86,7 +86,7 @@ import { readClipLayerVectors } from "./chunked-sqlite-vector";
 import { openRasterSha256Hex } from "./openraster";
 
 export type * from "./chunked-sqlite-document-types";
-export { CLIP_DOCUMENT_LIMITS, CLIP_SQLITE_MAX_IN_VALUES, CLIP_STREAMING_MAX_WORK_BYTES, ClipDocumentError } from "./chunked-sqlite-document-types";
+export { CLIP_DOCUMENT_LIMITS, CLIP_SQLITE_MAX_IN_VALUES, CLIP_STREAMING_MAX_WORK_BYTES, CLIP_VECTOR_POINT_VALUE, ClipDocumentError } from "./chunked-sqlite-document-types";
 export { clipCompositeModeId } from "./chunked-sqlite-layer-model";
 
 /**
@@ -308,7 +308,7 @@ export async function importChunkedSqliteDocument(
         if (block !== undefined) return { kind: "found", data: bytes.subarray(block.dataOffset, block.dataOffset + block.dataLength) };
         return { kind: externalsComplete ? "absent" : "missing" };
       },
-      { pace },
+      { pace, pointDetails: options.vectorPointDetails === true },
     );
     // 22차 개정(R1·R0): 텍스트 레이어 묶음의 글자 이미지 자리를 CSP처럼 정한다. 자리는 늘 싣고, 놓지 못한 까닭은 픽셀을 풀 때만 알린다.
     const glyphTargets: ClipTextLayerTarget[] = [];
