@@ -7,7 +7,11 @@ import type { Title } from "@/shared/lib/types";
 import { DiscoverShelves } from "./DiscoverShelves";
 import type { DiscoverHomeSnapshot } from "./discover-home";
 
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
+// 선반 제목은 formatI18nTemplate 같은 순수 함수도 쓰므로 실제 모듈을 두고 훅만 한국어로 고정한다.
+vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>()),
+  useBilingual: () => (ko: string) => ko,
+}));
 vi.mock("@/shared/lib/i18n", async (importOriginal) => ({ ...await importOriginal<typeof import("@/shared/lib/i18n")>(), useT: () => () => "재시도" }));
 vi.mock("@/shared/components/title-card", () => ({
   TitleCard: ({ title }: { title: Title }) => <a href={`/title/${title.slug}`}>{title.title}</a>,

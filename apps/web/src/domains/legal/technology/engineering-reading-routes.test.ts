@@ -149,8 +149,12 @@ describe("덱 시간 고정값", () => {
 describe("이름 일치", () => {
   it("빵부스러기의 페이지 이름은 기술 메뉴 이름과 한·영 모두 같다", () => {
     const source = readFileSync("apps/web/src/app/routes/route-breadcrumb.ts", "utf8");
+    // 기술 페이지 트레일은 tech(ko, en) 도우미가 [HOME, ABOUT, TECHNOLOGY, { ko, en }] 으로 펼친다.
+    expect(source).toContain(
+      "const tech = (ko: string, en: string): AppBreadcrumbItem[] => [HOME, ABOUT, TECHNOLOGY, { ko, en }];",
+    );
     for (const page of ENGINEERING_PAGES) {
-      expect(source, page.id).toContain(`"${page.href}": [HOME, ABOUT, TECHNOLOGY, { ko: "${page.label.ko}", en: "${page.label.en}" }]`);
+      expect(source, page.id).toContain(`"${page.href}": tech("${page.label.ko}", "${page.label.en}")`);
     }
   });
 
