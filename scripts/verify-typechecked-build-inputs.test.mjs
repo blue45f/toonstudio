@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import { parse as parseYaml } from "yaml";
 
+import { CANONICAL_SETTINGS } from "./ci-typecheck-receipt.mjs";
 import { verifyTypecheckedBuildInputs } from "./verify-typechecked-build-inputs.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -84,7 +85,7 @@ test("snapshot 누락·손상과 CI/checkout SHA 변경을 거절하고 기존 s
   } finally { f.dispose(); }
 });
 
-test("CI는 실제 types outcome 성공·생성 후 입력 확인·동일 Vite와 CSP를 유지한다", () => {
+test("CI는 Core 힙 예산으로 입력을 확인하고 타입 성공 뒤 동일 Vite와 CSP로 빌드한다", () => {
   const root = new URL("../", import.meta.url);
   const read = (path) => readFileSync(new URL(path, root), "utf8");
   const scripts = JSON.parse(read("package.json")).scripts;
@@ -109,6 +110,13 @@ test("CI는 실제 types outcome 성공·생성 후 입력 확인·동일 Vite�
     const types = job.steps.find((step) => step.id === "types");
     const build = job.steps.find((step) => step.run?.includes(bundleCommand));
     assert(types && build, filename);
+    const guardCommands = [types, build].flatMap((step) => step.run.split("\n"))
+      .filter((line) => line.includes("verify-typechecked-build-inputs.mjs"));
+    assert.equal(guardCommands.length, 3, filename);
+    for (const line of guardCommands) {
+      assert.ok(line.startsWith(`node ${CANONICAL_SETTINGS.nodeOptions} `),
+        `${filename}: 전체 프로그램을 읽는 입력 검사에는 Core 타입 검사의 힙 예산이 필요합니다.`);
+    }
     assert(job.steps.indexOf(types) < job.steps.indexOf(build), filename);
     assert(types.run.indexOf("verify-typechecked-build-inputs.mjs record") < types.run.indexOf(typeCommand), filename);
     assert(types.run.includes(typeCommand), filename);

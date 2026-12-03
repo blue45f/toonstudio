@@ -218,7 +218,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: |
           set -euo pipefail
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
           node scripts/ci-shared-typecheck.mjs reuse-or-run 2>&1 | tee artifacts/feedback/typecheck.log
       - name: Shared input and response contract tests
         id: unit
@@ -251,9 +251,9 @@ jobs:
         run: |
           set -euo pipefail
           pnpm run prebuild
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
           pnpm run build:bundle 2>&1 | tee artifacts/feedback/production-build.log
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
       - name: Collect optional lint fix suggestions without changing tested commit
         if: always() && steps.lint.outcome == 'failure'
         run: |

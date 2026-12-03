@@ -279,6 +279,35 @@ describe("캐릭터 저작 문서 저장 수명주기", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("연결된 컷은 늦게 읽은 캐릭터 원본을 복원한 뒤 편집 내용을 같은 원본에 저장한다", async () => {
+    const { repository } = fixture();
+    const source = document();
+    const stored = { ...source, revision: 5, look: { ...source.look, colors: { ...source.look.colors, skin: "#efbca4" } } };
+    await repository.save(stored);
+    const pendingLoad = deferred<CharacterDocumentV3 | null>();
+    vi.spyOn(repository, "load").mockReturnValueOnce(pendingLoad.promise);
+    const hook = renderHook(() => useCharacterAuthoringAuthority(source, "fp:cut", {
+      repository, autosave: false, synchronizeProjection: false, placementScene: { characterDocumentId: source.documentId },
+    }));
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_600); });
+    expect(hook.result.current.hydrated).toBe(false);
+    await act(async () => { expect(await hook.result.current.saveNow()).toBe(false); });
+    await act(async () => { pendingLoad.resolve(stored); });
+    expect(hook.result.current.hydrated).toBe(true);
+    expect(hook.result.current.snapshot.document.look.colors.skin).toBe("#efbca4");
+    act(() => {
+      const current = hook.result.current.snapshot.document;
+      hook.result.current.dispatch({
+        commandId: "test/linked-iris", label: "연결된 캐릭터 눈 색 변경", source: "user",
+        expectedDocumentId: current.documentId, expectedRevision: current.revision,
+        operations: [{ kind: "set-color", target: "iris", color: "#2255dd" }],
+      });
+    });
+    await act(async () => { expect(await hook.result.current.saveNow()).toBe(true); });
+    expect((await repository.load(stored.documentId))?.look.colors).toMatchObject({ skin: "#efbca4", iris: "#2255dd" });
+  });
+
   it("다른 스튜디오 탭이 OPFS SQLite 잠금을 보유 중일 때 저장소를 덮어쓰지 않고 세션 메모리 편집을 활성화한다", async () => {
     const f = fixture();
     vi.spyOn(f.repository, "load").mockRejectedValueOnce(

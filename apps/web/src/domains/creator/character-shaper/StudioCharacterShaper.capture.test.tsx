@@ -2,25 +2,27 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { fixtureDocument } from "../character-platform/project/character-project.test-fixture";
 import { createDefaultStudioVrmSceneDocument } from "../contracts/studio-vrm-scene-document";
 import { CharacterAssetLibraryControls, type CharacterAssetLibraryActions } from "./CharacterAssetLibraryControls";
 import { StudioCharacterShaper } from "./StudioCharacterShaper";
 import type { StudioVrmPoserProps } from "../vrm/StudioVrmPoserTypes";
 
-const fixture = vi.hoisted(() => {
+function createCaptureFixture() {
   const modelId = "test-model";
   const assets = ["A", "B"].map((name, index) => ({
     name, modelId, documentId: `character:00000000-0000-4000-8000-00000000000${index + 1}`,
   }));
   const saveNow = vi.fn<() => Promise<boolean>>(() => Promise.resolve(true));
-  const authorities = new Map(assets.map((asset) => [asset.documentId, {
-    hydrated: true, saveNow, authority: {
-      getSnapshot: () => ({ document: { documentId: asset.documentId, model: { assetId: modelId } }, previewDocument: null }),
-    },
-  }] as const));
+  const authorities = new Map(assets.map((asset) => {
+    const snapshot = { document: { ...fixtureDocument(modelId), documentId: asset.documentId }, previewDocument: null };
+    return [asset.documentId, { hydrated: true, saveNow, snapshot, authority: { getSnapshot: () => snapshot } }] as const;
+  }));
   const host = { activeModelId: modelId, libraryEntries: [{ id: modelId, name: "기본 모델", source: "sample" }] };
   return { modelId, assets, saveNow, authorities, host, capture: vi.fn<(props: StudioVrmPoserProps) => void>() };
-});
+}
+
+const fixture = createCaptureFixture();
 
 vi.mock("../vrm/useStudioVrmPoserController", () => ({
   useStudioVrmPoserController: (props: StudioVrmPoserProps) => { fixture.capture(props); return fixture.host; },
