@@ -19,7 +19,8 @@ it("저장 브러시의 같은 필압·기울기 획을 밝고 어두운 바탕�
     clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(),
     beginPath: vi.fn(), rect: vi.fn(), clip: vi.fn(), fillRect: vi.fn(), fillStyle: "",
   };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  const canvas2d: { getContext(id: "2d"): Partial<CanvasRenderingContext2D> | null } = HTMLCanvasElement.prototype;
+  vi.spyOn(canvas2d, "getContext").mockImplementation((id) => id === "2d" ? context : null);
   vi.spyOn(materialEngine, "renderBrushStudioV6MaterialMarks").mockImplementation(() => undefined);
   const plan = vi.spyOn(runtime, "planStudioMaterialBrush");
   const paint = vi.spyOn(runtime, "renderStudioMaterialBrushMarks").mockImplementation(() => undefined);
