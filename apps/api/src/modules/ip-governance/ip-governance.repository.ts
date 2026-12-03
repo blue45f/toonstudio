@@ -4,11 +4,18 @@ import type { Pool } from "pg";
 export const IP_GOVERNANCE_POOL = Symbol("IP_GOVERNANCE_POOL");
 
 export type ApiTrustSealLevel = "verified-10-stage" | "verified-commercial" | "unverified";
-export type ApiRevocationReasonCode =
-  | "font-license-expired"
-  | "voice-contract-terminated"
-  | "asset-takedown"
-  | "manual-compliance-hold";
+
+/**
+ * 철회 사유 코드의 정본 목록. 철회 요청 검증(ip-governance.controller.ts)이 이 목록 밖의 코드를 막고,
+ * 재발급은 코드별로 무너진 확인 항목(ip-governance.service.ts의 REVOCATION_REASON_FACT)을 옮기지 않는다.
+ */
+export const API_REVOCATION_REASON_CODES = [
+  "font-license-expired",
+  "voice-contract-terminated",
+  "asset-takedown",
+  "manual-compliance-hold",
+] as const;
+export type ApiRevocationReasonCode = (typeof API_REVOCATION_REASON_CODES)[number];
 
 export interface ApiReaderTrustSeal {
   readonly sealSchemaVersion: 1;
@@ -18,7 +25,11 @@ export interface ApiReaderTrustSeal {
   readonly verifiedStagesCount: number;
   readonly totalStagesCount: number;
   readonly commercialAssetsCleared: boolean;
-  readonly aiTrainingOptOut: boolean;
+  /**
+   * AI 학습(TDM) 거부 여부. true는 거부(TDM-Reservation: 1), false는 거부하지 않음(0)이다.
+   * 운영자가 밝히지 않았으면 null이고, 이때는 TDM 예약 헤더를 붙이지 않는다.
+   */
+  readonly aiTrainingOptOut: boolean | null;
   readonly voiceConsentVerified: boolean;
   readonly globalLocalesCount: number;
   readonly masterAuditHash: string;

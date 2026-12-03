@@ -30,17 +30,30 @@ class FakeBroadcastChannel {
   readonly close = vi.fn(() => {
     this.closed = true;
     this.onmessage = null;
+    this.listeners.clear();
   });
   onmessage: ((event: MessageEvent) => void) | null = null;
   closed = false;
+  private readonly listeners = new Set<(event: MessageEvent) => void>();
 
   constructor(readonly name: string) {
     FakeBroadcastChannel.instances.push(this);
   }
 
+  // 실제 BroadcastChannel 처럼 addEventListener 로 단 수신기도 받는다. QR 팔레트 화면은 이 방식으로 확인 응답을 듣는다.
+  addEventListener(type: string, listener: (event: MessageEvent) => void) {
+    if (type === "message") this.listeners.add(listener);
+  }
+
+  removeEventListener(type: string, listener: (event: MessageEvent) => void) {
+    if (type === "message") this.listeners.delete(listener);
+  }
+
   emit(data: unknown) {
     if (this.closed) return;
-    this.onmessage?.({ data } as MessageEvent);
+    const event = { data } as MessageEvent;
+    this.onmessage?.(event);
+    for (const listener of this.listeners) listener(event);
   }
 }
 

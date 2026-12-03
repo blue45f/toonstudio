@@ -1,10 +1,11 @@
-import { CheckCircle2, FileWarning, RefreshCw, ShieldCheck } from "lucide-react";
+import { FlaskConical, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
 
 import type { StudioWorkflowPack } from "../assistant/studio-workflow-pack";
 
+import { useT } from "@/shared/lib/i18n";
 import { buildReaderTrustSeal } from "@/shared/lib/reader-trust-seal";
 import {
   executePortfolioBatchReissuance,
@@ -14,9 +15,12 @@ import {
 import { buildSealRevocationLedger } from "@/shared/lib/reader-trust-seal-revocation";
 import { cn } from "@/shared/lib/utils";
 
+import "./studio-portfolio-batch-reissue-i18n";
+
 /**
- * Wave 30: 레이블·스튜디오 포트폴리오 전체 연재작의 철회 영향을 스캔하고
- * 1클릭으로 일괄 배치 재발급을 실행하는 거버넌스 UI 카드.
+ * 포트폴리오 연재작 인증이 철회되면 영향 회차를 찾아 한 번에 재발급하는 흐름을 샘플 데이터로 보여 주는 예시 카드.
+ * 회차 3개·철회 기록 2건·대체 소재 증빙은 모두 예시 값이고 실제 작품의 인증을 철회하거나 재발급하지 않는다.
+ * 독자 페이지에는 운영자가 발급한 인증만 보인다(apps/web/src/domains/catalog/use-title-trust-seal.ts).
  */
 export function StudioPortfolioBatchReissuanceCard({
   seriesTitle = "내 연재작",
@@ -25,6 +29,7 @@ export function StudioPortfolioBatchReissuanceCard({
   readonly seriesTitle?: string;
   readonly pack: StudioWorkflowPack;
 }) {
+  const t = useT();
   const [batchExecuted, setBatchExecuted] = useState(false);
 
   const { impact, batchResult } = useMemo(() => {
@@ -87,54 +92,66 @@ export function StudioPortfolioBatchReissuanceCard({
     return { impact: impactReport, batchResult: batch };
   }, [seriesTitle, pack.id]);
 
+  const title = t("studio.portfolioBatchReissue.title", "예시 데이터로 본 포트폴리오 일괄 재발급");
+  const statusLabel = batchExecuted
+    ? t(
+        "studio.portfolioBatchReissue.status.reissued",
+        { reissued: batchResult.reissuedCount, total: batchResult.totalCount },
+        "재발급 시뮬레이션 완료 {reissued}/{total}화 · 실제 인증이 아니에요",
+      )
+    : t(
+        "studio.portfolioBatchReissue.status.scanned",
+        { revoked: impact.revokedCount, total: impact.totalCount, active: impact.activeCount },
+        "철회 감지 {revoked}/{total}화 · 유지 {active}화 · 실제 인증이 아니에요",
+      );
+
   return (
     <section
       data-testid="studio-portfolio-batch-reissuance-card"
-      aria-label="포트폴리오 일괄 철회 영향 스캔 및 배치 재발급"
+      aria-label={title}
       className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-bold">
-          <ShieldCheck className="size-4 text-accent" aria-hidden />
-          <span>레이블 포트폴리오 일괄 철회 스캔 & 배치 재발급 (Wave 30)</span>
+          <FlaskConical className="size-4 text-fg-3" aria-hidden />
+          <span>{title}</span>
         </div>
         <span
           data-testid="portfolio-batch-status-badge"
-          className={cn(
-            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.62rem] font-bold",
-            batchExecuted ? "bg-good/10 text-good" : "bg-warn/10 text-warn",
-          )}
+          className="inline-flex items-center gap-1 rounded bg-warn/10 px-2 py-0.5 text-[0.62rem] font-bold text-warn"
         >
-          {batchExecuted ? (
-            <CheckCircle2 className="size-3" aria-hidden />
-          ) : (
-            <FileWarning className="size-3" aria-hidden />
-          )}
-          <span>
-            {batchExecuted
-              ? `일괄 복구 완료 (${batchResult.reissuedCount}/${batchResult.totalCount}화 재발급)`
-              : `철회 감지 ${impact.revokedCount}/${impact.totalCount}화 · 유지 ${impact.activeCount}화`}
-          </span>
+          {statusLabel}
         </span>
       </div>
 
+      <p
+        data-testid="portfolio-batch-sample-note"
+        className="text-[0.64rem] leading-relaxed text-fg-2 [word-break:keep-all]"
+      >
+        {t("studio.portfolioBatchReissue.note", "샘플 회차 3개와 샘플 철회 기록으로 계산한 예시예요. 실제 작품의 인증을 철회하거나 재발급하지 않아요. 독자 페이지에는 운영자가 발급한 인증만 보여요.")}
+      </p>
+
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">
-        <span className="font-mono text-[0.6rem] text-fg-3">
-          Batch Hash: {batchResult.batchReissuanceDigestHash}
+        <span className="font-mono text-[0.6rem] text-fg-3 [overflow-wrap:anywhere]">
+          {t("studio.portfolioBatchReissue.hash", { hash: batchResult.batchReissuanceDigestHash }, "예시 배치 해시 · {hash}")}
         </span>
         <button
           type="button"
           data-testid="portfolio-batch-reissue-btn"
           onClick={() => setBatchExecuted(true)}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border border-accent bg-accent px-2.5 text-[0.64rem] font-bold text-on-accent hover:opacity-90",
+            "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.64rem] font-bold text-fg hover:bg-raised",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
             STUDIO_TOUCH_TARGET,
           )}
         >
           <RefreshCw className="size-3" aria-hidden />
-          <span>{batchExecuted ? "배치 재발급 완료됨" : "영향 회차 일괄 재발급 실행"}</span>
+          <span>
+            {batchExecuted
+              ? t("studio.portfolioBatchReissue.doneButton", "일괄 재발급 시뮬레이션 완료")
+              : t("studio.portfolioBatchReissue.runButton", "영향 회차 일괄 재발급 시뮬레이션")}
+          </span>
         </button>
       </div>
     </section>

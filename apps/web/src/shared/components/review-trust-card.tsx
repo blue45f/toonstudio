@@ -1,8 +1,14 @@
-import { AlertTriangle, EyeOff, LockKeyhole, ShieldCheck, Star } from "lucide-react";
+import { AlertTriangle, EyeOff, LockKeyhole, MessageSquareText, Star } from "lucide-react";
 
+import {
+  translateBilingualValueForActiveLocale,
+  useBilingualI18nRevision,
+} from "@/shared/lib/i18n-bilingual-copy";
 import type { ReaderEcosystemIndex } from "@/shared/lib/reader-trust-ecosystem";
 import type { ReviewTrustSummary } from "@/shared/lib/review-trust-engine";
 import { cn } from "@/shared/lib/utils";
+
+const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("ReviewTrustCard", ko, en);
 
 export interface ReviewTrustCardProps {
   readonly summary: ReviewTrustSummary;
@@ -14,27 +20,31 @@ export interface ReviewTrustCardProps {
 const ECOSYSTEM_TIER_META: Readonly<
   Record<
     ReaderEcosystemIndex["trustTier"],
-    { readonly labelKo: string; readonly pillClass: string }
+    { readonly labelKo: string; readonly labelEn: string; readonly pillClass: string }
   >
 > = {
   "platinum-clean-ip": {
     labelKo: "플래티넘 클린 IP",
+    labelEn: "Platinum clean IP",
     pillClass: "border-good/45 bg-good/15 text-good",
   },
   "gold-verified": {
     labelKo: "골드 검증",
+    labelEn: "Gold verified",
     pillClass: "border-accent/45 bg-accent-soft text-accent",
   },
   standard: {
     labelKo: "기본 검증",
+    labelEn: "Standard verified",
     pillClass: "border-line-strong bg-raised text-fg-2",
   },
 };
 
 /**
- * 베이즈 리뷰 신뢰 카드 + 독자 신뢰 생태계 지표 (AC-013 / DIFFERENTIATION.md F06).
- * 단순 평균 대신 검증 독자 가중·베이즈 보정 평점, 1~5점 분포 스펙트럼 바,
- * 평점 테러/표본 부족 경고와 `reader-trust-ecosystem` 클린 IP 신뢰 지수를 중첩 카드 없이 표시한다.
+ * 베이즈 리뷰 신뢰 카드 + 발급된 인증 기준 신뢰 등급 (AC-013 / DIFFERENTIATION.md F06).
+ * 단순 평균 대신 검증 독자 가중·베이즈 보정 평점, 1~5점 분포 스펙트럼 바, 평점 테러/표본 부족 경고는
+ * 리뷰에서만 계산한 리뷰 신호다. 신뢰 등급(ecosystemIndex)은 운영자가 발급한 인증이 있을 때만 넘어오며
+ * (title-detail-meta.buildTitleTrustSignals), 없으면 등급 띠를 그리지 않는다.
  */
 export function ReviewTrustCard({
   summary,
@@ -42,6 +52,7 @@ export function ReviewTrustCard({
   loading = false,
   className,
 }: ReviewTrustCardProps) {
+  useBilingualI18nRevision();
   if (loading) {
     return (
       <section
@@ -69,9 +80,9 @@ export function ReviewTrustCard({
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3">
         <div className="flex items-center gap-1.5">
-          <ShieldCheck size={15} className="shrink-0 text-good" aria-hidden="true" />
+          <MessageSquareText size={15} className="shrink-0 text-accent" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-fg break-keep">
-            신뢰 보정 평점
+            {bi("리뷰 신뢰 보정 평점", "Review trust-adjusted rating")}
           </h3>
         </div>
         <span className="font-display text-xs tabular-nums text-fg-3">
@@ -128,7 +139,7 @@ export function ReviewTrustCard({
         </div>
       )}
 
-      {/* 독자 신뢰 생태계 종합 지표 (reader-trust-ecosystem 실연결) */}
+      {/* 운영자가 발급한 인증 기준 신뢰 등급. 인증이 없으면 넘어오지 않는다. */}
       {ecosystemIndex && tierMeta ? (
         <div
           data-testid="review-trust-ecosystem-strip"
@@ -137,14 +148,14 @@ export function ReviewTrustCard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
               <LockKeyhole size={13} className="text-cool" aria-hidden="true" />
-              독자 신뢰 생태계
+              {bi("발급된 인증 기준 신뢰 등급", "Trust tier from the issued certification")}
             </span>
             <div className="flex items-center gap-2">
               <span
                 data-testid="review-trust-ecosystem-tier"
                 className={cn("rounded-full border px-2 py-0.5 text-[0.65rem] font-bold", tierMeta.pillClass)}
               >
-                {tierMeta.labelKo}
+                {bi(tierMeta.labelKo, tierMeta.labelEn)}
               </span>
               <span className="font-mono text-xs font-bold tabular-nums text-fg">
                 {ecosystemIndex.trustScore}/100
@@ -162,27 +173,18 @@ export function ReviewTrustCard({
           <div className="flex flex-wrap gap-1.5 text-[0.68rem] text-fg-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-raised px-2 py-0.5">
               <EyeOff size={11} className="text-cool" aria-hidden="true" />
-              스포일러 가림 보호
+              {bi("스포일러 가림 보호", "Spoiler shield")}
             </span>
             {ecosystemIndex.accessibilityCompliant ? (
               <span className="rounded-md bg-good/12 px-2 py-0.5 font-medium text-good">
-                가독성·콘텐츠 태그 고지 충족
+                {bi("가독성·콘텐츠 태그 고지 충족", "Readability and content tags declared")}
               </span>
             ) : null}
             {ecosystemIndex.tdmRepHeaderEnforced ? (
               <span className="rounded-md bg-raised px-2 py-0.5 text-fg-2">
-                무단 수집 차단 정책 적용
+                {bi("AI 학습 거부(TDMRep) 표시", "AI training opt-out declared (TDMRep)")}
               </span>
             ) : null}
-            {ecosystemIndex.piracyMatchDetected ? (
-              <span className="rounded-md bg-bad/15 px-2 py-0.5 font-semibold text-bad">
-                유출 의심 컷 감지됨
-              </span>
-            ) : (
-              <span className="rounded-md bg-good/12 px-2 py-0.5 font-medium text-good">
-                불법유출 감시 정상
-              </span>
-            )}
           </div>
         </div>
       ) : null}

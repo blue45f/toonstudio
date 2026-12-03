@@ -67,6 +67,8 @@ export interface ScenePlacementScene {
 
 interface ScenePlacementRequestBase {
   readonly id: string;
+  /** 패널에 보여 줄 이름(호스트가 번역해 넘긴다). 없으면 id를 그대로 보여 준다. */
+  readonly label?: string;
   readonly width: number;
   readonly height: number;
   /** 현재 위치 — 있으면 급격한 이동을 피하는 안정성 가점을 준다. */
@@ -101,11 +103,16 @@ export interface SfxScenePlacementRequest extends ScenePlacementRequestBase {
 
 export type ScenePlacementRequest = BalloonScenePlacementRequest | SfxScenePlacementRequest;
 
-/** 후보 근거 코드 — 패널이 라벨로 번역해 보여준다. */
+/**
+ * 후보 근거 코드 — 패널이 라벨로 번역해 보여준다.
+ * "clear-of-figures"(캐릭터를 가리지 않음)는 장면에 인물 바운즈가 있을 때만 붙는다. 인물을 읽지
+ * 않은 장면(figures 빈 배열)에서는 같은 조건을 "clear-of-elements"(다른 요소와 겹치지 않음)로 알린다.
+ */
 export type ScenePlacementReasonCode =
   | "near-speaker"
   | "above-speaker"
   | "clear-of-figures"
+  | "clear-of-elements"
   | "face-overlap"
   | "figure-overlap"
   | "occupied-overlap"
@@ -152,8 +159,22 @@ export interface ScenePlacementSuggestion {
   readonly best: ScenePlacementCandidate | null;
   /** 말풍선+대사가 있을 때만 — 감정 매처 판정과 정합 여부. */
   readonly emotion?: ScenePlacementEmotionInfo;
+  /** 한국어 경고 문장(기록·진단용). 화면은 같은 순서의 warningDetails를 번역해 보여 준다. */
   readonly warnings: readonly string[];
+  readonly warningDetails: readonly ScenePlacementWarning[];
 }
+
+/** 경고 코드 — warnings와 같은 순서·개수로 짝을 이룬다. 패널이 코드별 문구로 번역한다. */
+export type ScenePlacementWarning =
+  | { readonly code: "speaker-not-found"; readonly id: string }
+  | { readonly code: "anchor-not-found"; readonly id: string }
+  | { readonly code: "emotion-mismatch"; readonly requested: SpeechEmotionKind; readonly detected: SpeechEmotionKind }
+  | {
+      readonly code: "shape-mismatch";
+      readonly requested: BubbleShapePreset;
+      readonly recommended: BubbleShapePreset;
+    }
+  | { readonly code: "no-fit" };
 
 export interface ScenePlacementOptions {
   /** 반환할 후보 수 상한. 기본 3. */
@@ -279,6 +300,11 @@ export function suggestScenePlacement(
   options: ScenePlacementOptions = {},
 ): ScenePlacementSuggestion {
   const warnings: string[] = [];
+  const warningDetails: ScenePlacementWarning[] = [];
+  const warn = (detail: ScenePlacementWarning, sentence: string) => {
+    warningDetails.push(detail);
+    warnings.push(sentence);
+  };
   const limit = Math.max(1, Math.floor(options.limit ?? 3));
   const margin = options.panelMargin ?? SCENE_PLACEMENT_PANEL_MARGIN;
   const gap = options.anchorGap ?? SCENE_PLACEMENT_ANCHOR_GAP;
@@ -300,7 +326,10 @@ export function suggestScenePlacement(
         anchorPoint = figureFacePoint(anchorFigure);
         anchorBounds = anchorFigure.bounds;
       } else {
-        warnings.push(`화자(${req.speakerId})를 컷에서 찾지 못해 여백 기준으로만 제안해요.`);
+        warn(
+          { code: "speaker-not-found", id: req.speakerId },
+          `화자(${req.speakerId})를 컷에서 찾지 못해 여백 기준으로만 제안해요.`,
+        );
       }
     }
   } else {
@@ -315,7 +344,10 @@ export function suggestScenePlacement(
         };
         anchorBounds = anchorFigure.bounds;
       } else {
-        warnings.push(`효과음 대상(${req.anchorFigureId})을 컷에서 찾지 못해 여백 기준으로만 제안해요.`);
+        warn(
+          { code: "anchor-not-found", id: req.anchorFigureId },
+          `효과음 대상(${req.anchorFigureId})을 컷에서 찾지 못해 여백 기준으로만 제안해요.`,
+        );
       }
     }
   }
@@ -324,21 +356,28 @@ export function suggestScenePlacement(
   let emotion: ScenePlacementEmotionInfo | undefined;
   if (req.kind === "balloon" && req.text && req.text.trim()) {
     const rec = emotionMatcher.match(req.text);
-    const mismatches: string[] = [];
+    let consistent = true;
     if (req.emotion && req.emotion !== rec.detectedEmotion) {
-      mismatches.push(`지정한 감정(${req.emotion})과 매처 판정(${rec.detectedEmotion})이 달라요`);
+      consistent = false;
+      warn(
+        { code: "emotion-mismatch", requested: req.emotion, detected: rec.detectedEmotion },
+        `지정한 감정(${req.emotion})과 매처 판정(${rec.detectedEmotion})이 달라요`,
+      );
     }
     if (req.bubbleShape && req.bubbleShape !== rec.recommendedBubbleShape) {
-      mismatches.push(`지정한 형상(${req.bubbleShape})과 매처 추천(${rec.recommendedBubbleShape})이 달라요`);
+      consistent = false;
+      warn(
+        { code: "shape-mismatch", requested: req.bubbleShape, recommended: rec.recommendedBubbleShape },
+        `지정한 형상(${req.bubbleShape})과 매처 추천(${rec.recommendedBubbleShape})이 달라요`,
+      );
     }
     emotion = {
       detectedEmotion: rec.detectedEmotion,
       recommendedBubbleShape: rec.recommendedBubbleShape,
       confidenceScore: rec.confidenceScore,
       needsHumanReview: rec.needsHumanReview,
-      consistent: mismatches.length === 0,
+      consistent,
     };
-    warnings.push(...mismatches);
   }
   const spiky = emotion ? SPIKY_EMOTIONS.has(emotion.detectedEmotion) : false;
 
@@ -414,7 +453,8 @@ export function suggestScenePlacement(
     if (obstacleRatio > 0) reasons.add("obstacle-overlap");
 
     if (!overlapsFigure && occupiedRatio === 0 && obstacleRatio === 0) {
-      reasons.add("clear-of-figures");
+      // 인물 바운즈를 받지 않은 장면에서는 "캐릭터를 가리지 않는다"고 말할 근거가 없다.
+      reasons.add(figures.length > 0 ? "clear-of-figures" : "clear-of-elements");
     }
 
     // 여유 공간(clearance)
@@ -517,7 +557,7 @@ export function suggestScenePlacement(
   scored.sort((a, b) => b.score - a.score || a.y - b.y || a.x - b.x);
   const candidates = scored.slice(0, limit);
   if (candidates.length === 0) {
-    warnings.push("패널 안에 들어가는 배치 후보가 없어요. 요소 크기를 줄이거나 패널을 넓혀 주세요.");
+    warn({ code: "no-fit" }, "패널 안에 들어가는 배치 후보가 없어요. 요소 크기를 줄이거나 패널을 넓혀 주세요.");
   }
 
   return {
@@ -527,6 +567,7 @@ export function suggestScenePlacement(
     best: candidates[0] ?? null,
     ...(emotion ? { emotion } : {}),
     warnings,
+    warningDetails,
   };
 }
 

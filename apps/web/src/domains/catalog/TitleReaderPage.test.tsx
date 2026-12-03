@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Title } from "@/shared/lib/types";
 
 import { TitleReaderPage } from "./TitleReaderPage";
+import { resetTitleTrustSealEndpointGuard } from "./use-title-trust-seal";
 
 import { readReaderDiaryIntent, setReaderDiaryReturnPending } from "@/domains/engagement/public/reader-diary-intent";
+import { buildReaderTrustSeal } from "@/shared/lib/reader-trust-seal";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
 
@@ -672,5 +674,114 @@ describe("회차 안내에서 감상 일기 열기", () => {
       auth.actorId = null;
       useApp.setState({ userId: previousOwner });
     }
+  });
+});
+
+describe("독자 페이지 트러스트 배지", () => {
+  const originalFetch = globalThis.fetch;
+
+  /** 트러스트 배지 조회만 응답하고, 그 밖의 조회는 jsdom 기본처럼 실패시킨다. */
+  function stubTrustSealFetch(body: unknown) {
+    const mockFetch = vi.fn<typeof fetch>(async (input) => {
+      if (!String(input).includes("/trust-seal")) throw new TypeError("Failed to fetch");
+      return { ok: true, status: 200, json: async () => body } as unknown as Response;
+    });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+    return () => mockFetch.mock.calls.filter(([input]) => String(input).includes("/trust-seal"));
+  }
+
+  async function settleFetches() {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+
+  beforeEach(() => {
+    resetTitleTrustSealEndpointGuard();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  function fogSignalSeal() {
+    return buildReaderTrustSeal({
+      seriesTitle: "안개 속의 신호",
+      verifiedStagesCount: 10,
+      totalStagesCount: 10,
+      commercialAssetsCleared: true,
+      aiTrainingOptOut: true,
+      voiceConsentVerified: true,
+      globalLocalesCount: 2,
+      masterAuditHash: "reader-audit-hash-01",
+      issuedAtIso: "2026-12-01T00:00:00.000Z",
+    });
+  }
+
+  it("외부 플랫폼 작품은 서버가 유효한 인증을 돌려줘도 조회하지 않고 배지를 그리지 않는다", async () => {
+    resource.data = { title: makeTitle({ slug: "nw-769209" }), episodes: [{ number: 1 }, { number: 2 }] };
+    const seal = fogSignalSeal();
+    const trustSealCalls = stubTrustSealFetch({
+      seal,
+      effectiveStatus: "active",
+      effectiveLevel: seal.level,
+      matchedRevocation: null,
+      tdmReservation: 1,
+      summary: "클린 IP 10단계 실시간 유효",
+      supersededSealDigestHash: null,
+    });
+    renderReader("/title/nw-769209/read/2");
+    await settleFetches();
+
+    expect(trustSealCalls()).toHaveLength(0);
+    expect(screen.queryByTestId("reader-trust-seal-card")).toBeNull();
+  });
+
+  it("발급된 인증이 없으면 배지 카드와 그 여백을 함께 뺀다", async () => {
+    const trustSealCalls = stubTrustSealFetch({
+      seal: null,
+      effectiveStatus: "not-issued",
+      effectiveLevel: "unverified",
+      matchedRevocation: null,
+      tdmReservation: null,
+      summary: "발급된 인증이 없어요",
+      supersededSealDigestHash: null,
+    });
+    renderReader("/title/fog-signal/read/2");
+    await waitFor(() => expect(trustSealCalls()).toHaveLength(1));
+    await settleFetches();
+
+    expect(screen.queryByTestId("reader-trust-seal-card")).toBeNull();
+  });
+
+  it("운영자가 발급했다가 철회한 인증은 철회 상태로 정직하게 보여준다", async () => {
+    const seal = fogSignalSeal();
+    stubTrustSealFetch({
+      seal,
+      effectiveStatus: "revoked",
+      effectiveLevel: "unverified",
+      matchedRevocation: {
+        revocationId: "rev-fog-signal",
+        sealDigestHash: seal.sealDigestHash,
+        reasonCode: "font-license-expired",
+        reasonDetail: "폰트 라이선스 만료",
+        revokedAtIso: "2026-12-02T00:00:00.000Z",
+      },
+      summary: "인증 철회됨: 폰트 라이선스 만료",
+    });
+    renderReader("/title/fog-signal/read/2");
+
+    const card = await screen.findByTestId("reader-trust-seal-card");
+    expect(card.textContent).toContain("인증 철회됨");
+    expect(card.textContent).not.toContain("클린 IP 10단계 완전 인증작");
+    // 철회된 인증의 확인 항목(초록 확인 표시)은 그리지 않고, 사유만 알린다.
+    expect(within(card).queryByTestId("reader-trust-seal-facts")).toBeNull();
+    for (const fact of ["상업 클린 소재 인증", "AI 무단 학습 금지", "정식 성우 음성권 계약 인증", "현지화 검증"]) {
+      expect(card.textContent).not.toContain(fact);
+    }
+    expect(card.querySelector(".text-good")).toBeNull();
+    expect(within(card).getByTestId("reader-trust-seal-revocation-alert").textContent).toBe(
+      "인증이 철회됐어요. 사유: 외주 폰트 라이선스 만료 (폰트 라이선스 만료)",
+    );
   });
 });

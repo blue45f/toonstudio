@@ -490,7 +490,7 @@ describe("Studio PPT-style group convenience boundary", () => {
     expect(actionSource).toContain("groupSelectedElements()");
     expect(actionSource).toContain('case "ungroup-selection"');
     expect(actionSource).toContain("ungroupSelectedElements()");
-    expect(actionSource).toContain("element?.groupId !== undefined");
+    expect(actionSource).toContain("seedIds.some((id) => elementById.get(id)?.groupId !== undefined)");
     expect(actionSource).toContain("먼저 그룹을 해제한 뒤 새 그룹");
     expect(actionSource).toContain("selectionShapeForIds(seedIds)");
   });

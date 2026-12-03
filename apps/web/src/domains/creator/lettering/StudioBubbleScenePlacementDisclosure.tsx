@@ -63,9 +63,11 @@ export function StudioBubbleScenePlacementDisclosure({
     () => (open && frame ? buildBubbleScenePlacementScene(frame, elements) : null),
     [open, frame, elements],
   );
+  // 패널 머리와 미리보기에 보이는 요청 이름. 내부 id 대신 화면 언어로 보여 준다.
+  const requestLabel = localizeText(t, "새 말풍선", "studio.bubble.scenePlacement.requestLabel");
   const requests = useMemo(
-    () => [buildBubbleScenePlacementRequest({ width, height }, sampleText)],
-    [width, height, sampleText],
+    () => [buildBubbleScenePlacementRequest({ width, height }, sampleText, requestLabel)],
+    [width, height, sampleText, requestLabel],
   );
 
   return (

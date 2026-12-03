@@ -29,6 +29,7 @@ import {
   buildTitleTrustSignals,
 } from "./title-detail-meta";
 import { resolveTitleEpisodes } from "./title-episodes";
+import { useTitleTrustSeal } from "./use-title-trust-seal";
 import { TitleEarlyAccessNotice } from "@/domains/monetization/public/title-early-access";
 import { AuthorNoticeSection } from "@/domains/author-notices/public/author-notices";
 
@@ -121,6 +122,8 @@ export function TitleDetailPage() {
   const { showSynopsis, showAvailability } = useAppConfig();
 
   const t = data?.title;
+  // 운영자가 발급한 인증은 한 번만 조회해 히어로 배지와 리뷰 신뢰 카드가 함께 쓴다(외부 작품은 조회하지 않는다).
+  const trustSeal = useTitleTrustSeal(t?.slug ?? "");
   const metaDesc = buildTitleMetaDescription(t);
   useMetaDescription(metaDesc);
 
@@ -273,7 +276,7 @@ export function TitleDetailPage() {
     ? `/title/${encodeURIComponent(title.slug)}/read/${firstPublishedEpisode.number}`
     : null;
   const remixBlueprint = buildThreeCutRemixBlueprint({ slug: title.slug, genres: title.genres });
-  const { reviewTrustSummary, readerEcosystemIndex } = buildTitleTrustSignals(title, reviews);
+  const { reviewTrustSummary, readerEcosystemIndex } = buildTitleTrustSignals(title, reviews, trustSeal);
   const pricingTransitionEvents = buildTitlePricingTransitions(title, availabilityRecord);
   const isPriceAlertEnabled = Boolean(subscriptions[title.id]);
   const hasAuthorWorks = byAuthor.length > 0 && !isPlaceholderAuthorName(title.author);
@@ -309,6 +312,7 @@ export function TitleDetailPage() {
         showSynopsis={showSynopsis}
         showAvailability={showAvailability}
         firstEpisodeHref={firstEpisodeHref}
+        trustSeal={trustSeal}
       />
 
       <PersonalContentPreferenceNotice title={title} />
@@ -369,7 +373,7 @@ export function TitleDetailPage() {
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr] lg:items-start">
             <div className="flex flex-col gap-4 lg:sticky lg:top-[var(--site-header-sticky-offset,5rem)]">
-              <ReviewTrustCard summary={reviewTrustSummary} ecosystemIndex={readerEcosystemIndex} />
+              <ReviewTrustCard summary={reviewTrustSummary} ecosystemIndex={readerEcosystemIndex ?? undefined} />
               <ReviewForm titleId={title.id} />
             </div>
             <div className="flex flex-col gap-3">

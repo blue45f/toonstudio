@@ -18,12 +18,18 @@ describe("spatial campus theme contract", () => {
 
   it("uses the scene foreground pair for its directory and the gold accent for the selected room", () => {
     // 웨이브 20부터 디렉터리는 관측소 밤 장면 밴드 위에 뜬다 — 장면은 테마 불변이라
-    // 본문 전경은 장면 고정 흰색 쌍을 쓰고, 선택된 방만 관측소 골드 액센트를 유지한다.
+    // 본문 전경은 장면 고정 밝은 쌍을 쓰고, 선택된 방만 관측소 골드 액센트를 유지한다.
+    // 12-02(8e6019108)부터 흰색 쌍은 따뜻한 미색 쌍으로, 선택 표시는 골드 테두리·안쪽 선으로 바뀌었다.
     expect(campusCss).toContain(".fortune-campus-directory{position:relative");
-    expect(campusCss).toContain("color:#fff");
-    expect(campusCss).toContain("color:oklch(1 0 0/0.8)");
-    expect(campusCss).toContain("color:var(--fo-gold,var(--color-accent))");
-    expect(campusCss).toContain("background:oklch(1 0 0/0.14)");
+    expect(campusCss).toContain(".fortune-campus-directory h1{font-size:clamp(24px,3cqi,32px);line-height:1.35;margin:0;color:oklch(0.98 0.008 80)");
+    expect(campusCss).toContain(".fortune-campus-directory p{font-size:14px;line-height:1.7;color:oklch(0.92 0.012 80/0.9)");
+    expect(campusCss).toContain(
+      ".fortune-campus-directory button[aria-pressed=true]{border-color:var(--fo-gold,var(--color-accent));background:oklch(0.22 0.03 236/0.82);color:oklch(0.88 0.12 74);box-shadow:inset 0 0 0 1px var(--fo-gold,var(--color-accent))}",
+    );
+    // 장면 위 글자는 사이트 테마 토큰을 따르지 않는다. 밝은 테마에서 어두운 글자가 밤 장면에 묻히지 않게 한다.
+    const directoryRules = campusCss.match(/\.fortune-campus-directory[^{]*\{[^}]*\}/gu) ?? [];
+    expect(directoryRules.length).toBeGreaterThan(0);
+    expect(directoryRules.filter((rule) => rule.includes("var(--color-fg"))).toEqual([]);
   });
 
   it("keeps selected campus modes readable instead of using the bright accent gradient", () => {

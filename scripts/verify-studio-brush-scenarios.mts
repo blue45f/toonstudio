@@ -62,6 +62,7 @@ import { classifyStudioDryMediaCatalogIdV1 } from "../apps/web/src/domains/creat
 import { studioWetInkBrushDepositsPigment } from "../apps/web/src/domains/creator/brush/studio-wet-ink-brush-runtime";
 import { STUDIO_APP_SETTINGS_STORAGE_KEY } from "../apps/web/src/domains/creator/studio-app-settings";
 
+import { hideStudioBrushEvidenceChrome } from "./lib/studio-brush-evidence-chrome";
 import { enabledStudioHistoryControl } from "./lib/studio-verify-history-controls.mjs";
 import {
   findFreePort,
@@ -319,22 +320,12 @@ async function dismissTransientChrome(page: Page): Promise<void> {
   }
 }
 
-/** Evidence chrome that must never reach a frame: the brush HUD card and the Konva cursor ring. */
-async function hideEvidenceChrome(page: Page): Promise<void> {
-  await page.addStyleTag({
-    content: [
-      '[data-studio-brush-hud="true"] { display: none !important; }',
-      'canvas[data-studio-brush-cursor-canvas="true"] { display: none !important; }',
-    ].join("\n"),
-  });
-}
-
 async function prepareStudioPage(page: Page, studioUrl: string): Promise<void> {
   page.setDefaultTimeout(8_000);
   await installCleanStudioState(page);
   await page.goto(studioUrl, { waitUntil: "domcontentloaded", timeout: 30_000 });
   await page.locator('[data-studio-editor="true"]').waitFor({ state: "visible", timeout: 20_000 });
-  await hideEvidenceChrome(page);
+  await hideStudioBrushEvidenceChrome(page);
   await dismissTransientChrome(page);
 }
 
@@ -1562,7 +1553,7 @@ async function runBrush(
         // the evidence chrome must be hidden again because a navigation drops the style tag.
         await page.goto(studioUrl, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => {});
         await page.locator('[data-studio-editor="true"]').waitFor({ state: "visible", timeout: 20_000 }).catch(() => {});
-        await hideEvidenceChrome(page).catch(() => {});
+        await hideStudioBrushEvidenceChrome(page).catch(() => {});
         await dismissTransientChrome(page).catch(() => {});
         await activatePenMode(page).catch(() => {});
         await selectBrush(page, profile).catch(() => {});

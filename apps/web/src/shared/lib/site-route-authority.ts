@@ -106,6 +106,7 @@ export const SITE_ROUTE_ALIASES = {
   "/brush-lab": "/studio/assets/brushes/new",
   "/canvas": "/studio/canvas",
   "/challenges": "/showcase/challenges",
+  "/character": "/studio/assets/characters/new",
   "/character-lab": "/studio/character",
   "/character-shaper": "/studio/assets/characters/new",
   "/create/challenges": "/showcase/challenges",

@@ -8,7 +8,11 @@ import { issueSsoState } from "./organization-sso-state";
 
 const url = process.env.TEST_DATABASE_URL;
 const schema = `creco_sso_${randomUUID().replaceAll("-", "")}`;
-const migration = (name: string): string => readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8").replaceAll("public.", `"${schema}".`);
+// 이관의 public 스키마를 시험 스키마로 바꾼다. SAML 이관(0147·0152)은 트랜잭션 안에서 search_path를 public으로
+// 고정하고 ALTER TABLE IF EXISTS를 쓰므로, 그 줄을 그대로 두면 시험 스키마의 표를 건너뛰고 조용히 끝난다.
+const migration = (name: string): string => readFileSync(new URL(`../../platform/database/migrations/${name}`, import.meta.url), "utf8")
+  .replaceAll("public.", `"${schema}".`)
+  .replaceAll("SET LOCAL search_path = public,", `SET LOCAL search_path = "${schema}",`);
 
 const ISSUER = "https://login.example.test/tenant-1";
 const JWKS_URI = "https://login.example.test/tenant-1/discovery/v2.0/keys";
@@ -78,13 +82,30 @@ describe.skipIf(!url)("organization sso server contract actual Postgres", () => 
     await pool.query(`CREATE TABLE "user"(id text PRIMARY KEY,name text,email text UNIQUE,"emailVerified" timestamptz,
       status text NOT NULL DEFAULT 'active',"sessionVersion" integer NOT NULL DEFAULT 1,avatar text,image text,role text NOT NULL DEFAULT 'user');
       CREATE TABLE account("userId" text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,type text NOT NULL,
-      provider text NOT NULL,"providerAccountId" text NOT NULL,PRIMARY KEY(provider,"providerAccountId"));`);
+      provider text NOT NULL,"providerAccountId" text NOT NULL,PRIMARY KEY(provider,"providerAccountId"));
+      CREATE TABLE production_project(id text PRIMARY KEY);`);
+    // 0109 조직 링크 표가 0085 팀 작업공간 표를 참조하므로 그 이전 이관부터 적용한다.
+    await pool.query(migration("0085_production_team_workspace.sql"));
     await pool.query(migration("0109_production_organization.sql"));
     await pool.query(migration("0144_organization_sso.sql"));
+    // 저장소는 SAML 확장(0147 kind·SAML 필드, 0152 서명 설정) 열까지 쓰므로 이어서 적용한다.
+    await pool.query(migration("0147_organization_sso_saml.sql"));
+    await pool.query(migration("0152_organization_sso_saml_signing.sql"));
     await pool.query(`INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,'대표','owner@example.com',now())`, [ownerId]);
     await pool.query(`INSERT INTO "user"(id,name,email,"emailVerified") VALUES($1,'구성원','member@example.com',now())`, [memberId]);
-    await pool.query(`INSERT INTO production_organization(id,name,kind,owner_user_id) VALUES($1,'예시 회사','company',$2)`, [orgId, ownerId]);
-    await pool.query(`INSERT INTO production_organization_member(organization_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'member')`, [orgId, ownerId, memberId]);
+    // 조직 행과 대표 구성원 행은 한 트랜잭션에 넣는다. 대표 소유 불변식 트리거가 커밋 때 둘을 함께 확인한다.
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(`INSERT INTO production_organization(id,name,kind,owner_user_id) VALUES($1,'예시 회사','company',$2)`, [orgId, ownerId]);
+      await client.query(`INSERT INTO production_organization_member(organization_id,user_id,role) VALUES($1,$2,'owner'),($1,$3,'member')`, [orgId, ownerId, memberId]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   });
 
   afterAll(async () => {

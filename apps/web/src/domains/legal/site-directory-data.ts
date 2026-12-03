@@ -590,6 +590,13 @@ export const SITEMAP_EXTENDED_DESTINATION_GROUPS: readonly ExtendedDestinationGr
         `Web slides and presenter tools in ${DECK_TRACKS.length} tracks (seminar talk, brief, deep lecture, atlas appendix), plus workshop modules`,
       ),
       destination(
+        "/about/technology/deck/ppt",
+        "10슬라이드 PPT 발표 모드",
+        "10-slide PPT deck",
+        "기술 구조를 10장으로 넘겨 보는 발표 모드와 발표자 노트, 인쇄·PDF용 전체 덱",
+        "A ten-slide walkthrough of the architecture with presenter notes and a full deck for print or PDF",
+      ),
+      destination(
         "/about/technology/videos",
         "기술 영상 제작",
         "Engineering video",

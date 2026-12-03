@@ -6,6 +6,7 @@
  * 정본 패턴은 ai/studio-ai-status-i18n.ts·publish/publish-status-i18n.ts와 동일하다.
  * 대상 표면: StudioFileControlCenter·StudioSharedWorksPanel·
  * StudioCommunityMarketplaceLifecycle·CreatorCommunityPublicationPanel·
+ * publish/CreatorCommunityPublicationReleases(#3092가 릴리스 흐름과 함께 옮김)·
  * StudioSceneSnapshotPanel·StudioSelectionWorkbenchPanel
  * (CustomFontsPanel은 기존 customFonts 사전 확장).
  * StudioWriterRoomReviewSurfaces는 경계 계약(studio-writer-room-review-boundary)이
@@ -15,15 +16,18 @@ import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
   "studio.panelStatus.communityPublication.creating": "생성 중…",
+  "studio.panelStatus.communityPublication.decideFailed": "릴리스 승인 결정을 처리하지 못했어요.",
   "studio.panelStatus.communityPublication.externalRemoveFailed": "외부 게시 이력을 정리하지 못했어요.",
   "studio.panelStatus.communityPublication.externalSaveFailed": "외부 게시 이력을 저장하지 못했어요.",
   "studio.panelStatus.communityPublication.loadFailed": "발행 정보를 불러오지 못했어요.",
+  "studio.panelStatus.communityPublication.publishFailed": "릴리스를 게시하지 못했어요.",
   "studio.panelStatus.communityPublication.releaseCreateFailed": "릴리스를 만들지 못했어요.",
   "studio.panelStatus.communityPublication.releasesEmpty": "아직 릴리스가 없어요. 저장을 마친 뒤 현재 저장본을 고정해 보세요.",
   "studio.panelStatus.communityPublication.reportSubmitFailed": "신고를 접수하지 못했어요.",
   "studio.panelStatus.communityPublication.reportSubmitting": "접수 중…",
   "studio.panelStatus.communityPublication.saving": "저장 중…",
   "studio.panelStatus.communityPublication.settingsSaveFailed": "커뮤니티 설정을 저장하지 못했어요.",
+  "studio.panelStatus.communityPublication.unpublishFailed": "게시 취소를 처리하지 못했어요.",
   "studio.panelStatus.fileCenter.actionCommandNotFound": "{label}의 기존 프로젝트 명령을 찾지 못했어요.",
   "studio.panelStatus.fileCenter.actionTargetNotFound": "{label} 실행 위치를 찾지 못했어요.",
   "studio.panelStatus.fileCenter.actionUnavailableInState": "{label}은 현재 문서 상태에서 사용할 수 없어요.",
@@ -101,15 +105,18 @@ registerI18nLocaleEntries("ko", {
 
 registerI18nLocaleEntries("en", {
   "studio.panelStatus.communityPublication.creating": "Creating…",
+  "studio.panelStatus.communityPublication.decideFailed": "Could not process the release approval decision.",
   "studio.panelStatus.communityPublication.externalRemoveFailed": "Could not remove the external publication record.",
   "studio.panelStatus.communityPublication.externalSaveFailed": "Could not save the external publication record.",
   "studio.panelStatus.communityPublication.loadFailed": "Could not load publication information.",
+  "studio.panelStatus.communityPublication.publishFailed": "Could not publish the release.",
   "studio.panelStatus.communityPublication.releaseCreateFailed": "Could not create the release.",
   "studio.panelStatus.communityPublication.releasesEmpty": "No releases yet. Finish saving, then pin the current saved version.",
   "studio.panelStatus.communityPublication.reportSubmitFailed": "Could not submit the report.",
   "studio.panelStatus.communityPublication.reportSubmitting": "Submitting…",
   "studio.panelStatus.communityPublication.saving": "Saving…",
   "studio.panelStatus.communityPublication.settingsSaveFailed": "Could not save the community settings.",
+  "studio.panelStatus.communityPublication.unpublishFailed": "Could not unpublish the release.",
   "studio.panelStatus.fileCenter.actionCommandNotFound": "Could not find the existing project command for {label}.",
   "studio.panelStatus.fileCenter.actionTargetNotFound": "Could not find where to run {label}.",
   "studio.panelStatus.fileCenter.actionUnavailableInState": "{label} is not available in the current document state.",

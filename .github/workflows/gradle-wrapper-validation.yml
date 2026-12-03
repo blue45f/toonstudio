@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: gradle-wrapper-validation-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  # 새 PR 커밋이 오면 지난 검증만 취소한다. main 검증은 끝까지 돈다.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     name: Validate Android Gradle Wrapper

@@ -45,6 +45,7 @@ const CHARM_INSERT_COMMANDS: readonly { readonly name: string; readonly writes: 
  * `studio-charm-host-writes.test-support.ts` 에 있다. 목록에 없는 새 호출이 생기면 시험이 실패한다:
  * 그 호출이 문서를 바꾸는지(되돌리기 한 단계가 유지되는지) 확인한 뒤 여기에 더한다.
  * `reject`·`resolve`·`String` 은 파일을 읽는 Promise 콜백 안의 호출이다. `t` 는 실패 안내 문구를 만드는 번역 함수라 문서를 바꾸지 않는다.
+ * `studioBubbleSpawnSize` 는 변종마다 말풍선 크기를 돌려주는 순수 함수라 문서를 바꾸지 않는다.
  */
 const REVIEWED_CALLEES: Readonly<Record<string, readonly string[]>> = {
   addRenderedImage: ["setError", "createCanvasImageElement", "uid", "nextAssetInsertionPlacement", "addEl"],
@@ -106,6 +107,27 @@ function findFunctions(file: ts.SourceFile, name: string): ts.FunctionDeclaratio
   };
   visit(file);
   return found;
+}
+
+/**
+ * 호스트 `addBubble` 이 말풍선 크기를 어디서 받는지 AST 에서 읽는다. 변종별 크기는 `studioBubbleSpawnSize` 한 곳에서
+ * 정하므로, 호스트가 그 결과를 `const` 로 받아 그대로 써야 참 바가 격자에 맞춘 크기와 실제로 놓이는 크기가 같다.
+ */
+function readHostBubbleSizeBinding(fn: ts.FunctionDeclaration, file: ts.SourceFile): { readonly isConst: boolean; readonly initializer: string }[] {
+  const bindings: { isConst: boolean; initializer: string }[] = [];
+  for (const statement of fn.body?.statements ?? []) {
+    if (!ts.isVariableStatement(statement)) continue;
+    const isConst = (statement.declarationList.flags & ts.NodeFlags.Const) !== 0;
+    for (const declaration of statement.declarationList.declarations) {
+      const names = ts.isObjectBindingPattern(declaration.name)
+        ? declaration.name.elements.map((element) => element.name.getText(file))
+        : [declaration.name.getText(file)];
+      if (names.includes("width") || names.includes("height")) {
+        bindings.push({ isConst, initializer: declaration.initializer?.getText(file) ?? "" });
+      }
+    }
+  }
+  return bindings;
 }
 
 let host: ts.SourceFile;
@@ -443,12 +465,16 @@ describe("참 바 호스트 계약: 편집 잠금 값", () => {
 });
 
 describe("참 바 호스트 계약: 놓이는 크기(격자 스냅의 전제)", () => {
-  it("말풍선 크기표가 호스트 addBubble 이 변종마다 정하는 크기와 같다", () => {
+  it("호스트 addBubble 은 말풍선 크기를 studioBubbleSpawnSize 에서 한 번 받아 바꾸지 않는다", () => {
     const [declaration] = findFunctions(host, "addBubble");
-    const body = declaration.body?.getText(host) ?? "";
-    expect(body).toContain("const { width, height } = studioBubbleSpawnSize(variant);");
-    expect(body).toContain("spawnCenter({ width, height, margin: 8 }, at)");
+    expect(readHostBubbleSizeBinding(declaration, host)).toEqual([
+      { isConst: true, initializer: "studioBubbleSpawnSize(variant)" },
+    ]);
+    // 받은 크기를 바꾸지 않고 그대로 자리 잡기에 쓴다.
+    expect(declaration.body?.getText(host) ?? "").toContain("spawnCenter({ width, height, margin: 8 }, at)");
+  });
 
+  it("말풍선 크기표는 부수효과 호출이 없는 순수 표다", () => {
     const sizeModule = sourceFileOf("../lettering/studio-bubble-spawn-size.ts");
     let nestedCalls = 0;
     const countCalls = (node: ts.Node): void => {
@@ -457,7 +483,9 @@ describe("참 바 호스트 계약: 놓이는 크기(격자 스냅의 전제)", 
     };
     countCalls(sizeModule);
     expect(nestedCalls, "studioBubbleSpawnSize 는 부수효과 호출 없는 순수 크기표여야 한다").toBe(0);
+  });
 
+  it("참 바가 격자에 맞추는 말풍선 크기가 변종마다 호스트가 놓는 크기와 같다", () => {
     expect(studioBubbleSpawnSize("speech")).toEqual({ width: 260, height: 140 });
     for (const { id } of BUBBLE_VARIANTS) {
       expect(studioCharmBubbleFootprint(id), `${id} 말풍선 크기`).toEqual(studioBubbleSpawnSize(id));

@@ -22,7 +22,7 @@
       "id": "myb-wash-soft--hokusai-challenger",
       "engine": "hokusai",
       "routingReason": "myb → hokusai: challenger lane requested via options.mybEngine; compileRasterBrush cross-checks the document against Hokusai-evaluated dimensions",
-      "sha256": "ed55985d0956e392a8d2fd7eb8c712d1157e8d5c480a309a745fa29bf95a14e2",
+      "sha256": "8fad12391c3fcc8575069edd2cb4c1207d0e76caec22df51b932f70b9d9b5fd0",
       "inkedPixels": 2960,
       "warnings": []
     },

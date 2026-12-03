@@ -1,5 +1,7 @@
 import { Module } from "@nestjs/common";
 
+import { AdminMutationGuard } from "../admin/admin-mutation.guard";
+
 import { IpGovernanceNotificationService } from "./ip-governance-notification.service";
 import { IpGovernanceController } from "./ip-governance.controller";
 import { IpGovernanceOperatorGuard } from "./ip-governance.guard";
@@ -12,6 +14,7 @@ import { IpGovernanceService } from "./ip-governance.service";
     IpGovernanceRepository,
     IpGovernanceNotificationService,
     IpGovernanceOperatorGuard,
+    AdminMutationGuard,
     IpGovernanceService,
   ],
   exports: [

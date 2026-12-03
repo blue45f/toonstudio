@@ -107,7 +107,8 @@ function ReaderShell({
   const actorId = useAuthActorId();
   const appOwner = useApp((state) => state.userId);
   const ownerId = actorId === appOwner ? actorId : null;
-  const trustSeal = useTitleTrustSeal(title.slug, title.title);
+  // 운영자가 발급하고 서명 해시가 맞는 인증만 배지로 보여준다. 없으면 배지 자리를 통째로 뺀다.
+  const trustSeal = useTitleTrustSeal(title.slug);
   // 실험 기능: 읽는 동안 화면 꺼짐 방지 — 지원 환경에서, 설정이 켜져 있을 때만 붙잡는다.
   const labSettings = useNextgenLabSettings();
   useScreenWakeLock(labSettings.readerWakeLock);
@@ -381,9 +382,11 @@ function ReaderShell({
           </section>
         </ReaderPlatformNotice>
 
-        <div className="mb-4">
-          <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} />
-        </div>
+        {trustSeal ? (
+          <div className="mb-4">
+            <ReaderTrustSealBadge seal={trustSeal.seal} liveStatus={trustSeal.liveStatus} />
+          </div>
+        ) : null}
 
         {publishedEpisodes.includes(episode) && !hasNext && (
           <p className="reader-ink-muted mb-4 text-center text-sm [word-break:keep-all]">

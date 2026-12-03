@@ -1,29 +1,36 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { getServiceCapabilitySnapshot } from "@/platform/service-capability-state";
 import {
-  buildReaderTrustSeal,
   verifyReaderTrustSealDigest,
   type ReaderTrustSealPayload,
 } from "@/shared/lib/reader-trust-seal";
-import {
-  evaluateReaderTrustSealLiveStatus,
-  type ReaderTrustSealLiveStatus,
-  type SealRevocationEntry,
+import type {
+  ReaderTrustSealLiveStatus,
+  SealRevocationEntry,
 } from "@/shared/lib/reader-trust-seal-revocation";
 
+/**
+ * `GET /api/ip-governance/titles/:slug/trust-seal` 응답.
+ * 발급된 인증이 없으면 `seal: null`, `effectiveStatus: "not-issued"`다. 조회는 인증을 만들지 않는다.
+ */
 interface ApiTrustSealResponse {
-  readonly seal?: ReaderTrustSealPayload;
-  readonly effectiveStatus?: "active" | "revoked";
+  readonly seal?: ReaderTrustSealPayload | null;
+  readonly effectiveStatus?: "active" | "revoked" | "not-issued";
   readonly effectiveLevel?: ReaderTrustSealPayload["level"];
   readonly matchedRevocation?: SealRevocationEntry | null;
   readonly summary?: string;
 }
 
+/** 서버가 발급했고 서명 해시가 맞는 작품 인증. */
+export interface TitleTrustSeal {
+  readonly seal: ReaderTrustSealPayload;
+  readonly liveStatus: ReaderTrustSealLiveStatus;
+}
+
 /**
  * 외부 제3자 플랫폼 카탈로그 작품 슬러그 접두사.
- * 이 작품들은 툰스튜디오 내부 제작 원고가 아니므로 `/api/ip-governance` 실시간 조회를
- * 생략하고 결정론적 폴백만 사용해 불필요한 404 노이즈를 원천 차단한다.
+ * 툰스튜디오가 권리를 갖지 않은 작품이라 인증을 조회하지도, 배지를 그리지도 않는다.
  */
 const EXTERNAL_THIRD_PARTY_SLUG_PATTERN =
   /^(?:os|nw|ns|nv|rd|kw|kp|lz|mp|jr|np|bm|tp|tm|mb|bc|kb|ys|cm|kmas)-[a-z0-9]/iu;
@@ -52,59 +59,43 @@ function isTrustSealEndpointBlockedByGuard(): boolean {
   return false;
 }
 
-function fnv1aHex(input: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return `fnv1a-${(hash >>> 0).toString(16).padStart(8, "0")}`;
-}
-
-export function buildFallbackTitleTrustSeal(slug: string, seriesTitle: string): {
-  readonly seal: ReaderTrustSealPayload;
-  readonly liveStatus: ReaderTrustSealLiveStatus;
-} {
-  const seal = buildReaderTrustSeal({
-    seriesTitle,
-    verifiedStagesCount: 10,
-    totalStagesCount: 10,
-    commercialAssetsCleared: true,
-    aiTrainingOptOut: true,
-    voiceConsentVerified: true,
-    globalLocalesCount: 2,
-    masterAuditHash: fnv1aHex(`toonstudio:${slug}:${seriesTitle}`),
-    issuedAtIso: "2026-11-20T00:00:00.000Z",
-  });
-  const liveStatus = evaluateReaderTrustSealLiveStatus({
+/**
+ * 응답을 독자 배지 상태로 바꾼다. 발급되지 않았거나, 상태를 알 수 없거나, 서명 해시가 맞지 않으면
+ * 배지를 그리지 않도록 null을 돌려준다. 철회된 인증은 철회·미인증 상태 그대로 보여준다.
+ */
+function toTitleTrustSeal(body: unknown): TitleTrustSeal | null {
+  if (!body || typeof body !== "object") return null;
+  const json = body as ApiTrustSealResponse;
+  const { seal, effectiveStatus } = json;
+  if (effectiveStatus !== "active" && effectiveStatus !== "revoked") return null;
+  if (!seal || !verifyReaderTrustSealDigest(seal)) return null;
+  const revoked = effectiveStatus === "revoked";
+  return {
     seal,
-    asOfIso: "2026-11-20T00:00:00.000Z",
-  });
-  return { seal, liveStatus };
+    liveStatus: {
+      effectiveStatus,
+      effectiveLevel: revoked || json.effectiveLevel === "unverified" ? "unverified" : seal.level,
+      digestValid: true,
+      matchedRevocation: json.matchedRevocation ?? null,
+      summary: typeof json.summary === "string" ? json.summary : "",
+      evaluatedAtIso: new Date().toISOString(),
+    },
+  };
 }
 
 /**
- * 실제 백엔드 `/api/ip-governance/titles/:slug/trust-seal` 엔드포인트에서
- * 독자용 클린 IP 트러스트 배지와 실시간 철회 상태를 동기화하는 훅.
+ * `/api/ip-governance/titles/:slug/trust-seal`에서 운영자가 발급한 독자용 트러스트 배지와
+ * 실시간 철회 상태를 읽는 훅. 서버가 발급했고 서명 해시가 맞는 인증이 있을 때만 값을 돌려준다.
  *
- * - 외부 플랫폼 카탈로그 작품(`os-*`, `nw-*`, `rd-*`, `kw-*`, `nv-*` 등)은
- *   내부 제작 작품이 아니므로 네트워크 요청 없이 결정론적 폴백을 사용한다.
- * - 백엔드가 아직 `IpGovernanceModule`을 제공하지 않아 404/405/501을 반환하면
- *   모듈 수준 회로차단기를 열어 반복 404 스팸을 차단한다.
+ * - 외부 플랫폼 카탈로그 작품(`os-*`, `nw-*`, `rd-*`, `kw-*`, `nv-*` 등)은 조회 없이 null이다.
+ * - 발급되지 않음·네트워크 오류·서버 오류에서도 null이다. 지어낸 인증으로 빈자리를 채우지 않는다.
+ * - 백엔드가 `IpGovernanceModule`을 제공하지 않아 404/405/501을 반환하면
+ *   모듈 수준 회로차단기를 열어 반복 404 요청을 막는다.
  */
-export function useTitleTrustSeal(slug: string, seriesTitle: string): {
-  readonly seal: ReaderTrustSealPayload;
-  readonly liveStatus: ReaderTrustSealLiveStatus;
-} {
-  const requestKey = `${slug}\u0000${seriesTitle}`;
-  const fallback = useMemo(
-    () => buildFallbackTitleTrustSeal(slug, seriesTitle),
-    [slug, seriesTitle],
-  );
-  const [liveState, setLiveState] = useState<{
-    readonly forKey: string;
-    readonly seal: ReaderTrustSealPayload;
-    readonly liveStatus: ReaderTrustSealLiveStatus;
+export function useTitleTrustSeal(slug: string): TitleTrustSeal | null {
+  const [loaded, setLoaded] = useState<{
+    readonly forSlug: string;
+    readonly value: TitleTrustSeal;
   } | null>(null);
 
   useEffect(() => {
@@ -113,42 +104,31 @@ export function useTitleTrustSeal(slug: string, seriesTitle: string): {
     if (isTrustSealEndpointBlockedByGuard()) return;
 
     const controller = new AbortController();
-    const url = `/api/ip-governance/titles/${encodeURIComponent(slug)}/trust-seal?title=${encodeURIComponent(seriesTitle)}`;
+    const settle = (value: TitleTrustSeal | null) => {
+      if (controller.signal.aborted) return;
+      // 값이 없을 때는 이 작품의 예전 배지만 지운다. 이미 비어 있으면 상태를 그대로 둬 다시 그리지 않는다.
+      setLoaded((previous) => {
+        if (value) return { forSlug: slug, value };
+        return previous?.forSlug === slug ? null : previous;
+      });
+    };
+    const url = `/api/ip-governance/titles/${encodeURIComponent(slug)}/trust-seal`;
 
     void fetch(url, { signal: controller.signal })
       .then(async (res) => {
         if (res.status === 404 || res.status === 405 || res.status === 501) {
           trustSealEndpointUnavailableUntilMs = Date.now() + TRUST_SEAL_ENDPOINT_COOLDOWN_MS;
+          settle(null);
           return;
         }
-        if (!res.ok) return;
-        const json = (await res.json()) as ApiTrustSealResponse;
-        if (!json.seal || !verifyReaderTrustSealDigest(json.seal)) return;
-        const effectiveStatus = json.effectiveStatus === "revoked" ? "revoked" : "active";
-        const effectiveLevel =
-          json.effectiveLevel ?? (effectiveStatus === "revoked" ? "unverified" : json.seal.level);
-        setLiveState({
-          forKey: requestKey,
-          seal: json.seal,
-          liveStatus: {
-            effectiveStatus,
-            effectiveLevel,
-            digestValid: true,
-            matchedRevocation: json.matchedRevocation ?? null,
-            summary: json.summary ?? "클린 IP 10단계 실시간 유효",
-            evaluatedAtIso: new Date().toISOString(),
-          },
-        });
+        settle(res.ok ? toTitleTrustSeal(await res.json()) : null);
       })
       .catch(() => {
-        // 오프라인·로컬 테스트 환경에서는 결정론적 폴백 상태를 유지한다.
+        settle(null);
       });
 
     return () => controller.abort();
-  }, [requestKey, slug, seriesTitle]);
+  }, [slug]);
 
-  if (liveState && liveState.forKey === requestKey) {
-    return { seal: liveState.seal, liveStatus: liveState.liveStatus };
-  }
-  return fallback;
+  return loaded && loaded.forSlug === slug ? loaded.value : null;
 }

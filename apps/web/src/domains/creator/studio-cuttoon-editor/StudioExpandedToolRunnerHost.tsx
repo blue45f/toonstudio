@@ -1,9 +1,12 @@
 /**
  * 확장 전문 도구 서랍 내부의 인터랙티브 실행 스테이지(React.lazy 전용).
  *
- * - UI 준비 완료 모듈(24종): 동적 로드된 실제 React 컴포넌트를 실스토어 라이브 상태와 함께 마운트한다.
- * - 엔진 준비 완료 모듈(56종): 실제 로드된 모듈의 export를 검사·실행하고,
- *   Top 15 고가치 엔진에 대해 파라미터 제어·작업공간 적용·영속 상태 뱃지를 제공한다.
+ * - UI 준비 완료 모듈(24종): 동적 로드된 실제 React 컴포넌트를 마운트한다.
+ * - 엔진 준비 완료 모듈(56종): 실제 로드된 모듈의 export를 검사하고 예시 데이터로 실행해 결과를 이 화면에만 보인다.
+ *   엔진 15종은 값을 조절해 [예시로 실행해 보기]를 할 수 있다. 어느 쪽도 사용자 문서·작업 사본에 쓰지 않는다(REA 14회차).
+ *   예전 "작업공간에 적용"이 남긴 기록은 "이전 기록(문서에는 반영되지 않았어요)"으로만 보이고 지울 수 있다.
+ *   같은 일을 실제 원고에 하는 도구가 있으면(PatchMatch → 그림 레이어 AI 지우기, 음성 → 모션 웹툰 '음성 켜기') 맨 위
+ *   카드(StudioExpandedEngineRealToolCard)로 잇는다.
  * - 초기 정적 그래프(`studio-eager-graph`)를 0바이트도 늘리지 않는다.
  */
 import {
@@ -19,16 +22,18 @@ import {
 } from "lucide-react";
 import {
   Component,
-  useEffect,
   useMemo,
+  useRef,
   useState,
   type ErrorInfo,
   type ReactElement,
   type ReactNode,
 } from "react";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import type { StudioExpandedEcosystemCommand } from "../shortcuts/studio-expanded-ecosystem-commands";
+import { StudioExpandedEngineRealToolCard } from "./StudioExpandedEngineRealToolCard";
 import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
 import {
   getEcosystemLazyEntry,
@@ -42,16 +47,20 @@ import {
   type LiveEngineExecutionReport,
 } from "./studio-expanded-tool-engine-runner";
 import {
-  executeLiveEngineAdapterAndCommit,
-  getLiveEngineAdapter,
-  readExpandedLiveWorkspace,
+  clearLegacyEngineSampleRecords,
+  hasLegacyEngineSampleRecord,
   resolveActiveExpandedProjectId,
-  subscribeExpandedToolCommits,
-  type ExpandedEngineLiveCommitRecord,
-  type LiveAdapterParamMap,
-  type LiveAdapterParamValue,
 } from "./studio-expanded-tool-live-adapters";
+import {
+  getExpandedEngineSampleAdapter,
+  runExpandedEngineSampleAdapter,
+  type ExpandedSampleParamValue,
+  type ExpandedSampleRunReport,
+} from "./studio-expanded-tool-sample-adapters";
 import type { StudioExpandedToolCardModel } from "./studio-expanded-tools-catalog";
+import { useStudioExpandedToolLiveNotice } from "./use-studio-expanded-tool-live-notice";
+
+import "./studio-expanded-tool-sample-i18n";
 
 export interface StudioExpandedToolRunnerHostProps {
   readonly command: StudioExpandedEcosystemCommand;
@@ -135,60 +144,80 @@ interface EngineToolStageProps {
   readonly loadedModule: Record<string, unknown>;
   readonly primaryExportName?: string;
   readonly projectId: string;
+  readonly onActivity: (message: string) => void;
+  readonly onCloseDrawer?: () => void;
 }
+
+type Translate = ReturnType<typeof useT>;
+
+/** 예시 실행 결과를 화면 보고서로 옮긴다(요약 문구는 화면 언어로). */
+function toEngineReport(run: ExpandedSampleRunReport, t: Translate): LiveEngineExecutionReport {
+  if (run.status === "error") {
+    const message = run.errorMessage ?? run.jsonPreview;
+    return {
+      status: "error", input: "sample", invokedExportName: run.invokedExportName, elapsedMs: run.elapsedMs, resultType: run.resultType,
+      summaryLines: [t("studio.expandedToolSample.result.errorDetail", { message }, "오류 내용: {message}")],
+      jsonPreview: run.jsonPreview, errorMessage: run.errorMessage,
+    };
+  }
+  const lines: string[] = run.invokedExportName ? [t("studio.expandedToolSample.result.invoked", { name: run.invokedExportName }, "실행한 함수: {name}")] : [];
+  if (run.summary) lines.push(t(run.summary[0], run.summaryValues, run.summary[1]));
+  return { status: "ok", input: "sample", invokedExportName: run.invokedExportName, elapsedMs: run.elapsedMs, resultType: run.resultType, summaryLines: lines, jsonPreview: run.jsonPreview };
+}
+
+/** 결과 머리말. 무엇을 넣어 실행했든 문서에는 반영하지 않았다고 함께 밝힌다. */
+function resultHeading(report: LiveEngineExecutionReport, t: Translate): string {
+  if (report.status === "error") return t("studio.expandedToolSample.result.error", "예시 실행 중 오류가 났어요. 오류 내용을 확인해 주세요.");
+  if (report.status === "inspect-only") return t("studio.expandedToolSample.result.inspect", "모듈 구조만 확인했어요 · 문서에는 반영하지 않아요");
+  if (report.input === "no-args") return t("studio.expandedToolSample.result.export", "함수를 인자 없이 실행했어요 · 문서에는 반영하지 않아요");
+  return t("studio.expandedToolSample.result.sample", "예시 데이터로 모듈을 실행했어요 · 문서에는 반영하지 않아요");
+}
+
+const CHIP_BTN = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const RUN_BTN = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-4 text-xs font-semibold text-on-accent transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 function EngineToolStage({
   command,
   loadedModule,
   primaryExportName,
   projectId,
+  onActivity,
+  onCloseDrawer,
 }: EngineToolStageProps): ReactElement {
+  const t = useT();
   const inspection = useMemo(() => inspectLoadedEcosystemModule(loadedModule), [loadedModule]);
-  const liveAdapter = useMemo(() => getLiveEngineAdapter(command.panelLoaderId), [command.panelLoaderId]);
+  const sampleAdapter = getExpandedEngineSampleAdapter(command.panelLoaderId);
   const [report, setReport] = useState<LiveEngineExecutionReport | null>(null);
-  const [persistedCommit, setPersistedCommit] = useState<ExpandedEngineLiveCommitRecord | null>(() =>
-    readExpandedLiveWorkspace(projectId).engineCommits[command.panelLoaderId] ?? null,
-  );
-  const [params, setParams] = useState<Record<string, LiveAdapterParamValue>>(() => ({
-    ...(liveAdapter?.defaultParams ?? {}),
-    ...(readExpandedLiveWorkspace(projectId).engineCommits[command.panelLoaderId]?.params ?? {}),
-  }));
-
-  useEffect(() => {
-    const existing = readExpandedLiveWorkspace(projectId).engineCommits[command.panelLoaderId] ?? null;
-    setPersistedCommit(existing);
-    setParams({
-      ...(liveAdapter?.defaultParams ?? {}),
-      ...(existing?.params ?? {}),
-    });
-    return subscribeExpandedToolCommits((envelope) => {
-      if (envelope.projectId !== projectId || envelope.loaderId !== command.panelLoaderId) return;
-      const latest = readExpandedLiveWorkspace(projectId).engineCommits[command.panelLoaderId] ?? null;
-      setPersistedCommit(latest);
-    });
-  }, [command.panelLoaderId, liveAdapter, projectId]);
+  const [params, setParams] = useState<Record<string, ExpandedSampleParamValue>>(() => ({ ...(sampleAdapter?.defaultParams ?? {}) }));
+  const [hasLegacyRecord, setHasLegacyRecord] = useState(() => hasLegacyEngineSampleRecord(projectId, command.panelLoaderId));
+  const runSampleButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const handleRunSample = () => {
-    setReport(executeLiveEngineSample(command.panelLoaderId, loadedModule, primaryExportName));
+    setReport(
+      sampleAdapter
+        ? toEngineReport(runExpandedEngineSampleAdapter(command.panelLoaderId, loadedModule, params), t)
+        : executeLiveEngineSample(command.panelLoaderId, loadedModule, primaryExportName),
+    );
   };
 
-  const handleApplyLive = () => {
-    const outcome = executeLiveEngineAdapterAndCommit(
-      projectId,
-      command.panelLoaderId,
-      loadedModule,
-      params as LiveAdapterParamMap,
-    );
-    setReport(outcome.report);
-    if (outcome.commitRecord) {
-      setPersistedCommit(outcome.commitRecord);
-    }
+  const handleClearLegacy = () => {
+    clearLegacyEngineSampleRecords(projectId, [command.panelLoaderId]);
+    // 저장이 거절되면 저장소가 그대로라서, 다시 읽어 실제로 지워졌는지 확인한다.
+    const remaining = hasLegacyEngineSampleRecord(projectId, command.panelLoaderId);
+    // 지워지면 누른 단추가 상자째 사라져 초점이 문서 끝으로 빠진다. 같은 패널의 [예시로 실행해 보기]로 옮겨 둔다.
+    if (!remaining) runSampleButtonRef.current?.focus();
+    setHasLegacyRecord(remaining);
+    onActivity(remaining
+      ? t("studio.expandedToolSample.legacy.clearFailed", "이전 기록을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.")
+      : t("studio.expandedToolSample.legacy.cleared", "이전 기록을 지웠어요. 원고는 그대로예요."));
   };
 
   return (
     <div data-testid="expanded-tool-engine-stage" className="space-y-4 [word-break:keep-all]">
-      {/* Top 15 라이브 작업공간 직결 어댑터 제어 */}
-      {liveAdapter ? (
+      {/* 실제 원고에 같은 일을 하는 도구가 있으면 그리로 잇는다(없으면 아무것도 그리지 않는다) */}
+      <StudioExpandedEngineRealToolCard loaderId={command.panelLoaderId} onCloseDrawer={onCloseDrawer} />
+      {/* 엔진 15종: 값을 조절해 예시 데이터로 실행한다(문서에는 반영하지 않는다) */}
+      {sampleAdapter ? (
         <section
           data-testid="expanded-tool-live-adapter-panel"
           className="space-y-3 rounded-xl border border-accent/40 bg-card p-4"
@@ -197,31 +226,39 @@ function EngineToolStage({
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-accent">
                 <Sparkles className="h-4 w-4 shrink-0" aria-hidden />
-                <span>{liveAdapter.titleKo}</span>
+                <span>{t(sampleAdapter.title[0], sampleAdapter.title[1])}</span>
               </div>
-              <p className="text-xs leading-relaxed text-fg-2">{liveAdapter.descriptionKo}</p>
+              <p className="text-xs leading-relaxed text-fg-2">{t(sampleAdapter.description[0], sampleAdapter.description[1])}</p>
+              <p className="text-xs leading-relaxed text-fg-3">
+                {t("studio.expandedToolSample.intro", "실제 엔진 모듈을 예시 데이터로 실행해 봐요. 결과는 여기에만 보이고 원고에는 들어가지 않아요.")}
+              </p>
             </div>
-            <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-fg-2">
-              대상: {liveAdapter.targetSurfaceKo}
+            <span
+              data-testid="expanded-tool-document-apply-status"
+              className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-fg-2"
+            >
+              {t("studio.expandedToolSample.badge", "문서 반영: 아직 지원하지 않아요")}
             </span>
           </div>
 
-          {persistedCommit ? (
+          {hasLegacyRecord ? (
             <div
-              data-testid="expanded-tool-live-commit-badge"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-good/40 bg-good/10 px-3 py-2 text-xs"
+              data-testid="expanded-tool-legacy-record"
+              className="space-y-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs"
             >
-              <span className="inline-flex items-center gap-1.5 font-semibold text-good">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {persistedCommit.badgeTextKo}
-              </span>
-              <span className="text-fg-2">{persistedCommit.summaryKo}</span>
+              <p className="font-semibold text-fg-2">{t("studio.expandedToolSample.legacy.title", "이전 기록(문서에는 반영되지 않았어요)")}</p>
+              <p className="leading-relaxed text-fg-3">
+                {t("studio.expandedToolSample.legacy.body", "예전 '작업공간에 적용'은 예시 데이터로만 실행하고 이 기록만 남겼어요. 원고는 바뀌지 않았어요.")}
+              </p>
+              <button type="button" data-testid="expanded-tool-legacy-record-clear" onClick={handleClearLegacy} className={CHIP_BTN}>
+                {t("studio.expandedToolSample.legacy.clear", "이전 기록 지우기")}
+              </button>
             </div>
           ) : null}
 
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {liveAdapter.controls.map((control) => {
-              const currentValue = params[control.key] ?? liveAdapter.defaultParams[control.key];
+            {sampleAdapter.controls.map((control) => {
+              const currentValue = params[control.key] ?? sampleAdapter.defaultParams[control.key];
               if (control.kind === "select") {
                 return (
                   <label key={control.key} className="block space-y-1 text-xs">
@@ -316,22 +353,14 @@ function EngineToolStage({
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              type="button"
-              data-testid="expanded-tool-engine-apply-live"
-              onClick={handleApplyLive}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-4 text-xs font-semibold text-on-accent transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-              작업공간에 적용
-            </button>
-            <button
+              ref={runSampleButtonRef}
               type="button"
               data-testid="expanded-tool-engine-run-sample"
               onClick={handleRunSample}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className={RUN_BTN}
             >
-              <Play className="h-3.5 w-3.5 text-accent" aria-hidden />
-              샘플 실행 확인
+              <Play className="h-3.5 w-3.5" aria-hidden />
+              {t("studio.expandedToolSample.run", "예시로 실행해 보기")}
             </button>
           </div>
         </section>
@@ -341,10 +370,13 @@ function EngineToolStage({
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-accent">
                 <Cpu className="h-4 w-4 shrink-0" aria-hidden />
-                <span>라이브 엔진 모듈 연결됨</span>
+                <span>{t("studio.expandedToolSample.engine.loaded", "엔진 모듈을 불러왔어요")}</span>
               </div>
               <p className="text-xs leading-relaxed text-fg-2">
                 {command.competitorAliases[0]?.conceptNote ?? "동적 로드된 엔진 모듈을 바로 점검하고 실행할 수 있어요."}
+              </p>
+              <p className="text-xs leading-relaxed text-fg-3">
+                {t("studio.expandedToolSample.intro", "실제 엔진 모듈을 예시 데이터로 실행해 봐요. 결과는 여기에만 보이고 원고에는 들어가지 않아요.")}
               </p>
             </div>
             <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium tabular-nums text-fg-2">
@@ -353,14 +385,9 @@ function EngineToolStage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="expanded-tool-engine-run-sample"
-              onClick={handleRunSample}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-4 text-xs font-semibold text-on-accent transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
+            <button type="button" data-testid="expanded-tool-engine-run-sample" onClick={handleRunSample} className={RUN_BTN}>
               <Play className="h-3.5 w-3.5" aria-hidden />
-              샘플 실행 확인
+              {t("studio.expandedToolSample.run", "예시로 실행해 보기")}
             </button>
             <span className="text-xs tabular-nums text-fg-3">
               함수 {inspection.functions.length}개 · 상수 {inspection.constants.length}개
@@ -386,13 +413,7 @@ function EngineToolStage({
               ) : (
                 <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden />
               )}
-              <span>
-                {report.status === "ok"
-                  ? "실제 모듈 실행 완료"
-                  : report.status === "inspect-only"
-                    ? "모듈 구조 확인 완료"
-                    : "실행 중 오류 발생"}
-              </span>
+              <span>{resultHeading(report, t)}</span>
             </div>
             <span className="rounded border border-line bg-panel px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">
               {report.elapsedMs.toFixed(2)} ms
@@ -409,7 +430,7 @@ function EngineToolStage({
 
           <details className="rounded-lg border border-line bg-panel">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-xs font-medium text-fg">
-              <span>상세 결과 보기 ({report.resultType})</span>
+              <span>{t("studio.expandedToolSample.result.details", { type: report.resultType }, "상세 결과 보기 ({type})")}</span>
             </summary>
             <pre className="max-h-56 overflow-auto overscroll-contain border-t border-line p-3 font-mono text-xs text-fg-2">
               {report.jsonPreview}
@@ -483,8 +504,20 @@ export function StudioExpandedToolRunnerHost({
   onBack,
   onCloseDrawer,
 }: StudioExpandedToolRunnerHostProps): ReactElement {
+  const t = useT();
   const resolvedProjectId = resolveActiveExpandedProjectId(projectId);
-  const [activityMessage, setActivityMessage] = useState<string | null>(null);
+  // 알림 영역은 늘 그려 두고 글자만 바꾼다(글자와 함께 새로 붙으면 화면 읽기 프로그램이 놓치기 쉽다).
+  const activity = useStudioExpandedToolLiveNotice();
+  const activityNotice = (
+    <p
+      role="status"
+      aria-live="polite"
+      data-testid="expanded-tool-workbench-activity"
+      className={activity.notice ? "rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2" : "sr-only"}
+    >
+      {activity.notice}
+    </p>
+  );
   const lazyEntry = getEcosystemLazyEntry(command.panelLoaderId);
   const primaryExportName = lazyEntry?.primaryExportName;
 
@@ -526,7 +559,9 @@ export function StudioExpandedToolRunnerHost({
                   hasUiComponent ? "border-accent/50 bg-accent/10 text-accent" : "border-line bg-card text-fg-2",
                 )}
               >
-                {hasUiComponent ? "패널 실행 중" : "엔진 실행 중"}
+                {hasUiComponent
+                  ? t("studio.expandedToolSample.mode.panel", "패널 실행 중")
+                  : t("studio.expandedToolSample.mode.engine", "엔진 예시 실행")}
               </span>
             </div>
             {card.shortcutKeycaps.length > 0 ? (
@@ -580,27 +615,24 @@ export function StudioExpandedToolRunnerHost({
                 projectId={resolvedProjectId}
                 onBack={onBack}
                 onCloseDrawer={onCloseDrawer}
-                onActivity={setActivityMessage}
+                onActivity={activity.show}
               />
-              {activityMessage ? (
-                <p
-                  role="status"
-                  aria-live="polite"
-                  data-testid="expanded-tool-workbench-activity"
-                  className="rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2"
-                >
-                  {activityMessage}
-                </p>
-              ) : null}
+              {activityNotice}
             </div>
           </ToolRunnerErrorBoundary>
         ) : (
-          <EngineToolStage
-            command={command}
-            loadedModule={loadedModule}
-            primaryExportName={primaryExportName}
-            projectId={resolvedProjectId}
-          />
+          <div className="min-w-0 space-y-3">
+            <EngineToolStage
+              key={`${command.id}:${resolvedProjectId}`}
+              command={command}
+              loadedModule={loadedModule}
+              primaryExportName={primaryExportName}
+              projectId={resolvedProjectId}
+              onActivity={activity.announce}
+              onCloseDrawer={onCloseDrawer}
+            />
+            {activityNotice}
+          </div>
         )}
       </div>
     </div>

@@ -5,7 +5,8 @@ export interface ReaderTrustSealInput {
   readonly verifiedStagesCount: number;
   readonly totalStagesCount: number;
   readonly commercialAssetsCleared: boolean;
-  readonly aiTrainingOptOut: boolean;
+  /** AI 학습(TDM) 거부 여부. true는 거부, false는 거부하지 않음, null은 권리자가 밝히지 않아 알 수 없음이다. */
+  readonly aiTrainingOptOut: boolean | null;
   readonly voiceConsentVerified: boolean;
   readonly globalLocalesCount: number;
   readonly masterAuditHash: string;
@@ -19,7 +20,8 @@ export interface ReaderTrustSealPayload {
   readonly verifiedStagesCount: number;
   readonly totalStagesCount: number;
   readonly commercialAssetsCleared: boolean;
-  readonly aiTrainingOptOut: boolean;
+  /** 서버가 TDM-Reservation 헤더를 1(거부)·0(거부 안 함)으로 보낼지, 밝히지 않아(null) 보내지 않을지를 정한다. */
+  readonly aiTrainingOptOut: boolean | null;
   readonly voiceConsentVerified: boolean;
   readonly globalLocalesCount: number;
   readonly masterAuditHash: string;

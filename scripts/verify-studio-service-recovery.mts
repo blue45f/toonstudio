@@ -70,10 +70,14 @@ try {
     await expect(page.locator("html")).toHaveAttribute("data-service-capability-state", "available");
     assert.equal(await page.locator('[data-service-degraded-banner="degraded"]').count(), 0);
 
+    // 범위·Retry-After가 없는 단일 503은 절전 해제·재시작 구간일 수 있어, 배너를 띄우지 않고
+    // 1초 뒤 상태 API로 조용히 다시 확인한다. 상태 API가 정상이면 경고 없이 그대로 쓸 수 있다.
+    const probesBeforeSilentVerify = checking;
     await page.getByRole("button", { name: "온라인 요청 실행" }).click();
-    await expect(page.getByRole("status")).toContainText("온라인 연결 상태를 다시 확인");
-    await expect(page.getByRole("status")).not.toContainText("커뮤니티·클라우드 저장·협업·게시");
+    await expect.poll(() => checking, { timeout: 5_000 }).toBeGreaterThan(probesBeforeSilentVerify);
     await expect(page.locator("html")).toHaveAttribute("data-service-capability-state", "available", { timeout: 5_000 });
+    await expect(page.locator('[data-service-degraded-banner="degraded"]')).toHaveCount(0);
+    await expect(page.getByText("온라인 연결 상태를 다시 확인")).toHaveCount(0);
 
     typedFailure = true; degraded = true;
     await page.getByRole("button", { name: "온라인 요청 실행" }).click();
@@ -108,7 +112,7 @@ try {
     await page.screenshot({ path: join(scratch, `${engine}-recovered.png`), fullPage: true });
     assert.deepEqual(errors, []);
     results.push({ engine, version: browser.version(), status: "PASS", checking, pageErrors: errors,
-      cases: ["만료 캐시 무시", "범위 없는 HTTP 503 안내", "확인된 저장 장애 안내", "온라인 복귀", "다른 탭의 과거 상태 무시", "상태 API 오류 backoff", "WCAG A/AA", "390px 화면"] });
+      cases: ["만료 캐시 무시", "범위 없는 HTTP 503 무음 재확인", "확인된 저장 장애 안내", "온라인 복귀", "다른 탭의 과거 상태 무시", "상태 API 오류 backoff", "WCAG A/AA", "390px 화면"] });
     await context.close(); await browser.close(); browser = null;
   }
   writeFileSync(join(scratch, "report.json"), JSON.stringify({ status: "PASS", boundary: "local-http-failure-injection-not-production-db", results }, null, 2));
