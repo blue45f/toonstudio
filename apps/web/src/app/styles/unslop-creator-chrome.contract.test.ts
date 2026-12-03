@@ -200,6 +200,11 @@ const SPARKLES_BANNED_CHROME_FILES = [
   "apps/web/src/domains/catalog/fresh-ideas/SearchSmartIntentRibbon.tsx",
   "apps/web/src/domains/catalog/fresh-ideas/TitleDetailQuickDecisionRibbon.tsx",
   "apps/web/src/domains/catalog/TitleReaderFocusRhythmBar.tsx",
+  "apps/web/src/domains/catalog/DiscoverMoodTempoCurator.tsx",
+  "apps/web/src/domains/catalog/SearchPage.tsx",
+  "apps/web/src/domains/catalog/RecommendPage.tsx",
+  "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+  "apps/web/src/domains/creator/brush/StudioLineWidthAdjustmentPanel.tsx",
 ] as const;
 
 const RAW_TAILWIND_COLOR_PATTERN =

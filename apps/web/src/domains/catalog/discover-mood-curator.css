@@ -1,5 +1,5 @@
 /*
- * discover-mood-curator.css — 디스커버 1초 무드×시간 큐레이터 & 스포트라이트 OKLCH 프리즘 연출.
+ * discover-mood-curator.css — 디스커버 1초 무드×시간 큐레이터 Warm-Ink 연출.
  */
 
 .discover-mood-shell {
@@ -13,14 +13,8 @@
 .discover-mood-ribbon {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--mood-active-tone, var(--color-accent)),
-    var(--color-accent-2) 45%,
-    var(--color-cool) 78%,
-    var(--color-good)
-  );
+  height: 1px;
+  background: color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 28%, var(--color-line));
   transition: opacity 200ms ease;
 }
 
@@ -68,7 +62,7 @@
   }
 }
 
-/* DiscoverSpotlight 프리즘 상단 림 + 활성 전환 피드백 */
+/* DiscoverSpotlight 차분한 Warm-Ink 상단 헤어라인 */
 .discover-spotlight {
   position: relative;
 }
@@ -77,14 +71,9 @@
   position: absolute;
   inset: 0 0 auto 0;
   z-index: 3;
-  height: 3px;
+  height: 1px;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    var(--color-accent),
-    var(--color-accent-2) 50%,
-    var(--color-cool)
-  );
+  background: color-mix(in oklch, var(--color-fg) 12%, var(--color-line));
   opacity: 0.9;
 }
 

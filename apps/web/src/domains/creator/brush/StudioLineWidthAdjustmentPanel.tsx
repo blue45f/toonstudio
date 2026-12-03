@@ -3,7 +3,7 @@
  * Uses ToonStudio task language and the shared Studio visual tokens.
  */
 
-import { Check, Edit3, RotateCcw, Scissors, Sparkles } from "lucide-react";
+import { Check, Edit3, RotateCcw, Scissors, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -146,7 +146,7 @@ export function StudioLineWidthAdjustmentPanel({
 
       {/* Preset Chips */}
       <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-        <Sparkles size={11} className="shrink-0 text-accent" aria-hidden />
+        <SlidersHorizontal size={11} className="shrink-0 text-fg-3" aria-hidden />
         {LINE_WIDTH_PRESETS.map((preset) => (
           <button
             key={preset.label}

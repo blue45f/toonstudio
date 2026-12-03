@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
@@ -33,7 +33,7 @@ export function RecommendPage() {
     <Container size="wide" className="py-6 sm:py-10">
       <SitePageHeader
         className="mb-6 sm:mb-8"
-        icon={Sparkles}
+        icon={Compass}
         eyebrow={`${txEn("RECOMMENDATIONS")} · ${tx("추천")}`}
         title={tx("오늘 뭐 볼까")}
         description={tx("취향을 고르면 바로 추천이 나와요. 평가를 남길수록 추천이 내 취향에 가까워져요.")}

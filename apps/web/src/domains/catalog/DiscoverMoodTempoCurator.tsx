@@ -5,7 +5,7 @@
  * 간결한 2탭 흐름만 남기고 불필요한 보조 설명·중첩 박스를 제거한다.
  */
 
-import { ArrowRight, Clock, Compass, Flame, Heart, Leaf, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Clock, Compass, Flame, Heart, Leaf, Star, Zap } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -30,7 +30,7 @@ const MOOD_ICONS = {
   heart: Heart,
   cider: Flame,
   healing: Leaf,
-  thrill: Sparkles,
+  thrill: Zap,
 } as const;
 
 export interface DiscoverMoodTempoCuratorProps {

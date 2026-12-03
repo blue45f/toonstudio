@@ -1,4 +1,4 @@
-import { ChevronDown, Compass, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { BookmarkCheck, ChevronDown, Compass, Search, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -25,7 +25,7 @@ import Link from "@/shared/navigation/router-link";
 const SEARCH_MODES = [
   { id: "search", icon: Search, ko: "작품 검색", en: "Search" },
   { id: "explore", icon: Compass, ko: "조건으로 찾기", en: "Explore" },
-  { id: "recommend", icon: Sparkles, ko: "취향 추천", en: "Recommendations" },
+  { id: "recommend", icon: BookmarkCheck, ko: "취향 추천", en: "Recommendations" },
 ] as const;
 
 export function SearchPage() {

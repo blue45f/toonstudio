@@ -2,13 +2,13 @@
  * Studio QuickShape Panel — 프리핸드→도형 자동 스냅.
  * 심리 설계: "대충 그려도 된다" 안심 카피 + 부드러운 상태 피드백 + warm-ink 카드.
  */
-import { Sparkles, Shapes, Wand2 } from "lucide-react";
+import { Shapes, Wand2 } from "lucide-react";
+import { Suspense, useState, type ReactElement } from "react";
 
+import { StudioQuickShapeGuide } from "./drawing/StudioQuickShapeGuide";
 import { studioSmartShapeMatchToGlyph } from "./studio-commercial-residuals";
 import { StudioSmartShapeKindRow } from "./studio-creative-visuals";
 import { StudioToggleChip } from "./studio-panel-ui";
-
-import type { ReactElement } from "react";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -40,6 +40,7 @@ export function StudioQuickShapePanel({
 }: StudioQuickShapePanelProps): ReactElement {
   const highlight = studioSmartShapeMatchToGlyph(matchedKindLabel);
   const matched = Boolean(matchedKindLabel);
+  const [guideOpen, setGuideOpen] = useState(false);
   const t = useT();
 
   return (
@@ -108,8 +109,8 @@ export function StudioQuickShapePanel({
               : localizeText(t, "스마트 도형 꺼짐", "studio.quickShape.toggleAria.off")}
           >
             <span className="inline-flex items-center gap-1">
-              <Sparkles className="size-3.5" aria-hidden />
-              <span className="text-[0.65rem] font-semibold">{active ? "ON" : "OFF"}</span>
+              <Shapes className="size-3.5" aria-hidden />
+              <span className="text-xs font-semibold">{active ? "ON" : "OFF"}</span>
             </span>
           </StudioToggleChip>
         </div>
@@ -122,7 +123,7 @@ export function StudioQuickShapePanel({
               role="status"
               data-studio-smart-shape-status="true"
               className={cn(
-                "flex items-center gap-2 rounded-xl px-2.5 py-2 text-[0.68rem] leading-snug transition-colors duration-200",
+                "flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs leading-snug transition-colors duration-200",
                 matched
                   ? "bg-accent-soft/55 text-fg ring-1 ring-accent/25"
                   : "bg-canvas/50 text-fg-3 ring-1 ring-line/40"
@@ -135,7 +136,7 @@ export function StudioQuickShapePanel({
                 )}
                 aria-hidden
               >
-                <Sparkles className="size-3.5" />
+                <Wand2 className="size-3.5" />
               </span>
               {matched ? (
                 <p className="min-w-0">
@@ -160,19 +161,42 @@ export function StudioQuickShapePanel({
             </div>
           </div>
         ) : null}
-        {onCorrectCurrentStroke ? <button type="button" onClick={onCorrectCurrentStroke}
-          className="min-h-11 w-full rounded-xl border border-accent/40 bg-accent-soft px-3 py-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          현재 스트로크 교정…
-        </button> : null}
+        {onCorrectCurrentStroke ? (
+          <button
+            type="button"
+            onClick={onCorrectCurrentStroke}
+            className="min-h-11 w-full rounded-xl border border-accent/40 bg-accent-soft px-3 py-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            현재 스트로크 교정…
+          </button>
+        ) : null}
         {onOpenTutorial ? (
           <button
             type="button"
             onClick={onOpenTutorial}
-            className="min-h-11 w-full rounded-xl border border-line/50 bg-canvas/30 px-2 py-1.5 text-[0.65rem] font-medium text-fg-3 transition-colors hover:border-accent/30 hover:bg-raised/60 hover:text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9 pointer-coarse:min-h-11"
+            className="min-h-11 w-full rounded-xl border border-line/50 bg-canvas/30 px-2 py-1.5 text-xs font-medium text-fg-3 transition-colors hover:border-accent/30 hover:bg-raised/60 hover:text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9 pointer-coarse:min-h-11"
           >
             {localizeText(t, "스마트 도형 튜토리얼 보기", "studio.quickShape.openTutorial")}
           </button>
         ) : null}
+        <details
+          data-testid="studio-quick-shape-guide-disclosure"
+          onToggle={(event) => {
+            if (event.currentTarget.open) setGuideOpen(true);
+          }}
+          className="rounded-xl border border-line/60 bg-canvas/35"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            <span>{localizeText(t, "도형 보정 원리 · 인터랙티브 가이드", "studio.quickShape.interactiveGuide")}</span>
+          </summary>
+          {guideOpen ? (
+            <div className="border-t border-line/50 p-2">
+              <Suspense fallback={null}>
+                <StudioQuickShapeGuide />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
       </div>
     </div>
   );

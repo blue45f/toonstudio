@@ -338,7 +338,7 @@ export function StudioQuickShapeGuide(): ReactElement {
       >
         {t(COPY.eyebrow)}
       </p>
-      <h2 className="mt-1 text-xl font-black leading-snug sm:text-2xl">
+      <h2 className="mt-1 text-xl font-semibold leading-snug sm:text-2xl">
         {t(COPY.headline)}
       </h2>
       <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--color-fg-2)" }}>
@@ -500,7 +500,7 @@ export function StudioQuickShapeGuide(): ReactElement {
           <li key={step.n} className="flex items-center gap-2.5 text-[13px]">
             <span
               aria-hidden="true"
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
               style={{ background: "var(--color-accent-soft)", color: "var(--color-accent)" }}
             >
               {step.n}

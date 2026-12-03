@@ -386,7 +386,7 @@ export function StudioVectorLinePanel(): ReactElement {
       >
         {t(COPY.eyebrow)}
       </p>
-      <h2 className="mt-1 text-xl font-black leading-snug sm:text-2xl">
+      <h2 className="mt-1 text-xl font-semibold leading-snug sm:text-2xl">
         {t(COPY.headline)}
       </h2>
       <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--color-fg-2)" }}>
@@ -461,7 +461,7 @@ export function StudioVectorLinePanel(): ReactElement {
               onClick={() => setRangePreset(option.id)}
               onKeyDown={(e) => handleRangeKeyDown(index, e)}
               aria-pressed={active}
-              className="rounded-full px-3.5 py-1.5 text-xs font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2"
               style={
                 active
                   ? {
@@ -645,7 +645,7 @@ export function StudioVectorLinePanel(): ReactElement {
           <li key={step.n} className="flex items-center gap-2.5 text-[13px]">
             <span
               aria-hidden="true"
-              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black"
+              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
               style={{ background: "var(--color-accent-soft)", color: "var(--color-accent)" }}
             >
               {step.n}
