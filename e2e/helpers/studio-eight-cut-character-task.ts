@@ -42,8 +42,8 @@ async function saveShot(shaper: Locator) {
 // deliberately shares sample.vrm with the lead. None of this fixture startup is timed.
 async function captureTemplate(page: Page, name: string, angle: string) {
   const catalog = await openStudioAllTools(page);
-  await catalog.getByRole("searchbox", { name: "전체 도구 검색" }).fill("character-shaper");
-  await catalog.locator('button[data-studio-catalog-tool-id="character-shaper"]').click();
+  await catalog.getByRole("searchbox", { name: "전체 도구 검색" }).fill("3D 캐릭터 작업실");
+  await catalog.locator('button[data-studio-catalog-tool-id="vrm3d"]').click();
   const shaper = page.locator(shaperRoot).filter({ visible: true }).first();
   const camera = shaper.getByRole("group", { name: "카메라 프리셋", exact: true });
   await expect(camera).toBeVisible({ timeout: 150000 });
