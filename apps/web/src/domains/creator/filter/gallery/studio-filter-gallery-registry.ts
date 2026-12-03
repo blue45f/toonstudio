@@ -30,6 +30,7 @@ import { withStudioFilterGalleryMeasuredCost } from "./studio-filter-gallery-mea
 import { STUDIO_FILTER_GALLERY_PARALLEL_EXTRUDE_EFFECTS } from "./studio-filter-gallery-parallel-extrude";
 import { STUDIO_FILTER_GALLERY_PENCIL_DRAWING_EFFECTS } from "./studio-filter-gallery-pencil-drawing";
 import { STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS } from "./studio-filter-gallery-waterdrop";
+import { STUDIO_FILTER_GALLERY_RELIEF_3D_EFFECTS } from "./studio-filter-gallery-relief-3d";
 import { STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS } from "./studio-filter-gallery-perspective-extrude";
 import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-pixelate";
 import { STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS } from "./studio-filter-gallery-pixelate-lattice";
@@ -88,6 +89,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS,
   STUDIO_FILTER_GALLERY_PARALLEL_EXTRUDE_EFFECTS,
   STUDIO_FILTER_GALLERY_WATERDROP_EFFECTS,
+  STUDIO_FILTER_GALLERY_RELIEF_3D_EFFECTS,
   STUDIO_FILTER_GALLERY_DISTORT_EFFECTS,
   STUDIO_FILTER_GALLERY_CHROMATIC_ABERRATION_EFFECTS,
   STUDIO_FILTER_GALLERY_POLAR_EFFECTS,
