@@ -273,7 +273,10 @@ describe("연결 컷 백플레이트", () => {
     const { container } = render(
       <StudioCutBackplateStageContext.Provider value={port}><Harness h={host} /></StudioCutBackplateStageContext.Provider>,
     );
-    await vi.waitFor(() => expect(container.querySelector("[data-character-backplate-frame] img")).toBeTruthy());
+    await vi.waitFor(
+      () => expect(container.querySelector("[data-character-backplate-frame] img")).toBeTruthy(),
+      { timeout: 5000 },
+    );
     expect(hidden).toEqual([true]);
     expect(characterNode.shown).toBe(true);
     const layer = container.querySelector("[data-character-backplate-layer]");

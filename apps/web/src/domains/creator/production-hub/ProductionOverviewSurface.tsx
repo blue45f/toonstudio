@@ -5,6 +5,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { AggregatePreSerializationBufferPanel } from "./PreSerializationBufferPanel";
 import { ProductionProjectDashboard } from "./ProductionProjectDashboard";
 import { ProductionProjectLoading } from "./ProductionProjectLoading";
+import { AggregateBufferShield } from "./SerializationBufferShield";
 import type { ProductionSurfaceProps as SurfaceProps } from "./production-surface-props";
 
 const ProductionManagementWorkspace = lazyRetry(() => import("./ProductionManagementWorkspace").then((module) => ({ default: module.ProductionManagementWorkspace })), "ProductionManagementWorkspace");
@@ -23,6 +24,7 @@ export function ProductionOverviewSurface({ aggregate, access, roleLens, execute
     <div className="space-y-4">
       <ProductionProjectDashboard aggregate={aggregate} roleLens={roleLens} viewerAssignmentIds={viewerAssignmentIds} />
       <AggregatePreSerializationBufferPanel aggregate={aggregate} roleLens={roleLens} />
+      <AggregateBufferShield aggregate={aggregate} />
       <details
         className="group rounded-2xl border border-line bg-card"
         onToggle={(event) => setDetailOpen(event.currentTarget.open)}

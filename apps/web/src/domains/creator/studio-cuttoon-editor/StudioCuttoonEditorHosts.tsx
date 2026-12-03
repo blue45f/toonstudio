@@ -20,6 +20,7 @@ import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 const PoserCutHandoff = lazy(() => import("./StudioPoserCutHandoffHost").then(({ StudioPoserCutHandoffHost: defaultExport }) => ({ default: defaultExport })));
+const TemplateHandoff = lazy(() => import("./StudioTemplateHandoffHost").then(({ StudioTemplateHandoffHost: defaultExport }) => ({ default: defaultExport })));
 
 export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
   const poserCut = new URLSearchParams(useLocation().search).get(POSER_CUT_QUERY);
@@ -93,6 +94,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
       setPaletteMood={setAiPaletteSuggestMood}
       openAssistant={() => setMenu("aiAssist")}
     />
+    <Suspense fallback={null}><TemplateHandoff /></Suspense>
     {pagesHistoryDurabilityStatus.state === "memory-only" ? (
       <div
         data-studio-pages-history-durability="memory-only"
