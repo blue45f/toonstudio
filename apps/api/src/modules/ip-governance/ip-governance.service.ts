@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 
 import {
   IpGovernanceNotificationService,
@@ -88,6 +88,80 @@ function toTdmReservation(aiTrainingOptOut: boolean | null | undefined): 1 | 0 |
   if (aiTrainingOptOut === true) return 1;
   if (aiTrainingOptOut === false) return 0;
   return null;
+}
+
+/** 철회 사유가 무너뜨리는 확인 항목. */
+export type ReissuableTrustFact = "commercialAssetsCleared" | "voiceConsentVerified" | "verifiedStagesCount";
+
+/**
+ * 철회 사유 코드별로 무너진 확인 항목. 재발급은 이 항목을 이전 인증에서 옮기지 않는다.
+ * 폰트 만료·외부 소재 회수는 상업 소재 사용권을, 성우 계약 해지는 음성권 계약을, 법무·운영 보류는 단계별 검수를 무너뜨린다.
+ */
+export const REVOCATION_REASON_FACT: Readonly<Record<ApiRevocationReasonCode, ReissuableTrustFact>> = {
+  "font-license-expired": "commercialAssetsCleared",
+  "asset-takedown": "commercialAssetsCleared",
+  "voice-contract-terminated": "voiceConsentVerified",
+  "manual-compliance-hold": "verifiedStagesCount",
+};
+
+/** 창작자 알림·오류 안내에 쓰는 확인 항목 이름. */
+const TRUST_FACT_LABELS: Readonly<Record<ReissuableTrustFact, string>> = {
+  commercialAssetsCleared: "상업 소재 사용권",
+  voiceConsentVerified: "성우 음성권 계약",
+  verifiedStagesCount: "단계별 검수",
+};
+
+/** 재발급 때 운영자가 대체 소재로 다시 확인해 밝힌 항목. 철회 사유가 무너뜨린 항목만 받는다. */
+export interface ReissueRedeclaredFacts {
+  readonly commercialAssetsCleared?: boolean;
+  readonly voiceConsentVerified?: boolean;
+  readonly verifiedStagesCount?: number;
+}
+
+interface ReissuedFacts {
+  readonly commercialAssetsCleared: boolean;
+  readonly voiceConsentVerified: boolean;
+  readonly verifiedStagesCount: number;
+}
+
+/**
+ * 재발급 인증의 확인 항목을 정한다. 철회 사유가 무너뜨린 항목은 이전 인증에서 옮기지 않고, 운영자가 다시 밝힌 값이
+ * 없으면 "확인되지 않음"(false·0)으로 둔다. 철회 사유와 관련 없는 항목을 다시 밝히면 400이다(그런 변경은 새 발급으로 한다).
+ */
+function resolveReissuedFacts(
+  current: ApiReaderTrustSeal,
+  revokedFact: ReissuableTrustFact | null,
+  redeclared: ReissueRedeclaredFacts,
+): ReissuedFacts {
+  const redeclaredFacts = (Object.keys(redeclared) as ReissuableTrustFact[]).filter(
+    (fact) => redeclared[fact] !== undefined,
+  );
+  if (redeclaredFacts.some((fact) => fact !== revokedFact)) {
+    throw new BadRequestException(
+      revokedFact
+        ? `재발급에서는 철회 사유와 관련된 확인 항목(${TRUST_FACT_LABELS[revokedFact]}: ${revokedFact})만 다시 밝힐 수 있어요. 다른 항목을 바꾸려면 인증을 새로 발급해 주세요.`
+        : "철회되지 않은 인증은 재발급할 때 확인 항목을 다시 밝힐 수 없어요. 항목을 바꾸려면 인증을 새로 발급해 주세요.",
+    );
+  }
+  if (redeclared.verifiedStagesCount !== undefined && redeclared.verifiedStagesCount > current.totalStagesCount) {
+    throw new BadRequestException(
+      `확인한 단계 수는 전체 단계 수(${current.totalStagesCount})를 넘을 수 없어요. 단계 수를 고쳐 다시 보내 주세요.`,
+    );
+  }
+  return {
+    commercialAssetsCleared:
+      revokedFact === "commercialAssetsCleared"
+        ? (redeclared.commercialAssetsCleared ?? false)
+        : current.commercialAssetsCleared,
+    voiceConsentVerified:
+      revokedFact === "voiceConsentVerified" ? (redeclared.voiceConsentVerified ?? false) : current.voiceConsentVerified,
+    verifiedStagesCount:
+      revokedFact === "verifiedStagesCount" ? (redeclared.verifiedStagesCount ?? 0) : current.verifiedStagesCount,
+  };
+}
+
+function isTrustFactConfirmed(seal: ApiReaderTrustSeal, fact: ReissuableTrustFact): boolean {
+  return fact === "verifiedStagesCount" ? seal.verifiedStagesCount > 0 : seal[fact] === true;
 }
 
 function summarizeActiveSeal(level: ApiTrustSealLevel): string {
@@ -221,39 +295,63 @@ export class IpGovernanceService {
     return this.describeIssuedSeal(current);
   }
 
-  /** 대체 소재 증빙으로 새 해시의 인증을 다시 발급한다. 이전 인증이 밝힌 사실을 그대로 옮기고 새로 보태지 않는다. */
+  /**
+   * 대체 소재 증빙으로 새 해시의 인증을 다시 발급한다. 이전 인증이 밝힌 사실을 옮기되 새로 보태지 않으며,
+   * 철회 사유가 무너뜨린 확인 항목(REVOCATION_REASON_FACT)은 옮기지 않는다. 운영자가 대체 소재로 그 항목을 다시
+   * 확인했으면 `redeclared`로 밝혀야 한다. 새 인증이 미인증 수준이면 정산 보류가 이어진다고 알리고, 아니면 보류 해제를 알린다.
+   */
   async reissueTrustSeal(params: {
     readonly slug: string;
     readonly replacementAssetLabel: string;
     readonly evidenceReferenceId: string;
+    readonly redeclared?: ReissueRedeclaredFacts;
     readonly reissuedAtIso?: string;
   }): Promise<ApiIssuedTrustSealResponse> {
     const current = await this.requireIssuedSeal(params.slug);
+    const revocation = await this.repository.findRevocationBySealHash(current.sealDigestHash);
+    const revokedFact = revocation ? REVOCATION_REASON_FACT[revocation.reasonCode] : null;
+    // 형식이 틀린 재발급은 이전 인증 해시를 남기기 전에 막는다.
+    const facts = resolveReissuedFacts(current, revokedFact, params.redeclared ?? {});
     const reissuedAtIso = params.reissuedAtIso ?? new Date().toISOString();
     await this.repository.saveSupersededSealHash(params.slug, current.sealDigestHash);
     const restored = await this.issueTrustSeal({
       slug: params.slug,
       seriesTitle: current.seriesTitle,
-      verifiedStagesCount: current.verifiedStagesCount,
+      verifiedStagesCount: facts.verifiedStagesCount,
       totalStagesCount: current.totalStagesCount,
-      commercialAssetsCleared: current.commercialAssetsCleared,
+      commercialAssetsCleared: facts.commercialAssetsCleared,
       aiTrainingOptOut: current.aiTrainingOptOut,
-      voiceConsentVerified: current.voiceConsentVerified,
+      voiceConsentVerified: facts.voiceConsentVerified,
       globalLocalesCount: current.globalLocalesCount,
       masterAuditHash: fnv1aHex(
         `${current.masterAuditHash}:${params.evidenceReferenceId}:${params.replacementAssetLabel}`,
       ),
       issuedAtIso: reissuedAtIso,
     });
-    this.notifications.notifyReissuanceRestored({
-      slug: params.slug,
-      seriesTitle: current.seriesTitle,
-      replacementAssetLabel: params.replacementAssetLabel,
-      occurredAtIso: reissuedAtIso,
-    });
+    if (restored.effectiveLevel === "unverified") {
+      this.notifications.notifyReissuanceHeld({
+        slug: params.slug,
+        seriesTitle: current.seriesTitle,
+        reasonCode: revocation?.reasonCode ?? "reissued",
+        pendingFactLabel:
+          revokedFact && !isTrustFactConfirmed(restored.seal, revokedFact) ? TRUST_FACT_LABELS[revokedFact] : null,
+        occurredAtIso: reissuedAtIso,
+      });
+    } else {
+      this.notifications.notifyReissuanceRestored({
+        slug: params.slug,
+        seriesTitle: current.seriesTitle,
+        replacementAssetLabel: params.replacementAssetLabel,
+        occurredAtIso: reissuedAtIso,
+      });
+    }
     return restored;
   }
 
+  /**
+   * 정산을 실행한다. 발급된 인증이 없거나, 철회됐거나, 아직 미인증 수준(`unverified`)이면 지급하지 않고 보류한다.
+   * 지급은 활성이면서 운영자가 확인 항목을 밝혀 인증 수준에 오른 인증에서만 한다.
+   */
   async executeEscrowSettlement(params: {
     readonly slug: string;
     readonly grossRevenueKrw: number;
@@ -287,6 +385,20 @@ export class IpGovernanceService {
         studioShareKrw: 0,
         reason: `트러스트 배지 비활성(${live.summary}) — 배지 재발급 완료 시까지 정산 보류`,
         settlementFinalityHash: fnv1aHex(`hold:${params.slug}:${gross}:${live.seal.sealDigestHash}`),
+      };
+    }
+
+    if (live.effectiveLevel === "unverified") {
+      return {
+        slug: params.slug,
+        action: "hold",
+        grossRevenueKrw: gross,
+        advanceRecoupedKrw: 0,
+        creatorPayoutKrw: 0,
+        studioShareKrw: 0,
+        reason:
+          "트러스트 배지가 미인증 수준(저작권 인증 대기)이라 정산을 보류해요. 확인 항목을 밝혀 인증을 다시 발급한 뒤 실행해 주세요.",
+        settlementFinalityHash: fnv1aHex(`hold:${params.slug}:${gross}:${live.seal.sealDigestHash}:unverified`),
       };
     }
 

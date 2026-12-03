@@ -5,7 +5,10 @@ export const IP_GOVERNANCE_POOL = Symbol("IP_GOVERNANCE_POOL");
 
 export type ApiTrustSealLevel = "verified-10-stage" | "verified-commercial" | "unverified";
 
-/** 철회 사유 코드의 정본 목록. 철회 요청 검증(ip-governance.controller.ts)이 이 목록 밖의 코드를 막는다. */
+/**
+ * 철회 사유 코드의 정본 목록. 철회 요청 검증(ip-governance.controller.ts)이 이 목록 밖의 코드를 막고,
+ * 재발급은 코드별로 무너진 확인 항목(ip-governance.service.ts의 REVOCATION_REASON_FACT)을 옮기지 않는다.
+ */
 export const API_REVOCATION_REASON_CODES = [
   "font-license-expired",
   "voice-contract-terminated",

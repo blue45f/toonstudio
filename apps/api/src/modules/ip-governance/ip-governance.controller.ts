@@ -57,10 +57,16 @@ const RevokeTrustSealBodySchema = z.object({
   reasonDetail: z.string().trim().min(1).max(500),
 });
 
-/** 재발급 본문. 대체 소재와 그 증빙 참조 ID가 있어야 한다. */
+/**
+ * 재발급 본문. 대체 소재와 그 증빙 참조 ID가 있어야 한다. 대체 소재로 철회 사유가 무너뜨린 확인 항목을 다시
+ * 확인했으면 그 항목을 함께 밝힌다. 어떤 항목을 받을지는 철회 사유에 따라 서비스(REVOCATION_REASON_FACT)가 정한다.
+ */
 const ReissueTrustSealBodySchema = z.object({
   replacementAssetLabel: z.string().trim().min(1).max(200),
   evidenceReferenceId: z.string().trim().min(1).max(200),
+  commercialAssetsCleared: z.boolean().optional(),
+  voiceConsentVerified: z.boolean().optional(),
+  verifiedStagesCount: z.number().int().min(0).max(100).optional(),
 });
 
 /** 정산 본문. 금액은 0 이상의 원 단위 정수, 창작자 배분율은 0~100 사이 숫자다. */
@@ -154,13 +160,15 @@ export class IpGovernanceController {
     const parsed = ReissueTrustSealBodySchema.safeParse(body ?? {});
     if (!parsed.success) {
       throw new BadRequestException(
-        "재발급 요청 형식이 올바르지 않아요. 대체 소재 이름과 증빙 참조 ID를 함께 보내 주세요.",
+        "재발급 요청 형식이 올바르지 않아요. 대체 소재 이름과 증빙 참조 ID를 함께 보내고, 다시 밝히는 확인 항목은 true·false나 0 이상의 정수로 보내 주세요.",
       );
     }
+    const { replacementAssetLabel, evidenceReferenceId, ...redeclared } = parsed.data;
     return this.governanceService.reissueTrustSeal({
       slug,
-      replacementAssetLabel: parsed.data.replacementAssetLabel,
-      evidenceReferenceId: parsed.data.evidenceReferenceId,
+      replacementAssetLabel,
+      evidenceReferenceId,
+      redeclared,
     });
   }
 

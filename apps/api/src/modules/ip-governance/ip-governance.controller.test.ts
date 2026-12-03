@@ -40,7 +40,7 @@ const FULLY_VERIFIED_BODY = {
 };
 
 describe("IpGovernanceController fullstack lifecycle, persistence & creator alerts", () => {
-  it("운영자 발급 → 조회(TDMRep 헤더) → 철회(보류 알림) → 정산 보류 → 재발급(복구 알림) → 정산 지급", async () => {
+  it("운영자 발급 → 조회(TDMRep 헤더) → 철회(보류 알림) → 정산 보류 → 소재를 다시 확인한 재발급(복구 알림) → 정산 지급", async () => {
     const { controller, headers, res } = createHarness();
 
     const issued = await controller.issueTitleTrustSeal("empress-sword", FULLY_VERIFIED_BODY);
@@ -72,9 +72,11 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
     expect(held.action).toBe("hold");
     expect(held.creatorPayoutKrw).toBe(0);
 
+    // 폰트 만료로 무너진 상업 소재 사용권은 대체 폰트로 다시 확인했다고 밝혀야 되살아난다.
     const reissued = await controller.reissueTitleTrustSeal("empress-sword", {
       replacementAssetLabel: "Pretendard Commercial (OFL)",
       evidenceReferenceId: "LIC-OFL-2026-01",
+      commercialAssetsCleared: true,
     });
     expect(reissued.effectiveStatus).toBe("active");
     expect(reissued.effectiveLevel).toBe("verified-10-stage");
@@ -84,6 +86,7 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
     const restoredAlerts = controller.getTitleCreatorAlerts("empress-sword");
     expect(restoredAlerts.length).toBe(2);
     expect(restoredAlerts[0].kind).toBe("reissuance-restored");
+    expect(restoredAlerts[0].title).toContain("[정산 보류 해제]");
 
     const released = await controller.executeTitleEscrowSettlement("empress-sword", {
       grossRevenueKrw: 10_000_000,
@@ -306,6 +309,10 @@ describe("운영자 발급은 밝힌 사실만 담는다", () => {
       voiceConsentVerified: false,
     });
     expect(reissued.supersededSealDigestHash).toBe(issued.seal.sealDigestHash);
+    // 미인증으로 남은 재발급은 보류 해제가 아니라 보류 유지로 알린다.
+    const [latest] = controller.getTitleCreatorAlerts("partial-title");
+    expect(latest).toMatchObject({ kind: "revocation-hold", reasonCode: "reissued" });
+    expect(latest.remediationGuide).toContain("미인증 수준");
   });
 });
 
@@ -372,5 +379,128 @@ describe("철회·재발급·정산 요청 본문은 형식을 검사한다", ()
     await expect(controller.executeTitleEscrowSettlement("checked-title", body)).rejects.toBeInstanceOf(
       BadRequestException,
     );
+  });
+});
+
+describe("재발급은 철회 사유가 무너뜨린 확인 항목을 옮기지 않는다", () => {
+  const REISSUE_BODY = { replacementAssetLabel: "대체 소재", evidenceReferenceId: "EVID-REISSUE-01" };
+
+  async function revokedHarness(reasonCode: "font-license-expired" | "asset-takedown" | "voice-contract-terminated" | "manual-compliance-hold") {
+    const harness = createHarness();
+    const issued = await harness.controller.issueTitleTrustSeal("revoked-fact", FULLY_VERIFIED_BODY);
+    await harness.controller.revokeTitleTrustSeal("revoked-fact", { reasonCode, reasonDetail: "철회 사유 메모" });
+    return { ...harness, issued };
+  }
+
+  it.each([
+    ["font-license-expired", { commercialAssetsCleared: false }, "상업 소재 사용권"],
+    ["asset-takedown", { commercialAssetsCleared: false }, "상업 소재 사용권"],
+    ["manual-compliance-hold", { verifiedStagesCount: 0 }, "단계별 검수"],
+  ] as const)(
+    "%s로 철회된 인증을 다시 확인 없이 재발급하면 그 항목이 빠진 미인증 인증이 되고 정산 보류가 이어진다",
+    async (reasonCode, clearedFact, factLabel) => {
+      const { controller } = await revokedHarness(reasonCode);
+
+      const reissued = await controller.reissueTitleTrustSeal("revoked-fact", REISSUE_BODY);
+
+      expect(reissued.effectiveStatus).toBe("active");
+      expect(reissued.effectiveLevel).toBe("unverified");
+      expect(reissued.seal).toMatchObject({ ...FULLY_VERIFIED_BODY, ...clearedFact, level: "unverified" });
+
+      const escrow = await controller.executeTitleEscrowSettlement("revoked-fact", { grossRevenueKrw: 1_000_000 });
+      expect(escrow).toMatchObject({ action: "hold", advanceRecoupedKrw: 0, creatorPayoutKrw: 0, studioShareKrw: 0 });
+      expect(escrow.reason).toContain("미인증 수준");
+
+      const alerts = controller.getTitleCreatorAlerts("revoked-fact");
+      expect(alerts[0]).toMatchObject({ kind: "revocation-hold", reasonCode });
+      expect(alerts[0].title).toContain("[정산 보류 유지]");
+      expect(alerts[0].remediationGuide).toContain(factLabel);
+      expect(alerts.some((alert) => alert.kind === "reissuance-restored")).toBe(false);
+    },
+  );
+
+  it("성우 계약 해지로 철회된 인증은 음성권 계약을 옮기지 않아 상업 소재 인증 수준으로 다시 발급된다", async () => {
+    const { controller } = await revokedHarness("voice-contract-terminated");
+
+    const reissued = await controller.reissueTitleTrustSeal("revoked-fact", REISSUE_BODY);
+
+    expect(reissued.seal).toMatchObject({ ...FULLY_VERIFIED_BODY, voiceConsentVerified: false, level: "verified-commercial" });
+    expect(reissued.effectiveLevel).toBe("verified-commercial");
+    const escrow = await controller.executeTitleEscrowSettlement("revoked-fact", { grossRevenueKrw: 1_000_000 });
+    expect(escrow.action).toBe("release");
+    expect(controller.getTitleCreatorAlerts("revoked-fact")[0].kind).toBe("reissuance-restored");
+  });
+
+  it("법무 보류로 무너진 단계별 검수를 다시 밝히면 10단계 인증으로 되살아난다", async () => {
+    const { controller } = await revokedHarness("manual-compliance-hold");
+
+    const reissued = await controller.reissueTitleTrustSeal("revoked-fact", { ...REISSUE_BODY, verifiedStagesCount: 10 });
+
+    expect(reissued.effectiveLevel).toBe("verified-10-stage");
+    expect(reissued.seal.verifiedStagesCount).toBe(10);
+  });
+
+  it.each([
+    ["철회 사유와 관련 없는 항목", "font-license-expired", { voiceConsentVerified: true }],
+    ["전체 단계 수를 넘는 확인 단계", "manual-compliance-hold", { verifiedStagesCount: 11 }],
+  ] as const)("재발급에서 %s을 밝히면 400이고 인증·알림을 바꾸지 않는다", async (_label, reasonCode, redeclared) => {
+    const { controller, repository, issued } = await revokedHarness(reasonCode);
+
+    await expect(
+      controller.reissueTitleTrustSeal("revoked-fact", { ...REISSUE_BODY, ...redeclared }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(await repository.findSupersededSealHash("revoked-fact")).toBeNull();
+    expect((await repository.findSealBySlug("revoked-fact"))?.sealDigestHash).toBe(issued.seal.sealDigestHash);
+    expect((await controller.getTitleTrustSeal("revoked-fact")).effectiveStatus).toBe("revoked");
+    expect(controller.getTitleCreatorAlerts("revoked-fact")).toHaveLength(1);
+  });
+
+  it("철회되지 않은 인증은 재발급에서 확인 항목을 다시 밝힐 수 없다(400)", async () => {
+    const { controller } = createHarness();
+    await controller.issueTitleTrustSeal("active-title", { seriesTitle: "활성 인증작", verifiedStagesCount: 4 });
+
+    await expect(
+      controller.reissueTitleTrustSeal("active-title", { ...REISSUE_BODY, commercialAssetsCleared: true }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe("정산은 인증 수준에 오른 활성 인증에서만 지급한다", () => {
+  it("활성이어도 미인증 수준(unverified) 인증이면 지급하지 않고 보류한다", async () => {
+    const { controller } = createHarness();
+    const issued = await controller.issueTitleTrustSeal("unverified-title", { seriesTitle: "제목만 있는 작품" });
+    expect(issued).toMatchObject({ effectiveStatus: "active", effectiveLevel: "unverified" });
+
+    const escrow = await controller.executeTitleEscrowSettlement("unverified-title", {
+      grossRevenueKrw: 10_000_000,
+      unrecoupedAdvanceKrw: 2_000_000,
+      creatorSplitPercent: 60,
+    });
+
+    expect(escrow).toMatchObject({
+      action: "hold",
+      grossRevenueKrw: 10_000_000,
+      advanceRecoupedKrw: 0,
+      creatorPayoutKrw: 0,
+      studioShareKrw: 0,
+    });
+    expect(escrow.reason).toContain("미인증 수준");
+  });
+
+  it("상업 소재를 확인한 인증(verified-commercial)은 지급한다", async () => {
+    const { controller } = createHarness();
+    await controller.issueTitleTrustSeal("commercial-title", {
+      seriesTitle: "상업 소재 확인작",
+      verifiedStagesCount: 4,
+      commercialAssetsCleared: true,
+    });
+
+    const escrow = await controller.executeTitleEscrowSettlement("commercial-title", {
+      grossRevenueKrw: 1_000_000,
+      creatorSplitPercent: 60,
+    });
+
+    expect(escrow).toMatchObject({ action: "release", creatorPayoutKrw: 600_000, studioShareKrw: 400_000 });
   });
 });
