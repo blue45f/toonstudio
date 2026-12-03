@@ -116,9 +116,9 @@ export function buildStudioComicMenuItems({
   ];
 }
 
-export function buildStudio3dMenuItems({
-  ui,
-}: StudioMainMenuItemContext): StudioMainMenuItem[] {
+export function buildStudio3dMenuItems({ ui }: {
+  ui: Pick<StudioMainMenuItemContext["ui"], "openBackground3d" | "openMannequinPoser" | "openCharacterShaper" | "openSculptWorkbench">;
+}): StudioMainMenuItem[] {
   return [
     {
       id: "bg3d",

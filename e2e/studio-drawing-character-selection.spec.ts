@@ -98,7 +98,7 @@ test("WebGL 준비 직후 작업실을 닫고 다시 열 때 이전 캔버스에
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
+    const getContext: (contextId: string, options?: unknown) => RenderingContext | null = HTMLCanvasElement.prototype.getContext;
     // 실제 WebGL 컨텍스트가 생긴 프레임에서 사용자가 닫기를 누르는 순서를 재현한다.
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
       configurable: true, writable: true,

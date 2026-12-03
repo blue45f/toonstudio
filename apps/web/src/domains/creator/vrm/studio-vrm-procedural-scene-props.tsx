@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- 카탈로그·본 오프셋과 그 카탈로그 전용 R3F 렌더러가 하나의 정적 소유 경계다. */
 import { createPortal } from "@react-three/fiber";
-import { Fragment, useLayoutEffect, useRef, type FC } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FC } from "react";
 import * as THREE from "three";
 
 import { harmonizeStudioVrmPropObject } from "./studio-vrm-custom-part-harmonizer";
