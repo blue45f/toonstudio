@@ -47,8 +47,8 @@ test("데스크톱 참조 작업면의 세 열과 카메라·라이브러리·�
   await expect(root.locator("[data-character-category]")).toHaveCount(6);
   await root.locator('[data-character-category="hair"]').click();
   await expect(root.locator('[data-character-shaper-shelf="hair"]')).toBeVisible();
-  await root.getByRole("button", { name: "얼굴 줌", exact: true }).click();
-  await expect(root.getByRole("button", { name: "얼굴 줌", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await root.getByRole("button", { name: "헤어 정면", exact: true }).click();
+  await expect(root.getByRole("button", { name: "헤어 정면", exact: true })).toHaveAttribute("aria-pressed", "true");
   const before = await root.locator("canvas").boundingBox();
   const output = root.getByRole("button", { name: "출력 설정", exact: true });
   await output.click();
@@ -57,10 +57,12 @@ test("데스크톱 참조 작업면의 세 열과 카메라·라이브러리·�
   await page.keyboard.press("Escape");
   await expect(output).toBeFocused();
   await expect(root.locator("[data-character-export-sheet]")).toHaveCount(0);
-  await library.locator('[data-character-library-entry="avatar-a"]').click();
-  await expect(library.locator('[data-character-library-entry="avatar-a"]')).toHaveAttribute("aria-pressed", "true", { timeout: 90_000 });
+  await library.locator('[data-character-library-entry="shion"]').click();
+  await expect(library.locator('[data-character-library-entry="shion"]')).toHaveAttribute("aria-pressed", "true", { timeout: 90_000 });
   await expect(root.getByRole("button", { name: "전신", exact: true })).toBeEnabled({ timeout: 90_000 });
-  await root.getByRole("button", { name: "얼굴 줌", exact: true }).click();
+  const inspection = root.getByRole("combobox", { name: "부위·방향 확대 검사", exact: true });
+  await inspection.selectOption("closeup");
+  await expect(inspection).toHaveValue("closeup");
   await page.mouse.move(720, 920);
   for (const width of [1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 960 });
