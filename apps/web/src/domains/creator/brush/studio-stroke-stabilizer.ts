@@ -112,6 +112,8 @@ export interface StudioStabilizerSpeedGate {
   maxSpeed: number;
   /** true면 구간 밖에서만 보정을 적용한다(빠를 때만 보정). */
   invert?: boolean;
+  /** 경계 램프 폭(CSS px/ms, 기본 0.08)과 게이트가 닫혀도 남기는 최소 계수(0..1, 기본 0: 고정 + 빠를 때 조합). */
+  ramp?: number; floor?: number;
 }
 
 export interface StudioStrokeStabilizerOptions {
@@ -526,22 +528,21 @@ function precisionRadiusCssPx(strength: number): number {
 export const STUDIO_STABILIZER_SPEED_GATE_RAMP_PX_PER_MS = 0.08;
 
 /**
- * 게이트 구간 안쪽 계수(0..1)를 사다리꼴 창으로 계산한다. 구간 안은 1, 밖은 0,
- * 경계 ±램프 구간에서는 선형으로 이어진다. invert면 안/밖이 뒤집힌다.
+ * 게이트 구간 안쪽 계수(0..1)를 사다리꼴 창으로 계산한다. 구간 안은 1, 밖은 0, 경계 ±램프 구간에서는 선형으로 이어진다.
+ * invert면 안/밖이 뒤집히고, floor 가 있으면 계수를 floor..1 로 줄여 게이트 밖에서도 그만큼 보정을 남긴다.
  */
 export function studioStabilizerSpeedGateFactor(
   gate: StudioStabilizerSpeedGate | undefined,
   speedCssPxPerMs: number
 ): number {
   if (!gate) return 1;
-  const ramp = STUDIO_STABILIZER_SPEED_GATE_RAMP_PX_PER_MS;
+  const ramp = clamp(finiteNumber(gate.ramp, STUDIO_STABILIZER_SPEED_GATE_RAMP_PX_PER_MS), 0.01, 10);
   const minSpeed = clamp(finiteNumber(gate.minSpeed, 0), 0, 100);
   const maxSpeed = clamp(finiteNumber(gate.maxSpeed, 100), minSpeed, 100);
   const speed = finiteNumber(speedCssPxPerMs, 0);
-  const rising = clamp((speed - (minSpeed - ramp)) / ramp, 0, 1);
-  const falling = clamp(((maxSpeed + ramp) - speed) / ramp, 0, 1);
-  const inside = Math.min(rising, falling);
-  return gate.invert ? 1 - inside : inside;
+  const inside = Math.min(clamp((speed - (minSpeed - ramp)) / ramp, 0, 1), clamp(((maxSpeed + ramp) - speed) / ramp, 0, 1));
+  const floor = clamp(finiteNumber(gate.floor, 0), 0, 1);
+  return floor + (1 - floor) * (gate.invert ? 1 - inside : inside);
 }
 
 /** Weighted: 이 화면 속도(CSS px/ms)에서 도출 필압이 하한에 닿는다. */

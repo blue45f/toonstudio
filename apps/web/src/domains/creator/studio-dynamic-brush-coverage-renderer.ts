@@ -20,9 +20,12 @@ import {
   type StudioDynamicBrushDab,
 } from "./brush/studio-brush-dynamics";
 import {
+  resolveStudioBrushGrainAlphaAtDabSample,
+  studioBrushMovingGrainSettings,
+} from "./brush/studio-brush-grain-movement-sample";
+import {
   resolveNormalizedStudioBrushDabColor,
   resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt,
-  resolveNormalizedStudioBrushGrainAlphaMultiplierAt,
 } from "./brush/studio-brush-material-dynamics";
 import {
   composeStudioBrushR8TipPaperAlphaMap,
@@ -1369,17 +1372,22 @@ export function planStudioDynamicBrushCoverageMarks(
     // 절차적 grain(브러시가 들고 다니는 결)과 종이 결(캔버스에 붙어 있는 결)은 서로 독립이라
     // 곱으로 합성한다. 둘 다 꺼져 있으면 상수 1 클로저라 호출 비용도 없다.
     const proceduralGrainActive = dynamics.grain.amount > 0;
+    // 그레인 움직임(studio-brush-grain-movement-sample): 점이 속한 dab 중심을 받아 굴리기 결도 이 경로에서 따른다.
+    const movingGrain = studioBrushMovingGrainSettings(dynamics.grain);
     const grainAt = !proceduralGrainActive && !paperTile
       ? () => 1
-      : (x: number, y: number) => (
+      : (x: number, y: number, centerX: number, centerY: number) => (
           (proceduralGrainActive
-            ? resolveNormalizedStudioBrushGrainAlphaMultiplierAt(
+            ? resolveStudioBrushGrainAlphaAtDabSample(
                 x,
                 y,
+                centerX,
+                centerY,
                 strokeOriginX,
                 strokeOriginY,
                 dynamicSeed,
-                dynamics.grain
+                dynamics.grain,
+                movingGrain,
               )
             : 1)
           * paperGainFor(x, y)
@@ -1508,7 +1516,7 @@ export function planStudioDynamicBrushCoverageMarks(
             const sampledMark: StudioDynamicBrushCoverageMark = {
               x: sampleX, y: sampleY, radiusX: antiGrid.radius, radiusY: antiGrid.radius,
               angleRadians: 0,
-              alpha: clampAlpha(depositionAlpha * alpha * grainAt(sampleX, sampleY)),
+              alpha: clampAlpha(depositionAlpha * alpha * grainAt(sampleX, sampleY, sampledDab.x, sampledDab.y)),
               color: dabColor,
             };
             if (!markIsValid(sampledMark)) failure = "invalid-mark";

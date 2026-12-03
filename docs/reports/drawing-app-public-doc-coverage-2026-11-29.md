@@ -112,7 +112,8 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 곡면·파노라마 변환·기하 왜곡(순위 88 일부) | CSP 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)(Distort › Curved surface: 세기 ±·원통/구면·각도·범위 반지름·모양, Convert to Panorama: 왜곡·중심축 각도·확대 배율, Geometric Distortion: 왜곡 ±·확대 배율) | 필터 갤러리 `distort.curved-surface`·`distort.panorama`·`distort.geometric`([blue45f/toonstudio#3103](https://github.com/blue45f/toonstudio/pull/3103)). 캔버스 위 중심 끌기 대신 중심 X·Y 슬라이더. 사상 식(asin·sin 섞기, 원통 투영, r² 반지름 보정)과 범위는 여기서 정함. 핀치·물결·지그재그 등 다른 왜곡 필터의 공통 영역 제한은 아직 |
 | 테이퍼 시작·끝 길이 연동(순위 36 일부) | Procreate 핸드북 [Brush Studio Settings](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings)(Taper › Link Tip Sizes: 켜면 두 슬라이더 중 하나를 움직일 때 다른 쪽도 같은 값으로 맞춤) | 브러시 스튜디오 "도장 간격과 테이퍼"의 "시작·끝 길이 연동" 토글([blue45f/toonstudio#3103](https://github.com/blue45f/toonstudio/pull/3103)). 연동은 편집 화면 상태라 브러시 설정에 저장하지 않음(여기서 정함). Tip Animation·Classic Taper 는 아직 |
 | 그레인 움직임(순위 표 밖) | Procreate 핸드북 [Brush Studio Settings](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings)(Grain › Movement: 0% 는 결이 캔버스에 붙은 질감 고정, 100% 는 결이 붓과 함께 굴러감) | 그레인 `movement`(0~1)와 브러시 스튜디오 그레인 묶음 "그레인 움직임" 슬라이더, Procreate 브러시 가져오기의 Movement 값 연결([blue45f/toonstudio#3108](https://github.com/blue45f/toonstudio/pull/3108)). 결 기준점을 원래 기준점에서 dab 중심 쪽으로 movement 만큼 옮기는 사상은 여기서 정함. 발자국 결 표본·R8 종이 팁 합성에 적용하고, 정규 WebGPU 결 레시피는 아직 |
-| 모션 필터링·표현 되살리기(순위 8 일부) | Procreate 핸드북 [Brush Studio Settings](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings)(Stabilization › Motion Filtering: 흔들림의 끝을 평균 내지 않고 지움, Expression: 획에 표현감을 되돌림) | 브러시 동역학 `motionFilter`·`motionFilterExpression`(앞 출력 점 기준 반경 양 × 8 px 데드존, 넘은 만큼만 따라가고 Expression 만큼 지운 몫을 되돌림, 인과 적층·일반 계획 공통), "입력원별 반응" 묶음 슬라이더 2개(이 줄을 더한 PR). 식은 여기서 정함. StreamLine Pressure 는 21차 필압 평활이 같은 몫을 맡음 |
+| 모션 필터링·표현 되살리기(순위 8 일부) | Procreate 핸드북 [Brush Studio Settings](https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings)(Stabilization › Motion Filtering: 흔들림의 끝을 평균 내지 않고 지움, Expression: 획에 표현감을 되돌림) | 브러시 동역학 `motionFilter`·`motionFilterExpression`(앞 출력 점 기준 반경 양 × 8 px 데드존, 넘은 만큼만 따라가고 Expression 만큼 지운 몫을 되돌림, 인과 적층·일반 계획 공통), "입력원별 반응" 묶음 슬라이더 2개([blue45f/toonstudio#3109](https://github.com/blue45f/toonstudio/pull/3109)). 식은 여기서 정함. StreamLine Pressure 는 21차 필압 평활이 같은 몫을 맡음 |
+| 손떨림 보정 고정 + 빠를 때 조합, 픽셀 경로 그레인 움직임(순위 8 나머지) | ibisPaint X 강좌 [Stabilizer](https://ibispaint.com/lecture/index.jsp?no=50)(Real Time 에서 Constant(펜 속도와 상관없이 같은 세기)와 Fast Strokes(빠를수록 세게)를 함께 켤 수 있음), Procreate 핸드북 Grain › Movement | 손떨림 보정 프리셋 "고정 + 빠를 때"(표준 강도 7.5, 속도 게이트에 램프 폭·최소 계수를 더해 늘 절반, 0.3~1.5 CSS px/ms 에서 전체로 이어 올림), 보정 프리셋 8종 이름·설명 ko/en 문구. 팁 알파 맵을 점마다 찍는 경로도 dab 중심 기준으로 그레인 움직임을 따름(이 줄을 더한 PR). 램프 폭·최소 계수 값은 여기서 정함 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -136,7 +137,7 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 다른 작업이 보기 영역 가이드 연결(3절) |
 | 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 다른 작업이 브러시 합성 방식 연결(3절) |
 | 7 | 어떤 브러시로든 지우기·문지르기 | CSP·Procreate·MediBang | M | 지우개 프리셋만 |
-| 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 프리셋 7종(빠를 때만 포함), 브러시별 필압 평활(3절). 모션 필터링·고정과 빠른 획 조합은 아직 |
+| 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 채움: 프리셋 8종(빠를 때만·고정 + 빠를 때 포함), 브러시별 필압 평활·모션 필터링(3절) |
 | 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진 |
 | 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
 | 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |

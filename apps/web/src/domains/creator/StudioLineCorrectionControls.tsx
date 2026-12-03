@@ -16,9 +16,11 @@ import {
   resolveStudioStabilizerPreset,
   STUDIO_STABILIZER_PRESETS,
 } from "./brush/studio-stroke-stabilizer-presets";
+import { STUDIO_STABILIZER_PRESET_COPY_KEYS } from "./brush/studio-stroke-stabilizer-preset-i18n";
 import { STABILIZER_MAX } from "./studio-brush";
 
 import { cx } from "@/shared/lib/cx";
+import { useT } from "@/shared/lib/i18n";
 import { resolveVectorMagnetRadiusPx } from "./vector/studio-vector-magnet-snap";
 
 export interface StudioLineCorrectionControlsProps {
@@ -54,6 +56,7 @@ export function StudioLineCorrectionControls({
   density = "compact",
   className,
 }: StudioLineCorrectionControlsProps) {
+  const t = useT();
   const descriptionId = useId();
   const latencyDescriptionId = useId();
   const touch = density === "touch";
@@ -135,13 +138,15 @@ export function StudioLineCorrectionControls({
         >
           <option value="">직접 설정</option>
           {STUDIO_STABILIZER_PRESETS.map((preset) => (
-            <option key={preset.id} value={preset.id}>{preset.label}</option>
+            <option key={preset.id} value={preset.id}>
+              {t(STUDIO_STABILIZER_PRESET_COPY_KEYS[preset.id].label, preset.label)}
+            </option>
           ))}
         </select>
       </label>
       <p className="text-[0.62rem] leading-relaxed text-fg-3">
         {activeStabilizerPreset
-          ? activeStabilizerPreset.description
+          ? t(STUDIO_STABILIZER_PRESET_COPY_KEYS[activeStabilizerPreset.id].description, activeStabilizerPreset.description)
           : "프리셋을 고르면 보정 방식과 강도가 목적에 맞게 한 번에 바뀌어요."}
       </p>
 

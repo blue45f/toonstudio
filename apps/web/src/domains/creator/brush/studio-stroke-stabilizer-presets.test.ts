@@ -17,7 +17,7 @@ import {
 } from "./studio-stroke-stabilizer-presets";
 
 describe("studio stroke stabilizer presets", () => {
-  it("ships the seven purpose presets with checklist labels", () => {
+  it("ships the eight purpose presets with checklist labels", () => {
     expect(STUDIO_STABILIZER_PRESETS.map((preset) => preset.label)).toEqual([
       "은은하게",
       "긴 선화",
@@ -25,6 +25,7 @@ describe("studio stroke stabilizer presets", () => {
       "무게 추",
       "느릴 때만",
       "빠를 때만",
+      "고정 + 빠를 때",
       "펜 정밀",
     ]);
     expect(STUDIO_STABILIZER_PRESETS.map((preset) => preset.id)).toEqual([
@@ -34,6 +35,7 @@ describe("studio stroke stabilizer presets", () => {
       "weighted",
       "speed-smooth",
       "fast-strokes",
+      "steady-fast",
       "precision-ink",
     ]);
   });
@@ -57,7 +59,7 @@ describe("studio stroke stabilizer presets", () => {
     expect(resolveStudioStabilizerPreset("massive").strength).toBe(9);
   });
 
-  it("resolves preset options, attaching the speed gate only to the two speed presets", () => {
+  it("resolves preset options, attaching the speed gate only to the speed presets", () => {
     const speedSmooth = resolveStudioStabilizerPresetOptions(
       resolveStudioStabilizerPreset("speed-smooth"),
       2
@@ -81,6 +83,34 @@ describe("studio stroke stabilizer presets", () => {
       speedGate: { minSpeed: 0, maxSpeed: 0.6, invert: true },
     });
     expect(findActiveStudioStabilizerPreset("standard", 6)?.id).toBe("fast-strokes");
+    expect(resolveStudioStabilizerPresetOptions(resolveStudioStabilizerPreset("steady-fast"))).toEqual({
+      mode: "standard",
+      strength: 7.5,
+      speedGate: { minSpeed: 0, maxSpeed: 0.3, invert: true, ramp: 1.2, floor: 0.5 },
+    });
+    expect(findActiveStudioStabilizerPreset("standard", 7.5)?.id).toBe("steady-fast");
+    // 세기 슬라이더는 1 단위라 수동 설정(standard 7·8)은 고정 + 빠를 때 게이트를 받지 않는다.
+    expect(findActiveStudioStabilizerPreset("standard", 7)).toBeNull();
+    expect(findActiveStudioStabilizerPreset("standard", 8)).toBeNull();
+  });
+
+  it("steady-fast always keeps half its strength and grows toward full strength as the pen speeds up", () => {
+    const lagAt = (pxPerMs: number, options: Parameters<typeof stabilizeStudioStrokeSample>[2]) => {
+      let state = createStudioStrokeStabilizerState({ x: 0, y: 0, timeStamp: 0 });
+      let lag = 0;
+      for (let timeStamp = 8; timeStamp <= 160; timeStamp += 8) {
+        const result = stabilizeStudioStrokeSample(state, { x: timeStamp * pxPerMs, y: 0, timeStamp }, options);
+        state = result.state;
+        lag = timeStamp * pxPerMs - result.point[0];
+      }
+      return lag;
+    };
+    const steady = resolveStudioStabilizerPresetOptions(resolveStudioStabilizerPreset("steady-fast"));
+    // 느린 선(0.2 CSS px/ms)은 게이트가 닫혀 강도 7.5 × 0.5 = 3.75 고정 보정과 같고, 빠른 선(2 px/ms)은 강도 7.5 전체와 같다.
+    expect(lagAt(0.2, steady)).toBeCloseTo(lagAt(0.2, { mode: "standard", strength: 3.75 }), 9);
+    expect(lagAt(0.2, steady)).toBeGreaterThan(0);
+    expect(lagAt(2, steady)).toBeCloseTo(lagAt(2, { mode: "standard", strength: 7.5 }), 9);
+    expect(lagAt(2, steady)).toBeGreaterThan(lagAt(2, { mode: "standard", strength: 3.75 }));
   });
 
   it("fast-strokes corrects only fast movement: a slow line follows the pen, a fast flick lags", () => {

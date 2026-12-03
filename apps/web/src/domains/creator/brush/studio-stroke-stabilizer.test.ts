@@ -754,6 +754,21 @@ describe("studio stroke stabilizer", () => {
     expect(studioStabilizerSpeedGateFactor({ ...gate, invert: true }, 2)).toBe(1);
   });
 
+  it("widens the ramp and keeps a floor for the constant + fast-strokes combination", () => {
+    const gate = { minSpeed: 0, maxSpeed: 0.3, invert: true, ramp: 1.2, floor: 0.5 };
+    // 0.3 CSS px/ms 아래는 닫혀 floor 0.5, 0.3~1.5 는 선형으로 올라가고, 1.5 위는 1 이다.
+    expect(studioStabilizerSpeedGateFactor(gate, 0.1)).toBe(0.5);
+    expect(studioStabilizerSpeedGateFactor(gate, 0.9)).toBeCloseTo(0.75, 12);
+    expect(studioStabilizerSpeedGateFactor(gate, 2)).toBe(1);
+    // floor·ramp 가 없으면 예전 계수와 바이트까지 같다.
+    for (const speed of [0, 0.3, 0.55, 0.6, 0.64, 0.68, 2]) {
+      const legacy = { minSpeed: 0, maxSpeed: 0.6, invert: true };
+      expect(studioStabilizerSpeedGateFactor({ ...legacy, floor: 0 }, speed))
+        .toBe(studioStabilizerSpeedGateFactor(legacy, speed));
+    }
+    expect(studioStabilizerSpeedGateFactor({ minSpeed: 0, maxSpeed: 0.6, floor: 2 }, 5)).toBe(1);
+  });
+
   it("applies the speed gate end to end: slow samples corrected, fast flicks verbatim", () => {
     const gate = { minSpeed: 0, maxSpeed: 0.6 };
     const state = createStudioStrokeStabilizerState({ x: 0, y: 0, timeStamp: 0 });
