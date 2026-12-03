@@ -211,6 +211,7 @@ export function StudioScene3dCutPanel({
             type="button"
             className={BUTTON}
             disabled={!available || !state.canUndo}
+            title={t("고정 컷 목록·버전 변경만 되돌려요 (3D 오브젝트 이동은 뷰포트 실행 취소 사용)", "Restores pinned cut list and version edits only")}
             onClick={() => act(() => session.step("undo"))}
           >
             {t("컷 실행 취소", "Undo cut edit")}
@@ -219,6 +220,7 @@ export function StudioScene3dCutPanel({
             type="button"
             className={BUTTON}
             disabled={!available || !state.canRedo}
+            title={t("되돌린 고정 컷 목록·버전 변경을 다시 적용해요", "Reapplies pinned cut list and version edits")}
             onClick={() => act(() => session.step("redo"))}
           >
             {t("컷 다시 실행", "Redo cut edit")}
@@ -229,10 +231,10 @@ export function StudioScene3dCutPanel({
             {t("저장하지 않은 컷을 유지하고 있어요. 로컬 저장을 다시 시도하거나 아래에서 JSON으로 백업하세요.", "Your unsaved cuts are kept. Retry Save locally or back them up as JSON below.")}
           </p>
         )}
-        <p className="text-xs text-fg-2">
+        <p className="text-xs text-fg-3">
           {t(
-            "컷 실행 취소는 컷 목록과 버전 변경을 되돌려요. 장면 변경은 편집기의 실행 취소를 사용하세요.",
-            "Cut undo restores cut lists and versions. Use the editor's undo for scene changes."
+            "컷 실행 취소는 고정 컷 목록만 되돌려요 · 3D 배치 변경은 뷰포트 실행 취소(⌘Z)를 쓰세요.",
+            "Cut undo restores pinned cuts only · use viewport Undo (⌘Z) for 3D scene edits."
           )}
         </p>
         <label className="block text-xs">

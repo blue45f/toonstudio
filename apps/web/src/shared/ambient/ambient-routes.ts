@@ -29,8 +29,10 @@ const FOCUS_ROUTE_PREFIXES: readonly string[] = [
 /** 정확히 일치하는 경로 규칙: 기술 발표 모드와 영상 페이지. */
 const FOCUS_ROUTE_EXACT: ReadonlySet<string> = new Set([
   "/about/technology/deck",
+  "/about/technology/deck/ppt",
   "/about/technology/videos",
   "/brand-film",
+  "/watch",
 ]);
 
 function normalizeAmbientPath(pathname: string): string {

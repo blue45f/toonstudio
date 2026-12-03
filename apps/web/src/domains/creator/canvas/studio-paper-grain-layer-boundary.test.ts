@@ -16,6 +16,11 @@ import { Layer } from "konva/lib/Layer";
 import { Rect } from "konva/lib/shapes/Rect";
 import { Stage } from "konva/lib/Stage";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+  collectStudioPanelPaperBackdrops,
+  shouldPreserveStudioPanelPaperUnderEraser,
+} from "./studio-panel-paper-backdrops";
+import type { El } from "../studio-element-model";
 
 const containers: HTMLDivElement[] = [];
 
@@ -134,6 +139,18 @@ describe("paper grain lives on its own DOM canvas", () => {
     expect(documentAt).toBeGreaterThan(shadowAt);
     expect(shadowOpening).not.toContain("listening={false}");
     expect(source).not.toContain("const documentLayer = (");
+
+    // 크림/색지 패널 밑바탕도 배경 Layer(bg와 paper-grain 사이)에 배치돼 지우개가 흰 배경을 뚫지 않게 한다.
+    const panelBackdropAt = source.indexOf("<StudioPanelPaperBackdrops");
+    expect(panelBackdropAt).toBeGreaterThan(backgroundLayerAt);
+    expect(panelBackdropAt).toBeLessThan(paperAt);
+
+    const creamFrame = { id: "f1", type: "frame", x: 10, y: 10, width: 200, height: 200, bgColor: "#FAF8F3" } as El;
+    const eraserEl = { id: "e1", type: "draw", kind: "freehand", mode: "eraser", points: [20, 20, 60, 60], stroke: "#000", strokeWidth: 20 } as El;
+    expect(shouldPreserveStudioPanelPaperUnderEraser([creamFrame], [], false)).toBe(false);
+    expect(shouldPreserveStudioPanelPaperUnderEraser([creamFrame], [], true)).toBe(true);
+    expect(shouldPreserveStudioPanelPaperUnderEraser([creamFrame, eraserEl], [], false)).toBe(true);
+    expect(collectStudioPanelPaperBackdrops([creamFrame, eraserEl], []).map((f) => f.bgColor)).toEqual(["#FAF8F3"]);
   });
 
   it("never renders through a WebGPU context — the 2d context is the only one it asks for", () => {

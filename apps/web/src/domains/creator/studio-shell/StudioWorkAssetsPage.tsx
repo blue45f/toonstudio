@@ -210,11 +210,11 @@ export function StudioWorkAssetsPage({
             </p>
             <ul aria-hidden="true" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }, (_, index) => (
-                <li key={index} className="overflow-hidden rounded-2xl border border-line bg-card">
-                  <div className="aspect-[16/10] animate-pulse bg-raised" />
+                <li key={index} className="overflow-hidden rounded-2xl border border-line bg-card motion-safe:animate-pulse motion-reduce:animate-none">
+                  <div className="aspect-[16/10] bg-raised" />
                   <div className="space-y-2 p-3">
-                    <div className="h-3 w-2/3 animate-pulse rounded bg-raised" />
-                    <div className="h-3 w-1/3 animate-pulse rounded bg-raised" />
+                    <div className="h-3 w-2/3 rounded bg-raised" />
+                    <div className="h-3 w-1/3 rounded bg-raised" />
                   </div>
                 </li>
               ))}

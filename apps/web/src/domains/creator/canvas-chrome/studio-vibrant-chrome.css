@@ -26,8 +26,8 @@
   --studio-vibrant-ring-select: oklch(0.65 0.17 156);
   --studio-vibrant-ring-lettering: oklch(0.66 0.21 344);
   --studio-vibrant-ring-bg3d: oklch(0.64 0.18 192);
-  --studio-vibrant-ring-vrm: oklch(0.64 0.2 308);
-  --studio-vibrant-ring-ai: oklch(0.68 0.19 294);
+  --studio-vibrant-ring-vrm: oklch(0.66 0.16 24);
+  --studio-vibrant-ring-ai: oklch(0.68 0.14 184);
   --studio-vibrant-ring-layers: oklch(0.66 0.16 246);
   --studio-vibrant-ring-neutral: var(--color-accent, oklch(0.62 0.17 265));
   --studio-vibrant-ring: var(--studio-vibrant-ring-neutral);
@@ -39,7 +39,7 @@
   --studio-vibrant-stage-ring: oklch(0.45 0.02 250 / 0.14);
 
   /* 7밴드 분광 안료 반사율 바 전용 시맨틱 토큰 (420~670nm) */
-  --ts-spectral-band-420: oklch(0.56 0.14 275);
+  --ts-spectral-band-420: oklch(0.62 0.13 245);
   --ts-spectral-band-465: oklch(0.6 0.15 248);
   --ts-spectral-band-505: oklch(0.68 0.12 195);
   --ts-spectral-band-545: oklch(0.66 0.14 150);

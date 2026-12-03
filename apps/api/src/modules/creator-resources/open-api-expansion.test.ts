@@ -120,7 +120,9 @@ describe("open API expansion", () => {
     // 서버 별칭표가 여우→Vulpes vulpes로 해석해 매칭에 보내야 한다 — 클라이언트가
     // 영문 일반명(fox)으로 바꿔 보내면 이 경로에 도달하지 못하고 0건이 된다.
     const match = requested.find((url) => url.pathname === "/v1/species/match");
+    const occurrence = requested.find((url) => url.pathname === "/v1/occurrence/search");
     expect(match?.searchParams.get("name")).toBe("Vulpes vulpes");
+    expect(occurrence?.searchParams.get("license")).toBe("CC0_1_0");
     expect(result.status).toBe("ready");
     expect(result.items[0]?.title).toBe("Vulpes vulpes");
   });

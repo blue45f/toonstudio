@@ -1,0 +1,315 @@
+/* 멀티기기(PC · 노트북 · 태블릿 · 모바일 · 스마트워치) 반응형 미디어·아이콘·여백 조화 토큰.
+ * - 원시 HEX·RGB·HSL 색상과 전체 속성 일괄 전환을 금지하고 OKLCH 시맨틱 토큰과 명시적 전환만 사용한다.
+ * - 기존 sitewide-visual-ux.css의 --layout-* 단일 선언 계약을 건드리지 않고 기기별 아이콘·미디어·워치 적응 계층을 제공한다. */
+
+:root {
+  /* 기본(데스크톱 >= 1280px) 조화 스케일 */
+  --icon-sm: 1rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.75rem;
+  --media-thumb-radius: 1rem;
+  --media-hero-max-block: 36rem;
+  --page-gutter: var(--layout-gutter, 2rem);
+  --section-rhythm: 3.5rem;
+  --touch-target-min: 2.75rem;
+  --harmony-motion-fast: 150ms;
+  --harmony-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 노트북 (1024px ~ 1279px) */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  :root {
+    --icon-sm: 0.9375rem;
+    --icon-md: 1.125rem;
+    --icon-lg: 1.5rem;
+    --media-thumb-radius: 0.875rem;
+    --media-hero-max-block: 30rem;
+    --page-gutter: 1.5rem;
+    --section-rhythm: 2.75rem;
+    --touch-target-min: 2.75rem;
+  }
+}
+
+/* 태블릿 (640px ~ 1023px · iPad / Galaxy Tab 스타일러스·터치 구간) */
+@media (min-width: 640px) and (max-width: 1023px) {
+  :root {
+    --icon-sm: 1rem;
+    --icon-md: 1.25rem;
+    --icon-lg: 1.5rem;
+    --media-thumb-radius: 0.875rem;
+    --media-hero-max-block: 24rem;
+    --page-gutter: 1.5rem;
+    --section-rhythm: 2.25rem;
+    --touch-target-min: 2.75rem;
+  }
+}
+
+/* 모바일 스마트폰 (281px ~ 639px) */
+@media (min-width: 281px) and (max-width: 639px) {
+  :root {
+    --icon-sm: 0.9375rem;
+    --icon-md: 1.125rem;
+    --icon-lg: 1.375rem;
+    --media-thumb-radius: 0.75rem;
+    --media-hero-max-block: 16rem;
+    --page-gutter: 1rem;
+    --section-rhythm: 1.75rem;
+    --touch-target-min: 3rem;
+  }
+}
+
+/* 스마트워치 (<= 280px · Apple Watch / Wear OS / Galaxy Watch) */
+@media (max-width: 280px) {
+  :root {
+    --icon-sm: 1rem;
+    --icon-md: 1.25rem;
+    --icon-lg: 1.5rem;
+    --media-thumb-radius: 0.875rem;
+    --media-hero-max-block: 8rem;
+    --page-gutter: 0.5rem;
+    --section-rhythm: 0.625rem;
+    --touch-target-min: 3rem;
+  }
+}
+
+/* 전 브레이크포인트(200px 워치 -> 375px 모바일 -> 768px 태블릿 -> 1440px 데스크톱) 가로 넘침 차단 */
+html,
+body,
+#root,
+#main-content {
+  overflow-x: clip;
+}
+
+/* 기기 적응형 아이콘·미디어 유틸리티 슬롯 */
+[data-icon-scale="sm"] {
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+}
+
+[data-icon-scale="md"] {
+  inline-size: var(--icon-md);
+  block-size: var(--icon-md);
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+}
+
+[data-icon-scale="lg"] {
+  inline-size: var(--icon-lg);
+  block-size: var(--icon-lg);
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+}
+
+[data-responsive-media] {
+  max-inline-size: 100%;
+  border-radius: var(--media-thumb-radius);
+  object-fit: cover;
+}
+
+/* 태블릿·모바일(<= 1023px): 터치 타깃 바닥선과 히어로 삽화 과점유 방지 */
+@media (max-width: 1023px) {
+  [data-responsive-action] {
+    min-inline-size: var(--touch-target-min);
+    min-block-size: var(--touch-target-min);
+    touch-action: manipulation;
+  }
+
+  #main-content :where([data-home-band="hero"] img, .public-footer-invitation__art, [data-responsive-hero-media]) {
+    max-block-size: var(--media-hero-max-block);
+    object-fit: cover;
+  }
+}
+
+/* 모바일(<= 639px): 대형 장식 일러스트·배지 아이콘 밀집 완화 */
+@media (max-width: 639px) {
+  #main-content :where(.public-footer-invitation) {
+    min-block-size: 17.5rem;
+    border-radius: var(--media-thumb-radius);
+  }
+
+  #main-content :where(svg.lucide) {
+    max-inline-size: var(--icon-lg);
+    max-block-size: var(--icon-lg);
+  }
+}
+
+/* 전역 스마트워치 1탭 점프 스트립: 일반 화면(> 280px)에서는 완전히 숨김 */
+.watch-global-jump {
+  display: none;
+}
+
+/* 전역 스마트워치 자동 적응(<= 280px):
+ * 어떤 툰스튜디오 경로를 실제 워치 브라우저에서 열어도 다단 크롬과 배너를 접고
+ * 고대비 단일 열 손목 카드 + /watch 1탭 이동 동선을 자동으로 제공한다. */
+@media (max-width: 280px) {
+  body {
+    background: oklch(0.08 0.006 70);
+    color: oklch(0.97 0.008 85);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  /* 1탭 /watch 컴패니언 점프 배너 활성화 */
+  .watch-global-jump[data-watch-global-jump="true"] {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.5rem var(--page-gutter);
+    border-bottom: 1px solid color-mix(in oklch, var(--color-accent) 45%, var(--color-line-strong));
+    background: oklch(0.11 0.008 70);
+    color: oklch(0.97 0.008 85);
+  }
+
+  .watch-global-jump__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    inline-size: 100%;
+    min-block-size: var(--touch-target-min);
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--color-accent);
+    border-radius: 999px;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    word-break: keep-all;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-inline-size: 100%;
+    touch-action: manipulation;
+    transition:
+      background-color var(--harmony-motion-fast) var(--harmony-motion-ease),
+      transform var(--harmony-motion-fast) var(--harmony-motion-ease);
+  }
+
+  .watch-global-jump__link:active {
+    transform: scale(0.97);
+  }
+
+  .watch-global-jump__link:focus-visible {
+    outline: 2px solid oklch(0.97 0.008 85);
+    outline-offset: 2px;
+  }
+
+  /* 부피 큰 일반 웹 크롬·헤더 자체·하단 탭·플로팅 스택·푸터 숨김 */
+  .site-header,
+  .site-header__tagline,
+  .site-header__primary,
+  .site-header__search,
+  .site-header__create,
+  .site-header__notifications,
+  .site-bottom-tabs,
+  .site-footer,
+  [data-role-journey-bar],
+  [data-floating-controls],
+  [data-back-to-top],
+  [data-site-ost],
+  [data-beta-open-prompt],
+  [data-studio-beta-notice-host] {
+    display: none !important;
+  }
+
+  /* /watch 실기기 초소형 화면(<=280px): 스튜디오 셸 헤더·사이드바·하단 주 메뉴까지 모두 비워 OLED만 표시 */
+  #main-content:has(.watch-companion-stage) [data-slot="workspace-topbar"],
+  #main-content:has(.watch-companion-stage) [data-slot="workspace-nav"],
+  #main-content:has(.watch-companion-stage) .workspace-topbar,
+  #main-content:has(.watch-companion-stage) .workspace-focused-topbar,
+  #main-content:has(.watch-companion-stage) .workspace-sidebar,
+  #main-content:has(.watch-companion-stage) .workspace-mobile-nav,
+  #main-content:has(.watch-companion-stage) nav[aria-label="주 메뉴"],
+  #main-content:has(.watch-companion-stage) nav[aria-label="Main navigation"] {
+    display: none !important;
+  }
+
+  /* 본문 전체를 단일 열 고대비 손목 카드로 정돈(스튜디오 편집기 제외) */
+  #main-content:not(:has(#studio-app-shell)) {
+    padding-inline: var(--page-gutter);
+    padding-block: 0.5rem 1rem;
+  }
+
+  #main-content:not(:has(#studio-app-shell)) :where([class*="grid-cols-"]):not([data-watch-preserve-grid="true"]) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.5rem;
+  }
+
+  #main-content:not(:has(#studio-app-shell)) :where(section, article):not([data-watch-surface="true"]) {
+    padding: 0.625rem;
+    border-radius: var(--media-thumb-radius);
+    background: oklch(0.14 0.008 70);
+    border-color: oklch(0.36 0.012 70);
+  }
+
+  #main-content :where(button, a[href]):not(.sr-only) {
+    min-block-size: var(--touch-target-min);
+    white-space: normal;
+    word-break: keep-all;
+    touch-action: manipulation;
+  }
+
+  .reference-dashboard,
+  .vivid-hero,
+  .vivid-hero-actions,
+  .vivid-hero-kpis,
+  .vivid-hero-cues,
+  .vivid-task-grid,
+  .vivid-journey ol,
+  .atelier-stage-modes,
+  .atelier-stage-controls-dock,
+  .atelier-lighting-pills,
+  .atelier-journey-steps,
+  .atelier-journey-preview,
+  .hip-proof-grid,
+  .hip-scene-stages,
+  .hip-devices-grid,
+  .home-wow-showcase,
+  .hwow-workspace,
+  .hwow-mood-swatches,
+  .hwow-curtain-steps,
+  .hwow-pigment-grid,
+  .hwow-lighting-grid,
+  .hwow-tailor-grid,
+  .hwow-demo-secondary-row,
+  .rd-core-grid,
+  .rd-core-card,
+  .rd-v2-bento-grid,
+  .rd-quick-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0;
+    max-inline-size: 100%;
+    gap: 0.5rem;
+  }
+
+  .atelier-stage-medallion-dock {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watch-global-jump__link {
+    transition: none;
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .watch-global-jump[data-watch-global-jump="true"] {
+    background: Canvas;
+    color: CanvasText;
+    border-bottom-color: CanvasText;
+  }
+
+  .watch-global-jump__link {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

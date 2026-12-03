@@ -2,17 +2,22 @@ import { MODULE_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it } from "vitest";
 
 import { HandoffProofAndGuestController } from "./handoff-proof-and-guest.controller";
-import { HandoffProofAndGuestService } from "./handoff-proof-and-guest.service";
+import {
+  HANDOFF_PROOF_STORE_MAX_ENTRIES,
+  HandoffProofAndGuestService,
+} from "./handoff-proof-and-guest.service";
 import { PlazaHandoffOpsController } from "./plaza-handoff-ops.controller";
 import { StudioEcosystemModule } from "./studio-ecosystem.module";
 
 describe("StudioEcosystemModule", () => {
-  it("keeps the in-memory handoff prototype off the public API", () => {
+  it("registers HandoffProofAndGuestController and HandoffProofAndGuestService on the public module", () => {
     const controllers = Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, StudioEcosystemModule);
+    const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, StudioEcosystemModule);
+    const exportsMeta = Reflect.getMetadata(MODULE_METADATA.EXPORTS, StudioEcosystemModule);
     expect(controllers).toContain(PlazaHandoffOpsController);
-    expect(controllers).not.toContain(HandoffProofAndGuestController);
-    expect(Reflect.getMetadata(MODULE_METADATA.PROVIDERS, StudioEcosystemModule))
-      .not.toContain(HandoffProofAndGuestService);
+    expect(controllers).toContain(HandoffProofAndGuestController);
+    expect(providers).toContain(HandoffProofAndGuestService);
+    expect(exportsMeta).toContain(HandoffProofAndGuestService);
   });
 });
 
@@ -108,5 +113,41 @@ describe("HandoffProofAndGuestService", () => {
     expect(policy.maskedKeyHint).toBe("****-9A7F");
     expect(JSON.stringify(policy)).not.toContain("super-secret");
     expect(policy.platformTokenChargeKrw).toBe(0);
+  });
+
+  it("enforces bounded FIFO eviction on in-memory stores to prevent unbounded memory growth", () => {
+    const svc = new HandoffProofAndGuestService();
+    const firstLink = svc.createGuestReviewLink({
+      workspaceId: "ws-oldest",
+      episodeCutLabel: "1화",
+      createdByUserId: "pd-0",
+    });
+    for (let i = 0; i < HANDOFF_PROOF_STORE_MAX_ENTRIES; i += 1) {
+      svc.createGuestReviewLink({
+        workspaceId: `ws-${i}`,
+        episodeCutLabel: `${i + 2}화`,
+        createdByUserId: "pd-loop",
+      });
+    }
+    expect(() => svc.getGuestReviewSession(firstLink.token)).toThrow(
+      /유효하지 않은 외부 검수 링크/,
+    );
+
+    svc.configureStudioByokPolicy({
+      workspaceId: "byok-oldest",
+      enabled: true,
+      provider: "openai",
+      keyTailHint: "sk-1111",
+    });
+    for (let i = 0; i < HANDOFF_PROOF_STORE_MAX_ENTRIES; i += 1) {
+      svc.configureStudioByokPolicy({
+        workspaceId: `byok-${i}`,
+        enabled: true,
+        provider: "gemini",
+        keyTailHint: `gk-${i}`,
+      });
+    }
+    expect(svc.getStudioByokPolicy("byok-oldest").enabled).toBe(false);
+    expect(svc.getStudioByokPolicy(`byok-${HANDOFF_PROOF_STORE_MAX_ENTRIES - 1}`).enabled).toBe(true);
   });
 });

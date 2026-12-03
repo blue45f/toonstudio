@@ -1,5 +1,5 @@
 import { FileUser } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { CollabLogin, CollabNotice, collabButton, collabPrimary } from "../collaboration-ui";
@@ -23,10 +23,16 @@ import type { HiringResume, HiringResumeInput, HiringResumeVersion } from "../..
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { getApiErrorMessage } from "@/platform/api";
 import { Container } from "@/shared/components/section";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
 import { useApp } from "@/shared/lib/store";
+
+const LazyHandoffProofGuestDiffPanel = lazyRetry(
+  () => import("./HandoffProofGuestDiffPanel").then((m) => ({ default: m.HandoffProofGuestDiffPanel })),
+  "HandoffProofGuestDiffPanel",
+);
 
 const SCOPE = "domains.collaboration.hiring.HiringWorkspacePage";
 
@@ -85,6 +91,7 @@ export function HiringWorkspacePage() {
 function WorkspaceContent({ actor }: { actor: string }) {
   const bt = useBilingual(SCOPE);
   const [params, setParams] = useSearchParams();
+  const [handoffProofOpen, setHandoffProofOpen] = useState(false);
   const requested = params.has("room") ? "rooms" : params.get("panel") ?? "resumes";
   const panel: WorkspacePanel = (PANEL_KEYS as readonly string[]).includes(requested) ? requested as WorkspacePanel : "resumes";
   function navigate(next: WorkspacePanel) {
@@ -112,6 +119,28 @@ function WorkspaceContent({ actor }: { actor: string }) {
       <div className="space-y-6">
         <WebtoonAssistantOutsourcingSuite />
         <CollaborationStepConfirmSpecSuite />
+        <details
+          data-testid="hiring-outsourcing-handoff-proof-disclosure"
+          onToggle={(event) => {
+            if (event.currentTarget.open) setHandoffProofOpen(true);
+          }}
+          className="rounded-2xl border border-line bg-panel p-4"
+        >
+          <summary
+            onClick={() => setHandoffProofOpen(true)}
+            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span>{bt("납품 권리 증명 · 게스트 검수 링크 · 픽셀 변경 비교", "Delivery rights proof · Guest review link · Visual diff")}</span>
+            <span className="font-mono text-xs text-fg-3">{bt("납품 검증 도구", "Delivery tools")}</span>
+          </summary>
+          {handoffProofOpen ? (
+            <div className="mt-4 border-t border-line pt-4">
+              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("납품 검증 도구를 여는 중…", "Opening delivery tools…")}</p>}>
+                <LazyHandoffProofGuestDiffPanel workTitle={bt("외주 원고 납품 검수", "Outsourced manuscript handoff")} />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
       </div>
     )}
   </div>;

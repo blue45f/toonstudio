@@ -1,12 +1,17 @@
 import { Laptop, QrCode, ShieldCheck, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
+  ONPOD_L2_SINGLE_USER_MONTHLY_SHARE_CAP_RATIO,
   ONPOD_PRE_BUSINESS_ECONOMY_POLICY,
   routeAiWaterfallRequest,
   type AiDataConfidentiality,
   type AiFeatureTask,
 } from "./byok-free-ai-waterfall";
+import {
+  fetchLiveMonthlyCreditsStatus,
+  type LiveMonthlyCreditsStatus,
+} from "./monthly-credits-status-client";
 import {
   evaluateProviderQuotaGuard,
   evaluateTurnRelayGuard,
@@ -51,6 +56,39 @@ export function StudioInfraHomeOffloadAndSimulator() {
   const [simByokEnabled, setSimByokEnabled] = useState<boolean>(false);
   const [simHomeP2pPaired, setSimHomeP2pPaired] = useState<boolean>(false);
   const [simTask, setSimTask] = useState<AiFeatureTask>("dialogue-polish");
+  const [liveMonthlyCredits, setLiveMonthlyCredits] =
+    useState<LiveMonthlyCreditsStatus | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    void fetchLiveMonthlyCreditsStatus({ signal: controller.signal }).then((snapshot) => {
+      if (active && snapshot) {
+        setLiveMonthlyCredits(snapshot);
+      }
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
+
+  const displayBaseCredits =
+    liveMonthlyCredits?.baseMonthlyCredits
+    ?? ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.free;
+  const displayRemainingCredits =
+    liveMonthlyCredits?.remainingCredits ?? displayBaseCredits;
+  const displayActivityEarned = liveMonthlyCredits?.activityEarnedCredits ?? 0;
+  const displayGpuPoolCapCredits = liveMonthlyCredits?.gpuPoolMonthlyCapCredits ?? 15_000;
+  const displaySingleUserMaxSharePct =
+    liveMonthlyCredits?.singleUserMaxSharePct
+    ?? Math.round(ONPOD_L2_SINGLE_USER_MONTHLY_SHARE_CAP_RATIO * 100);
+  const displaySingleUserMaxGpuCredits =
+    liveMonthlyCredits?.singleUserMaxGpuCredits
+    ?? Math.floor((displayGpuPoolCapCredits * displaySingleUserMaxSharePct) / 100);
+  const displaySingleUserUsedSharePct = liveMonthlyCredits?.singleUserUsedSharePct ?? 0;
+  const displayPaidBillingBlocked = liveMonthlyCredits?.paidBillingBlocked ?? true;
+  const displayMonopolyTriggered = liveMonthlyCredits?.monopolyGuardTriggered ?? false;
 
   const simTurnDecision = evaluateTurnRelayGuard({
     authenticated: true,
@@ -96,17 +134,17 @@ export function StudioInfraHomeOffloadAndSimulator() {
     + (simAiDecision.status === "hard-blocked" ? 1 : 0);
 
   return (
-    <div className="grid gap-8">
+    <div className="grid min-w-0 gap-8">
       {/* 암호화 WebRTC P2P 내 집 데스크톱 CPU+GPU 원격 렌더 오프로드 · 4단계 폴백 */}
-      <section aria-labelledby="infra-home-p2p-heading" className="grid gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="grid gap-1">
+      <section aria-labelledby="infra-home-p2p-heading" className="grid min-w-0 gap-4">
+        <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
+          <div className="grid min-w-0 gap-1">
             <h2
               id="infra-home-p2p-heading"
               className="flex items-center gap-2 text-xl font-black tracking-tight [word-break:keep-all] sm:text-2xl"
             >
-              <Laptop size={20} aria-hidden="true" />
-              암호화 WebRTC P2P 내 집 데스크톱 CPU+GPU 원격 렌더 오프로드 (4단계 폴백)
+              <Laptop size={20} className="shrink-0" aria-hidden="true" />
+              <span>암호화 WebRTC P2P 내 집 데스크톱 CPU+GPU 원격 렌더 오프로드 (4단계 폴백)</span>
             </h2>
             <p className="infra-atelier__muted text-sm leading-6 [word-break:keep-all]">
               외부 클라우드 GPU를 쓰기 전에 10초 QR 또는 동일계정 자동 페어링으로 내 집 PC의 CPU+GPU를
@@ -116,14 +154,14 @@ export function StudioInfraHomeOffloadAndSimulator() {
             </p>
           </div>
           <span className="infra-badge" data-kind="local-device">
-            <QrCode size={13} aria-hidden="true" />
+            <QrCode size={13} className="shrink-0" aria-hidden="true" />
             10초 QR · 동일계정 자동 페어링
           </span>
         </div>
 
-        <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <ol className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
           {HOME_P2P_FALLBACK_LADDER.map((stage) => (
-            <li key={stage.step} className="infra-atelier__card flex flex-col gap-2.5 rounded-2xl p-4">
+            <li key={stage.step} className="infra-atelier__card flex min-w-0 flex-col gap-2.5 rounded-2xl p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="infra-atelier__subtle text-xs font-black tabular-nums">{stage.step}</span>
                 <span className="infra-badge" data-kind={stage.badgeKind}>
@@ -138,19 +176,84 @@ export function StudioInfraHomeOffloadAndSimulator() {
           ))}
         </ol>
 
-        <div className="infra-atelier__surface-linen grid gap-2 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]">
-          <p className="flex items-start gap-2 font-bold">
-            <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>
-              사업자 등록 전 모드 (paymentsEnabled: {String(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.paymentsEnabled)},
-              {" "}creditPurchasesEnabled: {String(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.creditPurchasesEnabled)}) · 월 기본 크레딧 FinOps 규칙:
-              Onpod L2 예외 버스트 시에만 매월 리셋되는 월 기본 크레딧(free{" "}
-              {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.free} · creator{" "}
-              {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.creator.toLocaleString("en-US")} · pro{" "}
-              {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.pro.toLocaleString("en-US")} · team{" "}
-              {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.team.toLocaleString("en-US")})을 차감합니다.
+        <div className="infra-atelier__card grid min-w-0 gap-2 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]" data-testid="infra-home-gpu-stun-turn-guard-card">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-black [word-break:keep-all]">
+              내 집 PC 남는 GPU · 로컬 AI(Ollama/LLaMA) + 무료 STUN/TURN 0원 방어 구조
+            </h3>
+            <span className="infra-badge" data-kind="hard-cap-free">
+              800GB(80%) 자동 강등 · TTL 900초 상한
             </span>
+          </div>
+          <p className="infra-atelier__muted">
+            집 데스크톱의 남는 GPU(WebGPU · Blender Cycles)와 로컬 AI(Ollama/LLaMA)를 암호화 WebRTC P2P 직결로
+            먼저 가동해 클라우드 비용과 지연 시간을 줄입니다. 연결은 무제한 무료 Cloudflare STUN을 우선(transportPolicy: all)하며,
+            TURN 릴레이는 월 1,000GB 무료 중 800GB(80%, 설정 최대 950GB 클램프) 도달·계측 미확인·4K 대용량 바이너리 감지 시
+            즉시 TURN을 제거하고 STUN 전용 및 로컬 WebGPU로 자동 강등해 초과 과금 ₩0을 보장합니다.
           </p>
+        </div>
+
+        <div
+          className="infra-atelier__surface-linen grid gap-3 rounded-2xl p-4 text-xs leading-5 [word-break:keep-all]"
+          data-testid="infra-monthly-credits-policy-card"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="flex items-start gap-2 font-bold">
+              <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>
+                사업자 등록 전 모드 (paymentsEnabled: {String(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.paymentsEnabled)},
+                {" "}creditPurchasesEnabled: {String(ONPOD_PRE_BUSINESS_ECONOMY_POLICY.creditPurchasesEnabled)}) · 월 기본 크레딧 FinOps 규칙:
+                Onpod L2 예외 버스트 시에만 매월 리셋되는 월 기본 크레딧(free{" "}
+                {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.free} · creator{" "}
+                {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.creator.toLocaleString("en-US")} · pro{" "}
+                {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.pro.toLocaleString("en-US")} · team{" "}
+                {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.monthlyIncludedCreditsByPlan.team.toLocaleString("en-US")})을 차감합니다.
+              </span>
+            </p>
+            <span
+              className="infra-badge"
+              data-testid="infra-monthly-credits-source-badge"
+              data-kind={
+                liveMonthlyCredits
+                  ? displayMonopolyTriggered
+                    ? "hard-stop-gate"
+                    : "hard-cap-free"
+                  : "credit-burst-only"
+              }
+            >
+              {liveMonthlyCredits ? "실시간 API 원장 연동" : "시뮬레이터 미리보기"}
+            </span>
+          </div>
+
+          <dl
+            className="infra-atelier__card grid gap-2 rounded-xl p-3 sm:grid-cols-3"
+            data-testid="infra-monthly-credits-live-summary"
+          >
+            <div className="grid gap-0.5">
+              <dt className="infra-atelier__subtle font-bold">
+                월 기본 크레딧 ({liveMonthlyCredits?.utcMonth ?? "UTC 매월 리셋"})
+              </dt>
+              <dd className="font-black tabular-nums">
+                기본 {displayBaseCredits.toLocaleString("en-US")} · 적립 +{displayActivityEarned.toLocaleString("en-US")} · 잔여 {displayRemainingCredits.toLocaleString("en-US")}
+              </dd>
+            </div>
+            <div className="grid gap-0.5">
+              <dt className="infra-atelier__subtle font-bold">1인 월 GPU 독점 방지 상한</dt>
+              <dd className="font-black tabular-nums">
+                최대 {displaySingleUserMaxSharePct}% ({displaySingleUserMaxGpuCredits.toLocaleString("en-US")} / {displayGpuPoolCapCredits.toLocaleString("en-US")}크레딧 · 현재 {displaySingleUserUsedSharePct}%)
+                {displayMonopolyTriggered ? " · 차단 작동" : ""}
+              </dd>
+            </div>
+            <div className="grid gap-0.5">
+              <dt className="infra-atelier__subtle font-bold">요금 모드 · 초과 과금 가드</dt>
+              <dd className="font-black tabular-nums">
+                {displayPaidBillingBlocked
+                  ? "무료 모드 · 유료 결제 차단($0.00)"
+                  : "유료 모드 활성 · 5% 공용 풀 가드 유지"}
+              </dd>
+            </div>
+          </dl>
+
           <p className="infra-atelier__muted pl-6">
             현금 구매 불가 · 커뮤니티 게시글({ONPOD_PRE_BUSINESS_ECONOMY_POLICY.communityEarnCaps.postPoints}pt, 일{" "}
             {ONPOD_PRE_BUSINESS_ECONOMY_POLICY.communityEarnCaps.postDailyGrantLimit}회)·댓글(
@@ -163,19 +266,19 @@ export function StudioInfraHomeOffloadAndSimulator() {
       </section>
 
       {/* 인터랙티브 과금·프라이버시 정책 시뮬레이터 (Progressive Disclosure) */}
-      <details className="infra-atelier__surface-linen rounded-2xl p-5" data-testid="infra-policy-simulator">
+      <details className="infra-atelier__surface-linen min-w-0 rounded-2xl p-4 sm:p-5" data-testid="infra-policy-simulator">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-3 font-black [word-break:keep-all]">
           <span className="inline-flex items-center gap-2 text-base">
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            과금 차단 · 홈 P2P · 미공개 원고 AI 라우팅 정책 시뮬레이터 열어보기
+            <SlidersHorizontal size={18} className="shrink-0" aria-hidden="true" />
+            <span>과금 차단 · 홈 P2P · 미공개 원고 AI 라우팅 정책 시뮬레이터 열어보기</span>
           </span>
           <span className="infra-badge" data-kind={activeSimGuardCount > 0 ? "hard-stop-gate" : "hard-cap-free"}>
             현재 차단 작동 {activeSimGuardCount}건 · 초과과금 ₩0
           </span>
         </summary>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-3">
-          <div className="infra-atelier__card grid gap-3 rounded-xl p-4">
+        <div className="mt-5 grid min-w-0 gap-4 lg:grid-cols-3">
+          <div className="infra-atelier__card grid min-w-0 gap-3 rounded-xl p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-black">TURN 월 사용량 (GiB)</span>
               <span className="text-sm font-black tabular-nums">{simTurnUsedGiB} / 1,000 GiB</span>
@@ -200,7 +303,7 @@ export function StudioInfraHomeOffloadAndSimulator() {
             </p>
           </div>
 
-          <div className="infra-atelier__card grid gap-3 rounded-xl p-4">
+          <div className="infra-atelier__card grid min-w-0 gap-3 rounded-xl p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-black">R2 Standard 사용량 (GB)</span>
               <span className="text-sm font-black tabular-nums">{simR2UsedGb.toFixed(2)} / 10.00 GB</span>
@@ -225,7 +328,7 @@ export function StudioInfraHomeOffloadAndSimulator() {
             </p>
           </div>
 
-          <div className="infra-atelier__card grid gap-3 rounded-xl p-4">
+          <div className="infra-atelier__card grid min-w-0 gap-3 rounded-xl p-4">
             <span className="text-sm font-black">BYOK · 홈 P2P · 미공개 원고 AI 라우팅 검증</span>
             <div className="flex flex-wrap gap-2">
               <button

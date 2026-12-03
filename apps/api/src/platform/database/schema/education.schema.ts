@@ -4,6 +4,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -11,6 +12,7 @@ import {
 import { sql } from "drizzle-orm";
 
 import { users } from "./auth.schema";
+import { bytea } from "./common.schema";
 
 /** 기관 종류 — 웹 교육 허브(EducationHubPage)의 분류와 같다. */
 export type EducationInstitutionKind =
@@ -39,6 +41,18 @@ export type EducationSubmissionStatus =
 export type EducationAssignmentStatus = "open" | "closed";
 
 export type EducationLicenseStatus = "recorded" | "voided";
+
+/** LTI 1.3 플랫폼(Tool Provider) 등록 상태. */
+export type EducationLtiPlatformStatus = "active" | "disabled";
+
+/** LTI 런치 메시지 종류. */
+export type EducationLtiMessageType = "resource-link" | "deep-linking";
+
+/** Canvas LMS 연결 상태. */
+export type EducationCanvasConnectionStatus = "active" | "disabled";
+
+/** Canvas 피드백 전송 기록 상태. */
+export type EducationCanvasFeedbackDeliveryStatus = "sent" | "failed";
 
 /** 5축 루브릭 축 — 웹 FIVE_AXIS_RUBRIC_SPECS와 같은 식별자다. */
 export type EducationRubricAxis =
@@ -415,6 +429,14 @@ export const educationGrades = pgTable(
   ],
 );
 
+export type EducationPortfolioExportKind = "personal" | "class";
+
+export type EducationPortfolioExportStatus =
+  | "pending"
+  | "ready"
+  | "failed"
+  | "expired";
+
 /**
  * 기관 일괄 이용권 장부.
  *
@@ -460,6 +482,317 @@ export const educationLicenseLedger = pgTable(
     check(
       "education_license_ledger_status_check",
       sql`${table.status} in ('recorded', 'voided')`,
+    ),
+  ],
+);
+
+/**
+ * LTI 1.3 플랫폼(Tool Provider) 등록.
+ *
+ * 기관 소유자가 LMS(Canvas·Moodle 등)를 플랫폼으로 등록한다. 한 플랫폼은
+ * (issuer, clientId, deploymentId) 한 쌍으로 식별한다. 인증 엔드포인트·
+ * JWKS 주소는 플랫폼이 제공하는 값 그대로 저장하고, 런치 검증 때
+ * 플랫폼 JWKS로 id_token 서명을 확인한다.
+ */
+export const educationLtiPlatforms = pgTable(
+  "education_lti_platform",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    institutionId: text("institutionId")
+      .notNull()
+      .references(() => educationInstitutions.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    issuer: text("issuer").notNull(),
+    clientId: text("clientId").notNull(),
+    authLoginUrl: text("authLoginUrl").notNull(),
+    authTokenUrl: text("authTokenUrl").notNull(),
+    keySetUrl: text("keySetUrl").notNull(),
+    deploymentId: text("deploymentId").notNull(),
+    status: text("status").$type<EducationLtiPlatformStatus>().notNull().default("active"),
+    createdBy: text("createdBy")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_lti_platform_issuer_client_deployment").on(
+      table.issuer,
+      table.clientId,
+      table.deploymentId,
+    ),
+    index("idx_education_lti_platform_institution").on(table.institutionId),
+    check(
+      "education_lti_platform_status_check",
+      sql`${table.status} in ('active', 'disabled')`,
+    ),
+  ],
+);
+
+/**
+ * LMS 강좌(context) → ToonStudio 반 연결.
+ *
+ * 런치의 `context.id`가 LMS 강좌 식별자다. 강사 런치에서 연결이 없으면
+ * 반을 새로 만들고 연결하고, 학생 런치는 연결된 반이 있어야 들어간다.
+ */
+export const educationLtiContexts = pgTable(
+  "education_lti_context",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    platformId: text("platformId")
+      .notNull()
+      .references(() => educationLtiPlatforms.id, { onDelete: "cascade" }),
+    contextId: text("contextId").notNull(),
+    classId: text("classId")
+      .notNull()
+      .references(() => educationClasses.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_lti_context_platform_context").on(
+      table.platformId,
+      table.contextId,
+    ),
+    index("idx_education_lti_context_class").on(table.classId),
+  ],
+);
+
+/**
+ * LMS 리소스 링크(resource link) → ToonStudio 과제 연결.
+ *
+ * 런치의 `resource_link.id`가 LMS 과제 링크 식별자다. 딥 링킹으로
+ * 기존 과제를 고르거나 강사 런치에서 새로 만들 때 연결한다.
+ * lineitemUrl은 런치의 AGS 클레임에서 받은 성적 제출 주소다.
+ */
+export const educationLtiResourceLinks = pgTable(
+  "education_lti_resource_link",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    platformId: text("platformId")
+      .notNull()
+      .references(() => educationLtiPlatforms.id, { onDelete: "cascade" }),
+    resourceLinkId: text("resourceLinkId").notNull(),
+    assignmentId: text("assignmentId")
+      .notNull()
+      .references(() => educationAssignments.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    lineitemUrl: text("lineitemUrl"),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_lti_resource_link_platform_link").on(
+      table.platformId,
+      table.resourceLinkId,
+    ),
+    index("idx_education_lti_resource_link_assignment").on(table.assignmentId),
+  ],
+);
+
+/**
+ * 검증된 LTI 런치 기록 (감사·AGS 조회용).
+ *
+ * id_token 원문은 저장하지 않는다. AGS 점수 제출 때는 이 기록에서
+ * 해당 학생·과제의 최신 런치(lineitemUrl·역할)를 찾는다.
+ */
+export const educationLtiLaunches = pgTable(
+  "education_lti_launch",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    platformId: text("platformId")
+      .notNull()
+      .references(() => educationLtiPlatforms.id, { onDelete: "cascade" }),
+    deploymentId: text("deploymentId").notNull(),
+    messageType: text("messageType").$type<EducationLtiMessageType>().notNull(),
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ltiSub: text("ltiSub").notNull(),
+    contextId: text("contextId"),
+    resourceLinkId: text("resourceLinkId"),
+    roles: jsonb("roles").$type<string[]>().notNull().default([]),
+    lineitemUrl: text("lineitemUrl"),
+    targetLinkUri: text("targetLinkUri"),
+    deepLinkReturnUrl: text("deepLinkReturnUrl"),
+    deepLinkData: text("deepLinkData"),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("idx_education_lti_launch_platform_user").on(
+      table.platformId,
+      table.userId,
+      table.createdAt,
+    ),
+    index("idx_education_lti_launch_resource_link").on(
+      table.platformId,
+      table.resourceLinkId,
+      table.createdAt,
+    ),
+    check(
+      "education_lti_launch_message_type_check",
+      sql`${table.messageType} in ('resource-link', 'deep-linking')`,
+    ),
+  ],
+);
+
+/** 기관별 Canvas LMS 연결 (API 토큰은 AES-256-GCM 봉투 저장). */
+export const educationCanvasConnections = pgTable(
+  "education_canvas_connection",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    institutionId: text("institutionId").notNull().references(() => educationInstitutions.id, { onDelete: "cascade" }),
+    canvasBaseUrl: text("canvasBaseUrl").notNull(),
+    apiTokenEncrypted: text("apiTokenEncrypted").notNull(),
+    status: text("status").$type<EducationCanvasConnectionStatus>().notNull().default("active"),
+    createdBy: text("createdBy").notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_canvas_connection_institution").on(table.institutionId),
+    index("idx_education_canvas_connection_institution").on(table.institutionId),
+    check("education_canvas_connection_status_check", sql`${table.status} in ('active', 'disabled')`),
+    check("education_canvas_connection_url_check", sql`${table.canvasBaseUrl} ~ '^https://[^/?#]+$'`),
+  ],
+);
+
+/** Canvas 피드백 전송 기록 (채점+내용 해시별 성공 1건 부분 unique). */
+export const educationCanvasFeedbackDeliveries = pgTable(
+  "education_canvas_feedback_delivery",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    gradeId: text("gradeId").notNull().references(() => educationGrades.id, { onDelete: "cascade" }),
+    submissionId: text("submissionId").notNull().references(() => educationSubmissions.id, { onDelete: "cascade" }),
+    canvasCourseId: text("canvasCourseId").notNull(),
+    canvasAssignmentId: text("canvasAssignmentId").notNull(),
+    canvasUserId: text("canvasUserId").notNull(),
+    feedbackHash: text("feedbackHash").notNull(),
+    status: text("status").$type<EducationCanvasFeedbackDeliveryStatus>().notNull().default("sent"),
+    canvasCommentId: text("canvasCommentId"),
+    errorMessage: text("errorMessage").notNull().default(""),
+    attemptedAt: timestamp("attemptedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp("sentAt", { mode: "date", withTimezone: true }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_canvas_delivery_sent_content").on(table.gradeId, table.feedbackHash).where(sql`${table.status} = 'sent'`),
+    index("idx_education_canvas_delivery_submission").on(table.submissionId),
+    index("idx_education_canvas_delivery_grade").on(table.gradeId),
+    check("education_canvas_feedback_delivery_status_check", sql`${table.status} in ('sent', 'failed')`),
+  ],
+);
+
+/** 포트폴리오 내보내기 작업 1건 (personal/class ZIP bytea, 24시간 기한). */
+export const educationPortfolioExports = pgTable(
+  "education_portfolio_export",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    classId: text("classId").notNull().references(() => educationClasses.id, { onDelete: "cascade" }),
+    studentId: text("studentId").references(() => users.id, { onDelete: "cascade" }),
+    requestedBy: text("requestedBy").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<EducationPortfolioExportKind>().notNull(),
+    assignmentIds: jsonb("assignmentIds").$type<readonly string[] | null>(),
+    fromWeek: integer("fromWeek"),
+    toWeek: integer("toWeek"),
+    status: text("status").$type<EducationPortfolioExportStatus>().notNull().default("pending"),
+    fileSha256: text("fileSha256"),
+    fileSizeBytes: integer("fileSizeBytes"),
+    fileBytes: bytea("fileBytes"),
+    error: text("error").notNull().default(""),
+    expiresAt: timestamp("expiresAt", { mode: "date", withTimezone: true }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_education_portfolio_export_class_created").on(table.classId, table.createdAt),
+    index("idx_education_portfolio_export_requested_by").on(table.requestedBy),
+    check("education_portfolio_export_kind_check", sql`${table.kind} in ('personal', 'class')`),
+    check("education_portfolio_export_status_check", sql`${table.status} in ('pending', 'ready', 'failed', 'expired')`),
+    check("education_portfolio_export_personal_student_check", sql`${table.kind} <> 'personal' or ${table.studentId} is not null`),
+    check(
+      "education_portfolio_export_week_check",
+      sql`(${table.fromWeek} is null or (${table.fromWeek} >= 1 and ${table.fromWeek} <= 24)) and (${table.toWeek} is null or (${table.toWeek} >= 1 and ${table.toWeek} <= 24)) and (${table.fromWeek} is null or ${table.toWeek} is null or ${table.fromWeek} <= ${table.toWeek})`,
+    ),
+    check("education_portfolio_export_file_check", sql`${table.fileSizeBytes} is null or ${table.fileSizeBytes} >= 0`),
+    check(
+      "education_portfolio_export_ready_file_check",
+      sql`${table.status} <> 'ready' or (${table.fileBytes} is not null and ${table.fileSha256} is not null and ${table.fileSizeBytes} is not null and ${table.expiresAt} is not null)`,
+    ),
+  ],
+);
+
+/**
+ * Canvas 루브릭 기준 매핑.
+ *
+ * 기관의 Canvas 과제(course/assignment)마다 ToonStudio 5축 루브릭
+ * 축을 Canvas 루브릭 기준(criterion) 식별자에 연결한다. 매핑이
+ * 있으면 피드백 전송 때 코멘트와 함께 rubric_assessment(기준별
+ * 점수)를 같은 Canvas API 호출로 보낸다. pointsPossible은 Canvas
+ * 기준의 만점(기본값 5)으로, ToonStudio 1~5점 점수를 이 만점에
+ * 비례해 환산한다. 매핑이 없으면 코멘트만 보낸다.
+ */
+export const educationCanvasRubricMappings = pgTable(
+  "education_canvas_rubric_mapping",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    institutionId: text("institutionId")
+      .notNull()
+      .references(() => educationInstitutions.id, { onDelete: "cascade" }),
+    canvasCourseId: text("canvasCourseId").notNull(),
+    canvasAssignmentId: text("canvasAssignmentId").notNull(),
+    axis: text("axis").$type<EducationRubricAxis>().notNull(),
+    criterionId: text("criterionId").notNull(),
+    pointsPossible: real("pointsPossible").notNull().default(5),
+    createdBy: text("createdBy")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_education_canvas_rubric_mapping_axis").on(
+      table.institutionId,
+      table.canvasCourseId,
+      table.canvasAssignmentId,
+      table.axis,
+    ),
+    index("idx_education_canvas_rubric_mapping_assignment").on(
+      table.institutionId,
+      table.canvasCourseId,
+      table.canvasAssignmentId,
+    ),
+    check(
+      "education_canvas_rubric_mapping_axis_check",
+      sql`${table.axis} in ('direction-composition', 'perspective-anatomy', 'lineart-pressure', 'balloon-readability', 'finish-polish')`,
+    ),
+    check(
+      "education_canvas_rubric_mapping_criterion_check",
+      sql`char_length(btrim(${table.criterionId})) between 1 and 128`,
+    ),
+    check(
+      "education_canvas_rubric_mapping_points_check",
+      sql`${table.pointsPossible} >= 0.5 and ${table.pointsPossible} <= 100`,
     ),
   ],
 );

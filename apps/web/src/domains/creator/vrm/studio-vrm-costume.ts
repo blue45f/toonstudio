@@ -6,6 +6,8 @@
 // 설계 원칙: three/VRM 의존 없이 "이름 → 분류" 순수 함수로 분리해 단위 테스트가 가능하다.
 // 실제 씬그래프 순회·머티리얼 변경은 StudioVrmPoser가 이 분류 결과를 받아 수행한다.
 
+import { costumeRegionStylesToList, sanitizeCostumeRegionStyles, type CostumeRegionStyles } from "../contracts/character-document-v3/character-garment-look";
+
 export const VRM_COSTUME_VERSION = 1 as const;
 
 export type CostumeSlot =
@@ -231,18 +233,25 @@ export interface CostumeState {
   hidden: string[];
   /** 메시 노드 이름 → 적용 색(hex). */
   recolor: Record<string, string>;
+  /**
+   * G09 재질(프리미티브) 영역 `<메시 키>#m<재질 번호>` → 색 · 사용자 이름. 메시 색(`recolor`)보다 우선한다.
+   * 없는 예전 문서는 메시 단위 색만 쓴다(추가형 필드라 문서 버전은 그대로 1).
+   */
+  regions?: CostumeRegionStyles;
 }
 
 export interface SerializedCostume {
   version: typeof VRM_COSTUME_VERSION;
   hidden: string[];
   recolor: Record<string, string>;
+  /** 직렬화는 배열이다 — 장면 문서의 정규 데이터가 `#` 가 든 객체 키를 받지 않는다. */
+  regions?: { readonly key: string; readonly color?: string; readonly label?: string }[];
 }
 
 export function parseCostumeState(raw: unknown): CostumeState {
   const empty: CostumeState = { hidden: [], recolor: {} };
   if (!raw || typeof raw !== "object") return empty;
-  const r = raw as { hidden?: unknown; recolor?: unknown };
+  const r = raw as { hidden?: unknown; recolor?: unknown; regions?: unknown };
   const hidden = Array.isArray(r.hidden) ? r.hidden.filter((x): x is string => typeof x === "string") : [];
   const recolor: Record<string, string> = {};
   if (r.recolor && typeof r.recolor === "object") {
@@ -250,10 +259,12 @@ export function parseCostumeState(raw: unknown): CostumeState {
       if (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v)) recolor[k] = v.toLowerCase();
     }
   }
-  return { hidden, recolor };
+  const regions = sanitizeCostumeRegionStyles(r.regions);
+  return regions ? { hidden, recolor, regions } : { hidden, recolor };
 }
 
 export function serializeCostume(state: CostumeState): SerializedCostume | undefined {
-  if (state.hidden.length === 0 && Object.keys(state.recolor).length === 0) return undefined;
-  return { version: VRM_COSTUME_VERSION, hidden: [...state.hidden], recolor: { ...state.recolor } };
+  const regions = costumeRegionStylesToList(state.regions);
+  if (state.hidden.length === 0 && Object.keys(state.recolor).length === 0 && regions.length === 0) return undefined;
+  return { version: VRM_COSTUME_VERSION, hidden: [...state.hidden], recolor: { ...state.recolor }, ...(regions.length > 0 ? { regions } : {}) };
 }

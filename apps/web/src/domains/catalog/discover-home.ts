@@ -1,5 +1,6 @@
 import type { Title } from "@/shared/lib/types";
 
+import { isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { WEEK_DAYS } from "@/shared/lib/taxonomy";
 import { kstDayOfWeek } from "@/shared/lib/utils";
 
@@ -95,21 +96,42 @@ function validShelfTitles(list: readonly Title[] | undefined | null): readonly T
   return list.filter((item): item is Title => Boolean(item && typeof item.id === "string" && item.id.trim().length > 0));
 }
 
+/** 실제 렌더링 가능한 정상 표지 URL을 가진 작품인지 판별한다(빈 값·만료된 KMAS URL 제외). */
+export function hasWorkingCoverImage(title: Pick<Title, "coverImage"> | null | undefined): boolean {
+  return isRenderableCoverUrl(title?.coverImage);
+}
+
+/**
+ * 정상 표지가 확인된 작품을 원래 순서를 보존한 채 앞쪽으로 배치한다.
+ * 모든 항목이 정상 표지이거나 모두 표지가 없을 때는 기존 순서를 그대로 유지한다.
+ */
+export function prioritizeWorkingCoverTitles(titles: readonly Title[]): Title[] {
+  const withCover: Title[] = [];
+  const withoutCover: Title[] = [];
+  for (const title of titles) {
+    if (hasWorkingCoverImage(title)) withCover.push(title);
+    else withoutCover.push(title);
+  }
+  return [...withCover, ...withoutCover];
+}
+
 /**
  * 스냅샷을 화면 레일 목록으로 바꾼다. 비어 있는 레일은 빼서 빈 가로 스크롤이 생기지 않게 한다.
  * `now`는 "최근 공개" 레일에서 미래 연도를 거르는 기준 시각이다(테스트용 주입).
  */
 export function buildDiscoverShelves(snapshot: DiscoverHomeSnapshot, now: Date = new Date()): DiscoverShelf[] {
   const maxYear = currentKstYear(now);
-  const todayReleases = validShelfTitles(snapshot.todayReleases);
-  const topRated = validShelfTitles(snapshot.topRated);
-  const waitFree = validShelfTitles(snapshot.waitFree);
-  const newest = validShelfTitles(snapshot.newest);
+  const todayReleases = prioritizeWorkingCoverTitles(validShelfTitles(snapshot.todayReleases));
+  const topRated = prioritizeWorkingCoverTitles(validShelfTitles(snapshot.topRated));
+  const waitFree = prioritizeWorkingCoverTitles(validShelfTitles(snapshot.waitFree));
+  const newest = prioritizeWorkingCoverTitles(
+    validShelfTitles(snapshot.newest).filter((title) => hasPlausibleReleaseYear(title, maxYear)),
+  );
   const shelves: DiscoverShelf[] = [
     { id: "weekday", titles: todayReleases, href: "/calendar" },
     { id: "top-rated", titles: topRated, href: "/ranking?axis=rating" },
     { id: "free", titles: waitFree, href: "/search?pricing=free,wait-free" },
-    { id: "newest", titles: newest.filter((title) => hasPlausibleReleaseYear(title, maxYear)), href: "/explore?sort=newest" },
+    { id: "newest", titles: newest, href: "/explore?sort=newest" },
   ];
   return shelves
     .map((shelf) => ({ ...shelf, titles: shelf.titles.slice(0, DISCOVER_SHELF_LIMIT) }))
@@ -125,8 +147,10 @@ export interface DiscoverSpotlightPick {
 }
 
 /**
- * 히어로에 둘 대표 작품을 고른다 — 편집 추천(spotlight)이 없으면 평점 랭킹 1위로 대신한다.
- * 함께 보여 줄 작품은 편집 추천 → 평점 랭킹 순으로 채우고 대표 작품과 겹치지 않게 한다.
+ * 히어로에 둘 대표 작품을 고른다 — 편집 추천(spotlight) → featured → 평점 랭킹 순서를 기본으로
+ * 하되, 첫 화면(above-the-fold)이 깨진 KMAS 폴백으로 채워지지 않도록 검증된 정상 표지를 가진
+ * 작품을 우선 승격한다. 기본 후보군에 정상 표지가 부족할 때만 같은 스냅샷의 보조 레일에서
+ * 정상 표지 작품을 보충한다.
  */
 export function pickDiscoverSpotlight(snapshot: DiscoverHomeSnapshot): DiscoverSpotlightPick | null {
   const featured = validShelfTitles(snapshot.featured);
@@ -135,17 +159,43 @@ export function pickDiscoverSpotlight(snapshot: DiscoverHomeSnapshot): DiscoverS
     snapshot.spotlight && typeof snapshot.spotlight.id === "string" && snapshot.spotlight.id.trim().length > 0
       ? snapshot.spotlight
       : null;
-  const lead = spotlightLead ?? featured[0] ?? topRated[0] ?? null;
-  if (!lead) return null;
-  const seen = new Set([lead.id]);
-  const more: Title[] = [];
-  for (const title of [...featured, ...topRated]) {
-    if (more.length >= DISCOVER_SPOTLIGHT_EXTRA_COUNT) break;
-    if (seen.has(title.id)) continue;
-    seen.add(title.id);
-    more.push(title);
+
+  const primaryPool: Title[] = [];
+  const primaryIds = new Set<string>();
+  for (const title of [...(spotlightLead ? [spotlightLead] : []), ...featured, ...topRated]) {
+    if (primaryIds.has(title.id)) continue;
+    primaryIds.add(title.id);
+    primaryPool.push(title);
   }
-  return { lead, more };
+  if (primaryPool.length === 0) return null;
+
+  const targetCount = 1 + DISCOVER_SPOTLIGHT_EXTRA_COUNT;
+  const primaryWithCover = primaryPool.filter((title) => hasWorkingCoverImage(title));
+  const primaryWithoutCover = primaryPool.filter((title) => !hasWorkingCoverImage(title));
+
+  const supplementalWithCover: Title[] = [];
+  if (primaryWithCover.length < targetCount) {
+    const seen = new Set(primaryIds);
+    const supplementalPool = [
+      ...validShelfTitles(snapshot.todayReleases),
+      ...validShelfTitles(snapshot.waitFree),
+      ...validShelfTitles(snapshot.newest),
+    ];
+    for (const title of supplementalPool) {
+      if (primaryWithCover.length + supplementalWithCover.length >= targetCount) break;
+      if (seen.has(title.id) || !hasWorkingCoverImage(title)) continue;
+      seen.add(title.id);
+      supplementalWithCover.push(title);
+    }
+  }
+
+  const ordered = [...primaryWithCover, ...supplementalWithCover, ...primaryWithoutCover];
+  const [lead, ...rest] = ordered;
+  if (!lead) return null;
+  return {
+    lead,
+    more: rest.slice(0, DISCOVER_SPOTLIGHT_EXTRA_COUNT),
+  };
 }
 
 /** `ids` 순서(최근 본 순)대로 작품을 정렬한다. 응답에 없는 id는 건너뛴다. */

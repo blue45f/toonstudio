@@ -18,6 +18,7 @@ import {
   MINI_CANVAS_WIDTH,
   paintKubelkaMunkDemo,
   paintMiniBrushSegment,
+  playFlagshipNibFoleyCue,
   resolveMiniCanvasPoint,
   type CanvasPoint,
 } from "./flagship-brush-engine";
@@ -88,10 +89,10 @@ export function HomeFlagshipInteractiveShowcase() {
     if (audio && audio.state !== "closed") void audio.close().catch(() => false);
   }, []);
 
-  const playTactileCue = useCallback(() => {
-    if (!nibSoundOn || typeof window === "undefined") return;
+  const playTactileCue = useCallback((mode: "stroke" | "preview" = "stroke", force = false) => {
+    if ((!nibSoundOn && !force) || typeof window === "undefined") return;
     const nowMs = Date.now();
-    if (nowMs - lastAudioMsRef.current < 80) return;
+    if (!force && nowMs - lastAudioMsRef.current < 52) return;
     lastAudioMsRef.current = nowMs;
     const AudioCtor = window.AudioContext ?? (window as WindowWithWebkitAudio).webkitAudioContext;
     if (!AudioCtor) return;
@@ -99,27 +100,7 @@ export function HomeFlagshipInteractiveShowcase() {
       const ctx = audioCtxRef.current ?? new AudioCtor();
       audioCtxRef.current = ctx;
       if (ctx.state === "suspended") void ctx.resume().catch(() => false);
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(activeBrush === "gpen" ? 840 : 620, now);
-      osc.frequency.exponentialRampToValueAtTime(290, now + 0.04);
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(1650, now);
-      gain.gain.setValueAtTime(0.025, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      osc.onended = () => {
-        osc.disconnect();
-        filter.disconnect();
-        gain.disconnect();
-      };
-      osc.start(now);
-      osc.stop(now + 0.055);
+      playFlagshipNibFoleyCue(ctx, activeBrush, mode);
     } catch {
       return;
     }
@@ -254,7 +235,11 @@ export function HomeFlagshipInteractiveShowcase() {
               className="fsh-btn"
               data-testid="flagship-sound-toggle"
               aria-pressed={nibSoundOn}
-              onClick={() => setNibSoundOn((prev) => !prev)}
+              onClick={() => {
+                const next = !nibSoundOn;
+                setNibSoundOn(next);
+                if (next) playTactileCue("preview", true);
+              }}
             >
               {nibSoundOn ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
               <span>

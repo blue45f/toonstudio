@@ -6,6 +6,7 @@
  * StudioPage에서 분리한 순수 프레젠테이션 컴포넌트(상태 없음).
  */
 import { RotateCcw } from "lucide-react";
+import { Suspense, useState } from "react";
 
 import { StudioCanonicalFilterNotice } from "./filter/StudioCanonicalFilterNotice";
 import { StudioSliderRow, StudioSwatchChip } from "./studio-panel-ui";
@@ -17,6 +18,12 @@ import {
 } from "./studio-photo-filter";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const LazyStudioPhotoshopFeatureSuitePanel = lazyRetry(
+  () => import("./filter/StudioPhotoshopFeatureSuitePanel").then((m) => ({ default: m.StudioPhotoshopFeatureSuitePanel })),
+  "StudioPhotoshopFeatureSuitePanel",
+);
 
 export function StudioPhotoFilterPanel({
   value,
@@ -31,6 +38,8 @@ export function StudioPhotoFilterPanel({
 }): React.ReactElement {
   // 농도 0(보정 없음)이면 리셋 비활성 + "없음" 프리셋 칩을 활성으로 표시.
   const isIdentity = isIdentityPhotoFilter(value);
+  const [featureSuiteOpen, setFeatureSuiteOpen] = useState(false);
+  const [lastAppliedSuiteAction, setLastAppliedSuiteAction] = useState<string | null>(null);
 
   return (
     <div className="space-y-2">
@@ -95,6 +104,34 @@ export function StudioPhotoFilterPanel({
         />
         광도 유지 (Preserve Luminosity)
       </label>
+      <details
+        onToggle={(event) => setFeatureSuiteOpen(event.currentTarget.open)}
+        className="rounded-xl border border-line bg-card/80"
+      >
+        <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
+          고급 웹 필터 · 퀵 액션 스위트
+        </summary>
+        {featureSuiteOpen ? (
+          <div className="space-y-2 border-t border-line p-2.5">
+            {lastAppliedSuiteAction ? (
+              <p role="status" className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2">
+                {lastAppliedSuiteAction}
+              </p>
+            ) : null}
+            <Suspense fallback={<p className="text-xs text-fg-3">고급 웹 필터 스위트를 준비하고 있어요.</p>}>
+              <LazyStudioPhotoshopFeatureSuitePanel
+                onApplyFilterPreset={(presetName, category) => {
+                  setLastAppliedSuiteAction(`웹 필터 프리셋 적용: ${presetName} (${category})`);
+                  if (value.density === 0) onPatch({ density: 25 });
+                }}
+                onExecuteQuickAction={(actionId) => {
+                  setLastAppliedSuiteAction(`퀵 액션 실행됨: ${actionId}`);
+                }}
+              />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
       <StudioCanonicalFilterNotice panelId="StudioPhotoFilterPanel" />
     </div>
   );

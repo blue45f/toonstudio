@@ -28,6 +28,12 @@ import { registerWave141To146Extensions } from "./wave141-146-extensions";
 import { registerWave147To152Extensions } from "./wave147-152-extensions";
 import { registerWave153To158Extensions } from "./wave153-158-extensions";
 import { registerWave159To166Extensions } from "./wave159-166-extensions";
+import { registerFoundationalComputeRenderExtensions } from "./foundational-compute-render-extensions";
+import { registerBrushInkSurfaceExtensions } from "./brush-ink-surface-extensions";
+import { registerSceneRigLightingExtensions } from "./scene-rig-lighting-extensions";
+import { registerLetteringPacingPreflightExtensions } from "./lettering-pacing-preflight-extensions";
+import { registerCoreRuntimeClusterExtensions } from "./core-runtime-cluster-extensions";
+import { registerPathtraceCodecStorageExtensions } from "./pathtrace-codec-storage-extensions";
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
@@ -40,7 +46,7 @@ export function createWave68To70ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "천수 방정식 수채·유화 유체 엔진",
       capabilitySummaryKo: "2D 얕은 물방정식 · 2% 미만 질량 보존 · WebGPU 핑퐁 WGSL 3종",
       async execute() {
-        const wave68 = await import("../wasm64-wave68-shallow-water-fluid-paint");
+        const wave68 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave68-shallow-water-fluid-paint"]);
         const field = wave68.createShallowWaterPaintField(20, 20, { paperGrainSeed: 68 });
         const drop = wave68.depositFluidPaintDrop(field, {
           centerX: 10,
@@ -77,7 +83,7 @@ export function createWave68To70ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "60fps 모션툰·숏폼 자동 애니매틱",
       capabilitySummaryKo: "2.5D 시차 카메라(0px 여백) · BPM 비트 시퀀서 · 옵티컬 플로 60fps",
       async execute() {
-        const wave69 = await import("../wasm64-wave69-motion-toon-animatic-director");
+        const wave69 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave69-motion-toon-animatic-director"]);
         const layers = [
           {
             id: "bg",
@@ -140,7 +146,7 @@ export function createWave68To70ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "온디바이스 가중치 증류 · 적응 UI · 머클 금고",
       capabilitySummaryKo: "FP32→INT4 저랭크 증류 · 비의료 집중 제어(>=82%) · Merkle-CRDT 금고",
       async execute() {
-        const wave70 = await import("../wasm64-wave70-neural-distill-adaptive-merkle-sync");
+        const wave70 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave70-neural-distill-adaptive-merkle-sync"]);
         const outDim = 32;
         const inDim = 32;
         const weights = new Float32Array(outDim * inDim);
@@ -228,5 +234,11 @@ export function createFullStudioSupergapRuntimeHub(
   registerWave147To152Extensions(hub);
   registerWave153To158Extensions(hub);
   registerWave159To166Extensions(hub);
+  registerFoundationalComputeRenderExtensions(hub);
+  registerBrushInkSurfaceExtensions(hub);
+  registerSceneRigLightingExtensions(hub);
+  registerLetteringPacingPreflightExtensions(hub);
+  registerCoreRuntimeClusterExtensions(hub);
+  registerPathtraceCodecStorageExtensions(hub);
   return hub;
 }

@@ -18,6 +18,7 @@ import { useStudioDrawingPresentation } from "../studio-drawing-presentation";
 import { StudioToolHintPreferencesProvider } from "../StudioToolHint";
 import { StudioWorkspaceNavigator } from "../StudioWorkspaceNavigator";
 import { Container } from "@/shared/components/container";
+import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioOfflineOwnerPreviewVisibility, type StudioOfflinePreviewDisplay } from "../offline/studio-offline-owner-preview-visibility";
@@ -105,6 +106,8 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   }, [studioRootRef, studioAuthUserId, effectiveWorkId, s.saveIntentScope?.documentKey]);
   const drawingPresentation = clarity?.presentation ?? "integrated";
   const drawingAppPresentation = drawingPresentation === "app";
+  const isTablet = useIsTablet();
+  const clarityMobileChrome = Boolean(clarity?.active && isMobile && !isTablet);
   const legacyPagePigment = hasVisibleLegacyMixboxStrokes(s.elements, s.groups);
   const legacyMasterPigment = !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(s.master.elements, []);
 
@@ -147,7 +150,8 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       data-studio-ui-density={uiDensityMode}
       data-studio-drawing-clarity={clarity?.active ? "true" : undefined}
       data-studio-drawing-clarity-panel={clarity?.active ? clarity.panel ?? undefined : undefined}
-      data-studio-drawing-clarity-mobile={clarity?.active && isMobile ? "true" : undefined}
+      data-studio-drawing-clarity-mobile={clarityMobileChrome ? "true" : undefined}
+      data-studio-drawing-clarity-tablet={clarity?.active && isTablet ? "true" : undefined}
       data-studio-work-mode={workMode ?? "all"}
       data-studio-workspace-layout-source={s.studioDrawingClarityBaseline?.source}
       data-studio-drawing-presentation={drawingPresentation}

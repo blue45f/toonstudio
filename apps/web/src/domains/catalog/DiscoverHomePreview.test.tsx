@@ -208,4 +208,62 @@ describe("홈 발견 미리보기", () => {
     const disclosure = openWeekdayRail("Show weekday series");
     expect((await within(disclosure).findByRole("link", { name: "Webtoons updating today View all" })).getAttribute("href")).toBe("/calendar");
   });
+
+  it("깨진 KMAS 표지 대신 검증된 정상 표지 작품을 홈 미리보기 3장으로 우선 노출한다", () => {
+    const deadKmas = "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=broken";
+    const ok1 = { ...title("ok1"), coverImage: "https://image-comic.pstatic.net/webtoon/1/a.jpg" };
+    const ok2 = { ...title("ok2"), coverImage: "https://img.ridicdn.net/cover/2/xxlarge" };
+    const ok3 = { ...title("ok3"), coverImage: "https://ccdn.lezhin.com/v2/comics/3/thumb.jpg" };
+    const brokenSpot = { ...title("kmas1"), coverImage: deadKmas };
+    const brokenPick = { ...title("kmas2"), coverImage: deadKmas };
+
+    mockResource({
+      data: {
+        ...snapshot(currentKstWeekDay()),
+        spotlight: brokenSpot,
+        featured: [brokenSpot, brokenPick],
+        topRated: [ok1],
+        todayReleases: [brokenSpot, ok2],
+        waitFree: [ok3],
+      },
+    });
+    renderPreview();
+
+    const section = screen.getByRole("region", { name: "읽을 이야기 미리보기" });
+    const cards = within(section).getAllByRole("listitem");
+    expect(cards.map((item) => item.querySelector("a")?.getAttribute("href"))).toEqual([
+      "/title/ok1",
+      "/title/ok2",
+      "/title/ok3",
+    ]);
+    for (const card of cards) {
+      const img = card.querySelector("img");
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute("src")).toContain("/api/cover?u=");
+    }
+  });
+
+  it("깨진 KMAS 표지만 있는 경우 <img>를 요청하지 않고 에디토리얼 장르 폴백을 렌더한다", () => {
+    const broken = {
+      ...title("kmas-only"),
+      coverImage: "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=broken",
+    };
+    mockResource({
+      data: {
+        ...snapshot(currentKstWeekDay()),
+        spotlight: broken,
+        featured: [broken],
+        topRated: [],
+        todayReleases: [],
+        waitFree: [],
+        newest: [],
+      },
+    });
+    renderPreview();
+
+    const section = screen.getByRole("region", { name: "읽을 이야기 미리보기" });
+    expect(section.querySelector("img")).toBeNull();
+    expect(section.querySelector(".discover-home-cover-fallback--editorial")).not.toBeNull();
+    expect(section.querySelector("svg")).not.toBeNull();
+  });
 });

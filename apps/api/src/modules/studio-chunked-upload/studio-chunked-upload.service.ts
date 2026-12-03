@@ -125,6 +125,37 @@ export class StudioChunkedUploadService {
     return expired ?? { ...session, state: "expired" };
   }
 
+  /**
+   * 다른 활성(uploading) 세션이 같은 콘텐츠 주소(providerId + sha256) 청크를 참조하지 않을 때만
+   * derived 객체를 삭제한다. 교차 테넌트/동시 업로드 청크 조기 삭제를 방지한다.
+   */
+  private async deleteUnreferencedChunks(
+    sessionId: string,
+    contentType: string,
+    chunks: readonly StudioUploadSessionChunkRecord[],
+    storage: PrivateObjectStoragePort,
+    excludeSessionId?: string,
+  ): Promise<void> {
+    const uniqueChunks = new Map<string, StudioUploadSessionChunkRecord>();
+    for (const chunk of chunks) {
+      const key = `${chunk.providerId}:${chunk.sha256}`;
+      if (!uniqueChunks.has(key)) uniqueChunks.set(key, chunk);
+    }
+    await Promise.allSettled(
+      [...uniqueChunks.values()].map(async (chunk) => {
+        const activeReferences = await this.store.countActiveChunkReferences({
+          sha256: chunk.sha256,
+          providerId: chunk.providerId,
+          excludeSessionId: excludeSessionId ?? sessionId,
+        });
+        if (activeReferences > 0) return;
+        await storage.deleteGeneratedObject({
+          object: chunkReference(chunk, contentType),
+        });
+      }),
+    );
+  }
+
   private async sessionResponse(
     session: StudioUploadSessionRecord,
   ): Promise<StudioChunkedUploadSessionResponse> {
@@ -355,11 +386,18 @@ export class StudioChunkedUploadService {
         );
       }
       if (sha256Hex(bytes) !== chunk.sha256) {
-        // 저장된 청크가 손상됐다. 기록을 지워 클라이언트가 다시 올리게 한다.
+        // 저장된 청크가 손상됐다. 기록을 지워 클라이언트가 다시 올리게 하되
+        // 타 활성 세션 참조 중인 공유 객체는 함부로 지우지 않는다.
         await this.store.removeChunk(sessionId, chunk.chunkIndex);
-        await Promise.allSettled([
-          storage.deleteGeneratedObject({ object: reference }),
-        ]);
+        const remainingRefs = await this.store.countActiveChunkReferences({
+          sha256: chunk.sha256,
+          providerId: chunk.providerId,
+        });
+        if (remainingRefs === 0) {
+          await Promise.allSettled([
+            storage.deleteGeneratedObject({ object: reference }),
+          ]);
+        }
         throw new ConflictException({
           code: "chunk_corrupt",
           message: `${chunk.chunkIndex}번 청크가 손상돼 기록을 지웠어요. 해당 청크를 다시 올려주세요.`,
@@ -415,15 +453,14 @@ export class StudioChunkedUploadService {
       contentType: finalObject.contentType,
     });
     await this.store.markSessionState(sessionId, "completed");
-    // 임시 청크 객체를 정리한다. 정리 실패는 완료를 막지 않는다.
-    await Promise.allSettled(
-      chunks.map(async (chunk) => {
-        await storage.deleteGeneratedObject({
-          object: chunkReference(chunk, session.contentType),
-        });
-      }),
-    );
     await this.store.removeChunks(sessionId);
+    // 임시 청크 객체를 정리한다. 타 활성 세션 참조가 남아 있으면 삭제하지 않고, 정리 실패는 완료를 막지 않는다.
+    await this.deleteUnreferencedChunks(
+      sessionId,
+      session.contentType,
+      chunks,
+      storage,
+    );
     return {
       sessionId,
       fileName: session.fileName,
@@ -448,18 +485,17 @@ export class StudioChunkedUploadService {
       return this.sessionResponse(session);
     }
     const chunks = await this.store.listChunks(sessionId);
-    const storage = this.storage;
-    if (storage) {
-      await Promise.allSettled(
-        chunks.map(async (chunk) => {
-          await storage.deleteGeneratedObject({
-            object: chunkReference(chunk, session.contentType),
-          });
-        }),
-      );
-    }
     await this.store.removeChunks(sessionId);
     const aborted = await this.store.markSessionState(sessionId, "aborted");
+    const storage = this.storage;
+    if (storage) {
+      await this.deleteUnreferencedChunks(
+        sessionId,
+        session.contentType,
+        chunks,
+        storage,
+      );
+    }
     return this.sessionResponse(aborted ?? { ...session, state: "aborted" });
   }
 
@@ -473,18 +509,17 @@ export class StudioChunkedUploadService {
     let purgedChunkCount = 0;
     for (const session of expired) {
       const chunks = await this.store.listChunks(session.id);
-      if (storage) {
-        await Promise.allSettled(
-          chunks.map(async (chunk) => {
-            await storage.deleteGeneratedObject({
-              object: chunkReference(chunk, session.contentType),
-            });
-          }),
-        );
-      }
       purgedChunkCount += chunks.length;
       await this.store.removeChunks(session.id);
       await this.store.markSessionState(session.id, "expired");
+      if (storage) {
+        await this.deleteUnreferencedChunks(
+          session.id,
+          session.contentType,
+          chunks,
+          storage,
+        );
+      }
       purgedSessionIds.push(session.id);
     }
     return { purgedSessionIds, purgedChunkCount };

@@ -427,7 +427,7 @@ export class NibTactileVfxEngine {
       speedPxPerMs = Math.max(0, sample.speedPxPerMs);
     }
 
-    if (sample.phase === "cancel") this.cursorState[0] = 0;
+    if (sample.phase === "cancel" || sample.phase === "up") this.cursorState[0] = 0;
     else {
       writeCursorGeometryBuffer(
         this.cursorState, x, y, brushSizePx, sample.zoomScale,

@@ -19,6 +19,10 @@ import { ProductionDivisionOsRepository } from "./production-division-os.reposit
 import { ProductionDivisionOsService } from "./production-division-os.service";
 import { OrgWorldviewController } from "./org-worldview.controller";
 import { OrgWorldviewRepository } from "./org-worldview.repository";
+import { OrganizationController } from "./organization.controller";
+import { OrganizationRepository } from "./organization.repository";
+import { StageGateController } from "./stage-gate.controller";
+import { StageGateRepository } from "./stage-gate.repository";
 
 const privateObjectStorageModule = PrivateObjectStorageModule.fromEnvironment(process.env);
 
@@ -32,6 +36,8 @@ const privateObjectStorageModule = PrivateObjectStorageModule.fromEnvironment(pr
     ProductionVoiceCommentaryController,
     ProductionDivisionOsController,
     OrgWorldviewController,
+    OrganizationController,
+    StageGateController,
   ],
   providers: [
     { provide: PRODUCTION_TEAM_POOL, useValue: dbPool },
@@ -46,6 +52,8 @@ const privateObjectStorageModule = PrivateObjectStorageModule.fromEnvironment(pr
     ProductionDivisionOsRepository,
     ProductionDivisionOsService,
     OrgWorldviewRepository,
+    OrganizationRepository,
+    StageGateRepository,
   ],
   exports: [ProductionCollaborationService, ProductionDivisionOsService],
 })

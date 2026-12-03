@@ -135,6 +135,8 @@ export interface StudioLayerNavigatorItemRowProps {
   liveOwnership?: StudioLiveLayerOwnership | null;
   dragEnabled?: boolean;
   dropSide?: LayerSelectionDropSide | null;
+  /** 중앙 40% 클리핑 슬롯 드롭 활성 상태. */
+  dropClipTarget?: boolean;
   dragHelpId?: string;
   /** 최하단(zIndex === 0)이 아닐 때 true. false면 클리핑 마스크·핀치 병합 불가. */
   canClipBelow?: boolean;
@@ -172,6 +174,7 @@ export const StudioLayerNavigatorItemRow = memo(
     liveOwnership = null,
     dragEnabled = false,
     dropSide = null,
+    dropClipTarget = false,
     dragHelpId,
     canClipBelow = item.zIndex > 0,
   }: StudioLayerNavigatorItemRowProps) {
@@ -355,7 +358,7 @@ export const StudioLayerNavigatorItemRow = memo(
           aria-level={level}
           aria-selected={selected}
           aria-current={current ? "true" : undefined}
-          aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End Shift+ArrowUp Shift+ArrowDown Shift+Home Shift+End Shift+Space Enter Space F2 Shift+F10 Control+A Meta+A Control+G Meta+G Shift+Control+G Shift+Meta+G Control+] Meta+] Shift+Control+] Shift+Meta+] Control+[ Meta+[ Shift+Control+[ Shift+Meta+[ Alt+ArrowUp Alt+ArrowDown Shift+Alt+ArrowUp Shift+Alt+ArrowDown"
+          aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Home End Shift+ArrowUp Shift+ArrowDown Shift+Home Shift+End Shift+Space Enter Space F2 Shift+F10 Control+A Meta+A Control+G Meta+G Shift+Control+G Shift+Meta+G Control+Alt+G Meta+Alt+G Control+] Meta+] Shift+Control+] Shift+Meta+] Control+[ Meta+[ Shift+Control+[ Shift+Meta+[ Alt+ArrowUp Alt+ArrowDown Shift+Alt+ArrowUp Shift+Alt+ArrowDown"
           aria-label={`${item.label}, ${accessibleMetadata}`}
           tabIndex={tabStop ? 0 : -1}
           onFocus={() => stableHandlers.onRowFocus(rowKey)}
@@ -376,6 +379,7 @@ export const StudioLayerNavigatorItemRow = memo(
               : selected
                 ? "border-accent/50 bg-accent-soft/35 shadow-[inset_0_0_0_1px_oklch(0.72_0.185_42/0.1)]"
               : "border-transparent hover:border-line/80 hover:bg-raised/60",
+            dropClipTarget && "ring-2 ring-accent/80 bg-accent-soft/45",
             STUDIO_LAYER_NAVIGATOR_FOCUS_RING
           )}
           data-studio-layer-row="true"
@@ -385,6 +389,7 @@ export const StudioLayerNavigatorItemRow = memo(
           data-studio-live-ownership={showLiveOwnershipBadge ? liveOwnership!.kind : "free"}
           data-studio-live-ownership-blocked={peerBlocked ? "true" : "false"}
           data-studio-layer-drop-side={dropSide ?? undefined}
+          data-studio-layer-drop-zone={dropClipTarget ? "clip-to-target" : dropSide === "front" ? "before" : dropSide === "back" ? "after" : undefined}
           data-studio-layer-expression-mode={normalizedExpression?.expressionMode ?? undefined}
           data-studio-layer-color-tint={normalizedExpression?.layerColorTint.enabled ? "true" : undefined}
         >
@@ -397,6 +402,10 @@ export const StudioLayerNavigatorItemRow = memo(
                 dropSide === "front" ? "-top-0.5" : "-bottom-0.5"
               )}
             />
+          ) : dropClipTarget ? (
+            <span aria-hidden data-studio-layer-drop-indicator="clip-to-target" className="pointer-events-none absolute right-2 top-1/2 z-20 inline-flex -translate-y-1/2 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[0.6rem] font-bold text-on-accent shadow-sm">
+              <CornerDownRight size={11} aria-hidden />클리핑 연결
+            </span>
           ) : null}
           <div
             data-studio-layer-row-primary="true"
@@ -589,7 +598,6 @@ export const StudioLayerNavigatorItemRow = memo(
                       ? `${item.label} 표시`
                       : `${item.label} 숨김`
                 }
-                title={hiddenByGroup ? "상위 그룹이 숨겨져 있어 그룹을 먼저 표시해야 해요" : undefined}
               >
                 {effectivelyHidden ? <EyeOff size={13} /> : <Eye size={13} />}
               </button>
@@ -618,13 +626,6 @@ export const StudioLayerNavigatorItemRow = memo(
                       : item.locked
                         ? `${item.label} 잠금 해제`
                         : `${item.label} 잠금`
-                }
-                title={
-                  peerBlocked
-                    ? (liveStatusLabel ?? "다른 참가자가 편집 중이에요")
-                    : lockedByGroup
-                      ? "상위 그룹이 잠겨 있어 그룹 잠금을 먼저 해제해야 해요"
-                      : undefined
                 }
               >
                 {effectivelyLocked || peerBlocked ? <Lock size={13} /> : <LockOpen size={13} />}

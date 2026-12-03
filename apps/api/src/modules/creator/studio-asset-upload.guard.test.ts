@@ -139,6 +139,7 @@ describe("멀티파트 업로드 라우트의 Multer 이전 인증 가드", () =
         "modules/studio-project-graph/studio-recording-booth-asset.controller.ts#StudioRecordingBoothAssetController.create",
         "modules/studio-project-graph/studio-review-voice-note.controller.ts#StudioReviewVoiceNoteController.create",
         "modules/production-collaboration/production-integration.controller.ts#ProductionIntegrationController.createDocumensoEnvelope",
+        "modules/studio-chunked-upload/studio-chunked-upload.controller.ts#StudioChunkedUploadController.putChunk",
         "modules/studio-project-graph/studio-review-preview-producer.controller.ts#StudioReviewPreviewProducerController.upload",
       ]),
     );

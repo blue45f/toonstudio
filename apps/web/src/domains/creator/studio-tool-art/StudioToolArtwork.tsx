@@ -6,12 +6,71 @@ import {
   Spline, SquareDashed, Type, Upload, UserRound, Users, Waves,
 } from "lucide-react";
 
+import { useEffect, useState } from "react";
 import instruments from "./atelier-tools.webp";
 import commands from "./atelier-commands.webp";
 import edits from "./atelier-edit.webp";
 import media from "./atelier-media.webp";
 import workbench from "./atelier-workbench.webp";
 import "./StudioToolArtwork.css";
+
+const READY_ATLASES = new Set<string>();
+const FAILED_ATLASES = new Set<string>();
+const INFLIGHT_ATLASES = new Set<string>();
+const ATLAS_LISTENERS = new Map<string, Set<() => void>>();
+
+function notifyAtlasListeners(atlas: string): void {
+  const listeners = ATLAS_LISTENERS.get(atlas);
+  if (!listeners) return;
+  for (const listener of listeners) listener();
+}
+
+function warmStudioArtworkAtlas(atlas: string): void {
+  if (
+    typeof window === "undefined"
+    || typeof window.Image !== "function"
+    || READY_ATLASES.has(atlas)
+    || FAILED_ATLASES.has(atlas)
+    || INFLIGHT_ATLASES.has(atlas)
+  ) {
+    return;
+  }
+  INFLIGHT_ATLASES.add(atlas);
+  let preloader: HTMLImageElement;
+  try {
+    preloader = new window.Image();
+  } catch {
+    INFLIGHT_ATLASES.delete(atlas);
+    return;
+  }
+  preloader.decoding = "sync";
+  const markReady = () => {
+    INFLIGHT_ATLASES.delete(atlas);
+    READY_ATLASES.add(atlas);
+    notifyAtlasListeners(atlas);
+  };
+  const markError = () => {
+    INFLIGHT_ATLASES.delete(atlas);
+    FAILED_ATLASES.add(atlas);
+    notifyAtlasListeners(atlas);
+  };
+  preloader.onload = () => {
+    if (typeof preloader.decode === "function") {
+      void preloader.decode().then(markReady, markReady);
+    } else {
+      markReady();
+    }
+  };
+  preloader.onerror = markError;
+  preloader.src = atlas;
+  if (preloader.complete && preloader.naturalWidth > 0) {
+    markReady();
+  }
+}
+
+for (const atlasUrl of [instruments, commands, edits, media, workbench]) {
+  warmStudioArtworkAtlas(atlasUrl);
+}
 
 const tools = {
   pen: [instruments, 0, 0, PenTool], eraser: [instruments, 1, 0, Eraser], brush: [instruments, 2, 0, Brush], color: [instruments, 3, 0, Palette],
@@ -35,45 +94,78 @@ export type StudioToolArtworkVariant = "glyph" | "art";
 
 /**
  * 버튼 이름은 호출자가 제공한다.
- * 기본값("glyph")은 <=48px 고밀도 크롬에서 단일 획선 Lucide 아이콘을 선명하게 표시하고,
- * showcase 카드("art") 또는 사용자 일러스트 모드에서 아틀리에 삽화 아틀라스를 표시한다.
+ * 기본값("art")은 컬러 아틀리에 일러스트 스프라이트를 선명하게 표시하고,
+ * 고대비·강제 색상·명시적 `variant="glyph"` 또는 `:root[data-studio-icon-style="glyph"]`에서는
+ * 카테고리 OKLCH 색상을 입힌 단일 획선 아이콘으로 자동 전환한다.
  */
 export function StudioToolArtwork({
   tool,
   className = "",
-  variant = "glyph",
+  variant = "art",
 }: {
   readonly tool: StudioArtworkTool;
   readonly className?: string;
   readonly variant?: StudioToolArtworkVariant;
 }) {
   const [atlas, column, row, Fallback] = tools[tool];
+  const [, setAtlasTick] = useState(0);
+  const ready = READY_ATLASES.has(atlas);
+  const failed = FAILED_ATLASES.has(atlas);
+
+  useEffect(() => {
+    if (READY_ATLASES.has(atlas) || FAILED_ATLASES.has(atlas)) return;
+    let listeners = ATLAS_LISTENERS.get(atlas);
+    if (!listeners) {
+      listeners = new Set();
+      ATLAS_LISTENERS.set(atlas, listeners);
+    }
+    const listener = () => setAtlasTick((n) => n + 1);
+    listeners.add(listener);
+    warmStudioArtworkAtlas(atlas);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, [atlas]);
+
   return (
     <span
       className={`studio-tool-art ${className}`.trim()}
       data-studio-tool-art={tool}
       data-studio-tool-art-variant={variant}
+      data-art-failed={failed ? "true" : undefined}
       aria-hidden="true"
     >
       <img
         key={atlas}
+        ref={(img) => {
+          if (img && img.complete && img.naturalWidth > 0) {
+            READY_ATLASES.add(atlas);
+            img.dataset.ready = "true";
+          }
+        }}
         src={atlas}
+        data-ready={ready ? "true" : undefined}
         alt=""
         draggable={false}
-        decoding="async"
+        decoding="sync"
         style={{
           left: `-${column * 100}%`,
           top: `-${row * 100}%`,
           ...(atlas === workbench && { width: "300%", height: "200%" }),
         }}
         onLoad={(event) => {
+          READY_ATLASES.add(atlas);
+          FAILED_ATLASES.delete(atlas);
           event.currentTarget.dataset.ready = "true";
+          setAtlasTick((n) => n + 1);
         }}
         onError={(event) => {
+          FAILED_ATLASES.add(atlas);
           delete event.currentTarget.dataset.ready;
+          setAtlasTick((n) => n + 1);
         }}
       />
-      <Fallback strokeWidth={1.65} aria-hidden="true" focusable="false" />
+      <Fallback strokeWidth={1.75} aria-hidden="true" focusable="false" />
     </span>
   );
 }

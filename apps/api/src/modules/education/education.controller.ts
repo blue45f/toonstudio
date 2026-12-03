@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Headers,
@@ -11,11 +12,16 @@ import {
   Post,
   Put,
   Query,
+  Req,
+  Res,
 } from "@nestjs/common";
+import type { Request, Response } from "express";
 
 import { EducationAssignmentService } from "./education-assignment.service";
+import { EducationCanvasService } from "./education-canvas.service";
 import { EducationInstitutionService } from "./education-institution.service";
 import { EducationLicenseService } from "./education-license.service";
+import { EducationPortfolioService } from "./education-portfolio.service";
 
 @Controller()
 export class EducationController {
@@ -26,6 +32,10 @@ export class EducationController {
     private readonly assignments: EducationAssignmentService,
     @Inject(EducationLicenseService)
     private readonly licenses: EducationLicenseService,
+    @Inject(EducationCanvasService)
+    private readonly canvas: EducationCanvasService,
+    @Inject(EducationPortfolioService)
+    private readonly portfolio: EducationPortfolioService,
   ) {}
 
   @Post("education/institutions")
@@ -158,6 +168,92 @@ export class EducationController {
     return this.assignments.markSubmissionPassed(userId, submissionId);
   }
 
+  @Post("education/institutions/:institutionId/canvas-connection")
+  connectCanvas(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.canvas.connectCanvas(userId, institutionId, body);
+  }
+
+  @Get("education/institutions/:institutionId/canvas-connection")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getCanvasConnection(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+  ) {
+    return this.canvas.getCanvasConnection(userId, institutionId);
+  }
+
+  @Post("education/institutions/:institutionId/canvas-connection/disable")
+  @HttpCode(HttpStatus.OK)
+  disableCanvasConnection(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+  ) {
+    return this.canvas.disableCanvasConnection(userId, institutionId);
+  }
+
+  @Post("education/institutions/:institutionId/canvas-rubric-mappings")
+  setCanvasRubricMappings(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.canvas.setCanvasRubricMappings(userId, institutionId, body);
+  }
+
+  @Get("education/institutions/:institutionId/canvas-rubric-mappings")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listCanvasRubricMappings(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Query("canvasCourseId") canvasCourseId: string | undefined,
+    @Query("canvasAssignmentId") canvasAssignmentId: string | undefined,
+  ) {
+    return this.canvas.listCanvasRubricMappings(
+      userId,
+      institutionId,
+      canvasCourseId,
+      canvasAssignmentId,
+    );
+  }
+
+  @Delete(
+    "education/institutions/:institutionId/canvas-rubric-mappings/:mappingId",
+  )
+  deleteCanvasRubricMapping(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("institutionId") institutionId: string,
+    @Param("mappingId") mappingId: string,
+  ) {
+    return this.canvas.deleteCanvasRubricMapping(
+      userId,
+      institutionId,
+      mappingId,
+    );
+  }
+
+  @Post("education/submissions/:submissionId/canvas-feedback")
+  @HttpCode(HttpStatus.OK)
+  sendCanvasFeedback(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("submissionId") submissionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.canvas.sendCanvasFeedback(userId, submissionId, body);
+  }
+
+  @Get("education/submissions/:submissionId/canvas-feedback")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listCanvasDeliveries(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("submissionId") submissionId: string,
+  ) {
+    return this.canvas.listCanvasDeliveries(userId, submissionId);
+  }
+
   @Get("education/classes/:classId/lesson-plan")
   @Header("Cache-Control", "private, no-store, max-age=0")
   getLessonPlan(
@@ -212,5 +308,54 @@ export class EducationController {
     @Query("limit") limit?: string,
   ) {
     return this.licenses.listAdminLicenses(userId, limit);
+  }
+
+  @Post("education/classes/:classId/portfolio-exports")
+  @HttpCode(HttpStatus.ACCEPTED)
+  requestPortfolioExport(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+    @Body() body: unknown,
+  ) {
+    return this.portfolio.requestExport(userId, classId, body);
+  }
+
+  @Get("education/classes/:classId/portfolio-exports")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  listPortfolioExports(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("classId") classId: string,
+  ) {
+    return this.portfolio.listExports(userId, classId);
+  }
+
+  @Get("education/portfolio-exports/:exportId")
+  @Header("Cache-Control", "private, no-store, max-age=0")
+  getPortfolioExport(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("exportId") exportId: string,
+  ) {
+    return this.portfolio.getExport(userId, exportId);
+  }
+
+  @Get("education/portfolio-exports/:exportId/download")
+  async downloadPortfolioExport(
+    @Headers("x-user-id") userId: string | undefined,
+    @Param("exportId") exportId: string,
+    @Req() request: Request,
+    @Res() response: Response,
+  ) {
+    const abort = new AbortController();
+    const stop = () => abort.abort();
+    request.once("aborted", stop);
+    try {
+      const result = await this.portfolio.downloadExport(userId, exportId);
+      response
+        .attachment(result.fileName)
+        .type("application/zip")
+        .send(result.bytes);
+    } finally {
+      request.off("aborted", stop);
+    }
   }
 }

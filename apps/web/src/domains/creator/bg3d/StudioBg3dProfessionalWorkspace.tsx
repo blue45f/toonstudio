@@ -9,13 +9,16 @@ import Link from "@/shared/navigation/router-link";
 
 import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
 
-import type {
-  CSSProperties,
-  KeyboardEvent as ReactKeyboardEvent,
-  PointerEvent as ReactPointerEvent,
-  ReactNode,
-} from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
+import {
+  BG3D_LIVE_INK_MODE_ENTRIES,
+  BG3D_PRESET_ENTRIES,
+  computeBg3dRadialPieOrigin,
+  dispatchBg3dPieAction,
+  isEditableKeyboardTarget,
+  readCutHostMethod,
+} from "./studio-bg3d-pie-actions";
 import type { Axis180ShotSpec, AxisHalfPlaneSide } from "./studio-bg3d-180-axis-constraint";
 import {
   computeGroundSnapTransform,
@@ -53,7 +56,6 @@ import {
   swapStudioBg3dWorkspaceDockOrder,
   writeStudioBg3dProfessionalWorkspaceLayout,
   type StudioBg3dWorkspacePanel,
-  type StudioBg3dWorkspacePresetId,
 } from "./studio-bg3d-professional-workspace-layout";
 import {
   StudioBg3dAssetShelf,
@@ -71,21 +73,9 @@ import {
   type Bg3dWallCutawayConfig,
 } from "./studio-bg3d-wall-cutaway-runtime";
 
-const LazyStudioSplitWipeOverlay = lazy(() =>
-  import("../studio-cuttoon-editor/StudioSplitWipeOverlay").then((m) => ({
-    default: m.StudioSplitWipeOverlay,
-  })),
-);
-const LazyStudio3dRadialPieMenu = lazy(() =>
-  import("../studio-3d-ui/Studio3dRadialPieMenu").then((m) => ({
-    default: m.Studio3dRadialPieMenu,
-  })),
-);
-const LazyStudioBg3dProStagingDrawer = lazy(() =>
-  import("./StudioBg3dProStagingDrawer").then((m) => ({
-    default: m.StudioBg3dProStagingDrawer,
-  })),
-);
+const LazyStudioSplitWipeOverlay = lazy(() => import("../studio-cuttoon-editor/StudioSplitWipeOverlay").then((m) => ({ default: m.StudioSplitWipeOverlay })));
+const LazyStudio3dRadialPieMenu = lazy(() => import("../studio-3d-ui/Studio3dRadialPieMenu").then((m) => ({ default: m.Studio3dRadialPieMenu })));
+const LazyStudioBg3dProStagingDrawer = lazy(() => import("./StudioBg3dProStagingDrawer").then((m) => ({ default: m.StudioBg3dProStagingDrawer })));
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioBg3dProfessionalWorkspace", ko, en);
@@ -131,19 +121,6 @@ interface ResizeGesture {
   readonly startWidth: number;
 }
 
-const PRESET_ENTRIES: ReadonlyArray<{ readonly id: Exclude<StudioBg3dWorkspacePresetId, "custom">; readonly ko: string; readonly en: string }> = [
-  { id: "scene", ko: "장면", en: "Scene" },
-  { id: "character", ko: "캐릭터", en: "Character" },
-  { id: "output", ko: "출력", en: "Output" },
-  { id: "focus", ko: "집중", en: "Focus" },
-];
-
-const LIVE_INK_MODE_ENTRIES: ReadonlyArray<{ readonly id: LiveInkPreviewMode; readonly ko: string; readonly en: string }> = [
-  { id: "shaded-3d", ko: "3D 음영", en: "3D shaded" },
-  { id: "split-wipe", ko: "선화 분할 비교", en: "Split-wipe" },
-  { id: "live-ink-only", ko: "선화 전용", en: "Live ink only" },
-];
-
 const shelfStageToStage3DMode = (stage: Bg3dShelfStageId): Stage3DMode => (stage === "ink" ? "live-ink" : stage);
 const stage3DModeToShelfStage = (stage: Stage3DMode): Bg3dShelfStageId => (stage === "live-ink" ? "ink" : stage);
 
@@ -160,26 +137,6 @@ function panelBounds(panel: StudioBg3dWorkspacePanel): { readonly min: number; r
   return panel === "outliner"
     ? { min: STUDIO_BG3D_OUTLINER_WIDTH_MIN, max: STUDIO_BG3D_OUTLINER_WIDTH_MAX }
     : { min: STUDIO_BG3D_INSPECTOR_WIDTH_MIN, max: STUDIO_BG3D_INSPECTOR_WIDTH_MAX };
-}
-
-function readCutHostAddModel(
-  host: unknown,
-): ((modelId: string) => Promise<boolean> | boolean) | null {
-  if (typeof host !== "object" || host === null) return null;
-  const candidate = (host as { readonly addCustomModelToScene?: unknown }).addCustomModelToScene;
-  return typeof candidate === "function"
-    ? (candidate as (modelId: string) => Promise<boolean> | boolean)
-    : null;
-}
-
-function readCutHostApplyAtmosphere(
-  host: unknown,
-): ((preset: StudioBg3dWebtoonAtmospherePreset) => void) | null {
-  if (typeof host !== "object" || host === null) return null;
-  const candidate = (host as { readonly applyWebtoonAtmospherePreset?: unknown }).applyWebtoonAtmospherePreset;
-  return typeof candidate === "function"
-    ? (candidate as (preset: StudioBg3dWebtoonAtmospherePreset) => void)
-    : null;
 }
 
 export function StudioBg3dProfessionalWorkspace({
@@ -223,6 +180,7 @@ export function StudioBg3dProfessionalWorkspace({
   const [axis180Locked, setAxis180Locked] = useState(true);
   const [axisSide, setAxisSide] = useState<AxisHalfPlaneSide>(1);
   const [radialPieOpen, setRadialPieOpen] = useState(false);
+  const [radialPieOrigin, setRadialPieOrigin] = useState<{ readonly x: number; readonly y: number }>({ x: 280, y: 260 });
   const [activeStage, setActiveStage] = useState<Bg3dShelfStageId>("build");
   const [placedShelfAssetIds, setPlacedShelfAssetIds] = useState<readonly string[]>([]);
   const [liveInkMode, setLiveInkMode] = useState<LiveInkPreviewMode>(defaultLiveInkMode);
@@ -234,13 +192,22 @@ export function StudioBg3dProfessionalWorkspace({
   );
   const [localBakedLayer, setLocalBakedLayer] = useState<BakedManuscriptCutLayer | null>(null);
   const [bakeFlashActive, setBakeFlashActive] = useState(false);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [toolsDrawerOpen, setToolsDrawerOpen] = useState(false);
   const hydratedStorageKeyRef = useRef(canonicalStorageKey);
   const resizeGestureRef = useRef<ResizeGesture | null>(null);
   const bakeFlashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewportContainerRef = useRef<HTMLDivElement | null>(null);
   const activeAtmosphereId = controlledAtmosphereId ?? localAtmosphereId;
   const effectiveWallCutawayConfig = controlledWallCutawayConfig ?? localWallCutawayConfig;
   const effectiveLastBakedLayer = externalLastBakedLayer ?? localBakedLayer;
+
+  const toggleRadialPie = useCallback(() => {
+    setRadialPieOpen((prev) => {
+      const next = !prev;
+      if (next) setRadialPieOrigin(computeBg3dRadialPieOrigin(viewportContainerRef.current));
+      return next;
+    });
+  }, []);
 
   useEffect(() => () => {
     if (bakeFlashTimerRef.current !== null) clearTimeout(bakeFlashTimerRef.current);
@@ -263,14 +230,7 @@ export function StudioBg3dProfessionalWorkspace({
 
   useEffect(() => {
     const onWindowKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const isEditableTarget = Boolean(
-        target &&
-          (target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.tagName === "SELECT" ||
-            target.isContentEditable),
-      );
+      const isEditableTarget = isEditableKeyboardTarget(event.target);
       if (isEditableTarget || event.ctrlKey || event.metaKey || event.altKey) return;
       const shortcut = resolveBg3dStagingShortcut({
         key: event.key,
@@ -287,12 +247,12 @@ export function StudioBg3dProfessionalWorkspace({
       }
       if (event.key.toLowerCase() === "q" && !event.shiftKey) {
         event.preventDefault();
-        setRadialPieOpen((prev) => !prev);
+        toggleRadialPie();
       }
     };
     window.addEventListener("keydown", onWindowKeyDown);
     return () => window.removeEventListener("keydown", onWindowKeyDown);
-  }, [handleTriggerGroundSnap]);
+  }, [handleTriggerGroundSnap, toggleRadialPie]);
 
   const triggerLiveCaptureIfNeeded = useCallback(
     (stage: Stage3DMode) => {
@@ -332,7 +292,7 @@ export function StudioBg3dProfessionalWorkspace({
   const handleApplyWebtoonAtmosphere = (preset: StudioBg3dWebtoonAtmospherePreset) => {
     setLocalAtmosphereId(preset.id);
     if (onApplyWebtoonAtmosphere) onApplyWebtoonAtmosphere(preset);
-    else readCutHostApplyAtmosphere(cutHost)?.(preset);
+    else readCutHostMethod<(p: StudioBg3dWebtoonAtmospherePreset) => void>(cutHost, "applyWebtoonAtmospherePreset")?.(preset);
     setBakeStatusMessage(
       bi(
         `“${preset.labelKo}” 분위기를 적용했어요: 안개 ${Math.round(preset.fog.density * 100)}% · 외곽선 ${preset.inkLineWeightPx.toFixed(1)}px`,
@@ -363,7 +323,7 @@ export function StudioBg3dProfessionalWorkspace({
     onSelectHeroAsset?.(resolution);
     const resolvedAsset = resolution.asset;
     if (!resolvedAsset) return;
-    const addModel = readCutHostAddModel(cutHost);
+    const addModel = readCutHostMethod<(id: string) => Promise<boolean> | boolean>(cutHost, "addCustomModelToScene");
     if (addModel) {
       void Promise.resolve(addModel(resolvedAsset.id)).catch(() => {
         setBakeStatusMessage(
@@ -565,48 +525,31 @@ export function StudioBg3dProfessionalWorkspace({
       {cutHost != null && <StudioScene3dBg3dCutPanel host={cutHost} preferredExpanded={!compactCutPanel} />}
       <div
         data-bg3d-stage-header="true"
-        className="flex min-h-12 shrink-0 flex-wrap items-center gap-1.5 border-b border-line bg-panel px-2.5 py-1.5"
+        className="flex min-h-11 shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-2.5 py-1 [scrollbar-width:thin]"
         role="toolbar"
         aria-label={bi("3D 전문가 작업공간", "3D professional workspace")}
       >
-        {PRESET_ENTRIES.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            aria-pressed={layout.preset === preset.id}
-            className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-[inset_2px_0_0_var(--color-accent)] motion-reduce:transition-none`}
-            onClick={() => setLayout(applyStudioBg3dWorkspacePreset(preset.id))}
-          >
-            {bi(preset.ko, preset.en)}
-          </button>
-        ))}
-        <span className="mx-0.5 hidden h-5 w-px bg-line xl:inline-block" aria-hidden />
-        <button type="button" aria-pressed={layout.outlinerVisible} className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft/50 aria-pressed:text-accent motion-reduce:transition-none xl:inline-flex" onClick={() => togglePanel("outliner")}>{bi("계층", "Hierarchy")}</button>
-        <button type="button" aria-pressed={layout.inspectorVisible} className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft/50 aria-pressed:text-accent motion-reduce:transition-none xl:inline-flex" onClick={() => togglePanel("inspector")}>{bi("속성", "Inspector")}</button>
-        <button type="button" className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-accent motion-reduce:transition-none xl:inline-flex" onClick={() => setLayout((current) => swapStudioBg3dWorkspaceDockOrder(current))}>{bi("좌우 바꾸기", "Swap sides")}</button>
-        <button type="button" aria-pressed={assetShelfOpen} className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-[inset_2px_0_0_var(--color-accent)] motion-reduce:transition-none" onClick={() => setAssetShelfOpen((current) => !current)}>{bi("소재 쉘프", "Asset shelf")}</button>
-        <button type="button" aria-expanded={mobileToolsOpen} data-testid="studio-bg3d-mobile-more-tools-btn" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 [word-break:keep-all] md:hidden" onClick={() => setMobileToolsOpen((prev) => !prev)}>{mobileToolsOpen ? bi("도구 접기", "Less tools") : bi("도구 더 보기", "More tools")}</button>
-        <button type="button" aria-pressed={axis180Locked} data-testid="studio-bg3d-axis180-lock-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none`} onClick={() => { const next = !axis180Locked; setAxis180Locked(next); setBakeStatusMessage(next ? bi("180° 리버스샷 축 잠금을 켰어요.", "180° reverse-shot axis locked.") : bi("180° 리버스샷 축 잠금을 풀었어요.", "180° reverse-shot axis unlocked.")); }}>{bi("180° 잠금", "180° lock")}</button>
-        <button type="button" data-testid="studio-bg3d-ground-snap-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-fg motion-reduce:transition-none`} onClick={handleTriggerGroundSnap}>{bi("지면 접지 (X)", "Ground snap (X)")}</button>
-        <button type="button" aria-pressed={radialPieOpen} data-testid="studio-bg3d-radial-pie-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none`} onClick={() => setRadialPieOpen((prev) => !prev)}>{bi("3D 파이 메뉴 (Q)", "3D pie menu (Q)")}</button>
-        <button type="button" aria-pressed={proStagingOpen} data-testid="studio-bg3d-pro-staging-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none`} onClick={() => setProStagingOpen((prev) => !prev)}>{bi("연출·조명 도구", "Staging & lights")}</button>
-        <div role="group" aria-label={bi("라이브 선화 미리보기 모드", "Live ink preview mode")} className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} flex-wrap items-center gap-1`}>
-          {LIVE_INK_MODE_ENTRIES.map((entry) => (
+        <button type="button" aria-pressed={assetShelfOpen} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-[inset_2px_0_0_var(--color-accent)] motion-reduce:transition-none" onClick={() => setAssetShelfOpen((current) => !current)}>{bi("소재 쉘프", "Asset shelf")}</button>
+        <button type="button" aria-expanded={toolsDrawerOpen} data-testid="studio-bg3d-mobile-more-tools-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-expanded:border-accent aria-expanded:bg-accent-soft aria-expanded:text-accent [word-break:keep-all]" onClick={() => setToolsDrawerOpen((prev) => !prev)}>{toolsDrawerOpen ? bi("단계·조명 접기", "Hide stage tools") : bi("단계·조명·배치", "Stage & lights")}</button>
+        <button type="button" aria-pressed={proStagingOpen} data-testid="studio-bg3d-pro-staging-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none" onClick={() => setProStagingOpen((prev) => !prev)}>{bi("연출·조명 도구", "Staging & lights")}</button>
+        <button type="button" aria-pressed={radialPieOpen} data-testid="studio-bg3d-radial-pie-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none" onClick={toggleRadialPie}>{bi("3D 파이 메뉴 (Q)", "3D pie menu (Q)")}</button>
+        <div role="group" aria-label={bi("라이브 선화 미리보기 모드", "Live ink preview mode")} className="inline-flex shrink-0 items-center gap-1">
+          {BG3D_LIVE_INK_MODE_ENTRIES.map((entry) => (
             <button
               key={entry.id}
               type="button"
               aria-pressed={liveInkMode === entry.id}
               data-bg3d-live-ink-btn={entry.id}
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-fg aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-[inset_2px_0_0_var(--color-accent)] motion-reduce:transition-none"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-fg aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-[inset_2px_0_0_var(--color-accent)] motion-reduce:transition-none"
               onClick={() => handleSelectLiveInkMode(entry.id)}
             >
               {bi(entry.ko, entry.en)}
             </button>
           ))}
           {liveInkMode === "split-wipe" ? (
-            <label className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2">
+            <label className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2">
               <span data-testid="studio-bg3d-split-wipe-readout" className="tabular-nums">{`${Math.round(splitWipeRatio * 100)}%`}</span>
-              <input type="range" min={0} max={100} step={5} value={Math.round(splitWipeRatio * 100)} aria-label={bi("선화 분할 비교 비율", "Live ink split-wipe ratio")} onChange={(event) => setSplitWipeRatio(clampSplitWipeRatio(Number(event.currentTarget.value) / 100))} className="w-20 accent-accent" />
+              <input type="range" min={0} max={100} step={5} value={Math.round(splitWipeRatio * 100)} aria-label={bi("선화 분할 비교 비율", "Live ink split-wipe ratio")} onChange={(event) => setSplitWipeRatio(clampSplitWipeRatio(Number(event.currentTarget.value) / 100))} className="w-16 accent-accent" />
             </label>
           ) : null}
         </div>
@@ -617,50 +560,69 @@ export function StudioBg3dProfessionalWorkspace({
             title={isLiveCapturing ? bi("현재 3D 멀티패스 캡처가 끝난 뒤 원고 컷에 구울 수 있어요.", "Wait for capture to finish before baking.") : bi("현재 3D 장면을 비파괴 레이어로 원고 컷에 바로 구워요.", "Bake current 3D view into manuscript cut.")}
             data-testid="studio-bg3d-bake-to-cut"
             onClick={() => void handleBakeToManuscriptCut()}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-accent bg-accent-soft px-3.5 text-xs font-bold text-accent transition-[transform,background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-accent hover:text-on-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:transform-none"
+            className="ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-xl border border-accent bg-accent-soft px-3.5 text-xs font-bold text-accent transition-[transform,background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-accent hover:text-on-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:transform-none"
           >
             {isLiveCapturing ? bi("실캡처 중…", "Capturing…") : bi("원고 컷에 굽기", "Bake to manuscript cut")}
           </button>
         ) : null}
         {bakeStatusMessage ? (
-          <span role="status" data-testid="studio-bg3d-bake-status" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2">{bakeStatusMessage}</span>
+          <span role="status" data-testid="studio-bg3d-bake-status" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2">{bakeStatusMessage}</span>
         ) : null}
-        <div className="ml-auto flex items-center gap-1.5">
-          <Link href="/studio/new?template=webtoon&from=bg3d-cut" className="hidden min-h-11 items-center rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 motion-reduce:transition-none md:inline-flex">{bi("새 웹툰 시작하기", "Start a new webtoon")}</Link>
-          <button type="button" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-accent motion-reduce:transition-none`} onClick={() => setLayout(DEFAULT_STUDIO_BG3D_PROFESSIONAL_WORKSPACE_LAYOUT)}>{bi("기본 배치", "Reset layout")}</button>
-        </div>
       </div>
 
-      <StudioBg3dStageStepperBar
-        activeStage={shelfStageToStage3DMode(activeStage)}
-        onSelectStage={(stage) => handleSelectShelfStage(stage3DModeToShelfStage(stage))}
-        wallCutawayConfig={effectiveWallCutawayConfig}
-        onToggleWallCutaway={handleToggleWallCutaway}
-        onChangeWallCutawayConfig={handleWallCutawayConfigChange}
-        heroCamera={heroCamera}
-        sectionCapSummary={sectionCapSummary}
-        lastBakedLayer={effectiveLastBakedLayer}
-        bakeFlashActive={bakeFlashActive}
-        onRestoreReshoot={onRestoreReshootFromBakedLayer}
-      />
+      <div data-testid="studio-bg3d-tools-drawer" className={toolsDrawerOpen ? "flex max-h-[38dvh] flex-col overflow-y-auto overscroll-contain border-b border-line bg-panel/95 md:max-h-none md:overflow-visible" : "hidden"}>
+        <div className="flex flex-nowrap items-center gap-1 overflow-x-auto border-b border-line px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap md:gap-1.5 md:px-2.5 md:py-1.5">
+          {BG3D_PRESET_ENTRIES.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              aria-pressed={layout.preset === preset.id}
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none"
+              onClick={() => setLayout(applyStudioBg3dWorkspacePreset(preset.id))}
+            >
+              {bi(preset.ko, preset.en)}
+            </button>
+          ))}
+          <button type="button" aria-pressed={layout.outlinerVisible} className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft/50 aria-pressed:text-accent xl:inline-flex" onClick={() => togglePanel("outliner")}>{bi("계층", "Hierarchy")}</button>
+          <button type="button" aria-pressed={layout.inspectorVisible} className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft/50 aria-pressed:text-accent xl:inline-flex" onClick={() => togglePanel("inspector")}>{bi("속성", "Inspector")}</button>
+          <button type="button" className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-accent xl:inline-flex" onClick={() => setLayout((current) => swapStudioBg3dWorkspaceDockOrder(current))}>{bi("좌우 바꾸기", "Swap sides")}</button>
+          <button type="button" aria-pressed={axis180Locked} data-testid="studio-bg3d-axis180-lock-btn" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent" onClick={() => { const next = !axis180Locked; setAxis180Locked(next); setBakeStatusMessage(next ? bi("180° 리버스샷 축 잠금을 켰어요.", "180° reverse-shot axis locked.") : bi("180° 리버스샷 축 잠금을 풀었어요.", "180° reverse-shot axis unlocked.")); }}>{bi("180° 잠금", "180° lock")}</button>
+          <button type="button" data-testid="studio-bg3d-ground-snap-btn" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-fg" onClick={handleTriggerGroundSnap}>{bi("지면 접지 (X)", "Ground snap (X)")}</button>
+          <button type="button" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-accent" onClick={() => setLayout(DEFAULT_STUDIO_BG3D_PROFESSIONAL_WORKSPACE_LAYOUT)}>{bi("기본 배치", "Reset layout")}</button>
+          <Link href="/studio/new?template=webtoon&from=bg3d-cut" className="ml-auto inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none">{bi("새 웹툰 시작하기", "Start a new webtoon")}</Link>
+        </div>
 
-      <StudioBg3dWebtoonAtmosphereStrip
-        variant="toolbar"
-        activePresetId={activeAtmosphereId}
-        disabled={isLiveCapturing}
-        onSelectPreset={handleApplyWebtoonAtmosphere}
-      />
+        <StudioBg3dStageStepperBar
+          activeStage={shelfStageToStage3DMode(activeStage)}
+          onSelectStage={(stage) => handleSelectShelfStage(stage3DModeToShelfStage(stage))}
+          wallCutawayConfig={effectiveWallCutawayConfig}
+          onToggleWallCutaway={handleToggleWallCutaway}
+          onChangeWallCutawayConfig={handleWallCutawayConfigChange}
+          heroCamera={heroCamera}
+          sectionCapSummary={sectionCapSummary}
+          lastBakedLayer={effectiveLastBakedLayer}
+          bakeFlashActive={bakeFlashActive}
+          onRestoreReshoot={onRestoreReshootFromBakedLayer}
+        />
 
-      <StudioBg3dHeroCutawaySection
-        activeAssetId={activeHeroAssetId}
-        camera={heroCamera}
-        viewportWidthPx={heroViewportWidthPx}
-        deviceMemoryGb={heroDeviceMemoryGb}
-        cutawayConfig={effectiveWallCutawayConfig}
-        onCutawayConfigChange={handleWallCutawayConfigChange}
-        onSelectHeroAsset={handleSelectHeroAsset}
-        onWallCutawayChange={onWallCutawayChange}
-      />
+        <StudioBg3dWebtoonAtmosphereStrip
+          variant="toolbar"
+          activePresetId={activeAtmosphereId}
+          disabled={isLiveCapturing}
+          onSelectPreset={handleApplyWebtoonAtmosphere}
+        />
+
+        <StudioBg3dHeroCutawaySection
+          activeAssetId={activeHeroAssetId}
+          camera={heroCamera}
+          viewportWidthPx={heroViewportWidthPx}
+          deviceMemoryGb={heroDeviceMemoryGb}
+          cutawayConfig={effectiveWallCutawayConfig}
+          onCutawayConfigChange={handleWallCutawayConfigChange}
+          onSelectHeroAsset={handleSelectHeroAsset}
+          onWallCutawayChange={onWallCutawayChange}
+        />
+      </div>
 
       {proStagingOpen ? (
         <Suspense fallback={null}>
@@ -681,7 +643,11 @@ export function StudioBg3dProfessionalWorkspace({
 
       <div
         data-studio-bg3d-workspace-layout="dockable-v2"
-        className="grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,44dvh)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-1 xl:flex xl:flex-row"
+        className={`grid min-h-0 min-w-0 flex-1 grid-cols-1 ${
+          layout.inspectorVisible
+            ? "grid-rows-[minmax(0,56dvh)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_340px]"
+            : "grid-rows-1 lg:grid-cols-1"
+        } lg:grid-rows-1 xl:flex xl:flex-row`}
         style={workspaceStyle}
       >
         <aside
@@ -692,11 +658,12 @@ export function StudioBg3dProfessionalWorkspace({
         </aside>
         {layout.outlinerVisible ? renderSeparator("outliner") : null}
         <div
+          ref={viewportContainerRef}
           data-bg3d-professional-viewport="true"
           data-bg3d-live-ink-mode={liveInkMode}
           data-bg3d-split-wipe-ratio={splitWipeRatio}
           data-bg3d-axis180-locked={axis180Locked ? "true" : "false"}
-          className="contents xl:relative xl:flex xl:min-h-0 xl:min-w-0 xl:flex-1"
+          className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
           style={{ order: "var(--studio-bg3d-viewport-order)" }}
         >
           {liveInkMode === "split-wipe" ? (
@@ -712,9 +679,9 @@ export function StudioBg3dProfessionalWorkspace({
                       {viewport}
                       <img
                         src={captureSnapshot.shadedPassRef}
-                        alt={bi("캡처된 3D 음영 프레임", "Captured 3D shaded frame")}
+                        alt={bi("캡처된 3D 음영 프레임 미리보기", "Captured 3D shaded frame thumbnail")}
                         data-testid="studio-bg3d-shaded-pass-image"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-95 select-none"
+                        className="pointer-events-none absolute top-14 left-3 z-10 h-11 w-16 rounded-lg border border-line-strong bg-panel/90 object-cover opacity-90 shadow-md select-none"
                         draggable={false}
                       />
                     </div>
@@ -735,13 +702,21 @@ export function StudioBg3dProfessionalWorkspace({
             </Suspense>
           ) : liveInkMode === "live-ink-only" ? (
             <div className="relative flex h-full min-h-0 w-full flex-1">
-              <div className="pointer-events-none absolute inset-0 opacity-0" aria-hidden>{viewport}</div>
+              <div className="absolute inset-0 opacity-0">{viewport}</div>
               <StudioBg3dLiveInkStagePane
                 mode="live-ink-only"
                 captureSnapshot={captureSnapshot}
                 isCapturing={isLiveCapturing}
                 onRequestCapture={onRequestLiveCapture ? () => triggerLiveCaptureIfNeeded("live-ink") : undefined}
               />
+              <button
+                type="button"
+                data-testid="studio-bg3d-return-to-3d-btn"
+                onClick={() => handleSelectLiveInkMode("shaded-3d")}
+                className="pointer-events-auto absolute top-14 left-3 z-20 inline-flex min-h-11 items-center rounded-xl border border-accent bg-panel/95 px-3.5 text-xs font-semibold text-accent shadow-lg transition-colors hover:bg-accent hover:text-on-accent"
+              >
+                {bi("3D 카메라 다시 움직이기", "Move 3D camera again")}
+              </button>
             </div>
           ) : (
             viewport
@@ -761,7 +736,7 @@ export function StudioBg3dProfessionalWorkspace({
         {layout.inspectorVisible ? renderSeparator("inspector") : null}
         <div
           data-bg3d-professional-inspector="true"
-          className={`${layout.inspectorVisible ? "contents xl:flex" : "contents xl:hidden"} xl:min-h-0 xl:shrink-0 xl:overflow-hidden xl:w-[var(--studio-bg3d-inspector-width)]`}
+          className={`${layout.inspectorVisible ? "flex" : "hidden"} min-h-0 flex-col overflow-y-auto overscroll-contain xl:shrink-0 xl:overflow-hidden xl:w-[var(--studio-bg3d-inspector-width)]`}
           style={{ order: "var(--studio-bg3d-inspector-order)" }}
         >
           {inspector}
@@ -773,9 +748,19 @@ export function StudioBg3dProfessionalWorkspace({
           <LazyStudio3dRadialPieMenu
             open={radialPieOpen}
             menuId="mode"
-            origin={{ x: 280, y: 260 }}
+            origin={radialPieOrigin}
             onSelectAction={(item) => {
-              setBakeStatusMessage(bi(`3D 파이 메뉴 실행: ${item.labelKo}`, `3D pie action: ${item.labelKo}`));
+              const message = dispatchBg3dPieAction(item, {
+                cutHost,
+                onSelectStage: (stage) => handleSelectShelfStage(stage),
+                onToggleWallCutaway: handleToggleWallCutaway,
+                onGroundSnap: handleTriggerGroundSnap,
+                onSelectLiveInkMode: handleSelectLiveInkMode,
+                onApplyAtmosphere: handleApplyWebtoonAtmosphere,
+                onOpenProStaging: () => setProStagingOpen(true),
+              });
+              setBakeStatusMessage(message);
+              setRadialPieOpen(false);
             }}
             onClose={() => setRadialPieOpen(false)}
           />

@@ -1,0 +1,158 @@
+name: Desktop installer
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    branches: [main]
+    paths:
+      - ".github/workflows/desktop-installer.yml"
+      - "apps/desktop/**"
+      - "scripts/*desktop-release*"
+      - "scripts/generate-desktop-update-manifest*"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "docs/operations/toonstudio-desktop-installer-steam.md"
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without a leading v
+        required: true
+        default: "0.1.0"
+        type: string
+      require_signed:
+        description: Require platform signing credentials and native verification
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify desktop release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Desktop typecheck, tests, and release checks
+        run: |
+          pnpm run typecheck:desktop
+          pnpm run test:desktop
+          pnpm run test:desktop-release
+          pnpm run verify:desktop-release
+
+  build:
+    name: ${{ matrix.platform }} installer
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: darwin
+            installer: installer:mac
+          - os: windows-2025
+            platform: windows
+            installer: installer:win
+    env:
+      RELEASE_DIR: qa-results/desktop-installer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Resolve release policy
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_REQUIRE_SIGNED: ${{ inputs.require_signed }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/desktop-v* ]]; then
+            version="${GITHUB_REF_NAME#desktop-v}"
+            require_signed=true
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            version="$INPUT_VERSION"
+            require_signed="$INPUT_REQUIRE_SIGNED"
+          else
+            version="0.0.0-pr.${{ github.event.pull_request.number }}.${GITHUB_SHA:0:12}"
+            require_signed=false
+          fi
+          printf 'DESKTOP_VERSION=%s\n' "$version" >> "$GITHUB_ENV"
+          printf 'REQUIRE_SIGNED=%s\n' "$require_signed" >> "$GITHUB_ENV"
+      - name: Import and apply Apple signing identity
+        if: env.REQUIRE_SIGNED == 'true' && matrix.platform == 'darwin'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.TOONSTUDIO_APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.TOONSTUDIO_APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.TOONSTUDIO_APPLE_SIGNING_IDENTITY }}
+        run: |
+          test -n "$APPLE_CERTIFICATE_BASE64"
+          test -n "$APPLE_CERTIFICATE_PASSWORD"
+          test -n "$APPLE_SIGNING_IDENTITY"
+          security create-keychain -p actions build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p actions build.keychain
+          echo "$APPLE_CERTIFICATE_BASE64" | base64 --decode > /tmp/certificate.p12
+          security import /tmp/certificate.p12 -k build.keychain -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k actions build.keychain
+          rm /tmp/certificate.p12
+      - name: Build installer
+        shell: bash
+        env:
+          CSC_LINK: ${{ secrets.TOONSTUDIO_WINDOWS_CERTIFICATE_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ secrets.TOONSTUDIO_WINDOWS_CERTIFICATE_PASSWORD }}
+        run: pnpm --filter @toonstudio/desktop run ${{ matrix.installer }}
+      - name: Notarize macOS installer
+        if: env.REQUIRE_SIGNED == 'true' && matrix.platform == 'darwin'
+        shell: bash
+        env:
+          APPLE_ID: ${{ secrets.TOONSTUDIO_APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.TOONSTUDIO_APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.TOONSTUDIO_APPLE_TEAM_ID }}
+        run: |
+          test -n "$APPLE_ID"
+          test -n "$APPLE_APP_SPECIFIC_PASSWORD"
+          test -n "$APPLE_TEAM_ID"
+          dmg=$(ls apps/desktop/dist-installer/*.dmg | head -n 1)
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          xcrun stapler staple "$dmg"
+      - name: Generate update feed
+        shell: bash
+        run: >-
+          node scripts/generate-desktop-update-manifest.mjs
+          --release-dir apps/desktop/dist-installer
+          --version "$DESKTOP_VERSION"
+          --output-dir "$RELEASE_DIR/updates"
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@834a144ee995460fba1d37a861c32aefe6a686f8ee
+        with:
+          name: desktop-installer-${{ matrix.platform }}
+          path: |
+            apps/desktop/dist-installer/
+            qa-results/desktop-installer/updates/
+          if-no-files-found: error
+          retention-days: 30

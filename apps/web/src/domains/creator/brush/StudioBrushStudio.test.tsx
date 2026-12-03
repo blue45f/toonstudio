@@ -623,6 +623,13 @@ describe("StudioBrushStudio", () => {
     // 펜촉 탭: 차단 없이 기본 펜촉 + 듀얼 브러시 노출
     fireEvent.click(screen.getByRole("tab", { name: /펜촉/ }));
     expect(screen.getByText("듀얼 브러시 사용")).toBeTruthy();
-    expect(screen.getAllByTestId("studio-brush-live-test-canvas").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByTestId("studio-brush-live-test-canvas")).toHaveLength(1);
+  });
+
+  it("브러시 스튜디오 모달에 실시간 프리뷰 캔버스를 반응형 중복 없이 단 하나만 마운트한다", () => {
+    render(<StudioBrushStudio {...props()} />);
+    fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
+    expect(screen.getAllByTestId("studio-brush-live-test-canvas")).toHaveLength(1);
+    expect(document.querySelectorAll('[data-studio-brush-studio-dialog="true"]')).toHaveLength(1);
   });
 });

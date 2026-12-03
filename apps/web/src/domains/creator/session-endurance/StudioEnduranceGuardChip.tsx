@@ -196,6 +196,7 @@ export function StudioEnduranceGuardChip({
       className={cn(
         "pointer-events-auto [word-break:keep-all]",
         inline ? "relative flex shrink-0" : "fixed left-[max(0.75rem,env(safe-area-inset-left))] z-40",
+        !inline && overallStatus === "healthy" && !open && "hidden md:inline-flex",
         !inline && !mobileImmersive && "bottom-[max(0.75rem,env(safe-area-inset-bottom))]",
         className,
       )}

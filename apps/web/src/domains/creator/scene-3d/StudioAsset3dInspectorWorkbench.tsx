@@ -332,7 +332,7 @@ export function StudioAsset3dInspectorWorkbench({
               data-testid={`varco3d-studio-mode-${mode.id}`}
               aria-pressed={active}
               onClick={() => setWorkbenchMode(mode.id)}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-out ${
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color,opacity,transform] motion-reduce:transition-none duration-200 ease-out ${
                 active
                   ? "bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] text-white shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18),0px_3.75px_7.5px_0px_rgba(0,0,0,0.16)]"
                   : "bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -418,7 +418,7 @@ export function StudioAsset3dInspectorWorkbench({
                 type="button"
                 data-testid="varco3d-apply-shaper-to-mannequin"
                 onClick={() => onApplyMannequinBodySliders(blendedShaper.mannequinBodySliders)}
-                className="mt-1 rounded-lg bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] px-3 py-1.5 text-xs font-semibold text-white shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18)] transition-all hover:opacity-95"
+                className="mt-1 rounded-lg bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] px-3 py-1.5 text-xs font-semibold text-white shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18)] transition-[background-color,border-color,color,opacity,transform] motion-reduce:transition-none hover:opacity-95"
               >
                 인형 체형에 세계관 비율 즉시 적용
               </button>

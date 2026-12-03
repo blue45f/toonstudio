@@ -224,4 +224,38 @@ describe("설정 검색", () => {
     expect(within(group).getByText(/환경설정과 연령 확인 상태, 계정 정보는 그대로 남아요/)).toBeTruthy();
     expect(within(group).getByRole("button", { name: "정말 초기화" })).toBeTruthy();
   });
+
+  it("기본 화면·음성 탭은 보조 소리·성능 패널을 접어 첫 화면 길이를 줄이고, 검색이나 클릭으로 즉시 펼친다", () => {
+    const { container } = renderSettings();
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
+    const audioToggle = screen.getByRole("button", { name: /소리 · 읽어주기 설정/u });
+    const engineToggle = screen.getByRole("button", { name: /성능 · 메모리64 가속/u });
+    expect(audioToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(engineToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("region", { name: "음성 안내 설정" })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("설정 검색"), { target: { value: "음성" } });
+    fireEvent.click(screen.getByRole("button", { name: /음성 안내/u }));
+    expect(audioToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("region", { name: "음성 안내 설정" })).toBeTruthy();
+  });
+
+  it("전체 보기 토글로 다섯 설정 영역을 한 화면에 펼치고, 탭 선택 또는 탭으로 보기로 복귀한다", () => {
+    renderSettings();
+    const viewAll = screen.getByTestId("settings-view-all-toggle");
+    expect(viewAll.getAttribute("aria-pressed")).toBe("false");
+    expect(viewAll.className).toContain("min-h-11");
+    expect(screen.queryByRole("heading", { name: "내 데이터" })).toBeNull();
+
+    fireEvent.click(viewAll);
+    expect(viewAll.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("heading", { name: "내 데이터" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "연령 확인" })).toBeTruthy();
+    expect(screen.getByTestId("delete-account")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "계정" }));
+    expect(viewAll.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("delete-account").closest("[hidden]")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "내 데이터" })).toBeNull();
+  });
 });

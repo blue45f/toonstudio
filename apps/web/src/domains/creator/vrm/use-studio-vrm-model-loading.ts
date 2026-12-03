@@ -4,6 +4,7 @@
  * 설치 자체(`installVrm`)와 요청 카운터/상태는 포저가 계속 소유하고, 여기에는 컨텍스트로
  * 주입된다 — 리프(studio-vrm-asset-runtime)는 여전히 React·영속·objectURL 을 모른다.
  */
+import { useEffect, useRef } from "react";
 import { disposeStudioVrmAsset as disposeVrm, loadStudioVrmAsset as loadVrmAsset } from "./studio-vrm-asset-runtime";
 import { getErrorMessage, getVrmLoadErrorMessage } from "./studio-vrm-poser-helpers";
 import { resolveStudioVrmLibraryErrorFromCause } from "../status-i18n/studio-producer-error-i18n-vrm-library";
@@ -97,7 +98,17 @@ export function useStudioVrmModelLoading({
   setStatus,
   thumbnailRequestRef,
 }: StudioVrmModelLoadingContext): StudioVrmModelLoading {
+  const activeLoadAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => {
+    activeLoadAbortRef.current?.abort();
+    activeLoadAbortRef.current = null;
+  }, []);
+
   function beginModelLoad(nextModelId: string) {
+    activeLoadAbortRef.current?.abort();
+    const abortController = new AbortController();
+    activeLoadAbortRef.current = abortController;
     resetFullStateHistory();
     const requestId = loadRequestRef.current + 1;
     loadRequestRef.current = requestId;
@@ -107,7 +118,7 @@ export function useStudioVrmModelLoading({
     setError("");
     clearCurrentVrm();
     modelLoadTargetIdRef.current = nextModelId;
-    return requestId;
+    return { requestId, signal: abortController.signal };
   }
 
   function handleLoadFailure(requestId: number, caughtError: unknown) {
@@ -118,9 +129,9 @@ export function useStudioVrmModelLoading({
   }
 
   function loadModelFromUrl(url: string, nextModelName: string, revokeUrl: boolean, nextModelId = SAMPLE_VRM_ID) {
-    const requestId = beginModelLoad(nextModelId);
+    const { requestId, signal } = beginModelLoad(nextModelId);
 
-    loadVrmAsset(url)
+    loadVrmAsset(url, { signal })
       .then((loadedVrm) => {
         if (requestId !== loadRequestRef.current) {
           disposeVrm(loadedVrm);
@@ -136,6 +147,9 @@ export function useStudioVrmModelLoading({
         handleLoadFailure(requestId, caughtError);
       })
       .finally(() => {
+        if (requestId === loadRequestRef.current) {
+          activeLoadAbortRef.current = null;
+        }
         if (revokeUrl) {
           URL.revokeObjectURL(url);
         }
@@ -150,7 +164,7 @@ export function useStudioVrmModelLoading({
     if (entry.source === "sample") {
       const sampleUrl = selectableSampleVrmUrl(entry.id);
       if (!sampleUrl) {
-        const requestId = beginModelLoad(entry.id);
+        const { requestId } = beginModelLoad(entry.id);
         handleLoadFailure(
           requestId,
           new Error(
@@ -167,7 +181,7 @@ export function useStudioVrmModelLoading({
     }
 
     rememberCharacterSelection(entry.id);
-    const requestId = beginModelLoad(entry.id);
+    const { requestId, signal } = beginModelLoad(entry.id);
 
     void (async () => {
       try {
@@ -181,13 +195,16 @@ export function useStudioVrmModelLoading({
 
         const objectUrl = URL.createObjectURL(storedModel.blob);
         try {
-          const loadedVrm = await loadVrmAsset(objectUrl);
+          const loadedVrm = await loadVrmAsset(objectUrl, { signal });
           if (requestId !== loadRequestRef.current) {
             disposeVrm(loadedVrm);
             return;
           }
           installVrm(loadedVrm, storedModel.name, storedModel.id);
         } finally {
+          if (requestId === loadRequestRef.current) {
+            activeLoadAbortRef.current = null;
+          }
           URL.revokeObjectURL(objectUrl);
         }
       } catch (caughtError: unknown) {

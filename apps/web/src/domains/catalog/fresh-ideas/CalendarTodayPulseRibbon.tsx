@@ -5,7 +5,7 @@
  * 320px 모바일에서도 페이지 가로 스크롤 없이 스냅되는 7요일 OKLCH 컬러 리듬 스트립을 제공한다.
  */
 
-import { BookmarkCheck, CalendarCheck2, Sparkles } from "lucide-react";
+import { BookmarkCheck, CalendarCheck2 } from "lucide-react";
 import { useMemo, type CSSProperties } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -79,8 +79,8 @@ export function CalendarTodayPulseRibbon({
               id="calendar-today-pulse-heading"
               className="flex items-center gap-1.5 text-sm font-semibold text-fg [word-break:keep-all]"
             >
-              <Sparkles size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
-              {bt("오늘의 연재 펄스 · 요일 컬러 리듬", "Today's release pulse & weekday rhythm")}
+              <CalendarCheck2 size={15} strokeWidth={1.6} className="shrink-0 text-fg-2" aria-hidden="true" />
+              {bt("오늘의 연재 현황 · 요일별 작품 보기", "Today's releases & weekday schedule")}
             </h2>
             <p
               data-testid="calendar-today-pulse-summary"
@@ -113,7 +113,7 @@ export function CalendarTodayPulseRibbon({
             >
               <BookmarkCheck size={14} strokeWidth={1.6} aria-hidden="true" />
               <span>{bt("내 서재에 담은 작품만 보기", "My library titles only")}</span>
-              <span className="numeral rounded-md bg-raised px-1.5 py-0.5 text-[11px] tabular-nums text-fg">
+              <span className="numeral rounded-md bg-raised px-1.5 py-0.5 text-xs tabular-nums text-fg-2">
                 {pulse.savedWeekCount}
               </span>
             </button>
@@ -155,7 +155,7 @@ export function CalendarTodayPulseRibbon({
                     {bt(slot.day, slot.shortEn)}
                   </span>
                 </span>
-                <span className="numeral text-[11px] font-medium tabular-nums text-fg-2">
+                <span className="numeral text-xs font-medium tabular-nums text-fg-2">
                   {slot.count}
                 </span>
                 <span aria-hidden="true" className="catalog-w4-day-bar-track">

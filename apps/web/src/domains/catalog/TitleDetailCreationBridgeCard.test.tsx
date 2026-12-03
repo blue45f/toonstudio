@@ -80,4 +80,17 @@ describe("TitleDetailCreationBridgeCard", () => {
     fireEvent.click(screen.getByText("창작·뷰어 체험", { selector: "summary" }));
     expect(screen.getByRole("link", { name: "캐릭터와 대화하기" }).getAttribute("href")).toBe("/character-chat?work=fog%20%26%20signal");
   });
+
+  it("embedded 모드에서는 중첩 <details> 없이 평면 <section>과 5개 목적지 링크를 바로 렌더링한다", () => {
+    useI18n.setState({ lang: "ko" });
+    const { container } = render(
+      <MemoryRouter>
+        <TitleDetailCreationBridgeCard slug="fog-signal" titleName="안개 속의 신호" embedded />
+      </MemoryRouter>,
+    );
+    const card = screen.getByTestId("title-detail-creation-bridge");
+    expect(card.tagName).toBe("SECTION");
+    expect(container.querySelectorAll("details")).toHaveLength(0);
+    expect(within(card).getAllByRole("link")).toHaveLength(5);
+  });
 });

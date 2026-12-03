@@ -1,6 +1,7 @@
 import "./character-shaper-unified.css";
 
 import { useId, useMemo, useState } from "react";
+import { useInRouterContext, useNavigate } from "react-router-dom";
 
 import {
   applyBodyBasePreset,
@@ -65,15 +66,55 @@ function formatAxisReadout(axisId: string, value: number): string {
   return `${sign}${Math.round(value * 100)}%`;
 }
 
+export const CHARACTER_SHAPER_HANDOFF_STORAGE_KEY = "toonstudio:character-handoff:v1";
+
+function shouldEnableInternalAuditByDefault(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return new URLSearchParams(window.location.search).get("internalAudit") === "1";
+  } catch {
+    return false;
+  }
+}
+
+function RouterHandoffNavigateAction({
+  href,
+  label,
+  payload,
+}: {
+  readonly href: string;
+  readonly label: string;
+  readonly payload: CharacterShaperHandoffPayload;
+}) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      className="csu-btn csu-btn--primary mt-2"
+      data-testid="csu-handoff-open-target-btn"
+      onClick={() => navigate(href, { state: { characterHandoff: payload } })}
+    >
+      {label}
+    </button>
+  );
+}
+
+export interface StudioCharacterShaperUnifiedPanelProps {
+  readonly showInternalAudit?: boolean;
+}
+
 /**
- * 툰스튜디오 내부 통합 3D 캐릭터 셰이퍼 & 사이트 페이지 중복 정리 정본 지도 패널.
+ * 툰스튜디오 내장 3D 캐릭터 셰이퍼 빠른 프리셋 · 스튜디오 투입 워크벤치.
  *
- * - 탭 1: 한국 웹툰 6종 체형 베이스 · 8축 비율 · 헤어 밀착 · 의상 레이어 · 15-DOF 손 포즈 ·
- *   소품 소켓 · VRM 1.0/GLB 규격 검증 · 원클릭 스튜디오 투입 워크벤치
- * - 탭 2: 실제 툰스튜디오 4대 중복 구간(탐색 · 고객센터 · 소재/에셋 · 협업) 단일 정본 지도
+ * - 한국 웹툰 6종 체형 베이스 · 8축 비율 · 헤어 밀착 · 의상 레이어 · 15-DOF 손 포즈 ·
+ *   소품 소켓 · VRM 1.0/GLB 규격 검증 · 캔버스/배경 3D 스테이지 원클릭 전환
  */
-export function StudioCharacterShaperUnifiedPanel() {
+export function StudioCharacterShaperUnifiedPanel({
+  showInternalAudit,
+}: StudioCharacterShaperUnifiedPanelProps = {}) {
   const uid = useId();
+  const inRouter = useInRouterContext();
+  const auditTabEnabled = showInternalAudit ?? shouldEnableInternalAuditByDefault();
   const [activeTab, setActiveTab] = useState<UnifiedWorkbenchTab>("shaper");
   const [shaperState, setShaperState] = useState<CharacterShaperUnifiedState>(() =>
     createCharacterShaperUnifiedState("rofan-noble"),
@@ -104,10 +145,19 @@ export function StudioCharacterShaperUnifiedPanel() {
     CHARACTER_BODY_BASE_PRESETS[0]!;
 
   const handleDispatchHandoff = (target: CharacterHandoffTarget) => {
-    setLastHandoff(buildCharacterShaperHandoffPayload(shaperState, target, exportFormat));
+    const payload = buildCharacterShaperHandoffPayload(shaperState, target, exportFormat);
+    if (typeof window !== "undefined") {
+      try {
+        window.sessionStorage.setItem(CHARACTER_SHAPER_HANDOFF_STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // private browsing / quota restricted: still keep in-memory state
+      }
+    }
+    setLastHandoff(payload);
   };
 
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (!auditTabEnabled) return;
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     event.preventDefault();
     setActiveTab((current) => (current === "shaper" ? "page-audit" : "shaper"));
@@ -119,12 +169,11 @@ export function StudioCharacterShaperUnifiedPanel() {
         <header className="csu-header">
           <div>
             <p className="csu-kicker">
-              툰스튜디오 내장 3D 워크벤치 · 앱 경계 독립 (`appsToLabs: 0/0`)
+              체형 · 비율 · 15관절 손 포즈 · 소품 소켓 빠른 설정
             </p>
-            <h2 className="csu-title">통합 3D 캐릭터 셰이퍼 &amp; 페이지 구조 정본 지도</h2>
+            <h2 className="csu-title">3D 캐릭터 프리셋 빠른 투입</h2>
             <p className="csu-subtitle">
-              외부 랩 의존 없이 툰스튜디오 안에서 한국 웹툰 6종 체형과 8축 비율·헤어 밀착·15-DOF 손 포즈를
-              바로 다듬어 캔버스나 3D 배경 스테이지로 넘기고, 중복된 사이트 라우트의 정본 구조도 함께 점검해요.
+              한국 웹툰 6종 기본 체형과 8축 비율, 헤어 밀착, 15관절 손 포즈를 맞춘 뒤 2D 원고 캔버스나 배경 3D 스테이지로 바로 보내세요.
             </p>
           </div>
           <div className="csu-header-badges">
@@ -143,36 +192,38 @@ export function StudioCharacterShaperUnifiedPanel() {
           </div>
         </header>
 
-        <div className="csu-tablist" role="tablist" aria-label="통합 3D 셰이퍼 및 페이지 정본 지도 탭">
-          <button
-            id={`${uid}-tab-shaper`}
-            type="button"
-            role="tab"
-            className="csu-tab"
-            aria-selected={activeTab === "shaper"}
-            aria-controls={`${uid}-panel-shaper`}
-            tabIndex={activeTab === "shaper" ? 0 : -1}
-            onClick={() => setActiveTab("shaper")}
-            onKeyDown={handleTabKeyDown}
-          >
-            통합 3D 캐릭터 셰이퍼
-          </button>
-          <button
-            id={`${uid}-tab-audit`}
-            type="button"
-            role="tab"
-            className="csu-tab"
-            aria-selected={activeTab === "page-audit"}
-            aria-controls={`${uid}-panel-audit`}
-            tabIndex={activeTab === "page-audit" ? 0 : -1}
-            onClick={() => setActiveTab("page-audit")}
-            onKeyDown={handleTabKeyDown}
-          >
-            페이지 중복 정리 · 단일 정본 지도 ({auditSummary.groupCount}대 구간)
-          </button>
-        </div>
+        {auditTabEnabled ? (
+          <div className="csu-tablist" role="tablist" aria-label="통합 3D 캐릭터 조형 및 페이지 정본 지도 탭">
+            <button
+              id={`${uid}-tab-shaper`}
+              type="button"
+              role="tab"
+              className="csu-tab"
+              aria-selected={activeTab === "shaper"}
+              aria-controls={`${uid}-panel-shaper`}
+              tabIndex={activeTab === "shaper" ? 0 : -1}
+              onClick={() => setActiveTab("shaper")}
+              onKeyDown={handleTabKeyDown}
+            >
+              통합 3D 캐릭터 셰이퍼
+            </button>
+            <button
+              id={`${uid}-tab-audit`}
+              type="button"
+              role="tab"
+              className="csu-tab"
+              aria-selected={activeTab === "page-audit"}
+              aria-controls={`${uid}-panel-audit`}
+              tabIndex={activeTab === "page-audit" ? 0 : -1}
+              onClick={() => setActiveTab("page-audit")}
+              onKeyDown={handleTabKeyDown}
+            >
+              페이지 중복 정리 · 단일 정본 지도 ({auditSummary.groupCount}대 구간)
+            </button>
+          </div>
+        ) : null}
 
-        {activeTab === "shaper" ? (
+        {!auditTabEnabled || activeTab === "shaper" ? (
           <section
             id={`${uid}-panel-shaper`}
             role="tabpanel"
@@ -580,8 +631,8 @@ export function StudioCharacterShaperUnifiedPanel() {
                   <div className="csu-handoff-banner" role="status" data-testid="csu-handoff-status">
                     <p className="m-0 font-bold">
                       {lastHandoff.target === "studio-canvas-2d"
-                        ? "스튜디오 2D 캔버스 투입 페이로드를 생성했어요."
-                        : "3D 배경 스테이지 배치 페이로드를 생성했어요."}{" "}
+                        ? "스튜디오 2D 캔버스로 보낼 준비가 끝났어요."
+                        : "3D 배경 스테이지로 보낼 준비가 끝났어요."}{" "}
                       ({lastHandoff.targetRoute} · {lastHandoff.checksum})
                     </p>
                     <p className="mt-1 mb-0 text-xs text-fg-2 csu-num">
@@ -590,7 +641,23 @@ export function StudioCharacterShaperUnifiedPanel() {
                       {lastHandoff.exportSpec.handDofCount}-DOF · 비다양체{" "}
                       {lastHandoff.exportSpec.nonManifoldEdges} · NaN {lastHandoff.exportSpec.nanCount}
                     </p>
-                    <pre className="csu-code-preview">{JSON.stringify(lastHandoff, null, 2)}</pre>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      {inRouter ? (
+                        <RouterHandoffNavigateAction
+                          href={lastHandoff.targetRoute}
+                          payload={lastHandoff}
+                          label={lastHandoff.target === "studio-canvas-2d" ? "지금 2D 캔버스 열기" : "지금 3D 배경 스테이지 열기"}
+                        />
+                      ) : (
+                        <a
+                          href={lastHandoff.targetRoute}
+                          className="csu-btn csu-btn--primary"
+                          data-testid="csu-handoff-open-target-btn"
+                        >
+                          {lastHandoff.target === "studio-canvas-2d" ? "지금 2D 캔버스 열기" : "지금 3D 배경 스테이지 열기"}
+                        </a>
+                      )}
+                    </div>
                   </div>
                 ) : null}
               </div>

@@ -1,20 +1,7 @@
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  BellOff,
-  Clock,
-  GitCompareArrows,
-  Headphones,
-  LayoutGrid,
-  List,
-  Lock,
-  MessageSquareText,
-  Pause,
-  Play,
-  Volume2,
-  VolumeX,
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BellOff, Clock,
+  GitCompareArrows, Headphones, LayoutGrid, List, Lock, MessageSquareText,
+  Pause, Play, Volume2, VolumeX,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
@@ -51,7 +38,6 @@ import {
   toggleOffice2dDeadlineTimer,
   toggleOffice2dDndMode,
   toggleOffice2dPrivateRoom,
-  type Office2dDeadlineTimerMode,
   type Office2dProWorkspaceState,
   type Office2dTeammateDesk,
   type Office2dViewLayoutMode,
@@ -60,12 +46,21 @@ import {
 import { Office2dAvatarCustomizerDetails } from "./Office2dAvatarCustomizerDetails";
 import { Office2dAvatarSvg } from "./Office2dAvatarSvg";
 import { Office2dCompactTeamList } from "./Office2dCompactTeamList";
+import { Office2dProLoungePropsCard } from "./Office2dProLoungePropsCard";
+import {
+  appendAsyncCutFeedbackNote,
+  createInitialCutFeedbackNotes,
+  toggleAsyncCutFeedbackResolved,
+  type StudioInteractivePropId,
+  type StudioInteractivePropSpec,
+} from "./office2d-pro-props-and-notes";
 
 export interface Office2dProWorkspaceHudProps {
   readonly onWorkAction?: (payload: {
     readonly action: Office2dWorkActionKind;
     readonly teammate: Office2dTeammateDesk;
   }) => void;
+  readonly onOpenStudioRoute?: (route: "/studio" | "/studio/bg3d", cutLabel?: string) => void;
   readonly onClose?: () => void;
   readonly initialState?: Office2dProWorkspaceState;
   /** 테스트·커스텀 호스트용 Web Audio 컨텍스트 팩토리(미지정 시 브라우저 AudioContext 지연 생성). */
@@ -109,6 +104,7 @@ function createDefaultBrowserAudioContext(): Office2dAudioContextLike | null {
  */
 export function Office2dProWorkspaceHud({
   onWorkAction,
+  onOpenStudioRoute,
   onClose,
   initialState,
   createAudioContext,
@@ -118,6 +114,9 @@ export function Office2dProWorkspaceHud({
   );
   const [reducedMotion, setReducedMotion] = useState<boolean>(readReducedMotion);
   const [seedCounter, setSeedCounter] = useState(1);
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>("lead-artist");
+  const [activePropId, setActivePropId] = useState<StudioInteractivePropId | null>(null);
+  const [cutNotes, setCutNotes] = useState(createInitialCutFeedbackNotes);
   const tabRefs = useRef<Record<Office2dViewLayoutMode, HTMLButtonElement | null>>({
     "2d-map": null,
     "compact-list": null,
@@ -149,11 +148,7 @@ export function Office2dProWorkspaceHud({
     const ctx = audioCtxRef.current;
     audioCtxRef.current = null;
     if (ctx && typeof ctx.close === "function") {
-      try {
-        void ctx.close();
-      } catch {
-        /* ignore close errors */
-      }
+      try { void ctx.close(); } catch { /* ignore */ }
     }
   }, []);
 
@@ -167,10 +162,7 @@ export function Office2dProWorkspaceHud({
       mq.addEventListener("change", handleChange);
       return () => mq.removeEventListener("change", handleChange);
     }
-    const legacyMq = mq as MediaQueryList & {
-      addListener?: (cb: () => void) => void;
-      removeListener?: (cb: () => void) => void;
-    };
+    const legacyMq = mq as MediaQueryList & { addListener?: (cb: () => void) => void; removeListener?: (cb: () => void) => void };
     if (typeof legacyMq.addListener === "function") {
       legacyMq.addListener(handleChange);
       return () => legacyMq.removeListener?.(handleChange);
@@ -307,9 +299,22 @@ export function Office2dProWorkspaceHud({
     }, 320);
   };
 
+  const handleActivateProp = (prop: StudioInteractivePropSpec) => {
+    setActivePropId(prop.id);
+    setState((prev) => {
+      const nextPose = prop.altPose && prev.selfPoseState.pose === prop.pose ? prop.altPose : prop.pose;
+      return {
+        ...prev,
+        selfPoseState: { ...prev.selfPoseState, pose: nextPose, expression: prop.expression, frameIndex: 0 },
+        lastWorkActionNoticeKo: prop.buffNoticeKo,
+      };
+    });
+  };
+
   const handleRandomLook = () => {
     const nextIdx = (seedCounter * 1373 + 291) % AVATAR_COMBINATION_COUNT;
     setSeedCounter((c) => c + 1);
+    setSelectedPresetId(null);
     setState((prev) => ({
       ...prev,
       selfLook: lookFromCombinationIndex(nextIdx),
@@ -371,71 +376,23 @@ export function Office2dProWorkspaceHud({
             })}
           </div>
 
-          <button
-            type="button"
-            data-testid="office2d-pro-private-room-btn"
-            aria-pressed={inPrivateRoom}
-            onClick={() => setState((prev) => toggleOffice2dPrivateRoom(prev))}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${
-              inPrivateRoom
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-line bg-panel text-fg hover:border-accent"
-            }`}
-          >
+          <button type="button" data-testid="office2d-pro-private-room-btn" aria-pressed={inPrivateRoom} onClick={() => setState((prev) => toggleOffice2dPrivateRoom(prev))} className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${inPrivateRoom ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-accent"}`}>
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{inPrivateRoom ? "방음 회의실 나감" : "방음 회의실"}</span>
           </button>
 
-          <button
-            type="button"
-            data-testid="office2d-pro-dnd-btn"
-            aria-pressed={state.dndActive}
-            onClick={() => setState((prev) => toggleOffice2dDndMode(prev))}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${
-              state.dndActive
-                ? "border-warn bg-raised text-warn"
-                : "border-line bg-panel text-fg hover:border-accent"
-            }`}
-          >
+          <button type="button" data-testid="office2d-pro-dnd-btn" aria-pressed={state.dndActive} onClick={() => setState((prev) => toggleOffice2dDndMode(prev))} className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${state.dndActive ? "border-warn bg-raised text-warn" : "border-line bg-panel text-fg hover:border-accent"}`}>
             <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{state.dndActive ? "집중 모드 켜짐" : "집중(DND)"}</span>
           </button>
 
-          <button
-            type="button"
-            data-testid="office2d-pro-timer-toggle-btn"
-            aria-label="마감 공용 타이머"
-            aria-pressed={state.deadlineTimer.running}
-            onClick={() => setState((prev) => toggleOffice2dDeadlineTimer(prev, Date.now()))}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tabular-nums ${TACTILE_BTN} ${FOCUS_RING} ${
-              state.deadlineTimer.running
-                ? "border-good bg-good-soft text-good"
-                : "border-line bg-panel text-fg hover:border-accent"
-            }`}
-          >
+          <button type="button" data-testid="office2d-pro-timer-toggle-btn" aria-label="마감 공용 타이머" aria-pressed={state.deadlineTimer.running} onClick={() => setState((prev) => toggleOffice2dDeadlineTimer(prev, Date.now()))} className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold tabular-nums ${TACTILE_BTN} ${FOCUS_RING} ${state.deadlineTimer.running ? "border-good bg-good-soft text-good" : "border-line bg-panel text-fg hover:border-accent"}`}>
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             <span aria-hidden="true">{formatOffice2dTimerClock(state.deadlineTimer.remainingSec)}</span>
-            {state.deadlineTimer.running ? (
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
+            {state.deadlineTimer.running ? <Pause className="h-3.5 w-3.5" aria-hidden="true" /> : <Play className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
 
-          <button
-            type="button"
-            data-testid="office2d-pro-sound-toggle-btn"
-            aria-label="발소리 및 공간 음향"
-            aria-pressed={!state.soundMuted}
-            onClick={() => {
-              const nextUnmuted = state.soundMuted;
-              if (nextUnmuted) ensureAudioContextOnGesture();
-              setState((prev) => ({ ...prev, soundMuted: !prev.soundMuted }));
-            }}
-            className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${
-              state.soundMuted ? "text-fg-2" : "text-fg hover:border-accent"
-            }`}
-          >
+          <button type="button" data-testid="office2d-pro-sound-toggle-btn" aria-label="발소리 및 공간 음향" aria-pressed={!state.soundMuted} onClick={() => { if (state.soundMuted) ensureAudioContextOnGesture(); setState((prev) => ({ ...prev, soundMuted: !prev.soundMuted })); }} className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold ${TACTILE_BTN} ${FOCUS_RING} ${state.soundMuted ? "text-fg-2" : "text-fg hover:border-accent"}`}>
             {state.soundMuted ? <VolumeX className="h-3.5 w-3.5" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />}
             <span aria-hidden="true">{state.soundMuted ? "음소거" : "발소리 켜짐"}</span>
           </button>
@@ -617,11 +574,30 @@ export function Office2dProWorkspaceHud({
         />
       )}
 
+      <Office2dProLoungePropsCard
+        activePose={state.selfPoseState.pose}
+        activePropId={activePropId}
+        cutNotes={cutNotes}
+        activeCutLabel={nearbyDesk?.teammate.cutLabel ?? state.deadlineTimer.episodeTargetLabel}
+        onActivateProp={handleActivateProp}
+        onAddCutNote={({ messageKo, targetRoute }) => setCutNotes((prev) => appendAsyncCutFeedbackNote(prev, { cutLabel: nearbyDesk?.teammate.cutLabel ?? state.deadlineTimer.episodeTargetLabel, messageKo, targetRoute }))}
+        onToggleCutNote={(id) => setCutNotes((prev) => toggleAsyncCutFeedbackResolved(prev, id))}
+        onOpenRoute={(route, cutLabel) => {
+          setState((prev) => ({ ...prev, lastWorkActionNoticeKo: `${cutLabel}을(를) ${route} 작업실로 연결했어요.` }));
+          onOpenStudioRoute?.(route, cutLabel);
+        }}
+      />
+
       <Office2dAvatarCustomizerDetails
         look={state.selfLook}
         poseState={state.selfPoseState}
         reducedMotion={reducedMotion}
-        onChangeLook={(nextLook) => setState((prev) => ({ ...prev, selfLook: nextLook }))}
+        selectedPresetId={selectedPresetId}
+        onSelectPreset={(preset) => {
+          setSelectedPresetId(preset.id);
+          setState((prev) => ({ ...prev, lastWorkActionNoticeKo: `${preset.nameKo}(${preset.roleKo}) 캐릭터로 전환했어요.` }));
+        }}
+        onChangeLook={(nextLook) => { setSelectedPresetId(null); setState((prev) => ({ ...prev, selfLook: nextLook })); }}
         onChangePose={(pose) => setState((prev) => ({ ...prev, selfPoseState: { ...prev.selfPoseState, pose, frameIndex: 0 } }))}
         onChangeExpression={(expression) => setState((prev) => ({ ...prev, selfPoseState: { ...prev.selfPoseState, expression } }))}
         onRandomLook={handleRandomLook}
@@ -630,30 +606,16 @@ export function Office2dProWorkspaceHud({
       <details data-testid="office2d-pro-physics-audio-details" className="overflow-hidden rounded-xl border border-line bg-panel">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden">
           <span>타이머 설정 · 2D 물리·벽체 음향·발소리 상태</span>
-          <span className="tabular-nums text-[11px] text-fg-2">
-            근접 대화 {spatialAudio.nearbyTalkPeerIds.length}명 · SoA {soaBuffer.length / OFFICE2D_WASM64_BODY_STRIDE}강체
-          </span>
+          <span className="tabular-nums text-[11px] text-fg-2">근접 대화 {spatialAudio.nearbyTalkPeerIds.length}명 · SoA {soaBuffer.length / OFFICE2D_WASM64_BODY_STRIDE}강체</span>
         </summary>
         <div className="space-y-2 border-t border-line bg-card p-3 text-xs text-fg-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-fg">마감 타이머 프리셋:</span>
-            {(
-              [
-                ["pomodoro-25", "25분 집중"],
-                ["sprint-50", "50분 마감"],
-                ["break-5", "5분 스트레칭"],
-              ] as readonly (readonly [Office2dDeadlineTimerMode, string])[]
-            ).map(([mode, labelKo]) => (
-              <button key={mode} type="button" aria-pressed={state.deadlineTimer.mode === mode} data-testid={`office2d-pro-timer-preset-${mode}`} onClick={() => setState((prev) => setOffice2dDeadlineTimerMode(prev, mode))} className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium ${TACTILE_BTN} ${FOCUS_RING} ${state.deadlineTimer.mode === mode ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg"}`}>
-                {labelKo}
-              </button>
+            {([["pomodoro-25", "25분 집중"], ["sprint-50", "50분 마감"], ["break-5", "5분 스트레칭"]] as const).map(([mode, labelKo]) => (
+              <button key={mode} type="button" aria-pressed={state.deadlineTimer.mode === mode} data-testid={`office2d-pro-timer-preset-${mode}`} onClick={() => setState((prev) => setOffice2dDeadlineTimerMode(prev, mode))} className={`min-h-11 rounded-lg border px-2.5 text-xs font-medium ${TACTILE_BTN} ${FOCUS_RING} ${state.deadlineTimer.mode === mode ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg"}`}>{labelKo}</button>
             ))}
           </div>
-          <p className="tabular-nums">
-            내 좌표 ({Math.round(state.physics.avatar.x)}, {Math.round(state.physics.avatar.y)}) · 바닥 {floorSpec.labelKo} ·{" "}
-            {state.lastFootstep ? `최근 발걸음 #${state.lastFootstep.stepIndex} (${state.lastFootstep.foot === "left" ? "왼발" : "오른발"})` : "이동 시 바닥 재질별 발소리가 재생돼요"} ·{" "}
-            {reducedMotion ? "모션 줄이기 적용 중" : "부드러운 2D 모션 활성"}
-          </p>
+          <p className="tabular-nums">내 좌표 ({Math.round(state.physics.avatar.x)}, {Math.round(state.physics.avatar.y)}) · 바닥 {floorSpec.labelKo} · {state.lastFootstep ? `최근 발걸음 #${state.lastFootstep.stepIndex} (${state.lastFootstep.foot === "left" ? "왼발" : "오른발"})` : "이동 시 바닥 재질별 발소리가 재생돼요"} · {reducedMotion ? "모션 줄이기 적용 중" : "부드러운 2D 모션 활성"}</p>
         </div>
       </details>
     </section>

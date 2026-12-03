@@ -15,7 +15,10 @@ export function getSsoProvider(organizationId: string, providerId: string): Prom
 export function createSsoProvider(
   organizationId: string,
   input: {
-    displayName: string; issuer: string; clientId: string; clientSecret: string;
+    kind: "oidc" | "saml"; displayName: string; issuer: string; clientId?: string; clientSecret?: string;
+    samlSsoUrl?: string; samlCertificate?: string;
+    samlSignAuthnRequest?: boolean; samlSignatureAlgorithm?: "rsa-sha256" | "rsa-sha1";
+    samlSigningPrivateKey?: string; samlSigningCertificate?: string;
     allowedDomains: readonly string[]; autoProvision: boolean; requireSso: boolean; enabled: boolean;
   },
 ): Promise<OrganizationSsoProviderSummary> {
@@ -25,11 +28,28 @@ export function updateSsoProvider(
   organizationId: string,
   providerId: string,
   input: {
-    displayName: string; clientId?: string; clientSecret?: string;
+    kind: "oidc" | "saml"; displayName: string; clientId?: string; clientSecret?: string;
+    samlSsoUrl?: string; samlCertificate?: string;
+    samlSignAuthnRequest?: boolean; samlSignatureAlgorithm?: "rsa-sha256" | "rsa-sha1";
+    samlSigningPrivateKey?: string; samlSigningCertificate?: string;
     allowedDomains: readonly string[]; autoProvision: boolean; requireSso: boolean; enabled: boolean;
   },
 ): Promise<OrganizationSsoProviderSummary> {
   return api.patch(`${root(organizationId)}/providers/${encodeURIComponent(providerId)}`, input);
+}
+/** SAML 제공자의 SP 메타데이터 XML. IdP에 SP를 등록할 때 관리자가 복사해 쓴다. */
+export function getSamlServiceProviderMetadata(
+  organizationId: string,
+  providerId: string,
+): Promise<{ metadataXml: string }> {
+  return api.get(`${root(organizationId)}/providers/${encodeURIComponent(providerId)}/saml-metadata`);
+}
+/** IdP 메타데이터 붙여넣기를 파싱해 등록 폼을 채운다. */
+export function parseSamlIdpMetadata(
+  organizationId: string,
+  metadataXml: string,
+): Promise<{ ok: true; entityId: string; ssoUrl: string; certificate: string } | { ok: false; reason: string }> {
+  return api.post(`${root(organizationId)}/saml-metadata/parse`, { metadataXml });
 }
 export function deleteSsoProvider(organizationId: string, providerId: string): Promise<{ deleted: boolean }> {
   return api.delete(`${root(organizationId)}/providers/${encodeURIComponent(providerId)}`);

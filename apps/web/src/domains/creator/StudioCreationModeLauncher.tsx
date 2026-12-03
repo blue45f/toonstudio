@@ -39,7 +39,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     labelEn: "Drawing",
     descriptionKo: "브러시, 선화, 채색",
     descriptionEn: "Brushes, line art, color",
-    accent: "violet",
+    accent: "draw",
   },
   {
     id: "story",
@@ -47,7 +47,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     labelEn: "Story",
     descriptionKo: "컷, 대사, 말풍선",
     descriptionEn: "Panels, dialogue, balloons",
-    accent: "blue",
+    accent: "collab",
   },
   {
     id: "character",
@@ -55,7 +55,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     labelEn: "Characters",
     descriptionKo: "3D 캐릭터, 포즈, 의상",
     descriptionEn: "3D characters, poses, outfits",
-    accent: "pink",
+    accent: "character",
   },
   {
     id: "background",
@@ -63,7 +63,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     labelEn: "Backgrounds",
     descriptionKo: "장면, 원근, 3D 배경",
     descriptionEn: "Scenes, perspective, 3D",
-    accent: "cyan",
+    accent: "3d",
   },
   {
     id: "assets",
@@ -71,7 +71,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     labelEn: "Assets",
     descriptionKo: "이미지와 참고 자료",
     descriptionEn: "Materials, images, references",
-    accent: "amber",
+    accent: "market",
   },
   {
     id: "ai",
@@ -79,7 +79,7 @@ const CREATION_MODES: readonly StudioCreationModeDefinition[] = [
     labelEn: "AI director",
     descriptionKo: "구도, 연출, 생성",
     descriptionEn: "Composition, direction, generation",
-    accent: "aurora",
+    accent: "collab",
   },
 ] as const;
 
@@ -251,6 +251,7 @@ export function StudioCreationModeLauncher({
                   type="button"
                   data-studio-creation-mode={mode.id}
                   data-accent={mode.accent}
+                  data-spectrum-domain={mode.accent}
                   data-vibrant-accent={sprite.accent}
                   className="studio-vibrant-touch-target studio-vibrant-ink-bloom studio-vibrant-press studio-vibrant-keep-all min-h-11"
                   onClick={() => runMode(mode.id)}

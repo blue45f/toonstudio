@@ -24,10 +24,6 @@ const LazyStudioEdgeQuickSlidersAndHoldEyedropper = lazyRetry(
   () => import("../drawing/StudioEdgeQuickSlidersAndHoldEyedropper").then((mod) => ({ default: mod.StudioEdgeQuickSlidersAndHoldEyedropper })),
   "StudioEdgeQuickSlidersAndHoldEyedropper",
 );
-const LazyStudioNibTactileVfxOverlay = lazyRetry(
-  () => import("../brush-feel-vfx/StudioNibTactileVfxOverlay").then((mod) => ({ default: mod.StudioNibTactileVfxOverlay })),
-  "StudioNibTactileVfxOverlay",
-);
 
 export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSession) {
   const {
@@ -767,6 +763,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
               visible strokeWidth={strokeWidth} brushOpacity={brushOpacity} currentColor={color}
               handedness={workspaceControlSide === "left" ? "left" : "right"}
               palmRejectionEnabled={appSettings.touch.palmRejection} canvasHostRef={wrapRef}
+              showStylusHoverCursor={false}
               onStrokeWidthChange={studioOnCanvasSurfaceHandlers.onStrokeWidthChange}
               onOpacityChange={studioOnCanvasSurfaceHandlers.onOpacityChange}
               onPickColor={(hex) => s.setColor(hex)} onUndo={s.undo} onRedo={s.redo}
@@ -828,7 +825,6 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             s.commitPixelSelectionState(null, "clear");
           }}
         />
-        {!isExporting ? <Suspense fallback={null}><LazyStudioNibTactileVfxOverlay className="pointer-events-none absolute inset-0 z-10 h-full w-full" /></Suspense> : null}
         {pointCommentComposer ? (
           <Suspense fallback={null}>
             <StudioPointCommentComposer

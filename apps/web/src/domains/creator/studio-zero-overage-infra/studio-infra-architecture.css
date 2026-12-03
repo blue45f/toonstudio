@@ -1,9 +1,10 @@
 /* Calm Atelier 기술 자료 · 글로벌 분산 인프라 구성도 전용 스코프 스타일
    팔레트: Alabaster(#FAF8F3) -> Warm Linen(#F3F0E8) -> Pure Card(#FFFFFF)
-   보더: rgba(34, 62, 48, 0.10) · 주 액센트: Botanical Forest(#1F4435)
+   보더: rgba(34, 62, 48, 0.12) · 주 액센트: Botanical Forest(#1F4435)
    Anti-AI-Slop: 보라/파랑 네온 그라디언트, 글로우 오브, 전역 all 트랜지션 금지 */
 
 .infra-atelier {
+  color-scheme: light;
   --infra-alabaster: #faf8f3;
   --infra-linen: #f3f0e8;
   --infra-card: #ffffff;
@@ -13,8 +14,8 @@
   --infra-forest-soft: #e7f0eb;
   --infra-forest-ink: #173428;
   --infra-ink: #17241d;
-  --infra-ink-2: #3c4f45;
-  --infra-ink-3: #56695f;
+  --infra-ink-2: #384a40;
+  --infra-ink-3: #495c52;
   --infra-amber: #7d4e10;
   --infra-amber-bg: #fbf1df;
   --infra-amber-border: rgba(125, 78, 16, 0.24);
@@ -26,6 +27,9 @@
   --infra-burst-border: rgba(92, 58, 33, 0.24);
   --infra-shadow: 0 10px 28px -18px rgba(23, 36, 29, 0.16);
 
+  min-width: 0;
+  max-width: 100%;
+  accent-color: var(--infra-forest);
   background-color: var(--infra-alabaster);
   color: var(--infra-ink);
   border-radius: 1.5rem;
@@ -33,13 +37,22 @@
   box-shadow: var(--infra-shadow);
 }
 
+/* 상위 다크 테마·문서 색상이 Alabaster/Linen 내부 텍스트에 누수되지 않도록 기본 잉크 고정 */
+:where(.infra-atelier) :where(h1, h2, h3, h4, dt, dd, summary, strong, p, li) {
+  color: var(--infra-ink);
+}
+
 .infra-atelier__surface-linen {
+  min-width: 0;
   background-color: var(--infra-linen);
+  color: var(--infra-ink);
   border: 1px solid var(--infra-border);
 }
 
 .infra-atelier__card {
+  min-width: 0;
   background-color: var(--infra-card);
+  color: var(--infra-ink);
   border: 1px solid var(--infra-border);
   box-shadow: 0 4px 16px -12px rgba(23, 36, 29, 0.14);
 }
@@ -58,6 +71,9 @@
 }
 
 .infra-atelier__tab {
+  min-width: 44px;
+  min-height: 46px;
+  max-width: 100%;
   background-color: var(--infra-card);
   color: var(--infra-ink-2);
   border: 1px solid var(--infra-border);
@@ -92,9 +108,12 @@
 }
 
 .infra-atelier__btn {
+  min-width: 0;
+  max-width: 100%;
   background-color: var(--infra-card);
   color: var(--infra-ink);
   border: 1px solid var(--infra-border-strong);
+  text-decoration: none;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -117,12 +136,16 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  max-width: 100%;
   border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.72rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
+  line-height: 1.3;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-align: left;
 }
 
 .infra-badge[data-kind="hard-cap-free"],
@@ -150,14 +173,23 @@
   border: 1px solid var(--infra-crimson-border);
 }
 
-/* SVG 다이어그램 스타일 */
+/* SVG 다이어그램 뷰포트 & 벡터 스타일 */
+.infra-svg-viewport {
+  min-width: 0;
+  max-width: 100%;
+  background-color: var(--infra-alabaster);
+  border: 1px solid var(--infra-border);
+}
+
 .infra-svg {
   display: block;
   width: 100%;
+  min-width: 760px;
+  min-inline-size: 760px;
+  max-width: none;
+  max-inline-size: none;
   height: auto;
   background-color: var(--infra-alabaster);
-  border-radius: 1rem;
-  border: 1px solid var(--infra-border);
 }
 
 .infra-svg__zone {
@@ -176,27 +208,27 @@
 .infra-svg__edge {
   fill: none;
   stroke: var(--infra-ink-3);
-  stroke-width: 1.6;
+  stroke-width: 1.75;
 }
 
 .infra-svg__edge[data-accent="primary"] {
   stroke: var(--infra-forest);
-  stroke-width: 2;
+  stroke-width: 2.1;
 }
 
 .infra-svg__edge[data-accent="guard"] {
   stroke: var(--infra-crimson);
-  stroke-width: 1.8;
+  stroke-width: 1.9;
 }
 
 .infra-svg__edge-label-bg {
-  fill: var(--infra-alabaster);
-  stroke: var(--infra-border);
-  stroke-width: 0.8;
+  fill: var(--infra-card);
+  stroke: var(--infra-border-strong);
+  stroke-width: 0.9;
 }
 
 .infra-svg__edge-label {
-  fill: var(--infra-ink-2);
+  fill: var(--infra-ink);
   font-size: 10px;
   font-weight: 700;
 }
@@ -277,8 +309,14 @@
   font-weight: 700;
 }
 
+.infra-svg__metric-text {
+  fill: var(--infra-forest-ink);
+  font-size: 10px;
+  font-weight: 800;
+}
+
 .infra-svg__bar-track {
-  fill: rgba(34, 62, 48, 0.12);
+  fill: rgba(34, 62, 48, 0.14);
 }
 
 .infra-svg__bar-fill {
@@ -300,13 +338,15 @@
   .infra-atelier__card,
   .infra-atelier__tab,
   .infra-atelier__btn,
-  .infra-badge {
+  .infra-badge,
+  .infra-svg-viewport {
     forced-color-adjust: auto;
     border: 1px solid CanvasText;
   }
 
   .infra-svg__node-rect,
-  .infra-svg__zone {
+  .infra-svg__zone,
+  .infra-svg__edge-label-bg {
     stroke: CanvasText;
     fill: Canvas;
   }
@@ -315,7 +355,8 @@
   .infra-svg__node-sub,
   .infra-svg__zone-label,
   .infra-svg__edge-label,
-  .infra-svg__pill-text {
+  .infra-svg__pill-text,
+  .infra-svg__metric-text {
     fill: CanvasText;
   }
 

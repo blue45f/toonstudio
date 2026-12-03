@@ -1,6 +1,6 @@
 import { FileImage, FileText, Layers, Loader2, Scissors, Send } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-
+import { StudioPopoverStickyCloseHeader } from "../studio-shell/StudioPopoverStickyCloseHeader";
 import { publishStudioExportPrintBoxMm, publishStudioExportResolutionDpi } from "../render/studio-raster-resolution-metadata";
 import { CONTACT_SHEET_PAGE_PRESETS, contactSheetResultMessage, DEFAULT_CONTACT_SHEET_COLUMNS, DEFAULT_CONTACT_SHEET_ROWS, exportContactSheetPdf } from "../studio-pdf-contact-sheet";
 import type { WatermarkSettings } from "../studio-watermark";
@@ -9,7 +9,6 @@ import { StudioContactSheetPanel } from "../StudioContactSheetPanel";
 import { frozenStatusText } from "../studio-frozen-status-i18n";
 import { resolveStudioPsdExportErrorFromCause, resolveSvgExportSkipLabel } from "../status-i18n/studio-producer-error-i18n-exports";
 import { resolveStudioPdfVectorErrorFromCause } from "../status-i18n/studio-producer-error-i18n-exports-raster";
-
 import { loadStudioPsdExportModule, loadStudioSvgExportModule, preloadStudioPsdExportModule, preloadStudioSvgExportModule } from "./studio-document-export-loaders";
 import { canvasToBlob, downloadBlob, exportQuality, safeExportBaseName, type ExportFormat } from "./studio-export";
 import { readStudioExportGeometryDraft, writeStudioExportGeometryDraft } from "./studio-export-geometry-draft";
@@ -1056,8 +1055,9 @@ export function StudioExportMenuPanel({
   return (
     <div
       data-studio-export-menu-panel="true"
-      className="fixed inset-x-2 top-12 z-[100] max-h-[calc(100dvh-4rem)] w-auto overflow-y-auto rounded-xl border border-line bg-panel p-3 shadow-2xl sm:inset-x-auto sm:right-3 sm:w-80"
+      className="fixed inset-x-2 top-2 z-[100] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-auto overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-3 pb-4 shadow-2xl sm:inset-x-auto sm:right-3 sm:top-12 sm:max-h-[calc(100dvh-4.5rem)] sm:w-80"
     >
+      {typeof onRequestCloseAndReturn === "function" ? <StudioPopoverStickyCloseHeader label="출력 설정" closeAriaLabel="출력 패널 닫기" onClose={onRequestCloseAndReturn} mobileOnly /> : null}
       <StudioExportInFlightCancelBar
         activeJob={cancelCtrl.activeJob}
         externalBusy={externalCancellableBusy}

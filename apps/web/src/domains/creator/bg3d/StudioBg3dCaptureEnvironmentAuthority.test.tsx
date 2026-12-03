@@ -35,8 +35,10 @@ function pendingSource() {
 function Presentation({ intent, probe }: { intent: StudioBg3dCaptureEnvironmentIntent; probe?: () => void }) {
   return <StudioBg3dCaptureEnvironmentAuthority intent={intent}>
     {!intent.immersiveAr && <StudioBg3dScenePanorama presetId={intent.skyPresetId} rotationDegrees={intent.panoramaRotationDegrees}
-      environmentOwner={intent.environment === "hdri" ? "hdri" : "panorama"} backgroundOwner={intent.background === "hdri" ? "hdri" : "panorama"} />}
-    <StudioBg3dHdriEnvironment settings={intent.settings} fileTier={intent.fileTier} enabled={!intent.immersiveAr} />
+      environmentOwner={intent.environment === "hdri" ? "hdri" : "panorama"} backgroundOwner={intent.background === "hdri" ? "hdri" : "panorama"}
+      transparentBackground={intent.transparentBackground} />}
+    <StudioBg3dHdriEnvironment settings={intent.settings} fileTier={intent.fileTier} enabled={!intent.immersiveAr}
+      transparentBackground={intent.transparentBackground} />
     {probe && <LayoutProbe probe={probe} />}
   </StudioBg3dCaptureEnvironmentAuthority>;
 }
@@ -176,5 +178,18 @@ describe("실제 환경 생산자→registry 적용 권위", () => {
     const pending = f.acquire(); const rejected = expect(pending).rejects.toMatchObject({ code: "disposed" });
     view.unmount(); await rejected;
     await act(async () => source.release()); expect(io.prepare).not.toHaveBeenCalled(); expect(f.scene.environment).toBeNull();
+  });
+  it("투명 배경 모드에서는 HDRI IBL 조명은 유지하고 scene.background는 null로 비운 채 영수증을 발급한다", async () => {
+    const f = fixture();
+    const transparentIntent = createStudioBg3dCaptureEnvironmentIntent({
+      ...BASE,
+      settings: { ...BASE.settings, useAsBackground: true },
+      transparentBackground: true,
+    });
+    render(<Presentation intent={transparentIntent} />);
+    const receipt = await f.acquire();
+    receipt.assertCurrent();
+    expect(f.scene.environment).not.toBeNull();
+    expect(f.scene.background).toBeNull();
   });
 });

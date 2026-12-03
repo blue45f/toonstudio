@@ -274,7 +274,7 @@ export function StudioBrushLabPage() {
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-[1920px] px-4 py-5 sm:px-6 lg:px-8">
-      <header className="relative overflow-hidden rounded-[1.75rem] border border-accent/25 bg-card/70 p-4 shadow-sm backdrop-blur-xl sm:p-5">
+      <header className="relative overflow-hidden rounded-[1.75rem] border border-accent/25 bg-card p-4 shadow-sm sm:p-5">
         <img
           src="/brand/luminous-atelier-20261114/scene-brush-lab-master-atelier.webp"
           alt=""
@@ -285,7 +285,7 @@ export function StudioBrushLabPage() {
         />
         <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-4xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft/45 px-3 py-1 text-[0.68rem] font-black uppercase tracking-[0.2em] text-accent">
+            <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent-soft/45 px-3 py-1 text-[0.68rem] font-black uppercase tracking-wide text-accent">
               <img
                 src="/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp"
                 alt=""
@@ -302,21 +302,21 @@ export function StudioBrushLabPage() {
             <p className="mt-2 text-sm leading-6 text-fg-2">
               {pickLang("작업을 고른 뒤 브러시를 시험하고 저장하세요.", "Choose a task, test your brush, then save it.")}
             </p>
-            <p className="mt-3 inline-flex rounded-full border border-line bg-panel/75 px-3 py-1 text-xs font-bold text-fg-3 backdrop-blur-md">
+            <p className="mt-3 inline-flex rounded-full border border-line bg-panel px-3 py-1 text-xs font-bold text-fg-3">
               {isKo ? <>{context.contextLabel}</> : contextEn.badge}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
               href={STUDIO_BRUSH_LIBRARY_ROUTE}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card/90 px-4 py-2 text-sm font-bold text-fg backdrop-blur-md transition-colors hover:border-line-strong hover:bg-raised ${STUDIO_FOCUS_RING}`}
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-line-strong hover:bg-raised ${STUDIO_FOCUS_RING}`}
             >
               <Library size={15} aria-hidden />
               {pickLang(STUDIO_BRUSH_LABELS.choose, "Choose Brush")}
             </Link>
             <Link
               href={context.returnHref}
-              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card/90 px-4 py-2 text-sm font-bold text-fg backdrop-blur-md transition-colors hover:border-line-strong hover:bg-raised ${STUDIO_FOCUS_RING}`}
+              className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2 text-sm font-bold text-fg transition-colors hover:border-line-strong hover:bg-raised ${STUDIO_FOCUS_RING}`}
             >
               <ArrowLeft size={15} aria-hidden />
               {isKo ? context.returnLabel : contextEn.ret}
@@ -341,17 +341,17 @@ export function StudioBrushLabPage() {
 
         <details className="relative z-10 mt-4"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">{pickLang("시작 방법과 전문가 설정 안내", "Getting started and advanced settings guide")}</summary>
         <p className="mt-3 text-sm leading-7 text-fg-2">{editingSavedBrush ? pickLang("저장한 브러시를 실제 획으로 비교하면서 재료·입력·패턴·엔진 구성을 한곳에서 다듬어요.", "Refine your saved brush with live stroke comparison across material, stylus input, pattern, and engine nodes.") : pickLang("시작 브러시를 고른 뒤 실제 획으로 시험하고, 재료·입력·패턴을 필요한 깊이까지 조절해요.", "Select a starting brush, test live strokes, and tune material, input, and pattern to the depth you need.")} {pickLang("기본 편집과 전문가 설정은 같은 브러시 정의와 저장 경로를 사용해요.", "Quick and expert modes share the exact same brush definition and persistence pipeline.")}</p>
-        <figure className="relative mt-4"><img src={heroArt.src} srcSet={heroArt.srcSet} sizes="(max-width: 1920px) 100vw, 1856px" width={1680} height={560} alt={heroArt.alt} loading="lazy" decoding="async" className="block aspect-[3/1] w-full rounded-2xl object-cover" /><figcaption className="mt-1 text-xs text-fg-3">{pickLang("브랜드 콘셉트 아트 · 실제 편집 화면이 아니에요", "Atelier concept illustration · not an editor screenshot")}</figcaption></figure>
+        <figure className="relative mt-4"><img src={heroArt.src} srcSet={heroArt.srcSet} sizes="(max-width: 1920px) 100vw, 1856px" width={1680} height={560} alt={heroArt.alt} loading="lazy" decoding="async" className="block aspect-[3/1] w-full rounded-2xl object-cover" /><figcaption className="mt-1 text-xs text-fg-3">{pickLang("브러시 엔진 · 필압·질감 아틀리에 일러스트", "Brush engine · pressure and texture atelier illustration")}</figcaption></figure>
         <section className="mt-6 grid gap-2 md:grid-cols-2" aria-label={pickLang("브러시 스튜디오 편집 깊이", "Brush Studio editing depth")}>
           <article className="rounded-2xl border border-line bg-panel/45 p-4">
-            <span className="text-[0.62rem] font-black uppercase tracking-[0.14em] text-fg-3">QUICK</span>
+            <span className="text-[0.62rem] font-black uppercase tracking-wide text-fg-3">QUICK</span>
             <h2 className="mt-1 text-sm font-black text-fg">{pickLang(STUDIO_BRUSH_LABELS.editCurrent, "Quick Canvas Brush Edit")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">
               {pickLang("캔버스 안에서 크기·필압·펜촉·질감을 빠르게 조절해요. 현재 작업을 끊지 않는 간편 모드예요.", "Adjust size, pressure, nib, and grain right inside the canvas without interrupting drawing.")}
             </p>
           </article>
           <article aria-current="page" className="rounded-2xl border border-accent/45 bg-accent/10 p-4">
-            <span className="text-[0.62rem] font-black uppercase tracking-[0.14em] text-accent">FULL · CURRENT</span>
+            <span className="text-[0.62rem] font-black uppercase tracking-wide text-accent">FULL · CURRENT</span>
             <h2 className="mt-1 text-sm font-black text-fg">{pickLang(`${STUDIO_BRUSH_LABELS.product} · ${STUDIO_BRUSH_LABELS.fullEditor}`, "Brush Studio · Full Editor")}</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">
               {pickLang("시작점 선택, 실제 입력 시험, A/B 비교, 재료·물리·패턴·엔진 구성과 저장을 한 화면에서 진행해요.", "Choose recipes, test live stylus strokes, run A/B comparisons, and configure material physics in one studio.")}
@@ -407,7 +407,7 @@ export function StudioBrushLabPage() {
           data-testid="brush-lab-competitor-matching"
           className="mt-4 rounded-2xl border border-accent/25 bg-accent/5 p-3.5"
         >
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.14em] text-accent">
+          <p className="text-[0.65rem] font-black uppercase tracking-wide text-accent">
             {pickLang("COMPETITOR 1:1 MATCHING GUIDE · 익숙한 타사 브러시 그대로 시작하기", "COMPETITOR 1:1 MATCHING GUIDE · START WITH FAMILIAR STUDIO BRUSHES")}
           </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -710,7 +710,7 @@ export function StudioBrushLabPage() {
           className="overflow-hidden rounded-[1.75rem] border border-line bg-card/55 p-5 shadow-sm sm:p-7"
         >
           <div className="max-w-4xl">
-            <p className="text-[0.68rem] font-black uppercase tracking-[0.2em] text-accent">TEXTURE · TONE LAB</p>
+            <p className="text-[0.68rem] font-black uppercase tracking-wide text-accent">TEXTURE · TONE LAB</p>
             <h2 className="mt-2 text-xl font-black tracking-tight text-fg sm:text-2xl">
               {pickLang("질감·톤 실험실", "Texture & Tone Lab")}
             </h2>

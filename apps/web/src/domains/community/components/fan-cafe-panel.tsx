@@ -585,7 +585,7 @@ export function FanCafePanel({
                 type="button"
                 onClick={() => setSearchText("")}
                 aria-label={bi("검색어 지우기", "Clear search")}
-                className="absolute right-1 top-1/2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center rounded-md text-fg-3 hover:text-fg"
+                className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md text-fg-3 hover:text-fg"
               >
                 <X size={14} aria-hidden="true" />
               </button>
@@ -611,7 +611,7 @@ export function FanCafePanel({
                     setSort(value);
                   }}
                   className={cn(
-                    "min-h-9 whitespace-nowrap rounded-lg px-3 text-xs transition-colors duration-150 motion-reduce:transition-none",
+                    "min-h-11 min-w-11 whitespace-nowrap rounded-lg px-3 text-xs transition-colors duration-150 motion-reduce:transition-none",
                     active ? "bg-raised font-semibold text-fg" : "font-medium text-fg-3 hover:text-fg",
                   )}
                 >
@@ -667,7 +667,7 @@ export function FanCafePanel({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="scrollbar-none flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1 snap-x sm:flex-wrap sm:overflow-visible sm:pb-0">
           {KIND_ITEMS.map((item) => {
             const active = filterKind === item.value;
             return (
@@ -682,7 +682,7 @@ export function FanCafePanel({
                   setFilterKind(item.value);
                 }}
                 className={cn(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
+                  "inline-flex min-h-11 min-w-11 shrink-0 snap-start items-center justify-center whitespace-nowrap rounded-lg border px-3 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
                   active
                     ? "border-accent/55 bg-accent-soft text-accent"
                     : "border-line bg-transparent text-fg-2 hover:bg-raised hover:text-fg",
@@ -705,7 +705,7 @@ export function FanCafePanel({
                     aria-pressed={active}
                     onClick={() => setSelectedTagFilter(active ? null : tag)}
                     className={cn(
-                      "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
+                      "inline-flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
                       active
                         ? "border-accent/55 bg-accent-soft text-accent"
                         : "border-line bg-transparent text-fg-3 hover:bg-raised hover:text-fg",

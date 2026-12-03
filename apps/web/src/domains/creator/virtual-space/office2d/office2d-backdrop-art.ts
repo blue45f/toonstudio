@@ -44,7 +44,7 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
     badgeEn: "Story Oracle",
     sfxKo: "번뜩—!! 💡",
     sfxEn: "EUREKA—!! 💡",
-    accent: "#c084fc",
+    accent: "#f59e0b",
   },
   "hq-ink-bay": {
     roomId: "hq-ink-bay",
@@ -87,7 +87,7 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
     badgeEn: "Reference Library",
     sfxKo: "사락— 📖",
     sfxEn: "FLIP— 📖",
-    accent: "#a78bfa",
+    accent: "#0ea5e9",
   },
   "hq-focus-booths": {
     roomId: "hq-focus-booths",
@@ -108,7 +108,7 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
     badgeEn: "SFX & Lettering",
     sfxKo: "콰아앙—!! ⚡",
     sfxEn: "BOOM—!! ⚡",
-    accent: "#a855f7",
+    accent: "#14b8a6",
   },
   "hq-review-room": {
     roomId: "hq-review-room",
@@ -578,7 +578,7 @@ export function paintOffice2dSchematicOverlay(
     const isOccupied = actors.some((a) => a.seat?.id === seat.id);
     ctx.beginPath();
     ctx.arc(seat.anchor.x, seat.anchor.y, isSelfSeat || isClaimedSeat ? 10 : 6, 0, Math.PI * 2);
-    ctx.fillStyle = isClaimedSeat ? "#a855f7" : isSelfSeat ? "#38bdf8" : isOccupied ? "#fbbf24" : "rgba(148, 163, 184, 0.45)";
+    ctx.fillStyle = isClaimedSeat ? "#10b981" : isSelfSeat ? "#38bdf8" : isOccupied ? "#fbbf24" : "rgba(148, 163, 184, 0.45)";
     ctx.fill();
     if (isSelfSeat || isClaimedSeat) {
       ctx.strokeStyle = "#ffffff";

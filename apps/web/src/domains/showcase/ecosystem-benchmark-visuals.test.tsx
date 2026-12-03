@@ -290,6 +290,10 @@ describe("ExclusiveCapabilitiesPage — 3상태 일관성 · 5계층 SVG 접근�
       `${EXCLUSIVE_CAPABILITY_ITEMS.length}개`,
     );
 
+    expect(screen.getByTestId("org-scale-3d-ecosystem-section")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("org-tier-tab-small-studio"));
+    expect(screen.getByTestId("org-tier-panel-small-studio").textContent).toContain("조직 소유 세계관");
+
     for (const dlItem of container.querySelectorAll("dl > div")) {
       expect(dlItem.firstElementChild?.tagName).toBe("DT");
     }

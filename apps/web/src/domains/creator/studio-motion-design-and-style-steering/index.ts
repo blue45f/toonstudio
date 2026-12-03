@@ -148,7 +148,7 @@ export function runMotionDesignAndStyleSteeringSelfCheck(): MotionDesignAndStyle
     ],
   );
   const copyAudit = auditAndSteerWebtoonCopy(
-    "정말 훌륭한 질문입니다. 선화를 정리하는 것을 가능하게 합니다.",
+    "정말 훌륭한 질문입니다. 선화를 빠르게 정리하는 것이 중요합니다.",
   );
   const thirdPartyBlocked = distillCreatorStyleProfile({
     creatorId: "test",

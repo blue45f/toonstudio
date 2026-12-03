@@ -9,8 +9,11 @@
  */
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
+import { useInRouterContext } from "react-router-dom";
 
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { Container } from "@/shared/components/section";
+import Link from "@/shared/navigation/router-link";
 
 import {
   dispatchStudioHardwareCommand,
@@ -59,6 +62,9 @@ import {
   type QrPhonePairingSession,
   type SmartwatchDeadlineHapticTick,
 } from "./peripheral-bus-adapters";
+import { DeviceWorkflowTopologyBanner } from "./DeviceWorkflowTopologyBanner";
+import { HomeGpuLocalAiOffloadCard } from "./HomeGpuLocalAiOffloadCard";
+import { matchesDeviceFocusGroup, type DeviceFocusGroup } from "./multi-device-guide-catalog";
 import { VrmFaceLockPreviewDisclosure } from "./VrmFaceLockPreviewDisclosure";
 
 export interface StudioMultiDeviceGuidePageProps {
@@ -90,10 +96,31 @@ function nowPerfMs(): number {
     : 0;
 }
 
+function resolveRuntimeOrigin(): string {
+  return typeof window !== "undefined" && window.location?.origin
+    ? window.location.origin
+    : "https://www.toonstudio.cloud";
+}
+
 export function StudioMultiDeviceGuidePage({
   probeEnvOverride,
 }: StudioMultiDeviceGuidePageProps): ReactElement {
   const uid = useId();
+  const inRouter = useInRouterContext();
+  const [connectedGamepadCount, setConnectedGamepadCount] = useState(0);
+  const [compactMobile, setCompactMobile] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 639px)").matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(max-width: 639px)");
+    const sync = () => setCompactMobile(mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
+  }, []);
   const report = useMemo(
     () => probeBrowserHardwareCapabilities(probeEnvOverride),
     [probeEnvOverride],
@@ -119,7 +146,7 @@ export function StudioMultiDeviceGuidePage({
   }));
 
   const [qrSession, setQrSession] = useState<QrPhonePairingSession>(() => {
-    const initial = createQrPhonePairingSession("https://www.toonstudio.cloud", INITIAL_SESSION_ANCHOR_MS);
+    const initial = createQrPhonePairingSession(resolveRuntimeOrigin(), INITIAL_SESSION_ANCHOR_MS, { allowDevLocalhost: true });
     return completeQrPhonePairingHandshake(initial, INITIAL_SESSION_ANCHOR_MS + 1000) ?? initial;
   });
   const qrSeqRef = useRef(0);
@@ -151,12 +178,13 @@ export function StudioMultiDeviceGuidePage({
   const [watchDeadlineHaptic, setWatchDeadlineHaptic] = useState<SmartwatchDeadlineHapticTick | null>(() =>
     createSmartwatchDeadlineHapticTick(15, "주간 원고 마감"),
   );
+  const [deviceFocusGroup, setDeviceFocusGroup] = useState<DeviceFocusGroup>("all");
   const einkBucketRef = useRef(createEinkBandwidthTokenBucket({ initialNowMs: 0 }));
   const [einkPacket, setEinkPacket] = useState(() =>
     encodeEinkStrokeDeltaPacket(SAMPLE_EINK_STROKES, 1),
   );
   const einkUrl = useMemo(
-    () => buildEinkRedlineViewUrl({ episodeId: "ep-14", pageNumber: 3 }),
+    () => buildEinkRedlineViewUrl({ origin: resolveRuntimeOrigin(), episodeId: "ep-14", pageNumber: 3, allowDevLocalhost: true }),
     [],
   );
 
@@ -235,6 +263,13 @@ export function StudioMultiDeviceGuidePage({
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", handleBlur);
+    const updateGamepads = (): void => {
+      if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return;
+      setConnectedGamepadCount(Array.from(navigator.getGamepads() ?? []).filter(Boolean).length);
+    };
+    updateGamepads();
+    window.addEventListener("gamepadconnected", updateGamepads);
+    window.addEventListener("gamepaddisconnected", updateGamepads);
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", handleVisibility);
     }
@@ -243,11 +278,41 @@ export function StudioMultiDeviceGuidePage({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", handleBlur);
+      window.removeEventListener("gamepadconnected", updateGamepads);
+      window.removeEventListener("gamepaddisconnected", updateGamepads);
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", handleVisibility);
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    let channel: BroadcastChannel;
+    try {
+      channel = new BroadcastChannel(qrSession.channelName);
+    } catch {
+      return;
+    }
+    const onMessage = (event: MessageEvent<unknown>): void => {
+      const payload = event.data as Record<string, unknown> | null;
+      if (!payload || payload.sessionId !== qrSession.sessionId) return;
+      if (payload.kind === "palette-swatch" && typeof payload.labelKo === "string" && typeof payload.cssOklch === "string") {
+        setSelectedSwatchCssOklch(payload.cssOklch);
+        dispatchStudioHardwareCommand({ kind: "activate-tool", tool: "pen", source: "qr-mobile-remote" });
+        setCardFeedback((prev) => ({ ...prev, "qr-phone-palette": `스마트폰 리모컨 수신 · ${String(payload.labelKo)} 선택` }));
+      } else if (payload.kind === "light-angle" && typeof payload.azimuthDeg === "number") {
+        setLightAzimuthDeg(payload.azimuthDeg);
+        setLightRigSummaryKo(`스마트폰 리모컨 조명 각도 ${payload.azimuthDeg}°`);
+        setCardFeedback((prev) => ({ ...prev, "qr-phone-palette": `스마트폰 리모컨 수신 · 조명 ${payload.azimuthDeg}°` }));
+      }
+    };
+    channel.addEventListener("message", onMessage);
+    return () => {
+      channel.removeEventListener("message", onMessage);
+      channel.close();
+    };
+  }, [qrSession.channelName, qrSession.sessionId]);
 
   const handleApplyPreset = (presetId: PeripheralPresetId): void => {
     const startedAt = nowPerfMs();
@@ -424,91 +489,102 @@ export function StudioMultiDeviceGuidePage({
   };
 
   return (
-    <main className="min-h-screen bg-canvas py-8 text-fg">
-      <Container className="space-y-6">
+    <div data-route-ready="true" className="min-h-screen bg-canvas py-3 text-fg sm:py-5">
+      <Container className="space-y-3 sm:space-y-4">
         <section
           aria-labelledby={`${uid}-hero-title`}
-          className="rounded-2xl border border-line bg-card p-6 shadow-sm"
+          className="rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5"
         >
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="max-w-2xl space-y-2">
-              <p className="text-xs font-bold tracking-wide text-accent">
-                MULTI-DEVICE STUDIO HUB · /devices
-              </p>
-              <h1
-                id={`${uid}-hero-title`}
-                className="text-2xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
-              >
-                보조 기기 연결 허브
-              </h1>
-              <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-                권한 팝업을 띄우지 않고 지금 쓰는 브라우저에서 바로 쓸 수 있는 기기를 확인합니다.
-                실제 장비가 없어도 아래 가상 페달과 다이얼로 단축키 감각을 먼저 맞춰 보세요.
-              </p>
-            </div>
-            <div className="rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
-              <p className="font-bold text-fg tabular-nums">{report.headlineSummaryKo}</p>
-              <p className="mt-1 tabular-nums text-fg-3">
-                하드웨어 버스 최근 기록: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "테스트 입력 대기"}
-              </p>
-            </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold tracking-wide text-accent">
+              MULTI-DEVICE STUDIO HUB · /devices
+            </p>
+            <h1
+              id={`${uid}-hero-title`}
+              className="text-xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
+            >
+              보조 기기 연결 허브
+            </h1>
+            <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+              권한 팝업 없이 지금 쓰는 브라우저에서 바로 쓸 수 있는 기기를 확인하고, 가상 페달·다이얼로 단축키를 먼저 맞춰 보세요.
+            </p>
           </div>
 
-          <div className="mt-5 rounded-xl border border-line bg-panel p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
-              <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
-                브라우저 자동 감지: {report.browserLabelKo} · 권한 요청 없음
-              </span>
-            </div>
-
-            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {report.capabilityList.map((cap) => (
-                <div
-                  key={cap.id}
-                  data-capability-id={cap.id}
-                  className="rounded-lg border border-line bg-card p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-fg [word-break:keep-all]">
-                      {cap.labelKo}
-                    </span>
-                    <span
-                      className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                        cap.status === "ready"
-                          ? "border-good bg-good-soft text-good"
-                          : cap.status === "tap-to-grant-permission"
-                            ? "border-accent bg-accent-soft text-accent"
-                            : "border-line bg-warning-soft text-warn"
-                      }`}
-                    >
-                      {cap.badgeTextKo}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-fg-3 [word-break:keep-all]">
-                    {cap.plainDescriptionKo}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {report.safariLimitationNoticeKo ? (
-              <div
-                role="status"
-                data-safari-notice=""
-                className="mt-3 rounded-lg border border-line bg-warning-soft px-3.5 py-2.5 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]"
-              >
-                {report.safariLimitationNoticeKo}
+          <div
+            data-devices-capability-card="true"
+            className="mt-3 rounded-xl border border-line bg-panel p-3 sm:p-3.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs text-fg-2">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="font-bold text-fg tabular-nums [word-break:keep-all]">{report.headlineSummaryKo}</p>
+                <p className="tabular-nums text-fg-3 [word-break:keep-all]">
+                  {report.browserLabelKo} · {connectedGamepadCount > 0 ? `게임패드 ${connectedGamepadCount}개 연결됨` : "권한 요청 없음"} · 최근 입력: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "대기"}
+                </p>
               </div>
-            ) : (
-              <p className="mt-3 text-xs text-fg-2 [word-break:keep-all]">
-                모든 브라우저 공용 기기 {report.universalDevicesCount}종(QR 폰 팔레트 · 풋 페달 · E-Ink 보드)과
-                고급 다이얼·워치 연결을 모두 지원합니다.
-              </p>
-            )}
+              {inRouter ? (
+                <Link
+                  href="/watch"
+                  className={PRESET_BTN_IDLE}
+                  data-devices-watch-link="true"
+                >
+                  스마트워치 컴패니언 열기 (/watch)
+                </Link>
+              ) : (
+                <a
+                  href="/watch"
+                  className={PRESET_BTN_IDLE}
+                  data-devices-watch-link="true"
+                >
+                  스마트워치 컴패니언 열기 (/watch)
+                </a>
+              )}
+            </div>
+
+            <details
+              open={false}
+              data-devices-capability-disclosure="true"
+              className="mt-2 border-t border-line pt-1.5"
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+                <h2 className="text-sm font-bold text-fg">지금 이 브라우저에서 되는 것</h2>
+                <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
+                  세부 호환성 펼치기
+                </span>
+              </summary>
+
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {report.capabilityList.map((cap) => (
+                  <div
+                    key={cap.id}
+                    data-capability-id={cap.id}
+                    className="rounded-lg border border-line bg-card p-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                        {cap.labelKo}
+                      </span>
+                      <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${cap.status === "ready" ? "border-good bg-good-soft text-good" : cap.status === "tap-to-grant-permission" ? "border-accent bg-accent-soft text-accent" : "border-line bg-warning-soft text-warn"}`}>
+                        {cap.badgeTextKo}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{cap.plainDescriptionKo}</p>
+                  </div>
+                ))}
+              </div>
+            </details>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
+          {report.safariLimitationNoticeKo ? (
+            <div
+              role="status"
+              data-safari-notice=""
+              className="mt-2.5 rounded-lg border border-line bg-warning-soft px-3.5 py-2 text-xs font-medium leading-relaxed text-warn [word-break:keep-all]"
+            >
+              {report.safariLimitationNoticeKo}
+            </div>
+          ) : null}
+
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="추천 단축키 프리셋">
             {(["webtoon-inking", "coloring-background", "one-hand-accessibility"] as const).map((presetId) => {
               const preset = PERIPHERAL_KEYMAP_PRESETS[presetId];
               return (
@@ -526,47 +602,71 @@ export function StudioMultiDeviceGuidePage({
           </div>
         </section>
 
-        <section aria-label="보조 기기 5종 연결 안내" className="space-y-4">
-          {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (
-            <MultiDeviceTestPadCard
-              key={spec.id}
-              spec={spec}
-              compatibility={report.deviceCompatibility[spec.id]}
-              bindings={bindings}
-              activePresetId={activePresetId}
-              litControlIds={litControlIds}
-              lastLatencyMs={lastLatencyMs}
-              lastFeedbackKo={cardFeedback[spec.id]}
-              qrSession={qrSession}
-              selectedSwatchCssOklch={selectedSwatchCssOklch}
-              lightRigSummaryKo={lightRigSummaryKo}
-              footPedalState={footPedalState}
-              midiCcValue={midiCcValue}
-              midiMappedSummaryKo={midiMappedSummaryKo}
-              gamepadStickOutput={gamepadStickOutput}
-              triggerDescriptor={triggerDescriptor}
-              watchDeadlineHaptic={watchDeadlineHaptic}
-              einkUrl={einkUrl}
-              einkPacket={einkPacket}
-              onApplyPreset={handleApplyPreset}
-              onChangeBinding={handleChangeBinding}
-              onRefreshQr={handleRefreshQr}
-              onTriggerQrSwatch={handleTriggerQrSwatch}
-              onNudgeQrLight={handleNudgeQrLight}
-              onVirtualPedalDown={handleVirtualPedalDown}
-              onVirtualPedalUp={handleVirtualPedalUp}
-              onForceReleaseClutches={handleForceReleaseClutches}
-              onVirtualMidiDialChange={handleVirtualMidiDialChange}
-              onVirtualStickTilt={handleVirtualStickTilt}
-              onVirtualWatchCrownTick={handleVirtualWatchCrownTick}
-              onVirtualWatchDeadlinePulse={handleVirtualWatchDeadlinePulse}
-              onRunEinkRedlineSample={handleRunEinkRedlineSample}
+        <details className="rounded-2xl border border-line bg-card px-5 py-3 shadow-sm">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [word-break:keep-all]">
+            <span>연결 흐름 짧은 영상 가이드 & 내 PC 유휴 GPU · 로컬 AI 연결</span>
+            <span className="text-xs font-semibold text-fg-3">펼쳐 보기</span>
+          </summary>
+          <div className="mt-4 space-y-4">
+            <PageMotionExplainerBanner
+              id="devices-motion-guide"
+              locale="ko"
+              domain="collab"
+              heading="보조 기기 지원 확인부터 가상 단축키 시험까지 바로 해 보세요"
+              summary="권한 팝업 없이 현재 브라우저 호환성을 점검하고, 장비가 없어도 QR 폰 팔레트·풋 페달·MIDI 다이얼 반응을 즉시 시험할 수 있습니다."
+              steps={[
+                { id: "probe", label: "브라우저 자동 점검", detail: "Safari·Chrome·iPadOS 환경에서 바로 쓸 수 있는 기기 5종을 권한 요청 없이 표시합니다.", previewTimeSec: 0 },
+                { id: "sandbox", label: "가상 페달·다이얼", detail: "가상 풋 페달과 MIDI 노브로 펜·지우개 전환과 불투명도 조절 감각을 맞춥니다.", previewTimeSec: 1.4 },
+                { id: "companion", label: "폰·워치·로컬 GPU", detail: "QR 폰 리모컨, 워치 크라운, 내 집 PC 유휴 GPU까지 한 작업실 흐름으로 잇습니다.", previewTimeSec: 2.8 },
+              ]}
+              cta={{ label: "캔버스에서 단축키 바로 쓰기", href: "/studio/canvas" }}
+              videoSrc="/brand/page-guides/multi-device-watch.mp4"
+              posterSrc="/brand/atelier-editorial/studio-live-collab-desk.webp"
+              posterAlt="보조 기기 페어링과 가상 단축키 시험 흐름을 보여 주는 4초 안내 영상"
             />
+            <HomeGpuLocalAiOffloadCard />
+          </div>
+        </details>
+
+        <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={setDeviceFocusGroup} />
+
+        <section id="devices-guide-cards" aria-label="보조 기기 5종 연결 안내" hidden={deviceFocusGroup === "vrm"} className="grid scroll-mt-20 gap-4 xl:grid-cols-2">
+          {MULTI_DEVICE_GUIDE_CARDS.map((spec) => (
+            <div key={spec.id} hidden={!matchesDeviceFocusGroup(spec.id, deviceFocusGroup)}>
+              <MultiDeviceTestPadCard
+                spec={spec} compactMobile={compactMobile} compatibility={report.deviceCompatibility[spec.id]}
+                bindings={bindings} activePresetId={activePresetId} litControlIds={litControlIds}
+                lastLatencyMs={lastLatencyMs} lastFeedbackKo={cardFeedback[spec.id]} qrSession={qrSession}
+                selectedSwatchCssOklch={selectedSwatchCssOklch} lightRigSummaryKo={lightRigSummaryKo}
+                footPedalState={footPedalState} midiCcValue={midiCcValue} midiMappedSummaryKo={midiMappedSummaryKo}
+                gamepadStickOutput={gamepadStickOutput} triggerDescriptor={triggerDescriptor}
+                watchDeadlineHaptic={watchDeadlineHaptic} einkUrl={einkUrl} einkPacket={einkPacket}
+                onApplyPreset={handleApplyPreset} onChangeBinding={handleChangeBinding} onRefreshQr={handleRefreshQr}
+                onTriggerQrSwatch={handleTriggerQrSwatch} onNudgeQrLight={handleNudgeQrLight}
+                onVirtualPedalDown={handleVirtualPedalDown} onVirtualPedalUp={handleVirtualPedalUp}
+                onForceReleaseClutches={handleForceReleaseClutches} onVirtualMidiDialChange={handleVirtualMidiDialChange}
+                onVirtualStickTilt={handleVirtualStickTilt} onVirtualWatchCrownTick={handleVirtualWatchCrownTick}
+                onVirtualWatchDeadlinePulse={handleVirtualWatchDeadlinePulse} onRunEinkRedlineSample={handleRunEinkRedlineSample}
+              />
+            </div>
           ))}
         </section>
 
-        <VrmFaceLockPreviewDisclosure />
+        <div id="devices-vrm-focus" className="scroll-mt-20 space-y-3">
+          {deviceFocusGroup === "vrm" ? (
+            <div role="status" data-devices-vrm-focus-banner="true" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent bg-panel px-4 py-3">
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm font-bold text-fg [word-break:keep-all]">카메라 · 립싱크 집중 보기</p>
+                <p className="text-xs text-fg-2 [word-break:keep-all]">표정 스냅 · 대사 입모양 · 작화 비율 미리보기만 펼쳐 보여 주고 있어요.</p>
+              </div>
+              <button type="button" className={PRESET_BTN_IDLE} onClick={() => setDeviceFocusGroup("all")}>
+                전체 5종 기기 다시 보기
+              </button>
+            </div>
+          ) : null}
+          <VrmFaceLockPreviewDisclosure forceOpen={deviceFocusGroup === "vrm"} />
+        </div>
       </Container>
-    </main>
+    </div>
   );
 }

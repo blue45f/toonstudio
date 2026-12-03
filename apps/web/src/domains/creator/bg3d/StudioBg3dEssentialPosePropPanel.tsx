@@ -44,6 +44,8 @@ function categoryShortLabel(category: StudioBg3dEssentialAssetCategory): string 
       return "V15 아티잔";
     case "blender-lumiere-v16-prop-3d":
       return "V16 뤼미에르";
+    case "meshy-hero-v1-prop-3d":
+      return "Meshy V1";
     case "original-scene-prop-3d":
       return "배경·가구";
     case "original-hand-wear-prop-3d":

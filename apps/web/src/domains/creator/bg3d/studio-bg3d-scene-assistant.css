@@ -336,7 +336,7 @@
 
 .scene-assistant__scene-card {
   position: relative;
-  min-height: 8.25rem;
+  min-height: 9rem;
   overflow: hidden;
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
@@ -366,7 +366,12 @@
 .scene-assistant__scene-card-shade {
   position: absolute;
   inset: 0;
-  background: color-mix(in oklab, var(--color-canvas) 62%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-canvas) 16%, transparent) 0%,
+    color-mix(in oklab, var(--color-canvas) 80%, transparent) 46%,
+    color-mix(in oklab, var(--color-panel) 96%, transparent) 100%
+  );
 }
 
 .scene-assistant__scene-card-copy {
@@ -1250,12 +1255,22 @@
   .scene-assistant {
     display: block;
     isolation: isolate;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .scene-assistant__viewport {
     position: absolute;
     inset: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border-right: 0;
+  }
+
+  .scene-assistant__viewport canvas {
+    touch-action: none;
   }
 
   .scene-assistant__viewport-status {
@@ -1289,7 +1304,9 @@
     height: 44dvh;
     min-height: 20rem;
     max-height: calc(100% - 4.25rem);
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     border: 1px solid var(--color-line);
     border-bottom: 0;
     border-radius: 1rem 1rem 0 0;
@@ -1489,9 +1506,10 @@
 
 @media (max-width: 379px) {
   .scene-assistant__precision {
-    width: 2.75rem;
-    padding: 0;
-    font-size: 0;
+    width: auto;
+    min-width: 2.75rem;
+    padding-inline: 0.625rem;
+    font-size: 0.75rem;
   }
 
   .scene-assistant__precision svg {

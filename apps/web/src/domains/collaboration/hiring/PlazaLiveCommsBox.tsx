@@ -1,5 +1,5 @@
-import { ArrowUpRight, MessageSquare, Radio, Send } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowUpRight, Languages, MessageSquare, Radio, Send } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   studioEcosystemClient,
@@ -7,6 +7,12 @@ import {
   type PlazaLiveMessageItem,
 } from "@/platform/studio-ecosystem-client";
 import type { EcosystemStreamEvent } from "@/platform/use-studio-ecosystem-stream";
+
+import {
+  PLAZA_LANGUAGE_OPTIONS,
+  translatePlazaChatSnippet,
+  type PlazaLanguageCode,
+} from "./plaza-global-sourcing-bridge";
 
 const SEED_MESSAGES: readonly PlazaLiveMessageItem[] = [
   {
@@ -43,6 +49,10 @@ export interface PlazaLiveCommsBoxProps {
   readonly activeRoleLabel: string;
   readonly handoffReviewPath: string | null;
   readonly latestMessageEvent?: EcosystemStreamEvent;
+  readonly externalDraft?: string | null;
+  readonly onConsumeExternalDraft?: () => void;
+  readonly targetLang?: PlazaLanguageCode;
+  readonly onChangeTargetLang?: (lang: PlazaLanguageCode) => void;
 }
 
 export function PlazaLiveCommsBox({
@@ -52,6 +62,10 @@ export function PlazaLiveCommsBox({
   activeRoleLabel,
   handoffReviewPath,
   latestMessageEvent,
+  externalDraft,
+  onConsumeExternalDraft,
+  targetLang,
+  onChangeTargetLang,
 }: PlazaLiveCommsBoxProps) {
   const [channelScope, setChannelScope] = useState<"party" | "global">("party");
   const [availability, setAvailability] =
@@ -61,6 +75,24 @@ export function PlazaLiveCommsBox({
   const [draft, setDraft] = useState("");
   const [senderName, setSenderName] = useState("내 스튜디오·어시");
   const [presenceNotice, setPresenceNotice] = useState<string | null>(null);
+  const [internalLang, setInternalLang] = useState<PlazaLanguageCode>("en");
+
+  const activeLang = targetLang ?? internalLang;
+  const setActiveLang = (next: PlazaLanguageCode) => {
+    setInternalLang(next);
+    onChangeTargetLang?.(next);
+  };
+
+  useEffect(() => {
+    if (!externalDraft) return;
+    setDraft(externalDraft);
+    onConsumeExternalDraft?.();
+  }, [externalDraft, onConsumeExternalDraft]);
+
+  const draftPreview = useMemo(
+    () => translatePlazaChatSnippet(draft, activeLang),
+    [draft, activeLang],
+  );
 
   useEffect(() => {
     let active = true;
@@ -193,53 +225,80 @@ export function PlazaLiveCommsBox({
         </div>
       ) : null}
 
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => setChannelScope("party")}
-          aria-pressed={channelScope === "party"}
-          className={`min-h-11 rounded-md border px-2.5 text-xs sm:min-h-8 ${
-            channelScope === "party"
-              ? "border-accent bg-accent-soft font-medium text-accent"
-              : "border-line bg-panel text-fg-2"
-          }`}
-        >
-          현재 파티 조율 ({activePartyTitle.slice(0, 16)})
-        </button>
-        <button
-          type="button"
-          onClick={() => setChannelScope("global")}
-          aria-pressed={channelScope === "global"}
-          className={`min-h-11 rounded-md border px-2.5 text-xs sm:min-h-8 ${
-            channelScope === "global"
-              ? "border-accent bg-accent-soft font-medium text-accent"
-              : "border-line bg-panel text-fg-2"
-          }`}
-        >
-          전체 광장 채널
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setChannelScope("party")}
+            aria-pressed={channelScope === "party"}
+            className={`min-h-11 rounded-md border px-2.5 text-xs sm:min-h-8 ${
+              channelScope === "party"
+                ? "border-accent bg-accent-soft font-medium text-accent"
+                : "border-line bg-panel text-fg-2"
+            }`}
+          >
+            현재 파티 조율 ({activePartyTitle.slice(0, 16)})
+          </button>
+          <button
+            type="button"
+            onClick={() => setChannelScope("global")}
+            aria-pressed={channelScope === "global"}
+            className={`min-h-11 rounded-md border px-2.5 text-xs sm:min-h-8 ${
+              channelScope === "global"
+                ? "border-accent bg-accent-soft font-medium text-accent"
+                : "border-line bg-panel text-fg-2"
+            }`}
+          >
+            전체 광장 채널
+          </button>
+        </div>
+
+        <label className="inline-flex items-center gap-1.5 text-[11px] text-fg-2">
+          <Languages className="size-3.5 text-accent" aria-hidden="true" />
+          <span>다국어 공정 미리보기</span>
+          <select
+            aria-label="실시간 대화 다국어 번역 언어"
+            value={activeLang}
+            onChange={(e) => setActiveLang(e.target.value as PlazaLanguageCode)}
+            className="min-h-11 rounded-md border border-line bg-panel px-2 text-[11px] text-fg sm:min-h-8"
+          >
+            {PLAZA_LANGUAGE_OPTIONS.filter((opt) => opt.code !== "ko").map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.shortCode} · {opt.nativeLabel}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <ul
         aria-label="광장 실시간 대화 목록"
-        className="max-h-44 space-y-1.5 overflow-y-auto overscroll-contain rounded-lg border border-line bg-panel p-2.5 text-xs"
+        className="max-h-48 space-y-1.5 overflow-y-auto overscroll-contain rounded-lg border border-line bg-panel p-2.5 text-xs"
       >
-        {visibleMessages.slice(0, 8).map((msg) => (
-          <li
-            key={msg.id}
-            className="rounded-md bg-card px-2.5 py-2 leading-[1.45]"
-          >
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-semibold text-fg">{msg.senderName}</span>
-              <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
-                {msg.roleLabel}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
-              {msg.text}
-            </p>
-          </li>
-        ))}
+        {visibleMessages.slice(0, 8).map((msg) => {
+          const preview = translatePlazaChatSnippet(msg.text, activeLang);
+          return (
+            <li
+              key={msg.id}
+              className="rounded-md bg-card px-2.5 py-2 leading-[1.45]"
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-semibold text-fg">{msg.senderName}</span>
+                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                  {msg.roleLabel}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
+                {msg.text}
+              </p>
+              {preview.detectedCount > 0 ? (
+                <p className="mt-1 rounded border border-line/70 bg-panel px-2 py-1 text-[10px] text-fg-3">
+                  {preview.translatedSummary}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -276,6 +335,15 @@ export function PlazaLiveCommsBox({
           전송
         </button>
       </div>
+
+      {draft.trim().length > 0 ? (
+        <p
+          data-testid="plaza-chat-bilingual-preview"
+          className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-[11px] text-fg-2"
+        >
+          {draftPreview.translatedSummary}
+        </p>
+      ) : null}
 
       {presenceNotice ? (
         <p className="text-[11px] text-good" role="status">

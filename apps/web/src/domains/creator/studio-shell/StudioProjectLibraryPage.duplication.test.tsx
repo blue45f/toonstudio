@@ -108,3 +108,47 @@ it("creates a usable temporary duplicate", async () => {
   });
   expect(screen.getByRole("link", { name: "복사본 열기" }).getAttribute("href")).toContain(copy.document.id);
 });
+
+function renderSignedIn(userId: string) {
+  const data = { user: { id: userId } };
+  const session: SessionContextValue = { data, ready: true, status: "authenticated", update: async () => data };
+  render(
+    <SessionContext.Provider value={session}>
+      <MemoryRouter initialEntries={["/studio"]}><StudioProjectLibraryPage /></MemoryRouter>
+    </SessionContext.Provider>,
+  );
+}
+
+it("로그인한 사용자는 현재 계정의 저장된 원고를 별도 복사본으로 열 수 있다", async () => {
+  const actorId = "qa-signed-in-creator";
+  const fixture = await prepareStudioProjectLibraryCopyFixture(window.localStorage, actorId);
+  renderSignedIn(actorId);
+
+  const original = await fixture.readOriginal();
+  fireEvent.click(await screen.findByRole("button", { name: /작품 A 복제|Duplicate 작품 A/u }));
+  const copy = await fixture.verifyCopy(original);
+  expect(screen.getByRole("link", { name: /복사본 열기|Open copy/u }).getAttribute("href"))
+    .toContain(`/studio/p/${copy.project.id}/d/${copy.document.id}`);
+});
+
+it("로그인한 사용자의 목록에 원고 내용이 없으면 빈 복사본을 만들지 않는다", async () => {
+  const createdAt = "2026-11-21T00:00:00.000Z";
+  const source = createStudioProject(window.localStorage, {
+    id: "signed-in-project", title: "계정 작품", kind: "webtoon", createdAt,
+  });
+  const sourceDocument = ensureInitialStudioProjectDocument(window.localStorage, {
+    projectId: source.id, projectTitle: source.title, projectKind: source.kind, createdAt,
+  });
+  markStudioProjectOpened(window.localStorage, source.id, sourceDocument.id, { at: createdAt });
+  const sourceDocuments = readStudioProjectDocuments(window.localStorage, source.id).documents;
+  renderSignedIn("qa-signed-in-creator");
+
+  const duplicate = await screen.findByRole("button", { name: /계정 작품 복제|Duplicate 계정 작품/u });
+  const before = readStudioProjectLibrary(window.localStorage).projects;
+  fireEvent.click(duplicate);
+  await screen.findByText(/이 기기에 저장된 내 원고만 복사할 수 있어요|Only your manuscripts saved on this device can be copied/u);
+  expect(screen.queryByRole("heading", { name: "계정 작품 복사본" })).toBeNull();
+  expect(screen.queryByRole("link", { name: /복사본 열기|Open copy/u })).toBeNull();
+  expect(readStudioProjectLibrary(window.localStorage).projects).toEqual(before);
+  expect(readStudioProjectDocuments(window.localStorage, source.id).documents).toEqual(sourceDocuments);
+});

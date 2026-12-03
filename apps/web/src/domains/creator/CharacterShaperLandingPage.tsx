@@ -1,6 +1,6 @@
 import { SITE_URL } from "@toonstudio/core/business";
 import { Suspense, useMemo, useState } from "react";
-import { Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 
 import {
   CHARACTER_SHAPER_LANDING_PATH,
@@ -25,6 +25,7 @@ import {
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 // 캐릭터 셰이퍼 워크벤치 진입(/studio/assets/characters/new, /shaper 별칭).
 // 기본 진입과 예전 편집기 링크는 같은 Studio 원고에서 캐릭터를 만들고 배치한다.
@@ -45,23 +46,16 @@ export function CharacterShaperLandingPage() {
   const localize = useBilingualLocalizer("CharacterShaperLandingPage");
   const editor = useCharacterShaperEditorEntry();
   const [searchParams] = useSearchParams();
-  const location = useLocation();
-  const guideExplicit =
-    searchParams.get("guide") === "1" || location.hash === "#how-to" || (typeof window !== "undefined" && window.location.hash === "#how-to");
-  const [dismissedAutoStage, setDismissedAutoStage] = useState(false);
   const [unifiedWorkbenchOpen, setUnifiedWorkbenchOpen] = useState(false);
 
   const webglStatus = useMemo(() => {
-    if (editor.editorOpen || editor.webglBlocked || guideExplicit || dismissedAutoStage) return null;
+    if (!editor.editorOpen || editor.webglBlocked) return null;
     return probeCharacterShaperWebGl();
-  }, [dismissedAutoStage, editor.editorOpen, editor.webglBlocked, guideExplicit]);
+  }, [editor.editorOpen, editor.webglBlocked]);
 
-  const autoStageOpen =
-    !guideExplicit && !dismissedAutoStage && !editor.webglBlocked && webglStatus === "supported";
-  const showEditor = editor.editorOpen || autoStageOpen;
+  const showEditor = editor.editorOpen && !editor.webglBlocked && webglStatus !== "unsupported";
 
   const handleCloseEditor = () => {
-    setDismissedAutoStage(true);
     editor.close();
   };
 
@@ -108,9 +102,36 @@ export function CharacterShaperLandingPage() {
         editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
       />
       <CharacterShaperLandingSteps />
-      <CharacterShaperLandingGuide />
-      <CharacterShaperLandingFaq />
+      <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 sm:px-6">
+        <details
+          data-testid="character-shaper-guide-disclosure"
+          open={typeof window !== "undefined" && window.location.hash === "#how-to"}
+          className="rounded-2xl border border-line bg-panel p-4"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
+            <span>{bt("기능 · 5단계 사용법 · 학습 · 조작법 가이드", "Features, 5-step guide, tutorials & controls")}</span>
+          </summary>
+          <div className="mt-4 border-t border-line pt-4">
+            <CharacterShaperLandingGuide />
+          </div>
+        </details>
+        <details
+          data-testid="character-shaper-faq-disclosure"
+          className="rounded-2xl border border-line bg-panel p-4"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
+            <span>{bt("지원 범위 · 한계 · 자주 묻는 질문", "Scope, limits & FAQ")}</span>
+          </summary>
+          <div className="mt-4 border-t border-line pt-4">
+            <CharacterShaperLandingFaq />
+          </div>
+        </details>
+      </section>
       <CharacterShaperLandingClosing editor={editor} />
+
+      <div className="mx-auto max-w-7xl px-4 pb-6 sm:px-6">
+        <VibrantPageIdentityBanner pageId="character" compact activeStep={1} />
+      </div>
 
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
         <details
@@ -121,8 +142,8 @@ export function CharacterShaperLandingPage() {
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg">
             <span className="min-w-0 [word-break:keep-all]">
               {bt(
-                "툰스튜디오 통합 3D 캐릭터 셰이퍼 · 페이지 구조 통합 지도",
-                "ToonStudio Unified 3D Character Shaper · Site Page Consolidation Map",
+                "3D 캐릭터 비율 · 손 포즈 빠른 설정 (2D 캔버스 · 배경 스테이지 투입)",
+                "Quick 3D Character Proportions & Hand Pose Setup",
               )}
             </span>
           </summary>
@@ -132,13 +153,13 @@ export function CharacterShaperLandingPage() {
                 fallback={
                   <div className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
                     {bt(
-                      "통합 3D 캐릭터 셰이퍼와 페이지 구조 지도를 불러오는 중이에요.",
-                      "Loading the unified 3D character shaper and page consolidation map.",
+                      "3D 캐릭터 빠른 설정 도구를 불러오는 중이에요.",
+                      "Loading the quick 3D character setup workbench.",
                     )}
                   </div>
                 }
               >
-                <LazyStudioCharacterShaperUnifiedPanel />
+                <LazyStudioCharacterShaperUnifiedPanel showInternalAudit={searchParams.get("internalAudit") === "1"} />
               </Suspense>
             </div>
           ) : null}

@@ -23,7 +23,7 @@ export function createWave87To92ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "인과 그래프 시간 역행 비파괴 캔버스",
       capabilitySummaryKo: "6단계 공정 DAG 의존성 · MLS 강체 자동 재투영 · 배경 0px 보전",
       async execute() {
-        const wave87 = await import("../wasm64-wave87-causal-stroke-time-travel-canvas");
+        const wave87 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave87-causal-stroke-time-travel-canvas"]);
         const g = new wave87.CausalStrokeDependencyGraph();
         const t0 = Date.parse("2026-11-28T09:00:00.000Z");
         g.addNode({
@@ -105,7 +105,7 @@ export function createWave87To92ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "살아있는 지면 리액티브 포맷(.tstudio-live)",
       capabilitySummaryKo: "TSLV v1 CRC-32·SHA-256 코덱 · 0px 검은 여백 2.5D 자이로 시차 · 60fps",
       async execute() {
-        const wave88 = await import("../wasm64-wave88-reactive-tstudio-live-format");
+        const wave88 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave88-reactive-tstudio-live-format"]);
         const sky = new Uint8Array(2048).fill(77);
         const charBytes = new Uint8Array(1024).fill(188);
         const poster = new Uint8Array(512).fill(42);
@@ -209,7 +209,7 @@ export function createWave87To92ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "멀티버스 분기 웹툰 · 세계관 Merkle DAG 컴파일러",
       capabilitySummaryKo: "SHA-256 블롭 중복 제거 · 전수 분기 모순 반례 검증 · 인터랙티브 번들",
       async execute() {
-        const wave89 = await import("../wasm64-wave89-multiverse-branching-canon-compiler");
+        const wave89 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave89-multiverse-branching-canon-compiler"]);
         const store = new wave89.MultiverseEpisodeDagStore({
           episodeId: "hub-diag-mv",
           episodeTitleKo: "허브 분기 진단",
@@ -278,7 +278,7 @@ export function createWave87To92ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "비유클리드 5~6점 곡면 투시 굴절 브러시",
       capabilitySummaryKo: "어안·파니니·6점 구면 투영 · 야코비안 닙 단축 · 3D 프롭 곡면 보정·WGSL",
       async execute() {
-        const wave90 = await import("../wasm64-wave90-non-euclidean-curvilinear-perspective-brush");
+        const wave90 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave90-non-euclidean-curvilinear-perspective-brush"]);
         const camera = {
           mode: "5pt-panini" as const,
           viewportWidth: 1200,
@@ -324,7 +324,7 @@ export function createWave87To92ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "작가 손목·필압 운동학 디지털 트윈 클린업",
       capabilitySummaryKo: "로컬 전용 필압·곡률 회귀 · 치킨스크래치 통합 · 90° 커스프 보존 리본",
       async execute() {
-        const wave91 = await import("../wasm64-wave91-kinematic-pen-dynamics-twin-cleanup");
+        const wave91 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave91-kinematic-pen-dynamics-twin-cleanup"]);
         const gpen = wave91.createBuiltInArtistTwinPreset("korean-webtoon-gpen");
         const roughPasses = [-1.5, 0, 1.5].map((off, idx) => ({
           id: `rough-${idx}`,
@@ -366,7 +366,7 @@ export function createWave87To92ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "글로벌 지역별 심의·상표 변형 & 권리 BOM 게이트",
       capabilitySummaryKo: "6개 권역 정책 매트릭스 · 단일 마스터 비파괴 합성 · Fail-Closed BOM 검증",
       async execute() {
-        const wave92 = await import("../wasm64-wave92-geo-variant-compliance-shield");
+        const wave92 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave92-geo-variant-compliance-shield"]);
         const panelId = "panel-01";
         const episode = {
           episodeId: "hub-diag-geo",

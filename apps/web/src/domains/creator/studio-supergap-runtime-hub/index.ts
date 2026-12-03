@@ -9,6 +9,7 @@
 export {
   DEFAULT_DESKTOP_LOOPBACK_PORT,
   DEFAULT_LOOPBACK_TIMEOUT_MS,
+  DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY,
   DesktopLoopbackBridgeTransport,
   LOOPBACK_HEALTH_ENDPOINT_PATH,
   LOOPBACK_IPC_ENDPOINT_PATH,
@@ -16,7 +17,9 @@ export {
   LoopbackBridgeSecurityError,
   LoopbackBridgeTransportError,
   assertValidLoopbackBaseUrl,
+  hasExplicitDesktopLoopbackPairing,
   probeDesktopLoopbackBridge,
+  readPairedDesktopLoopbackBridgeConfig,
   type DesktopLoopbackBridgeConfig,
   type DesktopLoopbackHealthResponse,
   type DesktopLoopbackProbeConnected,
@@ -25,6 +28,7 @@ export {
   type DesktopLoopbackProbeResult,
   type LoopbackSecurityErrorCode,
   type LoopbackTransportErrorCode,
+  type StoredDesktopLoopbackPairing,
 } from "./desktop-loopback-bridge-transport";
 
 export {
@@ -128,3 +132,33 @@ export {
   createWave159To166ExtensionSubsystems,
   registerWave159To166Extensions,
 } from "./wave159-166-extensions";
+
+export {
+  createFoundationalComputeRenderExtensions,
+  registerFoundationalComputeRenderExtensions,
+} from "./foundational-compute-render-extensions";
+
+export {
+  createBrushInkSurfaceExtensions,
+  registerBrushInkSurfaceExtensions,
+} from "./brush-ink-surface-extensions";
+
+export {
+  createSceneRigLightingExtensions,
+  registerSceneRigLightingExtensions,
+} from "./scene-rig-lighting-extensions";
+
+export {
+  createLetteringPacingPreflightExtensions,
+  registerLetteringPacingPreflightExtensions,
+} from "./lettering-pacing-preflight-extensions";
+
+export {
+  createCoreRuntimeClusterExtensions,
+  registerCoreRuntimeClusterExtensions,
+} from "./core-runtime-cluster-extensions";
+
+export {
+  createPathtraceCodecStorageExtensions,
+  registerPathtraceCodecStorageExtensions,
+} from "./pathtrace-codec-storage-extensions";

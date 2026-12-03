@@ -39,6 +39,20 @@ describe("Studio route manifest", () => {
       "/studio/remix:source-1/editor",
     ],
     [
+      "/studio",
+      "?drawingShell=app&uiMode=focus&startTool=draw&source=pwa",
+      "editor",
+      "/studio/canvas?drawingShell=app&uiMode=focus&startTool=draw&source=pwa",
+      "/studio/draft/editor",
+    ],
+    [
+      "/studio",
+      "?startTool=draw",
+      "editor",
+      "/studio/canvas?startTool=draw",
+      "/studio/draft/editor",
+    ],
+    [
       "/studio/work/work-1/comic",
       "",
       "editor",
@@ -254,6 +268,13 @@ describe("Studio route manifest", () => {
       "production",
       "/studio/work/work-1/versions?tab=history",
       "/studio/work:work-1/versions",
+    ],
+    [
+      "/studio/companion/review",
+      "?view=eink-redline&contrast=mono&motion=none&episode=ep-14&page=3",
+      "companion",
+      "/studio/companion/review?view=eink-redline&contrast=mono&motion=none&episode=ep-14&page=3",
+      "/studio/companion/review",
     ],
     [
       "/studio/assets",

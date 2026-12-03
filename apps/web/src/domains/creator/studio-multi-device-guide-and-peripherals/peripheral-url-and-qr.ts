@@ -7,7 +7,16 @@
  *   세션별 격리 채널명(`toonstudio-hardware-remote-v1:<sessionId>`)·단조 증가 `seq`로 재전송을 차단한다.
  */
 
+import QRCode from "qrcode";
+
+import {
+  QR_REMOTE_CHANNEL_NAME,
+  parseCompanionQueryAndHash,
+  type ParsedCompanionHashAndQuery,
+} from "../companion/companion-hash-route";
 import type { StudioHardwareCommand, StudioHardwareToolId } from "../hardware-command-bus";
+
+export { QR_REMOTE_CHANNEL_NAME, parseCompanionQueryAndHash, type ParsedCompanionHashAndQuery };
 
 export const DEFAULT_TRUSTED_STUDIO_ORIGIN = "https://www.toonstudio.cloud";
 export const ALLOWED_STUDIO_HOSTS: ReadonlySet<string> = new Set([
@@ -18,7 +27,6 @@ const ALLOWED_DEV_LOCAL_HOSTNAMES: ReadonlySet<string> = new Set(["localhost", "
 
 export const QR_PAIRING_TTL_SECONDS = 30;
 export const QR_PAIRED_SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000;
-export const QR_REMOTE_CHANNEL_NAME = "toonstudio-hardware-remote-v1";
 
 /** 비유한(NaN/±Infinity) 입력을 하한(`min`)이 아닌 안전한 기본값(기본: 구간 내 0)으로 폴백하는 클램프. */
 export function clampFinite(
@@ -137,7 +145,7 @@ function generateCsprngQrSessionId(): string {
   return `qr-${hex}`;
 }
 
-function buildQrMatrixPreview(seedText: string, size = 9): readonly (readonly (0 | 1)[])[] {
+function buildFallbackQrMatrix(seedText: string, size = 21): readonly (readonly (0 | 1)[])[] {
   let hash = 2166136261;
   for (let i = 0; i < seedText.length; i += 1) {
     hash ^= seedText.charCodeAt(i);
@@ -147,12 +155,12 @@ function buildQrMatrixPreview(seedText: string, size = 9): readonly (readonly (0
   for (let r = 0; r < size; r += 1) {
     const cols: (0 | 1)[] = [];
     for (let c = 0; c < size; c += 1) {
-      const isCornerFinder =
-        (r < 3 && c < 3) || (r < 3 && c >= size - 3) || (r >= size - 3 && c < 3);
-      if (isCornerFinder) {
-        const localR = r < 3 ? r : r - (size - 3);
-        const localC = c < 3 ? c : c - (size - 3);
-        cols.push(localR === 1 && localC === 1 ? 1 : localR === 0 || localR === 2 || localC === 0 || localC === 2 ? 1 : 0);
+      const inFinder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+      if (inFinder) {
+        const lr = r < 7 ? r : r - (size - 7);
+        const lc = c < 7 ? c : c - (size - 7);
+        const dark = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+        cols.push(dark ? 1 : 0);
       } else {
         hash = (Math.imul(hash, 1664525) + 1013904223) >>> 0;
         cols.push(((hash >>> 24) & 1) as 0 | 1);
@@ -161,6 +169,24 @@ function buildQrMatrixPreview(seedText: string, size = 9): readonly (readonly (0
     rows.push(Object.freeze(cols));
   }
   return Object.freeze(rows);
+}
+
+function buildQrMatrixPreview(pairingUrl: string): readonly (readonly (0 | 1)[])[] {
+  try {
+    const qr = QRCode.create(pairingUrl, { errorCorrectionLevel: "M" });
+    const size = qr.modules.size;
+    const rows: (readonly (0 | 1)[])[] = [];
+    for (let r = 0; r < size; r += 1) {
+      const cols: (0 | 1)[] = [];
+      for (let c = 0; c < size; c += 1) {
+        cols.push((qr.modules.get(r, c) ? 1 : 0) as 0 | 1);
+      }
+      rows.push(Object.freeze(cols));
+    }
+    return Object.freeze(rows);
+  } catch {
+    return buildFallbackQrMatrix(pairingUrl);
+  }
 }
 
 /** 128비트 CSPRNG 기반 30초 페어링 세션과 프래그먼트(`#session=...`) URL을 생성한다. */
@@ -186,7 +212,7 @@ export function createQrPhonePairingSession(
     pairedUntilMs: null,
     channelName,
     pairingUrl,
-    qrMatrixCells: buildQrMatrixPreview(sessionId),
+    qrMatrixCells: buildQrMatrixPreview(pairingUrl),
   });
 }
 

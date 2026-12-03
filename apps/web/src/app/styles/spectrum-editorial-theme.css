@@ -69,6 +69,14 @@
   --spectrum-frame-radius: 0.75rem;
   --spectrum-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spectrum-motion-duration: 180ms;
+
+  /* 반응형 다색 듀오톤 아이콘 스케일·기본 토큰 (Zero-Violet) */
+  --spectrum-icon-size-sm: clamp(0.95rem, 0.88rem + 0.25vw, 1.125rem);
+  --spectrum-icon-size-md: clamp(1.125rem, 1.04rem + 0.35vw, 1.375rem);
+  --spectrum-icon-size-lg: clamp(1.375rem, 1.24rem + 0.55vw, 1.75rem);
+  --spectrum-icon-primary: var(--spectrum-domain-pigment);
+  --spectrum-icon-secondary: var(--spectrum-pigment-character);
+  --spectrum-icon-wash: var(--spectrum-domain-pigment-soft);
 }
 
 /* 라이트 문서 테마에서 5대 도메인 안료를 한지·종이 표면 4.5:1 이상 명도로 자동 적응 */
@@ -281,6 +289,9 @@
   --spectrum-domain-pigment-soft: var(--spectrum-pigment-draw-soft);
   --spectrum-domain-pigment-border: var(--spectrum-pigment-draw-border);
   --spectrum-domain-pigment-on: var(--spectrum-pigment-draw-on);
+  --spectrum-icon-primary: var(--spectrum-pigment-draw);
+  --spectrum-icon-secondary: var(--spectrum-pigment-character);
+  --spectrum-icon-wash: var(--spectrum-pigment-draw-soft);
 }
 
 [data-spectrum-domain="3d"] {
@@ -288,6 +299,9 @@
   --spectrum-domain-pigment-soft: var(--spectrum-pigment-3d-soft);
   --spectrum-domain-pigment-border: var(--spectrum-pigment-3d-border);
   --spectrum-domain-pigment-on: var(--spectrum-pigment-3d-on);
+  --spectrum-icon-primary: var(--spectrum-pigment-3d);
+  --spectrum-icon-secondary: var(--spectrum-pigment-collab);
+  --spectrum-icon-wash: var(--spectrum-pigment-3d-soft);
 }
 
 [data-spectrum-domain="character"] {
@@ -295,6 +309,9 @@
   --spectrum-domain-pigment-soft: var(--spectrum-pigment-character-soft);
   --spectrum-domain-pigment-border: var(--spectrum-pigment-character-border);
   --spectrum-domain-pigment-on: var(--spectrum-pigment-character-on);
+  --spectrum-icon-primary: var(--spectrum-pigment-character);
+  --spectrum-icon-secondary: var(--spectrum-pigment-draw);
+  --spectrum-icon-wash: var(--spectrum-pigment-character-soft);
 }
 
 [data-spectrum-domain="market"] {
@@ -302,6 +319,9 @@
   --spectrum-domain-pigment-soft: var(--spectrum-pigment-market-soft);
   --spectrum-domain-pigment-border: var(--spectrum-pigment-market-border);
   --spectrum-domain-pigment-on: var(--spectrum-pigment-market-on);
+  --spectrum-icon-primary: var(--spectrum-pigment-market);
+  --spectrum-icon-secondary: var(--spectrum-pigment-3d);
+  --spectrum-icon-wash: var(--spectrum-pigment-market-soft);
 }
 
 [data-spectrum-domain="collab"] {
@@ -309,6 +329,64 @@
   --spectrum-domain-pigment-soft: var(--spectrum-pigment-collab-soft);
   --spectrum-domain-pigment-border: var(--spectrum-pigment-collab-border);
   --spectrum-domain-pigment-on: var(--spectrum-pigment-collab-on);
+  --spectrum-icon-primary: var(--spectrum-pigment-collab);
+  --spectrum-icon-secondary: var(--spectrum-pigment-market);
+  --spectrum-icon-wash: var(--spectrum-pigment-collab-soft);
+}
+
+/* 테마 반응형 다색 듀오톤 SVG 아이콘 래퍼 */
+.spectrum-duotone-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: var(--spectrum-duotone-box, var(--spectrum-icon-size-md));
+  block-size: var(--spectrum-duotone-box, var(--spectrum-icon-size-md));
+  color: var(--spectrum-icon-primary);
+  border-radius: 0.5rem;
+  background:
+    radial-gradient(
+      circle at 78% 22%,
+      color-mix(in oklch, var(--spectrum-icon-secondary) 24%, transparent) 0%,
+      transparent 58%
+    ),
+    var(--spectrum-icon-wash);
+  transition: transform var(--spectrum-motion-duration, 180ms) var(--spectrum-motion-ease);
+}
+
+.spectrum-duotone-icon[data-icon-scale="sm"] {
+  --spectrum-duotone-box: var(--spectrum-icon-size-sm);
+}
+
+.spectrum-duotone-icon[data-icon-scale="md"] {
+  --spectrum-duotone-box: var(--spectrum-icon-size-md);
+}
+
+.spectrum-duotone-icon[data-icon-scale="lg"] {
+  --spectrum-duotone-box: var(--spectrum-icon-size-lg);
+}
+
+.spectrum-duotone-icon--bare {
+  background: transparent;
+}
+
+.spectrum-duotone-icon > svg {
+  width: 72%;
+  height: 72%;
+  color: var(--spectrum-icon-primary);
+}
+
+.spectrum-duotone-icon [data-duotone-layer="wash"] {
+  fill: var(--spectrum-icon-wash);
+}
+
+.spectrum-duotone-icon [data-duotone-layer="secondary"] {
+  fill: var(--spectrum-icon-secondary);
+  stroke: var(--spectrum-icon-secondary);
+}
+
+.spectrum-duotone-icon [data-duotone-layer="primary"] {
+  stroke: var(--spectrum-icon-primary);
 }
 
 /* ============================================================================
@@ -400,6 +478,26 @@
 /* ============================================================================
  * 접근성 · 고대비 · 축소 모션 가드
  * ============================================================================ */
+:root[data-design-theme="contrast"] {
+  --spectrum-pigment-draw: oklch(0.82 0.14 28);
+  --spectrum-pigment-draw-soft: oklch(0.82 0.14 28 / 0.18);
+  --spectrum-pigment-draw-border: oklch(0.82 0.14 28 / 0.6);
+  --spectrum-pigment-draw-on: oklch(0.15 0 0);
+  --spectrum-pigment-3d: oklch(0.86 0.085 245);
+  --spectrum-pigment-3d-soft: oklch(0.86 0.085 245 / 0.18);
+  --spectrum-pigment-character: oklch(0.89 0.115 72);
+  --spectrum-pigment-character-soft: oklch(0.89 0.115 72 / 0.18);
+  --spectrum-pigment-market: oklch(0.86 0.125 158);
+  --spectrum-pigment-market-soft: oklch(0.86 0.125 158 / 0.18);
+  --spectrum-pigment-collab: oklch(0.87 0.105 198);
+  --spectrum-pigment-collab-soft: oklch(0.87 0.105 198 / 0.18);
+}
+
+:root[data-design-theme="contrast"] .spectrum-duotone-icon {
+  border: 1px solid var(--spectrum-icon-primary);
+  background: transparent;
+}
+
 :root[data-design-theme="contrast"] .spectrum-gallery-frame,
 :root[data-contrast="more"] .spectrum-gallery-frame {
   border-width: 2px;
@@ -491,5 +589,19 @@
     border-color: CanvasText;
     background-color: Canvas;
     color: CanvasText;
+  }
+
+  .spectrum-duotone-icon {
+    --spectrum-icon-primary: Highlight;
+    --spectrum-icon-secondary: CanvasText;
+    --spectrum-icon-wash: Canvas;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    forced-color-adjust: auto;
+  }
+
+  .spectrum-duotone-icon > svg {
+    color: Highlight;
   }
 }

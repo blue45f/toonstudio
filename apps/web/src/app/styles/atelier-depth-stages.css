@@ -1,0 +1,203 @@
+/* ==========================================================================
+ * 3D Depth Stages & Specular Rim Layer (Zero-Bundle CSS)
+ *
+ * - usePointerTilt()가 주입하는 --tilt-rx / --tilt-ry / --stage-px / --stage-py /
+ *   --sheen-x / --sheen-y / --stage-perspective 변수를 3단 입체 깊이 무대에 연결한다.
+ * - 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지.
+ * - contrast 테마, forced-colors, prefers-reduced-motion에서 즉시 평면 안전 정지.
+ * ========================================================================== */
+
+@supports (transform-style: preserve-3d) {
+  .atelier-stage-3d {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: perspective(var(--stage-perspective, 900px))
+      rotateX(var(--tilt-rx, 0deg))
+      rotateY(var(--tilt-ry, 0deg));
+    transition: transform var(--atelier-motion-medium, 280ms)
+      var(--atelier-ease-settle, cubic-bezier(0.22, 1, 0.36, 1));
+    will-change: transform;
+  }
+
+  .atelier-stage-3d[data-tilt-active="true"] {
+    transition: transform var(--atelier-motion-micro, 90ms)
+      var(--atelier-ease-crisp, cubic-bezier(0.2, 0.8, 0.2, 1));
+  }
+
+  .atelier-depth-back {
+    transform: translate3d(
+      calc(var(--stage-px, 0) * -6px),
+      calc(var(--stage-py, 0) * -4px),
+      -26px
+    ) scale(1.03);
+    transition: transform var(--atelier-motion-medium, 280ms)
+      var(--atelier-ease-settle, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .atelier-depth-mid {
+    transform: translate3d(
+      calc(var(--stage-px, 0) * 6px),
+      calc(var(--stage-py, 0) * 4px),
+      0px
+    );
+    transition: transform var(--atelier-motion-medium, 280ms)
+      var(--atelier-ease-settle, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .atelier-depth-front {
+    transform: translate3d(
+      calc(var(--stage-px, 0) * 13px),
+      calc(var(--stage-py, 0) * 9px),
+      26px
+    );
+    transition: transform var(--atelier-motion-medium, 280ms)
+      var(--atelier-ease-settle, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+}
+
+.atelier-stage-3d[data-specular-rim="true"]::after,
+.atelier-specular-rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    oklch(0.99 0.006 82 / 0.22),
+    color-mix(in oklch, var(--accent, oklch(0.55 0.14 156)) 14%, transparent) 42%,
+    transparent 74%
+  );
+  transition: opacity var(--atelier-motion-short, 200ms)
+    var(--atelier-ease-crisp, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+
+.atelier-stage-3d[data-tilt-active="true"][data-specular-rim="true"]::after,
+.atelier-specular-rim[data-tilt-active="true"]::after {
+  opacity: 1;
+}
+
+.atelier-stage-3d[data-specular-rim="false"]::after {
+  display: none;
+}
+
+.atelier-depth-glass-plinth {
+  background: color-mix(in oklch, var(--surface-card, oklch(0.98 0.005 84)) 84%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.08);
+  backdrop-filter: blur(10px) saturate(1.08);
+}
+
+@supports (animation-timeline: view()) {
+  @keyframes atelier-stage-scroll-depth {
+    from {
+      opacity: 0.92;
+      transform: perspective(900px) translate3d(0, 14px, -18px) rotateX(2.4deg);
+    }
+    to {
+      opacity: 1;
+      transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg);
+    }
+  }
+
+  .atelier-scroll-depth-stage {
+    animation-name: atelier-stage-scroll-depth;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view(block);
+    animation-range: entry 0% cover 32%;
+  }
+}
+
+/* 9-테마 반응형 다색 듀오톤 안료 명암비 보정 (Zero-Violet) */
+:root[data-design-theme="aurora"],
+:root[data-design-theme="blossom"] {
+  --spectrum-pigment-draw: oklch(0.475 0.175 28);
+  --spectrum-pigment-draw-soft: oklch(0.475 0.175 28 / 0.13);
+  --spectrum-pigment-3d: oklch(0.44 0.115 245);
+  --spectrum-pigment-3d-soft: oklch(0.44 0.115 245 / 0.13);
+  --spectrum-pigment-character: oklch(0.46 0.095 72);
+  --spectrum-pigment-character-soft: oklch(0.46 0.095 72 / 0.13);
+  --spectrum-pigment-market: oklch(0.445 0.105 158);
+  --spectrum-pigment-market-soft: oklch(0.445 0.105 158 / 0.13);
+  --spectrum-pigment-collab: oklch(0.445 0.078 198);
+  --spectrum-pigment-collab-soft: oklch(0.445 0.078 198 / 0.13);
+}
+
+:root[data-design-theme="starlight"],
+:root[data-design-theme="midnight"] {
+  --spectrum-pigment-draw: oklch(0.755 0.155 28);
+  --spectrum-pigment-draw-soft: oklch(0.755 0.155 28 / 0.16);
+  --spectrum-pigment-3d: oklch(0.79 0.115 245);
+  --spectrum-pigment-3d-soft: oklch(0.79 0.115 245 / 0.16);
+  --spectrum-pigment-character: oklch(0.82 0.145 72);
+  --spectrum-pigment-character-soft: oklch(0.82 0.145 72 / 0.16);
+  --spectrum-pigment-market: oklch(0.79 0.145 158);
+  --spectrum-pigment-market-soft: oklch(0.79 0.145 158 / 0.16);
+  --spectrum-pigment-collab: oklch(0.805 0.125 198);
+  --spectrum-pigment-collab-soft: oklch(0.805 0.125 198 / 0.16);
+}
+
+:root[data-design-theme="contrast"] .atelier-stage-3d,
+:root[data-design-theme="contrast"] .atelier-depth-back,
+:root[data-design-theme="contrast"] .atelier-depth-mid,
+:root[data-design-theme="contrast"] .atelier-depth-front,
+:root[data-design-theme="contrast"] .atelier-scroll-depth-stage {
+  transform: none;
+  animation: none;
+  transition: none;
+  will-change: auto;
+}
+
+:root[data-design-theme="contrast"] .atelier-stage-3d::after,
+:root[data-design-theme="contrast"] .atelier-specular-rim::after {
+  display: none;
+}
+
+:root[data-design-theme="contrast"] .atelier-depth-glass-plinth {
+  background: var(--surface-card, oklch(0.16 0 0));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-stage-3d,
+  .atelier-depth-back,
+  .atelier-depth-mid,
+  .atelier-depth-front,
+  .atelier-scroll-depth-stage {
+    transform: none;
+    animation: none;
+    transition: none;
+    will-change: auto;
+  }
+
+  .atelier-stage-3d::after,
+  .atelier-specular-rim::after {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .atelier-stage-3d,
+  .atelier-depth-back,
+  .atelier-depth-mid,
+  .atelier-depth-front,
+  .atelier-scroll-depth-stage {
+    transform: none;
+    animation: none;
+    transition: none;
+  }
+
+  .atelier-stage-3d::after,
+  .atelier-specular-rim::after {
+    display: none;
+  }
+
+  .atelier-depth-glass-plinth {
+    background: Canvas;
+    color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

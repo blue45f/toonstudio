@@ -70,8 +70,8 @@ describe("Studio Hokusai WASM checked-in artifact gate", () => {
     const manifest = renderIntegrityManifest();
 
     expect(result.wasmBytes).toBeGreaterThan(1_000);
-    expect(manifest).toContain("# rustc 1.97.1");
-    expect(manifest).toContain("# cargo 1.97.1");
+    expect(manifest).toContain("# rustc 1.98.0");
+    expect(manifest).toContain("# cargo 1.98.0");
     expect(manifest).toContain("# wasm-pack 0.15.0");
     expect(manifest).toContain("# wasm-bindgen 0.2.123");
     expect(manifest).toContain("source/Cargo.lock");

@@ -51,7 +51,7 @@ describe("AuthEntryPage", () => {
     expect(form.getAttribute("data-variant")).toBe("page");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "로그인 없이 바로 해 볼 수 있어요" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /새 작품 만들기/ }).getAttribute("href")).toBe("/studio/new");
+    expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/studio/new?lane=blank");
   });
 
   it("uses the sign-up mode for the sign-up address", () => {

@@ -4,74 +4,135 @@
 :root[data-design-theme="aurora"],
 [data-appearance-preview="aurora"] {
   color-scheme: light;
-  --ui-palette-canvas: oklch(0.968 0.018 285);
-  --ui-palette-panel: oklch(0.988 0.012 275);
-  --ui-palette-card: oklch(0.997 0.008 300);
-  --ui-palette-raised: oklch(0.925 0.035 270);
-  --ui-palette-line: oklch(0.82 0.045 275);
-  --ui-palette-line-strong: oklch(0.61 0.06 275); /* unified 계약과 동일 값으로 미러링 — 정적 폴백 경계 3:1 (was 0.7, raised 2.15:1) */
-  --ui-palette-fg: oklch(0.22 0.035 275);
-  --ui-palette-fg-2: oklch(0.34 0.04 275);
-  --ui-palette-fg-3: oklch(0.41 0.045 275);
-  --ui-palette-accent: oklch(0.43 0.19 300);
-  --ui-palette-accent-2: oklch(0.4 0.19 315);
-  --ui-palette-accent-soft: oklch(0.67 0.16 300 / 0.16);
-  --ui-palette-on-accent: oklch(0.99 0.008 285);
-  --color-cool: oklch(0.425 0.15 225); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.44, 4.38:1) */
-  --color-good: oklch(0.43 0.14 155); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.45, 4.29:1) */
-  --color-warn: oklch(0.45 0.15 75);
+  /* 오로라 스펙트럼(Luminous Spectrum) 정본: 투명감 있는 밝은 펄 표면 위 코발트·코랄·에메랄드·앰버 다중 안료 */
+  --ui-palette-canvas: oklch(0.972 0.013 242);
+  --ui-palette-panel: oklch(0.99 0.005 236);
+  --ui-palette-card: oklch(0.996 0.002 230);
+  --ui-palette-raised: oklch(0.934 0.024 236);
+  --ui-palette-line: oklch(0.815 0.042 246);
+  --ui-palette-line-strong: oklch(0.555 0.072 250);
+  --ui-palette-fg: oklch(0.185 0.036 254);
+  --ui-palette-fg-2: oklch(0.315 0.044 250);
+  --ui-palette-fg-3: oklch(0.405 0.048 246);
+  --ui-palette-accent: oklch(0.465 0.185 256);
+  --ui-palette-accent-2: oklch(0.49 0.185 26);
+  --ui-palette-accent-soft: oklch(0.58 0.165 256 / 0.14);
+  --ui-palette-on-accent: oklch(0.992 0.004 240);
+  --color-cool: oklch(0.43 0.09 205);
+  --color-good: oklch(0.435 0.12 156);
+  --color-warn: oklch(0.45 0.105 72);
   --color-warning: var(--color-warn);
-  --color-warning-soft: oklch(0.65 0.14 75 / 0.16);
-  --color-bad: oklch(0.45 0.2 25); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.48, 4.25:1) */
+  --color-warning-soft: oklch(0.7 0.13 72 / 0.16);
+  --color-bad: oklch(0.46 0.18 25);
+  --spectrum-pigment-draw: oklch(0.47 0.175 28);
+  --spectrum-pigment-draw-soft: oklch(0.47 0.175 28 / 0.13);
+  --spectrum-pigment-draw-border: oklch(0.47 0.175 28 / 0.38);
+  --spectrum-pigment-draw-on: oklch(0.992 0.004 240);
+  --spectrum-pigment-3d: oklch(0.465 0.185 256);
+  --spectrum-pigment-3d-soft: oklch(0.465 0.185 256 / 0.13);
+  --spectrum-pigment-3d-border: oklch(0.465 0.185 256 / 0.38);
+  --spectrum-pigment-3d-on: oklch(0.992 0.004 240);
+  --spectrum-pigment-character: oklch(0.455 0.105 72);
+  --spectrum-pigment-character-soft: oklch(0.455 0.105 72 / 0.13);
+  --spectrum-pigment-character-border: oklch(0.455 0.105 72 / 0.38);
+  --spectrum-pigment-character-on: oklch(0.992 0.004 240);
+  --spectrum-pigment-market: oklch(0.435 0.12 158);
+  --spectrum-pigment-market-soft: oklch(0.435 0.12 158 / 0.13);
+  --spectrum-pigment-market-border: oklch(0.435 0.12 158 / 0.38);
+  --spectrum-pigment-market-on: oklch(0.992 0.004 240);
+  --spectrum-pigment-collab: oklch(0.435 0.09 202);
+  --spectrum-pigment-collab-soft: oklch(0.435 0.09 202 / 0.13);
+  --spectrum-pigment-collab-border: oklch(0.435 0.09 202 / 0.38);
+  --spectrum-pigment-collab-on: oklch(0.992 0.004 240);
 }
 
 :root[data-design-theme="blossom"],
 [data-appearance-preview="blossom"] {
   color-scheme: light;
-  --ui-palette-canvas: oklch(0.972 0.02 30);
-  --ui-palette-panel: oklch(0.99 0.014 35);
-  --ui-palette-card: oklch(0.998 0.008 35);
-  --ui-palette-raised: oklch(0.925 0.038 28);
-  --ui-palette-line: oklch(0.82 0.045 25);
-  --ui-palette-line-strong: oklch(0.61 0.06 20); /* unified 계약과 동일 값으로 미러링 — 정적 폴백 경계 3:1 (was 0.7, raised 2.17:1) */
-  --ui-palette-fg: oklch(0.23 0.04 18);
-  --ui-palette-fg-2: oklch(0.35 0.045 18);
-  --ui-palette-fg-3: oklch(0.42 0.045 18);
-  --ui-palette-accent: oklch(0.44 0.19 18);
-  --ui-palette-accent-2: oklch(0.4 0.18 350);
-  --ui-palette-accent-soft: oklch(0.69 0.15 20 / 0.16);
-  --ui-palette-on-accent: oklch(0.99 0.008 35);
-  --color-cool: oklch(0.43 0.13 225);
-  --color-good: oklch(0.425 0.14 155); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.45, 4.22:1) */
-  --color-warn: oklch(0.44 0.15 75); /* accent 틴트 위 warn 텍스트 4.5:1 확보 (was 0.45, 틴트 raised 4.49:1) */
+  --ui-palette-canvas: oklch(0.972 0.012 22);
+  --ui-palette-panel: oklch(0.988 0.006 26);
+  --ui-palette-card: oklch(0.996 0.002 28);
+  --ui-palette-raised: oklch(0.932 0.028 24);
+  --ui-palette-line: oklch(0.815 0.048 22);
+  --ui-palette-line-strong: oklch(0.565 0.072 18);
+  --ui-palette-fg: oklch(0.205 0.042 16);
+  --ui-palette-fg-2: oklch(0.33 0.048 16);
+  --ui-palette-fg-3: oklch(0.415 0.05 18);
+  --ui-palette-accent: oklch(0.47 0.185 12);
+  --ui-palette-accent-2: oklch(0.44 0.09 192);
+  --ui-palette-accent-soft: oklch(0.6 0.16 12 / 0.14);
+  --ui-palette-on-accent: oklch(0.992 0.004 28);
+  --color-cool: oklch(0.435 0.11 222);
+  --color-good: oklch(0.435 0.12 156);
+  --color-warn: oklch(0.45 0.105 72);
   --color-warning: var(--color-warn);
-  --color-warning-soft: oklch(0.65 0.14 75 / 0.16);
-  --color-bad: oklch(0.45 0.2 25); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.48, 4.26:1) */
+  --color-warning-soft: oklch(0.68 0.13 72 / 0.16);
+  --color-bad: oklch(0.46 0.18 25);
+  --spectrum-pigment-draw: oklch(0.47 0.18 12);
+  --spectrum-pigment-draw-soft: oklch(0.47 0.18 12 / 0.13);
+  --spectrum-pigment-draw-border: oklch(0.47 0.18 12 / 0.36);
+  --spectrum-pigment-draw-on: oklch(0.992 0.004 28);
+  --spectrum-pigment-3d: oklch(0.45 0.125 242);
+  --spectrum-pigment-3d-soft: oklch(0.45 0.125 242 / 0.13);
+  --spectrum-pigment-3d-border: oklch(0.45 0.125 242 / 0.36);
+  --spectrum-pigment-3d-on: oklch(0.992 0.004 28);
+  --spectrum-pigment-character: oklch(0.455 0.105 72);
+  --spectrum-pigment-character-soft: oklch(0.455 0.105 72 / 0.13);
+  --spectrum-pigment-character-border: oklch(0.455 0.105 72 / 0.36);
+  --spectrum-pigment-character-on: oklch(0.992 0.004 28);
+  --spectrum-pigment-market: oklch(0.435 0.12 158);
+  --spectrum-pigment-market-soft: oklch(0.435 0.12 158 / 0.13);
+  --spectrum-pigment-market-border: oklch(0.435 0.12 158 / 0.36);
+  --spectrum-pigment-market-on: oklch(0.992 0.004 28);
+  --spectrum-pigment-collab: oklch(0.44 0.088 194);
+  --spectrum-pigment-collab-soft: oklch(0.44 0.088 194 / 0.13);
+  --spectrum-pigment-collab-border: oklch(0.44 0.088 194 / 0.36);
+  --spectrum-pigment-collab-on: oklch(0.992 0.004 28);
 }
 
 :root[data-design-theme="starlight"],
 [data-appearance-preview="starlight"] {
   color-scheme: dark;
-  /* Starlight 정본 OKLCH 팔레트 — 기존 짙은 남색·라벤더·시안 지각 색감을 유지하고 원시 hex를 제거한다. */
+  /* Starlight 다크 시그니처 정본: 깊은 사파이어 밤하늘 + 시안·코랄·앰버 스펙트럼 하이라이트 · 전경 >= 7:1 */
   --ui-palette-canvas: oklch(0.147 0.022 269.5);
-  --ui-palette-panel: oklch(0.175 0.028 267.4);
-  --ui-palette-card: oklch(0.206 0.032 264.6);
-  --ui-palette-raised: oklch(0.253 0.038 264.4);
-  --ui-palette-line: oklch(0.354 0.046 265.8);
-  --ui-palette-line-strong: oklch(0.567 0.052 262.3);
-  --ui-palette-fg: oklch(0.968 0.015 273.9);
-  --ui-palette-fg-2: oklch(0.849 0.024 262.1);
-  --ui-palette-fg-3: oklch(0.763 0.035 259.4);
-  --ui-palette-accent: oklch(0.750 0.142 293.7);
-  --ui-palette-accent-2: oklch(0.838 0.112 223.1);
-  --ui-palette-accent-soft: oklch(0.667 0.191 290.6 / 0.16);
-  --ui-palette-on-accent: oklch(0.194 0.040 282.0);
-  --color-cool: oklch(0.8 0.12 225);
-  --color-good: oklch(0.8 0.14 155);
-  --color-warn: oklch(0.84 0.14 80);
+  --ui-palette-panel: oklch(0.182 0.028 265);
+  --ui-palette-card: oklch(0.216 0.033 261);
+  --ui-palette-raised: oklch(0.264 0.039 258);
+  --ui-palette-line: oklch(0.385 0.052 258);
+  --ui-palette-line-strong: oklch(0.615 0.068 250);
+  --ui-palette-fg: oklch(0.98 0.008 235);
+  --ui-palette-fg-2: oklch(0.895 0.024 235);
+  --ui-palette-fg-3: oklch(0.815 0.034 242);
+  --ui-palette-accent: oklch(0.815 0.14 212);
+  --ui-palette-accent-2: oklch(0.79 0.13 38);
+  --ui-palette-accent-soft: oklch(0.76 0.14 212 / 0.18);
+  --ui-palette-on-accent: oklch(0.15 0.028 260);
+  --color-cool: oklch(0.845 0.125 204);
+  --color-good: oklch(0.825 0.16 156);
+  --color-warn: oklch(0.855 0.145 78);
   --color-warning: var(--color-warn);
-  --color-warning-soft: oklch(0.84 0.14 80 / 0.16);
-  --color-bad: oklch(0.715 0.18 25); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.7, 4.43:1) */
+  --color-warning-soft: oklch(0.855 0.145 78 / 0.18);
+  --color-bad: oklch(0.77 0.155 25);
+  --spectrum-pigment-draw: oklch(0.76 0.15 28);
+  --spectrum-pigment-draw-soft: oklch(0.76 0.15 28 / 0.16);
+  --spectrum-pigment-draw-border: oklch(0.76 0.15 28 / 0.42);
+  --spectrum-pigment-draw-on: oklch(0.15 0.028 260);
+  --spectrum-pigment-3d: oklch(0.81 0.135 218);
+  --spectrum-pigment-3d-soft: oklch(0.81 0.135 218 / 0.16);
+  --spectrum-pigment-3d-border: oklch(0.81 0.135 218 / 0.42);
+  --spectrum-pigment-3d-on: oklch(0.15 0.028 260);
+  --spectrum-pigment-character: oklch(0.84 0.14 74);
+  --spectrum-pigment-character-soft: oklch(0.84 0.14 74 / 0.16);
+  --spectrum-pigment-character-border: oklch(0.84 0.14 74 / 0.42);
+  --spectrum-pigment-character-on: oklch(0.15 0.028 260);
+  --spectrum-pigment-market: oklch(0.82 0.15 158);
+  --spectrum-pigment-market-soft: oklch(0.82 0.15 158 / 0.16);
+  --spectrum-pigment-market-border: oklch(0.82 0.15 158 / 0.42);
+  --spectrum-pigment-market-on: oklch(0.15 0.028 260);
+  --spectrum-pigment-collab: oklch(0.835 0.125 198);
+  --spectrum-pigment-collab-soft: oklch(0.835 0.125 198 / 0.16);
+  --spectrum-pigment-collab-border: oklch(0.835 0.125 198 / 0.42);
+  --spectrum-pigment-collab-on: oklch(0.15 0.028 260);
 }
 
 :root[data-design-theme="dark"],
@@ -82,12 +143,12 @@
   --ui-palette-card: oklch(0.208 0.01 66);
   --ui-palette-raised: oklch(0.247 0.011 64);
   --ui-palette-line: oklch(0.305 0.012 64);
-  --ui-palette-line-strong: oklch(0.53 0.013 64); /* unified 계약과 동일 값으로 미러링 — 정적 폴백 경계 3:1 (was 0.42, raised 1.90:1) */
+  --ui-palette-line-strong: oklch(0.555 0.013 64); /* unified 계약과 동일 값으로 미러링 — 정적 폴백 경계 3.39:1+ 확보 */
   --ui-palette-fg: oklch(0.95 0.01 85);
-  --ui-palette-fg-2: oklch(0.745 0.012 78);
-  --ui-palette-fg-3: oklch(0.655 0.012 76);
+  --ui-palette-fg-2: oklch(0.765 0.012 78);
+  --ui-palette-fg-3: oklch(0.69 0.012 76);
   --ui-palette-accent: oklch(0.72 0.185 42);
-  --ui-palette-accent-2: oklch(0.66 0.2 38);
+  --ui-palette-accent-2: oklch(0.705 0.19 38);
   --ui-palette-accent-soft: oklch(0.72 0.185 42 / 0.14);
   --ui-palette-on-accent: oklch(0.2 0.02 60);
   --color-cool: oklch(0.8 0.11 232);
@@ -106,10 +167,10 @@
   --ui-palette-card: oklch(0.998 0.004 85);
   --ui-palette-raised: oklch(0.945 0.009 82);
   --ui-palette-line: oklch(0.88 0.012 80);
-  --ui-palette-line-strong: oklch(0.62 0.014 78); /* unified 계약과 동일 값으로 미러링 — 정적 폴백 경계 3:1 (was 0.78, raised 1.71:1) */
+  --ui-palette-line-strong: oklch(0.59 0.014 78); /* unified 계약과 동일 값으로 미러링 — 정적 폴백 경계 3.55:1+ 확보 */
   --ui-palette-fg: oklch(0.26 0.02 60);
-  --ui-palette-fg-2: oklch(0.42 0.018 66);
-  --ui-palette-fg-3: oklch(0.49 0.016 70);
+  --ui-palette-fg-2: oklch(0.395 0.018 66);
+  --ui-palette-fg-3: oklch(0.47 0.016 70);
   --ui-palette-accent: oklch(0.5 0.2 41);
   --ui-palette-accent-2: oklch(0.47 0.2 36);
   --ui-palette-accent-soft: oklch(0.62 0.2 40 / 0.12);
@@ -130,12 +191,12 @@
   --ui-palette-card: oklch(0.285 0 0);
   --ui-palette-raised: oklch(0.315 0 0);
   --ui-palette-line: oklch(0.46 0 0);
-  --ui-palette-line-strong: oklch(0.58 0 0);
+  --ui-palette-line-strong: oklch(0.605 0 0);
   --ui-palette-fg: oklch(0.96 0 0);
-  --ui-palette-fg-2: oklch(0.81 0 0);
-  --ui-palette-fg-3: oklch(0.73 0 0);
+  --ui-palette-fg-2: oklch(0.835 0 0);
+  --ui-palette-fg-3: oklch(0.775 0 0);
   --ui-palette-accent: oklch(0.8 0.12 80);
-  --ui-palette-accent-2: oklch(0.76 0.12 80);
+  --ui-palette-accent-2: oklch(0.785 0.12 80);
   --ui-palette-accent-soft: oklch(0.8 0.12 80 / 0.16);
   --ui-palette-on-accent: oklch(0.2 0 0);
   --color-cool: oklch(0.8 0.11 232);
@@ -144,6 +205,27 @@
   --color-warning: var(--color-warn);
   --color-warning-soft: oklch(0.82 0.15 80 / 0.14);
   --color-bad: oklch(0.85 0.18 25); /* bad 틴트 위 bad 텍스트 4.5:1 확보 (was 0.79, 틴트 16%/raised 4.18:1; 10% 기준 보정은 0.75→0.79 선행) */
+  /* 5대 도메인 안료 graphite 보정: soft 14% / raised(L=0.315) 전량 WCAG AA >= 4.5:1 확보 */
+  --spectrum-pigment-draw: oklch(0.785 0.14 28);
+  --spectrum-pigment-draw-soft: oklch(0.785 0.14 28 / 0.14);
+  --spectrum-pigment-draw-border: oklch(0.785 0.14 28 / 0.38);
+  --spectrum-pigment-draw-on: oklch(0.2 0 0);
+  --spectrum-pigment-3d: oklch(0.775 0.13 245);
+  --spectrum-pigment-3d-soft: oklch(0.775 0.13 245 / 0.14);
+  --spectrum-pigment-3d-border: oklch(0.775 0.13 245 / 0.38);
+  --spectrum-pigment-3d-on: oklch(0.2 0 0);
+  --spectrum-pigment-character: oklch(0.79 0.158 72);
+  --spectrum-pigment-character-soft: oklch(0.79 0.158 72 / 0.14);
+  --spectrum-pigment-character-border: oklch(0.79 0.158 72 / 0.38);
+  --spectrum-pigment-character-on: oklch(0.2 0 0);
+  --spectrum-pigment-market: oklch(0.765 0.155 158);
+  --spectrum-pigment-market-soft: oklch(0.765 0.155 158 / 0.14);
+  --spectrum-pigment-market-border: oklch(0.765 0.155 158 / 0.38);
+  --spectrum-pigment-market-on: oklch(0.2 0 0);
+  --spectrum-pigment-collab: oklch(0.78 0.125 198);
+  --spectrum-pigment-collab-soft: oklch(0.78 0.125 198 / 0.14);
+  --spectrum-pigment-collab-border: oklch(0.78 0.125 198 / 0.38);
+  --spectrum-pigment-collab-on: oklch(0.2 0 0);
 }
 
 :root[data-design-theme="midnight"],
@@ -156,8 +238,8 @@
   --ui-palette-line: oklch(0.44 0.038 260);
   --ui-palette-line-strong: oklch(0.58 0.04 260);
   --ui-palette-fg: oklch(0.96 0.01 250);
-  --ui-palette-fg-2: oklch(0.81 0.018 250);
-  --ui-palette-fg-3: oklch(0.73 0.02 250);
+  --ui-palette-fg-2: oklch(0.83 0.018 250);
+  --ui-palette-fg-3: oklch(0.765 0.02 250);
   --ui-palette-accent: oklch(0.8 0.1 235);
   --ui-palette-accent-2: oklch(0.76 0.1 235);
   --ui-palette-accent-soft: oklch(0.8 0.1 235 / 0.16);
@@ -178,9 +260,9 @@
   --ui-palette-card: oklch(0.973 0.016 85);
   --ui-palette-raised: oklch(0.905 0.028 82);
   --ui-palette-line: oklch(0.76 0.035 78);
-  --ui-palette-line-strong: oklch(0.595 0.04 72); /* unified 계약과 동일 값으로 미러링 — 정적 폴백 경계 3:1 (was 0.61, raised 2.87:1) */
+  --ui-palette-line-strong: oklch(0.575 0.04 72); /* unified 계약과 동일 값으로 미러링 — 정적 폴백 경계 3.3:1+ 확보 */
   --ui-palette-fg: oklch(0.26 0.024 60);
-  --ui-palette-fg-2: oklch(0.38 0.024 64);
+  --ui-palette-fg-2: oklch(0.365 0.024 64);
   --ui-palette-fg-3: oklch(0.46 0.023 65);
   --ui-palette-accent: oklch(0.43 0.1 50);
   --ui-palette-accent-2: oklch(0.4 0.1 50);
@@ -192,30 +274,188 @@
   --color-warning: var(--color-warn);
   --color-warning-soft: oklch(0.5 0.15 80 / 0.14);
   --color-bad: oklch(0.435 0.2 25); /* 시맨틱 텍스트 4.5:1 확보 — 자기 틴트 16%/raised (was 0.45, 4.41:1) */
+  /* 5대 도메인 안료 sepia 보정: soft 12% / raised(L=0.905) 전량 WCAG AA 4.79~4.93:1 확보 */
+  --spectrum-pigment-draw: oklch(0.46 0.17 28);
+  --spectrum-pigment-draw-soft: oklch(0.46 0.17 28 / 0.12);
+  --spectrum-pigment-draw-border: oklch(0.46 0.17 28 / 0.34);
+  --spectrum-pigment-draw-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-3d: oklch(0.435 0.115 245);
+  --spectrum-pigment-3d-soft: oklch(0.435 0.115 245 / 0.12);
+  --spectrum-pigment-3d-border: oklch(0.435 0.115 245 / 0.34);
+  --spectrum-pigment-3d-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-character: oklch(0.445 0.098 72);
+  --spectrum-pigment-character-soft: oklch(0.445 0.098 72 / 0.12);
+  --spectrum-pigment-character-border: oklch(0.445 0.098 72 / 0.34);
+  --spectrum-pigment-character-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-market: oklch(0.43 0.106 158);
+  --spectrum-pigment-market-soft: oklch(0.43 0.106 158 / 0.12);
+  --spectrum-pigment-market-border: oklch(0.43 0.106 158 / 0.34);
+  --spectrum-pigment-market-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-collab: oklch(0.435 0.078 198);
+  --spectrum-pigment-collab-soft: oklch(0.435 0.078 198 / 0.12);
+  --spectrum-pigment-collab-border: oklch(0.435 0.078 198 / 0.34);
+  --spectrum-pigment-collab-on: oklch(0.98 0.008 85);
+}
+
+/* 라이트 문서 테마(:root[data-theme="light"])보다 높은 명시도로 sepia 5대 안료 보정을 유지한다. */
+:root[data-theme="light"][data-design-theme="sepia"] {
+  --spectrum-pigment-draw: oklch(0.46 0.17 28);
+  --spectrum-pigment-draw-soft: oklch(0.46 0.17 28 / 0.12);
+  --spectrum-pigment-draw-border: oklch(0.46 0.17 28 / 0.34);
+  --spectrum-pigment-draw-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-3d: oklch(0.435 0.115 245);
+  --spectrum-pigment-3d-soft: oklch(0.435 0.115 245 / 0.12);
+  --spectrum-pigment-3d-border: oklch(0.435 0.115 245 / 0.34);
+  --spectrum-pigment-3d-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-character: oklch(0.445 0.098 72);
+  --spectrum-pigment-character-soft: oklch(0.445 0.098 72 / 0.12);
+  --spectrum-pigment-character-border: oklch(0.445 0.098 72 / 0.34);
+  --spectrum-pigment-character-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-market: oklch(0.43 0.106 158);
+  --spectrum-pigment-market-soft: oklch(0.43 0.106 158 / 0.12);
+  --spectrum-pigment-market-border: oklch(0.43 0.106 158 / 0.34);
+  --spectrum-pigment-market-on: oklch(0.98 0.008 85);
+  --spectrum-pigment-collab: oklch(0.435 0.078 198);
+  --spectrum-pigment-collab-soft: oklch(0.435 0.078 198 / 0.12);
+  --spectrum-pigment-collab-border: oklch(0.435 0.078 198 / 0.34);
+  --spectrum-pigment-collab-on: oklch(0.98 0.008 85);
 }
 
 :root[data-design-theme="contrast"],
 [data-appearance-preview="contrast"] {
   color-scheme: dark;
-  --ui-palette-canvas: oklch(0.15 0 0);
-  --ui-palette-panel: oklch(0.18 0 0);
-  --ui-palette-card: oklch(0.2 0 0);
-  --ui-palette-raised: oklch(0.23 0 0);
-  --ui-palette-line: oklch(0.64 0 0);
-  --ui-palette-line-strong: oklch(0.8 0 0);
-  --ui-palette-fg: oklch(0.98 0 0);
-  --ui-palette-fg-2: oklch(0.94 0 0);
-  --ui-palette-fg-3: oklch(0.87 0 0);
-  --ui-palette-accent: oklch(0.89 0.14 100);
-  --ui-palette-accent-2: oklch(0.85 0.14 100);
-  --ui-palette-accent-soft: oklch(0.89 0.14 100 / 0.2);
-  --ui-palette-on-accent: oklch(0.17 0 0);
-  --color-cool: oklch(0.8 0.11 232);
-  --color-good: oklch(0.8 0.15 150);
-  --color-warn: oklch(0.82 0.15 80);
+  /* 초고대비 접근성 정본: 깊은 옵시디언 표면 · 전경 >= 17:1 / fg-3 >= 12.6:1 / 2px 또렷한 경계 */
+  --ui-palette-canvas: oklch(0.115 0 0);
+  --ui-palette-panel: oklch(0.155 0 0);
+  --ui-palette-card: oklch(0.185 0 0);
+  --ui-palette-raised: oklch(0.22 0 0);
+  --ui-palette-line: oklch(0.7 0 0);
+  --ui-palette-line-strong: oklch(0.88 0 0);
+  --ui-palette-fg: oklch(0.995 0 0);
+  --ui-palette-fg-2: oklch(0.955 0 0);
+  --ui-palette-fg-3: oklch(0.895 0 0);
+  --ui-palette-accent: oklch(0.91 0.145 96);
+  --ui-palette-accent-2: oklch(0.885 0.13 202);
+  --ui-palette-accent-soft: oklch(0.91 0.145 96 / 0.14);
+  --ui-palette-on-accent: oklch(0.12 0 0);
+  --color-cool: oklch(0.88 0.115 212);
+  --color-good: oklch(0.87 0.155 152);
+  --color-warn: oklch(0.91 0.145 88);
   --color-warning: var(--color-warn);
-  --color-warning-soft: oklch(0.82 0.15 80 / 0.14);
-  --color-bad: oklch(0.7 0.18 25);
+  --color-warning-soft: oklch(0.91 0.145 88 / 0.18);
+  --color-bad: oklch(0.78 0.14 26);
+  /* 5대 도메인 안료 contrast 보정: card(L=0.185) 및 raised(L=0.22) 전 안료 WCAG AAA >= 7.0:1 */
+  --spectrum-pigment-draw: oklch(0.775 0.14 28);
+  --spectrum-pigment-draw-soft: oklch(0.775 0.14 28 / 0.16);
+  --spectrum-pigment-draw-border: oklch(0.775 0.14 28 / 0.65);
+  --spectrum-pigment-draw-on: oklch(0.12 0 0);
+  --spectrum-pigment-3d: oklch(0.78 0.125 245);
+  --spectrum-pigment-3d-soft: oklch(0.78 0.125 245 / 0.16);
+  --spectrum-pigment-3d-border: oklch(0.78 0.125 245 / 0.65);
+  --spectrum-pigment-3d-on: oklch(0.12 0 0);
+  --spectrum-pigment-character: oklch(0.85 0.145 72);
+  --spectrum-pigment-character-soft: oklch(0.85 0.145 72 / 0.16);
+  --spectrum-pigment-character-border: oklch(0.85 0.145 72 / 0.65);
+  --spectrum-pigment-character-on: oklch(0.12 0 0);
+  --spectrum-pigment-market: oklch(0.82 0.15 158);
+  --spectrum-pigment-market-soft: oklch(0.82 0.15 158 / 0.16);
+  --spectrum-pigment-market-border: oklch(0.82 0.15 158 / 0.65);
+  --spectrum-pigment-market-on: oklch(0.12 0 0);
+  --spectrum-pigment-collab: oklch(0.84 0.12 198);
+  --spectrum-pigment-collab-soft: oklch(0.84 0.12 198 / 0.16);
+  --spectrum-pigment-collab-border: oklch(0.84 0.12 198 / 0.65);
+  --spectrum-pigment-collab-on: oklch(0.12 0 0);
+}
+
+/* spectrum-editorial-theme.css의 :root[data-theme] / :root[data-design-theme="contrast"](0,2,0)보다 높은 명시도(0,3,0)로
+ * aurora · blossom · starlight · contrast의 교정 5대 안료 시그니처를 런타임에서 보호한다. */
+:root[data-theme="light"][data-design-theme="aurora"] {
+  --spectrum-pigment-draw: oklch(0.47 0.175 28);
+  --spectrum-pigment-draw-soft: oklch(0.47 0.175 28 / 0.13);
+  --spectrum-pigment-draw-border: oklch(0.47 0.175 28 / 0.38);
+  --spectrum-pigment-draw-on: oklch(0.992 0.004 240);
+  --spectrum-pigment-3d: oklch(0.465 0.185 256);
+  --spectrum-pigment-3d-soft: oklch(0.465 0.185 256 / 0.13);
+  --spectrum-pigment-3d-border: oklch(0.465 0.185 256 / 0.38);
+  --spectrum-pigment-3d-on: oklch(0.992 0.004 240);
+  --spectrum-pigment-character: oklch(0.455 0.105 72);
+  --spectrum-pigment-character-soft: oklch(0.455 0.105 72 / 0.13);
+  --spectrum-pigment-character-border: oklch(0.455 0.105 72 / 0.38);
+  --spectrum-pigment-character-on: oklch(0.992 0.004 240);
+  --spectrum-pigment-market: oklch(0.435 0.12 158);
+  --spectrum-pigment-market-soft: oklch(0.435 0.12 158 / 0.13);
+  --spectrum-pigment-market-border: oklch(0.435 0.12 158 / 0.38);
+  --spectrum-pigment-market-on: oklch(0.992 0.004 240);
+  --spectrum-pigment-collab: oklch(0.435 0.09 202);
+  --spectrum-pigment-collab-soft: oklch(0.435 0.09 202 / 0.13);
+  --spectrum-pigment-collab-border: oklch(0.435 0.09 202 / 0.38);
+  --spectrum-pigment-collab-on: oklch(0.992 0.004 240);
+}
+:root[data-theme="light"][data-design-theme="blossom"] {
+  --spectrum-pigment-draw: oklch(0.47 0.18 12);
+  --spectrum-pigment-draw-soft: oklch(0.47 0.18 12 / 0.13);
+  --spectrum-pigment-draw-border: oklch(0.47 0.18 12 / 0.36);
+  --spectrum-pigment-draw-on: oklch(0.992 0.004 28);
+  --spectrum-pigment-3d: oklch(0.45 0.125 242);
+  --spectrum-pigment-3d-soft: oklch(0.45 0.125 242 / 0.13);
+  --spectrum-pigment-3d-border: oklch(0.45 0.125 242 / 0.36);
+  --spectrum-pigment-3d-on: oklch(0.992 0.004 28);
+  --spectrum-pigment-character: oklch(0.455 0.105 72);
+  --spectrum-pigment-character-soft: oklch(0.455 0.105 72 / 0.13);
+  --spectrum-pigment-character-border: oklch(0.455 0.105 72 / 0.36);
+  --spectrum-pigment-character-on: oklch(0.992 0.004 28);
+  --spectrum-pigment-market: oklch(0.435 0.12 158);
+  --spectrum-pigment-market-soft: oklch(0.435 0.12 158 / 0.13);
+  --spectrum-pigment-market-border: oklch(0.435 0.12 158 / 0.36);
+  --spectrum-pigment-market-on: oklch(0.992 0.004 28);
+  --spectrum-pigment-collab: oklch(0.44 0.088 194);
+  --spectrum-pigment-collab-soft: oklch(0.44 0.088 194 / 0.13);
+  --spectrum-pigment-collab-border: oklch(0.44 0.088 194 / 0.36);
+  --spectrum-pigment-collab-on: oklch(0.992 0.004 28);
+}
+:root[data-theme="dark"][data-design-theme="starlight"] {
+  --spectrum-pigment-draw: oklch(0.76 0.15 28);
+  --spectrum-pigment-draw-soft: oklch(0.76 0.15 28 / 0.16);
+  --spectrum-pigment-draw-border: oklch(0.76 0.15 28 / 0.42);
+  --spectrum-pigment-draw-on: oklch(0.15 0.028 260);
+  --spectrum-pigment-3d: oklch(0.81 0.135 218);
+  --spectrum-pigment-3d-soft: oklch(0.81 0.135 218 / 0.16);
+  --spectrum-pigment-3d-border: oklch(0.81 0.135 218 / 0.42);
+  --spectrum-pigment-3d-on: oklch(0.15 0.028 260);
+  --spectrum-pigment-character: oklch(0.84 0.14 74);
+  --spectrum-pigment-character-soft: oklch(0.84 0.14 74 / 0.16);
+  --spectrum-pigment-character-border: oklch(0.84 0.14 74 / 0.42);
+  --spectrum-pigment-character-on: oklch(0.15 0.028 260);
+  --spectrum-pigment-market: oklch(0.82 0.15 158);
+  --spectrum-pigment-market-soft: oklch(0.82 0.15 158 / 0.16);
+  --spectrum-pigment-market-border: oklch(0.82 0.15 158 / 0.42);
+  --spectrum-pigment-market-on: oklch(0.15 0.028 260);
+  --spectrum-pigment-collab: oklch(0.835 0.125 198);
+  --spectrum-pigment-collab-soft: oklch(0.835 0.125 198 / 0.16);
+  --spectrum-pigment-collab-border: oklch(0.835 0.125 198 / 0.42);
+  --spectrum-pigment-collab-on: oklch(0.15 0.028 260);
+}
+:root[data-theme="dark"][data-design-theme="contrast"] {
+  --spectrum-pigment-draw: oklch(0.775 0.14 28);
+  --spectrum-pigment-draw-soft: oklch(0.775 0.14 28 / 0.16);
+  --spectrum-pigment-draw-border: oklch(0.775 0.14 28 / 0.65);
+  --spectrum-pigment-draw-on: oklch(0.12 0 0);
+  --spectrum-pigment-3d: oklch(0.78 0.125 245);
+  --spectrum-pigment-3d-soft: oklch(0.78 0.125 245 / 0.16);
+  --spectrum-pigment-3d-border: oklch(0.78 0.125 245 / 0.65);
+  --spectrum-pigment-3d-on: oklch(0.12 0 0);
+  --spectrum-pigment-character: oklch(0.85 0.145 72);
+  --spectrum-pigment-character-soft: oklch(0.85 0.145 72 / 0.16);
+  --spectrum-pigment-character-border: oklch(0.85 0.145 72 / 0.65);
+  --spectrum-pigment-character-on: oklch(0.12 0 0);
+  --spectrum-pigment-market: oklch(0.82 0.15 158);
+  --spectrum-pigment-market-soft: oklch(0.82 0.15 158 / 0.16);
+  --spectrum-pigment-market-border: oklch(0.82 0.15 158 / 0.65);
+  --spectrum-pigment-market-on: oklch(0.12 0 0);
+  --spectrum-pigment-collab: oklch(0.84 0.12 198);
+  --spectrum-pigment-collab-soft: oklch(0.84 0.12 198 / 0.16);
+  --spectrum-pigment-collab-border: oklch(0.84 0.12 198 / 0.65);
+  --spectrum-pigment-collab-on: oklch(0.12 0 0);
 }
 
 /* All portaled menus inherit from the document; no filters touch canvas/SVG/media. */
@@ -225,6 +465,11 @@
   --studio-surface-2: var(--color-card);
   --studio-surface-3: var(--color-raised);
   --studio-chrome-edge: var(--color-line);
+  --color-good-soft: color-mix(in oklch, var(--color-good) 14%, transparent);
+  --color-bad-soft: color-mix(in oklch, var(--color-bad) 14%, transparent);
+  --color-danger-soft: var(--color-bad-soft);
+  --color-success-soft: var(--color-good-soft);
+  --color-info-soft: color-mix(in oklch, var(--color-cool) 14%, transparent);
 }
 :root[data-design-theme] [data-studio-editor="true"] {
   --studio-surface-0: var(--color-canvas);
@@ -244,6 +489,21 @@
   background: linear-gradient(180deg, var(--color-card), var(--color-panel));
   border-color: var(--color-line);
 }
+:root:is([data-design-theme="aurora"], [data-design-theme="blossom"], [data-design-theme="starlight"]) [data-studio-app-menubar="true"] {
+  background-image:
+    linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--color-accent) 68%, transparent) 0%,
+      color-mix(in oklch, var(--color-cool) 62%, transparent) 30%,
+      color-mix(in oklch, var(--color-good) 62%, transparent) 60%,
+      color-mix(in oklch, var(--color-warn) 62%, transparent) 80%,
+      color-mix(in oklch, var(--color-accent-2) 68%, transparent) 100%
+    ),
+    linear-gradient(180deg, var(--color-card), var(--color-panel));
+  background-repeat: no-repeat;
+  background-position: 0 100%, 0 0;
+  background-size: 100% 2px, 100% 100%;
+}
 :root[data-design-theme] :is(
   [data-studio-status-bar="true"], [data-studio-tool-identity="true"],
   [data-studio-dual-color-well="true"], .studio-opt-cluster
@@ -254,19 +514,25 @@
 :root[data-design-theme] [data-studio-layer-row="true"][data-studio-layer-selected="true"] {
   background: var(--color-accent-soft);
 }
-@media (prefers-contrast: more) {
-  :root[data-design-theme] {
-    --color-line: oklch(0.64 0 0);
-    --color-line-strong: oklch(0.8 0 0);
-    --color-fg-2: oklch(0.94 0 0);
-    --color-fg-3: oklch(0.87 0 0);
-  }
-  :root[data-design-theme][data-theme="light"] {
-    --color-line: oklch(0.56 0.012 70);
-    --color-line-strong: oklch(0.43 0.014 70);
-    --color-fg-2: oklch(0.3 0.018 66);
-    --color-fg-3: oklch(0.36 0.016 70);
-  }
+:root[data-design-theme="contrast"] :is(
+  [data-studio-app-menubar="true"], [data-studio-draw-options="true"],
+  [data-studio-select-options="true"], [data-studio-tool-rail="true"],
+  [data-studio-inspector="true"], [data-studio-layer-navigator="true"],
+  [data-studio-tool-popover="true"], [data-studio-menu-popover="true"],
+  [data-studio-status-bar="true"], [data-studio-tool-identity="true"],
+  [data-studio-dual-color-well="true"], .studio-opt-cluster
+),
+:root[data-contrast="more"] :is(
+  [data-studio-app-menubar="true"], [data-studio-draw-options="true"],
+  [data-studio-select-options="true"], [data-studio-tool-rail="true"],
+  [data-studio-inspector="true"], [data-studio-layer-navigator="true"],
+  [data-studio-tool-popover="true"], [data-studio-menu-popover="true"],
+  [data-studio-status-bar="true"], [data-studio-tool-identity="true"],
+  [data-studio-dual-color-well="true"], .studio-opt-cluster
+) {
+  background: var(--color-panel);
+  border-width: 2px;
+  border-color: var(--color-line-strong);
 }
 
 .appearance-trigger {
@@ -348,29 +614,40 @@
 .appearance-theme-group-heading h3 svg { color: var(--color-accent); }
 .appearance-theme-group-heading p { color: var(--color-fg-2); font-size: 0.75rem; line-height: 1.5; text-align: right; }
 .appearance-theme-group[data-theme-group="accessibility"] .appearance-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 22rem)); max-width: none; }
-.appearance-card[data-featured="true"] { background: var(--color-card); }
+.appearance-card[data-featured="true"] {
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklch, var(--color-accent-soft) 52%, var(--color-card)),
+    var(--color-card) 58%,
+    color-mix(in oklch, var(--color-cool) 8%, var(--color-card))
+  );
+}
+.appearance-card[data-selected="true"] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-soft), 0 12px 26px -14px color-mix(in oklch, var(--color-accent) 42%, transparent);
+}
 .appearance-card-title > span { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; min-width: 0; }
 .appearance-card-title small { padding: 0.14rem 0.32rem; border-radius: 999px; background: var(--color-accent-soft); color: var(--color-accent); font-size: 0.75rem; line-height: 1.2; letter-spacing: 0.02em; }
 .appearance-preview { position: relative; isolation: isolate; }
 .appearance-preview > :not(.appearance-preview-art) { position: relative; z-index: 1; }
 .appearance-preview-art { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
 .appearance-preview-art i { position: absolute; display: block; }
-.appearance-preview-art[data-motif="ribbon"] i { left: -15%; width: 80%; height: 28%; border-radius: 999px; background: color-mix(in oklch, var(--color-accent) 45%, transparent); opacity: 0.55; transform: rotate(-18deg); }
-.appearance-preview-art[data-motif="ribbon"] i:nth-child(1) { top: 12%; }
-.appearance-preview-art[data-motif="ribbon"] i:nth-child(2) { top: 43%; left: 35%; }
-.appearance-preview-art[data-motif="ribbon"] i:nth-child(3) { top: 69%; left: -28%; width: 65%; }
-.appearance-preview-art[data-motif="ribbon"] i:nth-child(4) { width: 0.6rem; height: 0.6rem; left: 82%; top: 14%; border-radius: 50%; background: var(--color-accent); }
-.appearance-preview-art[data-motif="petal"] i { width: 0.8rem; height: 0.48rem; border-radius: 70% 20% 70% 30%; background: color-mix(in oklch, var(--color-accent) 68%, white); }
+.appearance-preview-art[data-motif="ribbon"] i { left: -15%; width: 82%; height: 26%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in oklch, var(--color-cool) 62%, transparent), color-mix(in oklch, var(--color-accent) 68%, transparent), color-mix(in oklch, var(--color-accent-2) 60%, transparent)); opacity: 0.68; transform: rotate(-18deg); }
+.appearance-preview-art[data-motif="ribbon"] i:nth-child(1) { top: 10%; }
+.appearance-preview-art[data-motif="ribbon"] i:nth-child(2) { top: 42%; left: 32%; background: linear-gradient(90deg, color-mix(in oklch, var(--color-good) 58%, transparent), color-mix(in oklch, var(--color-warn) 56%, transparent), color-mix(in oklch, var(--color-accent-2) 64%, transparent)); }
+.appearance-preview-art[data-motif="ribbon"] i:nth-child(3) { top: 69%; left: -26%; width: 68%; background: linear-gradient(90deg, color-mix(in oklch, var(--color-accent) 56%, transparent), color-mix(in oklch, var(--color-cool) 62%, transparent)); }
+.appearance-preview-art[data-motif="ribbon"] i:nth-child(4) { width: 0.7rem; height: 0.7rem; left: 82%; top: 14%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--color-warn), var(--color-accent-2)); box-shadow: 0 0 0.6rem color-mix(in oklch, var(--color-accent-2) 48%, transparent); }
+.appearance-preview-art[data-motif="petal"] i { width: 0.85rem; height: 0.5rem; border-radius: 70% 20% 70% 30%; background: color-mix(in oklch, var(--color-accent) 72%, white); }
 .appearance-preview-art[data-motif="petal"] i:nth-child(1) { left: 14%; top: 8%; transform: rotate(22deg); }
-.appearance-preview-art[data-motif="petal"] i:nth-child(2) { left: 72%; top: 18%; }
-.appearance-preview-art[data-motif="petal"] i:nth-child(3) { left: 51%; top: 60%; }
+.appearance-preview-art[data-motif="petal"] i:nth-child(2) { left: 72%; top: 18%; background: color-mix(in oklch, var(--color-accent-2) 72%, white); }
+.appearance-preview-art[data-motif="petal"] i:nth-child(3) { left: 51%; top: 60%; background: color-mix(in oklch, var(--color-warn) 72%, white); }
 .appearance-preview-art[data-motif="petal"] i:nth-child(4) { left: 22%; top: 72%; }
-.appearance-preview-art[data-motif="constellation"] { background: radial-gradient(circle at 78% 24%, var(--color-accent) 0 0.12rem, transparent 0.15rem), radial-gradient(circle at 61% 57%, var(--color-cool) 0 0.1rem, transparent 0.13rem), radial-gradient(circle at 30% 32%, var(--color-fg) 0 0.08rem, transparent 0.11rem); }
-.appearance-preview-art[data-motif="constellation"]::before { content: ""; position: absolute; width: 58%; height: 1px; left: 27%; top: 43%; background: color-mix(in oklch, var(--color-accent) 55%, transparent); transform: rotate(18deg); opacity: 0.55; }
+.appearance-preview-art[data-motif="constellation"] { background: radial-gradient(circle at 78% 24%, var(--color-accent) 0 0.14rem, transparent 0.17rem), radial-gradient(circle at 61% 57%, var(--color-accent-2) 0 0.12rem, transparent 0.15rem), radial-gradient(circle at 30% 32%, var(--color-fg) 0 0.09rem, transparent 0.12rem); }
+.appearance-preview-art[data-motif="constellation"]::before { content: ""; position: absolute; width: 58%; height: 1px; left: 27%; top: 43%; background: linear-gradient(90deg, color-mix(in oklch, var(--color-accent) 68%, transparent), color-mix(in oklch, var(--color-accent-2) 64%, transparent)); transform: rotate(18deg); opacity: 0.72; }
 .appearance-preview-art[data-motif="constellation"] i { width: 0.28rem; height: 0.28rem; border-radius: 50%; background: var(--color-fg); }
-.appearance-preview-art[data-motif="constellation"] i:nth-child(1) { left: 17%; top: 20%; }
-.appearance-preview-art[data-motif="constellation"] i:nth-child(2) { left: 79%; top: 68%; }
-.appearance-preview-art[data-motif="constellation"] i:nth-child(3) { left: 48%; top: 13%; }
+.appearance-preview-art[data-motif="constellation"] i:nth-child(1) { left: 17%; top: 20%; background: var(--color-accent); }
+.appearance-preview-art[data-motif="constellation"] i:nth-child(2) { left: 79%; top: 68%; background: var(--color-accent-2); }
+.appearance-preview-art[data-motif="constellation"] i:nth-child(3) { left: 48%; top: 13%; background: var(--color-warn); }
 .appearance-preview-art[data-motif="constellation"] i:nth-child(4) { left: 40%; top: 72%; }
 .appearance-preview-art[data-motif="ink"]::before { content: ""; position: absolute; width: 72%; height: 32%; right: -12%; top: 18%; border-radius: 70% 20% 65% 35%; background: linear-gradient(100deg, transparent, var(--color-accent)); transform: rotate(-12deg); opacity: 0.66; }
 .appearance-preview-art[data-motif="paper"]::before { content: ""; position: absolute; width: 42%; height: 60%; right: 10%; top: 18%; border: 1px solid var(--color-line-strong); background: color-mix(in oklch, var(--color-card) 84%, white); box-shadow: -0.4rem 0.4rem 0 var(--color-raised); transform: rotate(5deg); }
@@ -425,24 +702,34 @@
 }
 
 /* Contrast theme removes decorative ambiguity while preserving the informative preview layout. */
-:root[data-design-theme="contrast"] .appearance-overlay { background: oklch(0 0 0 / 0.9); }
-:root[data-design-theme="contrast"] :is(.appearance-dialog, .appearance-card, .appearance-preview, .appearance-scope) {
+:root[data-design-theme="contrast"] .appearance-overlay { background: oklch(0 0 0 / 0.92); }
+:root[data-design-theme="contrast"] :is(.appearance-dialog, .appearance-card, .appearance-preview, .appearance-scope, .appearance-trigger, .appearance-experience-mode) {
   border-width: 2px;
   border-color: var(--color-line-strong);
   box-shadow: none;
 }
-:root[data-design-theme="contrast"] .appearance-card[data-featured="true"] { background: var(--color-card); }
+:root[data-design-theme="contrast"] .appearance-card[data-selected="true"] {
+  border-color: var(--color-accent);
+  box-shadow: none;
+}
+:root[data-design-theme="contrast"] .appearance-card[data-featured="true"],
+:root[data-design-theme="contrast"] .appearance-experience-mode { background: var(--color-card); }
 :root[data-design-theme="contrast"] .appearance-card[data-featured="true"]::after,
 :root[data-design-theme="contrast"] .appearance-preview-art,
 :root[data-design-theme="contrast"] .appearance-preview-scene { display: none; }
 
 @media (prefers-contrast: more) {
-  :is(.appearance-dialog, .appearance-card, .appearance-preview, .appearance-scope) {
+  :is(.appearance-dialog, .appearance-card, .appearance-preview, .appearance-scope, .appearance-trigger, .appearance-experience-mode) {
     border-width: 2px;
     border-color: var(--color-line-strong);
     box-shadow: none;
   }
-  .appearance-card[data-featured="true"] { background: var(--color-card); }
+  .appearance-card[data-selected="true"] {
+    border-color: var(--color-accent);
+    box-shadow: none;
+  }
+  .appearance-card[data-featured="true"],
+  .appearance-experience-mode { background: var(--color-card); }
   .appearance-card[data-featured="true"]::after,
   .appearance-preview-art,
   .appearance-preview-scene { display: none; }
@@ -500,6 +787,7 @@
   --color-selection-bg: var(--color-accent);
   --color-selection-fg: var(--color-on-accent);
   --color-overlay: var(--color-canvas);
+  --color-disabled-fg: var(--color-fg-3);
 }
 
 :root:is([data-design-theme="aurora"],[data-design-theme="blossom"],[data-design-theme="starlight"],[data-design-theme="dark"],[data-design-theme="light"],[data-design-theme="graphite"],[data-design-theme="midnight"],[data-design-theme="sepia"],[data-design-theme="contrast"]),
@@ -517,6 +805,35 @@
   --color-accent-2: var(--ui-palette-accent-2);
   --color-accent-soft: var(--ui-palette-accent-soft);
   --color-on-accent: var(--ui-palette-on-accent);
+}
+
+/* OS prefers-contrast: more 및 [data-contrast="more"]는 기본 팔레트 매핑 뒤에서 경계선·보조 글자를 보강하며,
+ * contrast 테마 자체의 최대 대비 값은 덮어쓰지 않는다. */
+:root[data-contrast="more"]:not([data-design-theme="contrast"]) {
+  --color-line: oklch(0.68 0 0);
+  --color-line-strong: oklch(0.86 0 0);
+  --color-fg-2: oklch(0.95 0 0);
+  --color-fg-3: oklch(0.88 0 0);
+}
+:root[data-contrast="more"][data-theme="light"]:not([data-design-theme="contrast"]) {
+  --color-line: oklch(0.46 0.02 250);
+  --color-line-strong: oklch(0.32 0.024 250);
+  --color-fg-2: oklch(0.24 0.024 250);
+  --color-fg-3: oklch(0.3 0.022 250);
+}
+@media (prefers-contrast: more) {
+  :root[data-design-theme]:not([data-design-theme="contrast"]) {
+    --color-line: oklch(0.68 0 0);
+    --color-line-strong: oklch(0.86 0 0);
+    --color-fg-2: oklch(0.95 0 0);
+    --color-fg-3: oklch(0.88 0 0);
+  }
+  :root[data-design-theme][data-theme="light"]:not([data-design-theme="contrast"]) {
+    --color-line: oklch(0.46 0.02 250);
+    --color-line-strong: oklch(0.32 0.024 250);
+    --color-fg-2: oklch(0.24 0.024 250);
+    --color-fg-3: oklch(0.3 0.022 250);
+  }
 }
 
 .appearance-current {
@@ -557,10 +874,13 @@
   background: var(--color-accent);
   color: var(--color-on-accent) !important;
 }
-:root[data-contrast="more"] :is(.appearance-current, .appearance-option-row, .appearance-card) {
+:root[data-contrast="more"] :is(.appearance-current, .appearance-option-row, .appearance-card, .appearance-dialog, .appearance-scope, .appearance-trigger, .appearance-experience-mode) {
   border-color: var(--color-line-strong);
+  border-width: 2px;
+  box-shadow: none;
 }
 :root[data-contrast="more"] .appearance-current { border-width: 2px; background: var(--color-panel); }
+:root[data-contrast="more"] .appearance-card[data-selected="true"] { border-color: var(--color-accent); }
 /* 공통 고대비 보정이 테마 설정의 설명·배지를 11px로 축소하지 않게 한다. */
 :root[data-contrast="more"] .appearance-settings small:not(.sr-only) { font-size: 0.75rem !important; }
 

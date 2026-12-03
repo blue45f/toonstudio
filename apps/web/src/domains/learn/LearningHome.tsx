@@ -9,8 +9,10 @@ import {
   Telescope,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { Suspense, useEffect, useState, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { SiteRail } from "@/domains/legal/public/site-rail";
@@ -55,6 +57,11 @@ import { useLearningProgress } from "./use-learning-progress";
 
 import "./learning-hub.css";
 import "./learning-home-classroom.css";
+
+const LazyCreatorMentorChatPanel = lazyRetry(
+  () => import("@/domains/creator-mentor-chat/public/creator-mentor-chat-panel").then((m) => ({ default: m.CreatorMentorChatPanel })),
+  "CreatorMentorChatPanel",
+);
 
 const NEXT_TOOLS_LABEL = defineBilingualText("learnHome", "nextTools", "배운 것을 자료와 작업으로 잇기", "Continue with references and practice");
 const SINGLE_LESSON_NOTE = defineBilingualText("learnHome", "singleLesson", "오늘은 이 강좌 하나에 집중해 보세요.", "Focus on this one lesson today.");
@@ -105,6 +112,7 @@ export function LearningHome() {
   const [profile, setProfile] = useState<LearningProfile>(() => loadLearningProfile(browserStorage()));
   const [profileWarning, setProfileWarning] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [mentorChatOpen, setMentorChatOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(hash === "#learn-plan");
 
   useEffect(() => { document.title = "배우기 · 툰스튜디오"; }, []);
@@ -388,6 +396,28 @@ export function LearningHome() {
           </div>
         </section>
         <SiteArtSurfaceSpotlight cardId="nb-learn-academy" compact className="mt-6 pb-4" />
+      </details>
+
+      <details
+        data-testid="learning-home-mentor-chat-disclosure"
+        className="learn-classroom-roadmap"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setMentorChatOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setMentorChatOpen(true)}
+          className="min-h-11 [word-break:keep-all]"
+        >
+          5인 창작 멘토 대화 · 막힌 장면 점검
+        </summary>
+        {mentorChatOpen ? (
+          <div className="pt-3">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">창작 멘토 대화실을 여는 중…</p>}>
+              <LazyCreatorMentorChatPanel />
+            </Suspense>
+          </div>
+        ) : null}
       </details>
 
       <details className="learn-classroom-roadmap">

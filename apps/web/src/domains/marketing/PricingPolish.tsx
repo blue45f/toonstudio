@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 
@@ -96,13 +96,15 @@ export interface CountUpProps {
 }
 
 /**
- * 화면에 들어오면 0부터 목표 숫자까지 카운트업한다.
- * reduced-motion이면 즉시 최종 값을 표시하고, IntersectionObserver가 없으면
- * 마운트 시 바로 시작한다.
+ * 마운트 시 0부터 목표 숫자까지 카운트업한다.
+ * reduced-motion이면 즉시 최종 값을 표시한다.
+ *
+ * 화면 진입(IntersectionObserver)을 기다리지 않는다. 이 숫자는 장식용
+ * 카운터가 아니라 등급 한도 데이터라서, 스크롤하지 않은 읽기(자동화 검사·
+ * 인쇄·빠른 확인)에서도 0으로 보이면 안 된다.
  */
 export function CountUp({ value, format, duration = 1000, className }: CountUpProps) {
   const reduceMotion = useReducedMotion();
-  const ref = useRef<HTMLSpanElement>(null);
   const [display, setDisplay] = useState(0);
   const render = format ?? ((n: number) => new Intl.NumberFormat("ko-KR").format(Math.round(n)));
 
@@ -113,51 +115,24 @@ export function CountUp({ value, format, duration = 1000, className }: CountUpPr
     }
     let cancelled = false;
     let cancelFrame: (() => void) | null = null;
-    let started = false;
-
-    const begin = () => {
-      if (started || cancelled) return;
-      started = true;
-      const startAt = performance.now();
-      const tick = () => {
-        if (cancelled) return;
-        const progress = Math.min(1, (performance.now() - startAt) / duration);
-        setDisplay(value * easeOutCubic(progress));
-        if (progress < 1) {
-          cancelFrame = nextFrame(tick);
-        }
-      };
-      cancelFrame = nextFrame(tick);
+    const startAt = performance.now();
+    const tick = () => {
+      if (cancelled) return;
+      const progress = Math.min(1, (performance.now() - startAt) / duration);
+      setDisplay(value * easeOutCubic(progress));
+      if (progress < 1) {
+        cancelFrame = nextFrame(tick);
+      }
     };
-
-    if (typeof IntersectionObserver === "undefined") {
-      begin();
-      return () => {
-        cancelled = true;
-        cancelFrame?.();
-      };
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          begin();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 },
-    );
-    const element = ref.current;
-    if (element) observer.observe(element);
+    cancelFrame = nextFrame(tick);
     return () => {
       cancelled = true;
       cancelFrame?.();
-      observer.disconnect();
     };
   }, [value, duration, reduceMotion]);
 
   return (
-    <span ref={ref} className={className}>
+    <span className={className}>
       {render(display)}
     </span>
   );

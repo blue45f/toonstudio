@@ -9,9 +9,9 @@ import {
   ScanEye,
   ScanText,
   Settings2,
-  Sparkles,
+  SlidersHorizontal,
   Sun,
-  WandSparkles,
+  PenTool,
 } from "lucide-react";
 import { Suspense, useCallback } from "react";
 
@@ -255,7 +255,7 @@ export function StudioAiToolPopoverBody({
   return (
     <>
       <StudioMenuPopoverHeader
-        icon={WandSparkles}
+        icon={SlidersHorizontal}
         title={lt("AI 연동", "studio.aiToolPopover.title")}
         description={lt(
           "회차 제작, 초안, 스톡, 시나리오를 연결하고, 키 설정은 연동 탭에서 관리해요.",
@@ -286,7 +286,7 @@ export function StudioAiToolPopoverBody({
           {
             id: "aiAssist",
             label: lt("어시스트", "studio.aiToolPopover.tabAssist"),
-            icon: Sparkles,
+            icon: PenTool,
             title: lt("회차 제작·배경·캐릭터·구도 제안", "studio.aiToolPopover.tabAssistTitle"),
           },
           {
@@ -437,7 +437,7 @@ export function StudioAiToolPopoverBody({
                     className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card/55 px-2.5 py-2 text-left transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
-                      <WandSparkles size={14} aria-hidden />
+                      <SlidersHorizontal size={14} aria-hidden />
                     </span>
                     <span className="min-w-0">
                       <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")}</strong>

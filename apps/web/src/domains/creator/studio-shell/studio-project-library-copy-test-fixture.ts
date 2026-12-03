@@ -1,6 +1,7 @@
 import { waitFor } from "@testing-library/react";
 import { expect, vi } from "vitest";
 
+import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
 import * as localProjectCopy from "../save-first/studio-project-local-copy";
 import { importedTestPorts, importedTestSqlite } from "../save-first/studio-project-package-import-test-fixture";
 import type { StudioProjectWorkspaceSnapshotReader } from "../save-first/studio-project-workspace-snapshots";
@@ -20,7 +21,7 @@ const SOURCE_PAYLOAD: StudioAutosavePayload = {
 };
 
 /** 원고 복제 구현은 실제로 실행하고 외부 저장소 I/O만 같은 SQLite codec의 메모리 KV로 제공한다. */
-export async function prepareStudioProjectLibraryCopyFixture(storage: Storage) {
+export async function prepareStudioProjectLibraryCopyFixture(storage: Storage, authUserId: string | null = null) {
   const source = createStudioProject(storage, {
     id: "series-alpha", title: "작품 A", kind: "webtoon", createdAt: CREATED_AT,
   });
@@ -29,8 +30,9 @@ export async function prepareStudioProjectLibraryCopyFixture(storage: Storage) {
     defaultWorkspace: "comic", width: 800, height: 1200, pageCount: 2, createdAt: CREATED_AT,
   });
   markStudioProjectOpened(storage, source.id, sourceDocument.id, { at: CREATED_AT });
+  if (authUserId) ensureStudioSaveProfile(storage, source.id, { provider: "browser", now: CREATED_AT });
   const sqlite = importedTestSqlite(storage);
-  const sourceKey = studioAutosaveKey({ userId: null, workId: sourceDocument.id });
+  const sourceKey = studioAutosaveKey({ userId: authUserId, workId: sourceDocument.id });
   await sqlite.write(sourceKey, SOURCE_PAYLOAD);
   const reader: StudioProjectWorkspaceSnapshotReader = {
     read: async (key) => {
@@ -77,7 +79,7 @@ export async function prepareStudioProjectLibraryCopyFixture(storage: Storage) {
       if (!copiedDocument) throw new Error("복제된 원고가 없어요.");
       expect(copiedDocument).toMatchObject({ projectId: copy.id, pageCount: 2, width: 800, height: 1200 });
       expect(copiedDocument.id).not.toBe(sourceDocument.id);
-      const copiedKey = studioAutosaveKey({ userId: null, workId: copiedDocument.id });
+      const copiedKey = studioAutosaveKey({ userId: authUserId, workId: copiedDocument.id });
       const reopened = await sqlite.read(copiedKey);
       if (reopened?.state !== "snapshot") throw new Error("복제본의 원고를 내구 저장소에서 다시 읽을 수 없어요.");
       const ids = reopened.payload.pagesList.map(({ id }) => id);
@@ -88,7 +90,7 @@ export async function prepareStudioProjectLibraryCopyFixture(storage: Storage) {
         .toEqual(SOURCE_PAYLOAD.pagesList.map(({ elements, canvasH }) => ({ elements, canvasH })));
       expect(await readOriginal()).toEqual(original);
       expect(copyOperation).toHaveBeenCalledTimes(1);
-      expect(copyOperation).toHaveBeenCalledWith(source.id, expect.objectContaining({ storage, authUserId: null }));
+      expect(copyOperation).toHaveBeenCalledWith(source.id, expect.objectContaining({ storage, authUserId }));
       return { project: copy, document: copiedDocument };
     },
   };

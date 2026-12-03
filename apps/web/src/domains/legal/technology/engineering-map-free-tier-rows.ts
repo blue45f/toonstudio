@@ -548,8 +548,8 @@ export const FREE_TIER_AI_ROWS: readonly EngineeringMapRow[] = [
         `${NO_RECORD_EN}. Code cannot tell whether an account has billing disabled, so that stays a check for the user.`,
       ),
       "on-exceed": t(
-        "402·429면 다음 키·모델로 넘어가고 모두 소진되면 멈춥니다(유료·로컬 자동 전환 없음). 단 운영 CSP가 허용한 AI 주소는 4곳뿐이라 나머지는 브라우저에서 막힐 수 있습니다(실브라우저 미검증).",
-        "On 402 or 429 it moves to the next key or model, and stops when all are used (no automatic paid or local switch). But the production CSP allows only four AI hosts, so the others may be blocked in the browser (not verified in a real browser).",
+        "402·429면 다음 키·모델로 넘어가고 모두 소진되면 멈춥니다(유료·로컬 자동 전환 없음). 단 운영 CSP가 허용한 AI 주소는 6곳뿐이라 나머지는 브라우저에서 막힐 수 있습니다(실브라우저 미검증).",
+        "On 402 or 429 it moves to the next key or model, and stops when all are used (no automatic paid or local switch). But the production CSP allows only six AI hosts, so the others may be blocked in the browser (not verified in a real browser).",
       ),
       kind: AI_TOKEN,
     },

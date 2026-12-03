@@ -141,6 +141,14 @@ describe("Studio menubar ownership boundary", () => {
     // settings dialog each escape clipping through one portal (2026-08-20).
     expect(menubar.match(/createPortal\(/g)).toHaveLength(4);
     expect(menubar).toContain("document.body");
+    // 명령 바(2행)는 좁은 폭에서 잘라내지 않고 가로로 스크롤한다 — 실행 취소·다시 실행이
+    // 첫 슬롯이라 열린 상태에서는 항상 보이고, 설정 패널은 포털이라 스크롤에 잘리지 않는다.
+    const commandBar = menubar.slice(
+      menubar.indexOf('data-studio-menubar-command-bar="true"'),
+      menubar.indexOf('data-studio-menubar-command-bar="true"') + 1200,
+    );
+    expect(commandBar).toContain("overflow-x-auto");
+    expect(commandBar).toContain("min-w-0");
     expect(projectCenterSurface).toContain("!button.dataset.projectKeepOpen");
     expect(projectCenterSurface).toContain("globalThis.setTimeout(onClose, 0)");
     expect(page).toContain("exportMenuRef={exportMenuRef}");

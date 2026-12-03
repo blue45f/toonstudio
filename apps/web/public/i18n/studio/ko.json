@@ -751,7 +751,7 @@
   "studio.character.reference.usePhotoWithoutCamera": "카메라 없이 사진 포즈 사용",
   "studio.character.reference.useReferenceImage": "참고 이미지 사용",
   "studio.character.shelf.filters": "필터",
-  "studio.character.shelf.interactionHint": "탭하면 바로 적용돼요. 마우스를 올리면 3D 화면에서 미리 볼 수 있고, 클릭하기 전에는 저장되지 않아요. 찜한 항목은 이 브라우저에만 저장돼요.",
+  "studio.character.shelf.interactionHint": "탭하면 바로 적용돼요. 찜한 항목은 이 브라우저에 저장돼요.",
   "studio.character.workspace.view": "보기",
   "studio.character.workspace.showTools": "편집 도구 펼치기",
   "studio.character.workspace.focusModel": "모델 크게 보기",

@@ -153,6 +153,8 @@ describe("5대 세부 기술 벤치마크 데이터 무결성", () => {
   it("모든 벤치마크 소스 파일은 750줄 이하이고 보라 네온 슬롭·any를 사용하지 않는다", () => {
     const files = [
       "benchmark-types.ts",
+      "benchmark-hub-roles-data.ts",
+      "BenchmarkHubRoleExplorer.tsx",
       "benchmark-brushes-data.ts",
       "benchmark-filters-data.ts",
       "benchmark-collab-office-data.ts",
@@ -194,7 +196,44 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
       "/about/technology/drawing-compare",
     );
     expect(screen.getByTestId("benchmark-cross-link-service-compare").getAttribute("href")).toBe("/about/compare");
-    expect(BENCHMARK_CROSS_LINKS.length).toBeGreaterThanOrEqual(4);
+    expect(BENCHMARK_CROSS_LINKS.length).toBeGreaterThanOrEqual(14);
+
+    // 전체 커버리지 요약 스트립 (11대 상호 비교 · 96건 서비스 프로필 · 5대 코드 스위트 · 20페이지)
+    const coverageStrip = screen.getByTestId("benchmark-total-coverage-strip");
+    expect(coverageStrip.textContent).toContain("11");
+    expect(coverageStrip.textContent).toContain("96");
+    expect(coverageStrip.textContent).toContain("20");
+
+    // 11대 상호 비교 도메인 카드 확인
+    const peerGrid = screen.getByTestId("benchmark-peer-domains-grid");
+    expect(within(peerGrid).getAllByRole("article")).toHaveLength(11);
+    expect(screen.getByTestId("benchmark-peer-domain-card-story")).toBeTruthy();
+    expect(screen.getByTestId("benchmark-peer-domain-card-lettering")).toBeTruthy();
+    expect(screen.getByTestId("benchmark-peer-domain-card-publish")).toBeTruthy();
+    expect(screen.getByTestId("benchmark-peer-domain-card-runtime")).toBeTruthy();
+    expect(screen.getByTestId("benchmark-peer-domain-card-monetization")).toBeTruthy();
+    expect(screen.getByTestId("benchmark-peer-domain-card-automation")).toBeTruthy();
+
+    // 직군 포커스 필터 인터랙션 검증 (PD·편집자 -> 협업/출판/수익화 강조, 3D 비강조)
+    fireEvent.click(screen.getByTestId("benchmark-role-btn-pd-editor"));
+    expect(screen.getByTestId("benchmark-role-btn-pd-editor").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("benchmark-peer-domain-card-publish").getAttribute("data-role-highlighted")).toBe("true");
+    expect(screen.getByTestId("benchmark-peer-domain-card-monetization").getAttribute("data-role-highlighted")).toBe("true");
+    expect(screen.getByTestId("benchmark-peer-domain-card-3d").getAttribute("data-role-highlighted")).toBe("false");
+    expect(screen.getByTestId("benchmark-hub-card-collab-office").getAttribute("data-role-highlighted")).toBe("true");
+
+    // 전체 직군으로 복귀
+    fireEvent.click(screen.getByTestId("benchmark-role-btn-all"));
+    expect(screen.getByTestId("benchmark-peer-domain-card-publish").getAttribute("data-role-highlighted")).toBe("false");
+
+    // 7대 프로덕션 라이프사이클 공정 지도 및 단계 필터 검증
+    const lifecycleMap = screen.getByTestId("benchmark-lifecycle-map");
+    expect(within(lifecycleMap).getAllByRole("button")).toHaveLength(7);
+    fireEvent.click(screen.getByTestId("benchmark-lifecycle-stage-ops-fandom-auto"));
+    expect(screen.getByTestId("benchmark-peer-domain-card-automation").getAttribute("data-stage-highlighted")).toBe("true");
+    expect(screen.getByTestId("benchmark-peer-domain-card-monetization").getAttribute("data-stage-highlighted")).toBe("true");
+    fireEvent.click(screen.getByTestId("benchmark-lifecycle-reset"));
+    expect(screen.getByTestId("benchmark-peer-domain-card-automation").getAttribute("data-stage-highlighted")).toBe("false");
 
     for (const link of container.querySelectorAll("a[href]")) {
       expect(link.className, link.textContent ?? "").toContain("min-h-11");
@@ -245,6 +284,14 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
 
   it("영어 로케일에서 허브와 세부 페이지 UI에 한글이 섞이지 않는다", () => {
     useI18n.getState().setLang("en");
+    const hub = render(
+      <MemoryRouter initialEntries={["/about/technology/benchmarks"]}>
+        <BenchmarkHubPage />
+      </MemoryRouter>,
+    );
+    expect(HANGUL.test(hub.container.textContent ?? "")).toBe(false);
+    cleanup();
+
     const { container } = render(
       <MemoryRouter initialEntries={["/about/technology/benchmarks/ai-assist"]}>
         <BenchmarkAiAssistPage />

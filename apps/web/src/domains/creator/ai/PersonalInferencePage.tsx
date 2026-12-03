@@ -1,8 +1,10 @@
-import { ChevronDown, Cpu, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronDown, Cpu } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useUnifiedAiAuxSettings } from "@/shared/ai/unified-ai-settings";
+import { setUserAiConfiguration, useUserAi } from "@/shared/ai/user-ai-store";
+import type { UserAiConfiguration, UserAiConnection } from "@/shared/ai/user-ai-types";
 import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -10,7 +12,20 @@ import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-import { StudioSimpleAiSetupCard } from "../ai-simple-setup";
+import {
+  StudioSimpleAiSetupCard,
+  createInitialAiWaterfallState,
+  getUserByokProviderGuide,
+  registerUserByokKeyInState,
+  type AiSimpleModePreferences,
+  type AiWaterfallState,
+  type StudioSimpleAiKeyRegistrationPayload,
+  type UserByokProviderId,
+} from "../ai-simple-setup";
+import {
+  getStudioServerAiStatus,
+  type StudioServerAiStatus,
+} from "../studio-server-ai-client";
 
 import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";
 import { AiStudioPageHeader, AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
@@ -22,6 +37,124 @@ const GENERATION_SETTINGS_ANCHOR = "ai-generation-settings";
 const HUB_ANCHORS: readonly string[] = [AI_DIRECTOR_ANCHOR, "ai-stage-workbench", "ai-tools", AI_RUNTIME_ANCHOR, GENERATION_SETTINGS_ANCHOR];
 /** 이 해시로 들어오면 접어 둔 "내 AI 런타임"을 먼저 펼친다(접힌 안쪽은 화면에 없어 스크롤할 곳이 없다). */
 const RUNTIME_HASHES: readonly string[] = [`#${AI_RUNTIME_ANCHOR}`, `#${GENERATION_SETTINGS_ANCHOR}`];
+const AI_LAB_SIMPLE_PREFS_STORAGE_KEY = "toonstudio:ai-lab:simple-preferences:v1";
+
+type ServerAiStatusWithPremium = StudioServerAiStatus & {
+  readonly premium?: {
+    readonly configured?: boolean;
+    readonly automatic?: boolean;
+    readonly model?: string;
+  };
+};
+
+interface CloudByokProviderEndpointSpec {
+  readonly id: Exclude<UserByokProviderId, "ollama">;
+  readonly label: string;
+  readonly baseUrl: string;
+  readonly chatCompletionsPath: string;
+  readonly costPolicy: UserAiConnection["costPolicy"];
+  readonly defaultModel: string;
+}
+
+const CLOUD_BYOK_ENDPOINT_SPECS: Readonly<
+  Record<Exclude<UserByokProviderId, "ollama">, CloudByokProviderEndpointSpec>
+> = Object.freeze({
+  gemini: {
+    id: "gemini",
+    label: "Google Gemini",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    chatCompletionsPath: "/chat/completions",
+    costPolicy: "provider-free-tier",
+    defaultModel: "gemini-2.5-pro",
+  },
+  openrouter: {
+    id: "openrouter",
+    label: "OpenRouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    chatCompletionsPath: "/chat/completions",
+    costPolicy: "openrouter-free",
+    defaultModel: "openrouter/free",
+  },
+  openai: {
+    id: "openai",
+    label: "OpenAI",
+    baseUrl: "https://api.openai.com/v1",
+    chatCompletionsPath: "/chat/completions",
+    costPolicy: "user-funded-byok",
+    defaultModel: "gpt-4.1",
+  },
+  anthropic: {
+    id: "anthropic",
+    label: "Anthropic Claude",
+    baseUrl: "https://api.anthropic.com/v1",
+    chatCompletionsPath: "/messages",
+    costPolicy: "user-funded-byok",
+    defaultModel: "claude-sonnet-5-5",
+  },
+});
+
+function readStoredSimpleAiPreferences(): Partial<AiSimpleModePreferences> {
+  try {
+    const raw = globalThis.localStorage?.getItem(AI_LAB_SIMPLE_PREFS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const record = parsed as Record<string, unknown>;
+    return {
+      ...(typeof record.autoBestQuality === "boolean" ? { autoBestQuality: record.autoBestQuality } : {}),
+      ...(typeof record.preferOfflineZeroCost === "boolean"
+        ? { preferOfflineZeroCost: record.preferOfflineZeroCost }
+        : {}),
+      ...(typeof record.taskCategory === "string"
+        ? { taskCategory: record.taskCategory as AiSimpleModePreferences["taskCategory"] }
+        : {}),
+      ...(typeof record.preferredModelOverride === "string" || record.preferredModelOverride === null
+        ? { preferredModelOverride: record.preferredModelOverride }
+        : {}),
+      ...(typeof record.temperature === "number" ? { temperature: record.temperature } : {}),
+      ...(typeof record.maxOutputTokens === "number" ? { maxOutputTokens: record.maxOutputTokens } : {}),
+      ...(typeof record.systemPromptNote === "string" ? { systemPromptNote: record.systemPromptNote } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredSimpleAiPreferences(next: AiSimpleModePreferences): void {
+  try {
+    globalThis.localStorage?.setItem(AI_LAB_SIMPLE_PREFS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // 저장 공간 제한 시에도 현재 세션 상태는 유지한다.
+  }
+}
+
+function detectByokFromConfiguration(configuration: UserAiConfiguration): AiWaterfallState["userByok"] {
+  const assignedId = configuration.assignments.text;
+  const active =
+    configuration.connections.find((conn) => conn.id === assignedId && conn.enabled !== false)
+    ?? configuration.connections.find((conn) => conn.enabled !== false && conn.apiKey.trim().length > 0);
+  if (!active || !active.apiKey.trim()) return null;
+  let providerId: UserByokProviderId = "openai";
+  try {
+    const host = new URL(active.baseUrl).hostname.toLowerCase();
+    if (host.includes("googleapis.com")) providerId = "gemini";
+    else if (host.includes("openrouter.ai")) providerId = "openrouter";
+    else if (host.includes("anthropic.com")) providerId = "anthropic";
+  } catch {
+    // 기본값 openai 유지
+  }
+  const key = active.apiKey.trim();
+  const maskedFingerprint = key.length <= 8
+    ? `${key.slice(0, 2)}••••`
+    : `${key.slice(0, 4)}••••${key.slice(-4)}`;
+  return {
+    providerId,
+    configured: true,
+    keyFingerprint: maskedFingerprint,
+    endpointUrl: active.baseUrl,
+    modelOverride: active.textModel || getUserByokProviderGuide(providerId).defaultModel,
+  };
+}
 
 type AiStageCategory = "all" | "story" | "art" | "spatial" | "review";
 
@@ -138,14 +271,154 @@ export function PersonalInferencePage() {
 
   const { hash } = useLocation();
   const aux = useUnifiedAiAuxSettings();
+  const userAi = useUserAi();
   const runtimeConnected = Boolean(aux.settings.creatorRuntimeBaseUrl && aux.settings.creatorRuntimeToken);
   const [runtimeOpen, setRuntimeOpen] = useState(() => runtimeConnected || RUNTIME_HASHES.includes(hash));
+  const [toolsOpen, setToolsOpen] = useState(() => hash === "#ai-tools");
   const [simpleAiSetupOpen, setSimpleAiSetupOpen] = useState(false);
   const [stageCategory, setStageCategory] = useState<AiStageCategory>("all");
+  const [serverAiStatus, setServerAiStatus] = useState<ServerAiStatusWithPremium | null>(null);
+  const [serverStatusChecked, setServerStatusChecked] = useState(false);
+  const [localOllamaByok, setLocalOllamaByok] = useState<AiWaterfallState["userByok"]>(null);
+  const [simplePreferences, setSimplePreferences] = useState<Partial<AiSimpleModePreferences>>(
+    () => readStoredSimpleAiPreferences(),
+  );
+  const [setupFeedbackKo, setSetupFeedbackKo] = useState<string | null>(null);
 
   useEffect(() => {
     if (RUNTIME_HASHES.includes(hash)) setRuntimeOpen(true);
+    if (hash === "#ai-tools") setToolsOpen(true);
   }, [hash]);
+
+  useEffect(() => {
+    let active = true;
+    getStudioServerAiStatus()
+      .then((status) => {
+        if (!active) return;
+        setServerAiStatus(status as ServerAiStatusWithPremium);
+        setServerStatusChecked(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setServerAiStatus(null);
+        setServerStatusChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const userKeyFromStore = useMemo(
+    () => detectByokFromConfiguration(userAi.configuration),
+    [userAi.configuration],
+  );
+  const activeUserByok = userKeyFromStore ?? localOllamaByok;
+
+  const serverPoolConnected = Boolean(serverAiStatus?.configured || serverAiStatus?.premium?.configured);
+
+  const waterfallState = useMemo<AiWaterfallState>(() => {
+    const quotaLimit = serverAiStatus?.quota?.dailyTokenLimit ?? 120_000;
+    const base = createInitialAiWaterfallState({
+      tier1GeminiFree: {
+        totalTokens: quotaLimit,
+        remainingTokens: serverPoolConnected ? quotaLimit : 0,
+      },
+      tier2OpenRouterFree: {
+        totalTokens: 80_000,
+        remainingTokens: serverAiStatus?.configured ? 80_000 : 0,
+      },
+      userByok: activeUserByok,
+      localOfflineReady: true,
+      serverPoolConnected,
+    });
+    return base;
+  }, [serverAiStatus, activeUserByok, serverPoolConnected]);
+
+  const handleSaveUserApiKey = (payload: StudioSimpleAiKeyRegistrationPayload) => {
+    if (payload.providerId === "ollama") {
+      const next = registerUserByokKeyInState(
+        waterfallState,
+        "ollama",
+        {
+          valid: true,
+          reasonKo: null,
+          maskedFingerprint: payload.maskedFingerprint,
+          normalizedEndpointUrl: payload.endpointUrl,
+        },
+        getUserByokProviderGuide("ollama").defaultModel,
+      );
+      setLocalOllamaByok(next.userByok);
+      setSetupFeedbackKo(
+        `로컬 Ollama 엔드포인트(${payload.endpointUrl ?? "http://127.0.0.1:11434"})를 연결했어요.`,
+      );
+      return;
+    }
+
+    const spec = CLOUD_BYOK_ENDPOINT_SPECS[payload.providerId];
+    const connId = `ai-lab-${spec.id}`;
+    const existing = userAi.configuration.connections.filter((item) => item.id !== connId);
+    const nextConnection: UserAiConnection = {
+      id: connId,
+      label: spec.label,
+      baseUrl: spec.baseUrl,
+      apiKey: payload.apiKey,
+      textModel: spec.defaultModel,
+      imageModel: "",
+      imageGenerationPath: "/images/generations",
+      imageEditPath: "/images/edits",
+      chatCompletionsPath: spec.chatCompletionsPath,
+      costPolicy: spec.costPolicy,
+      enabled: true,
+      priority: 100,
+      ...(spec.id === "openrouter" ? { openRouterFreeBillingConfirmed: true } : {}),
+    };
+    const nextConfig: UserAiConfiguration = {
+      ...userAi.configuration,
+      version: 1,
+      connections: [nextConnection, ...existing],
+      assignments: {
+        ...userAi.configuration.assignments,
+        text: connId,
+      },
+    };
+    setUserAiConfiguration(nextConfig);
+    setLocalOllamaByok(null);
+    setSetupFeedbackKo(
+      `${spec.label} 개인 키(${payload.maskedFingerprint})를 현재 세션 보관함에 저장했어요.`,
+    );
+  };
+
+  const handlePreferencesChange = (nextPrefs: AiSimpleModePreferences) => {
+    setSimplePreferences(nextPrefs);
+    writeStoredSimpleAiPreferences(nextPrefs);
+  };
+
+  const handleContinueOfflineZeroCost = () => {
+    const merged: AiSimpleModePreferences = {
+      autoBestQuality: simplePreferences.autoBestQuality ?? true,
+      preferOfflineZeroCost: true,
+      taskCategory: simplePreferences.taskCategory ?? "story-dialogue",
+      preferredModelOverride: simplePreferences.preferredModelOverride ?? null,
+      temperature: simplePreferences.temperature ?? 0.72,
+      maxOutputTokens: simplePreferences.maxOutputTokens ?? 2048,
+      systemPromptNote: simplePreferences.systemPromptNote ?? "",
+    };
+    setSimplePreferences(merged);
+    writeStoredSimpleAiPreferences(merged);
+    setSetupFeedbackKo("오프라인 ₩0 로컬 모드로 전환했고 다음 방문에도 유지돼요.");
+  };
+
+  const serverStatusBadgeKo = !serverStatusChecked
+    ? "서버 상태 확인 중..."
+    : serverAiStatus?.premium?.configured
+      ? `서버 Claude 연결됨 (${serverAiStatus.premium.model || "claude-sonnet-5-5"})`
+      : serverAiStatus?.configured
+        ? `서버 공용 AI 연결됨 (${serverAiStatus.provider})`
+        : "서버 AI 미연결 (오프라인·로컬 모드)";
+
+  const userKeyStatusBadgeKo = activeUserByok?.configured
+    ? `내 키 연결됨 (${getUserByokProviderGuide(activeUserByok.providerId).labelKo} · ${activeUserByok.keyFingerprint ?? "보관 중"})`
+    : "내 연결 키 없음 (키 없이도 기본 편집 가능)";
 
   const visibleStageCards = stageCategory === "all"
     ? AI_STAGE_CARDS
@@ -153,7 +426,7 @@ export function PersonalInferencePage() {
 
   return (
     <div data-ai-hub="director" className="min-w-0 break-keep">
-      <Container size="wide" className="space-y-8 py-6 sm:space-y-10 sm:py-10">
+      <Container size="wide" className="space-y-5 py-4 sm:space-y-10 sm:py-10">
         <AiStudioPageHeader
           current="director"
           eyebrow="AI Creative Hub"
@@ -162,7 +435,9 @@ export function PersonalInferencePage() {
           introMotif="spark"
         />
 
-        <SiteArtSurfaceSpotlight cardId="nb-create-canvas" defaultLensId="recipe" compact />
+        <div className="hidden md:block">
+          <SiteArtSurfaceSpotlight pathname="/studio/ai-lab" defaultLensId="recipe" compact />
+        </div>
 
         <details
           data-testid="studio-simple-ai-setup-disclosure"
@@ -171,7 +446,7 @@ export function PersonalInferencePage() {
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-2.5">
-              <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              <Cpu className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
                 {bt(
                   "초보자용 1초 AI 설정: 품질 좋은 무료 토큰부터 쓰고, 다 쓰면 내 키를 연결해요",
@@ -185,8 +460,59 @@ export function PersonalInferencePage() {
             />
           </summary>
           {simpleAiSetupOpen ? (
-            <div className="border-t border-line p-3 sm:p-4">
-              <StudioSimpleAiSetupCard />
+            <div className="space-y-3 border-t border-line p-3 sm:p-4">
+              <div
+                data-testid="ai-lab-live-status-strip"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-3 py-2 text-xs"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    data-testid="ai-lab-server-status"
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 font-semibold",
+                      serverAiStatus?.premium?.configured || serverAiStatus?.configured
+                        ? "border-good/35 bg-good/10 text-good"
+                        : "border-warn/35 bg-warn/10 text-warn",
+                    )}
+                  >
+                    {serverStatusBadgeKo}
+                  </span>
+                  <span
+                    data-testid="ai-lab-user-key-status"
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 font-semibold",
+                      activeUserByok?.configured
+                        ? "border-accent/35 bg-accent/10 text-accent"
+                        : "border-line bg-card text-fg-2",
+                    )}
+                  >
+                    {userKeyStatusBadgeKo}
+                  </span>
+                </div>
+                <Link
+                  href="/settings/ai"
+                  className="inline-flex min-h-11 items-center text-xs font-bold text-accent underline-offset-4 hover:underline"
+                >
+                  암호화 키 보관함 관리 →
+                </Link>
+              </div>
+              {setupFeedbackKo ? (
+                <p
+                  data-testid="ai-lab-setup-feedback"
+                  role="status"
+                  className="rounded-lg border border-good/30 bg-good/10 px-3 py-2 text-xs font-medium text-fg"
+                >
+                  {setupFeedbackKo}
+                </p>
+              ) : null}
+              <StudioSimpleAiSetupCard
+                state={waterfallState}
+                serverPoolConnected={serverPoolConnected}
+                initialPreferences={simplePreferences}
+                onSaveUserApiKey={handleSaveUserApiKey}
+                onContinueOfflineZeroCost={handleContinueOfflineZeroCost}
+                onPreferencesChange={(next) => handlePreferencesChange(next)}
+              />
             </div>
           ) : null}
         </details>
@@ -197,7 +523,7 @@ export function PersonalInferencePage() {
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] text-accent">
-                <Sparkles size={13} aria-hidden="true" />
+                <Cpu size={13} aria-hidden="true" />
                 {bt("SMART AI ASSIST BY STAGE", "SMART AI ASSIST BY STAGE")}
               </p>
               <h2 id="ai-stage-workbench-title" className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg">
@@ -220,7 +546,7 @@ export function PersonalInferencePage() {
                     aria-pressed={active}
                     onClick={() => setStageCategory(cat.id)}
                     className={cn(
-                      "min-h-9 rounded-full border px-3.5 text-xs font-bold transition-colors",
+                      "min-h-11 min-w-11 rounded-full border px-3.5 text-xs font-bold transition-colors",
                       active
                         ? "border-accent bg-accent text-on-accent"
                         : "border-line bg-panel/70 text-fg-2 hover:border-line-strong hover:text-fg",
@@ -243,7 +569,7 @@ export function PersonalInferencePage() {
                       className="mb-3 block h-28 w-full rounded-xl border border-line/60 bg-cover bg-center"
                       style={{ backgroundImage: `url(${card.image})` }}
                     />
-                    <p className="text-[11px] font-black uppercase tracking-[0.13em] text-accent">
+                    <p className="text-xs font-black uppercase tracking-[0.13em] text-accent">
                       {bt(card.badge.ko, card.badge.en)}
                     </p>
                     <h3 className="mt-1 text-base font-black leading-snug text-fg">
@@ -255,7 +581,7 @@ export function PersonalInferencePage() {
                   </div>
                   <Link
                     href={card.href}
-                    className="mt-3.5 inline-flex min-h-10 items-center gap-1 self-start rounded-xl border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-accent hover:bg-accent-soft"
+                    className="mt-3.5 inline-flex min-h-11 items-center gap-1 self-start rounded-xl border border-accent/35 bg-accent-soft/45 px-3 text-xs font-bold text-accent hover:bg-accent-soft"
                   >
                     {bt(card.cta.ko, card.cta.en)}
                     <span aria-hidden="true">→</span>
@@ -266,18 +592,30 @@ export function PersonalInferencePage() {
           </ul>
         </section>
 
-        <section id="ai-tools" aria-labelledby="ai-tools-title" className="scroll-mt-24">
-          <div className="mb-4 max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">What AI can do</p>
-            <h2 id="ai-tools-title" className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg">
-              {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-fg-2">
-              {bt("어느 화면이든 결과를 작품에 자동 반영하지 않고, 준비되지 않은 기능은 가짜 결과 대신 이유와 대안을 보여줘요.", "No screen applies results to your work automatically, and anything not ready shows the reason and an alternative instead of a fake result.")}
-            </p>
+        <details
+          id="ai-tools"
+          open={toolsOpen}
+          onToggle={(event) => setToolsOpen(event.currentTarget.open)}
+          data-testid="ai-tools-disclosure"
+          aria-labelledby="ai-tools-title"
+          className="group/ai-tools scroll-mt-24 rounded-2xl border border-line bg-panel/60"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <div className="min-w-0 max-w-3xl">
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">What AI can do</p>
+              <h2 id="ai-tools-title" className="mt-0.5 text-lg font-black tracking-[-0.02em] text-fg sm:text-xl">
+                {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-fg-2">
+                {bt("어느 화면이든 결과를 작품에 자동 반영하지 않고, 준비되지 않은 기능은 가짜 결과 대신 이유와 대안을 보여줘요.", "No screen applies results to your work automatically, and anything not ready shows the reason and an alternative instead of a fake result.")}
+              </p>
+            </div>
+            <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open/ai-tools:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="border-t border-line p-4 sm:p-5">
+            <AiStudioSurfaceCards current="director" />
           </div>
-          <AiStudioSurfaceCards current="director" />
-        </section>
+        </details>
 
         <details
           open={runtimeOpen}

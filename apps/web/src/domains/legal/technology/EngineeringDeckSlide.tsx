@@ -86,7 +86,7 @@ function SlideArt({ art }: { readonly art: NonNullable<DeckSlide["art"]> }) {
   return (
     <figure className="deck-slide__art">
       <img src={art.src} alt={art.alt} loading="lazy" decoding="async" width={640} height={637} />
-      <figcaption>{bi("브랜드 콘셉트 아트 · 실제 편집 화면이 아닙니다", "Brand concept art · not a product screen")}</figcaption>
+      <figcaption>{bi("웹툰 엔진 구조 설명 일러스트", "Webtoon engine architecture illustration")}</figcaption>
     </figure>
   );
 }

@@ -35,48 +35,54 @@ export function CommunityUnderlineTabs<T extends string>({
   const reduceMotion = useReducedMotion();
   const isTabs = mode === "tabs";
   return (
-    <div
-      role={isTabs ? "tablist" : "group"}
-      aria-label={ariaLabel}
-      className={cn("scrollbar-none flex gap-1 overflow-x-auto border-b border-line", className)}
-    >
-      {items.map((item) => {
-        const active = item.id === value;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            role={isTabs ? "tab" : undefined}
-            aria-selected={isTabs ? active : undefined}
-            aria-pressed={isTabs ? undefined : active}
-            onClick={() => onChange(item.id)}
-            className={cn(
-              "relative min-h-11 shrink-0 whitespace-nowrap px-3.5 pb-2.5 pt-2 text-sm transition-colors duration-150 motion-reduce:transition-none",
-              "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              active ? "font-semibold text-fg" : "font-medium text-fg-3 hover:text-fg-2",
-            )}
-          >
-            {item.label}
-            {typeof item.count === "number" ? (
-              <span className={cn("ml-1.5 text-xs font-medium tabular-nums", active ? "text-accent" : "text-fg-3")}>
-                {item.count}
-              </span>
-            ) : null}
-            {active ? (
-              reduceMotion ? (
-                <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-0.5 bg-accent" />
-              ) : (
-                <motion.span
-                  aria-hidden="true"
-                  layoutId={layoutId}
-                  className="absolute inset-x-2 bottom-0 h-0.5 bg-accent"
-                  transition={INK_TRANSITION}
-                />
-              )
-            ) : null}
-          </button>
-        );
-      })}
+    <div className={cn("relative min-w-0", className)}>
+      <div
+        role={isTabs ? "tablist" : "group"}
+        aria-label={ariaLabel}
+        className="scrollbar-none flex flex-nowrap gap-1 overflow-x-auto overscroll-x-contain border-b border-line pr-8 sm:pr-0"
+      >
+        {items.map((item) => {
+          const active = item.id === value;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role={isTabs ? "tab" : undefined}
+              aria-selected={isTabs ? active : undefined}
+              aria-pressed={isTabs ? undefined : active}
+              onClick={() => onChange(item.id)}
+              className={cn(
+                "relative min-h-11 min-w-11 [min-block-size:46px] shrink-0 whitespace-nowrap px-3 pb-2.5 pt-2 text-[13px] transition-colors duration-150 motion-reduce:transition-none sm:px-3.5 sm:text-sm",
+                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                active ? "font-semibold text-fg" : "font-medium text-fg-3 hover:text-fg-2",
+              )}
+            >
+              {item.label}
+              {typeof item.count === "number" ? (
+                <span className={cn("ml-1.5 text-xs font-medium tabular-nums", active ? "text-accent" : "text-fg-3")}>
+                  {item.count}
+                </span>
+              ) : null}
+              {active ? (
+                reduceMotion ? (
+                  <span aria-hidden="true" className="absolute inset-x-2 bottom-0 h-0.5 bg-accent" />
+                ) : (
+                  <motion.span
+                    aria-hidden="true"
+                    layoutId={layoutId}
+                    className="absolute inset-x-2 bottom-0 h-0.5 bg-accent"
+                    transition={INK_TRANSITION}
+                  />
+                )
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-canvas to-transparent sm:hidden"
+      />
     </div>
   );
 }

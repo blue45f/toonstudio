@@ -219,7 +219,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         </div>
       </section>
 
-      {/* 2. 올인원 스튜디오 차세대 6대 핵심 역량 */}
+      {/* 2. 올인원 스튜디오 6대 핵심 역량 */}
       <section
         aria-labelledby="nextgen-capabilities-heading"
         data-testid="studio-nextgen-capabilities-section"
@@ -231,7 +231,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         </p>
         <h2 id="nextgen-capabilities-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
           {locale === "ko"
-            ? "드로잉을 넘어선 차세대 올인원 스튜디오 6대 핵심 역량"
+            ? "드로잉을 넘어선 올인원 스튜디오 6대 핵심 역량"
             : "6 Next-Gen All-in-One Studio Capabilities Beyond 2D Drawing"}
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">

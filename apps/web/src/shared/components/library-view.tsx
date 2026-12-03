@@ -54,8 +54,6 @@ export function LibraryView({
   const createCollection = useApp((s) => s.createCollection);
   const renameCollection = useApp((s) => s.renameCollection);
   const deleteCollection = useApp((s) => s.deleteCollection);
-  const adultVerified = useApp((s) => s.adultVerified);
-  const setAdultVerified = useApp((s) => s.setAdultVerified);
   const resetAll = useApp((s) => s.resetAll);
 
   const location = useLocation();
@@ -478,17 +476,11 @@ export function LibraryView({
 
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5 text-xs text-fg-3">
         <span>
-          성인 인증:{" "}
-          <span className={adultVerified ? "font-medium text-good" : "text-fg-2"}>
-            {adultVerified ? "인증됨 · 19금 표시" : "미인증 · 19금 가림"}
+          성인물 보호:{" "}
+          <span className="text-fg-2">
+            19세 이상 비노출 유지 (청소년보호법 제16조 · 공인 본인확인 연동 전)
           </span>
         </span>
-        <button
-          onClick={() => setAdultVerified(!adultVerified)}
-          className="inline-flex min-h-8 items-center rounded-md border border-line px-2.5 py-1 transition-colors hover:border-line-strong hover:text-fg pointer-coarse:min-h-11"
-        >
-          {adultVerified ? "인증 해제" : "성인 인증하기 (만 19세+)"}
-        </button>
         {(readIds.length > 0 || ratedIds.length > 0) && (
           <button
             onClick={() => confirm("내 서재 데이터를 모두 초기화할까요?") && resetAll()}

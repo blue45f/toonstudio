@@ -24,6 +24,11 @@ describe("site experience policy", () => {
     }
   });
 
+  it.each(["/auth/login", "/auth/signup", "/auth/reset-password/"])("계정 작업 %s에는 탐색용 안내와 효과를 붙이지 않는다", (pathname) => {
+    expect(supportsSiteExperience(pathname)).toBe(false);
+    expect(supportsRoutePurposeScene(pathname)).toBe(false);
+  });
+
   it("does not inject a generic route-purpose scene into production operations", () => {
     expect(supportsRoutePurposeScene("/production")).toBe(false);
     expect(supportsRoutePurposeScene("/production/projects/demo/review")).toBe(false);

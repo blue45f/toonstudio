@@ -31,7 +31,11 @@ export interface MotionOrbsProps {
  * <section style={{position:"relative"}}><MotionOrbs /><Content /></section>
  */
 export function MotionOrbs({
-  colors = ["#8b5cf6", "#3b82f6", "#ec4899"],
+  colors = [
+    "var(--spectrum-pigment-draw)",
+    "var(--spectrum-pigment-3d)",
+    "var(--spectrum-pigment-market)",
+  ],
   opacity = 0.5,
   liteOnLowPower = true,
   className,

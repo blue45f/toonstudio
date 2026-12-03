@@ -47,7 +47,7 @@ const SITEWIDE_8_HUB_BANNER_PAGES = [
   "apps/web/src/domains/marketing/PricingWorkstyleMatcher.tsx",
   "apps/web/src/domains/legal/SitemapPage.tsx",
   `${CREATOR}/workspace/StudioWorkspaceLiveHome.tsx`,
-  `${CREATOR}/production-hub/ProductionLandingPage.tsx`,
+  `${CREATOR}/CharacterShaperLandingPage.tsx`,
 ];
 
 const REQUIRED_9_LLM_CLIENTS = [

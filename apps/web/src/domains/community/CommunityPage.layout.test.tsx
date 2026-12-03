@@ -61,7 +61,7 @@ describe("CommunityPage 대화 우선 배치", () => {
     page();
     const feed = screen.getByTestId("fan-cafe-boundary");
     expect(precedes(screen.getByRole("heading",{name:"어떤 이야기부터 나눌까요?"}), feed)).toBe(true);
-    for (const label of ["커뮤니티 빠른 길잡이","승격 리그 · 활동","작품 홍보 · 예고편","브랜드 콘셉트 아트 · 실제 커뮤니티 화면이 아니에요"]) {
+    for (const label of ["커뮤니티 빠른 길잡이","승격 리그 · 활동","작품 홍보 · 예고편","작품 감상·팬카페 커뮤니티 아틀리에 일러스트"]) {
       const details = disclosure(label); expect(details.open).toBe(false); expect(precedes(feed,details)).toBe(true);
     }
   });

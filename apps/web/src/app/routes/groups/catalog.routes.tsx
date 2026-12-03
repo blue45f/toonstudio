@@ -1,101 +1,31 @@
 import { defineAppRoutes } from "../app-route-definition";
 import { TitleEpisodesRedirect } from "./catalog-title-redirects";
-
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-const HomePage = lazyRetry(
-  () => import("@/domains/marketing/UnifiedHomePage").then((module) => ({ default: module.UnifiedHomePage })),
-  "UnifiedHomePage",
-);
-const DiscoverHubPage = lazyRetry(
-  () => import("@/domains/catalog/DiscoverHubPage").then((module) => ({ default: module.DiscoverHubPage })),
-  "DiscoverHubPage",
-);
-const RankingPage = lazyRetry(
-  () => import("@/domains/catalog/RankingPage").then((module) => ({ default: module.RankingPage })),
-  "RankingPage",
-);
-const SearchPage = lazyRetry(
-  () => import("@/domains/catalog/SearchPage").then((module) => ({ default: module.SearchPage })),
-  "SearchPage",
-);
-const RecommendPage = lazyRetry(
-  () => import("@/domains/catalog/RecommendPage").then((module) => ({ default: module.RecommendPage })),
-  "RecommendPage",
-);
-const ExplorePage = lazyRetry(
-  () => import("@/domains/catalog/ExplorePage").then((module) => ({ default: module.ExplorePage })),
-  "ExplorePage",
-);
-const CalendarPage = lazyRetry(
-  () => import("@/domains/catalog/CalendarPage").then((module) => ({ default: module.CalendarPage })),
-  "CalendarPage",
-);
-const LibraryPage = lazyRetry(
-  () => import("@/domains/catalog/LibraryPage").then((module) => ({ default: module.LibraryPage })),
-  "LibraryPage",
-);
-const ComparePage = lazyRetry(
-  () => import("@/domains/catalog/ComparePage").then((module) => ({ default: module.ComparePage })),
-  "ComparePage",
-);
-const StudioCompetitorBenchmarkPage = lazyRetry(
-  () =>
-    import("@/domains/showcase/StudioCompetitorBenchmarkPage").then((module) => ({
-      default: module.StudioCompetitorBenchmarkPage,
-    })),
-  "StudioCompetitorBenchmarkPage",
-);
-const ToonStudioTechShowcasePage = lazyRetry(
-  () =>
-    import("@/domains/showcase/ToonStudioTechShowcasePage").then((module) => ({
-      default: module.ToonStudioTechShowcasePage,
-    })),
-  "ToonStudioTechShowcasePage",
-);
-const StudioInfraArchitecturePage = lazyRetry(
-  () =>
-    import("@/domains/creator/public/studio-zero-overage-infra").then((module) => ({
-      default: module.StudioInfraArchitecturePage,
-    })),
-  "StudioInfraArchitecturePage",
-);
-const RandomPage = lazyRetry(
-  () => import("@/domains/catalog/RandomPage").then((module) => ({ default: module.RandomPage })),
-  "RandomPage",
-);
-const InsightsPage = lazyRetry(
-  () => import("@/domains/catalog/InsightsPage").then((module) => ({ default: module.InsightsPage })),
-  "InsightsPage",
-);
-const TitleDetailPage = lazyRetry(
-  () => import("@/domains/catalog/TitleDetailPage").then((module) => ({ default: module.TitleDetailPage })),
-  "TitleDetailPage",
-);
-const TitleReaderPage = lazyRetry(
-  () => import("@/domains/catalog/TitleReaderPage").then((module) => ({ default: module.TitleReaderPage })),
-  "TitleReaderPage",
-);
-const AuthorPage = lazyRetry(
-  () => import("@/domains/catalog/AuthorPage").then((module) => ({ default: module.AuthorPage })),
-  "AuthorPage",
-);
-const TagsPage = lazyRetry(
-  () => import("@/domains/catalog/TagsPage").then((module) => ({ default: module.TagsPage })),
-  "TagsPage",
-);
-const AuthorsPage = lazyRetry(
-  () => import("@/domains/catalog/AuthorsPage").then((module) => ({ default: module.AuthorsPage })),
-  "AuthorsPage",
-);
-const NewsPage = lazyRetry(
-  () => import("@/domains/catalog/NewsPage").then((module) => ({ default: module.NewsPage })),
-  "NewsPage",
-);
-const GuidePage = lazyRetry(
-  () => import("@/domains/catalog/GuidePage").then((module) => ({ default: module.GuidePage })),
-  "GuidePage",
-);
+const c = <T extends Record<string, unknown>, K extends keyof T>(loader: () => Promise<T>, k: K) =>
+  lazyRetry(() => loader().then((m) => ({ default: m[k] as React.ComponentType })), String(k));
+
+const HomePage = c(() => import("@/domains/marketing/UnifiedHomePage"), "UnifiedHomePage");
+const DiscoverHubPage = c(() => import("@/domains/catalog/DiscoverHubPage"), "DiscoverHubPage");
+const RankingPage = c(() => import("@/domains/catalog/RankingPage"), "RankingPage");
+const SearchPage = c(() => import("@/domains/catalog/SearchPage"), "SearchPage");
+const RecommendPage = c(() => import("@/domains/catalog/RecommendPage"), "RecommendPage");
+const ExplorePage = c(() => import("@/domains/catalog/ExplorePage"), "ExplorePage");
+const CalendarPage = c(() => import("@/domains/catalog/CalendarPage"), "CalendarPage");
+const LibraryPage = c(() => import("@/domains/catalog/LibraryPage"), "LibraryPage");
+const ComparePage = c(() => import("@/domains/catalog/ComparePage"), "ComparePage");
+const StudioCompetitorBenchmarkPage = c(() => import("@/domains/showcase/StudioCompetitorBenchmarkPage"), "StudioCompetitorBenchmarkPage");
+const ToonStudioTechShowcasePage = c(() => import("@/domains/showcase/ToonStudioTechShowcasePage"), "ToonStudioTechShowcasePage");
+const StudioInfraArchitecturePage = c(() => import("@/domains/creator/public/studio-zero-overage-infra"), "StudioInfraArchitecturePage");
+const RandomPage = c(() => import("@/domains/catalog/RandomPage"), "RandomPage");
+const InsightsPage = c(() => import("@/domains/catalog/InsightsPage"), "InsightsPage");
+const TitleDetailPage = c(() => import("@/domains/catalog/TitleDetailPage"), "TitleDetailPage");
+const TitleReaderPage = c(() => import("@/domains/catalog/TitleReaderPage"), "TitleReaderPage");
+const AuthorPage = c(() => import("@/domains/catalog/AuthorPage"), "AuthorPage");
+const TagsPage = c(() => import("@/domains/catalog/TagsPage"), "TagsPage");
+const AuthorsPage = c(() => import("@/domains/catalog/AuthorsPage"), "AuthorsPage");
+const NewsPage = c(() => import("@/domains/catalog/NewsPage"), "NewsPage");
+const GuidePage = c(() => import("@/domains/catalog/GuidePage"), "GuidePage");
 
 export const catalogRoutes = defineAppRoutes([
   { id: "catalog-home", path: "/", element: <HomePage /> },

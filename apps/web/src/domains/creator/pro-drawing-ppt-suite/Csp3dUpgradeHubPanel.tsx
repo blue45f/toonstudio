@@ -10,131 +10,37 @@ const LazyPuppetWarpStudioPanel = lazy(() =>
     default: m.PuppetWarpStudioPanel,
   })),
 );
-const LazyModel3dSurfacePaintPanel = lazy(() =>
-  import("../model3d-surface-paint/Model3dSurfacePaintPanel").then((m) => ({
-    default: m.Model3dSurfacePaintPanel,
-  })),
-);
-const LazyModel3dHandCustomizerPanel = lazy(() =>
-  import("../model3d-hand-customizer/Model3dHandCustomizerPanel").then((m) => ({
-    default: m.Model3dHandCustomizerPanel,
-  })),
-);
-const LazyCspWatermarkVelocityPanel = lazy(() =>
-  import("../csp-watermark-velocity/CspWatermarkVelocityPanel").then((m) => ({
-    default: m.CspWatermarkVelocityPanel,
-  })),
-);
-const LazyProCommercialPanel = lazy(async () => {
-  await import("../pro-commercial-suite");
-  const m = await import("../pro-commercial-suite/StudioProCommercialPanel");
-  return { default: m.StudioProCommercialPanel };
-});
-const LazyCharlabCspSurpassPanel = lazy(async () => {
-  await import("../charlab-csp-surpass");
-  const m = await import("../charlab-csp-surpass/StudioCharlabCspSurpassPanel");
-  return { default: m.StudioCharlabCspSurpassPanel };
-});
-const LazyP3ColorLightingPanel = lazy(async () => {
-  await import("../p3-color-dynamic-lighting");
-  const m = await import("../p3-color-dynamic-lighting/StudioP3ColorLightingPanel");
-  return { default: m.StudioP3ColorLightingPanel };
-});
-const LazyNeuralUpscaleTexturesPanel = lazy(async () => {
-  await import("../neural-upscale-textures");
-  const m = await import("../neural-upscale-textures/StudioNeuralUpscaleTexturesPanel");
-  return { default: m.StudioNeuralUpscaleTexturesPanel };
-});
-
-const LazyKoreanLetteringPanel = lazy(async () => {
-  await import("../korean-lettering-sfx-engine");
-  const m = await import("../korean-lettering-sfx-engine/StudioKoreanLetteringSfxPanel");
-  return { default: m.StudioKoreanLetteringSfxPanel };
-});
-
-const LazyStudio3dLightingRigPanel = lazy(async () => {
-  await import("../studio-3d-lighting-rig");
-  const m = await import("../studio-3d-lighting-rig/Studio3dLightingRigPanel");
-  return { default: m.Studio3dLightingRigPanel };
-});
-const LazyStudioActionFxLabPanel = lazy(async () => {
-  await import("../action-fx-procedural-lab");
-  const m = await import("../action-fx-procedural-lab/StudioActionFxLabPanel");
-  return { default: m.StudioActionFxLabPanel };
-});
-
-const LazyCharacterBiblePanel = lazy(async () => {
-  await import("../character-sheet-bible-studio");
-  const m = await import("../character-sheet-bible-studio/StudioCharacterSheetBiblePanel");
-  return { default: m.StudioCharacterSheetBiblePanel };
-});
-
-const LazyStudioEditorialMoodboardPanel = lazy(async () => {
-  await import("../editorial-moodboard-palette");
-  const m = await import("../editorial-moodboard-palette/StudioEditorialMoodboardPanel");
-  return { default: m.StudioEditorialMoodboardPanel };
-});
-const LazyStudioCharExpressionPoseAdvisorPanel = lazy(async () => {
-  await import("../char-expression-pose-advisor");
-  const m = await import("../char-expression-pose-advisor/StudioCharExpressionPoseAdvisorPanel");
-  return { default: m.StudioCharExpressionPoseAdvisorPanel };
-});
-
-const LazyStudioSceneLightingAdvisorPanel = lazy(async () => {
-  await import("../scene-lighting-atmosphere-advisor");
-  const m = await import("../scene-lighting-atmosphere-advisor/StudioSceneLightingAdvisorPanel");
-  return { default: m.StudioSceneLightingAdvisorPanel };
-});
-
-const LazyStudioCameraFramingCoachPanel = lazy(async () => {
-  await import("../camera-framing-continuity-coach");
-  const m = await import("../camera-framing-continuity-coach/StudioCameraFramingCoachPanel");
-  return { default: m.StudioCameraFramingCoachPanel };
-});
-
-const LazyStudioHandPropAutoGripPanel = lazy(async () => {
-  await import("../hand-prop-autogrip-assistant");
-  const m = await import("../hand-prop-autogrip-assistant/StudioHandPropAutoGripPanel");
-  return { default: m.StudioHandPropAutoGripPanel };
-});
-
-const LazyStudioStyleSpectrumGuardianPanel = lazy(() =>
-  import("../style-spectrum-guardian").then((module) => ({ default: module.StudioStyleSpectrumGuardianPanel })),
-);
-
-const LazyStudioDryMediaCrayonAudioPanel = lazy(() =>
-  import("../drymedia-crayon-audio-engine").then((module) => ({ default: module.StudioDryMediaCrayonAudioPanel })),
-);
-
-const LazyStudioSixPhysicsBrushLabPanel = lazy(() =>
-  import("../six-physics-brush-lab").then((module) => ({ default: module.StudioSixPhysicsBrushLabPanel })),
-);
-
-const LazyStudioPapercraftUnfoldPanel = lazy(() =>
-  import("../papercraft-3d-unfold-goods").then((module) => ({ default: module.StudioPapercraftUnfoldPanel })),
-);
-
-const LazyStudioProceduralAssetSynthPanel = lazy(() =>
-  import("../procedural-asset-synthesizer").then((module) => ({ default: module.StudioProceduralAssetSynthPanel })),
-);
-
-const LazyStudioShapr3dCadPanel = lazy(() =>
-  import("../shapr3d-parametric-cad").then((module) => ({ default: module.StudioShapr3dCadPanel })),
-);
-
-const LazyStudioAtelierCastPanel = lazy(() =>
-  import("../atelier-cast-customizer").then((module) => ({ default: module.StudioAtelierCastPanel })),
-);
-
-const LazyStudioAtelierOpticalFilterPanel = lazy(() =>
-  import("../atelier-optical-filters").then((module) => ({ default: module.StudioAtelierOpticalFilterPanel })),
-);
-const LazyStudioAtelierSolidCadProPanel = lazy(() =>
-  import("../atelier-solid-cad-pro").then((module) => ({ default: module.StudioAtelierSolidCadProPanel })),
-);
-
-const LazyStudioAtelierStyleOndevicePanel = lazy(() =>
-  import("../atelier-style-ondevice-ai").then((module) => ({ default: module.StudioAtelierStyleOndevicePanel })),
+const loadThreeDCharacterPack = () => import("./three-d-character-panels-pack");
+const LazyModel3dSurfacePaintPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.Model3dSurfacePaintPanel })));
+const LazyModel3dHandCustomizerPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.Model3dHandCustomizerPanel })));
+const LazyCspWatermarkVelocityPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.CspWatermarkVelocityPanel })));
+const LazyProCommercialPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioProCommercialPanel })));
+const LazyCharlabCspSurpassPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharlabCspSurpassPanel })));
+const LazyP3ColorLightingPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioP3ColorLightingPanel })));
+const LazyNeuralUpscaleTexturesPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioNeuralUpscaleTexturesPanel })));
+const LazyKoreanLetteringPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioKoreanLetteringSfxPanel })));
+const LazyStudio3dLightingRigPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.Studio3dLightingRigPanel })));
+const LazyStudioActionFxLabPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioActionFxLabPanel })));
+const LazyCharacterBiblePanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharacterSheetBiblePanel })));
+const LazyStudioEditorialMoodboardPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioEditorialMoodboardPanel })));
+const LazyStudioCharExpressionPoseAdvisorPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCharExpressionPoseAdvisorPanel })));
+const LazyStudioSceneLightingAdvisorPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSceneLightingAdvisorPanel })));
+const LazyStudioCameraFramingCoachPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioCameraFramingCoachPanel })));
+const LazyStudioHandPropAutoGripPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioHandPropAutoGripPanel })));
+const LazyStudioStyleSpectrumGuardianPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioStyleSpectrumGuardianPanel })));
+const LazyStudioDryMediaCrayonAudioPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioDryMediaCrayonAudioPanel })));
+const LazyStudioSixPhysicsBrushLabPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSixPhysicsBrushLabPanel })));
+const LazyStudioPapercraftUnfoldPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioPapercraftUnfoldPanel })));
+const LazyStudioProceduralAssetSynthPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioProceduralAssetSynthPanel })));
+const LazyStudioShapr3dCadPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioShapr3dCadPanel })));
+const LazyStudioAtelierCastPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierCastPanel })));
+const LazyStudioAtelierOpticalFilterPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierOpticalFilterPanel })));
+const LazyStudioAtelierSolidCadProPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierSolidCadProPanel })));
+const LazyStudioAtelierStyleOndevicePanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierStyleOndevicePanel })));
+const LazyStudioSfxHarmonizerFlipbookPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSfxHarmonizerFlipbookPanel })));
+const LazyStudioVisualAi4SuitesPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioVisualAi4SuitesPanel })));
+const LazyVectorStrokeEditorBridge = lazy(() =>
+  import("./vector-stroke-editor-bridge").then((m) => ({ default: m.VectorStrokeEditorBridge })),
 );
 
 type Csp3dTabId =
@@ -164,7 +70,10 @@ type Csp3dTabId =
   | "sixPhysicsBrushLab"
   | "papercraftUnfold"
   | "proceduralAssetSynth"
-  | "parametricSketch";
+  | "parametricSketch"
+  | "sfxHarmonizerFlipbook"
+  | "visualAiSuites"
+  | "vectorStrokeEditor";
 
 const CSP3D_TABS: readonly {
   readonly id: Csp3dTabId;
@@ -198,6 +107,9 @@ const CSP3D_TABS: readonly {
   { id: "papercraftUnfold", labelKo: "페이퍼크래프트 전개도와 접힘 미리보기", labelEn: "Papercraft Dieline and Fold Preview" },
   { id: "proceduralAssetSynth", labelKo: "절차적 소재 미리보기", labelEn: "Procedural Asset Preview" },
   { id: "parametricSketch", labelKo: "아틀리에 솔리드 CAD · 파라메트릭 도면", labelEn: "Atelier Solid CAD · Parametric Drawing" },
+  { id: "sfxHarmonizerFlipbook", labelKo: "효과음 베지어 · 3D→2D 조화 · 플립북", labelEn: "SFX Bezier · 3D→2D Harmonizer · Flipbook" },
+  { id: "visualAiSuites", labelKo: "비주얼 AI 4대 크리에이티브 스위트", labelEn: "Visual AI 4-Suite Creative Lab" },
+  { id: "vectorStrokeEditor", labelKo: "벡터 스트로크 선폭·붓끝 편집기", labelEn: "Vector Stroke Width & Tip Editor" },
 ];
 
 const CSP3D_PINNED_TABS: readonly Csp3dTabId[] = [
@@ -281,6 +193,12 @@ function Csp3dIcon({ id }: { readonly id: Csp3dTabId }) {
       return <Brush size={15} aria-hidden="true" />;
     case "neuralUpscale":
       return <Wand2 size={15} aria-hidden="true" />;
+    case "sfxHarmonizerFlipbook":
+      return <Zap size={15} aria-hidden="true" />;
+    case "visualAiSuites":
+      return <Wand2 size={15} aria-hidden="true" />;
+    case "vectorStrokeEditor":
+      return <Pencil size={15} aria-hidden="true" />;
   }
 }
 
@@ -289,6 +207,18 @@ export function Csp3dUpgradeHubPanel() {
   const isEn = lang === "en";
   const baseId = useId();
   const [active, setActive] = useState<Csp3dTabId>("puppet");
+  const [sculptDiag, setSculptDiag] = useState<string | null>(null);
+  const [sculptDiagBusy, setSculptDiagBusy] = useState(false);
+
+  const runSculptDeformDiag = async () => {
+    setSculptDiagBusy(true);
+    try {
+      const { runSculptDeformDiagnosticsSummary } = await loadThreeDCharacterPack();
+      setSculptDiag(runSculptDeformDiagnosticsSummary());
+    } finally {
+      setSculptDiagBusy(false);
+    }
+  };
 
   return (
     <section
@@ -344,8 +274,28 @@ export function Csp3dUpgradeHubPanel() {
           {active === "papercraftUnfold" ? <LazyStudioPapercraftUnfoldPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "proceduralAssetSynth" ? <LazyStudioProceduralAssetSynthPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "parametricSketch" ? <LazyStudioShapr3dCadPanel locale={isEn ? "en" : "ko"} /> : null}
+          {active === "sfxHarmonizerFlipbook" ? <LazyStudioSfxHarmonizerFlipbookPanel /> : null}
+          {active === "visualAiSuites" ? <LazyStudioVisualAi4SuitesPanel /> : null}
+          {active === "vectorStrokeEditor" ? <LazyVectorStrokeEditorBridge /> : null}
         </Suspense>
       </div>
+
+      <details className="rounded-xl border border-line bg-panel p-2.5">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center select-none text-xs font-semibold text-fg [word-break:keep-all]">
+          {isEn ? "3D Sculpt Stroke & Weighted Deformation Worker Check" : "3D 스컬프트 스트로크 · 가중치 변형 워커 진단"}
+        </summary>
+        <div className="mt-2 space-y-2 border-t border-line pt-2.5">
+          <button
+            type="button"
+            disabled={sculptDiagBusy}
+            onClick={() => void runSculptDeformDiag()}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg hover:border-accent hover:text-accent disabled:opacity-50"
+          >
+            {sculptDiagBusy ? (isEn ? "Checking..." : "진단 중…") : (isEn ? "Run Sculpt & Deform Check" : "스컬프트 · 변형 워커 점검 실행")}
+          </button>
+          {sculptDiag ? <p role="status" className="text-xs tabular-nums text-fg-2">{sculptDiag}</p> : null}
+        </div>
+      </details>
 
       <details className="rounded-xl border border-line bg-panel p-2.5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center select-none text-xs font-semibold text-fg [word-break:keep-all]">

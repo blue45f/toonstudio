@@ -21,10 +21,10 @@
   background: var(--reference-bg);
 }
 
-/* 헤더는 하나의 도구 행으로 읽히고 모든 실제 동작은 기존 DOM에 남는다. */
+/* 헤더는 하나의 도구 행으로 읽히고 모든 실제 동작은 기존 DOM에 남는다. background-color만 지정해 스펙트럼 하단 헤어라인을 보존한다. */
 :root[data-design-theme="starlight"] .site-header {
   border-bottom-color: var(--reference-line);
-  background: var(--reference-chrome);
+  background-color: var(--reference-chrome);
   box-shadow: none;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -52,12 +52,14 @@
 :root[data-design-theme="starlight"] .site-header__primary-link:is([aria-current="page"], [aria-current="true"]) {
   color: var(--color-fg);
 }
-:root[data-design-theme="starlight"] .site-header__utilities > :is(button, a):not(.site-header__create) {
+:root[data-design-theme="starlight"] .site-header__utilities :is(button, a) {
+  border-radius: var(--reference-radius);
+}
+:root[data-design-theme="starlight"] .site-header__utilities :is(button, a):not(.site-header__create) {
   border-color: var(--reference-line);
-  border-radius: 7px;
   background: var(--reference-panel);
 }
-:root[data-design-theme="starlight"] .site-header__utilities > :is(button, a):not(.site-header__create):hover {
+:root[data-design-theme="starlight"] .site-header__utilities :is(button, a):not(.site-header__create):hover {
   border-color: var(--reference-line-strong);
   background: var(--reference-card);
 }

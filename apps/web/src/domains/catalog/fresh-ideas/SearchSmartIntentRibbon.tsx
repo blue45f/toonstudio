@@ -5,7 +5,7 @@
  * 누르는 즉시 실제 검색어·장르·태그·가격·완결·정렬 URL 파라미터를 채워 검색을 실행한다.
  */
 
-import { RotateCcw, Sparkles } from "lucide-react";
+import { Compass, RotateCcw } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import type { CatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
@@ -58,7 +58,7 @@ export function SearchSmartIntentRibbon({
             id="search-smart-intent-heading"
             className="flex items-center gap-1.5 text-sm font-semibold text-fg [word-break:keep-all]"
           >
-            <Sparkles size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
+            <Compass size={15} strokeWidth={1.6} className="shrink-0 text-fg-2" aria-hidden="true" />
             {bt("지금 끌리는 분위기로 바로 검색", "One-tap mood & genre search")}
           </h2>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
@@ -114,7 +114,7 @@ export function SearchSmartIntentRibbon({
                   {bt(intent.labelKo, intent.labelEn)}
                 </span>
               </span>
-              <span className="shrink-0 text-[11px] font-medium text-fg-3">
+              <span className="shrink-0 text-xs font-medium text-fg-3">
                 {bt(intent.hintKo, intent.hintEn)}
               </span>
             </button>

@@ -152,6 +152,9 @@ export class Office2dStageExtensions {
   public schematicMode = false;
   public claimedSeatId: string = readOffice2dClaimedSeatId();
   private lastTriggeredTileEffectId: string | null = null;
+  private lastFloorPropId: string | null = null;
+  private lastYogaPose: "yoga-tree" | "yoga-warrior" = "yoga-warrior";
+  private lastGymPose: "gymnastics-jump" | "gymnastics-handstand" = "gymnastics-handstand";
   private lastWaveSignature = "";
   private activeTour: {
     readonly requestId: string;
@@ -177,7 +180,7 @@ export class Office2dStageExtensions {
     }
   }
 
-  /** 상호작용 가구·소품 발동 시 로컬 상태 배지와 파티클을 일으키고 필요하면 프레즌스 상태 전이를 알린다. */
+  /** 상호작용 가구·소품 발동 시 로컬 상태 배지와 파티클을 일으키고 요가·체조·턴테이블 동작과 프레즌스 상태를 갱신한다. */
   interactWithObject(
     objectId: string,
     sprite: Office2dSpriteKey | null,
@@ -186,25 +189,77 @@ export class Office2dStageExtensions {
     nowMs: number,
     particles: Office2dParticles,
     onObjectStateChange?: (change: StudioInteractionFxObjectStateChange) => void,
+    actions?: {
+      readonly triggerEmote?: (kind: string) => void;
+      readonly syncGroupDance?: () => void;
+    },
   ): void {
     const prev = this.objectStates.get(objectId)?.stateKey;
     let nextState: StudioInteractableStateKey | "print:active" | null = null;
 
-    if (sprite === "coffee-machine") {
+    if (sprite === "yoga-mat") {
+      this.lastYogaPose = this.lastYogaPose === "yoga-tree" ? "yoga-warrior" : "yoga-tree";
+      particles.emit("ring", x, y - 16, 2, 1.3);
+      particles.emit("petal", x, y - 28, 6, 1.0);
+      this.pushComicBurst(
+        this.lastYogaPose === "yoga-tree" ? "나마스떼 🧘 요가 나무 자세!" : "호흡 집중 🧘 요가 전사 자세!",
+        "#10b981",
+        x,
+        y - 54,
+        nowMs,
+      );
+      actions?.triggerEmote?.(this.lastYogaPose);
+    } else if (sprite === "gymnastics-pad") {
+      this.lastGymPose = this.lastGymPose === "gymnastics-jump" ? "gymnastics-handstand" : "gymnastics-jump";
+      particles.emit("starburst", x, y - 24, 6, 1.1);
+      particles.emit("confetti", x, y - 28, 8, 0.9);
+      this.pushComicBurst(
+        this.lastGymPose === "gymnastics-jump" ? "체조 점프 🤸 활력 +100%!" : "물구나무 균형 🤸 코어 충전!",
+        "#0ea5e9",
+        x,
+        y - 56,
+        nowMs,
+      );
+      actions?.triggerEmote?.(this.lastGymPose);
+    } else if (sprite === "dj-turntable") {
+      nextState = "media:open";
+      particles.emit("note", x, y - 56, 7, 1.15);
+      particles.emitComboBurst("interaction", x, y - 36, 1.0);
+      this.pushComicBurst("리듬 턴테이블 🎧 다 함께 그루브!", "#14b8a6", x, y - 62, nowMs);
+      actions?.triggerEmote?.("dance-groove");
+      actions?.syncGroupDance?.();
+    } else if (sprite === "coffee-machine" || sprite === "espresso-bar") {
       nextState = prev === "coffee:brewing" ? "coffee:ready" : "coffee:brewing";
       particles.emit("steam", x, y - 56, 6, 1.3);
       particles.emitComboBurst("interaction", x, y - 36, 0.9);
-      this.pushComicBurst("보글보글 ☕ 에스프레소!", "#f59e0b", x, y - 58, nowMs);
+      this.pushComicBurst(
+        sprite === "espresso-bar" ? "에스프레소 집중 버프 ☕ +25%" : "보글보글 ☕ 에스프레소!",
+        "#f59e0b",
+        x,
+        y - 58,
+        nowMs,
+      );
+      if (sprite === "espresso-bar") actions?.triggerEmote?.("coffee");
     } else if (sprite === "floor-lamp") {
       nextState = prev === "light:off" ? "light:on" : "light:off";
       particles.emit("starburst", x, y - 64, 6, 1);
       particles.emit("spark", x, y - 64, 6, 0.9);
       this.pushComicBurst("찰칵 💡 스탠드 조명!", "#fbbf24", x, y - 64, nowMs);
-    } else if (sprite === "kanban-board" || sprite === "storyboard-wall" || sprite === "review-screen") {
+    } else if (sprite === "kanban-board" || sprite === "storyboard-wall" || sprite === "review-screen" || sprite === "pd-review-board") {
       nextState = "media:open";
       particles.emit("note", x, y - 58, 5, 1);
       particles.emitComboBurst("interaction", x, y - 40, 0.95);
-      this.pushComicBurst(sprite === "review-screen" ? "승인 PASS ✅ 합평 스크린" : "번뜩—!! 📌 콘티·칸반 동기화", "#38bdf8", x, y - 62, nowMs);
+      this.pushComicBurst(
+        sprite === "pd-review-board"
+          ? "3D 컷 · PD 리뷰 보드 🧊 (/studio/bg3d)"
+          : sprite === "review-screen"
+            ? "승인 PASS ✅ 합평 스크린"
+            : "번뜩—!! 📌 콘티·칸반 동기화",
+        "#0ea5e9",
+        x,
+        y - 62,
+        nowMs,
+      );
     } else if (sprite === "printer-station" || sprite === "vending-machine") {
       nextState = "print:active";
       particles.emit("confetti", x, y - 48, 10, 0.85);
@@ -212,7 +267,13 @@ export class Office2dStageExtensions {
       this.pushComicBurst("위이잉 🖨 교정지 출력 완료!", "#34d399", x, y - 56, nowMs);
     } else {
       particles.emitComboBurst("interaction", x, y - 32, 1);
-      this.pushComicBurst("스슥— ✒️ 워크스테이션 가동!", "#a855f7", x, y - 52, nowMs);
+      this.pushComicBurst(
+        sprite === "tablet-desk" ? "액정 타블렛 작화 모드 ✒️ (/studio)" : "스슥— ✒️ 워크스테이션 가동!",
+        "#0f766e",
+        x,
+        y - 52,
+        nowMs,
+      );
     }
 
     if (nextState) {
@@ -220,6 +281,28 @@ export class Office2dStageExtensions {
       if (nextState !== "print:active") {
         onObjectStateChange?.({ objectId, stateKey: nextState, stateChangedAt: nowMs });
       }
+    }
+  }
+
+  /** 요가 매트·체조 패드 등 보행 가능한 바닥 소품 위에 올라설 때 1회 자세를 발동한다. */
+  stepFloorInteractiveProps(
+    selfPoint: StudioVirtualSpacePoint,
+    objects: readonly { readonly id: string; readonly sprite: Office2dSpriteKey | null; readonly x: number; readonly y: number; readonly footprint: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null }[],
+    particles: Office2dParticles,
+    nowMs: number,
+    triggerEmote?: (kind: string) => void,
+  ): void {
+    const matched = objects.find((item) => {
+      if (item.sprite !== "yoga-mat" && item.sprite !== "gymnastics-pad") return false;
+      const box = item.footprint;
+      if (!box) return false;
+      return selfPoint.x >= box.x && selfPoint.x <= box.x + box.width && selfPoint.y >= box.y && selfPoint.y <= box.y + box.height;
+    });
+    const nextId = matched?.id ?? null;
+    if (nextId === this.lastFloorPropId) return;
+    this.lastFloorPropId = nextId;
+    if (matched) {
+      this.interactWithObject(matched.id, matched.sprite, matched.x, matched.y, nowMs, particles, undefined, { triggerEmote });
     }
   }
 
@@ -434,7 +517,7 @@ function tileEffectColor(kind: StudioTileEffectDefinition["kind"]): { readonly f
     case "portal": return { fill: "rgba(92, 195, 201, 0.18)", stroke: "#5cc3c9" };
     case "spotlight": return { fill: "rgba(242, 184, 75, 0.2)", stroke: "#f2b84b" };
     case "zone": return { fill: "rgba(110, 231, 183, 0.16)", stroke: "#6ee7b7" };
-    case "bgm": return { fill: "rgba(167, 139, 250, 0.16)", stroke: "#a78bfa" };
+    case "bgm": return { fill: "rgba(20, 184, 166, 0.16)", stroke: "#14b8a6" };
     default: return { fill: "rgba(240, 138, 126, 0.16)", stroke: "#f08a7e" };
   }
 }
@@ -496,7 +579,7 @@ export const OFFICE2D_QUICK_EMOTES: readonly Office2dQuickEmoteSpec[] = Object.f
   { digit: "3", glyph: "👍", sfxKo: "컷 승인 PASS 👍", sfxEn: "APPROVED 👍", color: "#34d399" },
   { digit: "4", glyph: "💡", sfxKo: "번뜩— 유레카 💡", sfxEn: "EUREKA—!! 💡", color: "#fbbf24" },
   { digit: "5", glyph: "🎉", sfxKo: "탈고 만세—!! 🎉", sfxEn: "SHIPPED—!! 🎉", color: "#ec4899" },
-  { digit: "6", glyph: "☕", sfxKo: "카페인 충전 ☕", sfxEn: "ESPRESSO ☕", color: "#c084fc" },
+  { digit: "6", glyph: "☕", sfxKo: "카페인 충전 ☕", sfxEn: "ESPRESSO ☕", color: "#f59e0b" },
 ]);
 
 export function findOffice2dQuickEmote(codeOrKey: string): Office2dQuickEmoteSpec | null {

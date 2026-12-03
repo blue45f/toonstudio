@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from "react";
+
+import { getMyProfile, updateMyProfile } from "@/platform/me-client";
+import {
+  patchRegionSettings,
+  type RegionSettings,
+  type RegionSettingsPatch,
+} from "@/shared/lib/region-settings";
+
+import {
+  detectBrowserRegionSettings,
+  planRegionSettingsSync,
+  readLocalRegionSettings,
+  writeLocalRegionSettings,
+} from "./region-settings-client";
+
+export type RegionSyncStatus = "loading" | "idle" | "saving" | "saved" | "error";
+
+export function useRegionSettingsSync({
+  lang,
+  setLang,
+  userId,
+}: {
+  readonly lang: string;
+  readonly setLang: (next: RegionSettings["language"]) => void;
+  readonly userId: string | null | undefined;
+}) {
+  const [regionPreferences, setRegionPreferences] = useState<RegionSettings>(() =>
+    detectBrowserRegionSettings(lang),
+  );
+  const [regionStatus, setRegionStatus] = useState<RegionSyncStatus>("loading");
+  const [regionMessage, setRegionMessage] = useState<string | null>(null);
+  const [regionRetryKey, setRegionRetryKey] = useState(0);
+  const langRef = useRef(lang);
+  langRef.current = lang;
+
+  useEffect(() => {
+    let cancelled = false;
+    const syncRegionPreferences = async () => {
+      setRegionStatus("loading");
+      setRegionMessage(null);
+      const detected = detectBrowserRegionSettings(langRef.current);
+      const local = readLocalRegionSettings();
+      const provisional = local ?? detected;
+      if (!local) writeLocalRegionSettings(provisional);
+      if (!cancelled) {
+        setRegionPreferences(provisional);
+        if (provisional.language !== langRef.current) {
+          setLang(provisional.language);
+        }
+      }
+
+      if (!userId) {
+        const plan = planRegionSettingsSync({
+          local,
+          remote: null,
+          detected,
+        });
+        if (cancelled) return;
+        if (plan.shouldWriteLocal) writeLocalRegionSettings(plan.settings);
+        setRegionPreferences(plan.settings);
+        if (plan.settings.language !== langRef.current) {
+          setLang(plan.settings.language);
+        }
+        setRegionStatus("idle");
+        return;
+      }
+      const profile = await getMyProfile(undefined, true);
+      const plan = planRegionSettingsSync({
+        local,
+        remote: profile.regionSettings,
+        detected,
+      });
+      if (cancelled) return;
+      if (plan.shouldWriteLocal) writeLocalRegionSettings(plan.settings);
+      setRegionPreferences(plan.settings);
+      if (plan.settings.language !== langRef.current) {
+        setLang(plan.settings.language);
+      }
+
+      if (plan.shouldPushRemote) {
+        const updated = await updateMyProfile({
+          regionSettings: plan.settings,
+        });
+        if (cancelled) return;
+        const canonical = updated.regionSettings ?? plan.settings;
+        writeLocalRegionSettings(canonical);
+        setRegionPreferences(canonical);
+      }
+      setRegionStatus("saved");
+    };
+
+    void syncRegionPreferences().catch(() => {
+      if (cancelled) return;
+      setRegionStatus("error");
+      setRegionMessage(
+        langRef.current.startsWith("ko")
+          ? "지역 설정을 서버와 동기화하지 못했어요. 이 기기의 설정은 그대로 있어요. 잠시 후 다시 시도해 주세요."
+          : "Could not sync region settings. Local preferences are preserved.",
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, setLang, regionRetryKey]);
+
+  const changeRegionPreference = (
+    field: "country" | "language" | "currency" | "timezone",
+    nextValue: string,
+  ) => {
+    const patch: RegionSettingsPatch = { [field]: nextValue };
+    const next = patchRegionSettings(regionPreferences, patch);
+    if (!next) {
+      setRegionStatus("error");
+      setRegionMessage(
+        lang.startsWith("ko")
+          ? "지원하지 않는 지역 설정이에요. 다른 값을 선택해 주세요."
+          : "That regional preference is not supported.",
+      );
+      return;
+    }
+
+    setRegionPreferences(next);
+    writeLocalRegionSettings(next);
+    if (field === "language") setLang(next.language);
+
+    if (!userId) {
+      setRegionStatus("saved");
+      setRegionMessage(null);
+      return;
+    }
+
+    setRegionStatus("saving");
+    setRegionMessage(null);
+    void updateMyProfile({ regionSettings: next })
+      .then((profile) => {
+        const canonical = profile.regionSettings ?? next;
+        setRegionPreferences(canonical);
+        writeLocalRegionSettings(canonical);
+        setRegionStatus("saved");
+      })
+      .catch(() => {
+        setRegionStatus("error");
+        setRegionMessage(
+          lang.startsWith("ko")
+            ? "서버에 저장하지 못했어요. 이 기기의 설정은 그대로 있어요. 잠시 후 다시 시도해 주세요."
+            : "Server save failed. Local preferences are preserved.",
+        );
+      });
+  };
+
+  return {
+    regionPreferences,
+    regionStatus,
+    regionMessage,
+    retryRegionSync: () => setRegionRetryKey((key) => key + 1),
+    changeRegionPreference,
+  };
+}

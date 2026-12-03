@@ -57,7 +57,15 @@ export function degToRad(deg: number): number {
 const DEFAULT_CAMERA_POSITION: [number, number, number] = [4, 3, 6];
 export const DEFAULT_CAMERA_TARGET: [number, number, number] = [0, 0.6, 0];
 
-export const CAMERA_PRESETS: Record<string, { label: string; position: [number, number, number]; target: [number, number, number] }> = {
+export interface StudioBg3dCameraPresetDefinition {
+  readonly label: string;
+  readonly position: [number, number, number];
+  readonly target: [number, number, number];
+  readonly dutchRollDegrees?: number;
+  readonly fovDegrees?: number;
+}
+
+export const CAMERA_PRESETS: Record<string, StudioBg3dCameraPresetDefinition> = {
   default: { label: "기본", position: DEFAULT_CAMERA_POSITION, target: DEFAULT_CAMERA_TARGET },
   front: { label: "정면", position: [0, 1.6, 9], target: [0, 0.9, 0] },
   top: { label: "위에서", position: [0, 10, 0.001], target: [0, 0, 0] },
@@ -67,6 +75,8 @@ export const CAMERA_PRESETS: Record<string, { label: string; position: [number, 
   high: { label: "하이앵글", position: [4.8, 7.4, 6.2], target: [0, 0.65, 0] },
   wide: { label: "와이드", position: [8.6, 4.5, 11.5], target: [0, 1, 0] },
   close: { label: "클로즈업", position: [2.8, 2.25, 4.2], target: [0, 1.2, 0] },
+  dutch: { label: "더치앵글", position: [4.6, 1.45, 5.8], target: [0, 1.25, 0], dutchRollDegrees: -14, fovDegrees: 38 },
+  overShoulder: { label: "오버더숄더", position: [-2.1, 1.55, 3.6], target: [0.35, 1.35, -0.4], fovDegrees: 42 },
 };
 
 export function formatBg3dSunTime(hours: number): string {

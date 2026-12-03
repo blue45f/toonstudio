@@ -316,20 +316,304 @@ pub fn render_scene(scene: &SceneIR) -> Result<Vec<u8>, RenderError> {
     Ok(unpremultiply(pixmap.data_as_u8_slice()))
 }
 
-fn unpremultiply(premul: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(premul.len());
-    for pixel in premul.chunks_exact(4) {
-        let a = pixel[3] as u32;
-        if a == 0 {
-            out.extend_from_slice(&[0, 0, 0, 0]);
-        } else {
-            let unmul = |c: u8| -> u8 { ((c as u32 * 255 + a / 2) / a).min(255) as u8 };
-            out.extend_from_slice(&[unmul(pixel[0]), unmul(pixel[1]), unmul(pixel[2]), a as u8]);
+const UNPREMULTIPLY_SHIFT: u32 = 22;
+const UNPREMULTIPLY_HALF: u32 = 1 << (UNPREMULTIPLY_SHIFT - 1);
+
+const fn build_unpremultiply_recip_q22() -> [u32; 256] {
+    let mut table = [0_u32; 256];
+    let mut a = 1_u32;
+    while a < 256 {
+        // Ceiling of `(255 << 22) / a` matches `((c * 255 + a / 2) / a).min(255)`
+        // with 0-diff for all 65,536 (c, a) pairs when `c` is pre-clamped to `a`.
+        // Note: `table[0] == 0` so transparent pixels (`c.min(0) == 0`) also yield 0
+        // branchlessly.
+        table[a as usize] = ((255_u32 << UNPREMULTIPLY_SHIFT) + a - 1) / a;
+        a += 1;
+    }
+    table
+}
+
+const UNPREMULTIPLY_RECIP_Q22: [u32; 256] = build_unpremultiply_recip_q22();
+
+#[inline(always)]
+fn unpremultiply_pixel_lut(pixel: [u8; 4]) -> [u8; 4] {
+    let a = pixel[3];
+    if a == 255 {
+        return pixel;
+    }
+    if a == 0 {
+        return [0, 0, 0, 0];
+    }
+    let recip = UNPREMULTIPLY_RECIP_Q22[a as usize];
+    let r = ((u32::from(pixel[0].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
+    let g = ((u32::from(pixel[1].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
+    let b = ((u32::from(pixel[2].min(a)) * recip + UNPREMULTIPLY_HALF) >> UNPREMULTIPLY_SHIFT) as u8;
+    [r, g, b, a]
+}
+
+#[inline]
+fn unpremultiply_scalar_into(premul: &[u8], out: &mut [u8]) {
+    let (src_px, _) = premul.as_chunks::<4>();
+    let (dst_px, _) = out.as_chunks_mut::<4>();
+    let len = src_px.len();
+    let mut i = 0_usize;
+    let unroll = len & !3_usize;
+    while i < unroll {
+        let a0 = src_px[i][3];
+        let a1 = src_px[i + 1][3];
+        let a2 = src_px[i + 2][3];
+        let a3 = src_px[i + 3][3];
+        if (a0 & a1 & a2 & a3) == 255 {
+            dst_px[i] = src_px[i];
+            dst_px[i + 1] = src_px[i + 1];
+            dst_px[i + 2] = src_px[i + 2];
+            dst_px[i + 3] = src_px[i + 3];
+        } else if (a0 | a1 | a2 | a3) != 0 {
+            dst_px[i] = unpremultiply_pixel_lut(src_px[i]);
+            dst_px[i + 1] = unpremultiply_pixel_lut(src_px[i + 1]);
+            dst_px[i + 2] = unpremultiply_pixel_lut(src_px[i + 2]);
+            dst_px[i + 3] = unpremultiply_pixel_lut(src_px[i + 3]);
         }
+        i += 4;
+    }
+    while i < len {
+        let px = src_px[i];
+        if px[3] != 0 {
+            dst_px[i] = unpremultiply_pixel_lut(px);
+        }
+        i += 1;
+    }
+}
+
+#[cfg(target_arch = "aarch64")]
+#[inline]
+unsafe fn unpremultiply_channel_neon_16(
+    ch: std::arch::aarch64::uint8x16_t,
+    r0: std::arch::aarch64::uint32x4_t,
+    r1: std::arch::aarch64::uint32x4_t,
+    r2: std::arch::aarch64::uint32x4_t,
+    r3: std::arch::aarch64::uint32x4_t,
+) -> std::arch::aarch64::uint8x16_t {
+    use std::arch::aarch64::{
+        vcombine_u16, vcombine_u8, vget_high_u16, vget_high_u8, vget_low_u16, vget_low_u8,
+        vmovl_u16, vmovl_u8, vmovn_u16, vmovn_u32, vmulq_u32, vrshrq_n_u32,
+    };
+    let ch_lo16 = vmovl_u8(vget_low_u8(ch));
+    let ch_hi16 = vmovl_u8(vget_high_u8(ch));
+
+    let p0 = vrshrq_n_u32::<22>(vmulq_u32(vmovl_u16(vget_low_u16(ch_lo16)), r0));
+    let p1 = vrshrq_n_u32::<22>(vmulq_u32(vmovl_u16(vget_high_u16(ch_lo16)), r1));
+    let p2 = vrshrq_n_u32::<22>(vmulq_u32(vmovl_u16(vget_low_u16(ch_hi16)), r2));
+    let p3 = vrshrq_n_u32::<22>(vmulq_u32(vmovl_u16(vget_high_u16(ch_hi16)), r3));
+
+    let lo16 = vcombine_u16(vmovn_u32(p0), vmovn_u32(p1));
+    let hi16 = vcombine_u16(vmovn_u32(p2), vmovn_u32(p3));
+    vcombine_u8(vmovn_u16(lo16), vmovn_u16(hi16))
+}
+
+#[cfg(target_arch = "aarch64")]
+fn unpremultiply_neon_into(premul: &[u8], out: &mut [u8]) {
+    use std::arch::aarch64::{
+        uint8x16x4_t, vld1q_u32, vld4q_u8, vmaxvq_u8, vminq_u8, vminvq_u8, vst1q_u8, vst4q_u8,
+    };
+
+    let len = premul.len().min(out.len()) & !3_usize;
+    let block_end = len & !63_usize;
+    let src_ptr = premul.as_ptr();
+    let dst_ptr = out.as_mut_ptr();
+    let mut offset = 0_usize;
+
+    // SAFETY: `offset + 64 <= block_end <= premul.len().min(out.len())`,
+    // NEON is mandatory on all `aarch64` targets, and `premul`/`out` are disjoint slices.
+    unsafe {
+        while offset < block_end {
+            let rgba = vld4q_u8(src_ptr.add(offset));
+            let a = rgba.3;
+            if vminvq_u8(a) == 255 {
+                let s = src_ptr.add(offset);
+                let d = dst_ptr.add(offset);
+                vst1q_u8(d, std::arch::aarch64::vld1q_u8(s));
+                vst1q_u8(d.add(16), std::arch::aarch64::vld1q_u8(s.add(16)));
+                vst1q_u8(d.add(32), std::arch::aarch64::vld1q_u8(s.add(32)));
+                vst1q_u8(d.add(48), std::arch::aarch64::vld1q_u8(s.add(48)));
+            } else if vmaxvq_u8(a) != 0 {
+                let mut alphas = [0_u8; 16];
+                vst1q_u8(alphas.as_mut_ptr(), a);
+                let mut recips = [0_u32; 16];
+                for lane in 0..16 {
+                    recips[lane] = UNPREMULTIPLY_RECIP_Q22[alphas[lane] as usize];
+                }
+                let r0 = vld1q_u32(recips.as_ptr());
+                let r1 = vld1q_u32(recips.as_ptr().add(4));
+                let r2 = vld1q_u32(recips.as_ptr().add(8));
+                let r3 = vld1q_u32(recips.as_ptr().add(12));
+
+                let out_r = unpremultiply_channel_neon_16(vminq_u8(rgba.0, a), r0, r1, r2, r3);
+                let out_g = unpremultiply_channel_neon_16(vminq_u8(rgba.1, a), r0, r1, r2, r3);
+                let out_b = unpremultiply_channel_neon_16(vminq_u8(rgba.2, a), r0, r1, r2, r3);
+                vst4q_u8(dst_ptr.add(offset), uint8x16x4_t(out_r, out_g, out_b, a));
+            }
+            offset += 64;
+        }
+    }
+
+    if offset < len {
+        unpremultiply_scalar_into(&premul[offset..len], &mut out[offset..len]);
+    }
+}
+
+fn unpremultiply(premul: &[u8]) -> Vec<u8> {
+    let aligned_len = premul.len() & !3_usize;
+    let mut out = vec![0_u8; aligned_len];
+    #[cfg(target_arch = "aarch64")]
+    {
+        unpremultiply_neon_into(&premul[..aligned_len], &mut out);
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    {
+        unpremultiply_scalar_into(&premul[..aligned_len], &mut out);
     }
     out
 }
 
 pub fn parse_scene(json: &str) -> Result<SceneIR, RenderError> {
     serde_json::from_str(json).map_err(|error| RenderError::InvalidScene(error.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    fn unpremultiply_reference(premul: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(premul.len());
+        for pixel in premul.chunks_exact(4) {
+            let a = pixel[3] as u32;
+            if a == 0 {
+                out.extend_from_slice(&[0, 0, 0, 0]);
+            } else {
+                let unmul = |c: u8| -> u8 { ((c as u32 * 255 + a / 2) / a).min(255) as u8 };
+                out.extend_from_slice(&[unmul(pixel[0]), unmul(pixel[1]), unmul(pixel[2]), a as u8]);
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn unpremultiply_lut_matches_reference_exhaustively_for_all_65536_pairs() {
+        // Exhaustively verify all 256 x 256 (channel, alpha) combinations across
+        // scalar LUT and the full public unpremultiply() path (including NEON 16-px blocks + tail).
+        let mut premul = Vec::with_capacity(256 * 256 * 4);
+        for a in 0_u16..=255 {
+            for c in 0_u16..=255 {
+                let c_u8 = c as u8;
+                let a_u8 = a as u8;
+                let px = [c_u8, c_u8.wrapping_mul(3), c_u8 ^ 0x5A, a_u8];
+                premul.extend_from_slice(&px);
+
+                let expected_c = if a == 0 {
+                    0_u8
+                } else {
+                    ((u32::from(c_u8) * 255 + u32::from(a_u8) / 2) / u32::from(a_u8)).min(255) as u8
+                };
+                let lut_px = unpremultiply_pixel_lut(px);
+                assert_eq!(
+                    lut_px[0], expected_c,
+                    "scalar LUT mismatch for c={c_u8}, a={a_u8}"
+                );
+                assert_eq!(lut_px[3], if a == 0 { 0 } else { a_u8 });
+            }
+        }
+
+        // Append non-16-pixel tail (3 pixels) to exercise both SIMD loop and scalar tail.
+        premul.extend_from_slice(&[0, 0, 0, 0, 128, 64, 255, 128, 255, 255, 255, 255]);
+
+        let expected = unpremultiply_reference(&premul);
+        let actual = unpremultiply(&premul);
+        assert_eq!(actual, expected, "full unpremultiply() must be 0-diff vs reference");
+
+        let mut scalar_out = vec![0_u8; premul.len()];
+        unpremultiply_scalar_into(&premul, &mut scalar_out);
+        assert_eq!(scalar_out, expected, "scalar unpremultiply must be 0-diff vs reference");
+    }
+
+    #[test]
+    #[ignore = "manual 4K release benchmark: cargo test --release --lib -- --ignored --nocapture"]
+    fn bench_unpremultiply_4k_before_vs_after() {
+        const WIDTH: usize = 3840;
+        const HEIGHT: usize = 2160;
+        const BYTES: usize = WIDTH * HEIGHT * 4;
+
+        // 1) Realistic mixed 4K vector snapshot (~70% opaque bg, ~20% anti-aliased/semi-transparent, ~10% transparent)
+        let mut mixed = vec![0_u8; BYTES];
+        // 2) Pure semi-transparent worst-case 4K buffer (every pixel a in 1..=254)
+        let mut semi_only = vec![0_u8; BYTES];
+        // 3) Opaque 4K buffer (a == 255)
+        let mut opaque_only = vec![0_u8; BYTES];
+
+        for p in 0..(WIDTH * HEIGHT) {
+            let off = p * 4;
+            let r = ((p * 37 + 13) & 0xFF) as u8;
+            let g = ((p * 73 + 29) & 0xFF) as u8;
+            let b = ((p * 131 + 53) & 0xFF) as u8;
+
+            let semi_a = ((p % 254) + 1) as u8;
+            semi_only[off] = r.min(semi_a);
+            semi_only[off + 1] = g.min(semi_a);
+            semi_only[off + 2] = b.min(semi_a);
+            semi_only[off + 3] = semi_a;
+
+            opaque_only[off] = r;
+            opaque_only[off + 1] = g;
+            opaque_only[off + 2] = b;
+            opaque_only[off + 3] = 255;
+
+            let bucket = (p / 64) % 10;
+            if bucket < 7 {
+                mixed[off] = r;
+                mixed[off + 1] = g;
+                mixed[off + 2] = b;
+                mixed[off + 3] = 255;
+            } else if bucket < 9 {
+                mixed[off] = r.min(semi_a);
+                mixed[off + 1] = g.min(semi_a);
+                mixed[off + 2] = b.min(semi_a);
+                mixed[off + 3] = semi_a;
+            }
+        }
+
+        for (label, buf) in [
+            ("mixed_4k", &mixed),
+            ("semi_only_4k", &semi_only),
+            ("opaque_4k", &opaque_only),
+        ] {
+            let expected = unpremultiply_reference(buf);
+            let actual = unpremultiply(buf);
+            assert_eq!(actual, expected, "{label} must be 0-diff");
+
+            // Warmup
+            for _ in 0..3 {
+                let _ = std::hint::black_box(unpremultiply_reference(buf));
+                let _ = std::hint::black_box(unpremultiply(buf));
+            }
+
+            let iters = 20_u32;
+            let t0 = Instant::now();
+            for _ in 0..iters {
+                let _ = std::hint::black_box(unpremultiply_reference(buf));
+            }
+            let before_ms = t0.elapsed().as_secs_f64() * 1e3 / f64::from(iters);
+
+            let t1 = Instant::now();
+            for _ in 0..iters {
+                let _ = std::hint::black_box(unpremultiply(buf));
+            }
+            let after_ms = t1.elapsed().as_secs_f64() * 1e3 / f64::from(iters);
+
+            println!(
+                "VELLO_UNPREMUL_4K[{label}] before_ms={before_ms:.3} after_ms={after_ms:.3} speedup={:.2}x",
+                before_ms / after_ms
+            );
+        }
+    }
 }

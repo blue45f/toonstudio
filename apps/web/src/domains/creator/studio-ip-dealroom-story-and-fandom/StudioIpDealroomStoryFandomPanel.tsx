@@ -51,7 +51,7 @@ const TAB_ITEMS: readonly { readonly id: IpDealroomStoryFandomTabId; readonly la
   { id: "dealroom", label: "B2B IP 딜룸 VDR" },
   { id: "story-canon", label: "서사 곡선·세계관 파급 게이트" },
   { id: "o2o-stego", label: "비가시 O2O 원본 인증" },
-  { id: "royalty-escrow", label: "캐릭터 분배·시즌 에스크로 원장" },
+  { id: "royalty-escrow", label: "캐릭터 분배·마일스톤 정산 기록" },
 ];
 
 const OPTION_LOCK_REASON_PREFIX_KO: Readonly<Record<OptionLockFailureCode, string>> = {
@@ -341,7 +341,7 @@ export function StudioIpDealroomStoryFandomPanel({
 
   return (
     <section
-      aria-label="IP 딜룸 · 서사 세계관 게이트 · 비가시 O2O 인증 · 로열티 에스크로 통합 스튜디오"
+      aria-label="IP 딜룸 · 서사 세계관 게이트 · 비가시 O2O 인증 · 정산 배분 시뮬레이션 스튜디오"
       className="flex flex-col gap-5 rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] p-5 text-[#182920] [word-break:keep-all]"
     >
       <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[rgba(34,62,48,0.12)] bg-[#F3F0E8] p-4">
@@ -557,9 +557,9 @@ export function StudioIpDealroomStoryFandomPanel({
           </div>
 
           <div className={CARD_CLASS}>
-            <h3 className="text-sm font-bold text-[#182920]">{escrowCampaign.seasonTitleKo}</h3>
+            <h3 className="text-sm font-bold text-[#182920]">{escrowCampaign.seasonTitleKo} (시뮬레이션 · 실제 예치 아님)</h3>
             <p className="mt-1 text-xs text-[#425A4E] tabular-nums">
-              총 에스크로 {escrowCampaign.totalEscrowKrw.toLocaleString("ko-KR")}원 · 해제 {escrowCampaign.totalReleasedKrw.toLocaleString("ko-KR")}원 · 환불 {escrowCampaign.totalRefundedKrw.toLocaleString("ko-KR")}원
+              마일스톤 정산 배분 기록(시뮬레이션 · 실제 예치 아님) {escrowCampaign.totalEscrowKrw.toLocaleString("ko-KR")}원 · 확정 {escrowCampaign.totalReleasedKrw.toLocaleString("ko-KR")}원 · 미집행 환산 {escrowCampaign.totalRefundedKrw.toLocaleString("ko-KR")}원
             </p>
             <ul className="mt-3 space-y-2 text-xs tabular-nums">
               {escrowCampaign.milestones.map((ms) => (
@@ -569,14 +569,14 @@ export function StudioIpDealroomStoryFandomPanel({
                     <p className="text-[11px] text-[#425A4E]">배정 {ms.plannedAmountKrw.toLocaleString("ko-KR")}원 ({ms.releaseBps / 100}%)</p>
                   </div>
                   <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${ms.status === "verified-released" ? "bg-[#E6F0EB] text-[#1F4435]" : ms.status === "cancelled-refunded" ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F3F0E8] text-[#425A4E]"}`}>
-                    {ms.status === "verified-released" ? "검증 해제" : ms.status === "cancelled-refunded" ? "취소 환불" : "에스크로 잠금"}
+                    {ms.status === "verified-released" ? "배분 기록 확정" : ms.status === "cancelled-refunded" ? "취소 환산 기록" : "마일스톤 정산 대기(시뮬레이션)"}
                   </span>
                 </li>
               ))}
             </ul>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={handleReleaseNextMilestone} disabled={escrowCampaign.status !== "active"} className={BTN_PRIMARY}>다음 마일스톤 완결 검증 후 정산 해제</button>
-              <button type="button" onClick={handleCancelAndRefundEscrow} disabled={escrowCampaign.status !== "active"} className={BTN_SECONDARY}>시즌 중단 · 미집행분 후원자 자동 환불 계산</button>
+              <button type="button" onClick={handleReleaseNextMilestone} disabled={escrowCampaign.status !== "active"} className={BTN_PRIMARY}>다음 마일스톤 완결 검증 후 배분 기록 확정</button>
+              <button type="button" onClick={handleCancelAndRefundEscrow} disabled={escrowCampaign.status !== "active"} className={BTN_SECONDARY}>시즌 중단 · 미집행분 환산 배분 시뮬레이션</button>
             </div>
             {escrowCampaign.refunds.length > 0 ? (
               <ul className="mt-3 space-y-1 rounded-xl bg-[#F3F0E8] p-2.5 text-xs tabular-nums">

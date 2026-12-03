@@ -14,11 +14,16 @@ beforeEach(() => useI18n.getState().setLang("ko"));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 // 실제 CSS의 줄바꿈이 없는 jsdom에서는 공백만 정규화하고 이름의 전체 문자·순서·목적은 같게 검증한다.
 describe("common task frame", () => {
-  it("작업 홈 복귀가 실제 목적지 이름과 프로젝트 맥락을 함께 유지한다", () => {
-    render(<MemoryRouter initialEntries={["/studio/assets?project=alpha"]}>
+  it("작업 홈 복귀가 실제 목적지 이름과 프로젝트 맥락을 함께 유지하고 중복 안내 크롬을 쌓지 않는다", async () => {
+    const { container } = render(<MemoryRouter initialEntries={["/studio/assets?project=alpha"]}>
       <WorkspaceTaskFrame route={workspaceTaskRoute("/studio/assets")}><div>Assets</div></WorkspaceTaskFrame>
     </MemoryRouter>);
-    fireEvent.click(screen.getByText("작업 안내와 홈으로 돌아가기"));
+    expect(container.querySelector(".workspace-task-guide")).toBeNull();
+    const summary = await screen.findByText("공간 안내");
+    const details = summary.closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.getAttribute("data-role-journey-bar")).toBe("true");
+    fireEvent.click(summary);
     expect(screen.getByRole("link", { name: "작업 홈으로" }).getAttribute("href")).toBe("/home?project=alpha");
   });
 

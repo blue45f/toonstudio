@@ -398,7 +398,7 @@
   .site-menu-task-card { padding: 14px; }
 }
 
-/* 모바일 (320px~767px): 가로 오버플로 0px·엄지 터치 44px+·스크롤 칩 바 */
+/* 모바일 (320px~767px): 가로 오버플로 0px·엄지 터치 44px+·단일 강조 하단 탭 */
 @media (max-width: 767px) {
   .site-menu-journey__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -409,6 +409,13 @@
   .site-menu-task__sublink { min-height: 44px; }
   .site-menu-utility { flex-direction: column; align-items: flex-start; min-height: 52px; }
   .site-menu-utility small { line-height: 1.5; }
+  .site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link,
+  .site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link[data-mobile-tab] {
+    --ts-tab-tone: var(--color-accent);
+  }
+  .site-bottom-tabs .site-bottom-tabs__ink {
+    display: none;
+  }
 }
 
 /* 하단 5탭 엄지 영역 독 & 스펙트럼 활성 인디케이터 (2026-11-21) */
@@ -450,7 +457,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: calc((100% - 0.5rem) / var(--tab-count, 5));
+  width: calc((100% - 0.5rem) / var(--tab-count, 4));
   height: 3px;
   margin-left: 0.25rem;
   pointer-events: none;
@@ -469,7 +476,7 @@
 }
 .site-bottom-tabs__ink[data-visible] { opacity: 1; }
 @media (min-width: 768px) {
-  .site-bottom-tabs__ink { width: calc((100% - 2rem) / var(--tab-count, 5)); margin-left: 1rem; }
+  .site-bottom-tabs__ink { width: calc((100% - 2rem) / var(--tab-count, 4)); margin-left: 1rem; }
 }
 
 /* 최신 CSS 모던 전환: @starting-style 드로어 열림 & animation-timeline: view() 미세 등장 */

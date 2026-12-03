@@ -44,8 +44,8 @@ export function PillTabNav({
       <ul
         ref={listRef}
         className={cn(
-          "flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-line p-1 [scrollbar-width:none]",
-          surface === "canvas" ? "bg-canvas/60" : "bg-panel/80",
+          "flex w-full max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain rounded-full border border-line p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:w-fit",
+          surface === "canvas" ? "bg-canvas/70" : "bg-panel/90",
         )}
       >
         {items.map((item) => {
@@ -56,11 +56,11 @@ export function PillTabNav({
                 href={item.href}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3.5",
-                  item.active ? "bg-accent text-on-accent shadow-sm" : "text-fg-2 hover:bg-raised hover:text-fg",
+                  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-center text-xs font-semibold leading-snug [word-break:keep-all] transition-[background-color,color,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:transform-none sm:px-4 sm:text-sm",
+                  item.active ? "bg-accent text-on-accent shadow-xs" : "text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >
-                <Icon size={16} aria-hidden="true" className="max-sm:hidden" />
+                <Icon size={15} aria-hidden="true" className="shrink-0" />
                 {item.label}
               </Link>
             </li>

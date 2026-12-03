@@ -21,11 +21,28 @@ interface CharacterFaceThumbnail {
 
 interface RenderedFace {
   readonly modelKey: string;
+  readonly requestKey: string;
   readonly url: string | null;
   readonly reason: string | null;
 }
 
 const NO_THUMBNAIL: CharacterFaceThumbnail = Object.freeze({ url: null, fallbackReason: null });
+const FACE_THUMBNAIL_MEMORY_CACHE_BY_VRM = new WeakMap<object, Map<string, string>>();
+
+function readCachedFaceThumbnail(vrm: unknown, key: string | null): string | null {
+  if (!key || typeof vrm !== "object" || vrm === null) return null;
+  return FACE_THUMBNAIL_MEMORY_CACHE_BY_VRM.get(vrm)?.get(key) ?? null;
+}
+
+function writeCachedFaceThumbnail(vrm: unknown, key: string, url: string): void {
+  if (typeof vrm !== "object" || vrm === null) return;
+  let bucket = FACE_THUMBNAIL_MEMORY_CACHE_BY_VRM.get(vrm);
+  if (!bucket) {
+    bucket = new Map<string, string>();
+    FACE_THUMBNAIL_MEMORY_CACHE_BY_VRM.set(vrm, bucket);
+  }
+  bucket.set(key, url);
+}
 
 function webglAvailable(): boolean {
   return typeof window !== "undefined" && typeof window.WebGL2RenderingContext !== "undefined";
@@ -57,23 +74,41 @@ export function useCharacterFaceThumbnail(entry: CharacterSlotEntry, targetRef: 
   const plan = useMemo(() => resolveCharacterFaceRenderPlan(entry, source), [entry, source]);
   const request = plan.renderable ? plan.request : null;
   const visible = useCharacterElementVisible(targetRef, request !== null);
-  const [rendered, setRendered] = useState<RenderedFace | null>(null);
+  const key = request?.key ?? null;
+  const cachedUrl = readCachedFaceThumbnail(source?.vrm, key);
+  const [rendered, setRendered] = useState<RenderedFace | null>(() => (
+    cachedUrl && request
+      ? { modelKey: request.modelKey, requestKey: request.key, url: cachedUrl, reason: null }
+      : null
+  ));
   const requestRef = useRef<CharacterFaceRenderRequest | null>(request);
+  const sourceVrmRef = useRef<unknown>(source?.vrm);
   useEffect(() => {
     requestRef.current = request;
+    sourceVrmRef.current = source?.vrm;
   });
-  const key = request?.key ?? null;
 
   useEffect(() => {
     const current = requestRef.current;
-    if (!current || current.key !== key || !visible || !webglAvailable()) return;
+    const activeVrm = sourceVrmRef.current;
+    if (!current || current.key !== key || !webglAvailable()) return;
+    const hit = readCachedFaceThumbnail(activeVrm, current.key);
+    if (hit) {
+      setRendered({ modelKey: current.modelKey, requestKey: current.key, url: hit, reason: null });
+      return;
+    }
+    if (!visible) return;
     const controller = new AbortController();
     void import("./character-sculpt-face-thumbnail")
       .then(({ renderCharacterFaceThumbnail }) => renderCharacterFaceThumbnail(current, controller.signal))
       .then((result) => {
         if (controller.signal.aborted) return;
-        if (result.status === "rendered") setRendered({ modelKey: current.modelKey, url: result.url, reason: null });
-        else if (result.status === "unsupported") setRendered({ modelKey: current.modelKey, url: null, reason: result.reason });
+        if (result.status === "rendered") {
+          writeCachedFaceThumbnail(activeVrm, current.key, result.url);
+          setRendered({ modelKey: current.modelKey, requestKey: current.key, url: result.url, reason: null });
+        } else if (result.status === "unsupported") {
+          setRendered({ modelKey: current.modelKey, requestKey: current.key, url: null, reason: result.reason });
+        }
       })
       .catch((error: unknown) => {
         console.warn("[character-shaper] 얼굴 카드 썸네일을 그리지 못해 도해를 유지해요.", error);
@@ -82,6 +117,7 @@ export function useCharacterFaceThumbnail(entry: CharacterSlotEntry, targetRef: 
   }, [key, visible, styleRevision]);
 
   if (!plan.renderable) return plan.reason ? { url: null, fallbackReason: plan.reason } : NO_THUMBNAIL;
-  if (!rendered || rendered.modelKey !== plan.request.modelKey) return NO_THUMBNAIL;
+  if (cachedUrl) return { url: cachedUrl, fallbackReason: null };
+  if (!rendered || rendered.modelKey !== plan.request.modelKey || rendered.requestKey !== plan.request.key) return NO_THUMBNAIL;
   return { url: rendered.url, fallbackReason: rendered.reason };
 }

@@ -1,0 +1,249 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
+
+import {
+  createEducationAssignment,
+  createEducationLtiDeepLinkingResponse,
+  fetchEducationAssignments,
+  fetchEducationLtiDeepLinkingLaunch,
+  type EducationAssignment,
+  type EducationLtiDeepLinkingLaunch,
+} from "@/platform/education-client";
+import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+function errorMessage(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback;
+}
+
+/**
+ * LTI 딥 링킹 선택 화면.
+ *
+ * LMS에서 딥 링킹으로 들어온 강사가 반·과제를 고르면, 선택한 과제를
+ * 가리키는 로그인 URL을 content item으로 담은 응답 JWT를 만들어 LMS
+ * 반환 주소로 보낸다. 학생이 LMS에서 그 링크를 누르면 같은 과제로
+ * 런치가 들어온다.
+ */
+export function LtiDeepLinkingPage() {
+  const bt = useBilingual("LtiDeepLinkingPage");
+  const [params] = useSearchParams();
+  const launchId = params.get("launch") ?? "";
+  const [launch, setLaunch] = useState<EducationLtiDeepLinkingLaunch | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedClassId, setSelectedClassId] = useState<string>("");
+  const [assignments, setAssignments] = useState<readonly EducationAssignment[]>([]);
+  const [assignmentsLoading, setAssignmentsLoading] = useState(false);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>("");
+  const [newAssignmentTitle, setNewAssignmentTitle] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [response, setResponse] = useState<{ returnUrl: string; jwt: string } | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  useEffect(() => {
+    if (!launchId) {
+      setError(bt("딥 링킹 정보가 없어요. LMS에서 다시 열어 주세요.", "Deep linking info is missing. Please reopen it from the LMS."));
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    fetchEducationLtiDeepLinkingLaunch(launchId)
+      .then((result) => {
+        setLaunch(result);
+        if (result.classes.length > 0) setSelectedClassId(result.classes[0].id);
+      })
+      .catch((cause: unknown) => {
+        setError(
+          errorMessage(
+            cause,
+            bt("딥 링킹 정보를 불러오지 못했어요.", "Could not load deep linking info."),
+          ),
+        );
+      })
+      .finally(() => setLoading(false));
+  }, [bt, launchId]);
+
+  useEffect(() => {
+    if (!selectedClassId) {
+      setAssignments([]);
+      return;
+    }
+    setAssignmentsLoading(true);
+    fetchEducationAssignments(selectedClassId)
+      .then((result) => {
+        setAssignments(result.items);
+        if (result.items.length > 0) setSelectedAssignmentId(result.items[0].id);
+      })
+      .catch(() => {
+        setAssignments([]);
+      })
+      .finally(() => setAssignmentsLoading(false));
+  }, [selectedClassId]);
+
+  useEffect(() => {
+    if (response && formRef.current) {
+      formRef.current.submit();
+    }
+  }, [response]);
+
+  async function handleCreateAssignment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedClassId || !newAssignmentTitle.trim()) return;
+    setError(null);
+    try {
+      const { assignment } = await createEducationAssignment(selectedClassId, {
+        title: newAssignmentTitle.trim(),
+        week: 1,
+        notes: "LMS 딥 링킹으로 연결된 과제",
+      });
+      setAssignments((current) => [...current, assignment]);
+      setSelectedAssignmentId(assignment.id);
+      setNewAssignmentTitle("");
+    } catch (cause) {
+      setError(
+        errorMessage(
+          cause,
+          bt("과제를 만들지 못했어요.", "Could not create the assignment."),
+        ),
+      );
+    }
+  }
+
+  async function handleConfirm() {
+    if (!launch || !selectedAssignmentId) return;
+    const assignment = assignments.find((row) => row.id === selectedAssignmentId);
+    if (!assignment) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const result = await createEducationLtiDeepLinkingResponse(launch.launch.id, [
+        {
+          type: "ltiResourceLink",
+          title: assignment.title,
+          url: `${launch.launch.loginUrl}?assignment=${encodeURIComponent(assignment.id)}`,
+        },
+      ]);
+      setResponse(result);
+    } catch (cause) {
+      setError(
+        errorMessage(
+          cause,
+          bt("LMS로 돌아가지 못했어요.", "Could not return to the LMS."),
+        ),
+      );
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="learn-section" aria-labelledby="lti-deep-linking-title">
+      <header className="learn-hero">
+        <p className="learn-eyebrow">{bt("LMS 연동", "LMS integration")}</p>
+        <h1 id="lti-deep-linking-title">{bt("LMS에 연결할 과제 고르기", "Choose an assignment to link in the LMS")}</h1>
+        <p className="learn-intro">
+          {bt(
+            "고른 과제가 LMS 강좌에 링크로 놓여요. 학생이 LMS에서 그 링크를 누르면 같은 과제로 들어옵니다.",
+            "The assignment you choose will be placed as a link in the LMS course. When a student clicks it in the LMS, they arrive at the same assignment.",
+          )}
+        </p>
+      </header>
+
+      {loading && <p className="learn-small">{bt("불러오는 중…", "Loading…")}</p>}
+      {error && (
+        <p className="learn-caution" role="alert">
+          {error}
+        </p>
+      )}
+      {response && (
+        <form ref={formRef} method="POST" action={response.returnUrl}>
+          <input type="hidden" name="JWT" value={response.jwt} />
+          <p className="learn-small" role="status">
+            {bt("LMS로 돌아가는 중…", "Returning to the LMS…")}
+          </p>
+          <button type="submit" className={buttonClass({ variant: "solid" })}>
+            {bt("LMS로 돌아가기", "Return to the LMS")}
+          </button>
+        </form>
+      )}
+
+      {launch && !response && (
+        <>
+          <p className="learn-small">
+            {bt("플랫폼: ", "Platform: ")}
+            <strong>{launch.launch.platformName}</strong>
+          </p>
+          <label htmlFor="lti-deep-linking-class">
+            {bt("반", "Class")}
+            <select
+              id="lti-deep-linking-class"
+              value={selectedClassId}
+              onChange={(event) => {
+                setSelectedClassId(event.currentTarget.value);
+                setSelectedAssignmentId("");
+              }}
+            >
+              {launch.classes.map((classRow) => (
+                <option key={classRow.id} value={classRow.id}>
+                  {classRow.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {launch.classes.length === 0 && (
+            <p className="learn-small">
+              {bt("연결할 반이 없어요. 먼저 기관에서 반을 개설하세요.", "No class to link yet. Open a class in the institution first.")}
+            </p>
+          )}
+          {selectedClassId && (
+            <>
+              <label htmlFor="lti-deep-linking-assignment">
+                {bt("과제", "Assignment")}
+                <select
+                  id="lti-deep-linking-assignment"
+                  value={selectedAssignmentId}
+                  disabled={assignmentsLoading}
+                  onChange={(event) => setSelectedAssignmentId(event.currentTarget.value)}
+                >
+                  {assignments.map((assignment) => (
+                    <option key={assignment.id} value={assignment.id}>
+                      {assignment.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {assignments.length === 0 && !assignmentsLoading && (
+                <p className="learn-small">{bt("아직 과제가 없어요. 아래에서 새로 만드세요.", "No assignments yet. Create one below.")}</p>
+              )}
+              <form className="academy-assignment-form" onSubmit={handleCreateAssignment}>
+                <h4>{bt("새 과제 만들기", "Create a new assignment")}</h4>
+                <label htmlFor="lti-deep-linking-new-assignment">
+                  {bt("과제 제목", "Assignment title")}
+                  <input
+                    id="lti-deep-linking-new-assignment"
+                    maxLength={200}
+                    required
+                    value={newAssignmentTitle}
+                    onChange={(event) => setNewAssignmentTitle(event.currentTarget.value)}
+                  />
+                </label>
+                <button type="submit" className={buttonClass({ variant: "outline" })}>
+                  {bt("과제 만들기", "Create assignment")}
+                </button>
+              </form>
+              <button
+                type="button"
+                className={buttonClass({ variant: "solid" })}
+                disabled={!selectedAssignmentId || submitting}
+                onClick={() => void handleConfirm()}
+              >
+                {submitting
+                  ? bt("LMS로 돌아가는 중…", "Returning to the LMS…")
+                  : bt("이 과제를 LMS에 연결", "Link this assignment in the LMS")}
+              </button>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

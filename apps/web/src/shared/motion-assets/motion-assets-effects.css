@@ -59,8 +59,8 @@
 }
 
 @keyframes ma-shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% { transform: translate3d(-135%, 0, 0); }
+  100% { transform: translate3d(235%, 0, 0); }
 }
 
 @keyframes ma-rise {
@@ -97,7 +97,10 @@
 .ma-anim-sway { animation: ma-sway 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 .ma-anim-pop-in { animation: ma-pop-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-box: fill-box; transform-origin: center; }
 .ma-anim-rise { animation: ma-rise 3.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-.ma-anim-shimmer { animation: ma-shimmer 1.4s ease-in-out infinite; }
+.ma-anim-shimmer {
+  animation: var(--animate-shimmer, ma-shimmer 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite);
+  will-change: transform;
+}
 
 .ma-draw-line {
   stroke-dasharray: var(--ma-draw-length, 200);

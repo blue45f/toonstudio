@@ -97,6 +97,8 @@ function skippedMessage(reason: StudioOfflineAutomationSkipReason): string | nul
   return null;
 }
 
+const OFFLINE_RETRY_COOLDOWN_MS = 60_000;
+
 /**
  * Keeps Studio app-like without a setup step. It prepares the bounded drawing pack in idle time,
  * retries after reconnection or worker replacement, and never touches manuscript persistence.
@@ -108,6 +110,8 @@ export function StudioOfflineRuntime() {
     let preparationInFlight = false;
     let retryAfterFlight = false;
     let attemptedBuildId: string | null = null;
+    let readyBuildId: string | null = null;
+    let lastFailureAt = 0;
     let cancelScheduled: (() => void) | null = null;
     const stopConnectivity = startStudioConnectivityRuntime();
     const inspectAndSchedule = async (allowRetry = false): Promise<void> => {
@@ -128,6 +132,10 @@ export function StudioOfflineRuntime() {
       });
       if (decision.action === "skip") {
         if (decision.reason === "already-ready") {
+          const currentBuildId = device.buildId ?? readyBuildId ?? "current";
+          readyBuildId = currentBuildId;
+          attemptedBuildId = currentBuildId;
+          lastFailureAt = 0;
           publishStudioOfflineAutomation({
             phase: "ready",
             message: "현재 버전의 필수 편집 도구가 이 기기에 준비되어 있어요.",
@@ -139,11 +147,20 @@ export function StudioOfflineRuntime() {
         return;
       }
       const buildId = device.buildId ?? "current";
+      if (!allowRetry && readyBuildId === buildId) {
+        attemptedBuildId = buildId;
+        publishStudioOfflineAutomation({
+          phase: "ready",
+          message: "현재 버전의 필수 편집 도구가 이 기기에 준비되어 있어요.",
+        });
+        return;
+      }
       if (preparationInFlight) {
         retryAfterFlight ||= allowRetry;
         return;
       }
       if (!allowRetry && attemptedBuildId === buildId) return;
+      if (!allowRetry && lastFailureAt > 0 && Date.now() - lastFailureAt < OFFLINE_RETRY_COOLDOWN_MS) return;
       cancelScheduled = scheduleDuringIdle(async () => {
         cancelScheduled = null;
         if (disposed || preparationInFlight) return;
@@ -156,6 +173,12 @@ export function StudioOfflineRuntime() {
         try {
           const report = await prepareLoadedStudioOfflineResources();
           if (disposed) return;
+          if (report.complete) {
+            readyBuildId = buildId;
+            lastFailureAt = 0;
+          } else {
+            lastFailureAt = Date.now();
+          }
           publishStudioOfflineAutomation({
             phase: report.complete ? "ready" : "partial",
             report,
@@ -164,6 +187,7 @@ export function StudioOfflineRuntime() {
               : `${report.checked}개 중 ${report.cached}개를 준비했어요. 누락된 도구는 연결 복구 후 다시 확인해요.`,
           });
         } catch (cause) {
+          lastFailureAt = Date.now();
           if (!disposed) {
             publishStudioOfflineAutomation({
               phase: "error",
@@ -184,6 +208,7 @@ export function StudioOfflineRuntime() {
     };
     const retry = (): void => {
       attemptedBuildId = null;
+      lastFailureAt = 0;
       if (preparationInFlight) {
         retryAfterFlight = true;
         return;
@@ -194,7 +219,9 @@ export function StudioOfflineRuntime() {
       latestInspection += 1;
       cancelScheduled?.();
       cancelScheduled = null;
-      attemptedBuildId = null;
+      if (!readyBuildId || attemptedBuildId !== readyBuildId) {
+        attemptedBuildId = null;
+      }
     };
     const handleVisibilityChange = (): void => {
       if (document.visibilityState === "visible") {

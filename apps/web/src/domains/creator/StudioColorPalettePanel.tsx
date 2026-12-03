@@ -1,5 +1,5 @@
 import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
-import { Check, Copy, Loader2, Palette, Sparkles, TriangleAlert } from "lucide-react";
+import { Check, Copy, Loader2, Palette, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { getFriendlyColorName } from "./studio-color-harmony-engine";
@@ -105,7 +105,7 @@ export function StudioColorPalettePanel({
           : "내 팔레트에 저장";
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-white/10 bg-panel/70 p-3.5 shadow-md backdrop-blur-md">
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-panel p-3.5 shadow-sm">
       {/* Header with Title and Count Selector */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 text-sm font-semibold text-fg">
@@ -119,13 +119,13 @@ export function StudioColorPalettePanel({
         </div>
 
         {/* Extraction Count pills */}
-        <div className="flex items-center gap-1 rounded-lg border border-line/60 bg-card/60 p-0.5 text-[0.62rem] backdrop-blur-sm">
+        <div className="flex items-center gap-1 rounded-lg border border-line/60 bg-card p-0.5 text-[0.62rem]">
           {[6, 8, 12].map((cnt) => (
             <button
               key={cnt}
               type="button"
               onClick={() => setSampleCount(cnt)}
-              className={`rounded-md px-2 py-0.5 font-medium transition-all ${
+              className={`rounded-md px-2 py-0.5 font-medium transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none ${
                 sampleCount === cnt
                   ? "bg-accent text-on-accent font-semibold shadow-sm"
                   : "text-fg-3 hover:text-fg"
@@ -171,7 +171,7 @@ export function StudioColorPalettePanel({
                   className="group flex flex-col items-center gap-1 transition-transform active:scale-95"
                 >
                   <span
-                    className="relative flex size-9 items-center justify-center rounded-xl border border-white/20 shadow-sm transition-all duration-150 group-hover:scale-110 group-hover:shadow-md"
+                    className="relative flex size-9 items-center justify-center rounded-xl border border-white/20 shadow-sm transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none duration-150 group-hover:scale-110 group-hover:shadow-md"
                     style={{ backgroundColor: hex }}
                   >
                     {/* Glossy sheen */}
@@ -204,7 +204,7 @@ export function StudioColorPalettePanel({
               type="button"
               onClick={handleSaveToLibrary}
               disabled={saveStatus === "saving"}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.66rem] font-semibold text-accent transition-all hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 shadow-sm"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.66rem] font-semibold text-accent transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 shadow-sm"
             >
               {saveStatus === "saving" ? (
                 <Loader2 size={13} className="animate-spin" aria-hidden />
@@ -213,7 +213,7 @@ export function StudioColorPalettePanel({
               ) : saveStatus === "failed" ? (
                 <TriangleAlert size={13} aria-hidden />
               ) : (
-                <Sparkles size={13} aria-hidden />
+                <Palette size={13} aria-hidden />
               )}
               <span aria-live="polite">{saveLabel}</span>
             </button>
@@ -221,7 +221,7 @@ export function StudioColorPalettePanel({
             <button
               type="button"
               onClick={handleCopyAll}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-card/80 px-2.5 py-1.5 text-[0.66rem] font-medium text-fg-2 transition-all hover:bg-raised active:scale-[0.98] shadow-sm"
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-card/80 px-2.5 py-1.5 text-[0.66rem] font-medium text-fg-2 transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none hover:bg-raised active:scale-[0.98] shadow-sm"
             >
               {copyAllStatus === "copied" ? (
                 <Check size={13} className="text-good" />

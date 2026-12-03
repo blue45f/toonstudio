@@ -6,7 +6,10 @@
  * - SketchUp Style Builder × Blender Line Art 3.0 손그림 LT 아틀라스 (`studio-lt-style-builder-edge-atlas`)
  * - 16광원 시맨틱 태그 스위치보드 (`studio-bg3d-light-switchboard-water`)
  */
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { useInRouterContext } from "react-router-dom";
+
+import Link from "@/shared/navigation/router-link";
 
 import type { StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import type { BakedManuscriptCutLayer } from "./studio-bg3d-live-ink-bake-bridge";
@@ -49,11 +52,90 @@ const LazyStudioBg3dCharacterCompositePanel = lazy(() =>
     default: m.StudioBg3dCharacterCompositePanel,
   })),
 );
-const LazyStudioBg3dModelingProDrawer = lazy(() =>
-  import("./StudioBg3dModelingProDrawer").then((m) => ({
-    default: m.StudioBg3dModelingProDrawer,
-  })),
-);
+
+const LazyStudioMultiObjectDeck = lazy(async () => {
+  const [panelMod, layoutMod] = await Promise.all([
+    import("../StudioMultiObjectPanel"),
+    import("../studio-multi-object-layout"),
+  ]);
+  return {
+    default: function MultiObjectDeck({ onStatusMessage }: { readonly onStatusMessage: (msg: string) => void }) {
+      const manager = useMemo(() => new layoutMod.StudioMultiObjectLayoutManager(), []);
+      const [objects, setObjects] = useState(() => manager.getAllObjects());
+      const sync = () => setObjects([...manager.getAllObjects()]);
+      return (
+        <panelMod.StudioMultiObjectPanel
+          objects={objects}
+          onObjectsChange={(next) => setObjects(next)}
+          onDuplicate={(id) => {
+            manager.duplicateObject(id);
+            sync();
+            onStatusMessage("3D 소품을 복제했어요.");
+          }}
+          onRemove={(id) => {
+            manager.removeObject(id);
+            sync();
+            onStatusMessage("3D 소품을 제거했어요.");
+          }}
+          onSnapToFloor={(id) => {
+            manager.snapToFloor(id);
+            sync();
+            onStatusMessage("3D 소품을 바닥에 접지했어요.");
+          }}
+          onApplyRoomPreset={(presetId) => {
+            const loaded = manager.loadPreset(presetId);
+            setObjects([...loaded]);
+            onStatusMessage(`룸 레이아웃 프리셋을 불러왔어요 (${loaded.length}개 소품).`);
+          }}
+          onAddCatalogProp={(propId) => {
+            manager.addCatalogProp(propId);
+            sync();
+            onStatusMessage(`카탈로그 소품(${propId})을 배치했어요.`);
+          }}
+        />
+      );
+    },
+  };
+});
+
+const LazyStudioSceneAssemblyDeck = lazy(async () => {
+  const [panelMod, bgMod] = await Promise.all([
+    import("../scene-assembly/StudioSceneAssemblyPanel"),
+    import("../studio-bg-scenes"),
+  ]);
+  return {
+    default: function SceneAssemblyDeck({ onStatusMessage }: { readonly onStatusMessage: (msg: string) => void }) {
+      const catalog = useMemo(
+        () =>
+          bgMod.BG_SCENES.slice(0, 12).map((scene) => ({
+            id: `bg:${scene.id}`,
+            title: scene.label,
+            kind: "background" as const,
+            keywords: [scene.genre, scene.label],
+            src: scene.imgSrc,
+            svg: scene.svg,
+            width: scene.width ?? 720,
+            height: scene.height ?? 1080,
+          })),
+        [],
+      );
+      return (
+        <panelMod.StudioSceneAssemblyPanel
+          catalog={catalog}
+          characterNames={["서연", "도윤"]}
+          onApply={(result) => {
+            onStatusMessage(`장면 초안 조립 완료: 요소 ${result.seeds.length}개 · 이미지 ${result.images.length}건`);
+          }}
+        />
+      );
+    },
+  };
+});
+
+const LazyStudio3dModelingNprPanel = lazy(async () => {
+  const mod = await import("../studio-3d-modeling-npr-pipeline");
+  return { default: mod.Studio3dModelingNprPanel };
+});
 
 export interface StudioBg3dProStagingDrawerProps {
   readonly axis180Locked: boolean;
@@ -265,6 +347,9 @@ export function StudioBg3dProStagingDrawer({
 }: StudioBg3dProStagingDrawerProps) {
   const [compositeStageOpen, setCompositeStageOpen] = useState(false);
   const [modelingProOpen, setModelingProOpen] = useState(false);
+  const [multiObjectOpen, setMultiObjectOpen] = useState(false);
+  const [sceneAssemblyOpen, setSceneAssemblyOpen] = useState(false);
+  const [nprPipelineOpen, setNprPipelineOpen] = useState(false);
   const [activeShotId, setActiveShotId] = useState<string>("shot-establishing");
   const [characterRecord, setCharacterRecord] = useState<CharacterInstanceRecord>(DEFAULT_USER_CHARACTER);
   const [lastTransferNote, setLastTransferNote] = useState<string | null>(null);
@@ -560,18 +645,95 @@ export function StudioBg3dProStagingDrawer({
           onToggle={(event) => setModelingProOpen(event.currentTarget.open)}
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
-            <span>Blender · SketchUp 고급 3D 모델링 (8종)</span>
-            <span className="text-[11px] text-fg-3">압출, 스윕, 베벨, 대칭, 불리언</span>
+            <span>정밀 메쉬 모델러에서 직접 다듬기</span>
+            <span className="text-xs text-fg-3">점·선·면 편집 · 스컬프팅</span>
           </summary>
           {modelingProOpen ? (
+            <div
+              data-testid="studio-bg3d-modeling-pro-drawer"
+              className="space-y-2 border-t border-line p-3 text-xs text-fg-2 [word-break:keep-all]"
+            >
+              <p className="leading-relaxed">
+                직접 메쉬 압출·베벨·대칭·불리언 편집은 전용 정밀 3D 모델러에서 한 화면으로 작업한 뒤 이 배경 스테이지로 다시 가져와 배치할 수 있어요.
+              </p>
+              <DccModelerHandoffLink className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent">
+                정밀 모델러 (/studio/3d/dcc/model) 열기
+              </DccModelerHandoffLink>
+            </div>
+          ) : null}
+        </details>
+      </div>
+
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
+        <details
+          className="rounded-xl border border-line bg-card"
+          onToggle={(event) => setMultiObjectOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
+            <span>다중 3D 소품 배치 · 룸 프리셋</span>
+            <span className="text-xs text-fg-3">바닥 스냅·복제</span>
+          </summary>
+          {multiObjectOpen ? (
             <div className="border-t border-line p-2.5">
-              <Suspense fallback={<p className="p-2 text-xs text-fg-3">고급 모델링 도구를 불러오는 중이에요…</p>}>
-                <LazyStudioBg3dModelingProDrawer onStatusMessage={onStatusMessage} />
+              <Suspense fallback={<p className="text-xs text-fg-3">다중 오브젝트 배치 패널을 불러오는 중이에요…</p>}>
+                <LazyStudioMultiObjectDeck onStatusMessage={onStatusMessage} />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
+
+        <details
+          className="rounded-xl border border-line bg-card"
+          onToggle={(event) => setSceneAssemblyOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
+            <span>문장 기반 장면 초안 자동 조립</span>
+            <span className="text-xs text-fg-3">배경·캐릭터 매칭</span>
+          </summary>
+          {sceneAssemblyOpen ? (
+            <div className="border-t border-line p-2.5">
+              <Suspense fallback={<p className="text-xs text-fg-3">장면 조립 패널을 불러오는 중이에요…</p>}>
+                <LazyStudioSceneAssemblyDeck onStatusMessage={onStatusMessage} />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
+
+        <details
+          className="rounded-xl border border-line bg-card"
+          onToggle={(event) => setNprPipelineOpen(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
+            <span>3D 모델링 · 웹툰 등방 외곽선 NPR</span>
+            <span className="text-xs text-fg-3">키트배시·멀티컷</span>
+          </summary>
+          {nprPipelineOpen ? (
+            <div className="border-t border-line p-2.5">
+              <Suspense fallback={<p className="text-xs text-fg-3">3D 모델링 NPR 파이프라인을 불러오는 중이에요…</p>}>
+                <LazyStudio3dModelingNprPanel />
               </Suspense>
             </div>
           ) : null}
         </details>
       </div>
     </section>
+  );
+}
+
+function DccModelerHandoffLink({
+  className,
+  children,
+}: {
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
+  return useInRouterContext() ? (
+    <Link href="/studio/3d/dcc/model" className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href="/studio/3d/dcc/model" className={className}>
+      {children}
+    </a>
   );
 }

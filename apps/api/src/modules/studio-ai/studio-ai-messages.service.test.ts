@@ -74,6 +74,7 @@ function createService(premiumBudget: StudioAiPremiumBudgetStore | null = new In
 
 function configureFreePool(): void {
   process.env.STUDIO_AI_FREE_POOL_ENABLED = "true";
+  process.env.STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS = "true";
   process.env.STUDIO_AI_FREE_PROVIDER_ORDER = "gemini,groq,mistral";
   process.env.STUDIO_AI_FREE_GEMINI_API_KEY = "gemini-free-test-key";
   process.env.STUDIO_AI_FREE_GEMINI_CONFIRMED = "true";
@@ -223,16 +224,23 @@ describe("키 없는 사용자의 서버 AI: 운영 고성능 경로 → 성능 
     ]);
   });
 
-  it("예산을 확인하지 못하면(저장소 오류·미주입) 운영 비용을 열지 않는다", async () => {
-    const fetchMock = vi.fn().mockImplementation(async () => jsonResponse(freeCompletion("무료 대사")));
+  it("무상태 기동(원장 오류·미주입)에서도 키가 있으면 프로세스 내 일일 상한 안에서 Claude를 먼저 쓰고 상한 뒤 무료 풀로 전환한다", async () => {
+    process.env.STUDIO_AI_PREMIUM_USER_DAILY_REQUEST_LIMIT = "1";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(premiumMessage("무상태 클로드 응답 1")))
+      .mockResolvedValueOnce(jsonResponse(premiumMessage("무상태 클로드 응답 2")))
+      .mockResolvedValueOnce(jsonResponse(freeCompletion("상한 도달 후 무료 대사")));
     vi.stubGlobal("fetch", fetchMock);
     const broken: StudioAiPremiumBudgetStore = { todayUsage: vi.fn().mockRejectedValue(new Error("db down")) };
 
     await expect(createService(broken).service.complete("user-1", dialogueInput, IDEMPOTENCY_KEY))
-      .resolves.toMatchObject({ provider: "gemini" });
-    await expect(createService(null).service.complete("user-2", dialogueInput, IDEMPOTENCY_KEY))
-      .resolves.toMatchObject({ provider: "gemini" });
-    expect(fetchCalls(fetchMock).every(({ url }) => !url.includes("anthropic"))).toBe(true);
+      .resolves.toMatchObject({ provider: "anthropic", content: "무상태 클로드 응답 1" });
+
+    const stateless = createService(null).service;
+    await expect(stateless.complete("user-2", dialogueInput, IDEMPOTENCY_KEY))
+      .resolves.toMatchObject({ provider: "anthropic", content: "무상태 클로드 응답 2" });
+    await expect(stateless.complete("user-2", dialogueInput, "studio-ai-operation-0000000000000043"))
+      .resolves.toMatchObject({ provider: "gemini", content: "상한 도달 후 무료 대사" });
   });
 
   it("고성능 경로의 거절 응답은 무료 풀로 넘기지 않고 안전 정책 오류로 끝낸다", async () => {
@@ -402,11 +410,12 @@ describe("보조 기능 서버 경로(/studio-ai/messages)", () => {
     }
     expect(fetchMock).not.toHaveBeenCalled();
 
-    // 원장이 준비되지 않아 닫은 것은 한도 소진이 아니라 그대로 "준비 안 됨"이다.
-    const notReady = await createService(new InMemoryStudioAiPremiumBudgetStore(false)).service
+    // 원장이 준비되지 않은(!ledgerReady) 무상태 기동에서도 일일 상한 0이면 한도 소진(429)으로 안전 차단한다.
+    process.env.STUDIO_AI_PREMIUM_USER_DAILY_REQUEST_LIMIT = "0";
+    const blockedStateless = await createService(new InMemoryStudioAiPremiumBudgetStore(false)).service
       .completeMessages("user-1", imageRequest, IDEMPOTENCY_KEY)
       .catch((caught: unknown) => caught);
-    expect((notReady as HttpException).getResponse()).toMatchObject({ code: "FREE_AI_POOL_UNAVAILABLE" });
+    expect((blockedStateless as HttpException).getResponse()).toMatchObject({ code: "FREE_AI_POOL_EXHAUSTED" });
   });
 
   it("무료 제공자가 안전 필터로 본문 없이 막으면 빈 응답(다시 시도)이 아니라 거절로 돌려준다", async () => {

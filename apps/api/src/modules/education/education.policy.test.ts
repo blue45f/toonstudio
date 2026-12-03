@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  EDUCATION_INVITE_CODE_ALPHABET,
   createEducationInviteCode,
   gradeRubricScores,
   hashEducationInviteCode,
@@ -144,6 +145,24 @@ describe("교육 기관용 반·과제 관리 정책", () => {
     expect(hash).toMatch(/^[0-9a-f]{64}$/u);
     expect(hashEducationInviteCode(code)).toBe(hash);
     expect(hashEducationInviteCode(other)).not.toBe(hash);
+  });
+
+  it("초대 코드 각 자리 문자는 알파벳 32자에 고르게 분포한다", () => {
+    // 6,000개 코드(72,000자)를 뽑으면 문자당 기대 2,250자, 표준편차 약 47자다.
+    // 경계 1,500–3,000자는 ±16σ라 우연히 벗어날 일이 사실상 없으면서
+    // modulo 편향 같은 구조적 치우침은 잡아낸다.
+    const counts = new Map<string, number>();
+    for (const char of EDUCATION_INVITE_CODE_ALPHABET) counts.set(char, 0);
+    for (let index = 0; index < 6_000; index += 1) {
+      for (const char of createEducationInviteCode()) {
+        counts.set(char, (counts.get(char) ?? 0) + 1);
+      }
+    }
+    expect(counts.size).toBe(EDUCATION_INVITE_CODE_ALPHABET.length);
+    for (const count of counts.values()) {
+      expect(count).toBeGreaterThan(1_500);
+      expect(count).toBeLessThan(3_000);
+    }
   });
 
   it("기관 이름은 앞뒤 공백을 자르고, 비어 있거나 80자를 넘으면 null이다", () => {

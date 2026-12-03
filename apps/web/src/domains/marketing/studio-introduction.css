@@ -236,11 +236,11 @@ html[data-theme="dark"] .creator-home.creator-experience.creator-flagship {
 }
 :root[data-design-theme="aurora"] [data-site-experience] #main-content .creator-flagship[data-theme-art="aurora"] {
   --cf-theme-image-filter: saturate(1.14) hue-rotate(8deg) brightness(1.04);
-  --cf-theme-art-one: #8b5cf6;
+  --cf-theme-art-one: #2563eb;
   --cf-theme-art-two: #2fc4c7;
   --cf-theme-art-three: #ef7fb3;
-  --cf-theme-backdrop: radial-gradient(ellipse 58rem 39rem at 95% 4%, #8b5cf629, transparent 72%), radial-gradient(ellipse 52rem 35rem at 4% 58%, #2fc4c71d, transparent 70%), radial-gradient(ellipse 34rem 26rem at 65% 82%, #ef7fb31a, transparent 72%);
-  --cf-theme-title: linear-gradient(96deg, #6d3fe0, #168f9a 50%, #c34283);
+  --cf-theme-backdrop: radial-gradient(ellipse 58rem 39rem at 95% 4%, #2563eb29, transparent 72%), radial-gradient(ellipse 52rem 35rem at 4% 58%, #2fc4c71d, transparent 70%), radial-gradient(ellipse 34rem 26rem at 65% 82%, #ef7fb31a, transparent 72%);
+  --cf-theme-title: linear-gradient(96deg, #1d4ed8, #168f9a 50%, #c34283);
 }
 :root[data-design-theme="blossom"] [data-site-experience] #main-content .creator-flagship[data-theme-art="blossom"] {
   --cf-theme-image-filter: saturate(1.08) sepia(0.08) hue-rotate(-9deg) brightness(1.04);

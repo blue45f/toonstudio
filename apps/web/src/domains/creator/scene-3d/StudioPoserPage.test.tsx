@@ -50,6 +50,8 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
       data-initial-preset={initialPosePresetId ?? ""}
       data-capture-target={captureTarget ?? ""}
     >
+      {/* 실제 패널의 엔진 상태 배지 — 부팅 안내가 준비됨을 읽는 계약이다. */}
+      <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
       <button type="button" onClick={onClose}>
         닫기
       </button>
@@ -121,6 +123,11 @@ describe("StudioPoserPage (/studio/poser)", () => {
     renderPage();
     const panel = screen.getByTestId("poser-panel");
     expect(panel.getAttribute("data-open")).toBe("true");
+  });
+
+  it("엔진이 준비되면 부팅 안내를 보여주지 않는다", () => {
+    renderPage();
+    expect(screen.queryByTestId("studio-poser-boot-notice")).toBeNull();
   });
 
   it("?starter= 쿼리를 읽어 포저 패널의 시작 프리셋으로 전달한다", () => {

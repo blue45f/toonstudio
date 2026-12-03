@@ -12,10 +12,10 @@ import {
   Mail,
   MessageCircle,
   Pencil,
+  PenTool,
   Settings2,
   Trash2,
   Trophy,
-  WandSparkles,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -317,7 +317,7 @@ export function CreateWorkPage() {
         {work.remixFromId && (
           <div className="mb-3 flex items-center gap-1.5 rounded-lg border border-line bg-raised/50 px-2.5 py-1.5 text-xs text-fg-2 border-solid">
             <span className="font-semibold text-accent flex items-center gap-1">
-              <WandSparkles size={13} />
+              <PenTool size={13} />
               {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "en", "Remix")}</span>
             <span>{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "이 작품은 원작")}</span>
             <Link href={creatorWorkHref(work.remixFromId)} className="font-semibold text-fg hover:text-accent hover:underline">
@@ -500,12 +500,12 @@ export function CreateWorkPage() {
                 className: "gap-1.5 border-accent/40 bg-accent-soft/20 text-accent hover:bg-accent-soft/30 ml-2 border-solid",
               })}
             >
-              <WandSparkles size={14} />
+              <PenTool size={14} />
               <span>{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "이어서 편집 (Remix)")}</span>
             </Link>
           ) : ownerControlsVisible ? (
             <span className="ml-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-3">
-              <WandSparkles size={14} aria-hidden />
+              <PenTool size={14} aria-hidden />
               {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "리믹스 비허용")}</span>
           ) : null}
 
@@ -624,7 +624,7 @@ export function CreateWorkPage() {
       {work.remixedChildren && work.remixedChildren.length > 0 && (
         <section className="mt-6 rounded-2xl border border-line bg-panel/30 p-4 sm:p-5">
           <h2 className="flex items-center gap-1.5 text-sm font-bold text-fg mb-4">
-            <WandSparkles size={15} className="text-accent" />
+            <PenTool size={15} className="text-accent" />
             {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "이 작품을 이어서 그린 리믹스 작품들")}<span className="numeral text-fg-3">{work.remixedChildren.length}</span>
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">

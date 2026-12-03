@@ -60,4 +60,46 @@ describe("MmorpgRecruitmentPlazaPanel", () => {
     fireEvent.click(screen.getByTestId("create-academy-classroom-btn"));
     expect(await screen.findByText(/무상 합평 보드 \[졸업작품 주간 합평반\] 개설 완료/)).toBeTruthy();
   });
+
+  it("2D 아바타 소싱 광장(6개 구역·WASD 이동·근접 감지·캠 폴백), 객관 기여도 보너스 티어, 글로벌 어시 브리지 및 SHA-256 영수증을 제공한다", async () => {
+    render(<MmorpgRecruitmentPlazaPanel />);
+
+    // 1. 2D 공간 광장 및 WebRTC 0원 가드 / 정직한 예시 부스 라벨 확인
+    expect(screen.getByTestId("plaza-spatial-floor-canvas")).toBeTruthy();
+    expect(screen.getByTestId("plaza-webrtc-zero-cost-guard").textContent).toContain("과금 0원 가드");
+    expect(screen.getByTestId("plaza-presence-honest-badge").textContent).toContain("예시 부스 8곳");
+
+    // 2. 구역 이동(동남아·글로벌 어시 온보딩 존) 및 WASD 키보드 이동으로 근접 부스 감지
+    fireEvent.click(screen.getByTestId("plaza-zone-warp-sea-onboarding"));
+    expect(screen.getByTestId("plaza-player-coords").textContent).toContain("동남아·글로벌 어시 온보딩 존");
+    expect(screen.getByTestId("plaza-nearby-booth-av-sea-vn")).toBeTruthy();
+
+    const mapSurface = screen.getByTestId("plaza-spatial-map-surface");
+    fireEvent.keyDown(mapSurface, { key: "d" });
+    expect(screen.getByTestId("plaza-player-coords").textContent).toContain("(56%, 74%)");
+
+    // 3. JSDOM 환경에서 캠 미리보기 클릭 시 크래시 없이 텍스트 모드 폴백 안내 표시
+    fireEvent.click(screen.getByTestId("plaza-toggle-cam-btn"));
+    expect(await screen.findByTestId("plaza-media-fallback-notice")).toBeTruthy();
+
+    // 4. 객관 기여도·신뢰도 점수(0~100) 및 티어별 직접 정산 권장 보너스 + 활동 크레딧 표시
+    const anchorTier = screen.getByTestId("trust-bonus-tier-av-1").textContent ?? "";
+    expect(anchorTier).toContain("기여 신뢰도");
+    expect(anchorTier).toContain("당사자 직접 정산 권장 보너스 +10%");
+    expect(anchorTier).toContain("+50C");
+
+    // 5. 동남아·글로벌 어시 브리지: 시차 겹침 · 작업 지시서 채팅 투입 · 3컷 트라이얼 · SHA-256 영수증
+    expect(screen.getByTestId("plaza-timezone-overlap-banner").textContent).toContain("실시간 동시 협업 적합");
+    fireEvent.click(screen.getByTestId("plaza-insert-brief-to-chat-btn"));
+    expect(screen.getByTestId("plaza-chat-bilingual-preview").textContent).toContain("공정 변환");
+
+    fireEvent.click(screen.getByTestId("global-bridge-tab-trial"));
+    expect(screen.getByTestId("plaza-trial-readiness-verdict").textContent).toContain("필수 검수 기준 1건");
+
+    fireEvent.click(screen.getByTestId("global-bridge-tab-receipt"));
+    fireEvent.click(screen.getByTestId("plaza-generate-sha256-receipt-btn"));
+    const receiptOut = await screen.findByTestId("plaza-sha256-receipt-output");
+    expect(receiptOut.textContent).toContain("중개 수수료 0%");
+    expect(receiptOut.textContent).toMatch(/SHA-256:\s*[a-f0-9]{64}/u);
+  });
 });

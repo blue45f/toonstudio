@@ -342,6 +342,11 @@ describe("Demo 3 접근성(P2-6) · 정직 비교·보조 기기(P1-2/P2-7) · �
     expect(screen.getByRole("link", { name: "가입 없이 바로 그려보기" }).getAttribute("href")).toBe(TRY_STUDIO_ROUTE);
     expect(screen.getByRole("link", { name: "경쟁 도구 7종 정직 비교표 보기" }).getAttribute("href")).toBe(HONEST_COMPARE_ROUTE);
     expect(COMPANION_DEVICES_ROUTE).toBe("/devices");
+    const infraDisclosure = document.querySelector<HTMLDetailsElement>('[data-home-infra-disclosure="true"]');
+    expect(infraDisclosure).not.toBeNull();
+    expect(infraDisclosure?.open).toBe(false);
+    fireEvent.click(infraDisclosure!.querySelector("summary")!);
+    expect(infraDisclosure?.open).toBe(true);
     expect(screen.getByRole("link", { name: "내 기기·환경 호환성 확인" }).getAttribute("href")).toBe("/devices");
     expect(document.querySelector("section.hip-devices")?.getAttribute("aria-labelledby")).toBe("home-companion-devices-title");
 
@@ -369,6 +374,19 @@ describe("Demo 3 접근성(P2-6) · 정직 비교·보조 기기(P1-2/P2-7) · �
     expect(within(showcase).getByRole("link", { name: "멀티기기 연결 허브" }).getAttribute("href")).toBe("/devices");
     expect(within(showcase).getByRole("link", { name: "보조 디바이스 기술 매뉴얼" }).getAttribute("href")).toBe(
       COMPANION_DEVICES_MANUAL_ROUTE,
+    );
+
+    // 집 PC 남는 GPU · 로컬 Ollama(LLaMA) 플래그십 스포트라이트 카드 및 실제 경로 검증
+    const gpuSpotlight = band.querySelector<HTMLElement>('[data-home-gpu-spotlight="true"]');
+    expect(gpuSpotlight).not.toBeNull();
+    expect(gpuSpotlight?.textContent).toContain("집 PC 남는 GPU · 로컬 Ollama(LLaMA) 무료 연결");
+    expect(gpuSpotlight?.textContent).toContain("₩0");
+    expect(gpuSpotlight?.textContent).toContain("npx toonstudio gpu-pair --serve");
+    expect(gpuSpotlight?.querySelector('[data-home-gpu-spotlight-devices-link="true"]')?.getAttribute("href")).toBe(
+      "/devices",
+    );
+    expect(gpuSpotlight?.querySelector('[data-home-gpu-spotlight-integrations-link="true"]')?.getAttribute("href")).toBe(
+      "/integrations",
     );
 
     // 영어 모드에서 한글이 남지 않는다.

@@ -5,10 +5,7 @@ export interface AppRouteTitleLocation {
   readonly search?: string;
 }
 
-/**
- * AppRouter owns generic/dynamic route titles. Editor-style and administration children retain
- * title ownership so nested route transitions can expose the exact active workspace title.
- */
+/** AppRouter owns generic route titles; workspace and dedicated sub-pages keep child title ownership. */
 export function shouldAppRouterOwnDocumentTitle({
   pathname,
   search = "",
@@ -21,10 +18,13 @@ export function shouldAppRouterOwnDocumentTitle({
     || pathname === "/promo-library"
     || pathname === "/about/compare"
     || pathname === "/about/technology/drawing-compare"
+    || pathname === "/about/technology/deck/ppt"
     || pathname === "/about/technology/infrastructure"
     || pathname === "/about/technology/exclusive-capabilities"
+    || /^\/about\/technology\/[a-z0-9-]+-benchmarks$/u.test(pathname)
     || pathname === "/tech/infrastructure"
     || pathname === "/docs/infrastructure"
+    || pathname === "/integrations"
   ) return false;
   if (pathname === "/events" || pathname.startsWith("/events/")) return false;
   if (pathname.startsWith("/create/")) return false;

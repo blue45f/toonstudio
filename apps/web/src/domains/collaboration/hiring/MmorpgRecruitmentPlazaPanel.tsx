@@ -7,8 +7,10 @@ import {
 } from "@/platform/studio-ecosystem-client";
 import { useStudioEcosystemStream } from "@/platform/use-studio-ecosystem-stream";
 
+import { PlazaGlobalSourcingToolkit } from "./PlazaGlobalSourcingToolkit";
 import { PlazaHandoffToolkitDisclosure } from "./PlazaHandoffToolkitDisclosure";
 import { PlazaLiveCommsBox } from "./PlazaLiveCommsBox";
+import { PlazaSpatialFloorCanvas } from "./PlazaSpatialFloorCanvas";
 import {
   DETAILED_WEBTOON_ROLES,
   assignAvatarToPartySlot,
@@ -18,6 +20,14 @@ import {
   type PlazaRecruitmentParty,
   type RoleGuildCategory,
 } from "./mmorpg-plaza-matching";
+import {
+  GLOBAL_DEFAULT_TRUST_BADGES,
+  GLOBAL_PLAZA_SAMPLE_AVATARS,
+  evaluateGlobalMatchBreakdown,
+  formatMultiCurrencyCutRate,
+  getPlazaAvatarGeoMeta,
+  type PlazaLanguageCode,
+} from "./plaza-global-sourcing-bridge";
 
 export interface MmorpgRecruitmentPlazaPanelProps {
   readonly initialParties?: readonly PlazaRecruitmentParty[];
@@ -41,86 +51,8 @@ const DEFAULT_PARTIES: readonly PlazaRecruitmentParty[] = [
   },
 ];
 
-const DEFAULT_AVATARS: readonly PlazaAssistantAvatar[] = [
-  {
-    id: "av-1",
-    nickname: "펜선장인_루나",
-    roleCode: "001.003",
-    secondaryRoleCodes: ["001.027"],
-    tier: "veteran",
-    status: "urgent-sub-ready",
-    preferredGenres: ["modern-fantasy", "action-shonen"],
-    tools: ["clip-studio-ex"],
-    cutRateKrw: 17000,
-    weeklyCapacityCuts: 65,
-    responseMinutes: 6,
-    completedEpisodes: 112,
-    urgentSubAvailable: true,
-  },
-  {
-    id: "av-2",
-    nickname: "아케인VFX_카이",
-    roleCode: "001.011",
-    secondaryRoleCodes: ["001.017", "001.019"],
-    tier: "pro",
-    status: "online-ready",
-    preferredGenres: ["modern-fantasy", "romance-fantasy"],
-    tools: ["clip-studio-ex", "photoshop"],
-    cutRateKrw: 14500,
-    weeklyCapacityCuts: 70,
-    responseMinutes: 10,
-    completedEpisodes: 54,
-    urgentSubAvailable: true,
-  },
-  {
-    id: "av-3",
-    nickname: "블렌더건축_하율",
-    roleCode: "001.021",
-    secondaryRoleCodes: ["001.008", "001.022"],
-    tier: "master",
-    status: "online-ready",
-    preferredGenres: ["modern-fantasy", "romance-fantasy"],
-    tools: ["blender", "sketchup", "snaptoon"],
-    cutRateKrw: 21000,
-    weeklyCapacityCuts: 50,
-    responseMinutes: 12,
-    completedEpisodes: 140,
-    urgentSubAvailable: false,
-  },
-];
-
-const DEFAULT_TRUST_BADGES: Readonly<Record<string, PlazaTrustBadgeView>> = {
-  "av-1": {
-    avatarId: "av-1",
-    nickname: "펜선장인_루나",
-    verifiedHandoffCount: 112,
-    onTimeDeliveryRatePct: 98,
-    cleanPassRatePct: 91,
-    medianResponseMinutes: 6,
-    badgeTier: "studio-anchor",
-    badgeLabelKo: "안정 마감 마스터",
-  },
-  "av-2": {
-    avatarId: "av-2",
-    nickname: "아케인VFX_카이",
-    verifiedHandoffCount: 54,
-    onTimeDeliveryRatePct: 93,
-    cleanPassRatePct: 83,
-    medianResponseMinutes: 10,
-    badgeTier: "clean-finisher",
-    badgeLabelKo: "1회 승인 우수",
-  },
-  "av-3": {
-    avatarId: "av-3",
-    nickname: "블렌더건축_하율",
-    verifiedHandoffCount: 140,
-    onTimeDeliveryRatePct: 97,
-    cleanPassRatePct: 90,
-    medianResponseMinutes: 12,
-    badgeTier: "studio-anchor",
-    badgeLabelKo: "안정 마감 마스터",
-  },
-};
+const DEFAULT_AVATARS: readonly PlazaAssistantAvatar[] = GLOBAL_PLAZA_SAMPLE_AVATARS;
+const DEFAULT_TRUST_BADGES: Readonly<Record<string, PlazaTrustBadgeView>> = GLOBAL_DEFAULT_TRUST_BADGES;
 
 const GUILD_LABELS: Readonly<Record<RoleGuildCategory | "all", string>> = {
   all: "전체 직군 (28)",
@@ -148,6 +80,8 @@ export function MmorpgRecruitmentPlazaPanel({
   const [handoffReviewPath, setHandoffReviewPath] = useState<string | null>(null);
   const [trustBadges, setTrustBadges] =
     useState<Readonly<Record<string, PlazaTrustBadgeView>>>(DEFAULT_TRUST_BADGES);
+  const [targetLang, setTargetLang] = useState<PlazaLanguageCode>("en");
+  const [chatDraftFromBridge, setChatDraftFromBridge] = useState<string | null>(null);
   const stream = useStudioEcosystemStream(true);
   const latestPlazaEventId = useMemo(
     () => stream.events.find((e) => e.type === "plaza.party_created" || e.type === "plaza.slot_assigned")?.id ?? null,
@@ -284,15 +218,27 @@ export function MmorpgRecruitmentPlazaPanel({
         <div className="flex min-w-0 items-center gap-2">
           <Swords className="size-4 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden="true" />
           <h3 className="text-sm font-medium leading-[1.4] tracking-[-0.01em] text-fg">
-            MMORPG 구인 광장 · 실시간 어시 매칭
+            MMORPG 글로벌 인력 소싱 광장 · 실시간 어시 매칭
           </h3>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2.5 py-1 text-xs tabular-nums text-fg-2">
           <Users className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
-          광장 대기 {initialAvatars.length}명 · {DETAILED_WEBTOON_ROLES.length}개 직군 ·{" "}
+          예시 부스 {initialAvatars.length}명 · {DETAILED_WEBTOON_ROLES.length}개 직군 ·{" "}
           {stream.status === "connected" ? "실시간" : "로컬"}
         </span>
       </header>
+
+      <PlazaSpatialFloorCanvas
+        avatars={initialAvatars}
+        streamConnected={stream.status === "connected"}
+        onFocusBoothChat={(avatar) => {
+          setChatDraftFromBridge(
+            `@${avatar.nickname} 님, [${getDetailedWebtoonRole(activeSlot.roleCode).labelKo}] 컷당 ${activeSlot.budgetPerCutKrw.toLocaleString("ko-KR")}원 조건으로 투입 가능하실까요?`,
+          );
+          setNotice(`${avatar.nickname} 님과의 대화 초안을 광장 라운지 입력창에 채웠어요.`);
+        }}
+        onQuickInviteBooth={(avatar) => handleInvite(avatar.id, avatar.nickname)}
+      />
 
       <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3 sm:flex-row sm:items-center">
         <input
@@ -399,14 +345,27 @@ export function MmorpgRecruitmentPlazaPanel({
           {matches.map((match) => {
             const alreadyAssigned = activeSlot.filledAvatarIds.includes(match.avatarId);
             const trust = trustBadges[match.avatarId];
+            const avatar = initialAvatars.find((item) => item.id === match.avatarId);
+            const geo = getPlazaAvatarGeoMeta(match.avatarId);
+            const globalEval = avatar
+              ? evaluateGlobalMatchBreakdown(party, activeSlot, avatar, trust)
+              : null;
+            const rateDisplay = avatar
+              ? formatMultiCurrencyCutRate(avatar.cutRateKrw, targetLang)
+              : null;
             return (
               <li
                 key={match.avatarId}
                 className="flex flex-col gap-2.5 rounded-lg border border-line bg-card px-3.5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-medium text-fg">{match.nickname}</span>
+                    {geo ? (
+                      <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] text-fg-3">
+                        예시 부스 · {geo.cityLabelKo} (UTC{geo.utcOffsetHours >= 0 ? `+${geo.utcOffsetHours}` : geo.utcOffsetHours})
+                      </span>
+                    ) : null}
                     <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium tabular-nums text-accent">
                       적합도 {match.score}점
                     </span>
@@ -420,8 +379,30 @@ export function MmorpgRecruitmentPlazaPanel({
                       </span>
                     ) : null}
                   </div>
+                  {globalEval ? (
+                    <div
+                      data-testid={`trust-bonus-tier-${match.avatarId}`}
+                      className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] tabular-nums text-fg-2"
+                    >
+                      <span className="rounded border border-accent/30 bg-accent-soft/60 px-1.5 py-0.5 font-semibold text-accent">
+                        기여 신뢰도 {globalEval.trustEvaluation.trustScore}점 · {globalEval.trustEvaluation.tierLabelKo}
+                      </span>
+                      <span className="font-medium text-fg">
+                        {globalEval.trustEvaluation.directBonusGuideKo}
+                      </span>
+                      <span className="text-good">
+                        {globalEval.trustEvaluation.platformCreditGuideKo}
+                      </span>
+                      {rateDisplay ? (
+                        <span className="text-fg-3">· {rateDisplay.fullLabel}</span>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <p className="mt-1 text-xs leading-[1.5] text-fg-3">
                     {match.compatible ? match.highlightsKo.join(" · ") : match.blockersKo.join(" · ")}
+                    {globalEval
+                      ? ` · ${globalEval.timezoneOverlap.summaryKo} · 세부배점(정시+${globalEval.trustEvaluation.breakdown.onTimePoints}/승인+${globalEval.trustEvaluation.breakdown.cleanPassPoints}/납품+${globalEval.trustEvaluation.breakdown.handoffPoints}/응답+${globalEval.trustEvaluation.breakdown.responsePoints}/3컷+${globalEval.trustEvaluation.breakdown.trialPoints})`
+                      : ""}
                   </p>
                 </div>
                 <button
@@ -437,7 +418,21 @@ export function MmorpgRecruitmentPlazaPanel({
             );
           })}
         </ul>
+        <p className="text-[11px] text-fg-3">
+          기여·신뢰도 점수와 권장 보너스(+5%/+10%)는 에스크로·결제 대행 없이 당사자 간 직접 정산 시 참고하는 투명 지표예요.
+        </p>
       </div>
+
+      <PlazaGlobalSourcingToolkit
+        partyId={party.partyId}
+        activeRoleCode={activeSlot.roleCode}
+        activeBudgetPerCutKrw={activeSlot.budgetPerCutKrw}
+        avatars={initialAvatars}
+        trustBadges={trustBadges}
+        targetLang={targetLang}
+        onChangeTargetLang={setTargetLang}
+        onInsertBriefToChat={(brief) => setChatDraftFromBridge(brief)}
+      />
 
       <PlazaLiveCommsBox
         activePartyId={party.partyId}
@@ -446,6 +441,10 @@ export function MmorpgRecruitmentPlazaPanel({
         activeRoleLabel={getDetailedWebtoonRole(activeSlot.roleCode).labelKo}
         handoffReviewPath={handoffReviewPath}
         latestMessageEvent={latestMessageEvent}
+        externalDraft={chatDraftFromBridge}
+        onConsumeExternalDraft={() => setChatDraftFromBridge(null)}
+        targetLang={targetLang}
+        onChangeTargetLang={setTargetLang}
       />
 
       <PlazaHandoffToolkitDisclosure partyId={party.partyId} />

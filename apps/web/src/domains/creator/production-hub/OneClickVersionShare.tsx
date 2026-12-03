@@ -63,7 +63,7 @@ const PERMISSION_META: ReadonlyArray<{
 ];
 
 const CONFETTI_COLORS = [
-  "#6366f1", "#8b5cf6", "#ec4899", "#f59e0b",
+  "#2563eb", "#0ea5e9", "#e11d48", "#f59e0b",
   "#10b981", "#06b6d4", "#f43f5e", "#a3e635",
 ];
 

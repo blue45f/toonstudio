@@ -48,11 +48,18 @@ export interface StudioProjectDocumentEntry {
   readonly allowedWorkspaces: readonly StudioDocumentWorkspace[];
   readonly width: number | null;
   readonly height: number | null;
+  /** 인쇄 해상도(px/inch). 미지정이면 null — 픽셀 캔버스 자체에는 영향을 주지 않는다. */
+  readonly dpi: number | null;
   readonly pageCount: number;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly lastOpenedAt: string;
 }
+
+/** 문서에 기록하는 인쇄 해상도 범위. 범위를 벗어나면 미지정(null)으로 읽는다. */
+export const STUDIO_DOCUMENT_DPI_MIN = 72;
+export const STUDIO_DOCUMENT_DPI_MAX = 1200;
+export const STUDIO_DOCUMENT_DPI_DEFAULT = 300;
 
 export interface StudioProjectDocumentState {
   readonly schemaVersion: 1;
@@ -77,6 +84,7 @@ export interface CreateStudioProjectDocumentInput {
   readonly defaultWorkspace?: StudioDocumentWorkspace;
   readonly width?: number | null;
   readonly height?: number | null;
+  readonly dpi?: number | null;
   readonly pageCount?: number;
   readonly createdAt?: string;
 }
@@ -148,6 +156,11 @@ function parseDocument(value: unknown, projectId: string): StudioProjectDocument
     allowedWorkspaces: Object.freeze([...new Set(allowedWorkspaces)]),
     width: Number.isSafeInteger(item.width) && Number(item.width) > 0 ? Number(item.width) : null,
     height: Number.isSafeInteger(item.height) && Number(item.height) > 0 ? Number(item.height) : null,
+    dpi: Number.isSafeInteger(item.dpi)
+      && Number(item.dpi) >= STUDIO_DOCUMENT_DPI_MIN
+      && Number(item.dpi) <= STUDIO_DOCUMENT_DPI_MAX
+      ? Number(item.dpi)
+      : null,
     pageCount: Number.isSafeInteger(item.pageCount) && Number(item.pageCount) > 0
       ? Number(item.pageCount)
       : 1,

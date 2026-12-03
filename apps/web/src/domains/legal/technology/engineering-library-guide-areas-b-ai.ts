@@ -112,8 +112,8 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
         "Server GPU inference sends the drawing to a server and leaves the GPU bill with the operator (speed was not compared in this repository). So large language and diffusion models are left to the cloud route (your own key).",
       ),
       cost: t(
-        "첫 사용 때 런타임 WASM 약 29.5MB와 모델(채색은 79.3MB)을 내려받습니다. WebGPU가 안 되면 느린 WASM(CPU)으로 넘어가고, 채색은 512×512 고정에 색이 옅어 클라우드 채색이 있으면 그쪽이 우선입니다.",
-        "On first use it downloads about 29.5 MB of runtime WASM and the model (79.3 MB for colorizing). Without WebGPU it falls back to slower WASM on the CPU, and colorizing is fixed at 512x512 with pale color, so cloud colorizing wins when it is available.",
+        "첫 사용 때 런타임 WASM 약 29.5MB와 모델(가장 큰 깊이 추정 모델 19.1MB)을 내려받습니다. 비상업 Tag2Pix·Paprika 가중치는 상용 번들에서 제외되어 클라우드 채색·BYO 경로로 동작하며, WebGPU가 안 되면 느린 WASM(CPU)으로 넘어갑니다.",
+        "On first use it downloads about 29.5 MB of runtime WASM and the model (largest bundled model is 19.1 MB for depth estimation). Non-commercial Tag2Pix and Paprika weights were removed from the bundle, leaving cloud/BYO routes, and without WebGPU it falls back to slower WASM on the CPU.",
       ),
       paths: [
         `${CREATOR}/studio-onnx-inference-provider.ts`,
@@ -227,8 +227,8 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
         "One paid model makes cost grow with usage, and a single AI gateway means we stop when it stops. So direct provider keys sit alongside the shared server pool.",
       ),
       cost: t(
-        "서버 공유 풀은 운영자 확인 전이라 '설정 필요'입니다. 허용 목록은 공급자 정책이 바뀔 수 있어 검토일(2026-09-16)을 남기고, 운영 CSP가 허용한 AI 주소는 4곳뿐이라 나머지는 막힐 수 있습니다.",
-        "The shared server pool awaits operator confirmation, so it is marked setup required. The allowlist records its review date (2026-09-16) because provider policies change, and the production CSP allows only four AI hosts, so others may be blocked.",
+        "서버 공유 풀은 운영자 확인 전이라 '설정 필요'입니다. 허용 목록은 공급자 정책이 바뀔 수 있어 검토일(2026-09-16)을 남기고, 운영 CSP가 허용한 AI 주소는 6곳뿐이라 나머지는 막힐 수 있습니다.",
+        "The shared server pool awaits operator confirmation, so it is marked setup required. The allowlist records its review date (2026-09-16) because provider policies change, and the production CSP allows only six AI hosts, so others may be blocked.",
       ),
       paths: [
         "apps/web/src/shared/ai/free-ai-policy.ts",

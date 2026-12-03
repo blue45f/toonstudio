@@ -367,6 +367,10 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
   const [roomPanelAutoCutaway, setRoomPanelAutoCutaway] = useState(false);
   const [sidebarModelingProOpen, setSidebarModelingProOpen] = useSidebarState(false);
   const [sidebarCompositeStageOpen, setSidebarCompositeStageOpen] = useSidebarState(false);
+  // 템플릿 탭 보조 패널은 기본 접힘 — 씬 템플릿·방 만들기가 핵심이고, 검증 장면·내 템플릿은
+  // 필요할 때 열어 쓴다. 닫힌 동안은 마운트하지 않아 지연 청크도 함께 미룬다.
+  const [sidebarVerifiedScenesOpen, setSidebarVerifiedScenesOpen] = useSidebarState(false);
+  const [sidebarUserTemplateLibraryOpen, setSidebarUserTemplateLibraryOpen] = useSidebarState(false);
   const simplePanelCopy: Record<string, { label: string; hint: string }> = {
     shapes: { label: "소품", hint: "가구와 물건, 기본 도형 놓기" },
     templates: { label: "배경", hint: "교실이나 거리, 카페 같은 장소 만들기" },
@@ -623,29 +627,59 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                       onDeleteTemplateInstance={h.deleteTemplateInstance}
                       onDeleteAllTemplateInstances={h.deleteAllTemplateInstances}
                     />
-                    <LazyVerifiedScenesPanel
-                      disabled={isRestoringScene || isUploadingModel || isSavingTemplate || applyingTemplateId !== null}
-                      onApply={entry => applyUserTemplate(entry, "verified-scene")}
-                      onLinked={() => setModelsPanelActivated(false)}
-                    />
-                    <StudioBg3dUserTemplateLibraryPanel
-                      entries={templateLibrary}
-                      status={templateLibraryStatus}
-                      notice={templateLibraryNotice}
-                      isSaving={isSavingTemplate}
-                      applyingTemplateId={applyingTemplateId}
-                      saveDisabled={
-                        isRestoringScene || isUploadingModel ||
-                        !hasStudioBg3dTemplateContent({ primitives, customModels, document: sceneBaseDocument })
-                      }
-                      applyDisabled={isRestoringScene || isUploadingModel}
-                      onSave={() => void handleSaveSceneAsTemplate()}
-                      onApply={(entry: any) => void applyUserTemplate(entry)}
-                      onDelete={(id: string) => void handleDeleteTemplate(id)}
-                      onRetry={() => {
-                        setTemplateLibraryLoadRevision((revision: number) => revision + 1);
-                      }}
-                    />
+                    <details
+                      data-testid="bg3d-sidebar-verified-scenes-disclosure"
+                      className="mt-4 rounded-xl border border-line bg-card [word-break:keep-all]"
+                      onToggle={(event) => setSidebarVerifiedScenesOpen(event.currentTarget.open)}
+                    >
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
+                        <span>{t("studio.bg3d.verified.title", "검증 모델 장면")}</span>
+                        <span className="text-[11px] text-fg-3">검증된 GLB 장면</span>
+                      </summary>
+                      {sidebarVerifiedScenesOpen ? (
+                        <div className="border-t border-line p-2.5">
+                          <SidebarSuspense fallback={<p className="p-2 text-xs text-fg-3">{bg3dPanelStatusText("studio.bg3dPanelStatus.editorSidebar.verifiedScenesLoading", "검증 장면을 불러오는 중이에요…")}</p>}>
+                            <LazyVerifiedScenesPanel
+                              disabled={isRestoringScene || isUploadingModel || isSavingTemplate || applyingTemplateId !== null}
+                              onApply={entry => applyUserTemplate(entry, "verified-scene")}
+                              onLinked={() => setModelsPanelActivated(false)}
+                            />
+                          </SidebarSuspense>
+                        </div>
+                      ) : null}
+                    </details>
+                    <details
+                      data-testid="bg3d-sidebar-user-template-library-disclosure"
+                      className="mt-4 rounded-xl border border-line bg-card [word-break:keep-all]"
+                      onToggle={(event) => setSidebarUserTemplateLibraryOpen(event.currentTarget.open)}
+                    >
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
+                        <span>{t("studio.bg3d.userTemplateLibrary.title", "내 템플릿")}</span>
+                        <span className="text-[11px] text-fg-3">{templateLibrary.length}개</span>
+                      </summary>
+                      {sidebarUserTemplateLibraryOpen ? (
+                        <div className="border-t border-line p-2.5">
+                          <StudioBg3dUserTemplateLibraryPanel
+                            entries={templateLibrary}
+                            status={templateLibraryStatus}
+                            notice={templateLibraryNotice}
+                            isSaving={isSavingTemplate}
+                            applyingTemplateId={applyingTemplateId}
+                            saveDisabled={
+                              isRestoringScene || isUploadingModel ||
+                              !hasStudioBg3dTemplateContent({ primitives, customModels, document: sceneBaseDocument })
+                            }
+                            applyDisabled={isRestoringScene || isUploadingModel}
+                            onSave={() => void handleSaveSceneAsTemplate()}
+                            onApply={(entry: any) => void applyUserTemplate(entry)}
+                            onDelete={(id: string) => void handleDeleteTemplate(id)}
+                            onRetry={() => {
+                              setTemplateLibraryLoadRevision((revision: number) => revision + 1);
+                            }}
+                          />
+                        </div>
+                      ) : null}
+                    </details>
                   </Suspense>
                 ) : null}
 
@@ -754,6 +788,8 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
               materializationKind={sharedStageMaterializationKind}
               captureElementCount={sharedCharacterCaptureElementIds.length}
               toneOutputType={ltToneSettings.type}
+              transparentInsert={transparentInsert}
+              onTransparentInsertChange={updateBackgroundTransparency}
               simpleMode={simpleMode}
             />
           </aside>

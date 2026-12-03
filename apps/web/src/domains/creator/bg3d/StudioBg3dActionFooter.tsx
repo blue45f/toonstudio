@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, ImagePlus, Loader2, Save, X } from "lucide-react";
+import { useId } from "react";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -47,6 +48,8 @@ interface StudioBg3dActionFooterProps {
   readonly materializationKind: StudioBg3dSharedStageMaterializationKind;
   readonly captureElementCount: number;
   readonly toneOutputType: string;
+  readonly transparentInsert?: boolean;
+  readonly onTransparentInsertChange?: (transparent: boolean) => void;
   readonly simpleMode?: boolean;
 }
 
@@ -79,14 +82,18 @@ export function StudioBg3dActionFooter({
   materializationKind,
   captureElementCount,
   toneOutputType,
+  transparentInsert = false,
+  onTransparentInsertChange,
   simpleMode = false,
 }: StudioBg3dActionFooterProps) {
   const t = useT();
+  const transparentCheckboxId = useId();
+  const transparentHintId = `${transparentCheckboxId}-hint`;
   const fixedCutLabel = frozenCut && sixPass ? (operation === "update" ? "고정 컷 6패스 저장" : "고정 컷 6패스 추가") : teamCut ? "팀에 새 컷 레이어 저장" : frozenCut ? (operation === "update" ? "고정 컷 레이어 업데이트" : "고정 컷 레이어 추가") : null;
   const isPreparing = isCapturing || isRestoringScene || hasPendingClone || hasPendingSharedCharacter;
 
   return (
-    <>
+    <div data-studio-bg3d-action-footer-root="true" className="relative z-10 shrink-0 border-t border-line bg-panel pt-2">
       {webglContextState !== "active" ? (
         <div
           role="status"
@@ -186,7 +193,32 @@ export function StudioBg3dActionFooter({
         </div>
       ) : null}
 
-      <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 min-[360px]:px-4 sm:px-5 sm:pb-3">
+      {onTransparentInsertChange ? (
+        <div className="mx-4 mb-2 sm:mx-5">
+          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-medium break-keep text-fg transition-colors hover:bg-raised motion-reduce:transition-none">
+            <label
+              htmlFor={transparentCheckboxId}
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center"
+            >
+              <span className="font-semibold text-fg">투명 배경으로 삽입</span>
+              <span id={transparentHintId} className="mt-0.5 text-[11px] font-normal text-fg-3">
+                하늘·배경색 없이 오브젝트만 투명하게 올려요
+              </span>
+            </label>
+            <input
+              id={transparentCheckboxId}
+              aria-describedby={transparentHintId}
+              type="checkbox"
+              className="size-4 shrink-0 cursor-pointer accent-accent"
+              checked={transparentInsert}
+              disabled={isPreparing}
+              onChange={(event) => onTransparentInsertChange(event.target.checked)}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <footer className="flex shrink-0 items-center justify-between gap-2 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-2 min-[360px]:px-4 sm:px-5 sm:pb-3">
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -223,6 +255,8 @@ export function StudioBg3dActionFooter({
             "min-w-0 shrink whitespace-normal break-keep tabular-nums border-accent/60 bg-accent text-on-accent hover:bg-accent/90 min-[360px]:min-w-36 sm:min-h-11 motion-reduce:transition-none",
           )}
           disabled={insertDisabled}
+          title={insertDisabled ? (error ?? outputUnavailableReason ?? sharedStageUpdateBlockedReason ?? (isPreparing ? "3D 장면을 준비하는 중이에요." : "장면에 배경·도형·모델을 먼저 배치해 주세요.")) : undefined}
+          data-unavailable-reason={insertDisabled ? (error ?? outputUnavailableReason ?? sharedStageUpdateBlockedReason ?? (isPreparing ? "3D 장면을 준비하는 중이에요." : "장면에 배경·도형·모델을 먼저 배치해 주세요.")) : undefined}
           onClick={onInsert}
         >
           {isPreparing ? <Loader2 className="shrink-0 animate-spin motion-reduce:animate-none" size={14} strokeWidth={1.5} aria-hidden /> : <ImagePlus className="shrink-0" size={14} strokeWidth={1.5} aria-hidden />}
@@ -247,6 +281,6 @@ export function StudioBg3dActionFooter({
           </span>
         </button>
       </footer>
-    </>
+    </div>
   );
 }

@@ -114,10 +114,11 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
     expect(clarityCss).toContain("inset 0 1px 0 color-mix(in oklch");
     expect(clarityCss).toContain("border-inline-start:3px solid var(--studio-jewel-ink)");
 
-    // 2) 그리기 중 자동 후퇴(Breathing Auto-Recede) + prefers-reduced-motion 대응
+    // 2) 그리기 중 상단 고정 바 깜빡임 없이 터치만 잠그고 캔버스 위 플로팅 HUD만 자동 후퇴(Breathing Auto-Recede) + prefers-reduced-motion 대응
     expect(clarityCss).toContain('#studio-app-shell[data-studio-stroke-active="true"]');
     expect(clarityCss).toContain("opacity:0.24");
     expect(clarityCss).toContain("pointer-events:none");
+    expect(clarityCss).toContain("opacity:1");
     expect(clarityCss).toContain("@media (prefers-reduced-motion: reduce)");
 
     // 3) 왼손잡이 미러 레이아웃 (data-studio-handedness="left" -> order: 2)
@@ -454,5 +455,25 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
     const unavailable = loadRadialQuickMenuSlots(legacy, () => { throw new Error("차단된 설정 저장소"); });
     expect(unavailable.slice(0, 6)).toEqual(legacy);
     expect(unavailable.slice(6).map(({ actionId }) => actionId)).toEqual(["eyedropper", "merge-down"]);
+  });
+
+  it("2행 브러시·옵션 바가 3개 인스트루먼트 포드(브러시·필기감·뷰)와 동심원 주 색 스와치 링을 구성한다", () => {
+    const setColor = vi.fn();
+    const session = createErgonomicsSession({
+      color: "#1f4435",
+      setColor,
+    });
+    const { container } = render(<StudioDrawingQuickErgonomicsBar session={session} />);
+
+    expect(container.querySelector('[data-studio-instrument-pod="brush"]')).not.toBeNull();
+    expect(container.querySelector('[data-studio-instrument-pod="feel"]')).not.toBeNull();
+    expect(container.querySelector('[data-studio-instrument-pod="view"]')).not.toBeNull();
+
+    const swatchRing = container.querySelector('[data-studio-color-swatch-ring="true"]');
+    expect(swatchRing).not.toBeNull();
+    const colorInput = screen.getByLabelText("주 색 선택") as HTMLInputElement;
+    expect(swatchRing?.contains(colorInput)).toBe(true);
+    fireEvent.change(colorInput, { target: { value: "#0d9488" } });
+    expect(setColor).toHaveBeenCalledWith("#0d9488");
   });
 });

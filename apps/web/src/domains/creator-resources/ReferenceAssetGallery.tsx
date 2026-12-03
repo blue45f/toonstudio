@@ -19,12 +19,12 @@ export function ResultSkeleton({ density }: { density: ReferenceDensity }) {
   return (
     <div className={`grid gap-4 ${density === "compact" ? "sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"}`} aria-hidden="true">
       {Array.from({ length: 8 }, (_, index) => (
-        <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel">
-          <div className={`${density === "compact" ? "aspect-square" : "aspect-[4/3]"} animate-pulse bg-raised`} />
+        <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel motion-safe:animate-pulse motion-reduce:animate-none">
+          <div className={`${density === "compact" ? "aspect-square" : "aspect-[4/3]"} bg-raised`} />
           <div className="space-y-3 p-4">
-            <div className="h-3 w-24 animate-pulse rounded bg-raised" />
-            <div className="h-5 w-4/5 animate-pulse rounded bg-raised" />
-            <div className="h-3 w-3/5 animate-pulse rounded bg-raised" />
+            <div className="h-3 w-24 rounded bg-raised" />
+            <div className="h-5 w-4/5 rounded bg-raised" />
+            <div className="h-3 w-3/5 rounded bg-raised" />
           </div>
         </div>
       ))}

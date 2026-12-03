@@ -53,6 +53,74 @@ export function WorkspaceTeamContent({ project, links }: {
   </div>;
 }
 
+const EXPLORE_PIPELINE_STAGES = [
+  { id: "plan", num: "01", ko: "기획", en: "Plan", tab: "learn" },
+  { id: "storyboard", num: "02", ko: "콘티", en: "Storyboard", tab: "learn" },
+  { id: "scene-3d", num: "03", ko: "3D 배경·캐릭터", en: "3D & Character", tab: "materials" },
+  { id: "ink-color", num: "04", ko: "선화·채색", en: "Ink & Color", tab: "materials" },
+  { id: "letter-qc", num: "05", ko: "식자·검수", en: "Letter & QC", tab: "people" },
+  { id: "release", num: "06", ko: "출고", en: "Release", tab: "works" },
+] as const;
+
+type ExploreTabId = "works" | "materials" | "people" | "learn";
+
+const EXPLORE_VISUAL_PROFILES: Readonly<Record<ExploreTabId, {
+  readonly imageSrc: string;
+  readonly altKo: string;
+  readonly altEn: string;
+  readonly badgeKo: string;
+  readonly badgeEn: string;
+  readonly summaryKo: string;
+  readonly summaryEn: string;
+  readonly stageHintKo: string;
+  readonly stageHintEn: string;
+}>> = {
+  works: {
+    imageSrc: "/images/section-explore.webp",
+    altKo: "공개 웹툰 쇼케이스와 작품 탐색 아틀리에 일러스트",
+    altEn: "Creator showcase and story discovery atelier illustration",
+    badgeKo: "06 출고 · 공개 감상",
+    badgeEn: "06 Release · Showcase",
+    summaryKo: "완성된 회차와 연재 리듬을 살펴보며 내 작품의 마감 기준을 가늠해 보세요.",
+    summaryEn: "Study finished episodes and serialization pacing to calibrate your release bar.",
+    stageHintKo: "출고·전시 단계 연동",
+    stageHintEn: "Connected to Release stage",
+  },
+  materials: {
+    imageSrc: "/images/section-market.webp",
+    altKo: "브러시와 3D 배경 소재를 고르는 아틀리에 일러스트",
+    altEn: "Atelier illustration for selecting brushes and 3D scene materials",
+    badgeKo: "03–04 배경·작화 소재",
+    badgeEn: "03–04 Scene & Ink Assets",
+    summaryKo: "3D 배경, 포즈, 펜 브러시와 출처가 분명한 참고자료를 바로 원고에 연결해요.",
+    summaryEn: "Connect verified 3D sets, poses, ink brushes, and sourced references straight into pages.",
+    stageHintKo: "3D·선화·채색 단계 연동",
+    stageHintEn: "Connected to 3D & Ink stages",
+  },
+  people: {
+    imageSrc: "/images/section-community.webp",
+    altKo: "동료 창작자와 협업·소통하는 커뮤니티 아틀리에 일러스트",
+    altEn: "Creator community and collaboration atelier illustration",
+    badgeKo: "05 분업·검수·커뮤니티",
+    badgeEn: "05 Review & Collaboration",
+    summaryKo: "역할별 어시스턴트, 포트폴리오, 공모전과 동료 창작자 피드백을 한 흐름으로 찾아요.",
+    summaryEn: "Find stage specialists, verified portfolios, contests, and peer critique in one flow.",
+    stageHintKo: "식자·검수·협업 단계 연동",
+    stageHintEn: "Connected to Letter & QC stage",
+  },
+  learn: {
+    imageSrc: "/images/section-learn.webp",
+    altKo: "웹툰 기획과 작화 기법을 단계별로 익히는 배움 아틀리에 일러스트",
+    altEn: "Learning atelier illustration for webtoon planning and drawing craft",
+    badgeKo: "01–02 기획·콘티·학습",
+    badgeEn: "01–02 Plan & Storyboard",
+    summaryKo: "기획 워크시트와 콘티 호흡부터 막힌 툴 사용법까지 단계별 가이드로 익혀요.",
+    summaryEn: "Build planning habits, storyboard pacing, and tool fluency step by step.",
+    stageHintKo: "기획·콘티 단계 연동",
+    stageHintEn: "Connected to Plan & Storyboard",
+  },
+};
+
 export function WorkspaceExploreContent() {
   const bt = useBilingual("WorkspaceExploreContent");
   const [tab, select] = useWorkspaceSection(["works", "materials", "people", "learn"] as const);
@@ -81,10 +149,88 @@ export function WorkspaceExploreContent() {
     ] },
   } satisfies Record<typeof tab, { title: string; items: Destination[] }>;
   const group = groups[tab];
+  const visual = EXPLORE_VISUAL_PROFILES[tab];
   return <div className="workspace-section-content">
     <div className="workspace-tabs" role="group" aria-label={bt("탐색 분류", "Explore categories")}>
       {tabs.map(([key, text]) => <button type="button" key={key} aria-pressed={tab === key} onClick={() => select(key)}>{text}</button>)}
     </div>
-    <section className="workspace-section-body"><div className="workspace-section-intro"><h2>{group.title}</h2><p>{bt("작업 중인 비공개 원고는 공개 콘텐츠와 따로 관리돼요.", "Private work in progress stays separate from public content.")}</p></div><DestinationList items={group.items} /></section>
+    <section className="workspace-section-body">
+      <div className="workspace-section-intro">
+        <h2>{group.title}</h2>
+        <p>{bt("작업 중인 비공개 원고는 공개 콘텐츠와 따로 관리돼요.", "Private work in progress stays separate from public content.")}</p>
+      </div>
+
+      <article
+        className="workspace-explore-visual-card"
+        data-testid="hub-atelier-pipeline-card"
+        data-explore-tab={tab}
+      >
+        <div className="workspace-pipeline-strip" aria-label={bt("웹툰 6단계 제작 흐름", "6-stage webtoon production pipeline")}>
+          <div className="workspace-pipeline-header">
+            <span className="workspace-pipeline-kicker">{bt("웹툰 6단계 공정 흐름", "6-STAGE WEBTOON PIPELINE")}</span>
+            <span className="workspace-pipeline-hint">{bt(visual.stageHintKo, visual.stageHintEn)}</span>
+          </div>
+          <svg
+            className="workspace-pipeline-rail"
+            viewBox="0 0 600 18"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <line x1="24" y1="9" x2="576" y2="9" stroke="var(--color-line-strong)" strokeWidth="2" strokeLinecap="round" />
+            {EXPLORE_PIPELINE_STAGES.map((stage, idx) => {
+              const cx = 24 + idx * 110.4;
+              const active = stage.tab === tab;
+              return (
+                <g key={stage.id}>
+                  <circle
+                    cx={cx}
+                    cy="9"
+                    r={active ? 6.5 : 4}
+                    fill={active ? "var(--color-accent)" : "var(--color-card)"}
+                    stroke={active ? "var(--color-accent)" : "var(--color-line-strong)"}
+                    strokeWidth="2"
+                  />
+                </g>
+              );
+            })}
+          </svg>
+          <ol className="workspace-pipeline-steps">
+            {EXPLORE_PIPELINE_STAGES.map((stage) => {
+              const active = stage.tab === tab;
+              return (
+                <li key={stage.id} data-active={active ? "true" : "false"}>
+                  <span className="workspace-pipeline-num">{stage.num}</span>
+                  <span className="workspace-pipeline-label">{bt(stage.ko, stage.en)}</span>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+
+        <div className="workspace-explore-stage-grid">
+          <figure className="workspace-explore-art-frame">
+            <img
+              src={visual.imageSrc}
+              alt={bt(visual.altKo, visual.altEn)}
+              width={640}
+              height={360}
+              loading="eager"
+              decoding="async"
+            />
+          </figure>
+          <div className="workspace-explore-stage-copy">
+            <span className="workspace-explore-stage-badge">{bt(visual.badgeKo, visual.badgeEn)}</span>
+            <h3>{group.title}</h3>
+            <p>{bt(visual.summaryKo, visual.summaryEn)}</p>
+            <p className="workspace-explore-stage-count">
+              {bt(`연결된 탐색 공간 ${group.items.length}곳`, `${group.items.length} linked destinations`)}
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <DestinationList items={group.items} />
+    </section>
   </div>;
 }

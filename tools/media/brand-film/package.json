@@ -6,6 +6,7 @@
   "scripts": {
     "studio": "remotion studio src/index.tsx --public-dir=../../../apps/web/public",
     "render": "node render.mjs",
+    "render:page-guides": "node render-page-guides.mjs",
     "render:product-tour": "node render-product-tour.mjs",
     "generate:product-tour-narration": "node generate-product-tour-narration.mjs",
     "verify:product-tour-narration": "node generate-product-tour-narration.mjs --check",
@@ -30,6 +31,9 @@
   },
   "overrides": {
     "zod": "4.6.7",
-    "cross-spawn": "^7.1.0"
+    "cross-spawn": "^7.1.0",
+    "@remotion/renderer": {
+      "ws": "8.23.1"
+    }
   }
 }

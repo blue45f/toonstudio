@@ -17,20 +17,23 @@ const {
   LegalController,
 } = require("../apps/api/dist/apps/api/src/modules/legal/legal.controller.js");
 
-// Privacy revision 456b874bd (2026-09-18) added business-inquiry disclosures.
-// Terms revision 192f558c (2026-09-30) fixed a legal typo ("툰스튜디오이" → "툰스튜디오가").
+// Privacy & Terms revision 2026-12-02: PIPA Art. 22-2/26/28-8/29/30, AI Basic Act Art. 31, E-Commerce Art. 17.
 // Pin those reviewed versions; a runtime/build repair must never rewrite the policy body.
 for (const [policy, digest] of [
-  ["terms-of-service", "15726556519a7bb1d45fd0c3fe336b1011a08aa61d0707cb2b7e170dce7d1fae"],
-  ["privacy-policy", "e95abfe52c30de61a94aac2cc37044384c49440aafd5058f8db3322346e20204"],
+  ["terms-of-service", "995482dc26c4d00e687904bc22a2247ddb7503d472f14138b285f8aa174b0589"],
+  ["privacy-policy", "5d91dc248320d6a023896a82364ed8f7c5202d140017dfc91dcdaa660d38873f"],
 ]) {
   test(`${policy}: reviewed legal body is unchanged and its identity is stable`, () => {
     const document = getStaticPolicyDocument(policy);
     assert.equal(createHash("sha256").update(document.body).digest("hex"), digest);
     assert.equal(document.source, "static");
     if (policy === "privacy-policy") {
-      assert.equal(document.versionLabel, "내장본 v2026.09.18");
-      assert.equal(document.contentHash, "static-privacy-20260918-toonstudio-business-inquiries");
+      assert.equal(document.versionLabel, "내장본 v2026.12.02");
+      assert.equal(document.contentHash, "static-privacy-20261202-toonstudio-pipa-compliance");
+    }
+    if (policy === "terms-of-service") {
+      assert.equal(document.versionLabel, "내장본 v2026.12.02");
+      assert.equal(document.contentHash, "static-terms-20261202-toonstudio-ai-ecommerce");
     }
     assert.equal(document, getStaticPolicyDocument(policy));
     assert.equal(Object.isFrozen(document), true);

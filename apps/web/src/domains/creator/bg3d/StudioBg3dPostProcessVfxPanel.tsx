@@ -1,4 +1,4 @@
-import { Aperture, Sparkles, Sun, Palette } from "lucide-react";
+import { Aperture, SlidersHorizontal, Sun, Palette } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 import {
@@ -92,7 +92,7 @@ export function StudioBg3dPostProcessVfxPanel({
               key={lut.id}
               type="button"
               onClick={() => handleLutSelect(lut.id)}
-              className={`flex flex-col items-start rounded-lg border p-2 text-left transition-all ${
+              className={`flex flex-col items-start rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                 config.colorGrading === lut.id
                   ? "border-accent bg-accent/10 font-bold text-accent shadow-sm"
                   : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -128,7 +128,7 @@ export function StudioBg3dPostProcessVfxPanel({
               type="button"
               data-testid={`bg3d-webtoon-filter-${preset.id}`}
               onClick={() => handleWebtoonFilterSelect(preset.id)}
-              className={`rounded border px-2 py-1 text-left text-[0.66rem] transition-all ${
+              className={`rounded border px-2 py-1 text-left text-[0.66rem] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                 selectedWebtoonFilterId === preset.id
                   ? "border-accent bg-accent/10 font-bold text-accent"
                   : "border-line bg-raised/50 text-fg-2 hover:text-fg"
@@ -156,7 +156,7 @@ export function StudioBg3dPostProcessVfxPanel({
           <button
             type="button"
             onClick={handleToggleDof}
-            className={`rounded px-2 py-0.5 font-mono text-[0.65rem] font-bold transition-all ${
+            className={`rounded px-2 py-0.5 font-mono text-[0.65rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
               config.dof.enabled
                 ? "bg-accent text-on-accent"
                 : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -230,7 +230,7 @@ export function StudioBg3dPostProcessVfxPanel({
           <button
             type="button"
             onClick={handleToggleBloom}
-            className={`rounded px-2 py-0.5 font-mono text-[0.65rem] font-bold transition-all ${
+            className={`rounded px-2 py-0.5 font-mono text-[0.65rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
               config.bloom.enabled
                 ? "bg-accent text-on-accent"
                 : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -271,9 +271,9 @@ export function StudioBg3dPostProcessVfxPanel({
       <button
         type="button"
         onClick={() => onApplyPostProcessConfig?.(config)}
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
       >
-        <Sparkles className="size-3.5" />
+        <SlidersHorizontal className="size-3.5" aria-hidden="true" />
         <span>3D 뷰포트에 렌즈 PostFX 적용</span>
       </button>
     </div>

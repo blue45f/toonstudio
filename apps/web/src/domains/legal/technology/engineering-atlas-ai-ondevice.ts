@@ -28,17 +28,17 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
       "ONNX is a common file format for AI models, and ONNX Runtime Web is the engine that runs such a file in the browser. It has two execution providers. WebGPU uses the graphics chip directly and is fast, but support varies by device and browser; WASM runs anywhere but on the CPU, so it is slower. The flow is the same for every model: shrink the image to the model's size, run the model, and composite the result back at the original resolution. Downloaded model bytes are rejected if their SHA-256 differs from the registered value, and if the document changed by the time inference ends (a different epoch number), the result is thrown away.",
     ),
     t(
-      "서버 GPU로 돌리는 대안은 빠르고 큰 모델도 쓸 수 있지만, 그림이 서버로 가고 GPU 비용이 운영자에게 남습니다. 그래서 이미지 한 장으로 끝나는 작은 모델만 기기에서 돌리고, 큰 언어·확산 모델은 클라우드 경로(내 키)에 맡깁니다. 고른 모델 파일 11개(합계 176,890,703바이트) 가운데 9개는 상업 사용이 가능한 허용형 라이선스(MIT, BSD-3-Clause, Apache-2.0)이고(그중 Face Paint와 말풍선 글자 검출기는 학습 출처를 추가 검토 중), 채색(Tag2Pix)과 풍경 애니풍(AnimeGANv2 Paprika) 가중치 2개는 비상업·불명확한 조건이라 상용 배포 차단 대상입니다(모델 라이선스 표). 코드 주석은 크기, 속도, 품질의 한계는 받아들여도 라이선스 기준은 양보하지 않는다고 적고 있습니다.",
-      "Running on a server GPU is the alternative: fast, and big models are possible, but the drawing goes to a server and the GPU bill stays with the operator. So only small models that finish with a single image run on the device, while large language and diffusion models are left to the cloud route (your own key). Of the eleven chosen model files (176,890,703 bytes in total), nine carry permissive, commercially usable licenses (MIT, BSD-3-Clause, Apache-2.0), with the training provenance of Face Paint and the balloon text detector still under additional review; the colorizing (Tag2Pix) and scenery anime (AnimeGANv2 Paprika) weights have non-commercial or unresolved terms and are blocked from commercial distribution (see the model license table). A code comment says size, speed and quality limits are accepted but the license standard is not given up.",
+      "서버 GPU로 돌리는 대안은 빠르고 큰 모델도 쓸 수 있지만, 그림이 서버로 가고 GPU 비용이 운영자에게 남습니다. 그래서 이미지 한 장으로 끝나는 작은 모델만 기기에서 돌리고, 큰 언어·확산 모델은 클라우드 경로(내 키)에 맡깁니다. 상용 번들 모델 파일 9개(합계 88,918,036바이트)는 모두 상업 사용이 가능한 허용형 라이선스(MIT, BSD-3-Clause, Apache-2.0)이고(그중 Face Paint와 말풍선 글자 검출기는 학습 출처를 추가 검토 중), 비상업·불명확 조건이었던 채색(Tag2Pix)과 풍경 애니풍(AnimeGANv2 Paprika) 가중치 2개는 상용 번들에서 완전히 제거했습니다(모델 라이선스 표). 코드 주석은 크기, 속도, 품질의 한계는 받아들여도 라이선스 기준은 양보하지 않는다고 적고 있습니다.",
+      "Running on a server GPU is the alternative: fast, and big models are possible, but the drawing goes to a server and the GPU bill stays with the operator. So only small models that finish with a single image run on the device, while large language and diffusion models are left to the cloud route (your own key). All nine commercially bundled model files (88,918,036 bytes in total) carry permissive, commercially usable licenses (MIT, BSD-3-Clause, Apache-2.0), with the training provenance of Face Paint and the balloon text detector still under additional review; the two non-commercial or unresolved weights (Tag2Pix and AnimeGANv2 Paprika) were completely removed from the commercial bundle (see the model license table). A code comment says size, speed and quality limits are accepted but the license standard is not given up.",
     ),
     t(
-      "정직한 한계도 있습니다. 첫 사용 때 모델(채색은 79.3MB)과 실행 엔진을 내려받아야 합니다. 채색 모델(Tag2Pix)은 2019년 모델이라 512×512 고정에 옅은 파스텔 색감이고, 클라우드 키가 있으면 클라우드 채색이 우선인 대체 경로입니다. WebGPU가 실패하면 모델 모듈이 WASM으로 넘어가는데, 이는 ADR-0018 §12의 '실패 뒤 두 번째 provider를 만들지 않는다'와 어긋나며 코드와 테스트는 폴백을 합니다. 브라우저 WebGPU 실측 성능은 확인하지 못했습니다.",
-      "There are honest limits. On first use the model (79.3 MB for colorizing) and the runtime engine must be downloaded. The colorizer (Tag2Pix) is a 2019 model fixed at 512x512 with pale pastel tones, and it is a fallback: cloud colorizing wins when a cloud key exists. When WebGPU fails, the model module moves on to WASM, which conflicts with ADR-0018 section 12 ('do not create a second provider after a failure'), while the code and tests do fall back. Real WebGPU performance in browsers was not measured.",
+      "정직한 한계도 있습니다. 첫 사용 때 모델(가장 큰 깊이 추정 모델은 19.1MB)과 실행 엔진을 내려받아야 합니다. 채색(Tag2Pix)은 비상업 기본 가중치를 번들에서 제거해 BYOK 클라우드 또는 사용자 로컬 가중치(BYO)가 필요하며(512×512 고정), WebGPU가 실패하면 모델 모듈이 WASM으로 넘어가는데, 이는 ADR-0018 §12의 '실패 뒤 두 번째 provider를 만들지 않는다'와 어긋나며 코드와 테스트는 폴백을 합니다. 브라우저 WebGPU 실측 성능은 확인하지 못했습니다.",
+      "There are honest limits. On first use the model (largest is 19.1 MB for depth estimation) and the runtime engine must be downloaded. Non-commercial Tag2Pix weights were removed from the bundle so colorizing requires BYOK cloud or user-supplied local weights (fixed at 512x512). When WebGPU fails, the model module moves on to WASM, which conflicts with ADR-0018 section 12 ('do not create a second provider after a failure'), while the code and tests do fall back. Real WebGPU performance in browsers was not measured.",
     ),
   ],
   keyPoints: [
     t("그림은 기기를 떠나지 않고, 모델·엔진만 내려받습니다", "Pixels never leave the device; only the model and engine are downloaded"),
-    t("모델 파일 11개 합계 176,890,703바이트, 허용형 9개·상용 배포 차단 2개", "Eleven model files, 176,890,703 bytes in total: nine permissive, two blocked from commercial distribution"),
+    t("모델 파일 9개 합계 88,918,036바이트, 전원 허용형 라이선스(비상업 2종 제거)", "Nine model files, 88,918,036 bytes in total: all permissive (two non-commercial weights removed)"),
     t("WebGPU가 안 되면 WASM으로, 받은 모델은 SHA-256 검증", "No WebGPU means WASM, and every model is checked by SHA-256"),
     t("추론 중 문서가 바뀌면 에포크 번호로 결과를 버립니다", "If the document changes mid-run, the epoch number discards the result"),
   ],
@@ -317,14 +317,14 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
   technologies: ["ONNX Runtime Web", "WebGPU", "WASM", "MediaPipe", "SHA-256"],
   facts: [
     {
-      value: "11 files / 176,890,703 B",
-      label: t("기기 안 ONNX 모델 파일 수와 합계(모델 8종)", "On-device ONNX model files and total size (eight models)"),
+      value: "9 files / 88,918,036 B",
+      label: t("기기 안 상업 허용 ONNX 모델 파일 수와 합계(비상업 2종 제거)", "Commercially bundled on-device ONNX model files and total size"),
       source: "apps/web/src/domains/creator/assets",
     },
     {
-      value: "79,269,994 B",
-      label: t("가장 큰 모델: Tag2Pix 채색", "Largest model: Tag2Pix colorizer"),
-      source: "apps/web/src/domains/creator/assets/tag2pix.LICENSE.md",
+      value: "19,126,267 B",
+      label: t("가장 큰 번들 모델: Depth Anything V2 Small (Apache-2.0)", "Largest bundled model: Depth Anything V2 Small (Apache-2.0)"),
+      source: "apps/web/src/domains/creator/assets/depth-anything-v2-small-q4f16.LICENSE.md",
     },
     {
       value: "1.27.0",

@@ -2733,6 +2733,49 @@ describe("StudioWebGpuEngine", () => {
     expect(fake.device.queue.submit).not.toHaveBeenCalled();
     expect(onFrameReady).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["adapter.isFallbackAdapter", () => ({ isFallbackAdapter: true, requestDevice: vi.fn() })],
+    ["adapter.info.isFallbackAdapter", () => ({ info: { isFallbackAdapter: true }, requestDevice: vi.fn() })],
+  ])("keeps WebGPU unavailable fail-closed when navigator.gpu returns a software fallback adapter (%s)", async (_label, makeAdapter) => {
+    const adapter = makeAdapter();
+    const navigatorGpu = {
+      requestAdapter: vi.fn(async () => adapter as unknown as GPUAdapter),
+      getPreferredCanvasFormat: vi.fn(() => "bgra8unorm"),
+    } as unknown as GPU;
+    const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis.navigator, "gpu");
+    Object.defineProperty(globalThis.navigator, "gpu", {
+      configurable: true,
+      value: navigatorGpu,
+    });
+
+    try {
+      const context = {
+        configure: vi.fn(),
+        unconfigure: vi.fn(),
+        getCurrentTexture: vi.fn(() => ({ createView: vi.fn(() => ({ view: true })) })),
+      } as unknown as GPUCanvasContext;
+      const onFrameReady = vi.fn();
+      const engine = new StudioWebGpuEngine({
+        canvas: fakeGpuCanvas(context),
+        canvas2dCanvas: fakeCanvas2d().canvas,
+        onFrameReady,
+      });
+
+      await expect(engine.initialize()).resolves.toBe("webgpu");
+      expect(navigatorGpu.requestAdapter).toHaveBeenCalledTimes(1);
+      expect(adapter.requestDevice).not.toHaveBeenCalled();
+      expect(engine.getBackend()).toBe("webgpu");
+      expect(engine.isBackendAvailable()).toBe(false);
+      expect(onFrameReady).not.toHaveBeenCalled();
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(globalThis.navigator, "gpu", originalDescriptor);
+      } else {
+        Reflect.deleteProperty(globalThis.navigator, "gpu");
+      }
+    }
+  });
 });
 
 describe("planStudioGpuDabs", () => {

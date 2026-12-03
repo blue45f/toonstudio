@@ -43,10 +43,10 @@ describe("CommunityPage", () => {
     expect(screen.getByRole("heading", { name: "아마추어 작가의 첫 연재, 새로운 웹툰의 첫 독자" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "어떤 이야기부터 나눌까요?" })).toBeTruthy();
     // 디렉터리 카드 라벨/설명이 바이링구얼 키로 렌더링되고, 카드 전체가 해당 범주로 이동한다.
-    expect(screen.getByText("펜카페")).toBeTruthy();
+    expect(screen.getByText("팬카페")).toBeTruthy();
     expect(screen.getByText("회원 카페")).toBeTruthy();
     expect(screen.getByText("번역·편집·작가 팬모임 공간")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /펜카페.*번역·편집·작가 팬모임 공간/ }).getAttribute("href")).toBe("/community/pencafe");
+    expect(screen.getByRole("link", { name: /팬카페.*번역·편집·작가 팬모임 공간/ }).getAttribute("href")).toBe("/community/pencafe");
     expect(screen.getByRole("link", { name: /회원 카페/ }).getAttribute("href")).toBe("/community/cafes");
     expect(screen.getByTestId("fan-cafe-panel").textContent).toBe("통합 커뮤니티 피드");
     expect(screen.getByRole("region", { name: "통합 커뮤니티 피드" })).toBeTruthy();
@@ -79,7 +79,7 @@ describe("CommunityScopePage", () => {
   it("renders a bilingual scope header for a valid scope", () => {
     renderScope("/community/pencafe");
 
-    expect(screen.getByRole("heading", { level: 1, name: "펜카페 커뮤니티" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "팬카페 커뮤니티" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "통합 커뮤니티로 이동" }).getAttribute("href")).toBe("/community");
     expect(screen.getByText("번역·편집·연재 운영 노하우를 함께 정리해요.")).toBeTruthy();
     expect(screen.getByTestId("scope-directory").textContent).toBe("pencafe");

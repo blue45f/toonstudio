@@ -3,8 +3,8 @@
  * 전 테마에서 WCAG AA(>= 4.5:1) 대비와 sRGB 가멋을 만족하며, 원시 HEX·transition: all을 금지한다. */
 :root {
   --ts-spectrum-creation: oklch(0.77 0.135 16);
-  --ts-spectrum-3d: oklch(0.81 0.132 192);
-  --ts-spectrum-collab: oklch(0.77 0.118 280);
+  --ts-spectrum-3d: oklch(0.80 0.102 245);
+  --ts-spectrum-collab: oklch(0.80 0.125 198);
   --ts-spectrum-market: oklch(0.83 0.145 78);
   --ts-spectrum-support: oklch(0.80 0.148 156);
   --ts-spectrum-ribbon: linear-gradient(
@@ -28,16 +28,16 @@
 :root[data-design-theme="blossom"],
 :root[data-design-theme="sepia"] {
   --ts-spectrum-creation: oklch(0.47 0.175 16);
-  --ts-spectrum-3d: oklch(0.44 0.074 192);
-  --ts-spectrum-collab: oklch(0.45 0.185 280);
+  --ts-spectrum-3d: oklch(0.44 0.105 245);
+  --ts-spectrum-collab: oklch(0.44 0.074 198);
   --ts-spectrum-market: oklch(0.455 0.095 72);
   --ts-spectrum-support: oklch(0.44 0.105 156);
 }
 
 :root[data-design-theme="contrast"] {
   --ts-spectrum-creation: oklch(0.84 0.092 16);
-  --ts-spectrum-3d: oklch(0.88 0.115 192);
-  --ts-spectrum-collab: oklch(0.85 0.078 280);
+  --ts-spectrum-3d: oklch(0.87 0.095 245);
+  --ts-spectrum-collab: oklch(0.88 0.115 198);
   --ts-spectrum-market: oklch(0.90 0.105 78);
   --ts-spectrum-support: oklch(0.87 0.132 156);
 }
@@ -45,8 +45,8 @@
 @media (color-gamut: p3) {
   :root {
     --ts-spectrum-creation: oklch(0.77 0.155 16);
-    --ts-spectrum-3d: oklch(0.81 0.148 192);
-    --ts-spectrum-collab: oklch(0.77 0.138 280);
+    --ts-spectrum-3d: oklch(0.80 0.118 245);
+    --ts-spectrum-collab: oklch(0.80 0.142 198);
     --ts-spectrum-market: oklch(0.83 0.162 78);
     --ts-spectrum-support: oklch(0.80 0.165 156);
   }
@@ -56,8 +56,8 @@
   :root[data-design-theme="blossom"],
   :root[data-design-theme="sepia"] {
     --ts-spectrum-creation: oklch(0.47 0.195 16);
-    --ts-spectrum-3d: oklch(0.44 0.095 192);
-    --ts-spectrum-collab: oklch(0.45 0.205 280);
+    --ts-spectrum-3d: oklch(0.44 0.165 245);
+    --ts-spectrum-collab: oklch(0.44 0.108 198);
     --ts-spectrum-market: oklch(0.455 0.115 72);
     --ts-spectrum-support: oklch(0.44 0.128 156);
   }
@@ -66,7 +66,12 @@
 /* 연결된 전체 메뉴가 있는 화면만 접힌 고정 진입을 대신한다. 열린 패널은 유지한다. */
 :root:has([data-site-menu-entry="available"]) :is([data-floating-controls-mobile="disabled"]:not([data-floating-controls-open]), [data-site-ost]:not([data-site-ost-expanded]) [data-site-ost-pill]) { display: none; }
 [data-site-menu-music-enabled] { display: none; font-size: 0.75rem; }
-:root:has([data-site-ost-enabled]) [data-site-menu-music-enabled] { display: block; }
+:root:has([data-site-ost-enabled]) [data-site-menu-music-enabled] { display: inline-flex; }
+
+:where(select) {
+  box-sizing: border-box;
+  line-height: 1.25;
+}
 
 /* 전역 공개 GNB 스펙트럼 헤어라인 및 활성 필 */
 .site-header {
@@ -101,8 +106,8 @@
 }
 
 .site-header__primary-link:is([aria-current="page"], [aria-current="true"]) {
-  border-color: color-mix(in oklch, var(--ts-spectrum-creation) 36%, var(--color-line));
-  background: color-mix(in oklch, var(--ts-spectrum-creation) 11%, var(--color-raised));
+  border-color: transparent;
+  background: transparent;
   color: var(--color-fg);
   font-weight: 600;
 }
@@ -130,12 +135,17 @@
       var(--color-panel) 58%
     );
   color: var(--color-fg);
-  overflow: hidden;
+  overflow: clip;
   transition:
     background-color var(--ts-motion-fast) var(--ts-motion-ease),
     border-color var(--ts-motion-fast) var(--ts-motion-ease),
     color var(--ts-motion-fast) var(--ts-motion-ease),
     transform var(--ts-motion-fast) var(--ts-motion-ease);
+}
+
+details[data-role-journey-bar] {
+  gap: 0;
+  padding: 0;
 }
 
 /* 단계 목록과 페이지 설명은 각각 한 행을 사용하고, 긴 목록도 검색 버튼의 행을 침범하지 않는다. */
@@ -264,8 +274,8 @@
   [data-slot="button"][data-size="icon"]:not([data-own-control-size]) { min-inline-size: 48px; }
   :root:has(nav[data-site-product]) { --site-float-base: calc(5.75rem + env(safe-area-inset-bottom)); }
   :root:has([data-site-mobile-utilities="available"]) :is([data-floating-controls-mobile="disabled"]:not([data-floating-controls-open]), [data-site-ost]:not([data-site-ost-expanded]) [data-site-ost-pill]) { display: none; }
-  :root:has(nav[data-site-product]) #main-content { padding-block-end: max(6rem, var(--floating-stack-clearance, 0px)); }
-  :root:has(nav[data-site-product]) .site-footer__meta { padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
+  :root:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content { padding-block-end: max(6rem, var(--floating-stack-clearance, 0px)); }
+  :root:has(nav[data-site-product]) .site-footer__inner > .site-footer__meta:last-child { padding-block-end: max(2.5rem, calc(var(--floating-stack-clearance, 0px) - 3.75rem)); }
   /* 모바일 터치 반응성(더블탭 줌 지연 제거) 및 시트/모달 배경 스크롤 관통 방지 */
   :is(button, a[href], summary, [role="tab"], [data-slot="button"]) {
     touch-action: manipulation;
@@ -274,13 +284,72 @@
   :is(dialog[open], [role="dialog"]) {
     overscroll-behavior-y: contain;
   }
+  /* 모바일 하단 탭 통일 Dark Ink 크롬: 단일 --color-accent 상단 2px 인디케이터 + 비활성 탭 주황 박스 제거 */
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid {
+    padding-block: 4px;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__ink {
+    top: 0;
+    height: 2px;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__ink::before {
+    width: 28px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--color-accent);
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link {
+    min-height: 56px;
+    min-width: 44px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--color-fg-2);
+    font-weight: 500;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link .site-bottom-tabs__icon,
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid [data-mobile-tab="make"] .site-bottom-tabs__icon {
+    width: 44px;
+    height: 28px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-fg-2);
+    box-shadow: none;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link .site-bottom-tabs__icon svg {
+    color: currentColor;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link:is([aria-current="page"], [aria-current="true"], [aria-expanded="true"]) {
+    background: transparent;
+    color: var(--color-accent);
+    font-weight: 650;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link:is([aria-current="page"], [aria-current="true"], [aria-expanded="true"]) .site-bottom-tabs__icon,
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid [data-mobile-tab="make"]:is([aria-current="page"], [aria-current="true"]) .site-bottom-tabs__icon {
+    background: var(--color-accent-soft, color-mix(in oklch, var(--color-accent) 14%, transparent));
+    color: var(--color-accent);
+    box-shadow: none;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link:is([aria-current="page"], [aria-current="true"], [aria-expanded="true"]) .site-bottom-tabs__icon svg {
+    color: var(--color-accent);
+  }
+  [data-studio-beta-notice="true"] {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
 }
 
 /* 태블릿 (768px~1279px): 균형 패딩·유연한 그리드·44×44px 터치 타깃 보장 */
+@media (max-width: 639px) {
+  #main-content > * {
+    min-width: 0;
+    max-inline-size: 100%;
+  }
+}
+
 @media (min-width: 768px) and (max-width: 1279px) {
   .site-header__inner {
     gap: 10px;
-    padding-inline: var(--layout-gutter, 1.5rem);
+    padding-inline: max(var(--site-page-gutter, var(--layout-gutter, 1.5rem)), env(safe-area-inset-left)) max(var(--site-page-gutter, var(--layout-gutter, 1.5rem)), env(safe-area-inset-right));
   }
   :is(.site-header__primary-link, .site-bottom-tabs__link, [data-role-journey-bar] a, [data-role-journey-bar] button) {
     min-height: 44px;
@@ -296,15 +365,8 @@
   }
 }
 
-/* PC (>= 1280px): 넉넉한 상단바·역할/다음 동선 바 가로 정렬 */
+/* PC (>= 1280px): 역할/다음 동선 바 가로 정렬 (주 메뉴 간격·패딩은 1180px 탐색 경계와 통합) */
 @media (min-width: 1280px) {
-  .site-header__primary {
-    gap: 4px;
-  }
-  .site-header__primary-link {
-    padding: 8px 12px;
-    border-radius: var(--ts-radius-inner);
-  }
   [data-role-journey-bar] {
     padding: 12px 16px;
   }
@@ -319,6 +381,20 @@
 }
 
 /* 실제 공통 메뉴가 연결된 Workspace의 새 기본 메뉴 버튼만 기존 5탭과 맞춘다. */
+html,
+body,
+#root,
+#main-content {
+  overflow-x: clip;
+}
+
+@media (min-width: 1536px) {
+  .site-header__inner,
+  .site-footer__inner {
+    max-width: var(--layout-content-app);
+  }
+}
+
 @media (max-width: 767px) {
   html,
   body,
@@ -501,5 +577,12 @@
     outline: 2px solid Highlight;
     outline-offset: 2px;
     box-shadow: none;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__ink::before {
+    background: Highlight;
+  }
+  nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link:is([aria-current="page"], [aria-current="true"], [aria-expanded="true"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
   }
 }

@@ -19,6 +19,7 @@ function renderRail(overrides: Partial<Parameters<typeof StudioOffice2dPipelineR
 describe("StudioOffice2dPipelineRail", () => {
   it("공정 일곱 단계의 접근성 이름이 가시 텍스트(번호·약칭)와 방 이름 받침에 맞는 조사(으로/로)를 함께 포함한다", () => {
     renderRail();
+    fireEvent.click(screen.getByRole("button", { name: "공정 보기" }));
     const expected: Readonly<Record<string, string>> = {
       "1 콘티 · 1단계 시나리오·콘티 · 콘티·시나리오 룸으로 이동": "hq-story-room",
       "2 작화 · 2단계 스케치·선화 · 작화 오픈 데스크로 이동": "hq-ink-bay",
@@ -41,6 +42,7 @@ describe("StudioOffice2dPipelineRail", () => {
 
   it("공정 버튼을 누르면 그 방 시작 지점으로 이동을 요청하고 월드에 초점을 돌려준다", () => {
     const { requestMove, focusWorld } = renderRail({ currentRoomId: "hq-ink-bay" });
+    fireEvent.click(screen.getByRole("button", { name: "공정 보기" }));
     fireEvent.click(screen.getByRole("button", { name: "3 채색 · 3단계 채색 · 채색 랩으로 이동" }));
     const room = toonHqPipelineRooms().find((candidate) => candidate.id === "hq-color-lab");
     expect(requestMove).toHaveBeenCalledExactlyOnceWith(room?.spawn);
@@ -55,6 +57,7 @@ describe("StudioOffice2dPipelineRail", () => {
       onToggleSchematic: vi.fn(),
       onToggleSound: vi.fn(),
     });
+    fireEvent.click(screen.getByRole("button", { name: "공정 보기" }));
     for (const testId of [
       "office2d-open-workstation-modal-btn",
       "office2d-my-desk-btn",
@@ -66,5 +69,19 @@ describe("StudioOffice2dPipelineRail", () => {
       const ariaLabel = button.getAttribute("aria-label") ?? "";
       expect(ariaLabel, testId).toContain(visible);
     }
+  });
+
+  it("기본은 접힌 상태로 지금 공정과 내 자리만 보이고, 펼치면 일곱 단계가 나온다", () => {
+    const { requestMove } = renderRail({ currentRoomId: "hq-color-lab", onMyDeskAction: vi.fn() });
+    expect(screen.queryByRole("button", { name: /1 콘티 · 1단계/u })).toBeNull();
+    expect(screen.getByRole("button", { name: "공정 보기" })).toBeTruthy();
+    expect(screen.getByTestId("office2d-my-desk-btn")).toBeTruthy();
+    expect(screen.getByText("지금 3 채색")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "공정 보기" }));
+    expect(screen.getByRole("button", { name: "1 콘티 · 1단계 시나리오·콘티 · 콘티·시나리오 룸으로 이동" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "접기" }));
+    expect(screen.queryByRole("button", { name: /1 콘티 · 1단계/u })).toBeNull();
+    expect(screen.getByRole("button", { name: "공정 보기" })).toBeTruthy();
+    expect(requestMove).not.toHaveBeenCalled();
   });
 });

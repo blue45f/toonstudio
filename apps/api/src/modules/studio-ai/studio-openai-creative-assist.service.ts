@@ -15,9 +15,20 @@ import type { ApprovedDialoguePair } from "@toonstudio/contracts/studio-approved
 import { StudioOpenAiAssistIdempotency, type CreativeAssistSendBoundary } from "./openai-assist/studio-openai-assist-idempotency";
 import { prepareApprovedDialogueReview } from "./openai-assist/approved-dialogue-review";
 import { buildDeterministicAssistResult } from "./openai-assist/studio-assist-deterministic-fallback";
+import {
+  ClaudeCreativeAssistBudgetGuard,
+  tryClaudeCreativeAssist,
+} from "./openai-assist/studio-claude-creative-assist";
+import {
+  buildStudioCreativeAssistStatus,
+  runClaudePrimaryAssistAttempt,
+} from "./openai-assist/studio-creative-assist-status";
+import {
+  StudioFreeAiResponseCache, StudioFreeAiWeightedScheduler,
+  lookupCachedZeroBillAssist, recordZeroBillCascadeFeedback,
+} from "./openai-assist/studio-free-ai-weighted-scheduler";
 import { checkScrollEndingEvidence, withoutUnverifiedEndingScore } from "./openai-assist/studio-scroll-ending-evidence";
 import {
-  DEFAULT_OPENAI_MODEL,
   isOpenAiFreeShareModel,
   isOpenAiReasoningModel,
   redactCreatorSensitiveText,
@@ -34,6 +45,12 @@ import {
   StudioFreeAiZeroBillRouter,
   type ZeroBillFreeQuotaStatusReport,
 } from "./studio-free-ai-zero-bill-router";
+import {
+  StudioLoraGpuQuotaGuard,
+  type LoraAdmissionResult,
+  type LoraGpuAdmissionRequest,
+  type LoraGpuQuotaStatusReport,
+} from "./studio-lora-gpu-quota-guard";
 import {
   validateAssistModeStructuredOutput,
   type OpenAiAssistStructuredResult,
@@ -90,12 +107,26 @@ interface StructuredCompletion<T> {
 @Injectable()
 export class StudioOpenAiCreativeAssistService {
   private readonly rateLimiter = new StudioOpenAiRateLimiter();
+  private readonly claudeBudgetGuard = new ClaudeCreativeAssistBudgetGuard();
+  private weightedScheduler = new StudioFreeAiWeightedScheduler();
+  private readonly responseCache = new StudioFreeAiResponseCache();
   private readonly zeroBillRouter: StudioFreeAiZeroBillRouter;
+  private readonly loraGpuQuotaGuard: StudioLoraGpuQuotaGuard;
 
-  constructor(zeroBillRouter?: StudioFreeAiZeroBillRouter,
-    private readonly idempotency: StudioOpenAiAssistIdempotency = new StudioOpenAiAssistIdempotency()) {
+  constructor(
+    zeroBillRouter?: StudioFreeAiZeroBillRouter,
+    private readonly idempotency: StudioOpenAiAssistIdempotency = new StudioOpenAiAssistIdempotency(),
+    loraGpuQuotaGuard?: StudioLoraGpuQuotaGuard,
+  ) {
     this.zeroBillRouter = zeroBillRouter ?? new StudioFreeAiZeroBillRouter();
+    this.loraGpuQuotaGuard = loraGpuQuotaGuard ?? new StudioLoraGpuQuotaGuard();
   }
+
+  bindWeightedScheduler(scheduler: StudioFreeAiWeightedScheduler): void { this.weightedScheduler = scheduler; }
+  schedulerStatus(env: EnvLike = process.env, nowMs = Date.now()) {
+    return { ...this.weightedScheduler.getPoolStatus(this.zeroBillRouter.getFreeQuotaStatus(env, nowMs).providers, nowMs), cache: this.responseCache.getStats() };
+  }
+  responseCacheStats() { return this.responseCache.getStats(); }
 
   listModes() {
     return {
@@ -114,44 +145,19 @@ export class StudioOpenAiCreativeAssistService {
     return this.zeroBillRouter.getFreeQuotaStatus(env, nowMs);
   }
 
+  loraQuotaStatus(nowMs = Date.now()): LoraGpuQuotaStatusReport {
+    return this.loraGpuQuotaGuard.getQuotaStatusSummary(nowMs);
+  }
+
+  evaluateLoraEligibility(
+    request: LoraGpuAdmissionRequest,
+    nowMs = Date.now(),
+  ): LoraAdmissionResult {
+    return this.loraGpuQuotaGuard.admitGpuJob(request, nowMs);
+  }
+
   status(env: EnvLike = process.env) {
-    const config = resolveStudioOpenAiCreativeConfig(env);
-    const freeQuota = this.zeroBillRouter.getFreeQuotaStatus(env);
-    return {
-      configured: config.configured,
-      provider: "openai" as const,
-      model:
-        config.configured || config.modelConfigurationError === "retired"
-          ? config.model
-          : DEFAULT_OPENAI_MODEL,
-      modelConfigurationError: config.modelConfigurationError,
-      keyLocation: "server-env-only" as const,
-      storeData: false as const,
-      piiMasking: true as const,
-      // 계정의 잔액·자동 충전 설정을 조회하지 않으므로 과금 차단 여부는 미확인이다.
-      autoBillingDisabled: null,
-      modes: STUDIO_OPENAI_MODE_DESCRIPTORS,
-      freeQuotaSummary: {
-        guaranteedZeroCostLabel: freeQuota.guaranteedZeroCostLabel,
-        providerBilledUsd: freeQuota.providerBilledUsd,
-        paidBillingBlocked: freeQuota.paidBillingBlocked,
-        safetyCutoffRatio: freeQuota.safetyCutoffRatio,
-        activeCloudCount: freeQuota.summary.activeCloudCount,
-        localFallbackReady: freeQuota.summary.localFallbackReady,
-      },
-      limits: {
-        burstPerMinute: config.limits.burstPerMinute,
-        hourlyRequests: config.limits.hourlyRequests,
-        dailyRequests: config.limits.dailyRequests,
-        maxInputChars: 6_000,
-      },
-      setupNoticeKo:
-        config.modelConfigurationError === "retired"
-          ? `설정된 OpenAI 모델(${config.model})은 서비스가 종료되어 호출을 차단했어요. 지원 모델을 확인해 서버 설정을 변경해야 해요.`
-          : config.configured
-            ? "서버 로컬 환경변수(OPENAI_API_KEY)가 설정되어 있어요. 응답 저장 비활성화(store: false)로 요청하며, 계정 잔액과 자동 충전 설정은 별도로 확인해야 해요."
-            : "현재 서버 로컬 환경변수에 OPENAI_API_KEY가 설정되어 있지 않아요. 서버의 .env.local에 OPENAI_API_KEY를 설정하면 사용할 수 있으며, 설정 전에도 기획·편집·내보내기 기능은 모두 그대로 작동해요.",
-    };
+    return buildStudioCreativeAssistStatus(env, this.zeroBillRouter.getFreeQuotaStatus(env));
   }
 
   async assistWithZeroBillCascade(
@@ -163,6 +169,8 @@ export class StudioOpenAiCreativeAssistService {
       readonly fetchImpl?: typeof fetch;
       readonly nowMs?: number;
       readonly localOnly?: boolean;
+      readonly preConsumedQuota?: { readonly remainingDaily: number; readonly release: () => void };
+      readonly skipClaudePrimary?: boolean;
     } = {},
   ) {
     const env = options.env ?? process.env;
@@ -176,63 +184,66 @@ export class StudioOpenAiCreativeAssistService {
     }
 
     const effectiveLocalOnly = options.localOnly === true || !actorIdentifier;
-    const quota = actorIdentifier
-      ? this.rateLimiter.consume(actorIdentifier, config.limits, options.nowMs)
-      : { remainingDaily: config.limits.dailyRequests, release: () => undefined };
+    const quota =
+      options.preConsumedQuota
+      ?? (actorIdentifier
+        ? this.rateLimiter.consume(actorIdentifier, config.limits, options.nowMs)
+        : { remainingDaily: config.limits.dailyRequests, release: () => undefined });
 
     const { userPrompt, piiRedactedCount, maskedInput } = this.prepareMaskedUserPrompt(input);
     const schemaSpec = MODE_JSON_SCHEMAS[input.mode];
+    const systemInstruction = buildModeSystemInstruction(input.mode);
 
+    const parseOutput = (raw: string) => this.parseModeOutput(input.mode, raw, maskedInput.inputText);
+    if (!effectiveLocalOnly && actorIdentifier && options.skipClaudePrimary !== true) {
+      const claudeResponse = await runClaudePrimaryAssistAttempt({
+        actorIdentifier, mode: input.mode, systemInstruction, userPrompt, maxOutputTokens: MAX_OUTPUT_TOKENS,
+        piiRedactedCount, dailyLimit: config.limits.dailyRequests, quota, parse: parseOutput,
+        env, fetchImpl: options.fetchImpl, signal: options.signal, nowMs: options.nowMs, budgetGuard: this.claudeBudgetGuard,
+      });
+      if (claudeResponse) return claudeResponse;
+    }
+
+    if (!effectiveLocalOnly) {
+      const cached = lookupCachedZeroBillAssist({
+        cache: this.responseCache, mode: input.mode, userPrompt, piiRedactedCount,
+        remainingDaily: quota.remainingDaily, dailyLimit: config.limits.dailyRequests, nowMs: options.nowMs, parse: parseOutput,
+      });
+      if (cached) return cached;
+    }
+
+    const cascadeStartedAtMs = Date.now();
     const cascade = await this.zeroBillRouter.executeCascade(
       {
-        systemInstruction: buildModeSystemInstruction(input.mode),
-        userPrompt,
-        jsonSchema: schemaSpec,
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-        localOnly: effectiveLocalOnly,
-        allowLocalDeterministicFallback: true,
+        systemInstruction, userPrompt, jsonSchema: schemaSpec, maxOutputTokens: MAX_OUTPUT_TOKENS,
+        localOnly: effectiveLocalOnly, allowLocalDeterministicFallback: true,
         localDeterministicOutput: () => JSON.stringify(buildDeterministicAssistResult(input.mode, maskedInput).data),
       },
       {
-        env,
-        fetchImpl: options.fetchImpl,
-        signal: options.signal,
-        nowMs: options.nowMs,
-        validateContent: (raw) => {
-          try {
-            return validateAssistModeStructuredOutput(input.mode, JSON.parse(raw)) !== null;
-          } catch {
-            return false;
-          }
-        },
+        env, fetchImpl: options.fetchImpl, signal: options.signal, nowMs: options.nowMs,
+        validateContent: (raw) => { try { return validateAssistModeStructuredOutput(input.mode, JSON.parse(raw)) !== null; } catch { return false; } },
       },
     );
+    recordZeroBillCascadeFeedback(this.weightedScheduler, cascade.attempts, Date.now() - cascadeStartedAtMs, options.nowMs);
 
     if (!cascade.ok) {
       quota.release();
-      if (cascade.errorCode === "CLIENT_ABORTED") {
-        throw new HttpException(
-          { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
-          499,
-        );
-      }
+      if (cascade.errorCode === "CLIENT_ABORTED") throw new HttpException({ code: "CLIENT_ABORTED", message: "요청이 취소되었어요." }, 499);
       throw new HttpException(
-        {
-          code: cascade.errorCode ?? "FREE_AI_CASCADE_BLOCKED",
-          message:
-            cascade.errorMessageKo ??
-            "무료 AI 할당량 보호 한도에 도달해 유료 전환 없이 중단했어요.",
-        },
+        { code: cascade.errorCode ?? "FREE_AI_CASCADE_BLOCKED", message: cascade.errorMessageKo ?? "무료 AI 할당량 보호 한도에 도달해 유료 전환 없이 중단했어요." },
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
 
     let structured: OpenAiAssistStructuredResult;
-    try {
-      structured = this.parseModeOutput(input.mode, cascade.content, maskedInput.inputText);
-    } catch (error) {
-      quota.release();
-      throw error;
+    try { structured = parseOutput(cascade.content); } catch (error) { quota.release(); throw error; }
+
+    if (!effectiveLocalOnly && cascade.providerTier === "cloud-free") {
+      this.responseCache.set(
+        { mode: input.mode, locale: "ko", prompt: userPrompt, piiRedactedCount },
+        { providerId: cascade.providerId, model: cascade.model, content: cascade.content, tokensSavedEstimate: cascade.usage.totalTokens },
+        options.nowMs,
+      );
     }
 
     return {
@@ -265,16 +276,83 @@ export class StudioOpenAiCreativeAssistService {
       return this.assistWithZeroBillCascade(actorIdentifier, input, options);
     }
 
+    const env = options.env ?? process.env;
+    const config = resolveStudioOpenAiCreativeConfig(env);
     const prepared = this.prepareMaskedUserPrompt(input);
-    const complete = (boundary?: CreativeAssistSendBoundary) => this.requestStructuredCompletion(actorIdentifier, {
-      ...prepared,
-      systemInstruction: buildModeSystemInstruction(input.mode),
-      schemaSpec: MODE_JSON_SCHEMAS[input.mode],
-      maxOutputTokens: MAX_OUTPUT_TOKENS,
-      assistMode: input.mode,
-      rawInputLength: input.inputText.length,
-      parse: (raw) => this.parseModeOutput(input.mode, raw, prepared.maskedInput.inputText),
-    }, options, boundary);
+    const complete = async (boundary?: CreativeAssistSendBoundary) => {
+      const quota = this.rateLimiter.consume(actorIdentifier, config.limits);
+      const claudeOutcome = await tryClaudeCreativeAssist(
+        {
+          actorIdentifier,
+          systemInstruction: buildModeSystemInstruction(input.mode),
+          userPrompt: prepared.userPrompt,
+          schemaSpec: MODE_JSON_SCHEMAS[input.mode],
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          parse: (raw) => this.parseModeOutput(input.mode, raw, prepared.maskedInput.inputText),
+        },
+        {
+          env,
+          fetchImpl: options.fetchImpl,
+          signal: options.signal,
+          budgetGuard: this.claudeBudgetGuard,
+        },
+      );
+      if (!claudeOutcome.ok && claudeOutcome.aborted) {
+        quota.release();
+        throw new HttpException(
+          { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
+          499,
+        );
+      }
+      if (claudeOutcome.ok) {
+        boundary?.dispatched();
+        return {
+          provider: claudeOutcome.provider,
+          model: claudeOutcome.model,
+          result: claudeOutcome.structured,
+          privacy: {
+            storeData: false as const,
+            piiRedactedCount: prepared.piiRedactedCount,
+          },
+          quota: {
+            remainingDaily: quota.remainingDaily,
+            dailyLimit: config.limits.dailyRequests,
+          },
+          usage: claudeOutcome.usage,
+        };
+      }
+
+      if (config.configured) {
+        return this.requestStructuredCompletion(actorIdentifier, {
+          ...prepared,
+          systemInstruction: buildModeSystemInstruction(input.mode),
+          schemaSpec: MODE_JSON_SCHEMAS[input.mode],
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          assistMode: input.mode,
+          rawInputLength: input.inputText.length,
+          parse: (raw) => this.parseModeOutput(input.mode, raw, prepared.maskedInput.inputText),
+        }, options, boundary, quota);
+      }
+
+      if (
+        claudeOutcome.reason !== "claude_unconfigured_or_disabled"
+        || this.zeroBillRouter.getFreeQuotaStatus(env).summary.activeCloudCount > 0
+      ) {
+        // Claude가 일시 오류·예산 소진으로 거절되거나 무료 클라우드 풀이 활성화된 경우 500 대신 무료 풀 + 로컬 코치로 안전 폴백한다.
+        return this.assistWithZeroBillCascade(actorIdentifier, input, {
+          ...options,
+          preConsumedQuota: quota,
+          skipClaudePrimary: true,
+        });
+      }
+
+      quota.release();
+      throw new ServiceUnavailableException({
+        code: "OPENAI_API_KEY_NOT_CONFIGURED",
+        message:
+          "서버에 AI API 키가 아직 설정되지 않았어요. 서버 측 .env.local에 ANTHROPIC_API_KEY 또는 OPENAI_API_KEY를 추가한 뒤 다시 실행해 주세요.",
+      });
+    };
     return options.idempotencyKey === undefined ? complete()
       : this.idempotency.run(actorIdentifier, input, options.idempotencyKey, complete);
   }
@@ -288,10 +366,12 @@ export class StudioOpenAiCreativeAssistService {
     completion: StructuredCompletion<T>,
     options: OpenAiRequestOptions,
     boundary?: CreativeAssistSendBoundary,
+    preConsumedQuota?: { readonly remainingDaily: number; readonly release: () => void },
   ) {
     const env = options.env ?? process.env;
     const config = resolveStudioOpenAiCreativeConfig(env);
     if (!config.configured) {
+      preConsumedQuota?.release();
       throw new ServiceUnavailableException({
         code: "OPENAI_API_KEY_NOT_CONFIGURED",
         message:
@@ -300,6 +380,7 @@ export class StudioOpenAiCreativeAssistService {
     }
 
     if (config.modelConfigurationError === "retired") {
+      preConsumedQuota?.release();
       throw new ServiceUnavailableException({
         code: "OPENAI_MODEL_RETIRED",
         message:
@@ -308,13 +389,14 @@ export class StudioOpenAiCreativeAssistService {
     }
 
     if (options.signal?.aborted) {
+      preConsumedQuota?.release();
       throw new HttpException(
         { code: "CLIENT_ABORTED", message: "요청이 취소되었어요." },
         499,
       );
     }
 
-    const quota = this.rateLimiter.consume(actorIdentifier, config.limits);
+    const quota = preConsumedQuota ?? this.rateLimiter.consume(actorIdentifier, config.limits);
     const { systemInstruction, userPrompt, piiRedactedCount, schemaSpec } = completion;
 
     const headers: Record<string, string> = {
@@ -691,3 +773,5 @@ Inject(StudioFreeAiZeroBillRouter)(StudioOpenAiCreativeAssistService, undefined,
 Optional()(StudioOpenAiCreativeAssistService, undefined, 0);
 Inject(StudioOpenAiAssistIdempotency)(StudioOpenAiCreativeAssistService, undefined, 1);
 Optional()(StudioOpenAiCreativeAssistService, undefined, 1);
+Inject(StudioLoraGpuQuotaGuard)(StudioOpenAiCreativeAssistService, undefined, 2);
+Optional()(StudioOpenAiCreativeAssistService, undefined, 2);

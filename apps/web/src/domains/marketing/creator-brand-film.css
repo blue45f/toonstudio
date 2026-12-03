@@ -14,7 +14,66 @@
 }
 
 .mk-film__heading { display: grid; gap: 10px; max-width: 720px; }
-.mk-film__heading h2 { white-space: pre-line; }
+.mk-film__heading h2 { white-space: pre-line; word-break: keep-all; }
+
+.mk-film--teaser {
+  padding: clamp(18px, 3vw, 32px);
+}
+
+.mk-film__teaser-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: clamp(16px, 2.5vw, 28px);
+}
+
+.mk-film__teaser-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.mk-film__teaser-actions > a {
+  min-height: 44px;
+  word-break: keep-all;
+}
+
+.mk-film__teaser-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--mk-line-strong);
+  border-radius: var(--mk-radius-md, 14px);
+  background: var(--mk-bg);
+}
+
+.mk-film__teaser-thumb > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mk-film__teaser-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--mk-media-scrim);
+  color: var(--mk-on-media);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-film__teaser-thumb:focus-visible {
+  outline: 3px solid var(--mk-accent-2);
+  outline-offset: 2px;
+}
 
 .mk-film__frame {
   position: relative;
@@ -273,6 +332,7 @@
 
 @media (max-width: 900px) {
   .mk-film__chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mk-film__teaser-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {
@@ -290,9 +350,11 @@
 @media (prefers-contrast: more), (forced-colors: active) {
   .mk-film,
   .mk-film__frame,
+  .mk-film__teaser-thumb,
   .mk-film__chapters > li,
   .mk-film__details details { border: 2px solid CanvasText; background: Canvas; color: CanvasText; }
   .mk-film__chapters > li[data-active="true"] { outline: 3px solid Highlight; outline-offset: -3px; }
   .mk-film__poster::after { display: none; }
-  .mk-film__caption { background: Canvas; color: CanvasText; }
+  .mk-film__caption,
+  .mk-film__teaser-badge { background: Canvas; color: CanvasText; }
 }

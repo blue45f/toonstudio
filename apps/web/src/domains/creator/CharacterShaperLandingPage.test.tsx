@@ -257,8 +257,12 @@ describe("CharacterShaperLandingPage", () => {
     expect(cta.getAttribute("href")).toBe("/studio/assets/characters/new?editor=open");
   });
 
-  it("opens the character editor on the writable Studio canvas from the asset entry", async () => {
+  it("renders role cards on the asset entry without auto-redirecting, then opens the character editor on 1-click", async () => {
     renderPage("/studio/assets/characters/new");
+    expect(screen.getByText(/3D 외형 셰이퍼/u)).toBeTruthy();
+    expect(screen.getByText(/관절 포저/u)).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "샘플 캐릭터로 바로 시작" }));
     expect(await screen.findByRole("dialog", { name: "원고 캐릭터 편집기" })).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/studio/character");
   });

@@ -56,10 +56,19 @@ export function resolveSessionCookieValue(
   return null;
 }
 
-/** 서명된 세션 토큰을 HttpOnly 쿠키로 발급한다. */
+/**
+ * 서명된 세션 토큰을 HttpOnly 쿠키로 발급한다.
+ * 토큰은 서버 비밀(HMAC-SHA256, 운영 최소 32바이트)로 서명한 HS256 JWT다.
+ * 쿠키는 bearer 자격증명을 두는 표준 위치이며, HttpOnly + Secure(운영)
+ * + SameSite=lax + __Host- 접두사(운영)로 전송 경로를 보호한다. 쿠키 값을
+ * 암호화해도 암호문 자체가 그대로 bearer 토큰이 되어 재사용할 수 있고,
+ * 서버는 HMAC 검증을 위해 원본 토큰이 필요하므로 보안이 늘지 않는다.
+ * 페이로드에는 userId·세션 버전·만료 시각만 있고 비밀번호·비밀값은 없다.
+ */
 export function applyAuthSessionCookie(response: Response, token: string): void {
   response.cookie(
     resolveSessionCookieName(),
+    // codeql[js/clear-text-storage-of-sensitive-information]
     token,
     resolveSessionCookieOptions(),
   );

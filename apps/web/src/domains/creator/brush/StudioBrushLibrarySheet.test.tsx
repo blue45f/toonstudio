@@ -306,7 +306,7 @@ describe("StudioBrushLibrarySheet", () => {
     expect(sheetSource).toContain(
       'sticky ? "sticky top-0 z-20" : "relative z-0"',
     );
-    expect(sheetSource).toContain("sticky={embedded}");
+    expect(sheetSource).toContain("sticky={false}");
     expect(sheetSource.match(/if \(embedded\) setFocusedBrushId\(item\.id\)/g)).toHaveLength(2);
     expect(html).toContain('data-studio-brush-stroke-details="true"');
     expect(html).toContain("[@media(max-height:32rem)]:hidden");
@@ -1188,4 +1188,23 @@ it("선택 callback 실패 시 준비 상태를 풀고 명시적인 실패 수�
   expect(onSelectionLifecycle.mock.calls.map(([event]) => event.phase)).toEqual(["preparing", "failed"]);
   expect(gpen.getAttribute("aria-busy")).toBeNull();
   expect((gpen as HTMLButtonElement).disabled).toBe(false);
+});
+
+it("clears the active search query when switching to a specific material category tab", () => {
+  render(
+    <StudioBrushLibrarySheet
+      open
+      activeBrushId="pen"
+      onClose={vi.fn()}
+      onSelect={vi.fn()}
+    />,
+  );
+  const search = screen.getByRole("searchbox", { name: "전체 브러시 검색" }) as HTMLInputElement;
+  fireEvent.change(search, { target: { value: "leaf-cluster" } });
+  expect(search.value).toBe("leaf-cluster");
+
+  const inkTab = screen.getByRole("tab", { name: "펜·잉크" });
+  fireEvent.click(inkTab);
+  expect(search.value).toBe("");
+  expect(inkTab.getAttribute("aria-selected")).toBe("true");
 });

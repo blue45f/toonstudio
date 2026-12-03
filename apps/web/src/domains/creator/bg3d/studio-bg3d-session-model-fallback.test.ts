@@ -1,0 +1,196 @@
+import { describe, expect, it, vi } from "vitest";
+import { Group } from "three";
+
+import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-validation";
+import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
+import { tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade } from "./studio-bg3d-session-model-fallback";
+import { createStudioBg3dBabylonDiagnosticDocument } from "./studio-bg3d-specialist-diagnostic-support";
+
+import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
+
+const mocks = vi.hoisted(() => ({
+  prepare: vi.fn(),
+  createAttachment: vi.fn(),
+  admitCache: vi.fn(),
+}));
+
+vi.mock("./bg3d-model-library", async (original) => ({
+  ...(await original<typeof import("./bg3d-model-library")>()),
+  prepareVerifiedBg3dModelRecord: mocks.prepare,
+}));
+
+vi.mock("./studio-bg3d-model-library-loader", () => ({
+  createStudioBg3dModelAttachment: mocks.createAttachment,
+}));
+
+vi.mock("./studio-bg3d-model-runtime-admission", async (original) => ({
+  ...(await original<typeof import("./studio-bg3d-model-runtime-admission")>()),
+  admitAndCacheStudioBg3dModel: mocks.admitCache,
+}));
+
+const DESKTOP_QUALITY: StudioBg3dResolvedDeviceQuality = {
+  mode: "edit",
+  profile: "desktop",
+  preference: "desktop",
+  cssWidth: 1440,
+  cssHeight: 900,
+  effectiveDpr: 1,
+  renderWidth: 1440,
+  renderHeight: 900,
+  renderPixels: 1440 * 900,
+  maxRenderPixels: 4_000_000,
+  shadows: true,
+  shadowMapSize: 1024,
+  textureScale: 1,
+  lodBias: 0,
+  targetFps: 60,
+  reasons: [],
+};
+
+function buildMinimalGlbFile(name = "artist_desk.glb"): File {
+  return new File([new Uint8Array([0x67, 0x6c, 0x54, 0x46])], name, { type: "model/gltf-binary" });
+}
+
+describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
+  it("OPFS/SQLite 잠금 충돌 시 검증된 GLB를 메모리 전용 레코드로 장면에 배치한다", async () => {
+    const hash = `sha256:${"a".repeat(64)}` as const;
+    mocks.prepare.mockResolvedValueOnce({
+      id: "session-desk-1",
+      storageVersion: 2,
+      name: "artist_desk",
+      format: "glb",
+      blob: buildMinimalGlbFile(),
+      thumbnail: null,
+      createdAt: 1,
+      updatedAt: 1,
+      contentHash: hash,
+      byteSize: 256,
+      mime: "model/gltf-binary",
+      validationVersion: 1,
+      validatedAt: 1,
+      validatorProfile: "desktop",
+      validatorMetrics: {
+        byteSize: 256,
+        jsonByteSize: 64,
+        binByteSize: 64,
+        nodes: 1,
+        meshes: 1,
+        meshPrimitives: 1,
+        drawCalls: 1,
+        triangles: 24,
+        materials: 1,
+        textures: 0,
+        images: 0,
+        imageBytes: 0,
+        estimatedDecodedImageBytes: 0,
+        maxImageDimension: 0,
+        undeterminedImageDimensions: 0,
+        lights: 0,
+      },
+      rights: { status: "licensed", commercialUse: true, attributionRequired: false },
+    });
+    mocks.createAttachment.mockResolvedValueOnce({
+      id: "att-desk-1",
+      name: "artist_desk",
+      hash,
+      byteSize: 256,
+      mime: "model/gltf-binary",
+      rights: { status: "licensed", commercialUse: true, attributionRequired: false },
+    });
+    mocks.admitCache.mockResolvedValueOnce({
+      root: new Group(),
+      dispose: vi.fn(),
+    });
+
+    const sceneDocument = createStudioBg3dBabylonDiagnosticDocument();
+    const session = studioBg3dModalOperationCoordinator.beginSession();
+    const commitImmediateHistoryTransition = vi.fn();
+    const replaceCanonicalDocumentState = vi.fn();
+    const setSelectedIds = vi.fn();
+    const setSurfaceSnapStatus = vi.fn();
+
+    const committed = await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
+      cause: new Error("SqliteUnavailableError: Studio OPFS SQLite is already owned by another page"),
+      canonicalInputs: [buildMinimalGlbFile()],
+      rights: { status: "licensed", commercialUse: true, attributionRequired: false },
+      policy: { profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES },
+      session,
+      importSignal: new AbortController().signal,
+      plannedSourceFormats: ["glb"],
+      isImportCurrent: () => true,
+      uploadOwnedCacheEntries: new Map(),
+      ctx: {
+        attachmentByStorageModelIdRef: { current: new Map() },
+        storageModelIdByAttachmentIdRef: { current: new Map() },
+        modelLoadPendingRef: { current: new Map() },
+        modelRootCacheRef: { current: new Map() },
+        modelRenderer: null,
+        sceneBaseDocument: sceneDocument,
+        deviceQuality: DESKTOP_QUALITY,
+        genericModelClassifications: new Map(),
+        physicsRuntimeSourceRef: {
+          current: {
+            primitives: [],
+            customModels: [],
+            document: sceneDocument,
+          },
+        },
+        commitImmediateHistoryTransition,
+        replaceCanonicalDocumentState,
+        setGenericModelSourceFormats: vi.fn(),
+        setSelectedIds,
+        setRefTick: vi.fn(),
+        setSurfaceSnapStatus,
+      },
+    });
+
+    expect(committed).toBe(true);
+    expect(mocks.prepare).toHaveBeenCalledTimes(1);
+    expect(commitImmediateHistoryTransition).toHaveBeenCalledTimes(1);
+    expect(replaceCanonicalDocumentState).toHaveBeenCalledTimes(1);
+    expect(setSelectedIds).toHaveBeenCalledTimes(1);
+    expect(setSurfaceSnapStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ tone: "info" }),
+    );
+  });
+
+  it("저장소 잠금이 아닌 일반 검증 오류에는 메모리 폴백을 타지 않는다", async () => {
+    const sceneDocument = createStudioBg3dBabylonDiagnosticDocument();
+    const session = studioBg3dModalOperationCoordinator.beginSession();
+    const committed = await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
+      cause: new Error("invalid-glb-magic"),
+      canonicalInputs: [buildMinimalGlbFile()],
+      rights: { status: "licensed", commercialUse: true, attributionRequired: false },
+      policy: { profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES },
+      session,
+      importSignal: new AbortController().signal,
+      plannedSourceFormats: ["glb"],
+      isImportCurrent: () => true,
+      uploadOwnedCacheEntries: new Map(),
+      ctx: {
+        attachmentByStorageModelIdRef: { current: new Map() },
+        storageModelIdByAttachmentIdRef: { current: new Map() },
+        modelLoadPendingRef: { current: new Map() },
+        modelRootCacheRef: { current: new Map() },
+        modelRenderer: null,
+        sceneBaseDocument: sceneDocument,
+        deviceQuality: DESKTOP_QUALITY,
+        genericModelClassifications: new Map(),
+        physicsRuntimeSourceRef: {
+          current: {
+            primitives: [],
+            customModels: [],
+            document: sceneDocument,
+          },
+        },
+        commitImmediateHistoryTransition: vi.fn(),
+        replaceCanonicalDocumentState: vi.fn(),
+        setGenericModelSourceFormats: vi.fn(),
+        setSelectedIds: vi.fn(),
+        setRefTick: vi.fn(),
+      },
+    });
+
+    expect(committed).toBe(false);
+  });
+});

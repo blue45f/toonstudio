@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { lstat, readdir, stat } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
+const DEFAULT_SCAN_TARGETS = Object.freeze([
+  "apps/web/src/domains/creator/assets",
+  "dist",
+]);
 
 // 파일 이름 변경으로 알려진 권리 제한 가중치가 배포 검사를 빠져나가지 않게 한다.
 export const REVIEWED_MODEL_FINDINGS = Object.freeze([
@@ -113,8 +117,35 @@ export async function inspectRestrictedModels(directory, findings = REVIEWED_MOD
   }
   await visit(root);
   const reviewMatches = matches.filter((match) => match.disposition === "review");
-  const blockingMatches = matches.filter((match) => match.disposition !== "review");
+  const blockingMatches = matches.filter((match) => match.disposition === "block" || match.disposition !== "review");
   return { scope: "selected-known-model-byte-hashes", filesVisited, onnxFiles, inspected, matches, blockingMatches, reviewMatches };
+}
+
+async function inspectDefaultTargets() {
+  const existingTargets = DEFAULT_SCAN_TARGETS.filter((target) => existsSync(resolve(repositoryRoot, target)));
+  if (existingTargets.length === 0) {
+    throw new Error(`기본 모델 검사 대상 디렉터리를 찾지 못했습니다 (${DEFAULT_SCAN_TARGETS.join(", ")}).`);
+  }
+  const results = [];
+  for (const target of existingTargets) {
+    const partial = await inspectRestrictedModels(resolve(repositoryRoot, target));
+    results.push({
+      ...partial,
+      matches: partial.matches.map((match) => ({ ...match, path: `${target}/${match.path}` })),
+      blockingMatches: partial.blockingMatches.map((match) => ({ ...match, path: `${target}/${match.path}` })),
+      reviewMatches: partial.reviewMatches.map((match) => ({ ...match, path: `${target}/${match.path}` })),
+    });
+  }
+  return {
+    scope: "selected-known-model-byte-hashes",
+    targets: existingTargets,
+    filesVisited: results.reduce((sum, item) => sum + item.filesVisited, 0),
+    onnxFiles: results.reduce((sum, item) => sum + item.onnxFiles, 0),
+    inspected: results.reduce((sum, item) => sum + item.inspected, 0),
+    matches: results.flatMap((item) => item.matches),
+    blockingMatches: results.flatMap((item) => item.blockingMatches),
+    reviewMatches: results.flatMap((item) => item.reviewMatches),
+  };
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -123,7 +154,9 @@ export async function main(args = process.argv.slice(2)) {
   if (paths.length > 1 || paths.some((arg) => arg.startsWith("-"))) {
     throw new Error("사용법: node scripts/check-restricted-model-distribution.mjs [배포 디렉터리] [--json]");
   }
-  const result = await inspectRestrictedModels(resolve(repositoryRoot, paths[0] ?? "dist"));
+  const result = paths.length === 1
+    ? await inspectRestrictedModels(resolve(repositoryRoot, paths[0]))
+    : await inspectDefaultTargets();
   if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   else {
     process.stdout.write(`ONNX ${result.onnxFiles}개 포함, 후보 파일 ${result.inspected}개 해시 검사 — 배포 차단 ${result.blockingMatches.length}개, 출처 검토 ${result.reviewMatches.length}개\n`);
@@ -135,9 +168,10 @@ export async function main(args = process.argv.slice(2)) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    process.exitCode = await main();
+    const code = await main();
+    process.exit(code);
   } catch (error) {
     process.stderr.write(`모델 배포 검사 실패: ${error.message}. 경로와 파일 접근 권한을 확인하세요.\n`);
-    process.exitCode = 2;
+    process.exit(2);
   }
 }

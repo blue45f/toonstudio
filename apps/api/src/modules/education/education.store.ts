@@ -40,6 +40,24 @@ import type {
   EducationRubricScoreMap,
   EducationSubmissionStatus,
 } from "./education.policy";
+import {
+  dbEducationIntegrationStore,
+  type EducationCanvasConnectionRecord,
+  type EducationCanvasFeedbackDeliveryRecord,
+  type EducationCanvasRubricMappingRecord,
+  type EducationIntegrationStore,
+  type EducationPortfolioExportRecord,
+  type Stamped,
+} from "./education-integrations.store";
+
+export type {
+  EducationCanvasConnectionRecord,
+  EducationCanvasFeedbackDeliveryRecord,
+  EducationCanvasRubricMappingRecord,
+  EducationIntegrationStore,
+  EducationPortfolioExportRecord,
+  Stamped,
+};
 
 /** 관리자 여부 확인 seam. 테스트는 이 인터페이스를 주입한다. */
 export interface EducationAdminAccess {
@@ -164,9 +182,7 @@ export interface EducationLicenseLedgerRecord {
   readonly updatedAt: Date;
 }
 
-export type Stamped<T> = Omit<T, "createdAt" | "updatedAt"> & { id: string };
-
-export interface EducationStore {
+export interface EducationStore extends EducationIntegrationStore {
   createInstitution(
     record: Stamped<EducationInstitutionRecord>,
   ): Promise<EducationInstitutionRecord>;
@@ -581,6 +597,8 @@ export const dbEducationStore: EducationStore = {
       .returning();
     return row ?? null;
   },
+
+  ...dbEducationIntegrationStore,
 };
 
 export function createEducationId(): string {

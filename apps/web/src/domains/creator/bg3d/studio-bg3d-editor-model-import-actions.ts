@@ -9,7 +9,11 @@ import {
 } from "../studio-generic-3d-workflow-metadata";
 
 import type { StudioBg3dEditorRecipeHost } from "./studio-bg3d-editor-recipe-run";
-import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
+import type { Bg3dModelUploadSource } from "./bg3d-model-library";
+import type {
+  StudioBg3dGlbValidationPolicy,
+  StudioBg3dResolvedDeviceQuality,
+} from "./studio-bg3d-device-quality";
 import { nameNewStudioBg3dCustomModel } from "./studio-bg3d-instance-naming";
 import {
   StudioBg3dStaleModalOperationError,
@@ -56,6 +60,7 @@ import {
 import {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
+import { tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade } from "./studio-bg3d-session-model-fallback";
 import { linkStudioBg3dSkpPlacement } from "./studio-bg3d-skp-sidecar";
 import { placeStudioBg3dCatalogFurniture, resolveStudioBg3dMetricPlacementScale, studioBg3dModelMetricPolicyMessage, type StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
 import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";
@@ -269,6 +274,9 @@ export function createStudioBg3dModelImportActions(
     const importAiUse = readStudioBg3dImportAiUse(rights);
     let skpAiUseStatus: StudioBg3dImportAiUseStatus = "skipped";
     let modelImportRuntime: typeof import("./studio-bg3d-model-import") | null = null;
+    let fallbackPolicy: StudioBg3dGlbValidationPolicy | null = null;
+    let canonicalInputsForSessionFallback: readonly Bg3dModelUploadSource[] | null = null;
+    let sessionFallbackUsed = false;
     const cleanupUncommittedUploadCache = () => {
       const liveStorageIds = new Set(
         physicsRuntimeSourceRef.current.customModels.map((model) => model.modelId),
@@ -308,6 +316,7 @@ export function createStudioBg3dModelImportActions(
     };
     try {
       const policy = deriveStudioBg3dGlbValidationPolicy(sceneBaseDocument, deviceQuality);
+      fallbackPolicy = policy;
       modelImportRuntime = await import("./studio-bg3d-model-import");
       const loadedModelImportRuntime = modelImportRuntime;
       if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
@@ -347,6 +356,7 @@ export function createStudioBg3dModelImportActions(
           });
         },
       });
+      canonicalInputsForSessionFallback = canonicalInputs;
       if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
       const imported = await importVerifiedBg3dModelsAtomically(
         canonicalInputs.map((file) => ({ file, rights, ingress: { kind: "user-file" as const, modelFileExport: "allowed" as const } })),
@@ -559,6 +569,23 @@ export function createStudioBg3dModelImportActions(
         setError(skpFailureMessage);
         return false;
       }
+      if (fallbackPolicy && await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
+        ctx,
+        cause: importFailure,
+        canonicalInputs: canonicalInputsForSessionFallback,
+        rights,
+        policy: fallbackPolicy,
+        session,
+        importSignal: importController.signal,
+        plannedSourceFormats,
+        catalogMount,
+        isImportCurrent,
+        uploadOwnedCacheEntries,
+      })) {
+        uploadCommitted = true;
+        sessionFallbackUsed = true;
+        setError(null);
+      } else {
       skpFailureMessage =
         modelImportRuntime && importFailure instanceof modelImportRuntime.StudioBg3dModelImportError
           ? importFailure.message
@@ -581,6 +608,7 @@ export function createStudioBg3dModelImportActions(
         studioBg3dModalOperationCoordinator.commitIfCurrent(session, () => {
           if (isImportCurrent()) setModelLibraryStatus("error");
         });
+      }
       }
     } finally {
       signal?.removeEventListener("abort", abortImport);
@@ -612,7 +640,7 @@ export function createStudioBg3dModelImportActions(
     if (uploadCommitted && thumbnailCandidates.length > 0 && isImportCurrent()) {
       startModelThumbnailCaptureBatch(thumbnailCandidates, session);
     }
-    if (uploadCommitted) await saveAndAnnounceImportAiUse();
+    if (uploadCommitted && !sessionFallbackUsed) await saveAndAnnounceImportAiUse();
     return uploadCommitted;
 
   }

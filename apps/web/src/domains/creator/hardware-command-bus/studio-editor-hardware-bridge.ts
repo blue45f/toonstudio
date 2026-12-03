@@ -159,6 +159,11 @@ export function applyStudioHardwareCommandToEditor(
       actions.announceShortcut?.(formatHardwareCommandSummaryKo(command));
       return true;
     }
+    case "palette-swatch":
+    case "light-angle": {
+      actions.announceShortcut?.(formatHardwareCommandSummaryKo(command));
+      return true;
+    }
   }
 }
 

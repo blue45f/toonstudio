@@ -11,17 +11,12 @@ import {
   syncStudioVrmCustomPartToActiveVrm, syncStudioVrmGarmentOutlineColor,
   type StudioVrmBodyMtoonProfile,
 } from "./studio-vrm-custom-part-material";
+import { applyGarmentRegionMaterial } from "./studio-vrm-garment-region-material";
 import {
-  measureStudioVrmSkirtBodyProfile,
-  readStudioVrmSkirtBodyProfileSignature,
-  type StudioVrmSkirtBodyProfile,
+  measureStudioVrmSkirtBodyProfile, readStudioVrmSkirtBodyProfileSignature, type StudioVrmSkirtBodyProfile,
 } from "./studio-vrm-skirt-body-profile";
-import {
-  sanitizeWardrobeMetrics,
-  type WardrobeEquip,
-  type WardrobeMetrics,
-  type WardrobeSlot,
-} from "./studio-vrm-wardrobe";
+import { sanitizeWardrobeMetrics, type WardrobeEquip, type WardrobeMetrics, type WardrobeSlot } from "./studio-vrm-wardrobe";
+import { resolveGarmentPartColor } from "./studio-vrm-wardrobe-regions";
 import {
   STUDIO_VRM_XPBD_SKIRT_SELF_COLLISION_ENABLED,
   STUDIO_VRM_XPBD_SKIRT_VERSION,
@@ -1015,8 +1010,9 @@ export function StudioVrmXpbdSkirtAttachment({
 
   useLayoutEffect(() => {
     if (!runtime || runtimeUnavailable) return;
-    runtime.surface.updateMaterial(equip.color, equip.fabricId);
-  }, [equip.color, equip.fabricId, runtime, runtimeUnavailable]);
+    runtime.surface.updateMaterial(resolveGarmentPartColor(equip, { colorRegion: "body" }), equip.fabricId);
+    applyGarmentRegionMaterial({ material: runtime.surface.material, geometry: runtime.surface.mesh.geometry }, equip, runtime.surface.material.normalMap as THREE.DataTexture | null);
+  }, [equip, runtime, runtimeUnavailable]);
 
   useLayoutEffect(() => {
     if (

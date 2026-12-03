@@ -8,3 +8,35 @@ export {
   type ProductTourFilmChapter,
   type ProductTourFilmVisual,
 } from "./ProductTourFilm";
+export {
+  PAGE_INTRO_GUIDE_DURATION_FRAMES,
+  PAGE_INTRO_GUIDE_DURATION_SECONDS,
+  PAGE_INTRO_GUIDE_FPS,
+  PAGE_INTRO_GUIDE_HEIGHT,
+  PAGE_INTRO_GUIDE_PRESETS,
+  PAGE_INTRO_GUIDE_PRESET_LIST,
+  PAGE_INTRO_GUIDE_WIDTH,
+  PageIntroGuideClip,
+  type PageIntroGuideClipProps,
+  type PageIntroGuidePreset,
+  type PageIntroGuidePresetId,
+  type PageIntroGuideStep,
+} from "./PageIntroGuideClip";
+
+export {
+  TECH_DECK_CLIP_FPS,
+  TECH_DECK_CLIP_HEIGHT,
+  TECH_DECK_CLIP_SLIDES,
+  TECH_DECK_CLIP_WIDTH,
+  TECH_DECK_SLIDE_DURATION_FRAMES,
+  TECH_DECK_TOTAL_FRAMES,
+  TechDeckPresentationClip,
+  TechDeckPresentationFrameView,
+  frameForDeckSlideIndex,
+  slideIndexForDeckFrame,
+  type TechDeckClipMetric,
+  type TechDeckClipSlide,
+  type TechDeckClipVisualKind,
+  type TechDeckPresentationClipProps,
+  type TechDeckPresentationFrameViewProps,
+} from "./TechDeckPresentationClip";

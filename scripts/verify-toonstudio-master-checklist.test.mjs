@@ -183,6 +183,7 @@ describe("verify-toonstudio-master-checklist CLI & scoring gate", () => {
       mkdirSync(path.join(tmpRoot, "apps/web/src/domains/creator"), { recursive: true });
       const creatorDir = path.join(REPO_ROOT, "apps/web/src/domains/creator");
       const creatorEntries = [
+        "CharacterShaperLandingPage.tsx",
         "StudioAppSettingsPanel.tsx",
         "StudioColorPopover.tsx",
         "StudioLeftToolRail.tsx",

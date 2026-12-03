@@ -1,174 +1,70 @@
+import type { ComponentType } from "react";
+
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-export const AboutPage = lazyRetry(
-  () => import("@/domains/legal/AboutPage").then((module) => ({ default: module.AboutPage })),
-  "AboutPage",
-);
-export const WebtoonWorkflowPage = lazyRetry(
-  () => import("@/domains/legal/WebtoonWorkflowPage").then((module) => ({ default: module.WebtoonWorkflowPage })),
-  "WebtoonWorkflowPage",
-);
-export const TechnologyPage = lazyRetry(
-  () => import("@/domains/legal/TechnologyPage").then((module) => ({ default: module.TechnologyPage })),
-  "TechnologyPage",
-);
-export const EngineeringStoryPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringStoryPage").then((module) => ({ default: module.EngineeringStoryPage })),
-  "EngineeringStoryPage",
-);
-export const EngineeringPlaybookPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringPlaybookPage").then((module) => ({ default: module.EngineeringPlaybookPage })),
-  "EngineeringPlaybookPage",
-);
-export const EngineeringGuidesPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringGuidesPage").then((module) => ({ default: module.EngineeringGuidesPage })),
-  "EngineeringGuidesPage",
-);
-export const EngineeringReferencesPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringReferencesPage").then((module) => ({ default: module.EngineeringReferencesPage })),
-  "EngineeringReferencesPage",
-);
-export const EngineeringFieldNotesPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringFieldNotesPage").then((module) => ({ default: module.EngineeringFieldNotesPage })),
-  "EngineeringFieldNotesPage",
-);
-export const EngineeringDeckPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringDeckPage").then((module) => ({ default: module.EngineeringDeckPage })),
-  "EngineeringDeckPage",
-);
-export const EngineeringVideosPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringVideosPage").then((module) => ({ default: module.EngineeringVideosPage })),
-  "EngineeringVideosPage",
-);
-export const EngineeringLicensesPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringLicensesPage").then((module) => ({ default: module.EngineeringLicensesPage })),
-  "EngineeringLicensesPage",
-);
-export const EngineeringGlossaryPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringGlossaryPage").then((module) => ({ default: module.EngineeringGlossaryPage })),
-  "EngineeringGlossaryPage",
-);
-export const EngineeringAtlasPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringAtlasPage").then((module) => ({ default: module.EngineeringAtlasPage })),
-  "EngineeringAtlasPage",
-);
-export const EngineeringArchitecturePage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringArchitecturePage").then((module) => ({ default: module.EngineeringArchitecturePage })),
-  "EngineeringArchitecturePage",
-);
-export const EngineeringInfrastructureBlueprintPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringInfrastructureBlueprintPage").then((module) => ({ default: module.EngineeringInfrastructureBlueprintPage })),
-  "EngineeringInfrastructureBlueprintPage",
-);
-export const ExclusiveCapabilitiesPage = lazyRetry(
-  () => import("@/domains/showcase/public/ecosystem-benchmark-deck").then((module) => ({ default: module.ExclusiveCapabilitiesPage })),
-  "ExclusiveCapabilitiesPage",
-);
-export const EngineeringLibrariesPage = lazyRetry(
-  () => import("@/domains/legal/technology/EngineeringLibrariesPage").then((module) => ({ default: module.EngineeringLibrariesPage })),
-  "EngineeringLibrariesPage",
-);
-export const DrawingToolComparisonPage = lazyRetry(
-  () => import("@/domains/legal/technology/DrawingToolComparisonPage").then((module) => ({ default: module.DrawingToolComparisonPage })),
-  "DrawingToolComparisonPage",
-);
-export const BenchmarkHubPage = lazyRetry(
-  () => import("@/domains/legal/technology/benchmarks/BenchmarkHubPage").then((module) => ({ default: module.BenchmarkHubPage })),
-  "BenchmarkHubPage",
-);
-export const BenchmarkBrushesPage = lazyRetry(
-  () => import("@/domains/legal/technology/benchmarks/BenchmarkDetailPage").then((module) => ({ default: module.BenchmarkBrushesPage })),
-  "BenchmarkBrushesPage",
-);
-export const BenchmarkFiltersPage = lazyRetry(
-  () => import("@/domains/legal/technology/benchmarks/BenchmarkDetailPage").then((module) => ({ default: module.BenchmarkFiltersPage })),
-  "BenchmarkFiltersPage",
-);
-export const BenchmarkCollabOfficePage = lazyRetry(
-  () => import("@/domains/legal/technology/benchmarks/BenchmarkDetailPage").then((module) => ({ default: module.BenchmarkCollabOfficePage })),
-  "BenchmarkCollabOfficePage",
-);
-export const Benchmark3dStudioPage = lazyRetry(
-  () => import("@/domains/legal/technology/benchmarks/BenchmarkDetailPage").then((module) => ({ default: module.Benchmark3dStudioPage })),
-  "Benchmark3dStudioPage",
-);
-export const BenchmarkAiAssistPage = lazyRetry(
-  () => import("@/domains/legal/technology/benchmarks/BenchmarkDetailPage").then((module) => ({ default: module.BenchmarkAiAssistPage })),
-  "BenchmarkAiAssistPage",
-);
-export const ProductPrinciplesPage = lazyRetry(
-  () => import("@/domains/legal/ProductPrinciplesPage").then((module) => ({ default: module.ProductPrinciplesPage })),
-  "ProductPrinciplesPage",
-);
-export const HelpCenterPage = lazyRetry(
-  () => import("@/domains/legal/HelpCenterPage").then((module) => ({ default: module.HelpCenterPage })),
-  "HelpCenterPage",
-);
-export const ServiceStatusPage = lazyRetry(
-  () => import("@/domains/legal/ServiceStatusPage").then((module) => ({ default: module.ServiceStatusPage })),
-  "ServiceStatusPage",
-);
-export const AccessibilityPage = lazyRetry(
-  () => import("@/domains/legal/AccessibilityPage").then((module) => ({ default: module.AccessibilityPage })),
-  "AccessibilityPage",
-);
-export const CrawlerPolicyPage = lazyRetry(
-  () => import("@/domains/legal/CrawlerPolicyPage").then((module) => ({ default: module.CrawlerPolicyPage })),
-  "CrawlerPolicyPage",
-);
-export const DataSourcesPage = lazyRetry(
-  () => import("@/domains/creator-resources/SourcesPage").then((module) => ({ default: module.SourcesPage })),
-  "DataSourcesPage",
-);
-export const DesignSystemPage = lazyRetry(
-  () => import("@/domains/legal/DesignSystemPage").then((module) => ({ default: module.DesignSystemPage })),
-  "DesignSystemPage",
-);
-export const SitemapPage = lazyRetry(
-  () => import("@/domains/legal/SitemapPage").then((module) => ({ default: module.SitemapPage })),
-  "SitemapPage",
-);
-export const SitemapSectionPage = lazyRetry(
-  () => import("@/domains/legal/SitemapPage").then((module) => ({ default: module.SitemapSectionPage })),
-  "SitemapSectionPage",
-);
-export const SitemapDirectoryPage = lazyRetry(
-  () => import("@/domains/legal/SitemapDirectoryPage").then((module) => ({ default: module.SitemapDirectoryPage })),
-  "SitemapDirectoryPage",
-);
-export const CopyrightPage = lazyRetry(
-  () => import("@/domains/legal/CopyrightPage").then((module) => ({ default: module.CopyrightPage })),
-  "CopyrightPage",
-);
-export const TermsPage = lazyRetry(
-  () => import("@/domains/legal/PolicyPage").then((module) => ({ default: module.TermsPage })),
-  "TermsPage",
-);
-export const PrivacyPage = lazyRetry(
-  () => import("@/domains/legal/PolicyPage").then((module) => ({ default: module.PrivacyPage })),
-  "PrivacyPage",
-);
-export const ContactPage = lazyRetry(
-  () => import("@/domains/legal/ContactPage").then((module) => ({ default: module.ContactPage })),
-  "ContactPage",
-);
-export const BusinessPage = lazyRetry(
-  () => import("@/domains/legal/BusinessPage").then((module) => ({ default: module.BusinessPage })),
-  "BusinessPage",
-);
-export const CreatorSupportPage = lazyRetry(
-  () => import("@/domains/legal/CreatorSupportPage").then((module) => ({ default: module.CreatorSupportPage })),
-  "CreatorSupportPage",
-);
-export const SupportUsPage = lazyRetry(
-  () => import("@/domains/legal/SupportUsPage").then((module) => ({ default: module.SupportUsPage })),
-  "SupportUsPage",
-);
-export const SupportPage = lazyRetry(
-  () => import("@/domains/legal/SupportPage").then((module) => ({ default: module.SupportPage })),
-  "SupportPage",
-);
-export const FeedbackPage = lazyRetry(
-  () => import("@/domains/legal/FeedbackPage").then((module) => ({ default: module.FeedbackPage })),
-  "FeedbackPage",
-);
+const page = <K extends string, M extends Record<K, ComponentType>>(
+  load: () => Promise<M>,
+  key: K,
+  name: string = key,
+) => lazyRetry(() => load().then((m) => ({ default: m[key] })), name);
+const loadPeer = () => import("@/domains/showcase/public/domain-tools-benchmarks");
+const loadDetail = () => import("@/domains/legal/technology/benchmarks/BenchmarkDetailPage");
+const loadSitemap = () => import("@/domains/legal/SitemapPage");
+const loadPolicy = () => import("@/domains/legal/PolicyPage");
+
+export const AboutPage = page(() => import("@/domains/legal/AboutPage"), "AboutPage");
+export const WebtoonWorkflowPage = page(() => import("@/domains/legal/WebtoonWorkflowPage"), "WebtoonWorkflowPage");
+export const TechnologyPage = page(() => import("@/domains/legal/TechnologyPage"), "TechnologyPage");
+export const EngineeringStoryPage = page(() => import("@/domains/legal/technology/EngineeringStoryPage"), "EngineeringStoryPage");
+export const EngineeringPlaybookPage = page(() => import("@/domains/legal/technology/EngineeringPlaybookPage"), "EngineeringPlaybookPage");
+export const EngineeringGuidesPage = page(() => import("@/domains/legal/technology/EngineeringGuidesPage"), "EngineeringGuidesPage");
+export const EngineeringReferencesPage = page(() => import("@/domains/legal/technology/EngineeringReferencesPage"), "EngineeringReferencesPage");
+export const EngineeringFieldNotesPage = page(() => import("@/domains/legal/technology/EngineeringFieldNotesPage"), "EngineeringFieldNotesPage");
+export const EngineeringDeckPage = page(() => import("@/domains/legal/technology/EngineeringDeckPage"), "EngineeringDeckPage");
+export const TechPresentationDeckPage = page(() => import("@/domains/legal/technology/TechPresentationDeckPage"), "TechPresentationDeckPage");
+export const EngineeringVideosPage = page(() => import("@/domains/legal/technology/EngineeringVideosPage"), "EngineeringVideosPage");
+export const EngineeringLicensesPage = page(() => import("@/domains/legal/technology/EngineeringLicensesPage"), "EngineeringLicensesPage");
+export const EngineeringGlossaryPage = page(() => import("@/domains/legal/technology/EngineeringGlossaryPage"), "EngineeringGlossaryPage");
+export const EngineeringAtlasPage = page(() => import("@/domains/legal/technology/EngineeringAtlasPage"), "EngineeringAtlasPage");
+export const EngineeringArchitecturePage = page(() => import("@/domains/legal/technology/EngineeringArchitecturePage"), "EngineeringArchitecturePage");
+export const EngineeringInfrastructureBlueprintPage = page(() => import("@/domains/legal/technology/EngineeringInfrastructureBlueprintPage"), "EngineeringInfrastructureBlueprintPage");
+export const ExclusiveCapabilitiesPage = page(() => import("@/domains/showcase/public/ecosystem-benchmark-deck"), "ExclusiveCapabilitiesPage");
+export const ThreeDToolsBenchmarkPage = page(() => import("@/domains/showcase/public/three-d-tools-benchmark"), "ThreeDToolsBenchmarkPage");
+export const AiToolsBenchmarkPage = page(loadPeer, "AiToolsBenchmarkPage");
+export const AutomationToolsBenchmarkPage = page(loadPeer, "AutomationToolsBenchmarkPage");
+export const CollabToolsBenchmarkPage = page(loadPeer, "CollabToolsBenchmarkPage");
+export const LetteringToolsBenchmarkPage = page(loadPeer, "LetteringToolsBenchmarkPage");
+export const MarketToolsBenchmarkPage = page(loadPeer, "MarketToolsBenchmarkPage");
+export const MonetizationToolsBenchmarkPage = page(loadPeer, "MonetizationToolsBenchmarkPage");
+export const PublishToolsBenchmarkPage = page(loadPeer, "PublishToolsBenchmarkPage");
+export const RuntimeToolsBenchmarkPage = page(loadPeer, "RuntimeToolsBenchmarkPage");
+export const StoryToolsBenchmarkPage = page(loadPeer, "StoryToolsBenchmarkPage");
+export const VirtualOfficeBenchmarkPage = page(loadPeer, "VirtualOfficeBenchmarkPage");
+export const EngineeringLibrariesPage = page(() => import("@/domains/legal/technology/EngineeringLibrariesPage"), "EngineeringLibrariesPage");
+export const DrawingToolComparisonPage = page(() => import("@/domains/legal/technology/DrawingToolComparisonPage"), "DrawingToolComparisonPage");
+export const BenchmarkHubPage = page(() => import("@/domains/legal/technology/benchmarks/BenchmarkHubPage"), "BenchmarkHubPage");
+export const BenchmarkBrushesPage = page(loadDetail, "BenchmarkBrushesPage");
+export const BenchmarkFiltersPage = page(loadDetail, "BenchmarkFiltersPage");
+export const BenchmarkCollabOfficePage = page(loadDetail, "BenchmarkCollabOfficePage");
+export const Benchmark3dStudioPage = page(loadDetail, "Benchmark3dStudioPage");
+export const BenchmarkAiAssistPage = page(loadDetail, "BenchmarkAiAssistPage");
+export const ProductPrinciplesPage = page(() => import("@/domains/legal/ProductPrinciplesPage"), "ProductPrinciplesPage");
+export const HelpCenterPage = page(() => import("@/domains/legal/HelpCenterPage"), "HelpCenterPage");
+export const ServiceStatusPage = page(() => import("@/domains/legal/ServiceStatusPage"), "ServiceStatusPage");
+export const AccessibilityPage = page(() => import("@/domains/legal/AccessibilityPage"), "AccessibilityPage");
+export const CrawlerPolicyPage = page(() => import("@/domains/legal/CrawlerPolicyPage"), "CrawlerPolicyPage");
+export const DataSourcesPage = page(() => import("@/domains/creator-resources/SourcesPage"), "SourcesPage", "DataSourcesPage");
+export const DesignSystemPage = page(() => import("@/domains/legal/DesignSystemPage"), "DesignSystemPage");
+export const SitemapPage = page(loadSitemap, "SitemapPage");
+export const SitemapSectionPage = page(loadSitemap, "SitemapSectionPage");
+export const SitemapDirectoryPage = page(() => import("@/domains/legal/SitemapDirectoryPage"), "SitemapDirectoryPage");
+export const CopyrightPage = page(() => import("@/domains/legal/CopyrightPage"), "CopyrightPage");
+export const TermsPage = page(loadPolicy, "TermsPage");
+export const PrivacyPage = page(loadPolicy, "PrivacyPage");
+export const ContactPage = page(() => import("@/domains/legal/ContactPage"), "ContactPage");
+export const BusinessPage = page(() => import("@/domains/legal/BusinessPage"), "BusinessPage");
+export const CreatorSupportPage = page(() => import("@/domains/legal/CreatorSupportPage"), "CreatorSupportPage");
+export const SupportUsPage = page(() => import("@/domains/legal/SupportUsPage"), "SupportUsPage");
+export const SupportPage = page(() => import("@/domains/legal/SupportPage"), "SupportPage");
+export const FeedbackPage = page(() => import("@/domains/legal/FeedbackPage"), "FeedbackPage");
+export const IntegrationsGuidePage = page(() => import("@/domains/legal/IntegrationsGuidePage"), "IntegrationsGuidePage");

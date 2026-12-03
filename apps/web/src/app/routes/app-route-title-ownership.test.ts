@@ -10,6 +10,8 @@ describe("AppRouter document title ownership", () => {
     ["/studio/work/work-1/3d/dcc/shot", "?room=team-1"],
     ["/studio", "?id=legacy-work"],
     ["/studio", "?mode=upload&id=legacy-work"],
+    ["/studio", "?drawingShell=app&uiMode=focus&startTool=draw&source=pwa"],
+    ["/studio", "?startTool=draw"],
     ["/studio/publish", "?id=legacy-work"],
     ["/studio/work/work-1/publish", ""],
     ["/studio/remix/source-1/animation", ""],

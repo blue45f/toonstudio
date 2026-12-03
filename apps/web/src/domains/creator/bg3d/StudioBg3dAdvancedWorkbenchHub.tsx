@@ -211,6 +211,22 @@ export function StudioBg3dAdvancedWorkbenchHub({
   const [groupFilter, setGroupFilter] = useState<string>("전체");
   const [tabQuery, setTabQuery] = useState("");
   const [lastActionSummary, setLastActionSummary] = useState<string>(() => bt("도구를 선택하세요", "Choose a tool"));
+  const [diagReport, setDiagReport] = useState<string | null>(null);
+  const [diagRunning, setDiagRunning] = useState(false);
+
+  const runHybridDccVrmDiagnostics = async () => {
+    setDiagRunning(true);
+    try {
+      const { runStudioBg3dDccVrmDiagnosticsSummary } = await import("./studio-bg3d-dcc-vrm-diagnostics");
+      const summary = runStudioBg3dDccVrmDiagnosticsSummary();
+      setDiagReport(summary);
+      setLastActionSummary(summary);
+    } catch (caught) {
+      setDiagReport(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setDiagRunning(false);
+    }
+  };
   const [insertedPrimitiveCount, setInsertedPrimitiveCount] = useState(0);
   const [cuts, setCuts] = useState<readonly StoryboardCut[]>(INITIAL_CUTS);
   // 현재 문서와 연결되지 않은 버전·영향 예시다. 실제 정본의 저장·발행 상태로 사용하지 않는다.
@@ -722,6 +738,27 @@ export function StudioBg3dAdvancedWorkbenchHub({
           <StudioVirtualSpaceCollaborationHub />
         ) : null}
       </div>
+
+      <details className="mt-3 rounded-xl border border-line bg-card">
+        <summary className="min-h-11 cursor-pointer px-3.5 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
+          {bt("하이브리드 DCC · VRM 스프링본·스킨·의상 커널 진단", "Hybrid DCC & VRM spring-bone/skin/wardrobe diagnostics")}
+        </summary>
+        <div className="space-y-2 border-t border-line p-3">
+          <button
+            type="button"
+            disabled={diagRunning}
+            onClick={() => void runHybridDccVrmDiagnostics()}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg hover:border-accent hover:text-accent disabled:opacity-50"
+          >
+            {diagRunning ? bt("커널 진단 실행 중…", "Running diagnostics…") : bt("DCC · VRM 커널 상태 점검", "Run DCC & VRM kernel check")}
+          </button>
+          {diagReport ? (
+            <p role="status" className="rounded-lg border border-line bg-panel px-3 py-2 text-xs tabular-nums text-fg-2">
+              {diagReport}
+            </p>
+          ) : null}
+        </div>
+      </details>
     </section>
   );
 }

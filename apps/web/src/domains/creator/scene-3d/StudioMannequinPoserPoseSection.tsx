@@ -286,11 +286,11 @@ export function StudioMannequinPoseSection({
       >
         <div className="mb-1 flex items-center justify-between gap-2">
           <span className="font-semibold text-fg">
-            Tripo Studio 텍스트를 동작으로 (Text-to-Motion) & 리깅 액션 프리셋
+            텍스트로 동작 만들기 · 리깅 모션 프리셋
           </span>
           <span className="text-[0.68rem] text-fg-3">클릭 시 데생 인형 포즈 즉시 반영</span>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tripo Text-to-Motion 액션 프리셋">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="리깅 모션 프리셋">
           {GEN3D_TEXT_TO_MOTION_PRESETS.map((motion) => (
             <button
               key={motion.id}
@@ -311,7 +311,7 @@ export function StudioMannequinPoseSection({
           data-testid="mannequin-tripo3d-mcp-calibration-bar"
           className="mt-1.5 flex flex-wrap items-center gap-1.5 border-t border-line/50 pt-1.5"
         >
-          <span className="text-[0.68rem] font-semibold text-fg-3">Tripo3D MCP 캘리브레이션 GLB:</span>
+          <span className="text-[0.68rem] font-semibold text-fg-3">3D 데생 인형 교정 모델:</span>
           {GEN3D_MCP_GENERATED_MODELS.filter((m) => m.domain === "mannequin").map((model) => (
             <button
               key={model.id}

@@ -11,6 +11,20 @@ import type { VrmLibraryEntry } from "../vrm/vrm-library";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+function formatCharacterAssetError(
+  cause: unknown,
+  bt: (ko: string, en: string) => string,
+): string {
+  const raw = cause instanceof Error ? cause.message : String(cause);
+  if (/DedicatedWorker|ownership lock|sqlite unavailable|opfs/iu.test(raw)) {
+    return bt(
+      "다른 창에서 저장소를 사용 중이라 이번 세션에서 임시로 작업해요.",
+      "Local storage is active in another window, so this session works temporarily.",
+    );
+  }
+  return raw;
+}
+
 export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: CharacterAuthoringAuthorityHookResult,
   activeId: string | undefined, select: (asset: StudioCharacterAsset) => void, open: boolean) {
   const bt = useBilingual("StudioCharacterAssets");
@@ -38,10 +52,19 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
     void readStudioCharacterAssets().then(items => {
       if (subscribed && listVersion.current === version) { setEntries(items); setError(null); }
     }, (cause: unknown) => {
-      if (subscribed && listVersion.current === version) setError(cause instanceof Error ? cause.message : String(cause));
+      if (subscribed && listVersion.current === version) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        // OPFS ownership lock / worker unavailability falls back cleanly without scary red alert dumps
+        if (/DedicatedWorker|ownership lock|sqlite unavailable/iu.test(message)) {
+          setEntries([]);
+          setError(null);
+          return;
+        }
+        setError(formatCharacterAssetError(cause, bt));
+      }
     });
     return () => { subscribed = false; };
-  }, [open, retry]);
+  }, [bt, open, retry]);
 
   async function saveAs(name: string) {
     if (!authoring.hydrated || !model || pending.current || authoring.authority.getSnapshot().previewDocument) return null;
@@ -59,7 +82,7 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
       select(result.asset);
       return result.asset;
     } catch (cause) {
-      if (owner.current === authoring.authority) setError(cause instanceof Error ? cause.message : String(cause));
+      if (owner.current === authoring.authority) setError(formatCharacterAssetError(cause, bt));
       return null;
     } finally {
       pending.current = false;
@@ -86,7 +109,7 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
       select(asset);
       return true;
     } catch (cause) {
-      if (owner.current === authoring.authority) setError(cause instanceof Error ? cause.message : String(cause));
+      if (owner.current === authoring.authority) setError(formatCharacterAssetError(cause, bt));
       return false;
     } finally {
       pending.current = false;

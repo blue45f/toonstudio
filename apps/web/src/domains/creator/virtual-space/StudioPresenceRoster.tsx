@@ -120,7 +120,9 @@ export function StudioPresenceRoster({
     );
   }
 
-  const visible = visibleStudioPresenceExposures(exposures);
+  const visible = visibleStudioPresenceExposures(exposures).filter(
+    (exposure) => connectionStates?.get(exposure.sessionId) !== "disconnected",
+  );
   return (
     <div className="space-y-3">
       <div
@@ -132,11 +134,18 @@ export function StudioPresenceRoster({
           <strong>{bt("함께 보는 중", "Co-viewing")}</strong>
           <span>{visible.length}</span>
         </div>
+        {visible.length === 0 ? (
+          <p className="studio-vspace-presence-roster__off-note" role="status">
+            {bt("아직 연결된 참여자가 없어요.", "No connected participants right now.")}
+          </p>
+        ) : (
         <ul className="studio-vspace-presence-roster__list">
           {visible.map((exposure) => {
             const name = displayNames.get(exposure.sessionId)
               ?? bt("참여자", "Participant");
             const badge = userStatusBadge(exposure.status ?? "available");
+            const connState = connectionStates?.get(exposure.sessionId);
+            const showConnectionState = connState === "reconnecting" || (!exposure.rosterOnly && connState === "connected");
             return (
               <li
                 key={exposure.sessionId}
@@ -144,7 +153,7 @@ export function StudioPresenceRoster({
                 data-presence-exposure={exposure.rosterOnly ? "roster-only" : "live"}
                 data-reply-expectation={exposure.replyExpectation}
               >
-                {exposure.showOnlineDot ? (
+                {exposure.showOnlineDot && connState !== "reconnecting" ? (
                   <span className="studio-vspace-presence-roster__dot" aria-hidden />
                 ) : null}
                 <span className="studio-vspace-presence-roster__name">
@@ -174,22 +183,21 @@ export function StudioPresenceRoster({
                     {bt(exposure.note.ko, exposure.note.en)}
                   </small>
                 ) : null}
-                {connectionStates?.get(exposure.sessionId) ? (
+                {showConnectionState ? (
                   <small
                     className="studio-vspace-presence-roster__conn"
-                    data-connection-state={connectionStates.get(exposure.sessionId)}
+                    data-connection-state={connState}
                   >
-                    {connectionStates.get(exposure.sessionId) === "connected"
+                    {connState === "connected"
                       ? bt("연결됨", "Connected")
-                      : connectionStates.get(exposure.sessionId) === "reconnecting"
-                        ? bt("재연결 중", "Reconnecting")
-                        : bt("연결 끊김", "Disconnected")}
+                      : bt("재연결 중", "Reconnecting")}
                   </small>
                 ) : null}
               </li>
             );
           })}
         </ul>
+        )}
       </div>
       {qaComplianceDisclosure}
     </div>

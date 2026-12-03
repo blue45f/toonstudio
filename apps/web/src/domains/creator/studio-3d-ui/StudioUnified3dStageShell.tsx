@@ -239,10 +239,13 @@ export function StudioUnified3dStageShell({
           data-testid="unified-3d-overflow-drawer"
           className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-card px-3 py-2 text-xs text-fg-2"
         >
-          <span className="truncate font-mono text-xs tabular-nums text-fg-3">
-            {currentHref}
-            {deepLink.legacySurfaceId ? ` · 원본 경로 ${deepLink.legacySurfaceId}` : ""}
-          </span>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 [word-break:keep-all]">
+            <span className="font-semibold text-fg">{activeSpec.summaryKo}</span>
+            <span className="truncate font-mono text-[11px] tabular-nums text-fg-3">
+              {currentHref}
+              {deepLink.legacySurfaceId ? ` · 연결 주소 ${deepLink.legacySurfaceId}` : ""}
+            </span>
+          </div>
           {overflowActions ? <div className="flex flex-wrap items-center gap-1.5">{overflowActions}</div> : null}
         </div>
       ) : null}

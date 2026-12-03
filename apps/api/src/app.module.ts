@@ -22,7 +22,11 @@ import { CatalogModule } from "./modules/catalog/catalog.module";
 import { CommunityModule } from "./modules/community/community.module";
 import { CommerceModule } from "./modules/commerce/commerce.module";
 import { MarketplaceSettlementModule } from "./modules/marketplace-settlement/marketplace-settlement.module";
+import { CorporateBillingModule } from "./modules/corporate-billing/corporate-billing.module";
+import { CorporateQuotationModule } from "./modules/corporate-quotation/corporate-quotation.module";
+import { TeamSubscriptionBillingModule } from "./modules/team-subscription-billing/team-subscription-billing.module";
 import { EducationModule } from "./modules/education/education.module";
+import { EducationLtiModule } from "./modules/education-lti/education-lti.module";
 import { CreatorModule } from "./modules/creator/creator.module";
 import { CreatorSupportModule } from "./modules/creator-support/creator-support.module";
 import { CreatorMarketplaceModule } from "./modules/creator-marketplace/creator-marketplace.module";
@@ -32,6 +36,7 @@ import { CreatorResourcesModule } from "./modules/creator-resources/creator-reso
 import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { FortuneModule } from "./modules/fortune/fortune.module";
 import { HealthModule } from "./modules/health/health.module";
+import { IncidentAlertsModule } from "./modules/incident-alerts/incident-alerts.module";
 import { StudioChunkedUploadModule } from "./modules/studio-chunked-upload/studio-chunked-upload.module";
 import { StudioTeamTrashModule } from "./modules/studio-team-trash/studio-team-trash.module";
 import { IntegrationPlatformModule } from "./modules/integration-platform/integration-platform.module";
@@ -80,7 +85,11 @@ const studioRealtimeTicketModule =
     CommunityModule,
     CommerceModule,
     MarketplaceSettlementModule,
+    CorporateBillingModule,
+    CorporateQuotationModule,
+    TeamSubscriptionBillingModule,
     EducationModule,
+    EducationLtiModule,
     CatalogModule,
     AdminModule,
     AdminNestjsQualityModule,
@@ -111,6 +120,7 @@ const studioRealtimeTicketModule =
       ? [studioRealtimeTicketModule]
       : []),
     HealthModule,
+    IncidentAlertsModule,
     StudioChunkedUploadModule,
     StudioTeamTrashModule,
     IntegrationPlatformModule,

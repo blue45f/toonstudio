@@ -4,6 +4,9 @@
 //! 2. 월드 좌표 고정 2층 종이 높이장 (`sample_world_paper_height`)
 //! 3. 2.5D 임파스토 Sobel 법선 광원 셰이딩 (`apply_impasto_lighting_rgba`)
 
+#[cfg(not(target_family = "wasm"))]
+use std::sync::OnceLock;
+
 use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
 /// 반사율 경계 클램프: `K/S = (1 - R)^2 / (2R)` 계산 시 0 나눗셈을 차단한다.
@@ -117,6 +120,26 @@ fn ks_to_reflectance(ks: f32) -> f32 {
     (1.0 / denom).clamp(0.0, 1.0)
 }
 
+#[cfg(not(target_family = "wasm"))]
+#[inline]
+fn srgb_u8_to_ks(channel: u8) -> f32 {
+    static LUT: OnceLock<[f32; 256]> = OnceLock::new();
+    let table = LUT.get_or_init(|| {
+        let mut t = [0.0_f32; 256];
+        for (i, slot) in t.iter_mut().enumerate() {
+            *slot = reflectance_to_ks(srgb_u8_to_linear(i as u8));
+        }
+        t
+    });
+    table[usize::from(channel)]
+}
+
+#[cfg(target_family = "wasm")]
+#[inline]
+fn srgb_u8_to_ks(channel: u8) -> f32 {
+    reflectance_to_ks(srgb_u8_to_linear(channel))
+}
+
 /// Kubelka-Munk 감산 광학 혼색 커널.
 ///
 /// `ratio == 0.0`이면 `color_a`, `ratio == 1.0`이면 `color_b`를 반환하며,
@@ -140,9 +163,7 @@ pub fn mix_pigments_km(
     let inv_t = 1.0 - t;
     let mut out = [0u8; 4];
     for ch in 0..3 {
-        let ra = srgb_u8_to_linear(color_a[ch]);
-        let rb = srgb_u8_to_linear(color_b[ch]);
-        let ks_mix = inv_t * reflectance_to_ks(ra) + t * reflectance_to_ks(rb);
+        let ks_mix = inv_t * srgb_u8_to_ks(color_a[ch]) + t * srgb_u8_to_ks(color_b[ch]);
         let r_mix = ks_to_reflectance(ks_mix);
         out[ch] = linear_to_srgb_u8(r_mix);
     }

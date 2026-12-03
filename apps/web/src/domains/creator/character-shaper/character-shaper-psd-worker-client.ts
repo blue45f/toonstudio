@@ -6,6 +6,7 @@ import {
 import type { CharacterSemanticPass } from "./character-shaper-contract";
 import type { CharacterSemanticPsdResult, CharacterSemanticSkip } from "./character-shaper-psd-assembly";
 import type { CharacterPsdWorkerRequest } from "./character-shaper-psd-worker-protocol";
+import type { CharacterGarmentRegionLegendEntry } from "./character-psd-garment-regions";
 
 interface Message { readonly data: unknown }
 interface Failure { preventDefault?(): void }
@@ -22,6 +23,8 @@ export interface CharacterPsdWorkerOptions {
   readonly createHairLayer?: boolean;
   /** See `BuildCharacterSemanticPsdOptions.extractedLines`. */
   readonly extractedLines?: boolean;
+  /** G09 garment-region legend for the `garment-regions` pass. */
+  readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly startupTimeoutMs?: number;
@@ -62,6 +65,7 @@ export function assembleCharacterPsdInWorker(
       version: CHARACTER_PSD_WORKER_VERSION, kind: "assemble", requestId, title: options.title,
       ...(options.createHairLayer !== undefined ? { createHairLayer: options.createHairLayer } : {}),
       ...(options.extractedLines !== undefined ? { extractedLines: options.extractedLines } : {}),
+      ...(options.garmentRegions && options.garmentRegions.length > 0 ? { garmentRegions: options.garmentRegions.map((entry) => ({ ...entry })) } : {}),
       skipped: skipped.map(({ pass, reason }) => ({ pass, reason })),
       passes: passes.map(({ id, width, height, rgba }) => ({
         id, width, height,

@@ -20,6 +20,8 @@ export interface StudioBg3dHdriEnvironmentProps {
   readonly fileTier?: StudioBg3dHdriFileTier;
   /** AR처럼 환경 슬롯을 사용하지 않는 표시에서도 요청 권위는 항상 마운트한다. */
   readonly enabled?: boolean;
+  /** 투명 배경 모드에서는 IBL 조명만 유지하고 scene.background에는 HDRI를 붙이지 않는다. */
+  readonly transparentBackground?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export function StudioBg3dHdriEnvironment({
   settings,
   fileTier = "2k",
   enabled = true,
+  transparentBackground = false,
 }: StudioBg3dHdriEnvironmentProps) {
   const scene = useThree((state) => state.scene);
   const gl = useThree((state) => state.gl);
@@ -45,7 +48,7 @@ export function StudioBg3dHdriEnvironment({
   const asset =
     enabled && settings.source === "hdri" ? getStudioBg3dHdriEnvironmentAsset(settings.assetId) : undefined;
   const url = asset ? resolveStudioBg3dHdriEnvironmentLocalUrl(asset, fileTier) : null;
-  const useAsBackground = settings.useAsBackground;
+  const useAsBackground = settings.useAsBackground && !transparentBackground;
 
   useEffect(() => {
     if (!("isWebGLRenderer" in gl) || gl.isWebGLRenderer !== true) return undefined;
@@ -114,8 +117,9 @@ export function StudioBg3dHdriEnvironment({
   useEffect(() => {
     if (!reporter || reporter.intent.environment !== "hdri") return undefined;
     const binding = bindingRef.current, expected = reporter.intent.settings;
+    const expectsHdriBackground = reporter.intent.background === "hdri";
     if (!binding || !enabled || !url || expected.source !== settings.source || expected.assetId !== settings.assetId
-      || reporter.intent.fileTier !== fileTier || reporter.intent.hdriUrl !== url || expected.useAsBackground !== useAsBackground) {
+      || reporter.intent.fileTier !== fileTier || reporter.intent.hdriUrl !== url || expectsHdriBackground !== useAsBackground) {
       return reporter.report("hdri", { ready: Promise.resolve(false), isApplied: () => false });
     }
     const yaw = MathUtils.degToRad(expected.rotationDegrees);
@@ -127,7 +131,7 @@ export function StudioBg3dHdriEnvironment({
         && !snapshot.diagnostics.some((diagnostic) => diagnostic.phase === "update")
         && binding.texture !== null && scene.environment === binding.texture
         && scene.environmentIntensity === expected.intensity && sameRotation(scene.environmentRotation)
-        && (!expected.useAsBackground || (background !== null && scene.background === background
+        && (!expectsHdriBackground || (background !== null && scene.background === background
           && scene.backgroundIntensity === expected.intensity && sameRotation(scene.backgroundRotation)));
     };
     // binding의 원래 ready를 관찰한다. background 포인터는 actual owner 성공 후에만 기록한다.

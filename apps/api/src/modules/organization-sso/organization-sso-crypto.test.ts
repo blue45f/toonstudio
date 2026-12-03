@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   decryptOrganizationSsoSecret,
+  decryptSpSigningPrivateKey,
   encryptOrganizationSsoSecret,
+  encryptSpSigningPrivateKey,
   resolveOrganizationSsoEncryptionKey,
 } from "./organization-sso-crypto";
 
@@ -36,5 +38,16 @@ describe("organization-sso secret envelope", () => {
     expect(resolveOrganizationSsoEncryptionKey({ ORGANIZATION_SSO_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64") })?.byteLength).toBe(32);
     expect(resolveOrganizationSsoEncryptionKey({ ORGANIZATION_SSO_ENCRYPTION_KEY: "too-short" })).toBeNull();
     expect(resolveOrganizationSsoEncryptionKey({})).toBeNull();
+  });
+
+  it("SP 서명 개인키 봉투도 왕복하고 client_secret 봉투와 바꿔 쓸 수 없다", () => {
+    const keyPem = "-----BEGIN PRIVATE KEY-----\nQUJD\n-----END PRIVATE KEY-----";
+    const signingCiphertext = encryptSpSigningPrivateKey(keyPem, KEY);
+    expect(signingCiphertext.startsWith("v1.")).toBe(true);
+    expect(decryptSpSigningPrivateKey(signingCiphertext, KEY)).toBe(keyPem);
+    const secretCiphertext = encryptOrganizationSsoSecret("client-secret-123", KEY);
+    expect(() => decryptSpSigningPrivateKey(secretCiphertext, KEY)).toThrow();
+    expect(() => decryptOrganizationSsoSecret(signingCiphertext, KEY)).toThrow();
+    expect(() => decryptSpSigningPrivateKey(signingCiphertext, OTHER_KEY)).toThrow();
   });
 });

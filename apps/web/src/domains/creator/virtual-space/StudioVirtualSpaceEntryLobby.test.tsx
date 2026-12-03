@@ -331,9 +331,10 @@ describe("StudioVirtualSpaceEntryLobby LPC 크레딧 도달 가능성", () => {
     // 접힌 제목만으로도 무엇인지 알 수 있고, 작가 수가 함께 보인다.
     expect(notice.querySelector("summary")?.textContent).toMatch(/캐릭터 아트 출처·라이선스/u);
     expect(notice.querySelector("summary")?.textContent).toMatch(/작가 20명/u);
-    // 캐릭터 선택 목록 바로 다음 형제가 크레딧 표면이다(고르는 자리에서 닿는다).
-    const picker = view.container.querySelector(".space-lobby__picker");
-    expect(picker?.nextElementSibling).toBe(notice);
+    // 입장 액션(.space-lobby__actions)보다 아래에 크레딧 표면을 두어 작은 화면에서도 입장 버튼이 밀리지 않는다.
+    const actions = view.container.querySelector(".space-lobby__actions");
+    expect(actions).toBeTruthy();
+    expect(Boolean(actions && (actions.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
     // 전문 파일로 내려받는 링크와 OGA-BY 3.0 표기가 표면 안에 있다.
     const download = within(notice).getByRole("link", { name: /CREDITS\.md/u });
     expect(download.getAttribute("href")).toBe("/assets/virtual-studio/characters-lpc-v1/CREDITS.md");

@@ -33,6 +33,7 @@ export function SiteArtwork({ image, purpose, alt, view = "art", priority = fals
   const illustratedSource = illustratedArtworkSource(study.artwork);
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [failedWorkflow, setFailedWorkflow] = useState<string | null>(null);
+  const [failedFallback, setFailedFallback] = useState(false);
   const workflowSource = purpose ? workflowIllustrationSource(purpose) : null;
   const showWorkflow = workflowSource !== null && failedWorkflow !== workflowSource;
   const workflowCopy = purpose ? WORKFLOW_VISUAL_COPY[purpose] : null;
@@ -42,10 +43,16 @@ export function SiteArtwork({ image, purpose, alt, view = "art", priority = fals
     <div className="site-artwork" data-artwork={image} data-artwork-view={view}
       data-visual-purpose={showWorkflow ? purpose : undefined}
       data-artwork-collection={showWorkflow ? "workflow-20260928" : illustrated ? "illustrated-20260928" : "atelier"}>
-      <img src={src} srcSet={showWorkflow && purpose ? workflowIllustrationSources(purpose) : illustrated ? undefined : artworkSources(image)} sizes={sizes}
-        width={1536} height={1024} alt={showWorkflow && workflowCopy && alt ? (korean ? workflowCopy.ko : workflowCopy.en) : illustrated && alt ? korean ? study.ko : study.en : alt}
-        loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async"
-        onError={showWorkflow ? () => setFailedWorkflow(workflowSource) : illustrated ? () => setFailedSource(illustratedSource) : undefined} />
+      {src && !failedFallback ? (
+        <img src={src} srcSet={showWorkflow && purpose ? workflowIllustrationSources(purpose) : illustrated ? undefined : artworkSources(image)} sizes={sizes}
+          width={1536} height={1024} alt={showWorkflow && workflowCopy && alt ? (korean ? workflowCopy.ko : workflowCopy.en) : illustrated && alt ? korean ? study.ko : study.en : alt}
+          loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async"
+          onError={() => {
+            if (showWorkflow) setFailedWorkflow(workflowSource);
+            else if (illustrated) setFailedSource(illustratedSource);
+            else setFailedFallback(true);
+          }} />
+      ) : null}
       <svg className="site-artwork__guides" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
         <path d="M200 0V400 M400 0V400 M0 133H600 M0 267H600" />
         <path className="site-artwork__frame" d="M18 65V18H65 M535 18H582V65 M582 335V382H535 M65 382H18V335" />

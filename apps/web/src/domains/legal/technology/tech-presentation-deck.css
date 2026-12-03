@@ -1,0 +1,171 @@
+/* ─────────────────────────────────────────────────────────────
+   Calm Atelier 16:9 PPT 발표 모드 스타일
+   - Alabaster(#FAF8F3) · Warm Linen(#F3F0E8) · Pure Paper(#FFFFFF) · Botanical Forest(#1F4435)
+   - 보라·네온 그라데이션이나 과장된 글로우를 배제하고 인쇄·프로젝터 겸용 고대비 편집 디자인 유지
+   ───────────────────────────────────────────────────────────── */
+
+.tech-ppt-root {
+  --ppt-paper: #faf8f3;
+  --ppt-paper-muted: rgba(250, 248, 243, 0.86);
+  --ppt-grid-line: rgba(34, 62, 48, 0.06);
+  --ppt-linen: #f3f0e8;
+  --ppt-card: #ffffff;
+  --ppt-forest: #1f4435;
+  --ppt-forest-hover: #173529;
+  --ppt-forest-soft: rgba(31, 68, 53, 0.1);
+  --ppt-forest-mid: rgba(31, 68, 53, 0.22);
+  --ppt-sage: #2e6f52;
+  --ppt-sage-soft: rgba(46, 111, 82, 0.12);
+  --ppt-ochre: #9a6700;
+  --ppt-ochre-soft: rgba(154, 103, 0, 0.12);
+  --ppt-slate: #2d5a7b;
+  --ppt-slate-soft: rgba(45, 90, 123, 0.12);
+  --ppt-ink: #1b2621;
+  --ppt-ink-2: #43524a;
+  --ppt-ink-3: #5d6d65;
+  --ppt-border: rgba(34, 62, 48, 0.14);
+  --ppt-border-strong: rgba(34, 62, 48, 0.24);
+  --ppt-shadow: 0 18px 44px rgba(27, 38, 33, 0.08);
+}
+
+.tech-ppt-stage {
+  background: var(--ppt-paper);
+  color: var(--ppt-ink);
+  border: 1px solid var(--ppt-border);
+  box-shadow: var(--ppt-shadow);
+  aspect-ratio: 16 / 9;
+}
+
+.tech-ppt-stage--fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 1.5rem 2rem;
+  background: var(--ppt-linen);
+}
+
+.tech-ppt-surface-card {
+  background: var(--ppt-card);
+  border: 1px solid var(--ppt-border);
+  color: var(--ppt-ink);
+}
+
+.tech-ppt-surface-linen {
+  background: var(--ppt-linen);
+  border: 1px solid var(--ppt-border);
+  color: var(--ppt-ink);
+}
+
+.tech-ppt-badge-current {
+  background: var(--ppt-forest-soft);
+  border: 1px solid var(--ppt-forest-mid);
+  color: var(--ppt-forest);
+}
+
+.tech-ppt-badge-target {
+  background: var(--ppt-ochre-soft);
+  border: 1px solid rgba(154, 103, 0, 0.28);
+  color: var(--ppt-ochre);
+}
+
+.tech-ppt-primary-btn {
+  background: var(--ppt-forest);
+  color: #faf8f3;
+  border: 1px solid var(--ppt-forest);
+}
+
+.tech-ppt-primary-btn:hover:not(:disabled) {
+  background: var(--ppt-forest-hover);
+}
+
+.tech-ppt-ink {
+  color: var(--ppt-ink);
+}
+
+.tech-ppt-ink-2 {
+  color: var(--ppt-ink-2);
+}
+
+.tech-ppt-ink-3 {
+  color: var(--ppt-ink-3);
+}
+
+.tech-ppt-forest {
+  color: var(--ppt-forest);
+}
+
+.tech-ppt-progress-track {
+  background: rgba(34, 62, 48, 0.12);
+}
+
+.tech-ppt-progress-fill {
+  background: var(--ppt-forest);
+  transition: width 180ms ease-out;
+}
+
+.tech-ppt-filmstrip-active {
+  background: var(--ppt-forest);
+  color: #faf8f3;
+  border-color: var(--ppt-forest);
+}
+
+.tech-ppt-filmstrip-idle {
+  background: var(--ppt-card);
+  color: var(--ppt-ink-2);
+  border-color: var(--ppt-border);
+}
+
+.tech-ppt-filmstrip-idle:hover {
+  border-color: var(--ppt-forest);
+  color: var(--ppt-ink);
+}
+
+.tech-ppt-print-deck {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .tech-ppt-stage {
+    aspect-ratio: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-ppt-progress-fill {
+    transition: none;
+  }
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 10mm;
+  }
+
+  .tech-ppt-screen-only {
+    display: none !important;
+  }
+
+  .tech-ppt-print-deck {
+    display: block !important;
+  }
+
+  .tech-ppt-print-slide {
+    break-after: page;
+    page-break-after: always;
+    background: #faf8f3 !important;
+    color: #1b2621 !important;
+    border: 1px solid rgba(34, 62, 48, 0.25);
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 12mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .tech-ppt-print-slide:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

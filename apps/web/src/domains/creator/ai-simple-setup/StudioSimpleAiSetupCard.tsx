@@ -36,6 +36,8 @@ export interface StudioSimpleAiSetupCardProps {
   /** 외부 제어 워터폴 상태(전달 시 controlled 모드로 동작). */
   readonly state?: AiWaterfallState;
   readonly initialPreferences?: Partial<AiSimpleModePreferences>;
+  /** 서버 공용 무료 풀 연결 여부 (기본 true — 미연결 시 거짓 '소진' 대신 연결 전 안내 표시). */
+  readonly serverPoolConnected?: boolean;
   /** 사용자 API 키 검증 통과 시 상위 보안/메모리 설정으로 위임하는 콜백. */
   readonly onSaveUserApiKey?: (payload: StudioSimpleAiKeyRegistrationPayload) => void;
   readonly onContinueOfflineZeroCost?: (decision: AiWaterfallRoutingDecision) => void;
@@ -78,6 +80,7 @@ export function StudioSimpleAiSetupCard({
   initialState,
   state: controlledState,
   initialPreferences,
+  serverPoolConnected = true,
   onSaveUserApiKey,
   onContinueOfflineZeroCost,
   onPreferencesChange,
@@ -88,6 +91,14 @@ export function StudioSimpleAiSetupCard({
     createInitialAiWaterfallState(initialState),
   );
   const effectiveState = controlledState ?? internalState;
+  const effectiveServerPoolConnected = serverPoolConnected && (effectiveState.serverPoolConnected ?? true);
+  const resolvedState = useMemo<AiWaterfallState>(
+    () =>
+      effectiveState.serverPoolConnected === effectiveServerPoolConnected
+        ? effectiveState
+        : { ...effectiveState, serverPoolConnected: effectiveServerPoolConnected },
+    [effectiveState, effectiveServerPoolConnected],
+  );
 
   const [preferences, setPreferences] = useState<AiSimpleModePreferences>(() =>
     createDefaultAiSimplePreferences(initialPreferences),
@@ -100,8 +111,8 @@ export function StudioSimpleAiSetupCard({
   const [keySuccessNotice, setKeySuccessNotice] = useState<string | null>(null);
 
   const decision = useMemo(
-    () => selectBestAvailableAiTier(effectiveState, preferences),
-    [effectiveState, preferences],
+    () => selectBestAvailableAiTier(resolvedState, preferences),
+    [resolvedState, preferences],
   );
   const activeGuide = useMemo(() => getUserByokProviderGuide(selectedProvider), [selectedProvider]);
   const showByokBanner = decision.needsUserKeyPrompt || manualByokDrawerOpen;
@@ -122,7 +133,7 @@ export function StudioSimpleAiSetupCard({
         : {}),
     });
     setPreferences(nextPrefs);
-    const nextDecision = selectBestAvailableAiTier(effectiveState, nextPrefs);
+    const nextDecision = selectBestAvailableAiTier(resolvedState, nextPrefs);
     onPreferencesChange?.(nextPrefs, nextDecision);
   }
 
@@ -141,7 +152,7 @@ export function StudioSimpleAiSetupCard({
     setPreferences(nextPrefs);
     setManualByokDrawerOpen(false);
     setKeyError(null);
-    const nextDecision = selectBestAvailableAiTier(effectiveState, nextPrefs);
+    const nextDecision = selectBestAvailableAiTier(resolvedState, nextPrefs);
     onPreferencesChange?.(nextPrefs, nextDecision);
     onContinueOfflineZeroCost?.(nextDecision);
   }
@@ -276,8 +287,9 @@ export function StudioSimpleAiSetupCard({
               무료 크레딧 워터폴 잔여량 (품질 최우선 자동 전환)
             </span>
             <span className="ai-simple-num text-xs font-extrabold text-fg" data-testid="ai-free-remaining-summary">
-              {decision.freePoolRemainingPercent}% · {formatTokenCount(decision.freePoolRemainingTokens)} /{" "}
-              {formatTokenCount(decision.freePoolTotalTokens)} 토큰
+              {effectiveServerPoolConnected
+                ? `${decision.freePoolRemainingPercent}% · ${formatTokenCount(decision.freePoolRemainingTokens)} / ${formatTokenCount(decision.freePoolTotalTokens)} 토큰`
+                : "서버 공용 AI 연결 전"}
             </span>
           </div>
 
@@ -299,7 +311,10 @@ export function StudioSimpleAiSetupCard({
           <div className="ai-simple-tier-grid" role="list" aria-label="4단계 품질 우선 AI 워터폴">
             {decision.tiers.map((tier) => {
               const isActive = tier.tierId === decision.activeTierId;
-              const statusTone = TIER_STATUS_TONE[tier.status];
+              const isUnconnectedServerTier =
+                !effectiveServerPoolConnected &&
+                (tier.tierId === "tier-1-gemini-free" || tier.tierId === "tier-2-openrouter-free");
+              const statusTone = isUnconnectedServerTier ? "cool" : TIER_STATUS_TONE[tier.status];
               return (
                 <article
                   key={tier.tierId}
@@ -311,13 +326,15 @@ export function StudioSimpleAiSetupCard({
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="text-xs font-extrabold text-fg">{tier.shortLabelKo}</span>
                     <span className="ai-simple-pill" data-tone={isActive ? "good" : statusTone}>
-                      {isActive ? "현재 사용 중" : TIER_STATUS_LABEL_KO[tier.status]}
+                      {isActive ? "현재 사용 중" : isUnconnectedServerTier ? "연결 전" : TIER_STATUS_LABEL_KO[tier.status]}
                     </span>
                   </div>
                   <p className="ai-simple-num text-[0.7rem] font-semibold text-fg-2">
-                    {tier.totalTokens > 0
-                      ? `${formatTokenCount(tier.remainingTokens)} / ${formatTokenCount(tier.totalTokens)} 토큰`
-                      : tier.resetWindowKo}
+                    {isUnconnectedServerTier
+                      ? "서버 공용 AI 연결 후 활성화"
+                      : tier.totalTokens > 0
+                        ? `${formatTokenCount(tier.remainingTokens)} / ${formatTokenCount(tier.totalTokens)} 토큰`
+                        : tier.resetWindowKo}
                   </p>
                   <p className="text-[0.6875rem] leading-4 text-fg-3">{tier.modelId}</p>
                 </article>
@@ -337,7 +354,7 @@ export function StudioSimpleAiSetupCard({
           <section
             className="ai-simple-byok-banner"
             data-testid="ai-byok-exhausted-banner"
-            data-urgent={decision.needsUserKeyPrompt ? "true" : "false"}
+            data-urgent={decision.needsUserKeyPrompt && effectiveServerPoolConnected ? "true" : "false"}
             aria-label="내 API 키 원클릭 연결 안내"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -345,7 +362,9 @@ export function StudioSimpleAiSetupCard({
                 <h3 className="flex items-center gap-1.5 text-sm font-black text-fg">
                   <KeyRound className="size-4 text-accent" aria-hidden="true" />
                   {decision.needsUserKeyPrompt
-                    ? "무료 토큰이 모두 소진됐어요. 3초 만에 내 키를 연결하거나 오프라인 ₩0로 이어가세요"
+                    ? effectiveServerPoolConnected
+                      ? "무료 토큰이 모두 소진됐어요. 3초 만에 내 키를 연결하거나 오프라인 ₩0로 이어가세요"
+                      : "서버 공용 AI 연결 전 · 내 API 키 연결 또는 기기 내 로컬 모드(₩0) 사용 가능"
                     : "내 API 키(BYOK) 바로 연결하기"}
                 </h3>
                 <p className="text-xs leading-5 text-fg-2">

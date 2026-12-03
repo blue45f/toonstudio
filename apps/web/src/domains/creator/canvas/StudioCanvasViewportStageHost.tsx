@@ -1,7 +1,8 @@
 import { useStudioLiveOilUnderlay } from "./use-studio-live-oil-underlay";
+import { useStudioLayerImageSmoothing } from "./use-studio-layer-image-smoothing";
 import { createStudioSkiaCameraSource } from "../render/studio-skia-camera-source";
 import { waitForStudioSkiaPresentationFence } from "../render/studio-skia-presentation-fence";
-import { Profiler, Suspense, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
+import { Profiler, Suspense, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
 import { Stage, Layer, Rect, Shape, Group } from "react-konva/lib/ReactKonvaCore";
 
 import { drawLiveFreehandDraftToContext } from "../brush/studio-draw-rendering";
@@ -32,20 +33,12 @@ import {
 } from "./studio-canvas-viewport-primitives";
 import { StudioCanvasGuideUnderlay } from "./StudioCanvasGuideLayers";
 import { StudioDrawingPracticeGuide } from "./StudioDrawingPracticeGuide";
+import { StudioPanelPaperBackdrops } from "./StudioPanelPaperBackdrops";
 import { renderStudioCanvasSelectionDecorations, type StudioCanvasSelectionDecorationsContext } from "./StudioCanvasSelectionDecorations";
 import { StudioSkiaDocumentHitLayer } from "./StudioSkiaDocumentHitLayer";
-import {
-  StudioCanvasViewportDocumentLayer,
-  type StudioCanvasViewportDocumentLayerProps,
-} from "./StudioCanvasViewportDocumentLayer";
-import {
-  StudioCanvasViewportDomOverlays,
-  type StudioCanvasViewportDomOverlaysProps,
-} from "./StudioCanvasViewportDomOverlays";
-import {
-  StudioCanvasViewportToolLayers,
-  type StudioCanvasViewportToolLayersProps,
-} from "./StudioCanvasViewportToolLayers";
+import { StudioCanvasViewportDocumentLayer, type StudioCanvasViewportDocumentLayerProps } from "./StudioCanvasViewportDocumentLayer";
+import { StudioCanvasViewportDomOverlays, type StudioCanvasViewportDomOverlaysProps } from "./StudioCanvasViewportDomOverlays";
+import { StudioCanvasViewportToolLayers, type StudioCanvasViewportToolLayersProps } from "./StudioCanvasViewportToolLayers";
 
 import type {
   StudioCanvasViewportInteraction,
@@ -123,6 +116,7 @@ export function StudioCanvasViewportStageHost({
     webtoonGuides,
     stableHandlers,
   } = viewport;
+  const bgLayerRef = useRef<ComponentRef<typeof Layer> | null>(null);
   const mainLayerRef = viewport.mainLayerRef as RefObject<ComponentRef<typeof Layer> | null>;
   const stageRef = viewport.stageRef as RefObject<ComponentRef<typeof Stage> | null>;
   const trRef = viewport.trRef as StudioCanvasSelectionDecorationsContext["trRef"];
@@ -216,6 +210,9 @@ export function StudioCanvasViewportStageHost({
     transformRevision: liveTransformHandoffRevision,
     gpuEnabled: live.velloDocumentSurfaceEnabled, elements,
   });
+
+  useStudioLayerImageSmoothing(bgLayerRef, effScale, canvasH);
+  useStudioLayerImageSmoothing(mainLayerRef, effScale, canvasH);
 
   // A terminal draft belongs to exactly one page/master surface. The draft node also filters by
   // scope during render, while this layout cleanup restores the old hidden source before paint.
@@ -476,6 +473,7 @@ export function StudioCanvasViewportStageHost({
     elements: live.velloDocumentElements,
     hokusaiLiveCanvasRef: live.hokusaiLiveCanvasRef,
     inkMeshLivePreviewRuntime: viewport.inkMeshLivePreviewRuntime,
+    isExporting: viewport.isExporting,
     liveDynamicBrushOverlayRenderer: viewport.liveDynamicBrushOverlayRenderer,
     liveInkOverlayRenderer: viewport.liveInkOverlayRenderer,
     liveInkPredictionRenderer: viewport.liveInkPredictionRenderer,
@@ -678,7 +676,7 @@ export function StudioCanvasViewportStageHost({
           >
             {/* 배경 전용 레이어 — 지우개(destination-out)는 위 콘텐츠 레이어만 지우므로 배경은 보존된다.
                 (다크 테마에서 지운 자리로 페이지가 비쳐 검정으로 보이던 문제 해결) */}
-            <Layer listening={true}>
+            <Layer ref={bgLayerRef} listening={true}>
               <Rect
                 name="bg"
                 x={0}
@@ -693,6 +691,13 @@ export function StudioCanvasViewportStageHost({
                     ? (studioBackgroundGradientColorStops(bgGrad) as (string | number)[])
                     : undefined
                 }
+              />
+              <StudioPanelPaperBackdrops
+                elements={elements}
+                masterElements={!masterEditMode && !activePage.hideMaster ? viewport.masterRenderEls : undefined}
+                groups={groups}
+                localHiddenElementIds={viewport.localHiddenElementIds}
+                activeEraserTool={tool === "draw" && viewport.drawMode === "eraser"}
               />
               {/* Seamless paper grain — same height field as brush granulation, 128² tile + pattern repeat. */}
               {paperGrainPatternImage ? (

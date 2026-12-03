@@ -45,7 +45,7 @@ function IngredientCard({
         <span className="grid size-9 place-items-center rounded-xl bg-raised text-accent">
           <Icon size={18} aria-hidden="true" />
         </span>
-        <span className="text-xs font-bold tracking-[0.16em] text-accent">{eyebrow}</span>
+        <span className="text-xs font-bold tracking-wide text-accent">{eyebrow}</span>
       </div>
       <h3 className="relative mt-5 text-lg font-bold text-fg">{title}</h3>
       <p className="relative mt-1.5 break-keep text-sm leading-6 text-fg-2">{body}</p>
@@ -57,7 +57,7 @@ function SceneIngredients({ theme }: { theme: DailyTheme }) {
   return (
     <section id="scene-ingredients" className="scroll-mt-28 space-y-4" aria-labelledby="scene-ingredients-title">
       <div>
-        <p className="text-xs font-bold tracking-[0.14em] text-accent">SCENE INGREDIENTS</p>
+        <p className="text-xs font-bold tracking-wide text-accent">SCENE INGREDIENTS</p>
         <h2 id="scene-ingredients-title" className="mt-1 text-2xl font-bold text-fg">
           장면을 움직이는 네 가지 감각
         </h2>
@@ -102,7 +102,7 @@ function MissionAndProgress({
             <PanelsTopLeft size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-bold tracking-[0.14em] text-accent">FIVE-PANEL MISSION</p>
+            <p className="text-xs font-bold tracking-wide text-accent">FIVE-PANEL MISSION</p>
             <h2 className="mt-2 text-2xl font-bold text-fg">오늘의 5컷 미션</h2>
             <p className="mt-4 text-base leading-8 text-fg-2">{theme.mission}</p>
           </div>
@@ -130,7 +130,7 @@ function MissionAndProgress({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold tracking-[0.14em] text-accent">CREATION LOOP</p>
+            <p className="text-xs font-bold tracking-wide text-accent">CREATION LOOP</p>
             <h2 id="progress-title" className="mt-2 text-2xl font-bold text-fg">
               오늘의 진행률
             </h2>
@@ -203,7 +203,7 @@ export function Storyboard({
     <section id="storyboard" className="scroll-mt-28 space-y-4" aria-labelledby="storyboard-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">STORY BEATS</p>
+          <p className="text-xs font-bold tracking-wide text-accent">STORY BEATS</p>
           <h2 id="storyboard-title" className="mt-1 text-2xl font-bold text-fg">
             {mode.label}용 5컷 비트 보드
           </h2>
@@ -219,7 +219,7 @@ export function Storyboard({
       <SiteRail label={`${mode.label} 5컷 비트`} ordered columns="sm:grid-cols-2 lg:grid-cols-5" itemClassName="w-[min(72vw,16rem)]">
         {storyBeats.map((beat, index) => (
           <article key={beat.id} className="relative w-full rounded-2xl border border-line bg-panel p-4 sm:min-h-48">
-            <span className="font-display text-xs font-black tracking-[0.14em] text-accent">{beat.label}</span>
+            <span className="font-display text-xs font-black tracking-wide text-accent">{beat.label}</span>
             <h3 className="mt-3 text-base font-bold leading-6 text-fg">{beat.title}</h3>
             <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">{beat.body}</p>
             {index < storyBeats.length - 1 && (

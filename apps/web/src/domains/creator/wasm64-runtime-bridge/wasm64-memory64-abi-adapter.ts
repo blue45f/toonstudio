@@ -261,8 +261,11 @@ export function probeWasmInstanceMemory64(exportsObj: WebAssembly.Exports): bool
  * `wasm64-unknown-unknown`에서 `i64`(`bigint`)로 전달해야 하는 포인터/`usize` 인자 인덱스 맵.
  */
 export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]>> = Object.freeze({
+  toonstudio_composite_rgba_fixed_simd: [0, 1],
+  toonstudio_eval_catmull_rom_batch_simd: [0, 2],
   toonstudio_foley_biquad_friction_block: [0, 1],
   toonstudio_photo_sketch_extract_lines: [0, 1],
+  toonstudio_stamp_soft_dab_rgba_simd: [0],
   toonstudio_wet_paper_capillary_step: [0, 1, 2, 3, 4],
   toonstudio_xpbd_cloth_distance_step: [0, 1, 2, 3, 4],
   wasm_apply_impasto_lighting_rgba: [0, 1, 4],

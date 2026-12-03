@@ -188,6 +188,9 @@ function CharacterShaperShelfContent({
     if (lockReason || binding.evaluate(entry).status === "unavailable") return;
     clearAuditionTimer();
     activeAuditionRef.current = null;
+    if (binding.previewEntryId != null && binding.previewEntryId !== entry.id) {
+      binding.cancelPreview?.();
+    }
     onCommitEntry(entry);
   };
   const presentAvailability = (entry: CharacterSlotEntry): CharacterSlotAvailability => {
@@ -270,7 +273,7 @@ function CharacterShaperShelfContent({
           className="mt-2 rounded-xl border border-line bg-card p-2 text-[0.66rem]"
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="font-semibold text-fg">SHAPER × Tripo 3D 리얼 툰 셰이더</span>
+            <span className="font-semibold text-fg">SHAPER 3D 리얼 툰 셰이더</span>
             <button
               type="button"
               data-testid="shaper-tripo-plan-toggle"
@@ -281,7 +284,7 @@ function CharacterShaperShelfContent({
                 STUDIO_FOCUS_RING,
               )}
             >
-              {showTripoPlan ? "파이프라인 접기" : "Tripo V3 파이프라인"}
+              {showTripoPlan ? "파이프라인 접기" : "셰이더 파이프라인"}
             </button>
           </div>
           <div role="group" aria-label="SHAPER 툰 비주얼 프로파일" className="mt-1.5 grid grid-cols-2 gap-1">
@@ -338,7 +341,7 @@ function CharacterShaperShelfContent({
                 >
                   <div className="flex items-center justify-between gap-1 text-xs">
                     <span className="font-semibold text-fg-2">
-                      Tripo Studio H3.1 &amp; MCP 생성 3D 소재 (실제 GLB {SHAPER_GEN3D_GENERATED_GLB_CATALOG.length}종)
+                      스튜디오 3D 제작 소재 (실제 GLB {SHAPER_GEN3D_GENERATED_GLB_CATALOG.length}종)
                     </span>
                     <span
                       data-testid="shaper-tripo-wallet-notice"
@@ -523,8 +526,8 @@ function CharacterShaperShelfContent({
               );
             })}
           </div>}
-        <p className={cn("px-3 pb-3 leading-relaxed text-fg-3", compact ? "text-xs" : "text-[0.62rem]")}>
-          {t("studio.character.shelf.interactionHint", "탭하면 바로 적용돼요. 마우스를 올리면 3D 화면에서 미리 볼 수 있고, 클릭하기 전에는 저장되지 않아요. 찜한 항목은 이 브라우저에만 저장돼요.")}
+        <p className={cn("px-3 pb-3 leading-relaxed text-fg-3 [word-break:keep-all]", compact ? "text-xs" : "text-[0.68rem]")}>
+          {t("studio.character.shelf.interactionHint", "탭하면 바로 적용돼요. 찜한 항목은 이 브라우저에 저장돼요.")}
         </p>
       </div>
     </div>

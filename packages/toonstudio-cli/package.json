@@ -1,0 +1,23 @@
+{
+  "name": "@toonstudio/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "창작자·개발자용 공식 ToonStudio CLI — 프로젝트 초기화, 플랫폼 규격 분할 계획, Rights BOM 상업 권리 검증, MCP 연동, PC GPU 페어링 및 환경 진단",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "toonstudio": "./bin/toonstudio.mjs"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": "./src/index.mjs",
+    "./image-header": "./src/image-header.mjs"
+  },
+  "scripts": {
+    "test": "vitest run src/cli.test.mjs src/gpu-bridge-server.test.mjs src/companion.test.mjs src/stream-pack.test.mjs"
+  }
+}

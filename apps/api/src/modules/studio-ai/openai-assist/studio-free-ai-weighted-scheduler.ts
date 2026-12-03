@@ -58,6 +58,14 @@ export interface WeightedExecutionPlan extends ZeroBillSeal {
   readonly skipped: readonly { readonly providerId: ZeroBillFreeProviderId; readonly reason: string }[];
 }
 
+export interface WeightedPoolStatus extends ZeroBillSeal {
+  readonly evaluatedAtUtc: string;
+  readonly healthyCloudCount: number;
+  readonly circuitOpenCount: number;
+  readonly totalDispatches: number;
+  readonly scores: readonly WeightedProviderScore[];
+}
+
 interface ProviderRuntimeState {
   ewmaLatencyMs: number; circuitState: CircuitBreakerState; consecutiveFailures: number;
   cooldownUntilMs: number | null; hardBlockedUntilMs: number | null;
@@ -255,6 +263,60 @@ export class StudioFreeAiWeightedScheduler {
     return { circuitState: "open" as const, cooldownMs, cooldownUntilUtc: new Date(state.cooldownUntilMs).toISOString() };
   }
 
+  getPoolStatus(
+    providers: readonly WeightedProviderInput[] = [],
+    nowMs = Date.now(),
+  ): WeightedPoolStatus {
+    const scores: readonly WeightedProviderScore[] =
+      providers.length > 0
+        ? this.scoreProviders(providers, nowMs)
+        : ZERO_BILL_FREE_PROVIDER_ORDER.map((providerId): WeightedProviderScore => {
+            const state = this.getState(providerId);
+            const tier = providerId === "local-zero-cost-fallback" ? "local-fallback" : "cloud-free";
+            const circuitState = tier === "local-fallback" ? "closed" : this.resolveCircuit(state, nowMs);
+            const normalizedSpeedScore =
+              tier === "local-fallback"
+                ? 1
+                : computeNormalizedSpeedScore(state.ewmaLatencyMs, this.cfg.minLatencyMs, this.cfg.maxLatencyMs);
+            const healthScore = tier === "local-fallback" ? 1 : computeProviderHealthScore(1, normalizedSpeedScore);
+            const untilMs = state.hardBlockedUntilMs ?? state.cooldownUntilMs;
+            const skipReason =
+              tier === "local-fallback"
+                ? null
+                : circuitState === "open"
+                  ? (state.hardBlockedUntilMs !== null ? "hard_blocked_until_utc_reset" : "circuit_open_cooldown")
+                  : circuitState === "half-open" && state.halfOpenProbeInFlight
+                    ? "circuit_half_open_probe_busy"
+                    : null;
+            return {
+              ...ZERO_BILL_SEAL,
+              providerId,
+              tier,
+              remainingQuotaRatio: 1,
+              normalizedSpeedScore,
+              ewmaLatencyMs: Math.round(state.ewmaLatencyMs),
+              healthScore,
+              circuitState,
+              consecutiveFailures: state.consecutiveFailures,
+              cooldownUntilUtc: untilMs !== null && untilMs > nowMs ? new Date(untilMs).toISOString() : null,
+              eligible: skipReason === null,
+              skipReason,
+              totalDispatches: state.totalDispatches,
+            };
+          });
+    const healthyCloudCount = scores.filter((s) => s.tier === "cloud-free" && s.eligible).length;
+    const circuitOpenCount = scores.filter((s) => s.tier === "cloud-free" && s.circuitState === "open").length;
+    const totalDispatches = scores.reduce((sum, s) => sum + s.totalDispatches, 0);
+    return {
+      ...ZERO_BILL_SEAL,
+      evaluatedAtUtc: new Date(nowMs).toISOString(),
+      healthyCloudCount,
+      circuitOpenCount,
+      totalDispatches,
+      scores,
+    };
+  }
+
   reset(): void { this.states.clear(); }
 }
 
@@ -374,4 +436,64 @@ export class StudioFreeAiResponseCache {
   }
 
   clear(): void { this.entries.clear(); }
+}
+
+/** 무료 AI 캐스케이드 시도 결과를 가중 스케줄러의 EWMA 지연시간·서킷 브레이커 상태에 반영한다. */
+export function recordZeroBillCascadeFeedback(
+  scheduler: StudioFreeAiWeightedScheduler,
+  attempts: readonly {
+    readonly providerId: ZeroBillFreeProviderId;
+    readonly outcome: string;
+    readonly httpStatus: number | null;
+  }[],
+  elapsedMs: number,
+  nowMs?: number,
+): void {
+  const boundedElapsedMs = Math.max(1, elapsedMs);
+  for (const attempt of attempts) {
+    if (attempt.outcome === "failed-over") {
+      scheduler.recordFailure(attempt.providerId, {
+        httpStatus: attempt.httpStatus,
+        hardBlockUntilUtcMidnight: attempt.httpStatus === 402,
+        nowMs,
+      });
+    } else if (attempt.outcome === "succeeded") {
+      scheduler.recordSuccess(attempt.providerId, boundedElapsedMs);
+    }
+  }
+}
+
+/** PII 비포함 클라우드 무료 응답을 캐시에서 조회해 정규 응답 형식으로 조립한다. */
+export function lookupCachedZeroBillAssist<TResult>(params: {
+  readonly cache: StudioFreeAiResponseCache;
+  readonly mode: string;
+  readonly userPrompt: string;
+  readonly piiRedactedCount: number;
+  readonly remainingDaily: number;
+  readonly dailyLimit: number;
+  readonly nowMs?: number;
+  readonly parse: (content: string) => TResult;
+}) {
+  const cached = params.cache.get(
+    { mode: params.mode, locale: "ko", prompt: params.userPrompt, piiRedactedCount: params.piiRedactedCount },
+    params.nowMs,
+  );
+  if (!cached.hit || !cached.entry) return null;
+  try {
+    return {
+      provider: cached.entry.providerId,
+      providerTier: "cloud-free" as const,
+      providerBilledUsd: null,
+      model: cached.entry.model,
+      result: params.parse(cached.entry.content),
+      costGuaranteedZeroUsd: 0 as const,
+      paidBillingBlocked: true as const,
+      privacy: { storeData: false as const, piiRedactedCount: params.piiRedactedCount },
+      quota: { remainingDaily: params.remainingDaily, dailyLimit: params.dailyLimit },
+      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      attempts: [{ providerId: cached.entry.providerId, model: cached.entry.model, outcome: "succeeded" as const, reason: "response_cache_hit", httpStatus: 200 }],
+    };
+  } catch {
+    return null;
+  }
 }

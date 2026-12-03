@@ -9,17 +9,21 @@ import ts from "typescript";
 
 import {
   assertCompleteCoverage,
+  buildScopedTsconfig,
+  clampHeapToFreeMemory,
+  collectChangedTypecheckTargets,
   computeTypecheckShardsCacheKey,
   extractReusableCheckpoint,
   isTypecheckShardsCacheInputPath,
   mergeDiagnostics,
   parseArguments,
+  parseDarwinVmStatAvailableBytes,
   partitionFiles,
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
   verifyInShards,
 } from "./typecheck-shards.mjs";
-import { loadFullProgram, runWorker, serializeDiagnostic } from "./typecheck-shards-worker.mjs";
+import { loadFullProgram, runWorker, serializeDiagnostic, verifyProgramInputsSnapshot } from "./typecheck-shards-worker.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -405,7 +409,7 @@ test("호스팅 CI의 초기 바이트 예산은 명시된 경우에만 기본 C
     /--max-source-bytes/u);
 });
 
-test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 물리 메모리 72% 상한 내에서 워커 힙과 샤드 예산을 안전하게 확장한다", () => {
+test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 GC 스래싱을 피하는 8MiB 상한으로, 32GiB 로컬 16GiB 힙은 32MiB로 안전하게 확장한다", () => {
   const base = parseArguments(
     ["--heap-mb", "8192", "--max-source-bytes", "12582912"],
     { CI: "1", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "6291456" },
@@ -415,7 +419,14 @@ test("16GiB CI 러너에서 NODE_OPTIONS 12GiB가 주어지면 물리 메모리 
     totalMemoryBytes: 16 * 1024 ** 3,
   });
   assert.equal(runner16g.heapMb, Math.floor(16 * 1024 * 0.72));
-  assert.equal(runner16g.maxBytes, 18 * 1024 * 1024);
+  assert.equal(runner16g.maxBytes, 8 * 1024 * 1024);
+
+  const local32g = resolveRuntimeExecutionBudget(base, {
+    env: { NODE_OPTIONS: "--max-old-space-size=16384" },
+    totalMemoryBytes: 32 * 1024 ** 3,
+  });
+  assert.equal(local32g.heapMb, 16384);
+  assert.equal(local32g.maxBytes, 32 * 1024 * 1024);
 
   // 7GiB 러너나 NODE_OPTIONS 상향이 없는 경우는 기존 8192MB·6MiB 예산을 유지한다.
   const runner7g = resolveRuntimeExecutionBudget(base, {
@@ -457,7 +468,7 @@ test("메모리 실패 발생 시 남은 큐 샤드도 즉시 안전한 절반 �
   ]);
 });
 
-test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796MB·18MiB로 승격되고 7GiB에서는 3MiB를 유지한다", () => {
+test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796MB·8MiB로 승격되고 7GiB에서는 3MiB를 유지한다", () => {
   const ciBase = parseArguments(
     ["--heap-mb", "8192", "--max-source-bytes", "12582912"],
     { CI: "1", TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: "3145728" },
@@ -470,13 +481,77 @@ test("CI의 3MiB 초기 바이트 예산(3145728)도 16GiB 러너에서는 11796
     totalMemoryBytes: 16 * 1024 ** 3,
   });
   assert.equal(runner16g.heapMb, Math.floor(16 * 1024 * 0.72));
-  assert.equal(runner16g.maxBytes, 18 * 1024 * 1024);
+  assert.equal(runner16g.maxBytes, 8 * 1024 * 1024);
 
   const runner7g = resolveRuntimeExecutionBudget(ciBase, {
     env: { NODE_OPTIONS: "--max-old-space-size=12288" },
     totalMemoryBytes: 7 * 1024 ** 3,
   });
   assert.deepEqual(runner7g, ciBase);
+});
+
+test("fastPhases는 inventory-preflight 결합과 SHA-256 verify-snapshot으로 불필요한 전체 프로그램 재로드를 제거하면서도 1바이트 변경·신규 파일·변조를 fail-closed로 탐지한다", () => {
+  const context = fixture({
+    "entry.ts": 'import { ok } from "./lib"; export const n: number = ok;',
+    "lib.ts": "export const ok: number = 1;",
+  }, { skipLibCheck: true });
+  try {
+    const coldPhases = [];
+    const cold = verifyInShards(
+      { ...optionsFor(context), maxBytes: 40, fastPhases: true },
+      (job) => {
+        coldPhases.push(job.phase);
+        return fixtureRunner(context)(job);
+      },
+    );
+    assert.equal(cold.complete, true);
+    assert.deepEqual(cold.diagnostics, []);
+    assert.equal(coldPhases[0], "inventory-preflight");
+    assert.equal(coldPhases.at(-1), "verify-snapshot");
+    assert.ok(!coldPhases.includes("inventory"));
+    assert.ok(!coldPhases.includes("preflight"));
+    assert.equal(cold.phases.finalSnapshot.fastVerified, true);
+
+    // 1) 동일 입력 재실행은 전체 ts.createProgram 없이 verify-snapshot 1회만으로 완료 체크포인트 재사용
+    const warmPhases = [];
+    const warm = verifyInShards(
+      { ...optionsFor(context), maxBytes: 40, fastPhases: true, resumeCheckpoint: cold },
+      (job) => {
+        warmPhases.push(job.phase);
+        return fixtureRunner(context)(job);
+      },
+    );
+    assert.deepEqual(warmPhases, ["verify-snapshot"]);
+    assert.equal(warm.complete, true);
+    assert.equal(warm.cacheReuse?.mode, "complete");
+
+    // 2) 체크포인트 fingerprint 변조는 즉시 거부(matched: false)
+    assert.equal(
+      verifyProgramInputsSnapshot(context.project, context.root, cold.identity, "0".repeat(64)).matched,
+      false,
+    );
+
+    // 3) 1바이트 소스 변경 시 verify-snapshot이 즉시 불일치를 보고하고 전체 재검사로 전환
+    writeFileSync(join(context.root, "lib.ts"), 'export const ok: string = "broken";');
+    assert.equal(
+      verifyProgramInputsSnapshot(context.project, context.root, cold.identity, cold.fingerprint).matched,
+      false,
+    );
+    const afterEditPhases = [];
+    const afterEdit = verifyInShards(
+      { ...optionsFor(context), maxBytes: 40, fastPhases: true, resumeCheckpoint: cold },
+      (job) => {
+        afterEditPhases.push(job.phase);
+        return fixtureRunner(context)(job);
+      },
+    );
+    assert.equal(afterEditPhases[0], "verify-snapshot");
+    assert.equal(afterEditPhases[1], "inventory-preflight");
+    assert.equal(afterEdit.complete, true);
+    assert.ok(afterEdit.diagnostics.some((item) => item.code === 2322));
+  } finally {
+    context.dispose();
+  }
 });
 
 test("완료 체크포인트 재사용은 워커 coverage 누락·진단 변조·preflight 불허를 fail-closed로 거부한다", () => {
@@ -589,4 +664,214 @@ test("typecheck-shards 캐시 키는 비웹·문서 변경에 불변이고 웹·
   ], { encoding: "utf8" });
   assert.equal(cli.status, 0, cli.stderr);
   assert.match(cli.stdout.trim(), /^[a-f0-9]{64}$/u);
+});
+
+test("가용 메모리(freemem)가 부족한 로컬 환경에서는 --heap-mb 미지정 시 안전 상한으로 자동 클램프하고 CI는 영향받지 않는다", () => {
+  const GiB = 1024 ** 3;
+  // 32GiB 로컬 머신이지만 병렬 워크트리로 여유 RAM이 3.5GiB뿐인 상황
+  const clamped = resolveAdaptiveTypecheckLimits({
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 3.5 * GiB,
+    isCi: false,
+  });
+  assert.equal(clamped.memoryClamped, true);
+  assert.equal(clamped.freeMemoryGiB, 3.5);
+  assert.equal(clamped.unclampedHeapMb, 16384);
+  assert.ok(clamped.heapMb >= 1024 && clamped.heapMb <= 3072, `예상 클램프 힙 범위 초과: ${clamped.heapMb}`);
+  assert.equal(clamped.maxBytes, 2 * 1024 * 1024);
+  assert.equal(clamped.tier, "local-32g+free-clamped");
+
+  // --heap-mb 미지정 parseArguments는 가용 메모리 가드 메타데이터와 안전한 힙을 반영한다
+  const parsed = parseArguments([], {
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 3.0 * GiB,
+    isCi: false,
+    env: {},
+  });
+  assert.equal(parsed.explicitHeap, false);
+  assert.equal(parsed.memoryGuard?.clamped, true);
+  assert.ok(parsed.heapMb <= 2560, `3GiB 가용 메모리에서 힙이 안전 상한 이하여야 함: ${parsed.heapMb}`);
+
+  // --auto-tune도 여유 메모리가 부족할 때는 16GiB로 무리하게 올리지 않고 클램프한다
+  const autoTight = parseArguments(["--heap-mb", "8192", "--auto-tune"], {
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 3.5 * GiB,
+    isCi: false,
+    env: {},
+  });
+  assert.equal(autoTight.memoryGuard?.clamped, true);
+  assert.ok(autoTight.heapMb < 4096);
+
+  // 가용 메모리가 15GiB이면 --heap-mb 8192 --auto-tune은 8192에 묶이지 않고 안전 상한(~12GiB)까지 확장한다
+  const autoModerate = parseArguments(["--heap-mb", "8192", "--auto-tune"], {
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 15 * GiB,
+    isCi: false,
+    env: {},
+  });
+  assert.equal(autoModerate.memoryGuard?.clamped, true);
+  assert.ok(autoModerate.heapMb >= 12000 && autoModerate.heapMb < 16384, `예상 범위(12000~16383): ${autoModerate.heapMb}`);
+
+  // NODE_OPTIONS 상향도 가용 메모리 상한을 넘지 못한다
+  const runtimeCapped = resolveRuntimeExecutionBudget(parsed, {
+    env: { NODE_OPTIONS: "--max-old-space-size=16384" },
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 3.0 * GiB,
+    isCi: false,
+  });
+  assert.ok(runtimeCapped.heapMb <= 2560);
+
+  // 명시 --heap-mb 8192는 값을 강제 변경하지 않고 경고 메시지를 남긴다
+  const explicit = parseArguments(["--heap-mb", "8192"], {
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 3.0 * GiB,
+    isCi: false,
+    env: {},
+  });
+  assert.equal(explicit.explicitHeap, true);
+  assert.equal(explicit.heapMb, 8192);
+  const explicitRuntime = resolveRuntimeExecutionBudget(explicit, {
+    env: {},
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 3.0 * GiB,
+    isCi: false,
+  });
+  assert.equal(explicitRuntime.heapMb, 8192);
+  assert.match(explicitRuntime.memoryWarning ?? "", /가용 메모리/u);
+
+  // CI 환경은 기존 ci-safe(8192MB) 동작을 그대로 유지한다
+  const ciUnchanged = resolveAdaptiveTypecheckLimits({
+    totalMemoryBytes: 16 * GiB,
+    freeMemoryBytes: 2.0 * GiB,
+    isCi: true,
+  });
+  assert.deepEqual(ciUnchanged, {
+    heapMb: 8192,
+    maxBytes: 4 * 1024 * 1024,
+    tier: "ci-safe",
+    totalMemoryGiB: 16,
+  });
+
+  // clampHeapToFreeMemory는 비정상 입력(0/NaN)에 대해 원본을 유지한다
+  assert.equal(clampHeapToFreeMemory(8192, 4 * 1024 * 1024, 0).clamped, false);
+
+  // macOS vm_stat 출력은 free+inactive+speculative+purgeable 회수 가능 페이지를 합산한다
+  const sampleVmStat = [
+    "Mach Virtual Memory Statistics: (page size of 16384 bytes)",
+    "Pages free:                                   200000.",
+    "Pages active:                                 500000.",
+    "Pages inactive:                               400000.",
+    "Pages speculative:                             50000.",
+    "Pages purgeable:                               20000.",
+  ].join("\n");
+  assert.equal(parseDarwinVmStatAvailableBytes(sampleVmStat), (200000 + 400000 + 50000 + 20000) * 16384);
+});
+
+test("로컬 --changed-only는 변경 파일과 전이 의존성만 스코프 검사하고, CI·전역 설정 변경은 전체 샤드로 유지한다", () => {
+  const GiB = 1024 ** 3;
+  // CI에서는 --changed-only를 자동 해제해 전체 샤드 검증을 100% 유지한다
+  const ciChanged = parseArguments(["--changed-only"], {
+    totalMemoryBytes: 16 * GiB,
+    isCi: true,
+    env: { CI: "1" },
+  });
+  assert.equal(ciChanged.changedOnly, false);
+  assert.equal(ciChanged.changedOnlyBypassedForCi, true);
+
+  // 로컬에서는 --changed-only가 별도 리포트 경로를 사용해 전체 체크포인트 캐시를 오염시키지 않는다
+  const localChanged = parseArguments(["--changed-only", "--base=origin/main"], {
+    totalMemoryBytes: 32 * GiB,
+    freeMemoryBytes: 16 * GiB,
+    isCi: false,
+    env: {},
+  });
+  assert.equal(localChanged.changedOnly, true);
+  assert.match(localChanged.report, /report\.changed-only\.json$/u);
+
+  // changed-only 스코프 리포트는 전체 체크포인트 재사용 대상에서 fail-closed로 제외된다
+  assert.equal(
+    extractReusableCheckpoint(
+      {
+        schemaVersion: 1,
+        scope: "changed-only",
+        project: "/repo/tsconfig.json",
+        typescriptVersion: "fixture-ts",
+        fingerprint: "fp",
+        complete: true,
+        diagnostics: [],
+        phases: { preflight: { fingerprint: "fp", semanticAllowed: true, diagnostics: [] } },
+        workers: [],
+      },
+      { project: "/repo/tsconfig.json", identity: { version: "fixture-ts", files: [] }, fingerprint: "fp" },
+    ).mode,
+    "none",
+  );
+
+  // 전역 설정/선언 변경 시 fallback-full 반환 확인
+  const fallbackConfig = collectChangedTypecheckTargets({
+    cwd: "/repo",
+    explicitFiles: ["tsconfig.json", "apps/web/src/app/main.tsx"],
+  });
+  assert.equal(fallbackConfig.mode, "fallback-full");
+  const fallbackDts = collectChangedTypecheckTargets({
+    cwd: "/repo",
+    explicitFiles: ["apps/web/src/shared/types/global.d.ts"],
+  });
+  assert.equal(fallbackDts.mode, "fallback-full");
+
+  // 실제 픽스처에서 변경된 파일(broken.ts)의 타입 오류만 빠르게 잡아내고 정상 파일(good.ts)은 통과시킨다
+  const context = fixture({
+    "ambient.d.ts": "export {}; declare global { interface ScopedGlobal { ok: string } }",
+    "good.ts": 'import { helper } from "./helper"; export const answer: number = helper(1); export const g: ScopedGlobal = { ok: "yes" };',
+    "helper.ts": "export function helper(n: number): number { return n + 1; }",
+    "broken.ts": 'export const mismatch: number = "not-a-number";',
+  }, { skipLibCheck: true });
+  try {
+    const scriptPath = fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url));
+    const goodReport = join(context.root, "good.report.json");
+    const goodRun = spawnSync(
+      process.execPath,
+      [
+        scriptPath,
+        "--project", context.project,
+        "--report", goodReport,
+        "--changed-only",
+        "--changed-files", join(context.root, "good.ts"),
+      ],
+      { encoding: "utf8", env: { ...process.env, CI: "", GITHUB_ACTIONS: "" } },
+    );
+    assert.equal(goodRun.status, 0, `${goodRun.stdout}\n${goodRun.stderr}`);
+    const parsedGood = JSON.parse(readFileSync(goodReport, "utf8"));
+    assert.equal(parsedGood.scope, "changed-only");
+    assert.equal(parsedGood.complete, true);
+
+    const badReport = join(context.root, "bad.report.json");
+    const badRun = spawnSync(
+      process.execPath,
+      [
+        scriptPath,
+        "--project", context.project,
+        "--report", badReport,
+        "--changed-only",
+        "--changed-files", join(context.root, "broken.ts"),
+      ],
+      { encoding: "utf8", env: { ...process.env, CI: "", GITHUB_ACTIONS: "" } },
+    );
+    assert.equal(badRun.status, 1, `${badRun.stdout}\n${badRun.stderr}`);
+    const parsedBad = JSON.parse(readFileSync(badReport, "utf8"));
+    assert.equal(parsedBad.scope, "changed-only");
+    assert.ok(parsedBad.diagnostics.some((item) => item.code === 2322));
+
+    // buildScopedTsconfig가 ambient .d.ts를 보존하는지 직접 확인
+    const scopedPath = buildScopedTsconfig({
+      project: context.project,
+      files: [join(context.root, "good.ts")],
+      scratchDir: context.root,
+    });
+    const scopedJson = JSON.parse(readFileSync(scopedPath, "utf8"));
+    assert.ok(scopedJson.files.some((item) => item.endsWith("ambient.d.ts")));
+    assert.ok(scopedJson.files.some((item) => item.endsWith("good.ts")));
+  } finally {
+    context.dispose();
+  }
 });

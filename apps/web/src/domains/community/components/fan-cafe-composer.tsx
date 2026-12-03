@@ -353,7 +353,7 @@ export function FanCafeSpaceGuide() {
         {[
           { href: "/community/title", icon: BookOpenText, title: bi("작품 대화", "Titles"), body: bi("장면과 해석을 함께 나누기", "Discuss scenes and interpretations") },
           { href: "/community/author", icon: UsersRound, title: bi("작가 대화", "Authors"), body: bi("좋아하는 작가의 이야기", "Talk about your favorite creators") },
-          { href: "/community/pencafe", icon: MessageCircle, title: bi("펜카페", "Pen cafés"), body: bi("창작자의 작업과 소식", "Creative work and studio updates") },
+          { href: "/community/pencafe", icon: MessageCircle, title: bi("팬카페", "Fan cafés"), body: bi("창작자의 작업과 소식", "Creative work and studio updates") },
           { href: "/community/cafes", icon: Sparkles, title: bi("회원 카페", "Member cafés"), body: bi("취향이 맞는 사람들과 나누기", "Find people with shared tastes") },
         ].map(({ href, icon: Icon, title, body }) => (
           <Link key={href} href={href} className="rounded-lg border border-line bg-card/70 p-3 transition-colors duration-150 hover:border-accent/40 hover:bg-raised motion-reduce:transition-none">

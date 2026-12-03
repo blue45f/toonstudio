@@ -19,6 +19,7 @@ describe("studioWebtoonCanvasMagicResizePreset", () => {
     ["webtoon-naver", 8_348],
     ["webtoon-kakao", 8_000],
     ["webtoon-canvas", 7_200],
+    ["webtoon-standard", 11_520],
   ] as const)("maps %s to the fixed 720px editor width", (presetId, expectedHeight) => {
     const platform = findStudioWebtoonCanvasPreset(presetId);
     expect(platform).toBeDefined();
@@ -42,6 +43,17 @@ describe("webtoonWidthGuides", () => {
   it("표준폭보다 좁은 캔버스는 가이드 없음", () => {
     const minWidth = Math.min(...WEBTOON_WIDTH_STANDARDS.map((s) => s.width));
     expect(webtoonWidthGuides(minWidth - 1)).toEqual([]);
+  });
+
+  it("폭 표준은 id 기준으로 한 번씩만 남는다(800×8000과 800×12800은 같은 800px 표준)", () => {
+    const ids = WEBTOON_WIDTH_STANDARDS.map((standard) => standard.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(WEBTOON_WIDTH_STANDARDS).toEqual([
+      { id: "naver", label: "네이버", width: 690 },
+      { id: "kakao", label: "카카오", width: 720 },
+      { id: "canvas", label: "웹툰 캔버스", width: 800 },
+      { id: "hires", label: "고화질 작업", width: 1080 },
+    ]);
   });
 
   it("0/음수 캔버스폭은 []", () => {

@@ -19,7 +19,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { useId, useRef } from "react";
+import { Suspense, useId, useRef, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
@@ -38,11 +38,17 @@ import { StudioAiProductionLaunchpad } from "./StudioAiProductionLaunchpad";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode } from "react";
 
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-ai-status-i18n";
 
 import { reducedMotion } from "@/shared/hooks/use-in-view";
+
+const LazyAiAssistDock = lazyRetry(
+  () => import("../ai-assist/AiAssistDock").then((module) => ({ default: module.AiAssistDock })),
+  "AiAssistDock",
+);
 
 const TOOL_ICONS: Record<StudioAiAssistToolId, LucideIcon> = {
   background: ImageIcon,
@@ -103,6 +109,7 @@ export function StudioAiAssistHub({
 }: StudioAiAssistHubProps): ReactElement {
   const t = useT();
   const toolPanelRef = useRef<HTMLDivElement>(null);
+  const [aiDockOpen, setAiDockOpen] = useState(false);
   const preflightDetailsId = useId();
   const rawTabsId = useId();
   const tabsId = `studio-ai-assist-${rawTabsId.replace(/:/gu, "")}`;
@@ -170,36 +177,38 @@ export function StudioAiAssistHub({
       )}
       data-studio-ai-assist-hub="true"
     >
-      {/* Connection strip — always visible */}
-      <button
-        type="button"
-        onClick={onOpenSettings}
-        onMouseEnter={onPreloadSettings}
-        onFocus={onPreloadSettings}
-        className={cn(
-          "flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors",
-          STUDIO_EASE,
-          STUDIO_FOCUS_RING,
-          connectionOk
-            ? "border-good/35 bg-good/10 hover:bg-good/15"
-            : "border-line bg-panel/50 hover:bg-raised"
-        )}
-      >
-        <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-fg">
-          <Settings2 size={14} className="shrink-0 text-accent" aria-hidden />
-          AI 어시스트 설정
-        </span>
-        <span
+      {/* Top utility strip — single cohesive header bar */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          onMouseEnter={onPreloadSettings}
+          onFocus={onPreloadSettings}
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 text-[0.65rem] font-medium",
-            connectionOk ? "text-good" : "text-fg-3"
+            "flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors",
+            STUDIO_EASE,
+            STUDIO_FOCUS_RING,
+            connectionOk
+              ? "border-good/35 bg-good/10 hover:bg-good/15"
+              : "border-line bg-panel/50 hover:bg-raised"
           )}
         >
-          {connectionOk ? <CheckCircle2 size={12} aria-hidden /> : null}
-          <span className="max-w-[9rem] truncate">{connectionLabel}</span>
-          <ChevronRight size={12} aria-hidden />
-        </span>
-      </button>
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-fg [word-break:keep-all]">
+            <Settings2 size={14} className="shrink-0 text-accent" aria-hidden />
+            AI 어시스트 설정
+          </span>
+          <span
+            className={cn(
+              "inline-flex shrink-0 items-center gap-1 text-xs font-medium",
+              connectionOk ? "text-good" : "text-fg-3"
+            )}
+          >
+            {connectionOk ? <CheckCircle2 size={13} aria-hidden /> : null}
+            <span className="max-w-[9rem] truncate">{connectionLabel}</span>
+            <ChevronRight size={13} aria-hidden />
+          </span>
+        </button>
+      </div>
 
       {onOpenEpisodeProduction ? (
         <button
@@ -210,18 +219,18 @@ export function StudioAiAssistHub({
           onPointerDown={onPreloadEpisodeProduction}
           data-studio-ai-episode-production-launcher="true"
           className={cn(
-            "flex min-h-16 shrink-0 items-center justify-between gap-3 rounded-xl border border-accent/45 bg-accent/10 px-3 py-2.5 text-left hover:bg-accent/15",
+            "flex min-h-16 shrink-0 items-center justify-between gap-3 rounded-xl border border-accent/45 bg-accent/10 px-3 py-2.5 text-left transition-colors hover:bg-accent/15",
             STUDIO_EASE,
             STUDIO_FOCUS_RING
           )}
         >
-          <span className="flex min-w-0 items-start gap-2">
+          <span className="flex min-w-0 items-start gap-2.5">
             <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent">
               <Clapperboard size={15} aria-hidden />
             </span>
             <span className="min-w-0">
-              <strong className="block text-xs font-black text-fg">회차 AI 프로덕션</strong>
-              <span className="mt-0.5 block text-[0.61rem] leading-relaxed text-fg-3">
+              <strong className="block text-xs font-black text-fg [word-break:keep-all]">회차 AI 프로덕션</strong>
+              <span className="mt-0.5 block text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 대본 → 연속성 잠금 → 생성 묶음 → 품질 QA
               </span>
             </span>
@@ -240,7 +249,50 @@ export function StudioAiAssistHub({
         scenarioDisabledReason={scenarioDisabledReason}
       />
 
-      <AiAssistHubEntry onOpenSettings={onOpenSettings} onPreloadSettings={onPreloadSettings} />
+      <details className="group/assist-entry shrink-0 rounded-xl border border-line bg-panel/45">
+        <summary
+          className={cn(
+            "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all]",
+            STUDIO_FOCUS_RING,
+          )}
+        >
+          <span>AI 보조 도구 · 모델 경로</span>
+          <ChevronRight
+            size={14}
+            className="shrink-0 text-fg-3 transition-transform group-open/assist-entry:rotate-90 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </summary>
+        <div className="border-t border-line/70 p-2">
+          <AiAssistHubEntry onOpenSettings={onOpenSettings} onPreloadSettings={onPreloadSettings} />
+        </div>
+      </details>
+
+      <details
+        className="group/assist-dock shrink-0 rounded-xl border border-line bg-panel/45"
+        onToggle={(event) => setAiDockOpen(event.currentTarget.open)}
+      >
+        <summary
+          className={cn(
+            "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all]",
+            STUDIO_FOCUS_RING,
+          )}
+        >
+          <span>AI 자동 채색 · 선화 · 투시 · 말풍선 도크</span>
+          <ChevronRight
+            size={14}
+            className="shrink-0 text-fg-3 transition-transform group-open/assist-dock:rotate-90 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </summary>
+        {aiDockOpen ? (
+          <div className="border-t border-line/70 p-2">
+            <Suspense fallback={<p className="p-2 text-xs text-fg-3">AI 보조 도크를 불러오고 있어요.</p>}>
+              <LazyAiAssistDock />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
 
       {providerSlot ? <div className="shrink-0">{providerSlot}</div> : null}
 
@@ -267,7 +319,7 @@ export function StudioAiAssistHub({
               onClick={() => onToolChange(tool.id)}
               onKeyDown={(event) => handleToolTabKeyDown(event, tool.id)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-3 py-1.5 text-[0.64rem] font-bold",
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold transition-colors [word-break:keep-all]",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 active
@@ -275,14 +327,14 @@ export function StudioAiAssistHub({
                   : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
               )}
             >
-              <Icon size={12} aria-hidden />
+              <Icon size={14} aria-hidden />
               {tool.shortLabel}
             </button>
           );
         })}
       </div>
 
-      <p className="shrink-0 text-[0.62rem] leading-snug text-fg-3">
+      <p className="shrink-0 text-xs leading-snug text-fg-3 [word-break:keep-all]">
         <span className="font-semibold text-fg-2">{toolMeta.label}</span>
         {" · "}
         {toolMeta.title}
@@ -314,14 +366,14 @@ export function StudioAiAssistHub({
             <TriangleAlert size={15} className="shrink-0 text-warn" aria-hidden />
           )}
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.68rem] font-bold text-fg">실행 전 확인</span>
-            <span className="block truncate text-[0.58rem] text-fg-3">
+            <span className="block text-xs font-bold text-fg">실행 전 확인</span>
+            <span className="block truncate text-xs text-fg-3">
               {executionPreflight.processingRoute}
             </span>
           </span>
           <span
             className={cn(
-              "shrink-0 rounded-full border px-2 py-0.5 text-[0.56rem] font-bold",
+              "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold",
               executionPreflight.available
                 ? "border-accent/30 bg-accent/10 text-accent"
                 : "border-warn/35 bg-warn/10 text-warn"
@@ -340,7 +392,7 @@ export function StudioAiAssistHub({
 
         {!executionPreflight.available && executionPreflight.unavailableReason ? (
           <p
-            className="mx-3 mb-2 rounded-lg border border-warn/25 bg-warn/10 px-2.5 py-2 text-[0.61rem] leading-relaxed text-fg-2"
+            className="mx-3 mb-2 rounded-lg border border-warn/25 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
             role="alert"
           >
             {executionPreflight.unavailableReason}
@@ -349,7 +401,7 @@ export function StudioAiAssistHub({
 
         <dl
           id={preflightDetailsId}
-          className="grid max-h-56 grid-cols-[5.25rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 overflow-y-auto border-t border-line/70 px-3 py-2.5 text-[0.59rem] leading-relaxed"
+          className="grid max-h-56 grid-cols-[5.25rem_minmax(0,1fr)] gap-x-2 gap-y-1.5 overflow-y-auto overscroll-contain border-t border-line/70 px-3 py-2.5 text-xs leading-relaxed"
           data-studio-ai-execution-preflight-details="true"
         >
           <dt className="font-semibold text-fg-3">처리 경로</dt>
@@ -395,8 +447,8 @@ export function StudioAiAssistHub({
       <div className="pointer-events-auto relative z-[1] flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5">
         {presets.length > 0 ? (
           <div className="shrink-0">
-            <p className="mb-1 text-[0.62rem] font-semibold text-fg-2">빠른 예시</p>
-            <div className="flex flex-wrap gap-1">
+            <p className="mb-1 text-xs font-semibold text-fg-2">빠른 예시</p>
+            <div className="flex flex-wrap gap-1.5">
               {presets.map((preset) => (
                 <button
                   key={preset.id}
@@ -404,7 +456,7 @@ export function StudioAiAssistHub({
                   title={preset.prompt}
                   onClick={() => applyPromptAndRevealToolPanel(preset.prompt)}
                   className={cn(
-                    "min-h-11 rounded-full border border-line bg-card px-2.5 py-1 text-[0.62rem] font-semibold text-fg-2",
+                    "min-h-11 rounded-full border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 transition-colors [word-break:keep-all]",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     "hover:border-accent/45 hover:bg-raised hover:text-fg"
@@ -419,8 +471,8 @@ export function StudioAiAssistHub({
 
         {recents.length > 0 ? (
           <div className="shrink-0">
-            <p className="mb-1 text-[0.62rem] font-semibold text-fg-2">최근 프롬프트</p>
-            <div className="flex flex-col gap-0.5">
+            <p className="mb-1 text-xs font-semibold text-fg-2">최근 프롬프트</p>
+            <div className="flex flex-col gap-1">
               {recents.map((prompt) => (
                 <button
                   key={prompt}
@@ -428,7 +480,7 @@ export function StudioAiAssistHub({
                   title={prompt}
                   onClick={() => applyPromptAndRevealToolPanel(prompt)}
                   className={cn(
-                    "min-h-11 truncate rounded-lg border border-line/70 bg-canvas/40 px-2 py-1.5 text-left text-[0.6rem] text-fg-3",
+                    "min-h-11 truncate rounded-lg border border-line/70 bg-canvas/40 px-3 py-2 text-left text-xs text-fg-3 transition-colors",
                     STUDIO_FOCUS_RING,
                     "hover:border-accent/40 hover:bg-raised hover:text-fg-2"
                   )}

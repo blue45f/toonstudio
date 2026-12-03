@@ -19,6 +19,7 @@ import { studioRailArtwork } from "./studio-tool-art/studio-rail-artwork";
  * Pure presentation only — no document state.
  */
 import { ArrowUpRight } from "lucide-react";
+import { StudioPopoverStickyCloseHeader } from "./studio-shell/StudioPopoverStickyCloseHeader";
 import {
   forwardRef,
   useLayoutEffect,
@@ -281,9 +282,12 @@ export function StudioFloatingToolPopover({
     <div
       data-studio-tool-popover={id}
       role="dialog"
-      aria-modal="false" tabIndex={-1}
-      className={className}
+      aria-modal="false"
+      aria-label={desktopWindow?.label}
+      tabIndex={-1}
+      className={cn("max-w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain", className)}
     >
+      {desktopWindow ? <StudioPopoverStickyCloseHeader label={desktopWindow.label} closeAriaLabel={`${desktopWindow.label} 닫기`} onClose={desktopWindow.onClose} /> : null}
       {children}
     </div>,
     document.body,
@@ -949,15 +953,13 @@ export function StudioHudPill({ children, className, title, accent, hidden }: {
   return (
     <span
       data-studio-hud-pill="true"
+      data-studio-hud-pill-accent={accent ? "true" : undefined}
       title={title}
       hidden={hidden}
       className={cn(
-        // 밝은 원고 위에서도 읽히도록 프로스트 글라스(blur+saturate) 위에 얹는다 — 반투명
-        // 캔버스색 단독으로는 흰 배경에서 대비가 무너졌다.
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap [word-break:keep-all] [overflow-wrap:normal] rounded-lg border border-line/50 bg-panel/70 px-2 py-0.5",
-        "backdrop-blur-md backdrop-saturate-150 shadow-[0_1px_2px_oklch(0.08_0.01_70/0.35),inset_0_1px_0_oklch(0.95_0.02_85/0.06)]",
-        "text-[0.7rem] font-semibold tabular-nums tracking-tight text-fg-2",
-        accent && "border-accent/40 bg-accent-soft/60 text-accent",
+        // 라이트·다크 테마 모두 배경 위에서 >= 4.5:1 대비를 유지한다.
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap [word-break:keep-all] [overflow-wrap:normal] rounded-lg border border-line-strong bg-card/95 px-2 py-0.5 backdrop-blur-md backdrop-saturate-150 shadow-[0_1px_3px_oklch(0.12_0.01_70/0.14)] text-[0.7rem] font-semibold tabular-nums tracking-tight text-fg",
+        accent && "border-accent/50 bg-accent-soft text-accent",
         className,
         hidden && "hidden"
       )}

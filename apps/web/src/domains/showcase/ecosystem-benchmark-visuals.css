@@ -1,67 +1,42 @@
 /*
  * 생태계 경쟁사 벤치마킹 시각화 데크 & 독자 기술 페이지 스타일.
  *
- * Calm Atelier 디자인 토큰 기반:
- * - Alabaster (#FAF8F3) -> Warm Linen (#F3F0E8) -> Pure Card (#FFFFFF)
- * - Soft Forest Border rgba(34, 62, 48, 0.12) & Botanical Forest (#1F4435)
- * - 보라/파랑 네온·글로우 오브 및 광범위 일괄 전환 금지
+ * 전 테마(Light · Dark · Sepia · Graphite · Contrast) WCAG AA(>= 4.5:1) 자동 대응:
+ * - 원시 hex/rgba 없이 전역 OKLCH 시맨틱 토큰(--color-*, --spectrum-pigment-*)에서 도출
+ * - 입체 카드 계층(다층 그림자 + 상단 스페큘러 헤어라인 + 절제된 호버 리프트)
  * - forced-colors / prefers-contrast: more / prefers-reduced-motion 완전 대응
  */
 
 .eb-root {
-  --eb-canvas: #FAF8F3;
-  --eb-linen: #F3F0E8;
-  --eb-card: #FFFFFF;
-  --eb-border: rgba(34, 62, 48, 0.12);
-  --eb-border-strong: rgba(34, 62, 48, 0.28);
-  --eb-forest: #1F4435;
-  --eb-forest-soft: rgba(31, 68, 53, 0.10);
-  --eb-forest-fill: rgba(31, 68, 53, 0.20);
-  --eb-on-forest: #FFFFFF;
-  --eb-ink: #1C2923;
-  --eb-ink-muted: #4A5A52;
-  --eb-ink-subtle: #5C6D64;
-  --eb-terracotta: #A84A26;
-  --eb-terracotta-soft: rgba(168, 74, 38, 0.12);
-  --eb-terracotta-fill: rgba(168, 74, 38, 0.18);
-  --eb-amber: #8A5A00;
-  --eb-amber-soft: rgba(138, 90, 0, 0.12);
-  --eb-slate: #2D5166;
-  --eb-slate-soft: rgba(45, 81, 102, 0.12);
-  --eb-gap: #6B5B53;
-  --eb-gap-soft: rgba(107, 91, 83, 0.10);
-  --eb-shadow: 0 2px 10px rgba(28, 41, 35, 0.04);
-
-  word-break: keep-all;
-  font-variant-numeric: tabular-nums;
-  color: var(--eb-ink);
-}
-
-:root[data-theme="dark"] .eb-root,
-:root[data-design-theme="starlight"] .eb-root,
-:root[data-design-theme="midnight"] .eb-root {
   --eb-canvas: var(--color-canvas);
   --eb-linen: var(--color-panel);
   --eb-card: var(--color-card);
   --eb-border: var(--color-line);
   --eb-border-strong: var(--color-line-strong);
-  --eb-forest: var(--color-good);
-  --eb-forest-soft: color-mix(in oklch, var(--color-good) 16%, var(--color-card));
-  --eb-forest-fill: color-mix(in oklch, var(--color-good) 24%, transparent);
-  --eb-on-forest: var(--color-canvas);
+  --eb-forest: var(--spectrum-pigment-market, var(--color-good));
+  --eb-forest-soft: var(--spectrum-pigment-market-soft, color-mix(in oklch, var(--color-good) 14%, var(--color-card)));
+  --eb-forest-fill: color-mix(in oklch, var(--spectrum-pigment-market, var(--color-good)) 22%, transparent);
+  --eb-on-forest: var(--spectrum-pigment-market-on, var(--color-on-accent));
   --eb-ink: var(--color-fg);
   --eb-ink-muted: var(--color-fg-2);
   --eb-ink-subtle: var(--color-fg-3);
-  --eb-terracotta: var(--color-warn);
-  --eb-terracotta-soft: color-mix(in oklch, var(--color-warn) 16%, var(--color-card));
-  --eb-terracotta-fill: color-mix(in oklch, var(--color-warn) 22%, transparent);
-  --eb-amber: var(--color-warn);
-  --eb-amber-soft: color-mix(in oklch, var(--color-warn) 15%, var(--color-card));
-  --eb-slate: var(--color-cool);
-  --eb-slate-soft: color-mix(in oklch, var(--color-cool) 16%, var(--color-card));
-  --eb-gap: var(--color-fg-3);
+  --eb-terracotta: var(--spectrum-pigment-draw, var(--color-bad));
+  --eb-terracotta-soft: var(--spectrum-pigment-draw-soft, color-mix(in oklch, var(--color-bad) 14%, var(--color-card)));
+  --eb-terracotta-fill: color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-bad)) 20%, transparent);
+  --eb-amber: var(--spectrum-pigment-character, var(--color-warn));
+  --eb-amber-soft: var(--spectrum-pigment-character-soft, color-mix(in oklch, var(--color-warn) 14%, var(--color-card)));
+  --eb-slate: var(--spectrum-pigment-3d, var(--color-cool));
+  --eb-slate-soft: var(--spectrum-pigment-3d-soft, color-mix(in oklch, var(--color-cool) 14%, var(--color-card)));
+  --eb-gap: var(--color-fg-2);
   --eb-gap-soft: var(--color-raised);
-  --eb-shadow: none;
+  --eb-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 8%, transparent),
+    0 2px 6px -2px color-mix(in oklch, var(--color-fg) 7%, transparent),
+    0 14px 30px -22px color-mix(in oklch, var(--color-fg) 16%, transparent);
+
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+  color: var(--eb-ink);
 }
 
 .eb-shell {
@@ -226,6 +201,7 @@
 .eb-svg-frame {
   background-color: var(--eb-card);
   border: 1px solid var(--eb-border);
+  box-shadow: var(--eb-shadow);
 }
 
 .eb-scroll-panel {
@@ -235,6 +211,15 @@
 .eb-scroll-panel:focus-visible {
   outline: 2px solid var(--eb-forest);
   outline-offset: 2px;
+}
+
+:root[data-design-theme="contrast"] .eb-shell,
+:root[data-design-theme="contrast"] .eb-linen,
+:root[data-design-theme="contrast"] .eb-card,
+:root[data-design-theme="contrast"] .eb-svg-frame {
+  box-shadow: none;
+  border-width: 2px;
+  border-color: var(--color-line-strong);
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {

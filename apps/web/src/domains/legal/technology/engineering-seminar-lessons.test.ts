@@ -484,12 +484,12 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 11개 합계 176,890,703바이트, 가장 큰 채색 모델 79,269,994바이트", needles: ["11개", "176,890,703바이트", "79MB", "123MB", "studio-onnx-inference-provider.ts"],
+    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 9개 합계 88,918,036바이트, 가장 큰 깊이 추정 모델 19,126,267바이트", needles: ["9개", "88,918,036바이트", "19.1MB", "123MB", "studio-onnx-inference-provider.ts"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(11);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(176_890_703);
-      expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "tag2pix.onnx", bytes: 79_269_994 });
+      expect(files).toHaveLength(9);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(88_918_036);
+      expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "depth-anything-v2-small-q4f16.onnx", bytes: 19_126_267 });
       expect(cardText("transformers-js-translation")).toContain("123");
       expect(fileIndex().get("studio-onnx-inference-provider.ts")).toBeDefined();
     },
@@ -562,14 +562,14 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-open-source", claim: "pnpm 패치 N개와 포크 2개(wgpu 30.0.1의 기능·보안 패치, braces의 중첩 깊이 100 가드)", needles: ["포크는 둘", "wgpu 30.0.1", "패치 두 개", "toon-fabric", "crates/vendor/wgpu-toon", "patches/braces", "깊이 100", "외부 Mixbox는 제거"],
+    lesson: "seminar-open-source", claim: "pnpm 패치 N개와 wgpu 포크와 braces의 중첩 깊이 100 패치", needles: ["wgpu는 포크로 관리", "wgpu 30.0.1", "패치 두 개", "toon-fabric", "crates/vendor/wgpu-toon", "patches/braces@3.0.3.patch", "깊이 100", "외부 Mixbox는 제거"],
     check: () => {
       // 패치 개수는 하드코딩하지 않고 pnpm-workspace.yaml 의 patchedDependencies 에서 센다. 패치 파일 수와도 맞아야 한다.
       const count = patchedDependencyCount();
       expect(readdirSync(repo("patches")).filter((name) => name.endsWith(".patch"))).toHaveLength(count);
       const lesson = lessons.find((candidate) => candidate.id === "seminar-open-source");
       expect(lesson?.script.ko).toContain(`pnpm 패치 ${count}개`);
-      expect(lesson?.takeaway.ko).toContain(`패치 ${count}개와 포크 2개`);
+      expect(lesson?.takeaway.ko).toContain(`패치 ${count}개와 wgpu-toon 포크`);
       expect(lesson?.points[0]?.ko).toContain(`패치 ${count}개`);
       const cargo = readText("crates", "vendor", "wgpu-toon", "Cargo.toml");
       expect(cargo).toMatch(/name = "wgpu"\s+version = "30\.0\.1"/u);
@@ -585,9 +585,9 @@ const LESSON_FACTS: readonly LessonFact[] = [
       ]);
       expect(lesson?.script.ko).toContain("보안·빌드 도구 수정");
       expect(lesson?.script.en).toContain("The rustix security update and build-tool fix apply to all builds.");
-      // braces: 취약 범위를 저장소 포크(patches/braces)로 대체하고, 포크는 중첩 깊이 100 가드를 가진다.
-      expect(flat("pnpm-workspace.yaml")).toContain("'braces@>=3.0.0 <3.0.4': 'file:patches/braces'");
-      expect(readText("patches", "braces", "lib", "constants.js")).toContain("MAX_DEPTH: 100,");
+      // braces는 레지스트리 3.0.3에 중첩 깊이 100 가드 패치를 적용한다.
+      expect(flat("pnpm-workspace.yaml")).toContain("'braces@>=3.0.0 <3.0.4': 3.0.3");
+      expect(readText("patches", "braces@3.0.3.patch")).toContain("MAX_DEPTH: 100,");
       expect(flat("THIRD_PARTY_NOTICES.md")).toContain("Remotion License");
     },
   },
@@ -620,11 +620,11 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-ai-harness", claim: "하네스 필수 파일 21개, loop 명령 파일 23개", needles: ["21개", "23개", "AGENTS.md"],
+    lesson: "seminar-ai-harness", claim: "하네스 필수 파일 24개, loop 명령 파일 23개", needles: ["24개", "23개", "AGENTS.md"],
     check: () => {
       const harness = readText("scripts", "agent-harness.mjs");
       const required = /const REQUIRED_FILES = \[([^\]]*)\]/u.exec(harness)?.[1] ?? "";
-      expect(countMatches(required, /"[^"]+"/gu)).toBe(21);
+      expect(countMatches(required, /"[^"]+"/gu)).toBe(24);
       expect(readdirSync(repo(".opencode", "command")).filter((name) => name.startsWith("loop"))).toHaveLength(23);
     },
   },

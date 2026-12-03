@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -5,6 +8,8 @@ import {
   resolveSiteRouteVisual,
   resolveSiteRouteVisualKind,
 } from "./site-route-visual";
+
+const PUBLIC_ROOT = path.resolve(import.meta.dirname, "../../../public");
 
 const EXPECTED = [
   ["/", "workflow"],
@@ -56,5 +61,20 @@ describe("site route visual grammar", () => {
       expect(profile.video?.endSeconds).toBeLessThanOrEqual(24);
       expect(profile.image).toBeTruthy();
     }
+  });
+
+  it("provides cohesive living motion backdrops and existing media assets for all 14 visual kinds", () => {
+    const profiles = SITE_ROUTE_VISUAL_KINDS.map((kind) => resolveSiteRouteVisual(
+      EXPECTED.find(([, expected]) => expected === kind)?.[0] ?? "/discover",
+    ));
+    for (const profile of profiles) {
+      expect(profile.backdrop?.src).toMatch(/^\/brand\/brand-clips\/brand-[^/]+\.mp4$/u);
+      expect(profile.backdrop?.poster).toMatch(/^\/brand\/atelier-editorial\/[^/]+\.webp$/u);
+      expect(profile.backdrop?.caption.ko.length).toBeGreaterThan(0);
+      expect(profile.backdrop?.caption.en.length).toBeGreaterThan(0);
+      expect(fs.existsSync(path.join(PUBLIC_ROOT, profile.backdrop!.src.slice(1)))).toBe(true);
+      expect(fs.existsSync(path.join(PUBLIC_ROOT, profile.backdrop!.poster.slice(1)))).toBe(true);
+    }
+    expect(resolveSiteRouteVisual("/offline").backdrop).toBeUndefined();
   });
 });

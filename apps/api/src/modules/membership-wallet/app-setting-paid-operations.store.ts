@@ -23,13 +23,17 @@ export interface PaidOperationsPersistenceBackend {
   write(enabled: boolean): Promise<void>;
 }
 
+const STORE_UNAVAILABLE_MESSAGE = "유료 운영 설정 저장소에 연결할 수 없어요.";
+
 const ensureSettingsTable = createSchemaReadinessCheck([
   'SELECT "key", "value", "updatedAt" FROM "app_setting" WHERE FALSE',
 ]);
 
 const defaultDbBackend: PaidOperationsPersistenceBackend = {
   async read(): Promise<boolean | null> {
-    if (!process.env.DATABASE_URL?.trim()) return null;
+    if (!process.env.DATABASE_URL?.trim()) {
+      throw new ServiceUnavailableException(STORE_UNAVAILABLE_MESSAGE);
+    }
     await ensureSettingsTable();
     const rows = await db
       .select()
@@ -45,7 +49,7 @@ const defaultDbBackend: PaidOperationsPersistenceBackend = {
   },
   async write(enabled: boolean): Promise<void> {
     if (!process.env.DATABASE_URL?.trim()) {
-      throw new ServiceUnavailableException("유료 운영 설정 저장소에 연결할 수 없어요.");
+      throw new ServiceUnavailableException(STORE_UNAVAILABLE_MESSAGE);
     }
     await ensureSettingsTable();
     const updatedAt = new Date();
@@ -77,10 +81,11 @@ export class AppSettingPaidOperationsStore
     this.backend = backend ?? defaultDbBackend;
   }
 
-  async getPaidOperationsEnabled(): Promise<boolean> {
+  async getPaidOperationsEnabled(options?: { requireReadableStore?: boolean }): Promise<boolean> {
     try {
       return (await this.backend.read()) === true;
     } catch {
+      if (options?.requireReadableStore) throw new ServiceUnavailableException(STORE_UNAVAILABLE_MESSAGE);
       return false;
     }
   }

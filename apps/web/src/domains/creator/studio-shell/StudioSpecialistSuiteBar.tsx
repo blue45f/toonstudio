@@ -1,6 +1,7 @@
-import { ChevronDown, Cpu, FileSpreadsheet } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { useInRouterContext } from "react-router-dom";
 
 import { StudioToolArtwork, type StudioArtworkTool } from "../studio-tool-art/StudioToolArtwork";
 import type { LucideIcon } from "lucide-react";
@@ -9,23 +10,176 @@ import { studioRoutePath } from "@/domains/creator/studio-route-registry";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
-type SuiteItem = { id: string; href: string; ko: string; en: string } & (
+type SuiteItem = {
+  id: string;
+  href: string;
+  ko: string;
+  en: string;
+  purposeKo?: string;
+  purposeEn?: string;
+} & (
   { art: StudioArtworkTool } | { icon: LucideIcon }
 );
 
+const STUDIO_3D_MODE_IDS = [
+  "bg3d-stage",
+  "character-shaper",
+  "poser-studio",
+  "dcc-modeler",
+  "lift-3d",
+] as const;
+
+export type Studio3dModeId = (typeof STUDIO_3D_MODE_IDS)[number];
+
 const SUITE_ITEMS: readonly SuiteItem[] = [
-  { id: "dcc-modeler", href: "/studio/3d/dcc/model", art: "model", ko: "정밀 3D 모델러", en: "Precision 3D Modeler" },
-  { id: "bg3d-stage", href: "/studio/bg3d", art: "environment", ko: "3D 배경 편집기", en: "3D Background Stage" },
-  { id: "character-shaper", href: studioRoutePath("asset-character-new"), art: "performer", ko: "3D 캐릭터 셰이퍼", en: "3D Character Shaper" },
-  { id: "poser-studio", href: studioRoutePath("poser"), art: "mannequin", ko: "3D 포즈 스튜디오", en: "3D Pose Studio" },
+  {
+    id: "bg3d-stage",
+    href: "/studio/bg3d",
+    art: "environment",
+    ko: "배경 3D 스테이지",
+    en: "3D Background Stage",
+    purposeKo: "공간·카메라·조명·선화",
+    purposeEn: "Space, camera & line art",
+  },
+  {
+    id: "character-shaper",
+    href: "/studio/character",
+    art: "performer",
+    ko: "캐릭터 셰이퍼",
+    en: "Character Shaper",
+    purposeKo: "외형·두상·체형·채색",
+    purposeEn: "Body, face & paint",
+  },
+  {
+    id: "poser-studio",
+    href: studioRoutePath("poser"),
+    art: "mannequin",
+    ko: "관절 포저",
+    en: "Joint Poser",
+    purposeKo: "인체 비율·관절·손 포즈",
+    purposeEn: "Joints & hand pose",
+  },
+  {
+    id: "dcc-modeler",
+    href: "/studio/3d/dcc/model",
+    art: "model",
+    ko: "정밀 모델러",
+    en: "Precision Modeler",
+    purposeKo: "점·선·면 직접 조형",
+    purposeEn: "Direct mesh sculpting",
+  },
+  {
+    id: "lift-3d",
+    href: "/studio/lift3d",
+    art: "layers",
+    ko: "2D→3D",
+    en: "2D→3D",
+    purposeKo: "원화를 입체 소품으로",
+    purposeEn: "Lift 2D art to 3D",
+  },
   { id: "virtual-space", href: studioRoutePath("personal-space"), art: "space", ko: "가상 스튜디오", en: "Virtual studio" },
-  { id: "lift-3d", href: "/studio/lift3d", art: "layers", ko: "2D → 3D 리프트", en: "2D → 3D Lift" },
-  { id: "brush-lab", href: studioRoutePath("asset-brush-new"), art: "drawingDesk", ko: "브러시 스튜디오 V6", en: "Brush Studio V6" },
+  { id: "brush-lab", href: studioRoutePath("asset-brush-new"), art: "drawingDesk", ko: "브러시 스튜디오", en: "Brush Studio" },
   { id: "audio-bgm", href: studioRoutePath("asset-audio"), art: "sound", ko: "장면 BGM · 오디오", en: "Scene BGM & Audio" },
   { id: "motion-webtoon", href: studioRoutePath("motion-webtoon"), art: "animation", ko: "모션 웹툰 타임라인", en: "Motion Webtoon" },
-  { id: "luna-ai", href: studioRoutePath("ai-lab"), icon: Cpu, ko: "Luna AI · 엔진 큐", en: "Luna AI & Engine Queue" },
-  { id: "pdf-workbench", href: studioRoutePath("pdf-workbench"), icon: FileSpreadsheet, ko: "PDF 원고 워크벤치", en: "PDF Manuscript Workbench" },
+  { id: "luna-ai", href: studioRoutePath("ai-lab"), art: "guides", ko: "Luna AI · 엔진 큐", en: "Luna AI & Engine Queue" },
+  { id: "pdf-workbench", href: studioRoutePath("pdf-workbench"), art: "manuscript", ko: "PDF 원고 워크벤치", en: "PDF Manuscript Workbench" },
 ];
+
+function buildSuiteItemHref(item: SuiteItem, projectId?: string | null): string {
+  if (!projectId) return item.href;
+  const encoded = encodeURIComponent(projectId);
+  if (item.id === "virtual-space") {
+    return projectId === "." || projectId === ".." ? item.href : studioRoutePath("project-space").replace(":projectId", encoded);
+  }
+  return `${item.href}?project=${encoded}`;
+}
+
+function SafeSuiteLink({
+  href,
+  children,
+  className,
+  ariaCurrent,
+  title,
+  onFocus,
+}: {
+  readonly href: string;
+  readonly children: ReactNode;
+  readonly className?: string;
+  readonly ariaCurrent?: "page";
+  readonly title?: string;
+  readonly onFocus?: (event: React.FocusEvent<HTMLAnchorElement>) => void;
+}) {
+  return useInRouterContext() ? (
+    <Link href={href} aria-current={ariaCurrent} title={title} onFocus={onFocus} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} aria-current={ariaCurrent} title={title} onFocus={onFocus} className={className}>
+      {children}
+    </a>
+  );
+}
+
+export function Studio3dModeSwitcher({
+  activeMode,
+  projectId,
+  className = "",
+}: {
+  readonly activeMode?: Studio3dModeId;
+  readonly projectId?: string | null;
+  readonly className?: string;
+}) {
+  const bt = useBilingual("StudioSpecialistSuiteBar");
+  const modeItems = SUITE_ITEMS.filter((item) =>
+    (STUDIO_3D_MODE_IDS as readonly string[]).includes(item.id),
+  );
+  return (
+    <nav
+      aria-label={bt("3D 스튜디오 작업 모드 전환", "3D Studio mode switcher")}
+      data-testid="studio-3d-mode-switcher"
+      className={`min-w-0 border-b border-line bg-panel/95 ${className}`.trim()}
+    >
+      <div className="mx-auto flex max-w-[96rem] items-center gap-1.5 overflow-x-auto px-3 py-1.5 [scrollbar-width:thin]">
+        <span className="hidden shrink-0 border-r border-line pr-2.5 text-xs font-semibold text-fg-2 [word-break:keep-all] sm:inline">
+          {bt("3D 작업실", "3D modes")}
+        </span>
+        {modeItems.map((item) => {
+          const active = item.id === activeMode;
+          const isCompact = item.id === "lift-3d";
+          const icon = "art" in item
+            ? <StudioToolArtwork tool={item.art} />
+            : <item.icon size={18} strokeWidth={1.75} aria-hidden className="shrink-0 text-fg-2" />;
+          const title = item.purposeKo
+            ? `${bt(item.ko, item.en)} · ${bt(item.purposeKo, item.purposeEn ?? item.purposeKo)}`
+            : bt(item.ko, item.en);
+          return (
+            <SafeSuiteLink
+              key={item.id}
+              href={buildSuiteItemHref(item, projectId)}
+              ariaCurrent={active ? "page" : undefined}
+              title={title}
+              className={`inline-flex min-h-11 min-w-0 shrink-0 items-center gap-2 rounded-xl border px-2.5 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] ${
+                active
+                  ? "border-accent bg-accent-soft text-accent shadow-[inset_2px_0_0_var(--color-accent)]"
+                  : "border-transparent bg-card/70 text-fg hover:border-line hover:bg-raised"
+              }`}
+            >
+              {icon}
+              <span className="min-w-0 leading-tight">
+                <span className="block font-semibold">{bt(item.ko, item.en)}</span>
+                {!isCompact && item.purposeKo ? (
+                  <span className="hidden text-xs font-normal text-fg-2 lg:block">
+                    {bt(item.purposeKo, item.purposeEn ?? item.purposeKo)}
+                  </span>
+                ) : null}
+              </span>
+            </SafeSuiteLink>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
 
 export function StudioSpecialistSuiteBar({
   projectId,
@@ -38,12 +192,7 @@ export function StudioSpecialistSuiteBar({
   const [expanded, setExpanded] = useState(false);
 
   function toolHref(item: SuiteItem): string {
-    if (!projectId) return item.href;
-    const encoded = encodeURIComponent(projectId);
-    if (item.id === "virtual-space") {
-      return projectId === "." || projectId === ".." ? item.href : studioRoutePath("project-space").replace(":projectId", encoded);
-    }
-    return `${item.href}?project=${encoded}`;
+    return buildSuiteItemHref(item, projectId);
   }
 
   return (
@@ -61,21 +210,30 @@ export function StudioSpecialistSuiteBar({
         </button>
         <div id={listId} className={`gap-1 px-3 pb-2 sm:flex sm:items-center sm:overflow-x-auto sm:px-5 sm:pt-2 [scrollbar-width:thin] ${expanded ? "grid grid-cols-2" : "flex items-center overflow-x-auto overscroll-x-contain"}`}>
           <span className="hidden shrink-0 border-r border-line pr-3 sm:inline text-xs font-semibold text-fg-2">
-            {bt("보조 도구", "Specialist tools")}
+            {bt("3D · 전문 작업실", "3D & Specialist tools")}
           </span>
           {SUITE_ITEMS.map((item) => {
             const icon = "art" in item
               ? <StudioToolArtwork tool={item.art} />
               : <item.icon size={21} strokeWidth={1.75} aria-hidden className="shrink-0 text-fg-2" />;
+            const purpose = item.purposeKo
+              ? bt(item.purposeKo, item.purposeEn ?? item.purposeKo)
+              : null;
             return (
               <Link
                 key={item.id}
                 href={toolHref(item)}
+                title={purpose ? `${bt(item.ko, item.en)} · ${purpose}` : undefined}
                 onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
-                className="inline-flex min-h-11 min-w-0 shrink-0 items-center gap-2 rounded-lg px-2.5 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                className="inline-flex min-h-11 min-w-0 shrink-0 items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
               >
                 {icon}
-                {bt(item.ko, item.en)}
+                <span className="min-w-0 leading-tight">
+                  <span className="block">{bt(item.ko, item.en)}</span>
+                  {purpose && item.id !== "lift-3d" ? (
+                    <span className="hidden text-xs font-normal text-fg-2 lg:block">{purpose}</span>
+                  ) : null}
+                </span>
               </Link>
             );
           })}

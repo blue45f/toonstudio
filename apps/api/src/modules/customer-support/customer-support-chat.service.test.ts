@@ -358,4 +358,93 @@ describe("티켓 자동 채우기, 속도제한, 입력 검증, 컨트롤러 엔
     expect(autofill.category).toBe("collab-os-locks");
     expect(autofill.requiredFieldCount).toBe(1);
   });
+
+  it("Claude 키가 있으면 claude-sonnet-5-5를 1순위로 호출하고 오류·한도 초과 시 무료 풀과 지식 베이스로 500 없이 폴백한다", async () => {
+    const fetchClaudeOk = vi.fn<typeof fetch>(async (url, init) => {
+      expect(String(url)).toBe("https://api.anthropic.com/v1/messages");
+      expect(init?.headers).toMatchObject({ "x-api-key": "support-chat-claude-key" });
+      const body = JSON.parse(String(init?.body ?? "{}")) as { model?: string; messages?: Array<{ content: string }> };
+      expect(body.model).toBe("claude-sonnet-5-5");
+      expect(body.messages?.[0]?.content).not.toContain("010-5555-6666");
+      return Response.json({
+        model: "claude-sonnet-5-5",
+        stop_reason: "end_turn",
+        usage: { input_tokens: 30, output_tokens: 24 },
+        content: [{ type: "text", text: "복구 화면(/studio/recovery)에서 최근 자동 저장 스냅샷을 먼저 열어 보세요." }],
+      });
+    });
+    const claudeService = new CustomerSupportChatService(undefined, {
+      env: { CLAUDE_API_KEY: "support-chat-claude-key" },
+      fetchImpl: fetchClaudeOk,
+    });
+
+    const primary = await claudeService.sendMessage(
+      { message: "원고 복구가 필요해요. 연락처는 010-5555-6666 입니다." },
+      { userId: "support-claude-1" },
+    );
+    expect(fetchClaudeOk).toHaveBeenCalledTimes(1);
+    expect(primary.mode).toBe("zero-bill-free-ai");
+    expect(primary.provider).toBe("anthropic");
+    expect(primary.model).toBe("claude-sonnet-5-5");
+    expect(primary.costKrw).toBe(0);
+    expect(primary.paidBillingBlocked).toBe(true);
+    expect(primary.assistantTurn.content).toContain("자동 저장 스냅샷");
+
+    // Claude 일시 오류 시 무료 풀 -> 결정론적 KB로 무중단 폴백한다
+    const router = new StudioFreeAiZeroBillRouter();
+    vi.spyOn(router, "getFreeQuotaStatus").mockReturnValue({
+      guaranteedZeroCostUsd: 0,
+      guaranteedZeroCostLabel: "$0.00",
+      guaranteedZeroCostKrwLabel: "₩0",
+      paidBillingBlocked: true,
+      failClosedOnCutoff: true,
+      safetyCutoffRatio: 0.9,
+      utcDay: "2026-12-02",
+      nextResetUtcIso: "2026-12-03T00:00:00.000Z",
+      summary: {
+        totalProviders: 9,
+        configuredCloudCount: 1,
+        activeCloudCount: 1,
+        blockedCloudCount: 0,
+        localFallbackReady: true,
+        activePriorityOrder: ["groq-free", "local-zero-cost-fallback"],
+      },
+      providers: [],
+    });
+    vi.spyOn(router, "executeCascade").mockResolvedValue({
+      ok: true,
+      providerId: "groq-free",
+      providerTier: "cloud-free",
+      model: "openai/gpt-oss-120b",
+      content: "무료 풀 대체 안내: 버전·복구 화면에서 백업을 확인해 주세요.",
+      costGuaranteedZeroUsd: 0,
+      paidBillingBlocked: true,
+      usage: { promptTokens: 20, completionTokens: 15, totalTokens: 35 },
+      attempts: [],
+    });
+    const fetchClaudeFails = vi.fn<typeof fetch>(async () => new Response("overloaded", { status: 529 }));
+    const fallbackService = new CustomerSupportChatService(router, {
+      env: { ANTHROPIC_API_KEY: "support-chat-claude-key" },
+      fetchImpl: fetchClaudeFails,
+    });
+    const fallbackReply = await fallbackService.sendMessage(
+      { message: "작업 파일이 사라졌어요" },
+      { userId: "support-claude-2" },
+    );
+    expect(fallbackReply.mode).toBe("zero-bill-free-ai");
+    expect(fallbackReply.provider).toBe("groq-free");
+    expect(fallbackReply.assistantTurn.content).toContain("무료 풀 대체 안내");
+
+    // 무료 클라우드마저 꺼져 있으면 결정론적 KB로 안전 응답(500 없음)
+    const kbFallbackService = new CustomerSupportChatService(undefined, {
+      env: { ANTHROPIC_API_KEY: "support-chat-claude-key" },
+      fetchImpl: fetchClaudeFails,
+    });
+    const kbReply = await kbFallbackService.sendMessage(
+      { message: "작업 파일이 사라졌어요" },
+      { userId: "support-claude-3" },
+    );
+    expect(kbReply.mode).toBe("deterministic-kb");
+    expect(kbReply.provider).toBe("local-zero-cost-fallback");
+  });
 });

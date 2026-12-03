@@ -34,6 +34,8 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
 
     const bar = await screen.findByTestId("episode-room-rea-redline-bar");
     expect(bar.textContent).toContain("SyncSketch · Frame.io · ShotGrid Review · Kitsu");
+    expect(bar.getAttribute("aria-label")).toBe("레드라인과 인계 기준 미리보기");
+    expect(bar.textContent).toContain("실제 원고나 검수·인계 승인 기준은 바뀌지 않아요.");
 
     const poseBtn = screen.getByTestId("episode-room-rea-layer-anatomical-pose-fix");
     const balloonBtn = screen.getByTestId("episode-room-rea-layer-balloon-tail-lead");
@@ -85,6 +87,8 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
     expect(bar.textContent ?? "").not.toMatch(/[가-힣]/u);
 
     const withinBar = within(bar);
+    expect(bar.getAttribute("aria-label")).toBe("Redline and handoff criteria preview");
+    expect(bar.textContent).toContain("These choices change the example only.");
     fireEvent.click(withinBar.getByTestId("episode-room-rea-layer-lighting-continuity"));
     fireEvent.click(withinBar.getByTestId("episode-room-rea-gate-pd-art-dual-signoff"));
 

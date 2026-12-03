@@ -696,7 +696,10 @@ async function handleHttpRequest(
       "Access-Control-Allow-Headers": "Authorization, Content-Type, X-ToonStudio-Bridge-Token",
       "Cache-Control": "no-store",
     };
-    if (originHeader) { headers["Access-Control-Allow-Origin"] = originHeader; headers.Vary = "Origin"; }
+    if (originHeader) {
+      headers["Access-Control-Allow-Origin"] = originHeader; headers.Vary = "Origin";
+      if (req.headers["access-control-request-private-network"] === "true") headers["Access-Control-Allow-Private-Network"] = "true";
+    }
     res.writeHead(204, headers);
     res.end();
     return;

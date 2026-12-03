@@ -9,7 +9,11 @@ import {
   PostgresStudioAiPremiumBudgetStore,
   STUDIO_AI_PREMIUM_UNKNOWN_USAGE_FALLBACK_TOKENS,
 } from "./studio-ai-premium-budget.repository";
-import { DEFAULT_STUDIO_AI_PREMIUM_LIMITS, resolveStudioAiPremiumConfig } from "./studio-ai-premium-config";
+import {
+  DEFAULT_STUDIO_AI_PREMIUM_LIMITS,
+  resolveStudioAiAnthropicApiKey,
+  resolveStudioAiPremiumConfig,
+} from "./studio-ai-premium-config";
 import {
   classifyStudioAiProviderFailure,
   resolveStudioAiProviderCandidates,
@@ -24,6 +28,7 @@ import {
 const FREE_POOL_ENV = {
   NODE_ENV: "production",
   STUDIO_AI_FREE_POOL_ENABLED: "true",
+  STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "true",
   STUDIO_AI_FREE_GEMINI_API_KEY: "gemini-free-key",
   STUDIO_AI_FREE_GEMINI_CONFIRMED: "true",
   STUDIO_AI_FREE_QWEN_WORKSPACE_ID: "workspace_123456",
@@ -52,12 +57,17 @@ const PREMIUM_ENV = {
 };
 
 describe("운영 고성능 경로(키 없는 사용자의 1순위)", () => {
-  it("키가 있으면 자동 경로 맨 앞에 두고, 시도 횟수 계약(최대 9곳) 안에서 성능 순 무료 풀을 잇는다", () => {
+  it("키가 있으면 자동 경로 맨 앞에 두고, 시도 횟수 계약(최대 9곳) 안에서 원고 보호 우선 무료 풀을 잇는다", () => {
     const ids = resolveStudioAiProviders("auto", PREMIUM_ENV).map(({ id }) => id);
     expect(ids).toEqual([
-      "anthropic", "gemini", "qwen", "groq", "sambanova", "zai", "mistral", "cloudflare", "openrouter",
+      "anthropic", "cloudflare", "groq", "gemini", "qwen", "sambanova", "zai", "mistral", "openrouter",
     ]);
     expect(ids).toHaveLength(STUDIO_AI_MAX_PROVIDER_ATTEMPTS);
+    // 명시 동의(STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS)가 없으면 학습 비사용 경로만 자동 연결한다.
+    const safeOnlyEnv = { ...PREMIUM_ENV, STUDIO_AI_ALLOW_TRAINING_FREE_PROVIDERS: "false" };
+    expect(resolveStudioAiProviders("auto", safeOnlyEnv).map(({ id }) => id)).toEqual([
+      "anthropic", "cloudflare", "groq",
+    ]);
     const [premium] = resolveStudioAiProviders("auto", PREMIUM_ENV);
     expect(premium).toMatchObject({ model: "claude-opus-5-5", freePool: false, sponsored: true });
   });
@@ -65,19 +75,19 @@ describe("운영 고성능 경로(키 없는 사용자의 1순위)", () => {
   it("예산·원장 확인을 통과하지 못하면 고성능 경로를 빼고 무료 풀 아홉 곳을 그대로 쓴다", () => {
     expect(resolveStudioAiProviderCandidates("auto", PREMIUM_ENV, [], { premiumAllowed: false })
       .map(({ id }) => id)).toEqual([
-      "gemini", "qwen", "groq", "sambanova", "zai", "mistral", "cloudflare", "openrouter", "siliconflow",
+      "cloudflare", "groq", "gemini", "qwen", "sambanova", "zai", "mistral", "openrouter", "siliconflow",
     ]);
   });
 
   it("운영자가 자동 1순위를 끄면 키가 있어도 자동 경로에 넣지 않는다", () => {
     const env = { ...PREMIUM_ENV, STUDIO_AI_PREMIUM_AUTO: "false" };
     expect(resolveStudioAiPremiumConfig(env)).toMatchObject({ configured: true, automatic: false });
-    expect(resolveStudioAiProviders("auto", env).map(({ id }) => id)[0]).toBe("gemini");
+    expect(resolveStudioAiProviders("auto", env).map(({ id }) => id)[0]).toBe("cloudflare");
   });
 
   it("고성능 경로를 명시 선택했는데 예산이 바닥나면 거절 대신 무료 풀로 이어 간다", () => {
     expect(resolveStudioAiProviderCandidates("anthropic", PREMIUM_ENV, [], { premiumAllowed: false })
-      .map(({ id }) => id)[0]).toBe("gemini");
+      .map(({ id }) => id)[0]).toBe("cloudflare");
     expect(resolveStudioAiProviderCandidates("anthropic", FREE_POOL_ENV)).toEqual([]);
   });
 
@@ -265,5 +275,19 @@ describe("운영 고성능 경로 일일 예산", () => {
       globalRequests: 0,
       globalTokens: 0,
     });
+  });
+
+  it("resolveStudioAiAnthropicApiKey는 표준 Anthropic·Claude 키를 순서대로 읽고 빈 env에서는 미설정이다", () => {
+    expect(resolveStudioAiAnthropicApiKey({})).toBe("");
+    expect(resolveStudioAiPremiumConfig({})).toMatchObject({ configured: false, automatic: false });
+    expect(resolveStudioAiAnthropicApiKey({
+      STUDIO_AI_ANTHROPIC_API_KEY: "studio-key",
+      ANTHROPIC_API_KEY: "anth-key",
+      CLAUDE_API_KEY: "claude-key",
+    })).toBe("studio-key");
+    expect(resolveStudioAiAnthropicApiKey({ ANTHROPIC_API_KEY: "anth-key", CLAUDE_API_KEY: "claude-key" })).toBe("anth-key");
+    expect(resolveStudioAiAnthropicApiKey({ CLAUDE_API_KEY: "claude-key" })).toBe("claude-key");
+    expect(resolveStudioAiProviders("auto", { NODE_ENV: "production", CLAUDE_API_KEY: "claude-key" })[0])
+      .toMatchObject({ id: "anthropic", configured: true, apiKey: "claude-key" });
   });
 });

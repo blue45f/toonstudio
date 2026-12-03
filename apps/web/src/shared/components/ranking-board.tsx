@@ -20,9 +20,10 @@ import {
   TrendingUp,
   Waves,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 
 import { PlatformTags } from "./availability";
+import { InfiniteScrollFooter } from "./infinite-scroll-footer";
 import {
   RankRow,
   MiniPoster,
@@ -44,6 +45,8 @@ import { RatingInline } from "./ui/stars";
 import type { View, LoadState, RankingMeta, RankingInsights, RankingResponse } from "./ranking-board-types";
 import type { WorkType, PlatformId, Pricing, SerialStatus } from "@/shared/lib/types";
 
+import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
 import {
@@ -74,8 +77,8 @@ const axisIcons: Record<RankAxis, ComponentType<{ size?: number; className?: str
   rookie: Sprout,
 };
 const RANKING_DEFAULT_LIMIT = "200";
-const RANKING_INITIAL_WINDOW_SIZE = 40;
-const RANKING_WINDOW_STEP = 40;
+const RANKING_MOBILE_BATCH_SIZE = 12;
+const RANKING_DESKTOP_BATCH_SIZE = 16;
 // 진입 스태거의 마지막 지연 — 캡 마지막 행(11번째)이 기존 수제 스태거와 같은
 // 시점에 등장하도록 (캡-1)×간격으로 고정한다.
 const RANK_ENTRY_STAGGER_MAX_DELAY_MS =
@@ -135,8 +138,10 @@ export function RankingBoard({
   } = useRememberedFilters("ranking");
   const [showFilters, setShowFilters] = useState(false);
   const savedIds = useSavedTitleIds();
+  const isMobileViewport = useMediaQuery("(max-width: 639px)");
+  const batchSize = isMobileViewport ? RANKING_MOBILE_BATCH_SIZE : RANKING_DESKTOP_BATCH_SIZE;
   const [view, setView] = useState<View>("list");
-  const [windowLimit, setWindowLimit] = useState<number>(RANKING_INITIAL_WINDOW_SIZE);
+  const [windowLimit, setWindowLimit] = useState<number>(batchSize);
   const [ranked, setRanked] = useState<RankedTitle[]>([]);
   const [rankingMeta, setRankingMeta] = useState<RankingMeta | null>(null);
   const [insights, setInsights] = useState<RankingInsights | null>(null);
@@ -144,7 +149,6 @@ export function RankingBoard({
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const forceRefresh = useRef(false);
-  const [pollIntervalMs, setPollIntervalMs] = useState(60_000);
   const [nextRefreshAt, setNextRefreshAt] = useState<number | null>(null);
 
   const axisDetail = axisMeta(axis);
@@ -176,6 +180,16 @@ export function RankingBoard({
   useEffect(() => {
     let alive = true;
     const controller = new AbortController();
+    let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
+
+    const scheduleNext = (delayMs: number) => {
+      if (!alive) return;
+      if (timer !== null) globalThis.clearTimeout(timer);
+      timer = globalThis.setTimeout(() => {
+        timer = null;
+        void load(true);
+      }, delayMs);
+    };
 
     async function load(silent = false) {
       const shouldForce = forceRefresh.current;
@@ -200,27 +214,28 @@ export function RankingBoard({
         setRankingMeta(data.meta);
         setInsights(data.insights);
         // 스냅샷 산식 운영 — 폴링 주기는 서버 refreshSeconds 기준(외부 실시간 TTL 없음).
+        // 주기가 바뀌어도 첫 로드 직후 스켈레톤으로 재요청하지 않고 다음 백그라운드 갱신에만 반영한다.
         const pollMs = Math.max(30_000, Math.min(300_000, data.meta.refreshSeconds * 1000));
-        setPollIntervalMs(pollMs);
         setNextRefreshAt(Date.now() + pollMs);
         setState("ready");
+        scheduleNext(pollMs);
       } catch (err) {
         if (!alive || controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : restStatusText("rest.status.ranking.loadFailed", "랭킹을 불러오지 못했어요."));
         setState("error");
+        scheduleNext(60_000);
       } finally {
         forceRefresh.current = false;
       }
     }
 
-    load();
-    const timer = globalThis.setInterval(() => load(true), pollIntervalMs);
+    void load();
     return () => {
       alive = false;
       controller.abort();
-      globalThis.clearInterval(timer);
+      if (timer !== null) globalThis.clearTimeout(timer);
     };
-  }, [pollIntervalMs, query, refreshKey]);
+  }, [query, refreshKey]);
 
   const isLoading = state === "loading";
   const isRefreshing = state === "refreshing";
@@ -251,6 +266,37 @@ export function RankingBoard({
     () => visibleRanked.slice(0, windowLimit),
     [visibleRanked, windowLimit]
   );
+
+  // 축·기간·플랫폼·필터 조건이 바뀌면 첫 배치(모바일 12행 / 데스크톱 16행)부터 즉시 렌더한다.
+  const batchFilterKey = `${query}|${clientFilterCount}`;
+  const prevBatchFilterKeyRef = useRef(batchFilterKey);
+  useEffect(() => {
+    if (prevBatchFilterKeyRef.current !== batchFilterKey) {
+      prevBatchFilterKeyRef.current = batchFilterKey;
+      setWindowLimit(batchSize);
+      return;
+    }
+    setWindowLimit((current) => Math.max(current, batchSize));
+  }, [batchFilterKey, batchSize]);
+
+  const hasMoreRanked =
+    !isLoading
+    && state !== "error"
+    && visibleRanked.length > windowedRanked.length;
+  const loadMoreRanked = useCallback(() => {
+    setWindowLimit((prev) => Math.min(visibleRanked.length, prev + batchSize));
+  }, [batchSize, visibleRanked.length]);
+  const {
+    sentinelRef: rankingSentinelRef,
+    isEnd: isRankingEnd,
+    triggerManualLoad: triggerRankingLoadMore,
+  } = useInfiniteScrollSentinel({
+    hasMore: hasMoreRanked,
+    isLoading: isLoading || isRefreshing,
+    disabled: state === "error",
+    itemCount: windowedRanked.length,
+    onLoadMore: loadMoreRanked,
+  });
 
   // 수신한 플랫폼 범위 밖의 현재 선택도 남겨 조건이 조용히 바뀌지 않게 한다.
   const presentPlatforms = rankingMeta?.availablePlatforms;
@@ -506,125 +552,109 @@ export function RankingBoard({
           })}
         </StaggerReveal>
       )}
-      {!isLoading && state !== "error" && visibleRanked.length > windowLimit ? (
-        <div
-          data-testid="ranking-dom-windowing-bar"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-card/85 px-4 py-3 text-xs text-fg-2"
-        >
-          <span>
-            뷰포트 DOM 예산 최적화 가동 중 · 전체{" "}
-            <strong className="numeral font-bold text-fg">{visibleRanked.length}</strong>편 중 상위{" "}
-            <strong className="numeral font-bold text-accent">{windowedRanked.length}</strong>편 표시
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                setWindowLimit((prev) => Math.min(visibleRanked.length, prev + RANKING_WINDOW_STEP))
-              }
-              className="inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent transition-colors hover:bg-accent hover:text-on-accent"
-            >
-              {Math.min(RANKING_WINDOW_STEP, visibleRanked.length - windowLimit)}편 더 보기
-            </button>
-            <button
-              type="button"
-              onClick={() => setWindowLimit(visibleRanked.length)}
-              className="inline-flex min-h-11 items-center rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
-            >
-              전체 {visibleRanked.length}편 펼치기
-            </button>
-          </div>
-        </div>
+      {!isLoading && state !== "error" && visibleRanked.length > 0 ? (
+        <InfiniteScrollFooter
+          sentinelRef={rankingSentinelRef}
+          hasMore={hasMoreRanked}
+          isLoading={isRefreshing}
+          isEnd={isRankingEnd}
+          onLoadMore={triggerRankingLoadMore}
+          loadMoreLabel={bt("더 불러오기", "Load more")}
+          shownCount={windowedRanked.length}
+          totalCount={visibleRanked.length}
+          testId="ranking-dom-windowing-bar"
+          className="mt-2"
+        />
       ) : null}
       <details data-testid="ranking-supporting-details" className="rounded-2xl border border-line bg-panel/40 p-4">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">랭킹 신호·산식·모든 기준</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium [word-break:keep-all]">랭킹 신호·산식·데이터 출처</summary>
         <div className="mt-3 flex flex-col gap-4">
-      <SignalWorkbench insights={insights} meta={rankingMeta} />
-        <div className="flex min-w-0 items-start gap-2.5">
-          <FunctionSquare size={16} className="mt-0.5 shrink-0 text-accent" />
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-fg">{axisDetail.desc}</p>
-            <p className="mt-0.5 font-mono text-xs leading-relaxed text-fg-3">
-              <span className="eyebrow mr-1.5 text-[0.6rem] text-accent">산식</span>
-              {axisDetail.formula}
-            </p>
-            <Link
-              href="/guide"
-              className="mt-1 inline-flex items-center gap-1 text-[0.72rem] font-medium text-accent hover:underline"
-            >
-              산정 방식 자세히 보기
-              <ArrowUpRight size={12} />
-            </Link>
-          </div>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {RANK_AXES.map((a) => {
-            const active = a.key === axis;
-            const Icon = axisIcons[a.key];
-            return (
-              <button
-                key={a.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setAxis(a.key)}
-                className={cn(
-                  "group flex min-w-36 shrink-0 items-center gap-3 rounded-2xl border px-3.5 py-3 text-left text-sm font-medium transition-[background,border-color,color,transform,box-shadow] duration-150 ease-out-expo sm:min-w-0",
-                  active
-                    ? "border-accent/55 bg-accent-soft text-accent shadow-[0_10px_30px_-18px_oklch(0.72_0.185_42/0.75)]"
-                    : "border-line bg-card text-fg-2 hover:-translate-y-0.5 hover:border-line-strong hover:text-fg"
-                )}
+          <SignalWorkbench insights={insights} meta={rankingMeta} />
+          <div className="flex min-w-0 items-start gap-2.5">
+            <FunctionSquare size={16} className="mt-0.5 shrink-0 text-accent" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-fg [word-break:keep-all]">{axisDetail.desc}</p>
+              <p className="mt-0.5 font-mono text-xs leading-relaxed text-fg-3">
+                <span className="eyebrow mr-1.5 text-[0.6rem] text-accent">산식</span>
+                {axisDetail.formula}
+              </p>
+              <Link
+                href="/guide"
+                className="mt-1 inline-flex min-h-11 items-center gap-1 text-[0.72rem] font-medium text-accent hover:underline"
               >
-                <span
+                산정 방식 자세히 보기
+                <ArrowUpRight size={12} />
+              </Link>
+            </div>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {RANK_AXES.map((a) => {
+              const active = a.key === axis;
+              const Icon = axisIcons[a.key];
+              return (
+                <button
+                  key={a.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setAxis(a.key)}
                   className={cn(
-                    "grid size-9 shrink-0 place-items-center rounded-xl border transition-colors duration-150",
-                    active ? "border-accent/45 bg-canvas/45" : "border-line bg-raised/60"
+                    "group flex min-w-36 shrink-0 items-center gap-3 rounded-2xl border px-3.5 py-3 text-left text-sm font-medium transition-[background,border-color,color,transform,box-shadow] duration-150 ease-out-expo sm:min-w-0",
+                    active
+                      ? "border-accent/55 bg-accent-soft text-accent shadow-[0_10px_30px_-18px_oklch(0.72_0.185_42/0.75)]"
+                      : "border-line bg-card text-fg-2 hover:-translate-y-0.5 hover:border-line-strong hover:text-fg"
                   )}
                 >
-                  <Icon size={17} aria-hidden="true" />
-                </span>
-                <span className="min-w-0 leading-tight">
-                  <span>{a.label}</span>
-                  <span className="mt-0.5 hidden truncate text-[0.72rem] font-normal text-fg-3 sm:block">
-                    {a.desc}
+                  <span
+                    className={cn(
+                      "grid size-9 shrink-0 place-items-center rounded-xl border transition-colors duration-150",
+                      active ? "border-accent/45 bg-canvas/45" : "border-line bg-raised/60"
+                    )}
+                  >
+                    <Icon size={17} aria-hidden="true" />
                   </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        </div>
-      </details>
-      <details className="rounded-2xl border border-line bg-panel/40 px-4">
-        <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium">데이터 출처·갱신 정보</summary>
-        <div className="flex flex-wrap items-center gap-2 pb-4">
-          <div
-            className={cn(
-              "inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-line bg-card/90 px-3 text-xs text-fg-3",
-              state === "error" && "border-bad/40 bg-[oklch(0.66_0.2_25/0.12)] text-bad"
-            )}
-          >
-            {state === "error" ? (
-              <AlertCircle size={14} className="shrink-0" />
-            ) : (
-              <Grid2X2 size={14} className="shrink-0 text-fg-2" />
-            )}
-            <span className="truncate">
-              {state === "error"
-                ? error
-                : `스냅샷 산식 · 신뢰 ${rankingMeta?.reliability.confidence ?? 0}/100 · 업데이트 ${formatUpdatedAt(rankingMeta?.generatedAt)}`}
-            </span>
+                  <span className="min-w-0 leading-tight">
+                    <span>{a.label}</span>
+                    <span className="mt-0.5 hidden truncate text-[0.72rem] font-normal text-fg-3 sm:block">
+                      {a.desc}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <span className="inline-flex min-h-11 flex-wrap items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs text-fg-3 sm:text-sm" aria-live="polite">
-            <span className="mr-1 text-fg">다음 갱신:</span>
-            <span className="numeral mr-1 text-fg"><RefreshCountdown nextRefreshAt={nextRefreshAt} /></span>
-            {ranked.length > 0 ? (
-              <>
-                <span>·</span>
-                <span className="numeral mr-1 text-fg">{visibleRanked.length}</span>편
-                {clientFilterCount > 0 && <span className="ml-1 text-fg-3">/ {ranked.length}</span>}
-              </>
-            ) : null}
-          </span>
+          <div className="space-y-2 border-t border-line/70 pt-3">
+            <h3 className="text-xs font-semibold text-fg-2 [word-break:keep-all]">데이터 출처·갱신 정보</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className={cn(
+                  "inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-line bg-card/90 px-3 text-xs text-fg-3",
+                  state === "error" && "border-bad/40 bg-[oklch(0.66_0.2_25/0.12)] text-bad"
+                )}
+              >
+                {state === "error" ? (
+                  <AlertCircle size={14} className="shrink-0" />
+                ) : (
+                  <Grid2X2 size={14} className="shrink-0 text-fg-2" />
+                )}
+                <span className="truncate">
+                  {state === "error"
+                    ? error
+                    : `스냅샷 산식 · 신뢰 ${rankingMeta?.reliability.confidence ?? 0}/100 · 업데이트 ${formatUpdatedAt(rankingMeta?.generatedAt)}`}
+                </span>
+              </div>
+              <span className="inline-flex min-h-11 flex-wrap items-center rounded-xl border border-line bg-card px-3 py-1.5 text-xs text-fg-3 sm:text-sm" aria-live="polite">
+                <span className="mr-1 text-fg">다음 갱신:</span>
+                <span className="numeral mr-1 text-fg"><RefreshCountdown nextRefreshAt={nextRefreshAt} /></span>
+                {ranked.length > 0 ? (
+                  <>
+                    <span>·</span>
+                    <span className="numeral mr-1 text-fg">{visibleRanked.length}</span>편
+                    {clientFilterCount > 0 && <span className="ml-1 text-fg-3">/ {ranked.length}</span>}
+                  </>
+                ) : null}
+              </span>
+            </div>
+          </div>
         </div>
       </details>
     </div>

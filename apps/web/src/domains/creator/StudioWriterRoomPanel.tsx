@@ -1,15 +1,4 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  BookOpenText,
-  Check,
-  LoaderCircle,
-  Plus,
-  Sparkles,
-  Trash2,
-  UserRoundCog,
-  X,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpenText, Check, LoaderCircle, Plus, Sparkles, Trash2, UserRoundCog, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
@@ -18,37 +7,21 @@ import { frozenStatus5Text } from "./status-i18n/studio-frozen5-status-i18n";
 import { resolveStudioWriterRoomErrorFromCause } from "./status-i18n/studio-producer-error-i18n-comments";
 import { SFX_CATEGORIES, SFX_LIBRARY } from "./studio-sfx-presets";
 import {
-  admitStudioWriterRoomStage,
-  setStudioWriterRoomStageCompleted,
-  STUDIO_WRITER_ROOM_LIMITS,
-  STUDIO_WRITER_ROOM_SFX_EMPHASIS,
-  STUDIO_WRITER_ROOM_SFX_SCALES,
-  STUDIO_WRITER_ROOM_STAGES,
-  type StudioWriterRoomBeat,
-  type StudioWriterRoomDialogue,
-  type StudioWriterRoomDocument,
-  type StudioWriterRoomEpisodeOutline,
-  type StudioWriterRoomPanel,
-  type StudioWriterRoomPremise,
-  type StudioWriterRoomScene,
-  type StudioWriterRoomSfx,
-  type StudioWriterRoomStage,
-  type StudioWriterRoomStages,
-  type StudioWriterRoomSynopsis,
+  admitStudioWriterRoomStage, setStudioWriterRoomStageCompleted,
+  STUDIO_WRITER_ROOM_LIMITS, STUDIO_WRITER_ROOM_SFX_EMPHASIS, STUDIO_WRITER_ROOM_SFX_SCALES, STUDIO_WRITER_ROOM_STAGES,
+  type StudioWriterRoomBeat, type StudioWriterRoomDialogue, type StudioWriterRoomDocument,
+  type StudioWriterRoomEpisodeOutline, type StudioWriterRoomPanel, type StudioWriterRoomPremise,
+  type StudioWriterRoomScene, type StudioWriterRoomSfx, type StudioWriterRoomStage,
+  type StudioWriterRoomStages, type StudioWriterRoomSynopsis,
 } from "./studio-writer-room";
 import { STUDIO_WRITER_ROOM_STAGE_META } from "./studio-writer-room-ui";
-import {
-  StudioWriterRoomNovelImportButton,
-  StudioWriterRoomNovelImportScreen,
-} from "./StudioWriterRoomNovelImport";
+import { StudioWriterRoomNovelImportButton, StudioWriterRoomNovelImportScreen } from "./StudioWriterRoomNovelImport";
 import { StudioWriterRoomPanelFooter } from "./StudioWriterRoomPanelFooter";
 import {
-  StudioWriterRoomAiReviewPanel,
-  StudioWriterRoomCanvasPlanHandoff,
-  StudioWriterRoomSuggestionsPanel,
-  type StudioWriterRoomAiReview,
-  type StudioWriterRoomCanvasPlanSummary,
+  StudioWriterRoomAiReviewPanel, StudioWriterRoomCanvasPlanHandoff, StudioWriterRoomSuggestionsPanel,
+  type StudioWriterRoomAiReview, type StudioWriterRoomCanvasPlanSummary,
 } from "./StudioWriterRoomReviewSurfaces";
+import { StudioOneClickAutopilotCard } from "./writer-room/StudioOneClickAutopilotCard";
 
 import type { StudioCharacterBibleEntry } from "./studio-character-bible";
 
@@ -1437,13 +1410,24 @@ export function StudioWriterRoomPanel({
     switch (activeStage) {
       case "premise":
         return (
-          <TextStageEditor
-            stage="premise"
-            content={document.stages.premise}
-            characters={characters}
-            onChange={(content) => emitStage("premise", content)}
-            onOpenCharacterBible={onOpenCharacterBible}
-          />
+          <>
+            <StudioOneClickAutopilotCard
+              document={document}
+              characters={characters}
+              onApplyDocument={onChange}
+              canvasPlan={canvasPlan}
+              onApplyCanvasPlan={onApplyCanvasPlan}
+              canvasApplyBusy={canvasApplyBusy}
+              onError={setActionError}
+            />
+            <TextStageEditor
+              stage="premise"
+              content={document.stages.premise}
+              characters={characters}
+              onChange={(content) => emitStage("premise", content)}
+              onOpenCharacterBible={onOpenCharacterBible}
+            />
+          </>
         );
       case "synopsis":
         return (

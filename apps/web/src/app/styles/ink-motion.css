@@ -33,7 +33,7 @@
     }
 
     [data-ink="rise"] { animation-name: ink-rise; }
-    [data-ink="panel"] { animation-name: ink-panel-down; }
+    [data-ink="panel"] { animation-name: ink-panel-down; animation-range: entry calc(var(--ink-i, 0) * 4%) entry calc(42% + var(--ink-i, 0) * 4%); }
     [data-ink="panel-x"] { animation-name: ink-panel-across; }
     [data-ink="settle"] { animation-name: ink-settle; }
 
@@ -187,6 +187,17 @@
     transition: transform 260ms var(--ink-ease);
     transform-style: preserve-3d;
   }
+
+  /* 1회성 컷 스탬프 확인 펄스(opacity 숨김 없이 GPU scale만 사용) */
+  .ink-stamp-ring {
+    animation: ink-stamp-confirm 380ms var(--ink-ease) both;
+  }
+}
+
+@keyframes ink-stamp-confirm {
+  0% { transform: scale(0.985); }
+  45% { transform: scale(1.012); }
+  100% { transform: scale(1); }
 }
 
 @keyframes ink-cascade-in {
@@ -222,18 +233,18 @@
   to { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-ink], [data-ink] *, [data-ink]::after, [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw {
+  [data-ink], [data-ink] *, [data-ink]::after, [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring {
     animation: none !important;
   }
   .ink-cover :is(img, video), .ink-arrow > svg:last-child, .ink-frame::after, .ink-sheen::before, .ink-stage-tilt { transition: none !important; transform: none !important; }
 }
 
-:root[data-design-theme="contrast"] :is([data-ink], [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw),
+:root[data-design-theme="contrast"] :is([data-ink], [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring),
 :root[data-design-theme="contrast"] [data-ink] :is(img, video),
 :root[data-design-theme="contrast"] [data-ink="line"]::after {
   animation: none !important;
 }
 
 @media (forced-colors: active) {
-  [data-ink], [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw { animation: none !important; clip-path: none !important; }
+  [data-ink], [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring { animation: none !important; clip-path: none !important; }
 }

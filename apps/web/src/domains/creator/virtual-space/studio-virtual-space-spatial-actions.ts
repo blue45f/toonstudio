@@ -29,7 +29,9 @@ export type StudioSpatialActionId =
   | "spotlight"
   | "live-annotation"
   | "town-hub"
-  | "mini-game";
+  | "mini-game"
+  | "open-draw-studio"
+  | "open-bg3d-studio";
 
 export interface StudioSpatialAction {
   readonly id: StudioSpatialActionId;
@@ -70,6 +72,8 @@ const COMMON: Readonly<Record<Exclude<StudioSpatialActionId, "primary">, StudioS
   "live-annotation": action({ id: "live-annotation", labelKo: "라이브 화면 주석", labelEn: "Live annotation", descriptionKo: "펜·메모를 P2P로 공유해요.", descriptionEn: "Share pen and notes over P2P.", risk: "collaborative" }),
   "town-hub": action({ id: "town-hub", labelKo: "마을 활동·퀘스트", labelEn: "Town activities & quests", descriptionKo: "이벤트, 팀 자리, 미니게임과 블루프린트를 확인해요.", descriptionEn: "Explore events, desk pods, mini-games and blueprints.", risk: "inspect" }),
   "mini-game": action({ id: "mini-game", labelKo: "미니게임 한 판", labelEn: "Play a mini-game", descriptionKo: "제작 공간 패널에서 짧은 미니게임과 퀘스트를 열어요.", descriptionEn: "Open short mini-games and quests in the production-space panel.", risk: "inspect", recommended: true }),
+  "open-draw-studio": action({ id: "open-draw-studio", labelKo: "작화 캔버스(/studio) 열기", labelEn: "Open Drawing Studio (/studio)", descriptionKo: "현재 작업 중인 원고·선화 캔버스로 바로 이동해 작업을 이어가요.", descriptionEn: "Jump directly to the 2D drawing canvas to continue your cut.", risk: "inspect", recommended: true }),
+  "open-bg3d-studio": action({ id: "open-bg3d-studio", labelKo: "3D 배경·컷 리뷰(/studio/bg3d)", labelEn: "Open 3D Cut Studio (/studio/bg3d)", descriptionKo: "3D 배경 조형과 카메라 컷 리뷰 화면으로 바로 연결해요.", descriptionEn: "Connect directly to 3D background staging and cut review.", risk: "inspect" }),
 });
 
 export interface StudioSpatialActionContext {
@@ -82,7 +86,7 @@ export interface StudioSpatialActionContext {
 /** 개인 공간에서도 의미가 있는 동작. 나머지는 팀 프로젝트 공간이나 동료가 필요하다. */
 const PERSONAL_ACTIONS: ReadonlySet<StudioSpatialActionId> = new Set<StudioSpatialActionId>([
   "primary", "booth-booking", "waterfall-splash", "make-wish", "take-photo", "release-petals", "toggle-lanterns",
-  "pet-animal", "ring-gong", "open-customization", "town-hub", "mini-game",
+  "pet-animal", "ring-gong", "open-customization", "town-hub", "mini-game", "open-draw-studio", "open-bg3d-studio",
 ]);
 
 function primary(interaction: StudioWorldInteractionDefinition): StudioSpatialAction {
@@ -112,6 +116,20 @@ export function studioSpatialActions(
   const scoped = actions.filter((candidate) => (context.personal ? PERSONAL_ACTIONS.has(candidate.id) : true)
     && !(candidate.id === "bubble" && context.nearbyPeerCount <= 0));
   return Object.freeze(scoped.length ? scoped : actions.filter((candidate) => candidate.id === "primary"));
+}
+
+/**
+ * 탭한 대상의 기본 동작. 첫 동작이 살펴보기(inspect)일 때만 바로 열고,
+ * 권한·협업 동작이면 null을 돌려줘 액션 시트(2단계 확인)로 간다.
+ * 근접 E키 경로는 이 함수를 거치지 않고 시트를 그대로 쓴다.
+ */
+export function studioTappedInteractionDefaultAction(
+  interaction: StudioWorldInteractionDefinition,
+  room: StudioWorldRoomDefinition | undefined,
+  context?: StudioSpatialActionContext,
+): StudioSpatialAction | null {
+  const first = studioSpatialActions(interaction, room, context)[0];
+  return first && first.risk === "inspect" ? first : null;
 }
 
 function baseSpatialActions(
@@ -174,5 +192,7 @@ function baseSpatialActions(
   if (/qc|quality/u.test(id)) values.push(COMMON["quality-control"], COMMON["work-inbox"]);
   if (/release|export|delivery/u.test(id)) values.push(COMMON["release-center"], COMMON["quality-control"]);
   if (/desk|settings/u.test(id)) values.push(COMMON["work-inbox"], COMMON["project-settings"]);
+  if (/^hq-(?:bg3d|review)/u.test(id)) values.unshift(COMMON["open-bg3d-studio"], COMMON["open-draw-studio"]);
+  if (/^hq-story-tablet/u.test(id)) values.unshift(COMMON["open-draw-studio"], COMMON["open-bg3d-studio"]);
   return unique(values).slice(0, 6);
 }

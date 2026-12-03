@@ -2,11 +2,14 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Link, { PreserveLinkQueryParams } from "./router-link";
 
 import type { ComponentProps } from "react";
+
+const preloadMock = vi.hoisted(() => vi.fn(() => true));
+vi.mock("../lib/route-chunk-preload", () => ({ preloadRouteChunkForHref: preloadMock }));
 
 afterEach(cleanup);
 
@@ -115,5 +118,37 @@ describe("Studio document boundaries in the shared Link", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("link").getAttribute("href")).toBe("/studio?mode=high&source=proof");
+  });
+});
+
+describe("무거운 진입 청크 의도 시점 미리 받기", () => {
+  beforeEach(() => {
+    preloadMock.mockClear();
+  });
+
+  it("호버·포커스에서 진입 청크 미리 받기를 부른다", () => {
+    const { anchor } = renderLink("/", { href: "/studio/poser" });
+    fireEvent.mouseEnter(anchor);
+    expect(preloadMock).toHaveBeenCalledWith("/studio/poser");
+    fireEvent.focus(anchor);
+    expect(preloadMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("prefetch={false}면 미리 받지 않는다", () => {
+    const { anchor } = renderLink("/", { href: "/studio/poser", prefetch: false });
+    fireEvent.mouseEnter(anchor);
+    fireEvent.focus(anchor);
+    expect(preloadMock).not.toHaveBeenCalled();
+  });
+
+  it("호출부가 건 호버·포커스 핸들러도 함께 부른다", () => {
+    const onMouseEnter = vi.fn();
+    const onFocus = vi.fn();
+    const { anchor } = renderLink("/", { href: "/create", onMouseEnter, onFocus });
+    fireEvent.mouseEnter(anchor);
+    fireEvent.focus(anchor);
+    expect(onMouseEnter).toHaveBeenCalledOnce();
+    expect(onFocus).toHaveBeenCalledOnce();
+    expect(preloadMock).toHaveBeenCalledWith("/create");
   });
 });

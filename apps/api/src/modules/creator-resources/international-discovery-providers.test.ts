@@ -18,11 +18,13 @@ describe("international discovery providers", () => {
   it("builds bounded URLs while keeping provider credentials server-side", () => {
     const smithsonian = smithsonianUrl("kimono & mask", 2, "server-secret");
     expect(smithsonian.hostname).toBe("api.si.edu");
+    expect(smithsonian.searchParams.get("q")).toBe("(kimono & mask) AND usage:CC0");
     expect(smithsonian.searchParams.get("rows")).toBe("12");
     expect(smithsonian.searchParams.get("start")).toBe("12");
     expect(smithsonian.searchParams.get("api_key")).toBe("server-secret");
 
     const europeana = europeanaUrl("castle", 3, "server-secret");
+    expect(europeana.searchParams.get("reusability")).toBe("open");
     expect(europeana.searchParams.get("start")).toBe("25");
     expect(europeana.searchParams.get("wskey")).toBe("server-secret");
 

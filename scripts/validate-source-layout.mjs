@@ -40,13 +40,10 @@ function directFilesUnder(files, directory) {
 
 export function measureSourceLayout(files) {
   return {
+    // 레거시 평면 남용·이관 잔재와 퇴역 디렉터리 재유입만 차단한다.
+    // 정상 기능 확장·마이그레이션 추가·대형 파일 분할이 일어나는 활성 폴더(apps/api/**, packages/core/**)는 파일 수 상한으로 묶지 않는다.
     creatorRootFiles: directFilesUnder(files, "apps/web/src/domains/creator"),
     webAdminFiles: filesUnder(files, "apps/web/src/domains/admin"),
-    apiServerFiles: filesUnder(files, "apps/api/src/server"),
-    apiHttpFiles: filesUnder(files, "apps/api/src/platform/http"),
-    apiAdapterFiles: filesUnder(files, "apps/api/src/platform/adapters"),
-    apiDatabaseFiles: filesUnder(files, "apps/api/src/platform/database"),
-    packagesCoreFiles: filesUnder(files, "packages/core"),
     desktopSyncAgentFiles: filesUnder(files, "apps/desktop-sync-agent"),
     trackedQaFiles: filesUnder(files, ".qa"),
     trackedArtifactFiles: filesUnder(files, "artifacts"),

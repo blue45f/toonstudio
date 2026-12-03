@@ -20,6 +20,7 @@ export const OFFICE2D_OBJECT_SPRITES = [
   "rug-rect", "rug-round", "poster", "wall-clock", "window", "neon-balloon", "pinboard", "wall-tv",
   "water-cooler", "beanbag", "plant-monstera", "floor-lamp",
   "chair-back", "chair-front", "exercise-ball", "paper-bin", "plant-olive",
+  "yoga-mat", "gymnastics-pad", "espresso-bar", "dj-turntable", "tablet-desk", "pd-review-board",
 ] as const;
 
 export type Office2dSpriteKey = typeof OFFICE2D_OBJECT_SPRITES[number];
@@ -100,7 +101,22 @@ export const OFFICE2D_SPRITE_SPECS: Readonly<Record<Office2dSpriteKey, Office2dS
   "exercise-ball": spec("exercise-ball", "small", 1, "#8fc3e6", 0.85),
   "paper-bin": spec("paper-bin", "small", 1.2, "#4f7fd0", 0.8),
   "plant-olive": spec("plant-olive", "plant", 1.45, "#7c9a6a", 0.55),
+  "yoga-mat": spec("yoga-mat", "rug", 0.52, "#2d6a4f", 0),
+  "gymnastics-pad": spec("gymnastics-pad", "rug", 0.5, "#0f766e", 0),
+  "espresso-bar": spec("espresso-bar", "appliance", 0.92, "#7c4a2d", 0.78),
+  "dj-turntable": spec("dj-turntable", "appliance", 0.84, "#1f2937", 0.72),
+  "tablet-desk": spec("tablet-desk", "desk", 0.84, "#b8895c", 0.82),
+  "pd-review-board": spec("pd-review-board", "board", 0.82, "#1f4435", 0.68),
 });
+
+export const OFFICE2D_PROCEDURAL_ONLY_SPRITES: ReadonlySet<Office2dSpriteKey> = new Set([
+  "yoga-mat",
+  "gymnastics-pad",
+  "espresso-bar",
+  "dj-turntable",
+  "tablet-desk",
+  "pd-review-board",
+]);
 
 /** 좌석 쪽. 책상 화면이 관람자를 향하므로 작업자는 책상 남쪽에 앉아 위(북쪽)를 본다. */
 export const OFFICE2D_DESK_SEAT_OFFSET = Object.freeze({ anchorY: 26, attachY: 8, approachX: 34 });
@@ -142,13 +158,15 @@ export function office2dActorAssetPlan(preferred: Office2dCharacterKey): { reado
 
 /** 이모트 → 몸짓. 몸짓이 없는 이모트(수면·전신 웃음 등)는 null이라 말풍선·전신 표정만 쓴다. */
 const EMOTE_GESTURE: Readonly<Record<string, Office2dGesture>> = Object.freeze({
-  wave: "wave", "raise-hand": "wave", moonwalk: "wave",
+  wave: "wave", "raise-hand": "wave", moonwalk: "wave", "high-five-wave": "wave",
   party: "cheer", cheer: "cheer", clap: "cheer", dance: "cheer", fire: "cheer",
   cheers: "cheer", fireworks: "cheer", sparkles: "cheer", wow: "cheer",
   "kpop-dance": "cheer", shuffle: "cheer", calisthenics: "cheer",
+  "dance-groove": "cheer", "gymnastics-jump": "cheer", "gymnastics-handstand": "cheer",
   "thumbs-up": "thumbs", check: "thumbs", heart: "thumbs", coffee: "thumbs", exclaim: "thumbs",
   think: "think", question: "think", idea: "think", eyes: "think",
   yoga: "think", "tai-chi": "think", "neck-stretch": "think", music: "think",
+  "yoga-tree": "think", "yoga-warrior": "think",
 });
 
 export function office2dGestureForEmote(kind: string | null | undefined): Office2dGesture | null {
@@ -212,7 +230,7 @@ export function office2dCharacterForAvatar(avatarIndex: number, identity: string
 }
 
 /** 이름표 강조색(참가자별 고정). */
-const ACCENTS = ["#f08a7e", "#5b8def", "#f2b84b", "#5cc3c9", "#9b7bea", "#6cbf73", "#ef7fb8", "#f59f4c"] as const;
+const ACCENTS = ["#f08a7e", "#5b8def", "#f2b84b", "#5cc3c9", "#26a69a", "#6cbf73", "#ef7fb8", "#f59f4c"] as const;
 export function office2dAccentFor(identity: string): string {
   return ACCENTS[office2dHashIndex(identity, ACCENTS.length)] ?? "#5b8def";
 }

@@ -155,7 +155,7 @@ export const TECH_PRESENTATION_SLIDES: readonly TechPresentationSlide[] = [
   },
   {
     id: "webgpu-subgroups-prewarm", slideNumber: 4, status: "expanding",
-    sectionTag: bi("04 · 차세대 WebGPU 컴퓨트", "04 · Next-Gen WebGPU Compute"),
+    sectionTag: bi("04 · WebGPU 컴퓨트 파이프라인", "04 · Next-Gen WebGPU Compute"),
     brandSystem: "SpectrumCompute · PrismRender",
     title: bi("SpectrumCompute: WebGPU Subgroups · shader-f16 · Sparse Strips · 3-Wave WGSL 프리컴파일", "SpectrumCompute: WebGPU Subgroups, shader-f16, Sparse Strips & 3-Wave WGSL Prewarm"),
     summary: bi("WebGPU `subgroups` 배리어 축소(13→1), `shader-f16` 분광 대역폭 절반 절감(16B→8B), Sparse Strips 벡터 래스터, 12종 WGSL 3-Wave 비동기 사전 컴파일 설계로 첫 획 멈춤(Stutter)을 줄여요.", "Combines WebGPU `subgroups` barrier reduction (13->1), `shader-f16` spectral half-bandwidth (16B->8B), Sparse Strips vector rasterization, and 3-Wave WGSL precompile scheduling to tame first-stroke stutter."),
@@ -413,7 +413,7 @@ export const TECH_PRESENTATION_SLIDES: readonly TechPresentationSlide[] = [
     title: bi("신규 웹 디자인·UI 플랫폼 API: OKLCH/APCA · View Transitions · Speculation · Scroll-Driven · Anchor/Popover · @container · EyeDropper · 폴더블 · OffscreenCanvas", "Modern Web Design & UI APIs: OKLCH/APCA, View Transitions, Speculation, Scroll-Driven, Anchor/Popover, @container, EyeDropper, Foldable & OffscreenCanvas"),
     summary: bi("OKLCH 지각 색공간과 WCAG 2.2/APCA 대비 수학 위에 View Transitions, Speculation Rules, Scroll-Driven CSS, Popover+Anchor Positioning, `@container`/`@starting-style`, EyeDropper, 폴더블 Viewport Segments, OffscreenCanvas Worker Pool을 폴백과 함께 얹었어요.", "Layers View Transitions, Speculation Rules, Scroll-Driven CSS, Popover + Anchor Positioning, `@container`/`@starting-style`, EyeDropper, foldable Viewport Segments, and OffscreenCanvas Worker Pools over OKLCH/APCA tokens with zero-break fallbacks."),
     spritePath: "/assets/studio/vibrant-sprites/emblem-guide-map.webp",
-    spriteAlt: bi("차세대 웹 디자인 플랫폼 API 구성 지도", "Modern web design platform API map"),
+    spriteAlt: bi("최신 웹 디자인 플랫폼 API 구성 지도", "Modern web design platform API map"),
     diagramTitle: bi("OKLCH/APCA 토큰 → 컴포지터 전환/스크롤 → Top-Layer Anchor/폴더블 → OffscreenCanvas 워커", "OKLCH/APCA Tokens -> Compositor Motion -> Top-Layer Anchor & Foldables -> OffscreenCanvas"),
     diagramNodes: [
       dn("COLOR", "OKLCH · WCAG/APCA", "OKLCH & WCAG/APCA", "9테마 · 원시색 0건", "9 themes · 0 raw colors", "good"),
@@ -431,12 +431,12 @@ export const TECH_PRESENTATION_SLIDES: readonly TechPresentationSlide[] = [
   },
   {
     id: "nextgen-web-runtime-apis", slideNumber: 16, status: "current",
-    sectionTag: bi("16 · 차세대 웹 런타임 API 총망라", "16 · 10 Next-Gen Web Runtime APIs"),
+    sectionTag: bi("16 · 웹 런타임 API 10선 총망라", "16 · 10 Next-Gen Web Runtime APIs"),
     brandSystem: "ToonCore · SpectrumCompute · LoomSync",
-    title: bi("차세대 웹 표준 런타임 API 10선 통합: 설치 없는 브라우저 제작 런타임", "10 Next-Gen Web Platform APIs: A Zero-Install Browser Creative Runtime"),
+    title: bi("최신 웹 표준 런타임 API 10선 통합: 설치 없는 브라우저 제작 런타임", "10 Next-Gen Web Platform APIs: A Zero-Install Browser Creative Runtime"),
     summary: bi("WebGPU · WebNN · OPFS · WebCodecs · Compute Pressure · WebHID · AudioWorklet · SharedArrayBuffer · View Transitions · Speculation Rules 10대 웹 표준을 단일 점진 향상 매트릭스로 묶어 설치 파일 없이 크로스플랫폼 제작 환경을 구성해요.", "Synthesizes 10 modern standards—WebGPU, WebNN, OPFS, WebCodecs, Compute Pressure, WebHID, AudioWorklet, SharedArrayBuffer, View Transitions, and Speculation Rules—into one progressive zero-install creative platform."),
     spritePath: "/assets/studio/vibrant-sprites/emblem-benchmark.webp",
-    spriteAlt: bi("차세대 웹 표준 플랫폼 10선 통합 엠블럼", "10 next-gen web platform standards emblem"),
+    spriteAlt: bi("최신 웹 표준 플랫폼 10선 통합 엠블럼", "10 next-gen web platform standards emblem"),
     diagramTitle: bi("연산(WebGPU·WebNN·SAB) + I/O(OPFS·WebCodecs·WebHID·AudioWorklet) + 체감(Pressure·VT·Speculation)", "Compute (WebGPU/WebNN/SAB) + I/O (OPFS/WebCodecs/HID/Audio) + UX (Pressure/VT/Speculation)"),
     diagramNodes: [
       dn("COMPUTE", "WebGPU · WebNN · SAB", "WebGPU, WebNN & SAB", "GPU·NPU·멀티스레드", "GPU, NPU & threads", "accent"),
@@ -445,8 +445,8 @@ export const TECH_PRESENTATION_SLIDES: readonly TechPresentationSlide[] = [
       dn("FLOW", "View Transitions · Speculation", "View Transitions & Speculation", "즉각 전환·폴백 100%", "Instant nav & fallback", "warn"),
     ],
     whyChosen: bi("운영체제별 네이티브 설치 앱을 4개 플랫폼(macOS·Windows·iPadOS·Android)으로 따로 유지하면 개발 속도와 배포 주기가 급격히 느려져요. 최신 W3C/WHATWG 웹 표준 10선을 계층화해 URL 한 줄로 전 기기에 즉시 배포해요.", "Maintaining four separate native binaries slows shipping to a crawl. Layering 10 W3C/WHATWG web standards delivers instant cross-platform updates via a single URL."),
-    whereUsed: bi("`/tech` 차세대 크롬 API 라이브 프로브, 스튜디오 capability probe 및 터보 프로파일 빌더, 크로스-리얼름 Memory64 워커, 전 페이지 프리페치·전환 시스템에 통합돼 있어요.", "Integrated into the `/tech` live API probe, studio capability/turbo profile builder, cross-realm Memory64 workers, and sitewide prefetch/transitions."),
-    reusePlaybook: bi("차세대 브라우저 IDE, 오디오/영상 제작 웹앱, 3D 협업 설계 도구, 오프라인 AI 워크스페이스의 표준 기술 선정 체크리스트와 폴백 매트릭스로 바로 채택할 수 있어요.", "Serves directly as a production capability-and-fallback checklist for browser IDEs, web DAWs/NLEs, 3D collab tools, and offline AI workspaces."),
+    whereUsed: bi("`/tech` 최신 크롬 API 라이브 프로브, 스튜디오 capability probe 및 터보 프로파일 빌더, 크로스-리얼름 Memory64 워커, 전 페이지 프리페치·전환 시스템에 통합돼 있어요.", "Integrated into the `/tech` live API probe, studio capability/turbo profile builder, cross-realm Memory64 workers, and sitewide prefetch/transitions."),
+    reusePlaybook: bi("브라우저 기반 IDE, 오디오/영상 제작 웹앱, 3D 협업 설계 도구, 오프라인 AI 워크스페이스의 표준 기술 선정 체크리스트와 폴백 매트릭스로 바로 채택할 수 있어요.", "Serves directly as a production capability-and-fallback checklist for browser IDEs, web DAWs/NLEs, 3D collab tools, and offline AI workspaces."),
     plainBackground: bi("예전 웹 브라우저는 문서 뷰어였지만, 이제는 그래픽카드·AI 칩·하드디스크·영상 인코더·외부 조종기까지 안전하게 연결하는 미니 운영체제예요. ToonStudio는 이 10개 표준을 빠짐없이 엮어 내요.", "Modern browsers are no longer passive document viewers—they are sandboxed mini-operating systems with safe access to GPUs, NPUs, private storage, video codecs, and hardware dials."),
     tradeoff: bi("SharedArrayBuffer는 COOP/COEP 교차 출처 격리 헤더가 필요하고, WebGPU·WebNN·WebHID는 브라우저별 성숙도가 달라요. 따라서 ToonStudio는 10개 API 전부에 대해 미지원 시 즉시 동작하는 결정론 폴백 계약을 테스트로 잠갔어요.", "SharedArrayBuffer requires COOP/COEP isolation headers, and WebGPU/WebNN/WebHID maturity differs across browsers. Every single one of the 10 APIs is therefore test-locked with an automatic deterministic fallback."),
     speakerNotes: bi("16장은 핵심 런타임 웹 표준 API 10선을 점진 향상과 안전 폴백으로 엮은 요약이에요. 이어지는 17·18장에서는 실제 24파일 WebRTC 프로토콜과 저장소 실측 희귀 웹 API 18종 전체 지도로 이어져요.", "Slide 16 summarizes 10 core runtime web standards with deterministic fallbacks, leading directly into Slide 17 on our 24-file WebRTC protocol and Slide 18's measured map of 18 rare Web APIs."),
@@ -577,7 +577,7 @@ export const TECH_PLAIN_GLOSSARY: readonly TechPlainGlossaryEntry[] = [
   {
     id: "radiance-cascades-jfa", category: "rendering", usedInSlideNumbers: [5],
     term: bi("Radiance Cascades GI & JFA SDF 그림자", "Radiance Cascades GI & JFA SDF Shadows"),
-    oneLineAnalogy: bi("가까운 빛은 촘촘히, 먼 빛은 넓게 계산해 합쳐서 2D 그림에 입체 역광을 입히는 차세대 조명 기법", "Multi-scale light probes that paint smooth 2D bounce and rim lighting without ray-tracing noise"),
+    oneLineAnalogy: bi("가까운 빛은 촘촘히, 먼 빛은 넓게 계산해 합쳐서 2D 그림에 입체 역광을 입히는 다중 스케일 조명 기법", "Multi-scale light probes that paint smooth 2D bounce and rim lighting without ray-tracing noise"),
     technicalMeaning: bi("Jump Flooding 알고리즘으로 픽셀별 최근접 장애물 거리(SDF)를 구한 뒤 다중 해상도 각도 프로브를 병합해 전역 조명을 산출해요.", "Builds a signed distance field via Jump Flooding then merges multi-resolution angular light cascades for noise-free 2D GI."),
   },
   {

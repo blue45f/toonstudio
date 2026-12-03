@@ -66,7 +66,7 @@ export function StudioHybridDccRouteGate({
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-stretch justify-stretch bg-panel"
+      className="fixed inset-0 z-[120] flex items-stretch justify-stretch bg-panel max-lg:overflow-y-auto max-lg:overscroll-contain"
       data-studio-hybrid-dcc-route-gate="true"
     >
       <div
@@ -77,7 +77,7 @@ export function StudioHybridDccRouteGate({
         data-studio-modal-owner="hybrid-dcc-route-gate"
         data-studio-shortcut-boundary="true"
         tabIndex={-1}
-        className="relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-panel"
+        className="relative z-10 flex w-full flex-col bg-panel max-lg:min-h-[100dvh] max-lg:overflow-y-auto max-lg:overscroll-contain lg:h-[100dvh] lg:overflow-hidden"
       >
         <header className="flex min-h-14 items-center gap-2 border-b border-line bg-panel px-2 py-2 sm:px-3">
           <button

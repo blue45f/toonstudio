@@ -18,6 +18,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 
 import type { BilingualText } from "./competitor-benchmark-data";
@@ -131,14 +132,26 @@ export function ToonStudioTechShowcasePage() {
 
   const handleTabChange = (nextTab: TechTabId) => {
     const result = startSafeViewTransition(() => {
-      setActiveTab(nextTab);
+      try {
+        flushSync(() => {
+          setActiveTab(nextTab);
+        });
+      } catch {
+        setActiveTab(nextTab);
+      }
     });
     setLastTransition(result);
   };
 
   const handleTestViewTransition = () => {
     const result = startSafeViewTransition(() => {
-      setTransitionPulse((prev) => prev + 1);
+      try {
+        flushSync(() => {
+          setTransitionPulse((prev) => prev + 1);
+        });
+      } catch {
+        setTransitionPulse((prev) => prev + 1);
+      }
     });
     setLastTransition(result);
   };
@@ -256,8 +269,12 @@ export function ToonStudioTechShowcasePage() {
           </div>
         </header>
 
-        {/* 2. 인터랙티브 4탭 내비게이션 */}
-        <div role="tablist" aria-label={copy.tabsAria} className="flex flex-wrap gap-2">
+        {/* 2. 인터랙티브 탭 내비게이션 (모바일 1줄 가로 스냅) */}
+        <div
+          role="tablist"
+          aria-label={copy.tabsAria}
+          className="flex flex-nowrap gap-2 overflow-x-auto snap-x pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+        >
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const selected = activeTab === tab.id;
@@ -266,11 +283,13 @@ export function ToonStudioTechShowcasePage() {
                 key={tab.id}
                 type="button"
                 role="tab"
+                id={`tech-tab-${tab.id}`}
                 aria-selected={selected}
+                aria-controls={`tech-panel-${tab.id}`}
                 data-testid={`tech-tab-${tab.id}`}
                 onClick={() => handleTabChange(tab.id)}
                 className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-bold transition-colors sm:text-sm",
+                  "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-bold transition-colors sm:text-sm",
                   selected
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -284,33 +303,7 @@ export function ToonStudioTechShowcasePage() {
         </div>
 
         {/* 3. 탭 패널 콘텐츠 */}
-        <section
-          data-testid="tech-reading-guide"
-          aria-labelledby="tech-reading-guide-heading"
-          className="rounded-3xl border border-line bg-panel p-5 sm:p-6"
-        >
-          <h2 id="tech-reading-guide-heading" className="text-base font-bold text-fg sm:text-lg">
-            {pick(TECH_SHOWCASE_READING_GUIDE.title, locale)}
-          </h2>
-          <ol className="mt-3 grid gap-2 sm:grid-cols-2">
-            {TECH_SHOWCASE_READING_GUIDE.steps.map((step, index) => (
-              <li key={index} className="flex items-start gap-2.5 text-xs leading-5 text-fg-2 sm:text-sm">
-                <span
-                  aria-hidden="true"
-                  className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-[11px] font-bold text-accent"
-                >
-                  {index + 1}
-                </span>
-                <span className="break-keep">{pick(step, locale)}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3">
-            {pick(TECH_SHOWCASE_READING_GUIDE.statusNote, locale)}
-          </p>
-        </section>
-
-        <div className="ts-showcase-stage">
+        <div className="ts-showcase-stage" data-vt-stage="tech">
           {activeTab === "presentation" ? (
             <TechPresentationDeckSection locale={locale} />
           ) : null}
@@ -644,6 +637,32 @@ export function ToonStudioTechShowcasePage() {
           {activeTab === "llm-mcp-api" ? <TechLlmMcpApiPanel locale={locale} /> : null}
           {activeTab === "papers-rd" ? <TechResearchPapersAndUxPanel locale={locale} /> : null}
         </div>
+
+        <section
+          data-testid="tech-reading-guide"
+          aria-labelledby="tech-reading-guide-heading"
+          className="rounded-3xl border border-line bg-panel p-5 sm:p-6"
+        >
+          <h2 id="tech-reading-guide-heading" className="text-base font-bold text-fg sm:text-lg">
+            {pick(TECH_SHOWCASE_READING_GUIDE.title, locale)}
+          </h2>
+          <ol className="mt-3 grid gap-2 sm:grid-cols-2">
+            {TECH_SHOWCASE_READING_GUIDE.steps.map((step, index) => (
+              <li key={index} className="flex items-start gap-2.5 text-xs leading-5 text-fg-2 sm:text-sm">
+                <span
+                  aria-hidden="true"
+                  className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-[11px] font-bold text-accent"
+                >
+                  {index + 1}
+                </span>
+                <span className="break-keep">{pick(step, locale)}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-3 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3">
+            {pick(TECH_SHOWCASE_READING_GUIDE.statusNote, locale)}
+          </p>
+        </section>
 
         <DocumentDownloadSection
           document={buildNextGenTechDocument(locale)}

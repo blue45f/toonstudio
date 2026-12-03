@@ -6,7 +6,9 @@ import {
   API_LANE_HEADER,
   CORE_BYPASS_CACHE_CONTROL,
   EDGE_CACHE_HEADER,
+  EDGE_FALLBACK_HEADER,
   buildCanonicalEdgeCacheKey,
+  buildPublicCacheControl,
   classifyApiLane,
   isEdgeCacheablePublicRead,
 } from "./edge-api-lane-router.mjs";
@@ -29,26 +31,38 @@ function createDeferred() {
 }
 
 describe("classifyApiLane — 목적별 4-Lane 분류", () => {
-  it("익명 공개 읽기 GET/HEAD 경로를 명시적 TTL·SWR 정책과 함께 edge-public-read로 분류한다", () => {
+  it("익명 공개 읽기 GET/HEAD 경로를 명시적 s-maxage·SWR·stale-if-error 정책과 함께 edge-public-read로 분류한다", () => {
     const cases = [
-      ["/api/studio/ai/modes", 300, 1800, "studio-ai-modes"],
-      ["/api/studio-ai/openai-assist/status", 30, 120, "studio-ai-openai-status"],
-      ["/api/studio/ai/free-quota-status", 30, 120, "studio-ai-free-quota-status"],
-      ["/api/catalog/brushes?genre=webtoon", 120, 600, "catalog"],
-      ["/api/rankings/weekly", 60, 300, "rankings"],
-      ["/api/health/live", 10, 30, "health-live"],
+      ["/api/studio/ai/modes", 300, 1800, null, 86400, "studio-ai-modes"],
+      ["/api/studio-ai/openai-assist/status", 30, 120, null, 3600, "studio-ai-openai-status"],
+      ["/api/studio/ai/free-quota-status", 30, 120, null, 3600, "studio-ai-free-quota-status"],
+      ["/api/catalog/brushes?genre=webtoon", 120, 3600, 600, 86400, "catalog"],
+      ["/api/rankings/weekly", 60, 1800, 300, 86400, "rankings"],
+      ["/api/ranking?axis=popular&type=all", 60, 1800, 300, 86400, "rankings"],
+      ["/api/home", 60, 1800, 300, 86400, "discovery"],
+      ["/api/explore?genre=fantasy", 60, 1800, 300, 86400, "discovery"],
+      ["/api/calendar", 60, 3600, 600, 86400, "discovery"],
+      ["/api/tags", 120, 3600, 900, 86400, "discovery"],
+      ["/api/authors/kim-artist", 120, 3600, 600, 86400, "authors"],
+      ["/api/titles/sample-title", 120, 3600, 600, 86400, "titles"],
+      ["/api/insights", 60, 3600, 600, 86400, "discovery"],
+      ["/api/search?q=webtoon", 30, 900, 180, 3600, "search"],
+      ["/api/cover?u=https%3A%2F%2Fcdn.example%2Fa.jpg", 3600, 604800, 86400, 604800, "discovery"],
+      ["/api/health/live", 10, 30, null, null, "health-live"],
     ];
 
-    for (const [path, ttlSeconds, swrSeconds, routeKey] of cases) {
+    for (const [path, ttlSeconds, swrSeconds, sMaxAgeSeconds, staleIfErrorSeconds, routeKey] of cases) {
       const result = classifyApiLane(new Request(`${BASE}${path}`));
       assert.equal(result.lane, API_LANES.EDGE_PUBLIC_READ, path);
       assert.equal(result.cacheable, true, path);
       assert.equal(result.ttlSeconds, ttlSeconds, path);
       assert.equal(result.swrSeconds, swrSeconds, path);
+      assert.equal(result.sMaxAgeSeconds, sMaxAgeSeconds, path);
+      assert.equal(result.staleIfErrorSeconds, staleIfErrorSeconds, path);
       assert.equal(result.routeKey, routeKey, path);
       assert.equal(
         result.cacheControl,
-        `public, max-age=${ttlSeconds}, stale-while-revalidate=${swrSeconds}`,
+        buildPublicCacheControl(ttlSeconds, swrSeconds, sMaxAgeSeconds, staleIfErrorSeconds),
         path,
       );
     }
@@ -693,5 +707,128 @@ describe("createEdgeApiCacheCoalescer — Singleflight·SWR·보안 격리 증�
     assert.equal(await v1.text(), "application/json");
     assert.equal(await v2.text(), "text/plain");
     assert.equal(await cache.match(new Request(varyUrl)), undefined);
+  });
+
+  it("SWR 만료 이후에도 stale-if-error 구간에서는 원점 503·오류 시 마지막 정상 캐시로 무중단 응답한다", async () => {
+    const cache = createMemoryEdgeCache();
+    let currentTime = 1_700_000_000_000;
+    const coalescer = createEdgeApiCacheCoalescer({ cache, now: () => currentTime });
+    const homeUrl = `${BASE}/api/home`; // s-maxage 300s, swr 1800s, stale-if-error 86400s
+
+    // 1. t=0: 초기 MISS로 캐시 적재
+    const initial = await coalescer.handle(
+      new Request(homeUrl),
+      async () => new Response(JSON.stringify({ snapshot: "live-v1" }), { status: 200 }),
+    );
+    assert.equal(initial.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.MISS);
+    assert.deepEqual(await initial.json(), { snapshot: "live-v1" });
+
+    // 2. t=290s: s-maxage(300s) 내부 -> 원점 미호출 HIT (브라우저 max-age=60s를 넘겨도 엣지가 흡수)
+    currentTime += 290_000;
+    const edgeHit = await coalescer.handle(
+      new Request(homeUrl),
+      async () => { throw new Error("must stay on edge within s-maxage"); },
+    );
+    assert.equal(edgeHit.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT);
+    assert.deepEqual(await edgeHit.json(), { snapshot: "live-v1" });
+
+    // 3. t=2500s: s-maxage(300s)+SWR(1800s)=2100s 경과, stale-if-error(86400s) 내부에서 원점 503 -> STALE 생존
+    currentTime += 2_210_000;
+    const survived503 = await coalescer.handle(
+      new Request(homeUrl),
+      async () => new Response("onpod sleeping", { status: 503 }),
+    );
+    assert.equal(survived503.status, 200);
+    assert.equal(survived503.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.STALE);
+    assert.equal(survived503.headers.get(EDGE_FALLBACK_HEADER), "stale-if-error");
+    assert.deepEqual(await survived503.json(), { snapshot: "live-v1" });
+
+    // 4. 같은 구간에서 원점 네트워크 예외 발생 시에도 STALE 생존
+    const survivedThrow = await coalescer.handle(
+      new Request(homeUrl),
+      async () => { throw new Error("upstream connection reset"); },
+    );
+    assert.equal(survivedThrow.status, 200);
+    assert.equal(survivedThrow.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.STALE);
+    assert.equal(survivedThrow.headers.get(EDGE_FALLBACK_HEADER), "stale-if-error");
+    assert.deepEqual(await survivedThrow.json(), { snapshot: "live-v1" });
+  });
+
+  it("공개 카탈로그 경로(/api/home·ranking·explore·tags·calendar·titles/*)는 익명 요청을 캐시(MISS→HIT)하고 인증·외부 Origin은 BYPASS한다", async () => {
+    const cache = createMemoryEdgeCache();
+    const coalescer = createEdgeApiCacheCoalescer({ cache });
+    const publicPaths = [
+      "/api/home",
+      "/api/ranking",
+      "/api/explore",
+      "/api/tags",
+      "/api/calendar",
+      "/api/titles/sample-work",
+    ];
+
+    for (const path of publicPaths) {
+      let originCalls = 0;
+      const originFetch = async () => {
+        originCalls += 1;
+        // 신규 Core API(max-age=30, s-maxage=120, Vary: Origin, Accept-Encoding) 및
+        // 롤링 배포 중 구 Core API(max-age=0, s-maxage=30, Vary: Origin, Cookie, Authorization, X-User-Id, Accept-Encoding) 모두 검증
+        const rollingLegacy = path === "/api/home";
+        return new Response(JSON.stringify({ path, call: originCalls }), {
+          status: 200,
+          headers: rollingLegacy
+            ? {
+                "content-type": "application/json",
+                "cache-control": "public, max-age=0, s-maxage=30",
+                vary: "Origin, Cookie, Authorization, X-User-Id, Accept-Encoding",
+              }
+            : {
+                "content-type": "application/json",
+                "cache-control": "public, max-age=30, s-maxage=120, stale-while-revalidate=600",
+                vary: "Origin, Accept-Encoding",
+              },
+        });
+      };
+
+      const first = await coalescer.handle(new Request(`${BASE}${path}`), originFetch);
+      assert.equal(first.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.MISS, `${path}: first must MISS & store`);
+      assert.equal(originCalls, 1, path);
+
+      const second = await coalescer.handle(new Request(`${BASE}${path}`), originFetch);
+      assert.equal(second.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT, `${path}: second must HIT`);
+      assert.equal(originCalls, 1, `${path}: origin must not be called on HIT`);
+
+      // 동일 출처 Origin 헤더 포함 브라우저 요청도 안전하게 캐시 적중
+      const sameOriginMiss = await coalescer.handle(
+        new Request(`${BASE}${path}`, { headers: { Origin: BASE } }),
+        originFetch,
+      );
+      assert.equal(sameOriginMiss.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.MISS, `${path}: same-origin MISS`);
+      const sameOriginHit = await coalescer.handle(
+        new Request(`${BASE}${path}`, { headers: { Origin: BASE } }),
+        originFetch,
+      );
+      assert.equal(sameOriginHit.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT, `${path}: same-origin HIT`);
+
+      // 인증 헤더(Cookie / Authorization / X-User-Id) 포함 요청은 무조건 BYPASS
+      for (const authHeaders of [
+        { Cookie: "sid=member-1" },
+        { Authorization: "Bearer secret" },
+        { "X-User-Id": "user-1" },
+      ]) {
+        const authed = await coalescer.handle(
+          new Request(`${BASE}${path}`, { headers: authHeaders }),
+          originFetch,
+        );
+        assert.equal(authed.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.BYPASS, `${path}: auth must BYPASS`);
+        assert.equal(authed.headers.get("cache-control"), CORE_BYPASS_CACHE_CONTROL, path);
+      }
+
+      // 외부 Origin 헤더는 Vary: Origin 응답을 공유 캐시에 넣지 않고 BYPASS(CORS 유출 방지)
+      const crossOrigin = await coalescer.handle(
+        new Request(`${BASE}${path}`, { headers: { Origin: "https://untrusted.example" } }),
+        originFetch,
+      );
+      assert.equal(crossOrigin.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.BYPASS, `${path}: foreign origin must BYPASS`);
+    }
   });
 });

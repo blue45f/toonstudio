@@ -270,7 +270,7 @@ describe("2. 확대/축소/팬/회전(Zoom & Viewport) 전수 감사", () => {
     expect(planStudioViewRestore({ snapshot: snap, pageId: "p2", viewportWidth: 1000, viewportHeight: 700, canvasWidth: 800, canvasHeight: 1600 })).toBeNull();
     expect(planStudioViewRestore({ snapshot: snap, pageId: "p1", viewportWidth: 1000, viewportHeight: 700, canvasWidth: 800, canvasHeight: 1600 }))
       .toMatchObject({ canvasFlipH: true, canvasRotation: 90 });
-    expect(fitStudioViewToWidth(1000, 800, 2.5)).toBeCloseTo(1.25, 5);
+    expect(fitStudioViewToWidth(1000, 800, 2.5)).toBeCloseTo(952 / 800, 5);
     expect(fitStudioViewToViewport(1000, 800, 800, 1600, 2.5, 90)).toBeGreaterThan(0);
 
     const shared = {

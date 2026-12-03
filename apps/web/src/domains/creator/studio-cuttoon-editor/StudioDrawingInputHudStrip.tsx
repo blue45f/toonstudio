@@ -1,9 +1,22 @@
-import { Maximize2, Minimize2, PanelLeft, PanelRight, SlidersHorizontal } from "lucide-react";
-import { useEffect } from "react";
+import { Maximize2, Minimize2, PanelLeft, PanelRight, ScanEye, SlidersHorizontal } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
+import {
+  useStudioDrawingPreviewContext,
+  type StudioCanvasPreviewOverlaySession,
+} from "./studio-drawing-preview-context";
 import type { StudioDrawingHandedness } from "./studio-drawing-ergonomics-presets";
+
+const LazyStudioCanvasPreviewAndRhythmOverlay = lazyRetry(
+  () =>
+    import("./StudioCanvasPreviewAndRhythmOverlay").then((module) => ({
+      default: module.StudioCanvasPreviewAndRhythmOverlay,
+    })),
+  "StudioCanvasPreviewAndRhythmOverlay",
+);
 
 export interface StudioDrawingWorkflowStagePillsProps {
   readonly activePanel: StudioDrawingClarityPanel | null | undefined;
@@ -48,6 +61,15 @@ export function StudioDrawingWorkflowStagePills({
         aria-pressed={activePanel === "pages"}
         onClick={(event) => onOpenPanel?.("pages", event.currentTarget)}
       >
+        <img
+          src="/assets/studio/vibrant-sprites/beginner-1-story.webp"
+          alt=""
+          width={18}
+          height={18}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+        />
         <span>{bt("① 콘티·컷", "1. Storyboard")}</span>
       </button>
       <button
@@ -60,6 +82,15 @@ export function StudioDrawingWorkflowStagePills({
         title={blocked && blockedReason ? blockedReason : undefined}
         onClick={onActivatePen}
       >
+        <img
+          src="/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp"
+          alt=""
+          width={18}
+          height={18}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+        />
         <span>{bt("② 선화·펜터치", "2. Line & Ink")}</span>
       </button>
       <button
@@ -98,6 +129,15 @@ export function StudioDrawingWorkflowStagePills({
         aria-pressed={exportMenuOpen}
         onClick={onOpenExportMenu}
       >
+        <img
+          src="/assets/studio/vibrant-sprites/beginner-4-publish.webp"
+          alt=""
+          width={18}
+          height={18}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+        />
         <span>{bt("⑤ 마감·출고", "5. Publish")}</span>
       </button>
     </div>
@@ -114,10 +154,11 @@ export interface StudioDrawingInputHudStripProps {
   readonly onToggleHandedness: () => void;
   readonly tool: string;
   readonly blocked: boolean;
+  readonly previewSession?: StudioCanvasPreviewOverlaySession | null;
 }
 
 /**
- * 데스크톱 멀티 입력(마우스·펜·왼손잡이) · 보조 도구 접이식 카운터 · Zen 캔버스 집중 토글.
+ * 데스크톱 멀티 입력(마우스·펜·왼손잡이) · 보조 도구 접이식 카운터 · Zen 캔버스 집중 토글 · 미리보기·조명 허브.
  * 그리기 중(#studio-canvas-workspace pointerdown)에는 passive 리스너로
  * `#studio-app-shell[data-studio-stroke-active="true"]`를 자동 동기화해 플로팅 바를 부드럽게 후퇴시킨다.
  */
@@ -131,8 +172,20 @@ export function StudioDrawingInputHudStrip({
   onToggleHandedness,
   tool,
   blocked,
+  previewSession,
 }: StudioDrawingInputHudStripProps) {
   const bt = useBilingual("studio.drawingClarity");
+  const previewCtx = useStudioDrawingPreviewContext();
+  const [localPreviewOpen, setLocalPreviewOpen] = useState(false);
+  const previewBtnRef = useRef<HTMLButtonElement | null>(null);
+  const previewOpen = previewCtx ? previewCtx.previewOverlayOpen : localPreviewOpen;
+  const togglePreview = () => {
+    if (previewCtx) {
+      previewCtx.togglePreviewOverlay(previewBtnRef.current);
+      return;
+    }
+    setLocalPreviewOpen((prev) => !prev);
+  };
 
   // 그리기 중 Breathing Auto-Recede: 캔버스 포인터 드래그 동안만 data-studio-stroke-active="true" 동기화
   useEffect(() => {
@@ -222,7 +275,7 @@ export function StudioDrawingInputHudStrip({
           `Toggle auxiliary drawing tools · ${activeAuxCount} active`,
         )}
       >
-        <SlidersHorizontal size={14} aria-hidden />
+        <SlidersHorizontal size={16} aria-hidden />
         <span>{bt("보조", "Aux")}</span>
         <span className="studio-drawing-aux-badge" data-studio-aux-count-badge="true" aria-hidden="true">
           {activeAuxCount}
@@ -246,8 +299,26 @@ export function StudioDrawingInputHudStrip({
             : bt("도구를 숨기고 캔버스에 집중", "Hide extra chrome and focus on canvas")
         }
       >
-        {zenFocus ? <Minimize2 size={14} aria-hidden /> : <Maximize2 size={14} aria-hidden />}
+        {zenFocus ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
         <span>{bt("집중", "Focus")}</span>
+      </button>
+
+      <button
+        ref={previewBtnRef}
+        type="button"
+        className="studio-drawing-ergonomics-chip studio-drawing-preview-hub-chip"
+        aria-expanded={previewOpen}
+        aria-haspopup="dialog"
+        data-studio-preview-hub-toggle="true"
+        data-studio-rhythm-lighting-toggle="true"
+        onClick={togglePreview}
+        title={bt(
+          "웹툰 스크롤·독자 뷰·스토리보드·비파괴 조명 DNA·390×844 독자 리듬 허브 열기",
+          "Open scroll, reader, storyboard, lighting DNA & reader rhythm hub",
+        )}
+      >
+        <ScanEye size={16} aria-hidden />
+        <span>{bt("미리보기·조명", "Preview·Look")}</span>
       </button>
 
       <button
@@ -268,9 +339,19 @@ export function StudioDrawingInputHudStrip({
             : bt("왼손잡이 배치로 전환 (도구 오른쪽)", "Switch to left-handed layout")
         }
       >
-        {isLeftHanded ? <PanelRight size={14} aria-hidden /> : <PanelLeft size={14} aria-hidden />}
+        {isLeftHanded ? <PanelRight size={16} aria-hidden /> : <PanelLeft size={16} aria-hidden />}
         <span>{isLeftHanded ? bt("왼손", "Left") : bt("오른손", "Right")}</span>
       </button>
+      {!previewCtx && localPreviewOpen ? (
+        <Suspense fallback={null}>
+          <LazyStudioCanvasPreviewAndRhythmOverlay
+            open={localPreviewOpen}
+            onClose={() => setLocalPreviewOpen(false)}
+            session={previewSession}
+            returnFocus={() => previewBtnRef.current}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

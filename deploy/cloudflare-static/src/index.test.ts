@@ -104,6 +104,9 @@ describe("Cloudflare static gateway", () => {
     }
     expect(COMMON_SECURITY_HEADERS["Content-Security-Policy"]).toContain("https://commons.wikimedia.org");
     expect(COMMON_SECURITY_HEADERS["Content-Security-Policy"]).toContain(
+      "https://generativelanguage.googleapis.com",
+    );
+    expect(COMMON_SECURITY_HEADERS["Content-Security-Policy"]).toContain(
       "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     );
   });
@@ -2065,6 +2068,130 @@ describe("4-Lane 엣지 API 라우터 및 Singleflight 캐시 실드 통합", ()
     expect(authed.headers.get("x-toonstudio-api-lane")).toBe("core-stateful-onpod");
     expect(authed.headers.get("x-toonstudio-edge-cache")).toBe("BYPASS");
     expect(authed.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("콜드 PoP에서 Onpod 503/네트워크 오류 시 /api/home·/api/ranking·/api/explore 정적 JSON 스냅샷으로 무중단 폴백하고 SPA HTML·인증 요청은 거부한다", async () => {
+    const staticSnapshots: Record<string, { body: string; contentType: string }> = {
+      "/data/home.json": {
+        body: JSON.stringify({ sections: ["spotlight"], source: "static-home" }),
+        contentType: "application/json; charset=utf-8",
+      },
+      "/data/ranking/popular-all.json": {
+        body: JSON.stringify({ axis: "popular", items: [{ id: "t-1" }] }),
+        contentType: "application/json",
+      },
+      "/data/api-read-model/explore.json": {
+        body: JSON.stringify({ items: [{ id: "e-1" }] }),
+        contentType: "application/json",
+      },
+    };
+    const assetsFetch = vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      const hit = staticSnapshots[path];
+      if (hit) {
+        return new Response(request.method === "HEAD" ? null : hit.body, {
+          status: 200,
+          headers: { "content-type": hit.contentType },
+        });
+      }
+      // 존재하지 않는 스냅샷 경로에 SPA HTML을 돌려주는 Cloudflare Assets 기본 동작 모사
+      return new Response("<!doctype html><html><body>SPA</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      });
+    });
+    const upstream = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("sleeping", { status: 503 }))
+      .mockRejectedValueOnce(new Error("connect ECONNREFUSED"))
+      .mockResolvedValueOnce(new Response("bad gateway", { status: 502 }))
+      .mockResolvedValueOnce(new Response("sleeping", { status: 503 }))
+      .mockResolvedValueOnce(new Response("sleeping", { status: 503 }));
+
+    const gateway = createCloudflareStaticGateway({
+      fetch: upstream,
+      cache: createMemoryEdgeCache(),
+    });
+    const env = environment({ ASSETS: { fetch: assetsFetch } });
+
+    // 1. /api/home 503 -> /data/home.json 폴백
+    const home = await gateway(new Request("https://www.toonstudio.cloud/api/home"), env);
+    expect(home.status).toBe(200);
+    expect(home.headers.get("x-toonstudio-edge-fallback")).toBe("static-snapshot");
+    expect(home.headers.get("x-toonstudio-api-lane")).toBe("edge-public-read");
+    expect(home.headers.get("cache-control")).toContain("s-maxage=60");
+    await expect(home.json()).resolves.toEqual({ sections: ["spotlight"], source: "static-home" });
+
+    // 2. /api/ranking 기본 쿼리 네트워크 예외 -> /data/ranking/popular-all.json 폴백
+    const ranking = await gateway(new Request("https://www.toonstudio.cloud/api/ranking?axis=popular&type=all"), env);
+    expect(ranking.status).toBe(200);
+    expect(ranking.headers.get("x-toonstudio-edge-fallback")).toBe("static-snapshot");
+    await expect(ranking.json()).resolves.toEqual({ axis: "popular", items: [{ id: "t-1" }] });
+
+    // 3. /api/explore 502 -> /data/api-read-model/explore.json 폴백
+    const explore = await gateway(new Request("https://www.toonstudio.cloud/api/explore"), env);
+    expect(explore.status).toBe(200);
+    expect(explore.headers.get("x-toonstudio-edge-fallback")).toBe("static-snapshot");
+    await expect(explore.json()).resolves.toEqual({ items: [{ id: "e-1" }] });
+
+    // 4. 스냅샷 없는 경로(/api/tags)는 SPA HTML을 JSON으로 오인하지 않고 원점 503 유지
+    const missingSnapshot = await gateway(new Request("https://www.toonstudio.cloud/api/tags"), env);
+    expect(missingSnapshot.status).toBe(503);
+    expect(missingSnapshot.headers.get("x-toonstudio-edge-fallback")).toBeNull();
+
+    // 5. 인증 Cookie 포함 요청은 공개 스냅샷 폴백을 타지 않고 원점 503 유지(fail-closed)
+    const authedHome = await gateway(new Request("https://www.toonstudio.cloud/api/home", {
+      headers: { cookie: "session=member-1" },
+    }), env);
+    expect(authedHome.status).toBe(503);
+    expect(authedHome.headers.get("x-toonstudio-edge-fallback")).toBeNull();
+  });
+
+  it("익명 /api/home·/api/ranking·/api/explore·/api/tags·/api/calendar는 원점 Vary: Origin 및 s-maxage 응답을 엣지 캐시(MISS→HIT)하고 인증 요청은 BYPASS한다", async () => {
+    const cache = createMemoryEdgeCache();
+    let originCalls = 0;
+    const upstream = vi.fn<typeof fetch>(async (request) => {
+      originCalls += 1;
+      const pathname = new URL((request as Request).url).pathname;
+      const legacyRolling = pathname === "/api/home";
+      return new Response(JSON.stringify({ pathname, originCalls }), {
+        status: 200,
+        headers: legacyRolling
+          ? {
+              "content-type": "application/json",
+              "cache-control": "public, max-age=0, s-maxage=30",
+              vary: "Origin, Cookie, Authorization, X-User-Id, Accept-Encoding",
+            }
+          : {
+              "content-type": "application/json",
+              "cache-control": "public, max-age=30, s-maxage=120, stale-while-revalidate=600, stale-if-error=86400",
+              vary: "Origin, Accept-Encoding",
+            },
+      });
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: upstream, cache });
+    const env = environment();
+
+    for (const pathname of ["/api/home", "/api/ranking", "/api/explore", "/api/tags", "/api/calendar"]) {
+      const beforeCalls = originCalls;
+      const miss = await gateway(new Request(`https://www.toonstudio.cloud${pathname}`), env);
+      expect(miss.status).toBe(200);
+      expect(miss.headers.get("x-toonstudio-edge-cache")).toBe("MISS");
+      expect(miss.headers.get("x-toonstudio-api-lane")).toBe("edge-public-read");
+      expect(originCalls).toBe(beforeCalls + 1);
+
+      const hit = await gateway(new Request(`https://www.toonstudio.cloud${pathname}`), env);
+      expect(hit.status).toBe(200);
+      expect(hit.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+      expect(originCalls).toBe(beforeCalls + 1);
+
+      const authed = await gateway(new Request(`https://www.toonstudio.cloud${pathname}`, {
+        headers: { cookie: "session=member-a" },
+      }), env);
+      expect(authed.status).toBe(200);
+      expect(authed.headers.get("x-toonstudio-edge-cache")).toBe("BYPASS");
+      expect(authed.headers.get("cache-control")).toBe("private, no-store");
+      expect(originCalls).toBe(beforeCalls + 2);
+    }
   });
 });
 

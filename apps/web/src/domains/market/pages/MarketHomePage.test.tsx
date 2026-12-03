@@ -416,3 +416,11 @@ it("초보자 3초 스타터 바에서 작업을 고르면 실제 목록이 즉�
   expect(screen.getByTestId("resource-starter-brush")).toBeTruthy();
   window.localStorage.clear();
 });
+
+it("B2B 기업·IP 제휴 보드는 기본 소비 피드 밖의 접힌 <details>에 수납한다", () => {
+  useResources.mockReturnValue(marketPage());
+  render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
+  const disclosure = screen.getByTestId("market-b2b-ip-disclosure") as HTMLDetailsElement;
+  expect(disclosure.open).toBe(false);
+  expect(disclosure.querySelector("summary")?.textContent).toContain("기업·IP 제휴 검토 (선택)");
+});

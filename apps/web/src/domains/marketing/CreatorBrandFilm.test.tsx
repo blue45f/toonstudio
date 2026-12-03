@@ -73,6 +73,15 @@ describe("creator brand film chapters", () => {
     expect(screen.getByRole("button", { name: /The joy of drawing/ }).getAttribute("aria-current")).toBe("step");
     expect(container.querySelector("track")?.getAttribute("src")).toBe(CREATOR_FILM.captionsEn);
   });
+
+  it("renders a single link card without embedding a duplicate player in link-card mode", () => {
+    const { container } = render(<CreatorBrandFilm copy={HOME_COPY.ko} locale="ko" presentation="link-card" />);
+    expect(screen.getByTestId("creator-film-link-card")).toBeTruthy();
+    expect(container.querySelector("video")).toBeNull();
+    expect(screen.queryByTestId("creator-film-play")).toBeNull();
+    expect(screen.getByRole("link", { name: /4분 52초 제품 투어 보기/u }).getAttribute("href")).toBe("/product-tour");
+    expect(screen.getByRole("link", { name: /24초 브랜드 필름 보기/u }).getAttribute("href")).toBe("/brand-film");
+  });
 });
 
 vi.mock("./use-seekable-media-asset", () => ({ useSeekableMediaAsset: (source: string | null) => ({ source, url: source, error: null, loading: false }) }));

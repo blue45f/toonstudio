@@ -145,6 +145,7 @@ export {
   type MultiDeviceGuideCardSpec,
 } from "./multi-device-guide-catalog";
 
+export { HomeGpuLocalAiOffloadCard } from "./HomeGpuLocalAiOffloadCard";
 export { MultiDeviceTestPadCard, type MultiDeviceTestPadCardProps } from "./MultiDeviceTestPadCard";
 export { StudioMultiDeviceGuidePage, type StudioMultiDeviceGuidePageProps } from "./StudioMultiDeviceGuidePage";
 export { VrmFaceLockPreviewDisclosure } from "./VrmFaceLockPreviewDisclosure";

@@ -7,6 +7,8 @@ import type { StudioProjectLibraryEntry } from "../studio-project-library-reader
 import { createStudioProject } from "../studio-project-library-store";
 import { StudioWorkspacePage } from "./StudioWorkspacePage";
 import { WORKSPACE_TOUR_STORAGE_KEY } from "./studio-workspace-tour-state";
+import { STUDIO_CHARACTER_SKINS } from "../virtual-space/studio-virtual-space-character-skins";
+import { STUDIO_VIRTUAL_SPACE_ENTRY_STORAGE_KEY } from "../virtual-space/studio-virtual-space-entry-preference";
 
 const state = vi.hoisted(() => ({
   projects: [] as StudioProjectLibraryEntry[],
@@ -146,5 +148,18 @@ describe("studio workspace polish wiring", () => {
     // The spring exit keeps the panel mounted briefly instead of vanishing.
     expect(document.querySelector(".workspace-panel-motion aside")).toBeTruthy();
     await waitFor(() => expect(document.querySelector(".workspace-panel-motion")).toBeNull(), { timeout: 5000 });
+  });
+
+  it("joins character names ending with batchim using 과 (하늘과 내 공간) instead of 와", () => {
+    const skyIndex = STUDIO_CHARACTER_SKINS.findIndex((skin) => skin.labelKo === "하늘");
+    expect(skyIndex).toBeGreaterThanOrEqual(0);
+    window.localStorage.setItem(STUDIO_VIRTUAL_SPACE_ENTRY_STORAGE_KEY, JSON.stringify({
+      version: 2,
+      confirmed: true,
+      nickname: "작가",
+      avatarIndex: skyIndex,
+    }));
+    render(<App entries={["/home?project=older"]} />);
+    expect(screen.getByText("하늘과 내 공간")).toBeTruthy();
   });
 });

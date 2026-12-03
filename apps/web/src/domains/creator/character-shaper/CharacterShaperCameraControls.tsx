@@ -125,11 +125,11 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
       className={cn(
         "pointer-events-auto flex min-h-11 items-center gap-1.5",
         compact
-          ? "w-full min-w-0 flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:flex-wrap"
-          : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm backdrop-blur",
+          ? "w-full min-w-0 flex-wrap gap-y-1.5"
+          : "absolute left-2 top-2 z-20 max-w-[calc(100%-4rem)] flex-wrap rounded-2xl border border-line/70 bg-panel/90 px-2 py-1 shadow-sm backdrop-blur [-webkit-backdrop-filter:blur(8px)]",
       )}
     >
-      <div role="group" aria-label="카메라 프리셋" className="flex shrink-0 flex-nowrap items-center gap-1 md:flex-wrap">
+      <div role="group" aria-label="카메라 프리셋" className="flex w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:flex-initial md:flex-wrap md:overflow-visible">
         {presets.map((preset) => (
           <button
             key={preset.id}
@@ -139,7 +139,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
             title={`카메라: ${preset.label}`}
             onClick={() => pickCamera(preset.id)}
             className={cn(
-              "min-h-11 shrink-0 rounded-full px-3 text-xs font-semibold transition-colors motion-reduce:transition-none",
+              "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none",
               STUDIO_FOCUS_RING,
               preset.id === activeCameraId ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
               "disabled:cursor-not-allowed disabled:opacity-40",
@@ -158,7 +158,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
         disabled={disabled}
         onClick={handleToggleFrontLight}
         className={cn(
-          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold",
+          "inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 text-xs font-semibold [word-break:keep-all]",
           "transition-[border-color,background-color,color] duration-150 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
           STUDIO_FOCUS_RING,
           frontLightLocked
@@ -178,7 +178,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           aria-label={compactExtrasOpen ? "세부 카메라 설정 접기" : "세부 카메라 설정 펼치기"}
           onClick={() => setCompactExtrasOpen((open) => !open)}
           className={cn(
-            "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold md:hidden",
+            "inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1 rounded-full border px-2.5 text-xs font-semibold [word-break:keep-all] md:hidden",
             "transition-[border-color,background-color,color] duration-150 motion-reduce:transition-none",
             STUDIO_FOCUS_RING,
             compactExtrasOpen
@@ -187,7 +187,8 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           )}
         >
           <SlidersHorizontal size={13} aria-hidden />
-          <span>세부 카메라</span>
+          <span className="min-[361px]:hidden">세부</span>
+          <span className="hidden min-[361px]:inline">세부 카메라</span>
         </button>
       ) : null}
       {!compact ? <span aria-hidden className="hidden h-5 w-px shrink-0 bg-line/70 xl:block" /> : null}
@@ -279,8 +280,8 @@ export function CharacterShaperCameraStyleSelect({
       <select
         aria-label={workbench ? bt("3D 카메라 조작 스타일", "3D camera control style") : bt("카메라 조작 방식", "Camera control style")}
         title={bt(
-          "기본: 우클릭 회전 · 중간 버튼 이동 / Blender: 중간 버튼 회전 / 3ds Max: Alt+중간 버튼 회전",
-          "Default: right orbit, middle pan / Blender: middle orbit / 3ds Max: Alt+middle orbit",
+          "기본: 우클릭 또는 Alt+드래그 회전 · 중간 버튼 이동 / Blender: 중간 버튼 회전 / 3ds Max: Alt+중간 버튼 회전",
+          "Default: right-drag or Alt+drag orbit, middle pan / Blender: middle orbit / 3ds Max: Alt+middle orbit",
         )}
         data-testid={workbench ? "workbench-camera-style-select" : "shaper-camera-style-select"}
         disabled={disabled || !settings}
@@ -288,8 +289,8 @@ export function CharacterShaperCameraStyleSelect({
         onChange={(event) => settings?.setCameraStyle(event.currentTarget.value as ShaperCameraControlStyle)}
         className={compactPill ? cn(COMPACT_PILL_SELECT, "w-full") : SESSION_SELECT}
       >
-        <option value="unity">{bt("기본 · 우클릭 회전", "Default · right orbit")}</option>
-        <option value="blender">{bt("중간 버튼 회전", "Middle-button orbit")}</option>
+        <option value="unity">{bt("기본 · 우클릭/Alt 회전", "Default · right/Alt orbit")}</option>
+        <option value="blender">{bt("Blender · 중간 버튼 회전", "Blender · middle orbit")}</option>
         <option value="max">{bt("3ds Max · Alt+중간 회전", "3ds Max · Alt+middle")}</option>
       </select>
       {!settings && !compactPill ? (

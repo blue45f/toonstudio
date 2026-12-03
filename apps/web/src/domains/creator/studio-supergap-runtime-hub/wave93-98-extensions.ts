@@ -23,7 +23,7 @@ export function createWave93To98ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "프라이버시 보존 팀 화풍 연합 가중치 델타",
       capabilitySummaryKo: "DP 가우시안 L2 클리핑 · 원본 미업로드 보장 · 비잔틴 이상치 차단",
       async execute() {
-        const wave93 = await import("../wasm64-wave93-federated-studio-style-delta");
+        const wave93 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave93-federated-studio-style-delta"]);
         const base = wave93.createDefaultStyleAdapterVector();
         const ledger = new wave93.PrivacyBudgetLedger({
           studioId: "hub-studio",
@@ -71,7 +71,7 @@ export function createWave93To98ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "무인 야간 자율 마감 QA · 자가 복구 파이프라인",
       capabilitySummaryKo: "8대 결함 스캔 · 스테이징 격리 자가 복구 · 마스터 SHA-256 불변 보증",
       async execute() {
-        const wave94 = await import("../wasm64-wave94-autonomous-overnight-finishing-qa");
+        const wave94 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave94-autonomous-overnight-finishing-qa"]);
         const master = {
           episodeId: "hub-ep-94",
           title: "허브 야간 마감 진단",
@@ -152,7 +152,7 @@ export function createWave93To98ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "2D→WebXR 공간 디스플레이 입체 컷 극장",
       capabilitySummaryKo: "Percival/Sheard VAC 피로 방지 · 대사 복시 차단 · 오프액시스 투영·WGSL",
       async execute() {
-        const wave95 = await import("../wasm64-wave95-spatial-parallax-depth-theater");
+        const wave95 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave95-spatial-parallax-depth-theater"]);
         const optics = wave95.createSpatialOpticsConfig("vision-spatial-window", {
           comfortTier: "calm-strict",
         });
@@ -198,7 +198,7 @@ export function createWave93To98ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "대본·콘티 3D 카메라 180° 법칙·3점 조명 솔버",
       capabilitySummaryKo: "한국어 대본 감정 파싱 · 180°/30° 컷 연속성 검증 · 3점 조명 블록킹",
       async execute() {
-        const wave96 = await import("../wasm64-wave96-script-to-camera-blocking-solver");
+        const wave96 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave96-script-to-camera-blocking-solver"]);
         const parsed = wave96.parseKoreanWebtoonScript(
           '[장면: 옥상 야경]\n서연 (분노): "여기서 끝내자!"\n민재 (경악): "설마 진실을 알고 있었어?!"',
         );
@@ -226,7 +226,7 @@ export function createWave93To98ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "성우 보이스 연동 60fps 립싱크·표정 쉐이프키",
       capabilitySummaryKo: "한글 자모 분해 · 로컬 PCM 강제 정렬(<=16.67ms) · 양순음 폐쇄 지배",
       async execute() {
-        const wave97 = await import("../wasm64-wave97-voice-lipsync-viseme-cut-rig");
+        const wave97 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave97-voice-lipsync-viseme-cut-rig"]);
         const dialogue = "지금 바로 출발하자!";
         const synth = wave97.synthesizeDeterministicVoicePcmForScript(dialogue, { seed: 97 });
         const prosody = wave97.extractVoiceAudioProsodyFrames(synth.samples, synth.sampleRateHz, 10);
@@ -257,7 +257,7 @@ export function createWave93To98ExtensionSubsystems(): readonly SupergapExtensio
       titleKo: "100년 보존형 결정론적 아카이브 & C2PA 인증",
       capabilitySummaryKo: "TSVA v1 Merkle·CRC-32 봉인 · 2026↔2126 0px 재생 · C2PA 서명 체인",
       async execute() {
-        const wave98 = await import("../wasm64-wave98-centennial-deterministic-c2pa-archive");
+        const wave98 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave98-centennial-deterministic-c2pa-archive"]);
         const key = "hub-diag-centennial-key-2026";
         const panels = [
           {

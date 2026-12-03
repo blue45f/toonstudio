@@ -168,9 +168,29 @@ describe("첫 방문 미니 투어", () => {
 
 describe("코치형 미니 투어(가상 스튜디오 HUD)", () => {
   const idle = { moved: false, interacted: false, emoted: false };
+  it("첫 진입에는 칩만 보이고 펼치면 코치 카드가 나오며 접으면 다시 칩이 된다", () => {
+    const onDone = vi.fn();
+    render(<StudioVirtualSpaceMiniTour progress={idle} onDone={onDone} />);
+    expect(screen.queryByRole("region", { name: "3단계 미니 투어" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "미니 투어 1 / 3" }));
+    expect(screen.getByRole("region", { name: "3단계 미니 투어" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "접기" }));
+    expect(screen.queryByRole("region", { name: "3단계 미니 투어" })).toBeNull();
+    expect(screen.getByRole("button", { name: "미니 투어 1 / 3" })).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("칩의 건너뛰기는 '다음부터 보지 않기' 상태대로 끝낸다", () => {
+    const onDone = vi.fn();
+    render(<StudioVirtualSpaceMiniTour progress={idle} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "미니 투어 건너뛰기" }));
+    expect(onDone).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
   it("화면을 막지 않고 실제로 걷고·상호작용하고·리액션하면 넘어가며 끝나면 한 번만 완료로 저장한다", () => {
     const onDone = vi.fn();
     const view = render(<StudioVirtualSpaceMiniTour progress={idle} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "미니 투어 1 / 3" }));
     const tour = screen.getByRole("region", { name: "3단계 미니 투어" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(document.body);
@@ -189,6 +209,7 @@ describe("코치형 미니 투어(가상 스튜디오 HUD)", () => {
   it("다음으로 단계를 직접 넘길 수 있고 건너뛰기는 '다음부터 보지 않기' 상태대로 끝낸다", () => {
     const onDone = vi.fn();
     render(<StudioVirtualSpaceMiniTour progress={idle} onDone={onDone} />);
+    fireEvent.click(screen.getByRole("button", { name: "미니 투어 1 / 3" }));
     fireEvent.click(screen.getByRole("button", { name: "다음" }));
     expect(screen.getByRole("region", { name: "3단계 미니 투어" }).getAttribute("data-coach-step")).toBe("2");
     fireEvent.click(screen.getByRole("checkbox", { name: "다음부터 보지 않기" }));

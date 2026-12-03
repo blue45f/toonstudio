@@ -9,7 +9,7 @@ import { removeStudioSaveProfilesBulk } from "../save-first/studio-save-profile-
 import type { StudioSaveProfile } from "../save-first/studio-save-profile";
 import { chooseStudioProjectPackageSaveTarget, studioProjectPackageFileName, writeStudioProjectPackageToTarget } from "../save-first/studio-project-package";
 import { readStudioSubmissions } from "../save-first/studio-submission-store";
-import { ensureInitialStudioProjectDocument, readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../studio-project-document-store";
+import { readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../studio-project-document-store";
 import { removeStudioExactResumeContext } from "../studio-exact-resume-context";
 import { createStudioProjectLibraryResumeCache } from "./studio-project-library-resume-cache";
 import { activateStudioProjectsBulk, archiveStudioProjectsBulk, permanentlyDeleteStudioProjectsBulk, restoreStudioProjectsBulk, trashStudioProjectsBulk, type StudioProjectBulkMutationResult } from "../studio-project-library-bulk";
@@ -52,7 +52,8 @@ export function useStudioProjectLibraryManagementController() {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [notice, setNotice] = useState<StudioProjectLibraryNoticeState | null>(null);
   const [busyProjectId, setBusyProjectId] = useState<string | null>(null);
-  const copyingProject = useRef(false);
+  const copyAttempt = useRef<AbortController | null>(null);
+  useLayoutEffect(() => () => copyAttempt.current?.abort(), [authUserId, sessionReady, sessionStatus]);
   const duplicateProjectRef = useRef<(project: StudioProjectLibraryEntry) => Promise<void>>(async () => undefined);
   const [saveTarget, setSaveTarget] = useState<StudioProjectLibraryEntry | null>(null);
   const [deleteRequest, setDeleteRequest] = useState<StudioProjectLibraryDeleteRequest | null>(null);
@@ -313,60 +314,43 @@ export function useStudioProjectLibraryManagementController() {
   };
 
   const duplicateProject = async (project: StudioProjectLibraryEntry) => {
-    if (typeof window === "undefined" || busyProjectId || copyingProject.current) return;
+    if (typeof window === "undefined" || busyProjectId || copyAttempt.current) return;
     if (!sessionReady) {
       setNotice({ message: bi("로그인 상태를 확인 중이에요. 잠시 후 다시 시도하세요.", "Checking sign-in status. Please try again in a moment.") });
       return;
     }
-    // 이 변경은 비로그인 브라우저 원고만 다룹니다. 계정 작업의 경로나 권한은 바꾸지 않습니다.
-    if (sessionStatus === "authenticated") {
-      try {
-        const duplicate = library.duplicate(project.id);
-        if (!duplicate) throw new Error("프로젝트 복사본을 만들지 못했어요.");
-        ensureInitialStudioProjectDocument(window.localStorage, {
-          projectId: duplicate.id,
-          projectTitle: duplicate.title,
-          projectKind: duplicate.kind,
-          templateId: duplicate.templateId,
-          target: window,
-        });
-        profiles.ensure(duplicate.id, { provider: "browser", autoSave: true, createVersions: true });
-        setNotice({
-          message: formatI18nTemplate(String(bi("“{value0}”의 임시 복사본을 만들었어요.", "Created a temporary copy of “{value0}”.")), { value0: project.title }),
-        });
-      } catch {
-        library.reload();
-        profiles.reload();
-        setNotice({
-          message: bi("프로젝트 복사본을 만들지 못했어요. 브라우저 저장 공간을 확인한 뒤 다시 시도하세요.", "Could not create a project copy. Check browser storage and try again."),
-          actionLabel: bi("다시 시도", "Try again"),
-          action: () => { void duplicateProjectRef.current(project); },
-        });
-      }
+    if (sessionStatus === "authenticated" && !authUserId) {
+      setNotice({ message: bi("현재 계정을 확인하지 못했어요. 로그인 상태를 확인한 뒤 다시 시도하세요.", "Could not confirm the current account. Check your sign-in status and try again.") });
       return;
     }
-    copyingProject.current = true;
+    const copyAuthUserId = sessionStatus === "authenticated" ? authUserId : null;
+    const attempt = new AbortController();
+    copyAttempt.current = attempt;
     setBusyProjectId(project.id);
     try {
       const { copyStudioProjectWithLocalWorkspace } = await import("../save-first/studio-project-local-copy");
       const result = await copyStudioProjectWithLocalWorkspace(project.id, {
-        storage: window.localStorage, target: window, authUserId: null,
+        storage: window.localStorage, target: window, authUserId: copyAuthUserId, signal: attempt.signal,
       });
+      if (attempt.signal.aborted) return;
       setNotice({
         message: formatI18nTemplate(String(bi("“{value0}”의 기기 내 원고 복사본을 만들었어요. 공유·검토·제출 정보는 포함하지 않았어요.", "Created a local manuscript copy of “{value0}”. Sharing, review and submission information was not included.")), { value0: project.title }),
         actionLabel: bi("복사본 열기", "Open copy"),
         actionHref: result.href,
       });
     } catch {
+      if (attempt.signal.aborted) return;
       library.reload();
       profiles.reload();
       setNotice({
-        message: bi("원고를 복제하지 못했어요. 원본은 그대로 유지돼요. 저장소 상태를 확인한 뒤 다시 시도하세요.", "Could not copy the manuscript. The original is unchanged. Check device storage and try again."),
+        message: copyAuthUserId
+          ? bi("이 기기에 저장된 내 원고만 복사할 수 있어요. 공유·클라우드 작업이 아닌지, 원고가 기기에 저장됐는지 확인해 주세요. 원본은 그대로예요.", "Only your manuscripts saved on this device can be copied. Check that the project is not shared or cloud-based and that all its manuscripts are saved on this device. The original is unchanged.")
+          : bi("원고를 복제하지 못했어요. 원본은 그대로 유지돼요. 저장소 상태를 확인한 뒤 다시 시도하세요.", "Could not copy the manuscript. The original is unchanged. Check device storage and try again."),
         actionLabel: bi("다시 시도", "Try again"),
         action: () => { void duplicateProjectRef.current(project); },
       });
     } finally {
-      copyingProject.current = false;
+      copyAttempt.current = null;
       setBusyProjectId(null);
     }
   };

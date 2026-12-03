@@ -100,12 +100,12 @@ export function office2dStatusDotColor(status: string | null | undefined): strin
   if (!status) return null;
   if (status.startsWith("🟢")) return "#22c55e";
   if (status.startsWith("🔴")) return "#ef4444";
-  if (status.startsWith("🎤")) return "#a855f7";
+  if (status.startsWith("🎤")) return "#0d9488";
   if (status.startsWith("🎯")) return "#3b82f6";
   if (status.startsWith("🟡")) return "#eab308";
   if (status.startsWith("☕")) return "#f97316";
   if (status.startsWith("📝")) return "#60a5fa";
-  if (status.startsWith("✒️")) return "#a78bfa";
+  if (status.startsWith("✒️")) return "#0284c7";
   if (status.startsWith("🎨")) return "#34d399";
   if (status.startsWith("🔍")) return "#fbbf24";
   return null;
@@ -170,14 +170,14 @@ export function drawOffice2dOverlay(ctx: Office2dCanvas2D, plan: Office2dOverlay
 function drawNamePlate(ctx: Office2dCanvas2D, box: Office2dLabelBox, name: string, status: string | null, actor: Office2dActor, self: boolean): void {
   const npcLike = actor.kind === "npc" || actor.kind === "ambient";
   office2dRoundRect(ctx, box.x, box.y, box.width, box.height, 10);
-  ctx.fillStyle = npcLike ? "rgba(52, 40, 78, 0.86)" : self ? "rgba(40, 30, 24, 0.92)" : "rgba(31, 26, 23, 0.84)";
+  ctx.fillStyle = npcLike ? "rgba(31, 68, 53, 0.88)" : self ? "rgba(40, 30, 24, 0.92)" : "rgba(31, 26, 23, 0.84)";
   ctx.fill();
   if (self) {
     ctx.strokeStyle = actor.accent;
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
-  ctx.fillStyle = office2dStatusDotColor(status ?? actor.status) ?? (npcLike ? "#c4b5fd" : actor.accent);
+  ctx.fillStyle = office2dStatusDotColor(status ?? actor.status) ?? (npcLike ? "#5eead4" : actor.accent);
   ctx.beginPath();
   ctx.arc(box.x + 10, box.y + 10, 3.5, 0, Math.PI * 2);
   ctx.fill();

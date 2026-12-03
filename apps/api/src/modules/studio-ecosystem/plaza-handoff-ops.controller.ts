@@ -6,7 +6,7 @@ import {
   type StarterKitColorChip,
 } from "./plaza-handoff-ops.service";
 
-@Controller("api/studio-ecosystem")
+@Controller("studio-ecosystem")
 export class PlazaHandoffOpsController {
   constructor(
     @Inject(PlazaHandoffOpsService)

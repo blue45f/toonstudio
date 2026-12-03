@@ -50,6 +50,7 @@ import {
   runAssistImpactDebrisCraterPersistenceLockDirector,
   runAssistWetFabricRainTranslucencyLockDirector,
 } from "./assist/assist-n7-and-llm-runners";
+import { ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO } from "./assist/assist-alt-text";
 import {
   DEFAULT_NAVER_AI_PAINTER_HINTS,
   runAidStudioPipeline,
@@ -112,13 +113,16 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
   onApplyScript,
 }: StudioAiWebtoonEcosystemWorkbenchPanelProps): ReactElement {
   const [activeTab, setActiveTab] = useState<EcosystemCategoryTabId>("cat-1-all-in-one");
+  const formatLiveOrTemplateBadge = (source: "claude-live" | "deterministic-fallback", model: string): string =>
+    source === "claude-live" ? model : ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO;
+
   const [wave21SummaryKo, setWave21SummaryKo] = useState<string>(() => {
     const init = buildDeterministicGazeSaccadePupilHighlightLockView(scriptInput);
-    return `[동공 캐치라이트/시선 고정 · ${init.model}] ${init.catchlightClockHour}시 방향 · ${init.binocularVergenceRuleKo}`;
+    return `[동공 캐치라이트/시선 고정 · ${formatLiveOrTemplateBadge(init.source, init.model)}] ${init.catchlightClockHour}시 방향 · ${init.binocularVergenceRuleKo}`;
   });
   const [wave21Loading, setWave21Loading] = useState<boolean>(false);
   const [wave39SummaryKo, setWave39SummaryKo] = useState<string>(
-    "Wave 39~41 (780개 플랫폼 REA · 140개 스마트 라우팅): e스포츠 HUD·한국법정·K-POP 무대·항공우주·궁술펜싱·피아노다도·식물대장간·중장비세무 ERP 감독 대기",
+    "e스포츠·법정·공연·항공·무예·공예·산업 현장 고증 가이드를 바로 확인할 수 있어요. 아래 항목을 눌러 선택하세요.",
   );
   const [wave39Loading, setWave39Loading] = useState<boolean>(false);
 
@@ -128,14 +132,14 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
     setWave39Loading(true);
     const seed = { episodeTitle: "01화", genre: storyGenre, scriptSummary: scriptInput.trim() || `${storyGenre} 클라이맥스` };
     const map: Record<typeof kind, () => Promise<string>> = {
-      esports: async () => { const r = await runAssistEsportsHudGamerPeripheralsDirector(seed); return `[e스포츠/장비 · ${r.model}] ${r.data.mobaHudKillfeedMinimapRuleKo} / ${r.data.keyboardWasdAndMouseGripRuleKo}`; },
-      court: async () => { const r = await runAssistCourtroomTrialPrisonHandcuffDirector(seed); return `[한국법정/수갑 · ${r.model}] ${r.data.koreanCourtroomSeatLayoutRuleKo} / ${r.data.handcuffKeyholeAndBodycamRuleKo}`; },
-      kpop: async () => { const r = await runAssistKpopStageChoreoLightstickIemDirector(seed); return `[K-POP무대/응원봉 · ${r.model}] ${r.data.customIemLoopAndCheekMicRuleKo} / ${r.data.lightstickOceanAndDmxLaserRuleKo}`; },
-      aero: async () => { const r = await runAssistAviationCockpitZeroGSubmarineDirector(seed); return `[항공/무중력/잠수함 · ${r.model}] ${r.data.airlinerAndFighterAfterburnerKo} / ${r.data.zeroGravityHairAndDropletSphereKo}`; },
-      martial: async () => { const r = await runAssistArcheryFencingCombatStanceCueDirector(seed); return `[국궁양궁/펜싱/복싱 · ${r.model}] ${r.data.gakgungThumbVsRecurveDrawRuleKo} / ${r.data.fencingTargetAndBoxingStanceKo}`; },
-      arts: async () => { const r = await runAssistOrchestraPianoGuitarTeaCalligraphyDirector(seed); return `[피아노/다도/서예 · ${r.model}] ${r.data.piano88KeyGuitarDrumRuleKo} / ${r.data.teaCeremonyAndSommelierEtiquetteKo}`; },
-      botany: async () => { const r = await runAssistBotanicalFloraBlacksmithAlchemyDirector(seed); return `[식물/대장간/연금술 · ${r.model}] ${r.data.cherryBlossomNotchAndBambooHollowKo} / ${r.data.blacksmithAnvilQuenchAndTailorKo}`; },
-      erp: async () => { const r = await runAssistHeavyMachinerySignboardTaxErpDirector(seed); return `[중장비/간판/세무ERP · ${r.model}] ${r.data.neonElectrodeAndSignboardOrthoKo} / ${r.data.passportCurrencyAndWebtoonTaxErpKo}`; },
+      esports: async () => { const r = await runAssistEsportsHudGamerPeripheralsDirector(seed); return `[e스포츠/장비 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.mobaHudKillfeedMinimapRuleKo} / ${r.data.keyboardWasdAndMouseGripRuleKo}`; },
+      court: async () => { const r = await runAssistCourtroomTrialPrisonHandcuffDirector(seed); return `[한국법정/수갑 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.koreanCourtroomSeatLayoutRuleKo} / ${r.data.handcuffKeyholeAndBodycamRuleKo}`; },
+      kpop: async () => { const r = await runAssistKpopStageChoreoLightstickIemDirector(seed); return `[K-POP무대/응원봉 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.customIemLoopAndCheekMicRuleKo} / ${r.data.lightstickOceanAndDmxLaserRuleKo}`; },
+      aero: async () => { const r = await runAssistAviationCockpitZeroGSubmarineDirector(seed); return `[항공/무중력/잠수함 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.airlinerAndFighterAfterburnerKo} / ${r.data.zeroGravityHairAndDropletSphereKo}`; },
+      martial: async () => { const r = await runAssistArcheryFencingCombatStanceCueDirector(seed); return `[국궁양궁/펜싱/복싱 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.gakgungThumbVsRecurveDrawRuleKo} / ${r.data.fencingTargetAndBoxingStanceKo}`; },
+      arts: async () => { const r = await runAssistOrchestraPianoGuitarTeaCalligraphyDirector(seed); return `[피아노/다도/서예 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.piano88KeyGuitarDrumRuleKo} / ${r.data.teaCeremonyAndSommelierEtiquetteKo}`; },
+      botany: async () => { const r = await runAssistBotanicalFloraBlacksmithAlchemyDirector(seed); return `[식물/대장간/연금술 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.cherryBlossomNotchAndBambooHollowKo} / ${r.data.blacksmithAnvilQuenchAndTailorKo}`; },
+      erp: async () => { const r = await runAssistHeavyMachinerySignboardTaxErpDirector(seed); return `[중장비/간판/세무ERP · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.neonElectrodeAndSignboardOrthoKo} / ${r.data.passportCurrencyAndWebtoonTaxErpKo}`; },
     };
     try {
       setWave39SummaryKo(await map[kind]());
@@ -152,22 +156,22 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
     try {
       if (kind === "gaze") {
         const res = await runAssistGazeSaccadePupilHighlightLockDirector(seed);
-        setWave21SummaryKo(`[동공/시선 · ${res.model}] ${res.catchlightClockHour}시 캐치라이트 · ${res.binocularVergenceRuleKo}`);
+        setWave21SummaryKo(`[동공/시선 · ${formatLiveOrTemplateBadge(res.source, res.model)}] ${res.catchlightClockHour}시 캐치라이트 · ${res.binocularVergenceRuleKo}`);
       } else if (kind === "plume") {
         const res = await runAssistBreathFrostSmokePlumeLockDirector(seed);
-        setWave21SummaryKo(`[입김/연기 플룸 · ${res.model}] 풍향 ${res.windDriftAngleDeg}° · ${res.opacityDecayRuleKo}`);
+        setWave21SummaryKo(`[입김/연기 플룸 · ${formatLiveOrTemplateBadge(res.source, res.model)}] 풍향 ${res.windDriftAngleDeg}° · ${res.opacityDecayRuleKo}`);
       } else if (kind === "wet") {
         const res = await runAssistWetFabricRainTranslucencyLockDirector(seed);
-        setWave21SummaryKo(`[젖은 의상/투과도 · ${res.model}] 수분 ${res.wetnessStagePct}% · ${res.irreversibleDryingGuardKo}`);
+        setWave21SummaryKo(`[젖은 의상/투과도 · ${formatLiveOrTemplateBadge(res.source, res.model)}] 수분 ${res.wetnessStagePct}% · ${res.irreversibleDryingGuardKo}`);
       } else if (kind === "shadow") {
         const res = await runAssistCastShadowSundialAzimuthLockDirector(seed);
-        setWave21SummaryKo(`[태양각/바닥그림자 · ${res.model}] 방위각 ${res.solarAzimuthDeg}°/고도 ${res.solarElevationDeg}° · ${res.shadowLengthMultiplier}`);
+        setWave21SummaryKo(`[태양각/바닥그림자 · ${formatLiveOrTemplateBadge(res.source, res.model)}] 방위각 ${res.solarAzimuthDeg}°/고도 ${res.solarElevationDeg}° · ${res.shadowLengthMultiplier}`);
       } else if (kind === "crater") {
         const res = await runAssistImpactDebrisCraterPersistenceLockDirector(seed);
-        setWave21SummaryKo(`[파괴 크레이터 지속 · ${res.model}] 직경 ${res.craterDiameterCm}cm / 균열 ${res.radialCrackBranchCount}갈래 · ${res.backgroundResetPreventionKo}`);
+        setWave21SummaryKo(`[파괴 크레이터 지속 · ${formatLiveOrTemplateBadge(res.source, res.model)}] 직경 ${res.craterDiameterCm}cm / 균열 ${res.radialCrackBranchCount}갈래 · ${res.backgroundResetPreventionKo}`);
       } else {
         const res = await runAssistBinauralSpatialAudioFoleyLufsDirector(seed);
-        setWave21SummaryKo(`[3D 바이노럴 폴리 · ${res.model}] 더킹 ${res.dialogueSidechainDuckingDb}dB / ${res.targetIntegratedLufs} LUFS · ${res.binauralPanningMapKo}`);
+        setWave21SummaryKo(`[3D 바이노럴 폴리 · ${formatLiveOrTemplateBadge(res.source, res.model)}] 더킹 ${res.dialogueSidechainDuckingDb}dB / ${res.targetIntegratedLufs} LUFS · ${res.binauralPanningMapKo}`);
       }
     } catch {
       const fb =
@@ -257,18 +261,18 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
 
   return (
     <section
-      aria-label="4대 카테고리 12대 AI 웹툰·인스타툰 보조 어플 내재화 워크벤치"
+      aria-label="4대 카테고리 12종 웹툰 제작 보조 워크벤치"
       data-testid="studio-ai-webtoon-ecosystem-workbench"
-      className="flex flex-col gap-2.5 rounded-lg border border-accent bg-card p-3 text-[0.64rem]"
+      className="flex flex-col gap-2.5 rounded-lg border border-accent bg-card p-3 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
           <Sparkles size={14} className="text-accent" aria-hidden="true" />
-          글로벌·국내 12대 AI 웹툰·인스타툰 보조 툴 REA 역공학 내재화 워크벤치
+          웹툰·인스타툰 12종 제작 보조 워크벤치
         </span>
         <span
           data-testid="rea-ecosystem-tool-count-badge"
-          className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent"
+          className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent"
         >
           4대 카테고리 · {REA_WEBTOON_ECOSYSTEM_12_TOOLS.length}개 AI 보조 어플 완비
         </span>
@@ -278,7 +282,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
       <div
         role="tablist"
         aria-label="AI 웹툰 보조 어플 4대 카테고리 선택"
-        className="grid grid-cols-1 gap-1 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-1.5 sm:grid-cols-2"
       >
         {CATEGORY_TABS.map((tab) => {
           const isSelected = activeTab === tab.id;
@@ -293,7 +297,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
               data-testid={`ecosystem-tab-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center justify-between gap-1.5 rounded-md border px-2.5 py-1.5 text-left text-[0.61rem] font-bold",
+                "flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-bold transition-colors [word-break:keep-all]",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 isSelected
@@ -302,7 +306,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
               )}
             >
               <span>{tab.labelKo}</span>
-              <span className="shrink-0 rounded bg-card px-1.5 py-0.5 text-[0.55rem] text-fg-3">
+              <span className="shrink-0 rounded bg-card px-2 py-0.5 text-xs text-fg-3">
                 {tab.badge}
               </span>
             </button>
@@ -340,7 +344,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                   onApplyScript(nextLines);
                 }}
                 className={cn(
-                  "rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.59rem] font-bold text-accent hover:bg-card",
+                  "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors hover:bg-card [word-break:keep-all]",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                 )}
@@ -350,7 +354,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="flex gap-1" role="group" aria-label="스토리→만화 입력 모드">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="스토리→만화 입력 모드">
                 {(
                   [
                     { id: "anecdote-1600", label: "내 썰 (1,600자)" },
@@ -363,7 +367,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                     aria-pressed={gentoonMode === m.id}
                     onClick={() => setGentoonMode(m.id)}
                     className={cn(
-                      "rounded border px-1.5 py-0.5 text-[0.58rem] font-semibold",
+                      "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                       gentoonMode === m.id
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-3",
@@ -374,7 +378,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                 ))}
               </div>
 
-              <div className="flex gap-1" role="group" aria-label="스토리→만화 포맷 선택">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="스토리→만화 포맷 선택">
                 {(
                   [
                     { id: "vertical-scroll-webtoon", label: "세로 스크롤 웹툰" },
@@ -388,7 +392,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                     aria-pressed={gentoonFormat === fmt.id}
                     onClick={() => setGentoonFormat(fmt.id)}
                     className={cn(
-                      "rounded border px-1.5 py-0.5 text-[0.58rem] font-semibold",
+                      "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                       gentoonFormat === fmt.id
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-3",
@@ -399,7 +403,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                 ))}
               </div>
 
-              <div className="flex gap-1" role="group" aria-label="스토리→만화 종횡비 선택">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="스토리→만화 종횡비 선택">
                 {(["1:1", "4:5", "2:3", "9:16"] as const).map((ratio) => (
                   <button
                     key={ratio}
@@ -407,7 +411,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                     aria-pressed={gentoonRatio === ratio}
                     onClick={() => setGentoonRatio(ratio)}
                     className={cn(
-                      "rounded border px-1.5 py-0.5 text-[0.58rem] font-semibold",
+                      "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
                       gentoonRatio === ratio
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-3",
@@ -531,7 +535,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="flex flex-wrap gap-1" role="group" aria-label="AiD 작화 단계 선택">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="AiD 작화 단계 선택">
                 {aidResult.stageOutputs.map((st) => (
                   <button
                     key={st.stageId}
@@ -539,7 +543,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                     aria-pressed={aidStage === st.stageId}
                     onClick={() => setAidStage(st.stageId)}
                     className={cn(
-                      "rounded border px-2 py-0.5 text-[0.58rem] font-semibold",
+                      "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                       aidStage === st.stageId
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2",
@@ -550,7 +554,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                 ))}
               </div>
 
-              <div className="flex gap-1" role="group" aria-label="AiD 캐릭터 창작 방식">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="AiD 캐릭터 창작 방식">
                 {(
                   [
                     { id: "trait-synthesis", label: "캐릭터 형질 합성 (최대 3인)" },
@@ -563,7 +567,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                     aria-pressed={aidCreationMode === mode.id}
                     onClick={() => setAidCreationMode(mode.id)}
                     className={cn(
-                      "rounded border px-1.5 py-0.5 text-[0.58rem] font-semibold",
+                      "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                       aidCreationMode === mode.id
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-3",
@@ -624,7 +628,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                         ),
                       )
                     }
-                    className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-[0.56rem] font-bold text-accent"
+                    className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors"
                   >
                     노을빛 힌트 적용 (#FF7E67)
                   </button>
@@ -632,13 +636,13 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
               </div>
             </div>
 
-            <div className="flex flex-col gap-1 rounded border border-line bg-raised p-2 text-[0.59rem]">
-              <div className="flex items-center justify-between gap-1">
+            <div className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <strong className="inline-flex items-center gap-1 text-accent">
-                  <Layers size={11} aria-hidden="true" />
+                  <Layers size={13} aria-hidden="true" />
                   클립스튜디오 페인트 (3D 포즈 스캐너 & 배경 LT 변환)
                 </strong>
-                <div className="flex gap-1" role="group" aria-label="클립스튜디오 스크린톤 선수">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="클립스튜디오 스크린톤 선수">
                   {([45, 60, 85] as const).map((lpi) => (
                     <button
                       key={lpi}
@@ -646,7 +650,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                       aria-pressed={cspToneLpi === lpi}
                       onClick={() => setCspToneLpi(lpi)}
                       className={cn(
-                        "rounded border px-1.5 py-0.5 text-[0.55rem] font-semibold",
+                        "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
                         cspToneLpi === lpi
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-3",
@@ -675,16 +679,16 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
         <StudioAiWebtoonCategory4Panel storyGenre={storyGenre} />
       ) : null}
 
-      {/* Wave 21~23 웹툰 시선·환경 물리·파괴 지속성·바이노럴 오디오 6대 엔진 퀵 실행 바 */}
+      {/* 시선·날씨·그림자·파괴 효과·입체 음향 연출 가이드 (6종) */}
       <div
         data-testid="wave21-23-ecosystem-consistency-bar"
-        className="mt-2.5 space-y-1.5 rounded border border-accent bg-raised p-2 text-[0.62rem]"
+        className="mt-2.5 space-y-2 rounded-lg border border-accent bg-raised p-3 text-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="font-bold text-fg">
-            Wave 21~23 시선·환경 물리·배경 파괴 지속성·3D 바이노럴 폴리 6대 AI 감독 (420개 플랫폼 REA 내재화)
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-fg [word-break:keep-all]">
+            시선·날씨·그림자·파괴 효과·입체 음향 연출 가이드 (6종)
           </span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {(
               [
                 ["gaze", "동공 캐치라이트·시선 고정"],
@@ -701,28 +705,28 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                 disabled={wave21Loading}
                 data-testid={`wave21-run-${id}`}
                 onClick={() => void handleRunWave21Engine(id)}
-                className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-2 hover:border-accent hover:text-accent"
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-accent [word-break:keep-all]"
               >
                 {label}
               </button>
             ))}
           </div>
         </div>
-        <div data-testid="wave21-summary-output" className="text-[0.6rem] text-fg-2">
-          {wave21Loading ? "Claude 멀티모델 추론 중..." : wave21SummaryKo}
+        <div data-testid="wave21-summary-output" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {wave21Loading ? "연출 가이드 확인 중..." : wave21SummaryKo}
         </div>
       </div>
 
-      {/* Wave 39~41 e스포츠·한국법정·K-POP무대·항공우주·궁술펜싱·피아노다도·식물대장간·중장비세무 8대 감독 */}
+      {/* e스포츠·법정·공연·항공·무예·공예·산업 현장 고증 가이드 (8종) */}
       <div
         data-testid="wave39-41-ecosystem-domain-bar"
-        className="mt-2 space-y-1.5 rounded border border-accent bg-raised p-2 text-[0.62rem]"
+        className="mt-2 space-y-2 rounded-lg border border-accent bg-raised p-3 text-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="font-bold text-fg">
-            Wave 39~41 e스포츠HUD·한국법정·K-POP콘서트·항공무중력·국궁펜싱·피아노다도·식물대장간·중장비세무 8대 감독 (780개 플랫폼 REA · 140개 스마트 라우팅)
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-fg [word-break:keep-all]">
+            e스포츠·법정·공연·항공·무예·공예·산업 현장 고증 가이드 (8종)
           </span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {(
               [
                 ["esports", "e스포츠HUD·WASD"],
@@ -741,15 +745,15 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
                 disabled={wave39Loading}
                 data-testid={`wave39-run-${id}`}
                 onClick={() => void handleRunWave39Engine(id)}
-                className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-2 hover:border-accent hover:text-accent"
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-accent [word-break:keep-all]"
               >
                 {label}
               </button>
             ))}
           </div>
         </div>
-        <div data-testid="wave39-summary-output" className="text-[0.6rem] text-fg-2">
-          {wave39Loading ? "Claude 멀티모델 추론 중..." : wave39SummaryKo}
+        <div data-testid="wave39-summary-output" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {wave39Loading ? "연출 가이드 확인 중..." : wave39SummaryKo}
         </div>
       </div>
     </section>

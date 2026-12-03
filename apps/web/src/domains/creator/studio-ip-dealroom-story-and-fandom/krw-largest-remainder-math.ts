@@ -32,7 +32,7 @@ export const DEFAULT_PRE_REGISTRATION_PAYMENT_POLICY: PaymentRuntimePolicy = {
   mode: "simulation-ledger-contract",
   registrationAttestation: null,
   adapterBoundaryNoticeKo:
-    "사업자 등록 전 시뮬레이션·원장 계약 모드(paymentsEnabled: false)입니다. 실제 카드 결제·에스크로 계좌 이체·세무 정산은 사업자 등록 증명 검증 및 외부 공인 PG 어댑터 연동 후 활성화됩니다.",
+    "결제·정산 비활성 모드(paymentsEnabled: false · 시뮬레이션 기록 전용 · 실제 예치 아님)입니다. 실제 결제·정산 기능은 관련 법령 검토 및 외부 공인 PG 어댑터 연동 후 활성화됩니다.",
 };
 
 export interface RoyaltyStakeholderShare {
@@ -52,6 +52,7 @@ export type KrwSplitResult =
 export function isValidNonNegativeKrw(value: number): boolean { return Number.isSafeInteger(value) && value >= 0; }
 export function isValidPositiveKrw(value: number): boolean { return Number.isSafeInteger(value) && value > 0; }
 export function safeAddKrw(a: number, b: number): number | null {
+  if (!isValidNonNegativeKrw(a) || !isValidNonNegativeKrw(b)) return null;
   const sum = BigInt(a) + BigInt(b);
   return sum <= MAX_SAFE_BIGINT ? Number(sum) : null;
 }
@@ -162,6 +163,22 @@ export function allocateProportionalIntegerKrw(
   totalToDistributeKrw: number,
   weightedItems: readonly { readonly id: string; readonly weight: number }[],
 ): readonly number[] {
+  if (!isValidNonNegativeKrw(totalToDistributeKrw)) {
+    throw new RangeError("비례 배분 총액은 0 이상의 안전한 정수(KRW)여야 합니다.");
+  }
+  if (!Array.isArray(weightedItems)) {
+    throw new RangeError("비례 배분 항목 목록은 배열이어야 합니다.");
+  }
+  for (const item of weightedItems) {
+    if (
+      !item ||
+      typeof item.id !== "string" ||
+      !Number.isSafeInteger(item.weight) ||
+      item.weight < 0
+    ) {
+      throw new RangeError("비례 배분 가중치는 0 이상의 안전한 정수여야 합니다.");
+    }
+  }
   const totalWeightBig = weightedItems.reduce((acc, item) => acc + BigInt(item.weight), BigInt(0));
   if (totalWeightBig === BigInt(0) || totalToDistributeKrw === 0) return weightedItems.map(() => 0);
 

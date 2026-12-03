@@ -35,12 +35,12 @@ on:
         default: false
         type: boolean
       deploy_api_onpod:
-        description: "서울 onpod Core API(toonstudio-api) 이미지 교체 (onpod_confirm 필수)"
+        description: "서울 onpod Core API(toonstudio-api) 이미지 교체 (상시 승인 범위, onpod_confirm 안전 확인 필수)"
         required: false
         default: false
         type: boolean
       sync_api_env_onpod:
-        description: "서울 onpod Core API 런타임 환경변수 동기화 (DATABASE_URL 보존, onpod_confirm 필수)"
+        description: "서울 onpod Core API 추가형 런타임 환경변수 동기화 (DATABASE_URL 보존, 상시 승인 범위, onpod_confirm 안전 확인 필수)"
         required: false
         default: false
         type: boolean
@@ -50,7 +50,7 @@ on:
         default: false
         type: boolean
       onpod_confirm:
-        description: "상시 승인 범위 밖인 onpod 변경 승인 문구"
+        description: "서울 onpod 운영 반영 실수 방지 안전 확인 문구 (상시 승인 범위 내 자율 선택 가능)"
         required: false
         default: "NONE"
         type: choice

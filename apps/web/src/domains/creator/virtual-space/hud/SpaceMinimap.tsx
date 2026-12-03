@@ -250,14 +250,15 @@ export const SpaceMinimap = memo(function SpaceMinimap({
       <circle className="space-minimap__self-ring" cx={self.x} cy={self.y} r={labelSize * 0.95} />
       <circle className="space-minimap__self" cx={self.x} cy={self.y} r={labelSize * 0.5} />
     </svg>
-    {/* 구역 버튼 중심을 구역 중심에 두고 바로 가기 마커는 그 버튼의 오른쪽 위 모서리에 붙인다. 마커를 구역 모서리에 따로 두면 짧은 구역에서
-        마커가 버튼 안으로 들어와 라벨 글자를 가렸다(GAME의 E). */}
-    {full ? zones.map((zone) => {
-      const displaySign = zone.width <= manifest.width * 0.22 && zone.shortSign ? zone.shortSign : zone.sign;
+    {/* 구역 버튼 중심을 구역 중심에 두고 바로 가기 마커는 그 버튼의 오른쪽 위 모서리에 붙인다. 얇은 가로 복도(메인 홀·남쪽 홀)는
+        위아래 방 버튼과 부딪히므로 지도 위 오버레이 버튼에서는 빼고 구역 목록에서 선택하도록 남긴다. */}
+    {full ? zones.filter((zone) => zone.id !== "hq-main-hall" && zone.id !== "hq-south-hall").map((zone) => {
+      const displaySign = zone.width <= manifest.width * 0.3 && zone.shortSign ? zone.shortSign : zone.sign;
       return <div key={zone.id} className="space-minimap__zone-actions"
         style={{
           left: `${((zone.x + zone.width / 2) / manifest.width) * 100}%`,
           top: `${((zone.y + zone.height / 2) / manifest.height) * 100}%`,
+          maxWidth: `${Math.max(12, (zone.width / manifest.width) * 100 - 1)}%`,
         } as CSSProperties}>
         <button type="button" className="space-minimap__zone-button"
           data-active={zone.id === currentRoomId || undefined}

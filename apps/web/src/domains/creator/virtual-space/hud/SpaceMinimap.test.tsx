@@ -170,4 +170,23 @@ describe("SpaceMinimap quick travel", () => {
     fireEvent.doubleClick(pin, { detail: 2, clientX: 100, clientY: 100 });
     expect(onMoveTo).toHaveBeenCalledExactlyOnceWith(spaceMinimapPeerTarget({ x: 906, y: 704 }, "peer-1"));
   });
+
+  it("본사 큰 지도에서는 얇은 복도(메인 홀·남쪽 홀) 오버레이 버튼을 빼서 위아래 방과 겹치지 않게 한다", () => {
+    const hq = studioVirtualToonHqManifest(false);
+    const { container } = render(
+      <SpaceMinimap manifest={hq} self={{ x: 336, y: 1470 }} people={[]} currentRoomId="hq-lobby" variant="full" onMoveTo={vi.fn()} />,
+    );
+    const ariaLabels = [...container.querySelectorAll(".space-minimap__zone-button")].map(
+      (button) => button.getAttribute("aria-label") ?? "",
+    );
+    expect(ariaLabels.some((label) => label.includes("메인 홀"))).toBe(false);
+    expect(ariaLabels.some((label) => label.includes("남쪽 홀"))).toBe(false);
+    expect(ariaLabels.some((label) => label.includes("콘티"))).toBe(true);
+    expect(ariaLabels.some((label) => label.includes("배경·3D"))).toBe(true);
+    expect([...container.querySelectorAll(".space-minimap__zone-button")].some((button) => button.textContent === "회의실")).toBe(true);
+
+    // 복도는 목적지 목록에서 여전히 검색·이동할 수 있다.
+    fireEvent.click(screen.getByRole("button", { name: "목적지 목록" }));
+    expect(screen.getByRole("button", { name: /메인 홀.*걸어가기/u })).toBeTruthy();
+  });
 });

@@ -12,7 +12,7 @@ import {
   LayoutGrid,
   Presentation,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { AboutSectionNav } from "../AboutSectionNav";
 import { DocumentToneSurface } from "../document-tone-surface";
@@ -125,6 +125,7 @@ export function EngineeringTechNav({ className }: { readonly className?: string 
   const pathname = usePathname();
   const current = engineeringPageForPath(pathname);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const navUid = useId();
 
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
@@ -142,7 +143,7 @@ export function EngineeringTechNav({ className }: { readonly className?: string 
       <div ref={scrollerRef} className="flex snap-x gap-1 overflow-x-auto overscroll-x-contain p-2 [scrollbar-width:thin]">
         {ENGINEERING_PAGE_GROUPS.map((group, groupIndex) => {
           const pages = ENGINEERING_PAGES.filter((page) => page.group === group.id);
-          const labelId = `engineering-nav-group-${group.id}`;
+          const labelId = `${navUid}-group-${group.id}`;
           return (
             <div
               key={group.id}
@@ -385,7 +386,7 @@ function EngineeringPageHeroArt({ page }: { readonly page: EngineeringPageEntry 
         onError={() => setStage(fallback ? "gone" : "fallback")}
       />
       <figcaption className="absolute bottom-3 left-3 rounded-full bg-canvas/75 px-2.5 py-1 text-[0.65rem] font-semibold text-fg backdrop-blur-sm">
-        {bi("브랜드 콘셉트 아트 · 실제 화면이 아닙니다", "Brand concept art · not an actual screen")}
+        {bi("아키텍처 설명 장면 일러스트", "Architecture overview scene illustration")}
       </figcaption>
     </figure>
   );

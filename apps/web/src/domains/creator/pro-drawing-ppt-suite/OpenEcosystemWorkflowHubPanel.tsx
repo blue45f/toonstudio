@@ -5,128 +5,51 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import { StudioHubCalmTabNavigator } from "./StudioHubCalmTabNavigator";
 
-const LazyStudioOpenEcosystemPanel = lazy(() =>
-  import("../open-ecosystem-bridge/StudioOpenEcosystemPanel").then((m) => ({
-    default: m.StudioOpenEcosystemPanel,
-  })),
-);
-const LazyStudioOpenStandardsPublishPanel = lazy(() =>
-  import("../open-standards-publish/StudioOpenStandardsPublishPanel").then((m) => ({
-    default: m.StudioOpenStandardsPublishPanel,
-  })),
-);
 const LazyStudioDynamicWorkflowPanel = lazy(() =>
   import("../dynamic-workflow-ecosystem/StudioDynamicWorkflowPanel").then((m) => ({
     default: m.StudioDynamicWorkflowPanel,
   })),
 );
-const LazyStudioGlobalReflowDnaPanel = lazy(() =>
-  import("../global-reflow-dna/StudioGlobalReflowDnaPanel").then((m) => ({
-    default: m.StudioGlobalReflowDnaPanel,
-  })),
-);
-const LazyStudioFleetShieldPanel = lazy(() =>
-  import("../studio-fleet-shield/StudioFleetShieldPanel").then((m) => ({
-    default: m.StudioFleetShieldPanel,
-  })),
-);
-const LazyStudioCollabKmSafeZonePanel = lazy(async () => {
-  await import("../collab-km-delta-sync");
-  const m = await import("../collab-km-delta-sync/StudioCollabKmSafeZonePanel");
-  return { default: m.StudioCollabKmSafeZonePanel };
-});
-const LazyStudioRightsWatermarkGatePanel = lazy(async () => {
-  await import("../rights-settlement-watermark");
-  const m = await import("../rights-settlement-watermark/StudioRightsWatermarkGatePanel");
-  return { default: m.StudioRightsWatermarkGatePanel };
-});
-const LazyStudioStreamingExportBudgeterPanel = lazy(async () => {
-  await import("../streaming-export-budgeter");
-  const m = await import("../streaming-export-budgeter/StudioStreamingExportBudgeterPanel");
-  return { default: m.StudioStreamingExportBudgeterPanel };
-});
-const LazyStudioAutoStyleDnaPipelinePanel = lazy(async () => {
-  await import("../auto-style-dna-pipeline");
-  const m = await import("../auto-style-dna-pipeline/StudioAutoStyleDnaPipelinePanel");
-  return { default: m.StudioAutoStyleDnaPipelinePanel };
-});
-const LazyStudioStyleShaderPackExchangePanel = lazy(async () => {
-  await import("../style-shader-pack-exchange");
-  const m = await import("../style-shader-pack-exchange/StudioStyleShaderPackExchangePanel");
-  return { default: m.StudioStyleShaderPackExchangePanel };
-});
-const LazyStudioEpisodeColorScriptPanel = lazy(async () => {
-  await import("../episode-color-script-harmonizer");
-  const m = await import("../episode-color-script-harmonizer/StudioEpisodeColorScriptPanel");
-  return { default: m.StudioEpisodeColorScriptPanel };
-});
-const LazyStudioWebcodecsOpfsPanel = lazy(async () => {
-  await import("../webcodecs-opfs-engine");
-  const m = await import("../webcodecs-opfs-engine/StudioWebcodecsOpfsPanel");
-  return { default: m.StudioWebcodecsOpfsPanel };
-});
-const LazyStudioAiLatentStoryboardPanel = lazy(async () => {
-  await import("../ai-latent-storyboard");
-  const m = await import("../ai-latent-storyboard/StudioAiLatentStoryboardPanel");
-  return { default: m.StudioAiLatentStoryboardPanel };
-});
+const loadOpenEcosystemPack = () => import("./open-ecosystem-panels-pack");
+const LazyStudioOpenEcosystemPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOpenEcosystemPanel })));
+const LazyStudioOpenStandardsPublishPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOpenStandardsPublishPanel })));
+const LazyStudioGlobalReflowDnaPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioGlobalReflowDnaPanel })));
+const LazyStudioFleetShieldPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioFleetShieldPanel })));
+const LazyStudioCollabKmSafeZonePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioCollabKmSafeZonePanel })));
+const LazyStudioRightsWatermarkGatePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRightsWatermarkGatePanel })));
+const LazyStudioStreamingExportBudgeterPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioStreamingExportBudgeterPanel })));
+const LazyStudioAutoStyleDnaPipelinePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAutoStyleDnaPipelinePanel })));
+const LazyStudioStyleShaderPackExchangePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioStyleShaderPackExchangePanel })));
+const LazyStudioEpisodeColorScriptPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioEpisodeColorScriptPanel })));
+const LazyStudioWebcodecsOpfsPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioWebcodecsOpfsPanel })));
+const LazyStudioAiLatentStoryboardPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAiLatentStoryboardPanel })));
+const LazyStudioCreatorMonetizationPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioCreatorMonetizationPanel })));
+const LazyStudioOfflineResiliencePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOfflineResiliencePanel })));
+const LazyAssistantHandoffPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioAssistantHandoffKitPanel })));
+const LazyStudioGlobalIpPitchPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioGlobalIpPitchPanel })));
+const LazyStudioProDigitizerCalibratorPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioProDigitizerCalibratorPanel })));
+const LazyStudioSpatialWearablePanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioSpatialWearablePanel })));
+const LazyStudioHeterogeneousSiliconPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioHeterogeneousSiliconPanel })));
+const LazyStudioRustExpansionArchitectPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRustExpansionArchitectPanel })));
+const LazyStudioMulticoreVelloSchedulerPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioMulticoreVelloSchedulerPanel })));
+const LazyStudioRustHotspotPorterPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioRustHotspotPorterPanel })));
+const LazyStudioWebNnNpuThermalPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioWebNnNpuThermalPanel })));
+const LazyStudioToonSiliconPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioToonSiliconPanel })));
+const LazyStudioMasterAtlasAndP2pMeshPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioMasterAtlasAndP2pMeshPanel })));
+const LazyStudioDeploySecretMapBoard = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioDeploySecretMapBoard })));
+const LazyStudioDagTimelineAndCutPatchPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioDagTimelineAndCutPatchPanel })));
+const LazyStudioIpDealroomStoryFandomPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioIpDealroomStoryFandomPanel })));
+const LazyStudioProductionSafetyAndMerchPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioProductionSafetyAndMerchPanel })));
+const LazyStudioOrgWorldview3dPanel = lazy(() => loadOpenEcosystemPack().then((m) => ({ default: m.StudioOrgWorldview3dPanel })));
 
-const LazyStudioCreatorMonetizationPanel = lazy(async () => {
-  await import("../creator-monetization-planner");
-  const m = await import("../creator-monetization-planner/StudioCreatorMonetizationPanel");
-  return { default: m.StudioCreatorMonetizationPanel };
+const LazyStudioZeroOverageInfraPage = lazy(async () => {
+  const m = await loadOpenEcosystemPack();
+  return {
+    default: function EmbeddedZeroOverageInfra() {
+      return <m.StudioInfraArchitecturePage embedded />;
+    },
+  };
 });
-const LazyStudioOfflineResiliencePanel = lazy(async () => {
-  await import("../offline-crdt-resilience");
-  const m = await import("../offline-crdt-resilience/StudioOfflineResiliencePanel");
-  return { default: m.StudioOfflineResiliencePanel };
-});
-
-const LazyAssistantHandoffPanel = lazy(async () => {
-  await import("../assistant-handoff-qa-kit");
-  const m = await import("../assistant-handoff-qa-kit/StudioAssistantHandoffKitPanel");
-  return { default: m.StudioAssistantHandoffKitPanel };
-});
-
-const LazyStudioGlobalIpPitchPanel = lazy(async () => {
-  await import("../global-ip-pitch-studio");
-  const m = await import("../global-ip-pitch-studio/StudioGlobalIpPitchPanel");
-  return { default: m.StudioGlobalIpPitchPanel };
-});
-const LazyStudioProDigitizerCalibratorPanel = lazy(async () => {
-  await import("../pro-digitizer-hid-engine");
-  const m = await import("../pro-digitizer-hid-engine/StudioProDigitizerCalibratorPanel");
-  return { default: m.StudioProDigitizerCalibratorPanel };
-});
-const LazyStudioSpatialWearablePanel = lazy(async () => {
-  await import("../spatial-wearable-studio");
-  const m = await import("../spatial-wearable-studio/StudioSpatialWearablePanel");
-  return { default: m.StudioSpatialWearablePanel };
-});
-
-const LazyStudioHeterogeneousSiliconPanel = lazy(() =>
-  import("../heterogeneous-npu-runtime").then((module) => ({ default: module.StudioHeterogeneousSiliconPanel })),
-);
-
-const LazyStudioRustExpansionArchitectPanel = lazy(() =>
-  import("../rust-full-expansion-planner").then((module) => ({ default: module.StudioRustExpansionArchitectPanel })),
-);
-
-const LazyStudioMulticoreVelloSchedulerPanel = lazy(() =>
-  import("../multicore-gpu-vello-scheduler").then((module) => ({ default: module.StudioMulticoreVelloSchedulerPanel })),
-);
-
-const LazyStudioRustHotspotPorterPanel = lazy(() =>
-  import("../rust-hotspot-parity-porter").then((module) => ({ default: module.StudioRustHotspotPorterPanel })),
-);
-
-const LazyStudioWebNnNpuThermalPanel = lazy(() =>
-  import("../webnn-npu-thermal-compiler").then((module) => ({ default: module.StudioWebNnNpuThermalPanel })),
-);
-
-const LazyStudioToonSiliconPanel = lazy(() =>
-  import("../toon-silicon-runtime").then((module) => ({ default: module.StudioToonSiliconPanel })),
-);
 
 type EcosystemTabId =
   | "siliconPlan"
@@ -153,7 +76,14 @@ type EcosystemTabId =
   | "rustFullExpansion"
   | "multicoreVello"
   | "rustHotspotPorter"
-  | "npuThermal";
+  | "npuThermal"
+  | "masterAtlasP2p"
+  | "deploySecretMap"
+  | "dagTimelineCutPatch"
+  | "ipDealroomFandom"
+  | "safetyMerchPipeline"
+  | "orgWorldview3d"
+  | "zeroOverageInfra";
 
 const CINEMA_ERGO_VISUAL_CARDS: readonly {
   readonly id: string;
@@ -201,6 +131,13 @@ const ECOSYSTEM_TABS: readonly {
   { id: "multicoreVello", labelKo: "멀티코어·스펙트럼 컴퓨트 GPU 스케줄 예제", labelEn: "Multicore and SpectrumCompute GPU Scheduling Examples" },
   { id: "rustHotspotPorter", labelKo: "Rust WASM 이식·검증 예제", labelEn: "Rust WASM Porting and Parity Exercise" },
   { id: "npuThermal", labelKo: "NPU 그래프와 열 제어 예제", labelEn: "NPU Graph and Thermal Control Examples" },
+  { id: "masterAtlasP2p", labelKo: "마스터 아틀라스 · P2P 메시 스웜", labelEn: "Master Atlas & P2P Mesh Swarm" },
+  { id: "deploySecretMap", labelKo: "배포·시크릿 경계 관제 보드", labelEn: "Deploy & Secret Boundary Map" },
+  { id: "dagTimelineCutPatch", labelKo: "해시 DAG 타임라인 · 멀티컷 패치", labelEn: "Hash-DAG Timeline & Cut Patch" },
+  { id: "ipDealroomFandom", labelKo: "IP 딜룸 VDR · 팬덤 로열티 원장", labelEn: "IP Dealroom VDR & Fandom Ledger" },
+  { id: "safetyMerchPipeline", labelKo: "출고 안전·유출 추적 · 굿즈 칼선", labelEn: "Release Safety & Merch Pipeline" },
+  { id: "orgWorldview3d", labelKo: "스튜디오 조직 세계관 · 3D 공유 원장", labelEn: "Org Worldview & 3D Shared Registry" },
+  { id: "zeroOverageInfra", labelKo: "무과금 인프라 · 시뮬레이터 아키텍처", labelEn: "Zero-Overage Infra Architecture" },
 ];
 
 const ECOSYSTEM_PINNED_TABS: readonly EcosystemTabId[] = [
@@ -264,6 +201,20 @@ function EcosystemIcon({ id }: { readonly id: EcosystemTabId }) {
       return <Workflow size={15} aria-hidden="true" />;
     case "aiLatentConti":
       return <Wand2 size={15} aria-hidden="true" />;
+    case "masterAtlasP2p":
+      return <Radio size={15} aria-hidden="true" />;
+    case "deploySecretMap":
+      return <Shield size={15} aria-hidden="true" />;
+    case "dagTimelineCutPatch":
+      return <Workflow size={15} aria-hidden="true" />;
+    case "ipDealroomFandom":
+      return <Presentation size={15} aria-hidden="true" />;
+    case "safetyMerchPipeline":
+      return <ShieldCheck size={15} aria-hidden="true" />;
+    case "orgWorldview3d":
+      return <Globe size={15} aria-hidden="true" />;
+    case "zeroOverageInfra":
+      return <Database size={15} aria-hidden="true" />;
   }
 }
 
@@ -325,6 +276,13 @@ export function OpenEcosystemWorkflowHubPanel() {
           {active === "multicoreVello" ? <LazyStudioMulticoreVelloSchedulerPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "rustHotspotPorter" ? <LazyStudioRustHotspotPorterPanel locale={isEn ? "en" : "ko"} /> : null}
           {active === "npuThermal" ? <LazyStudioWebNnNpuThermalPanel locale={isEn ? "en" : "ko"} /> : null}
+          {active === "masterAtlasP2p" ? <LazyStudioMasterAtlasAndP2pMeshPanel /> : null}
+          {active === "deploySecretMap" ? <LazyStudioDeploySecretMapBoard /> : null}
+          {active === "dagTimelineCutPatch" ? <LazyStudioDagTimelineAndCutPatchPanel /> : null}
+          {active === "ipDealroomFandom" ? <LazyStudioIpDealroomStoryFandomPanel /> : null}
+          {active === "safetyMerchPipeline" ? <LazyStudioProductionSafetyAndMerchPanel /> : null}
+          {active === "orgWorldview3d" ? <LazyStudioOrgWorldview3dPanel /> : null}
+          {active === "zeroOverageInfra" ? <LazyStudioZeroOverageInfraPage /> : null}
         </Suspense>
       </div>
       <details className="rounded-xl border border-line bg-panel p-2.5">

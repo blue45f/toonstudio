@@ -113,7 +113,7 @@ function createFakeWebGpuRenderer(options: FakeRendererOptions = {}) {
     setRenderTarget(target: THREE.RenderTarget | null) { state.renderTarget = target; },
     getClearColor(target: THREE.Color) { return target.copy(state.clearColor); },
     getClearAlpha() { return state.clearAlpha; },
-    setClearColor(value: number | THREE.Color, alpha: number) {
+    setClearColor(value: number | THREE.Color, alpha = 1) {
       state.clearColor = value instanceof THREE.Color ? value.clone() : new THREE.Color(value);
       state.clearHex = state.clearColor.getHex(); state.clearAlpha = alpha;
     },
@@ -317,6 +317,28 @@ describe("WebGPU capture resource and HDR execution", () => {
     expect(renderer.targetsAtDraw[0]?.texture.type).toBe(THREE.HalfFloatType);
     const output = renderer.readRenderTargetPixelsAsync.mock.calls[0]?.[0] as THREE.RenderTarget;
     expect(output.texture.type).toBe(THREE.UnsignedByteType);
+  });
+
+  it("clears transparent WebGPU captures to black alpha 0 even when background color is white", async () => {
+    const renderer = createFakeWebGpuRenderer({ colorBytes: new Uint8Array(16) });
+    const observedClears: Array<{ hex: number; alpha: number | undefined }> = [];
+    const originalSetClearColor = renderer.setClearColor.bind(renderer);
+    renderer.setClearColor = (color: number | THREE.Color, alpha?: number) => {
+      observedClears.push({ hex: new THREE.Color(color).getHex(), alpha });
+      originalSetClearColor(color, alpha);
+    };
+    const adapter = createStudioBg3dThreeWebGpuCaptureAdapter({
+      renderer: renderer as never,
+      scene: scene(),
+      camera,
+    });
+    await adapter.capture({
+      width: 2,
+      height: 2,
+      includeDepth: false,
+      background: { color: "#ffffff", alpha: 0 },
+    });
+    expect(observedClears[0]).toEqual({ hex: 0x000000, alpha: 0 });
   });
 
   it("restores the exact linear clear color, viewport, scissor and pre-existing MRT", async () => {

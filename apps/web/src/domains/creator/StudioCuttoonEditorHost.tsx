@@ -1,19 +1,11 @@
+import { useStudioMobileSheetTransition } from "./studio-cuttoon-editor/runtime/useStudioMobileSheetTransition";
 import { enterStudioSelectionTransform } from "./studio-transform-entry";
 import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
 import "./studio-host-status-i18n";
 import { hostErrorText } from "./status-i18n/studio-host-reason-i18n";
 import { resolveStudioShortcutAnnouncement } from "./status-i18n/studio-producer-error-i18n-shortcut";
-import {
-  resolveStudioVectorFillPlanFailure,
-  resolveStudioVectorReferenceErrorFromCause,
-} from "./status-i18n/studio-producer-error-i18n-vector";
-import {
-  formatI18nTemplate,
-  getActiveI18nLocale,
-  translateBilingualValueForActiveLocale,
-  translateCurrentStaticSourceText,
-  useBilingualI18nRevision,
-} from "@/shared/lib/i18n-bilingual-copy";
+import { resolveStudioVectorFillPlanFailure, resolveStudioVectorReferenceErrorFromCause } from "./status-i18n/studio-producer-error-i18n-vector";
+import { formatI18nTemplate, getActiveI18nLocale, translateBilingualValueForActiveLocale, translateCurrentStaticSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
 import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "./studio-task-workspace";
 import { readStudioLocalCanvasSeed, studioLocalCanvasSeedPage } from "./studio-local-canvas-seed";
@@ -27,6 +19,7 @@ import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { applyStudioBundleSourcePatch, createStudio2dCanvasImage, studioBundleFrameBackgroundPatch } from "./studio-2d-source-size";
 import { useStudioSmartShapeEditing } from "./useStudioSmartShapeEditing";
 import { useStudioRecentColors } from "./useStudioRecentColors";
+import { useWatchRemoteCanvasBridge } from "./studio-cuttoon-editor/use-watch-remote-canvas-bridge";
 import { copyStudioSmartShapeSnapshot } from "./studio-smart-shape-copy";
 /** Editor host extracted from the /studio page entry.
  * StudioPage.tsx stays the route-facing re-export so the lazy Studio chunk
@@ -164,6 +157,7 @@ import {
 } from "./studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
 import type { StudioLassoFillDragSession } from "./studio-lasso-fill-gesture";
 import { bindStudioCuttoonStagePointers } from "./studio-cuttoon-editor/studio-cuttoon-stage-pointers";
+import { triggerStudioUiMicroFoleyIfLoaded } from "./studio-cuttoon-editor/studio-foley-tool-gesture";
 import { bindStudioDrawLiveSurfaces } from "./studio-cuttoon-editor/studio-live-surface-start";
 import { isLayerMetadataPatch } from "./studio-cuttoon-editor/studio-layer-metadata-patch";
 import {
@@ -256,9 +250,10 @@ import {
 import { studioTransferCanInsert, studioTransferHasFiles } from "./studio-asset-transfer";
 import {
   clearStudioDropIndicator,
-  dispatchStudioCanvasFileDrop,
   handleStudioCanvasDragLeave,
   handleStudioCanvasDragOver,
+  placeStudioCanvasDroppedImages,
+  planStudioCanvasMultiFileDrop,
   runStudioCanvasDropImport,
   studioCanvasDropUnsupportedMessage,
   type StudioCanvasDropImportPlan,
@@ -532,7 +527,6 @@ import {
   acquireProductStudioUiPreferencesRepository,
   createStudioPixelEditCanvas,
   encodeStudioPixelEditResultPng,
-  isStudioOpenRasterDropFile,
   loadStudioCanvasImageFile,
   loadStudioWatermarkPreferencesSqliteModule,
   loadStudioPixelEditImage,
@@ -612,6 +606,7 @@ import {
 } from "./studio-living-ink-studio-coordinator";
 import {
   isStudioLocalDatabaseOwnershipBusyError,
+  isStudioLocalDatabaseSoftDegradeError,
   STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT,
 } from "./studio-local-database-ownership";
 import {
@@ -1015,10 +1010,10 @@ import { mergeStudioTeamCommentMutationReceipt } from "./studio-team-comment-fro
 import { createStudioThinLineInkInputState } from "./studio-thin-line-ink-input-v1";
 import { suppressNextStudioToolHintFocus } from "./studio-tool-hint-focus-suppression";
 import {
-  areStudioToolOperationSnapshotsEqual,
+  areStudioToolOperationSnapshotsEqual, isBrushSnapshotCompatibleWithOperation,
   mergeHydratedStudioToolOperationMemory,
   normalizeStudioToolOperationMemory,
-  rememberStudioToolOperationSnapshot,
+  rememberStudioToolOperationSnapshot, resolveRestoredToolOperationSnapshot,
   type StudioToolOperationMemory,
 } from "./studio-tool-operation-memory";
 import { openStudioToolsCompanionForMenu } from "./studio-tools-companion-runtime";
@@ -1083,6 +1078,7 @@ import { readStudioWorkspaceDeviceSignalsFromGlobals } from "./studio-workspace-
 import { resolveStudioWorkspacePanelLayoutVisibility } from "./studio-workspace-presentation-layout";
 import { useStudioViewportPanelBounds, useStudioViewportPanelMemory } from "./studio-cuttoon-editor/runtime/useStudioViewportPanelMemory";
 import type { StudioDrawingClarityBaseline } from "./studio-cuttoon-editor/StudioDrawingClarityPolicy";
+import { broadcastStudioExclusiveSurfaceOpen, useStudioExclusiveSurfaceSync } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   studioDocumentToolNavigation, studioWorkspaceDocumentIdentity,
   type Studio2dWorkspaceSurface,
@@ -2911,7 +2907,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [mobileKeyboardInset, setMobileKeyboardInset] = useState(0);
   useEffect(() => runStudioMobileKeyboardInsetEffect(isMobile, setMobileKeyboardInset), [isMobile]);
   // 모바일에서 열려 있는 바텀시트(페이지 / 속성 / 빠른 브러시 / 브러시 관리). null=캔버스 전체.
-  const [mobileSheet, setMobileSheet] = useState<StudioMobileSheet>(null);
+  const { mobileSheet, setMobileSheet, scheduleMobileSheet, cancelPendingMobileSheet } = useStudioMobileSheetTransition(
+    JSON.stringify([isMobile, currentWorkspaceOwnerScope, workId, remixId, studioRoute.documentId, studioRoute.draftId, currentPageId])
+  );
   // 속성 시트는 모바일에서 닫을 때 성능을 위해 언마운트한다. 높이 상태는 오케스트레이터가
   // 소유해야 다시 열어도 사용자가 마지막으로 고른 스냅 단계와 다음 제스처가 이어진다.
   const [mobileInspectorSnap, setMobileInspectorSnap] =
@@ -3063,28 +3061,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     route: StudioInspectorRoute,
     mobileSheetTarget: StudioMobileSheet | null = isMobile ? "props" : null
   ) {
-    if (mobileSheetTarget === "props") {
-      mobileInspectorSelectionReturnFocusRef.current =
-        document.activeElement instanceof HTMLElement
-        && document.activeElement.matches(
-          '[data-studio-selection-properties-trigger="true"]'
-        );
-    }
+    const returnToSelection = document.activeElement instanceof HTMLElement
+      && document.activeElement.matches('[data-studio-selection-properties-trigger="true"]');
     selectInspectorRoute(route);
     setRightPanelOpenWithOverride(true);
     if (mobileSheetTarget !== null) {
-      // 모바일에서 인스펙터를 열 때, route 전환과 시트 오픈이 같은 프레임에 겹치면 첫 렌더의 모션 상태를
-      // 검사 단계에서 포착할 수 있다. 1~2프레임 미루어 실제 배치가 안정된 뒤 시트를 붙이면
-      // 시작 오프셋(핸들/포커스 타겟) 검증이 안정적으로 통과한다.
-      if (globalThis.requestAnimationFrame) {
-        globalThis.requestAnimationFrame(() => {
-          globalThis.requestAnimationFrame?.(() => {
-            setMobileSheet(mobileSheetTarget);
-          });
-        });
-      } else {
-        setTimeout(() => setMobileSheet(mobileSheetTarget), 0);
-      }
+      scheduleMobileSheet(mobileSheetTarget, () => {
+        if (mobileSheetTarget === "props") mobileInspectorSelectionReturnFocusRef.current = returnToSelection;
+      });
     }
   }
   // 데스크톱으로 넘어가면 열린 바텀시트를 닫아 다시 모바일로 줄였을 때 시트가 떠 있지 않게 한다.
@@ -3093,7 +3077,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setMobileSheet(null);
       setQuickActionsOpen(false);
     }
-  }, [isMobile]);
+  }, [isMobile, setMobileSheet]);
   const modalMobileSheet =
     isMobile && mobileSheet !== "draw" ? mobileSheet : null;
   const modalMobileSheetRef =
@@ -4244,16 +4228,17 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const setDrawMode = (update: SetStateAction<DrawMode>) => {
     const current = drawModeRef.current;
     const next = typeof update === "function" ? update(current) : update;
-    const plan = planStudioDrawModeChange({
-      drawMode: current,
-      strokeWidth: strokeWidthRef.current,
-      lastNonPixelStrokeWidth: lastNonPixelStrokeWidthRef.current,
-    }, next);
+    const plan = planStudioDrawModeChange({ drawMode: current, strokeWidth: strokeWidthRef.current, lastNonPixelStrokeWidth: lastNonPixelStrokeWidthRef.current }, next);
     drawModeRef.current = plan.drawMode;
     strokeWidthRef.current = plan.strokeWidth;
     lastNonPixelStrokeWidthRef.current = plan.lastNonPixelStrokeWidth;
     setDrawModeState(plan.drawMode);
     setStrokeWidthState(plan.strokeWidth);
+  };
+  const restoreDrawMode = (next: DrawMode) => {
+    const snapshot = resolveRestoredToolOperationSnapshot({ currentOperation: rememberedOperationForDrawMode(drawModeRef.current), nextOperation: rememberedOperationForDrawMode(next), currentSnapshot: currentBrushSnapshotRef.current, memory: toolOperationMemoryRef.current });
+    if (snapshot) { currentBrushSnapshotRef.current = snapshot; applyToolOperationSnapshotRef.current(snapshot); }
+    setDrawMode(next);
   };
   const [brushOpacity, setBrushOpacity] = useState(
     initialToolOperationMemory.paint.brushOpacity,
@@ -4292,6 +4277,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     placement: import( "./brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement;
     trigger: HTMLButtonElement;
   } | null>(null);
+  useStudioExclusiveSurfaceSync(historyPanelOpen, setBrushCatalogSession, setHistoryPanelOpen);
+  useEffect(() => {
+    if (brushCatalogSession !== null) broadcastStudioExclusiveSurfaceOpen("brush-catalog");
+  }, [brushCatalogSession]);
   const [drawShape, setDrawShape] = useState<DrawShapeKind>("line");
   const [shapeFill, setShapeFill] = useState(false);
   /**
@@ -4456,7 +4445,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       ? "erase"
       : null;
   const currentBrushSnapshotPersistenceSignal = JSON.stringify(currentBrushSnapshot);
-  if (activeToolOperation) {
+  if (activeToolOperation && isBrushSnapshotCompatibleWithOperation(activeToolOperation, currentBrushSnapshot)) {
     toolOperationMemoryRef.current = {
       ...toolOperationMemoryRef.current,
       [activeToolOperation]: currentBrushSnapshot,
@@ -6142,7 +6131,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setTool(nextTool);
     },
     drawMode,
-    setDrawMode,
+    setDrawMode: restoreDrawMode,
     onRestored: (context) => {
       setStatusNotice(
         `최근 작업 위치를 복원했어요. ${studioExactResumeSummary(context, studioSaveLocale.startsWith("ko") ? "ko" : "en", pages.find((page) => page.id === context.pageId)?.name)}`
@@ -6830,11 +6819,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       });
   }
 
-  /** 캔버스에 놓은 작업 파일은 프로젝트 센터의 파일 선택과 같은 핸들러로 넘긴다(검사·미리보기·확인은 핸들러 몫). */
+  /** 캔버스에 놓은 작업·3D·VRM 파일은 지연 로드 경계를 지키며 알맞은 핸들러로 넘긴다. */
   const importDroppedStudioDocument = (plan: StudioCanvasDropImportPlan) => runStudioCanvasDropImport(
     plan,
-    { psd: handleImportPsd, interchange: handleImportInterchangeArchive, brushPack: handleBrushPackImportFromMenu },
-    { documentLocked: collaborationDocumentLocked, lockMessage: collaborationLockMessage, brushPackBusy: brushPackImporting, setError,
+    { psd: handleImportPsd, interchange: handleImportInterchangeArchive, brushPack: handleBrushPackImportFromMenu,
+      scene3d: () => { setBg3dInitialDataUrl(undefined); setBg3dInitialScene(undefined); setBg3dInitialElementId(undefined); setBg3dOpen(true); },
+      characterVrm: () => { setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined); setPoserVrmOpen(true); },
+      motionVrma: () => { setPoserInitialDataUrl(undefined); setPoserInitialElementId(undefined); setPoserVrmOpen(true); } },
+    { documentLocked: collaborationDocumentLocked, lockMessage: collaborationLockMessage, brushPackBusy: brushPackImporting, setError, setNotice: setStatusNotice,
       documentImportBusy: psdImportBusy || interchangeImportBusy || documentImportOperationRef.current !== null },
   );
 
@@ -6855,9 +6847,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // 이벤트 풀링/await 후 무효화 대비 — 좌표·파일·데이터를 동기적으로 먼저 캡처.
     const cx = e.clientX;
     const cy = e.clientY;
-    const imageFile = e.dataTransfer.files
-      ? Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/") || isStudioOpenRasterDropFile(f))
-      : undefined;
+    const droppedFiles = e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
     const assetData = e.dataTransfer.getData(STUDIO_ASSET_DRAG_MIME);
     const insertData = e.dataTransfer.getData(STUDIO_INSERT_DRAG_MIME);
     // Custom MIME must be read synchronously during the drop event (browser clears after).
@@ -6869,10 +6859,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         return;
       }
     }
-    // 작업 파일(PSD·ORA·CBZ·WILL·브러시 팩)은 이미지로 오해하지 않도록 확장자로 먼저 가려 가져오기 핸들러로 보낸다.
-    if (hasFiles && !assetData && !insertData && dispatchStudioCanvasFileDrop(Array.from(e.dataTransfer.files), importDroppedStudioDocument, setError)) return;
-    if (hasFiles && !imageFile && !assetData && !insertData) {
-      setError(studioCanvasDropUnsupportedMessage());
+    const multiDropPlan = hasFiles && !assetData && !insertData ? planStudioCanvasMultiFileDrop(droppedFiles) : null;
+    if (multiDropPlan?.primaryImport) {
+      importDroppedStudioDocument({ kind: "import", target: multiDropPlan.primaryImport.target, file: multiDropPlan.primaryImport.file });
+      return;
+    }
+    if (multiDropPlan && multiDropPlan.images.length === 0) {
+      setError(multiDropPlan.errorMessage ?? studioCanvasDropUnsupportedMessage());
       return;
     }
 
@@ -6914,19 +6907,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return addEl({ ...placed, ...(isAnimatedGif ? { isAnimatedGif: true } : {}), ...elementPatch });
     };
 
-    // 1) 외부 이미지 파일 드롭(데스크톱에서 끌어다 놓기) — ⌘V 붙여넣기와 동일하게 추가.
-    if (imageFile) {
-      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode, externalDropPoint = dropStagePoint();
-      try {
-        const { src, width, height, isAnimatedGif } = await loadStudioCanvasImageFile(imageFile);
-        if (!isStudioPasteScopeCurrent({
-          mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
-          targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
-        })) return;
-        placeAt(src, width, height, isAnimatedGif, undefined, externalDropPoint);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."));
-      }
+    // 1) 외부 이미지 파일 드롭(단일·다중) — 확장자·크기 검증을 통과한 이미지를 차례로 배치.
+    if (multiDropPlan && multiDropPlan.images.length > 0) {
+      const targetPageId = activePage.id, targetMasterEditMode = masterEditMode;
+      await placeStudioCanvasDroppedImages(multiDropPlan.images, multiDropPlan.rejected.length, dropStagePoint(), {
+        loadImage: (file) => loadStudioCanvasImageFile(file),
+        isScopeCurrent: () => isStudioPasteScopeCurrent({ mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current, targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current }),
+        placeAt: ({ src, width, height, isAnimatedGif }, point) => placeAt(src, width, height, isAnimatedGif, undefined, point),
+        setNotice: setStatusNotice, setError, fallbackErrorMessage: t("studio.hostStatus.imageAddFailed", "이미지를 추가하지 못했어요."),
+      });
       return;
     }
 
@@ -7779,7 +7768,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const pendingCatalogInput = useCallback((): StudioPendingCatalogInput => {
     pendingCatalogInputRef.current ??= new StudioPendingCatalogInput((message) => announceDrawingShortcutRef.current(message), (gesture, restoredStrokeId) => {
       const record = serializeStudioCatalogInputRecovery(gesture, restoredStrokeId);
-      void acquireStudioCatalogInputRecoveryRepository().then((repository) => repository.save(record)).catch(() => {
+      void acquireStudioCatalogInputRecoveryRepository().then((repository) => repository.save(record)).catch((cause: unknown) => {
+        if (isStudioLocalDatabaseSoftDegradeError(cause)) return;
         announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoverySaveFailed", "브러시 원본 입력은 메모리에 보관했지만 기기 복구 저장을 마치지 못했어요."));
       });
     });
@@ -7808,7 +7798,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       const records = await repository.loadUnrestored(catalogInputOwnerScope, autosaveKey);
       if (cancelled || !stageRef.current) return;
       pendingCatalogInput().restore(records.map((record) => restoreStudioCatalogInputRecovery(record, stageRef.current!, catalogInputScope)));
-    }).catch(() => { if (!cancelled) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요.")); });
+    }).catch((cause: unknown) => {
+      if (!cancelled && !isStudioLocalDatabaseSoftDegradeError(cause)) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요."));
+    });
     return () => { cancelled = true; };
   }, [catalogInputOwnerScope, catalogInputScope, autosaveKey, pendingCatalogInput]);
   const pendingStrokeAdmissionRef = useRef<StudioPendingStrokeAdmissionQueue | null>(null);
@@ -7949,6 +7941,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [webGpuAuthority, setWebGpuAuthority] = useState<StudioWebGpuAuthorityFrame | null>(null);
   // 라이브 잉크 파인닝: 스트로크 시작 시점의 백엔드로 렌더러를 한 번 결정한다(중도 교대 금지).
   const webGpuBackendRef = useRef<StudioGpuBackend | null>(null);
+  const gpuLiveInkSessionDemotedRef = useRef(false);
   const gpuLiveStrokePlannerRef = useRef<StudioGpuLiveStrokePlanner | null>(null);
   const gpuLiveSourceJournalRef = useRef<StudioGpuLiveSourceJournalState | null>(null);
   const gpuLiveSourceJournalEpochRef = useRef(0);
@@ -8003,6 +7996,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     // callback unwinds so it cannot re-enter a device-loss/frame-receipt transaction.
     gpuLiveInkPinnedRef.current = false;
     liveDraftDirectRef.current = false;
+    webGpuCanvasHandleRef.current?.setPinnedVisible(false);
     globalThis.queueMicrotask(() => {
       if (drawingRef.current?.id === strokeId) discardDrawingPointerSession();
     });
@@ -8011,6 +8005,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     reason: StudioLiveStrokeUnavailableReason,
     strokeId: string,
   ): void {
+    gpuLiveInkSessionDemotedRef.current = true;
     rejectActiveSelectedLiveSurface(
       "WebGPU 라이브 잉크",
       t("studio.hostStatus.gpuLiveInkUnavailable", { reason }, "선택한 엔진 상태: {reason}. 같은 획을 Canvas2D나 Konva로 이어 그리지 않아요."),
@@ -8065,6 +8060,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       });
   }
   function onWebGpuDeviceLost() {
+    gpuLiveInkSessionDemotedRef.current = true;
+    webGpuCanvasHandleRef.current?.setPinnedVisible(false);
     reportAllLiveStrokeGpuAuditFailures("device-lost");
     // 무음 금지: 선택한 엔진의 unavailable 상태를 복구 상태기계와 상태 레일에 알린다.
     announceStudioGpuDeviceLoss("main-canvas-device-lost");
@@ -12668,7 +12665,7 @@ const puppetWarpArmed =
     projectId: studioRoute.projectId, documentId: studioRoute.documentId, focus: params.get("focus"),
     autosaveChecked, hasAutosave, hasElements: elements.length > 0, workHydrated,
     rememberedPrimaryTool, requestedPrimaryTool: readStudioLaunchPrimaryTool(location.search),
-    primaryToolActivatedRef, setTool, setDrawMode, activateRequestedTool: (next) => activatePrimaryCanvasTool(next, next === "draw" ? "pen" : undefined, false, "launch"),
+    primaryToolActivatedRef, setTool, setDrawMode: restoreDrawMode, activateRequestedTool: (next) => activatePrimaryCanvasTool(next, next === "draw" ? "pen" : undefined, false, "launch"),
   });
   useStudioInitialPrimaryTool({
     autosaveChecked, hasExistingContent: initialToolDecision.hasExistingContent, primaryToolActivatedRef,
@@ -14161,6 +14158,7 @@ const puppetWarpArmed =
           setAutosaveRetryNonce((current) => current + 1);
           setHasPendingOverlayCommit(false);
           setHasUndonePendingOverlay(true);
+          triggerStudioUiMicroFoleyIfLoaded("undo");
         },
         persist: (stablePages) =>
           persistPendingStrokeEmergencyAutosaveRef.current("pointerup", stablePages),
@@ -14179,6 +14177,7 @@ const puppetWarpArmed =
     if (undoEntry?.kind === "sidecar") {
       if (!restoreStudioSidecarDocument(undoEntry, "undo")) return;
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "undo"));
+      triggerStudioUiMicroFoleyIfLoaded("undo");
       announceDrawingShortcut(
         `${studioHistoryJournalSidecarLabel(undoEntry.target)} 편집을 실행 취소했어요`
       );
@@ -14223,6 +14222,7 @@ const puppetWarpArmed =
     // 앞세워 저널과 `pagesHi` 를 어긋나게 하면 안 된다.
     if (nextIndex !== undoIndex) {
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "undo"));
+      triggerStudioUiMicroFoleyIfLoaded("undo");
     }
     setPagesHi(nextIndex);
   }
@@ -14283,6 +14283,7 @@ const puppetWarpArmed =
           setHasPendingOverlayCommit(true);
           syncPendingStrokeSignal();
           setUnloadGuardArmed(true);
+          triggerStudioUiMicroFoleyIfLoaded("redo");
         },
         showOverlay: (ids) => liveRetainedMediaOverlayRendererRef.current.showSettledPixels(ids),
         showEraser: (stroke) => {
@@ -14306,6 +14307,7 @@ const puppetWarpArmed =
     if (redoEntry?.kind === "sidecar") {
       if (!restoreStudioSidecarDocument(redoEntry, "redo")) return;
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "redo"));
+      triggerStudioUiMicroFoleyIfLoaded("redo");
       announceDrawingShortcut(
         `${studioHistoryJournalSidecarLabel(redoEntry.target)} 편집을 다시 실행했어요`
       );
@@ -14331,6 +14333,7 @@ const puppetWarpArmed =
       resetTransientInkPresentationForHistoryTransition();
       recordStudioHistoryUndoRedo("redo", nextSnapshot, nextIndex);
       commitStudioHistoryJournal(stepStudioHistoryJournal(historyJournalRef.current, "redo"));
+      triggerStudioUiMicroFoleyIfLoaded("redo");
     }
     setPagesHi(nextIndex);
   };
@@ -14448,6 +14451,7 @@ const puppetWarpArmed =
       else enterCanvasOnlyMode();
     },
   };
+  useWatchRemoteCanvasBridge({ undo, save: () => { void handleSave("draft", { preserveEditor: true }); }, togglePalette: () => setColorWheelOpen((value) => !value), announce: announceDrawingShortcut });
   // 두/세 손가락 탭 제스처는 studio-mobile-history-touch-gesture-host.ts 로 추출됐다.
   // 호스트는 래퍼 노드와 위 동작 ref 만 넘긴다.
   useStudioMobileHistoryTouchGestures({
@@ -14840,7 +14844,9 @@ const puppetWarpArmed =
   function addSticker(emoji: string, at?: { x: number; y: number }) {
     setMenu(null);
     const [cx, cy] = spawnCenter({ width: 80, height: 80, margin: 8 }, at);
-    addEl({ id: uid(), type: "sticker", text: emoji, x: cx - 40, y: cy - 40, fontSize: 96, rotation: 0 });
+    if (addEl({ id: uid(), type: "sticker", text: emoji, x: cx - 40, y: cy - 40, fontSize: 96, rotation: 0 })) {
+      triggerStudioUiMicroFoleyIfLoaded("stamp");
+    }
   }
   // 효과음 프리셋 삽입 — studio-sfx-presets의 무드별 스타일(색·외곽선·그라디언트·기울기)을
   // 그대로 적용한다. 위치만 중앙으로 잡고 나머지 시각 필드는 createSfxTextConfig가 채운다.
@@ -17343,6 +17349,11 @@ const puppetWarpArmed =
     const next = nextTool === "draw"
       ? { tool: "draw" as const, drawMode: targetMode ?? drawModeRef.current }
       : { tool: "select" as const };
+    const toolChanged = tool !== next.tool || (next.tool === "draw" && drawModeRef.current !== next.drawMode);
+    if (source === "command" && toolChanged) {
+      cancelPendingMobileSheet();
+      triggerStudioUiMicroFoleyIfLoaded("tool-switch");
+    }
     return executeStudioPrimaryCanvasToolTransition(
       {
         current: tool === "draw"
@@ -17693,6 +17704,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     drawingInputSettingsRef,
     drawingPointerTransportRef,
     drawingRef,
+    effScale,
     endLiveResourceEdit,
     finishQueuedStudioDrawingPointer: (...args: Parameters<StudioFinishQueuedDrawingPointer>) => finishQueuedStudioDrawingPointerRef.current?.(...args),
     flushDirectLiveDraft,
@@ -17701,6 +17713,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     gpuLingerRafRef,
     gpuLiveAcceptedRequestIdRef,
     gpuLiveInkPinnedRef,
+    gpuLiveInkSessionDemotedRef,
     gpuLiveOperationOrderKeyRef,
     gpuLiveSourceJournalFirstStrokeIndexRef,
     gpuLiveSourceJournalRef,
@@ -18177,6 +18190,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     flushCropRect,
     flushDirectLiveDraftNow,
     flushPanelSplitPreview,
+    flushScrollViewportCommitRef,
     groups,
     healCloneArmed,
     historyBrushArmed,
@@ -19843,7 +19857,7 @@ function clearSelectionForEdit() {
     setColorWheelOpen(false);
     setQuickAccessPaletteOpen(false);
     setQuickActionsOpen(true);
-  }, []);
+  }, [setMobileSheet]);
 
   function openStudioQuickActionsAtCanvasPointer(): void {
     const stage = stageRef.current;
@@ -20316,6 +20330,7 @@ function clearSelectionForEdit() {
       return false;
     }
     // 정본 JSON을 가져오면 교체가 끝난 뒤 해당 파일의 메타데이터를 다시 연결한다.
+    cancelPendingMobileSheet();
     studioProjectDocumentSessionRef.current = null;
     resetDocumentPreviews();
     // 히스토리에 새 페이지 상태를 추가해 JSON/복구 지점 복원도 ⌘Z 흐름과 충돌하지 않게 한다.

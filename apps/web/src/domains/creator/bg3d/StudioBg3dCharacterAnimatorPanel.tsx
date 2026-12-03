@@ -1,4 +1,4 @@
-import { User, Smile, Play, Sparkles } from "lucide-react";
+import { User, Smile, Play, SlidersHorizontal } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 import {
@@ -99,7 +99,7 @@ export function StudioBg3dCharacterAnimatorPanel({
         <button
           type="button"
           onClick={() => setActiveTab("proportions")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             activeTab === "proportions"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -111,7 +111,7 @@ export function StudioBg3dCharacterAnimatorPanel({
         <button
           type="button"
           onClick={() => setActiveTab("facial")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             activeTab === "facial"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -123,7 +123,7 @@ export function StudioBg3dCharacterAnimatorPanel({
         <button
           type="button"
           onClick={() => setActiveTab("motion")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-all ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             activeTab === "motion"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -149,7 +149,7 @@ export function StudioBg3dCharacterAnimatorPanel({
                 key={prop.id}
                 type="button"
                 onClick={() => handleProportionSelect(prop.id)}
-                className={`flex items-center justify-between rounded-lg border p-2 text-left transition-all ${
+                className={`flex items-center justify-between rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                   selectedPropPreset === prop.id
                     ? "border-accent bg-accent/10 font-bold text-accent shadow-sm"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -228,7 +228,7 @@ export function StudioBg3dCharacterAnimatorPanel({
                 key={exp.id}
                 type="button"
                 onClick={() => handleExpressionSelect(exp.id)}
-                className={`flex items-center justify-between rounded-lg border p-2 text-left transition-all ${
+                className={`flex items-center justify-between rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                   selectedExpression === exp.id
                     ? "border-accent bg-accent/10 font-bold text-accent shadow-sm"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -278,7 +278,7 @@ export function StudioBg3dCharacterAnimatorPanel({
                 key={clip.id}
                 type="button"
                 onClick={() => handlePlayClip(clip.id)}
-                className={`flex items-center justify-between rounded-lg border p-2 text-left transition-all ${
+                className={`flex items-center justify-between rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                   selectedClip === clip.id
                     ? "border-accent bg-accent/10 font-bold text-accent shadow-sm"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -311,9 +311,9 @@ export function StudioBg3dCharacterAnimatorPanel({
           onApplyFacialExpression?.(FACIAL_EXPRESSION_PRESETS[selectedExpression]);
           onPlayAnimationClip?.(selectedClip);
         }}
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
       >
-        <Sparkles className="size-3.5" />
+        <SlidersHorizontal className="size-3.5" aria-hidden="true" />
         <span>캐릭터 신체/표정/모션 파라미터 적용</span>
       </button>
     </div>

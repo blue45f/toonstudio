@@ -58,6 +58,9 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
     const save = background3dSource.slice(start, end);
     expect(save).toMatch(/await saveAsset\(\{\s*name: "내 3D 장면",\s*dataUrl,\s*bg3dScene: adapted\.document,/u);
     expect(save).not.toContain("encodeURIComponent(adapted.serialized)");
+    expect(save).not.toContain("width: 320,");
+    expect(save).toContain("resolveStudioBg3dCaptureFrame(");
+    expect(save).toContain("applyStudioBg3dCaptureFrameViewOffset(");
   });
 
   it("keeps adapter registration stable when capture UI state rerenders", () => {

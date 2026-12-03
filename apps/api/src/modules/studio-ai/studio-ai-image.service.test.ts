@@ -11,6 +11,10 @@ import {
   type StudioAiImageBudgetStore,
 } from "./studio-ai-image-budget";
 import { STUDIO_AI_IMAGE_STEPS, StudioAiImageService } from "./studio-ai-image.service";
+import {
+  extractVerifiedPngTextMetadata,
+  injectAiBasicActPngMetadata,
+} from "./studio-ai-png-metadata";
 
 import type { StudioAiAdmissionGate } from "./studio-ai-admission";
 
@@ -548,5 +552,42 @@ describe("이미지 일일 한도·요청 지문", () => {
       { ...INPUT, references: [{ ...REFERENCE, base64: pngBase64(65, 48) }] },
       IDEMPOTENCY_KEY,
     )).not.toEqual(withReference);
+  });
+});
+
+describe("AI 기본법 제31조 PNG tEXt 메타데이터 주입", () => {
+  it("유효한 PNG 응답에 IEEE CRC-32가 검증된 AI-Generated/Generator/Compliance tEXt 청크를 IEND 직전에 주입한다", async () => {
+    const validPng = pngBase64(16, 16);
+    const tagged = injectAiBasicActPngMetadata(validPng, "ToonStudio/Cloudflare-FLUX");
+    expect(tagged.embedded).toBe(true);
+    const extracted = extractVerifiedPngTextMetadata(Buffer.from(tagged.base64, "base64"));
+    expect(extracted).toEqual({
+      "AI-Generated": "true",
+      Generator: "ToonStudio/Cloudflare-FLUX",
+      Compliance: "KR-AI-Basic-Act-Art31",
+    });
+
+    // StudioAiImageService.generate() 통합 경로 검증
+    process.env = { ...originalEnv };
+    configureCloudflarePool();
+    const fetchMock = vi.fn(async () => jsonResponse({ success: true, result: { image: validPng } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { service } = createService();
+
+    const result = await service.generate("user-png", { ...INPUT }, IDEMPOTENCY_KEY);
+    expect(result.aiDisclosure).toEqual({
+      aiGenerated: true,
+      generator: "ToonStudio/Cloudflare-FLUX",
+      compliance: "KR-AI-Basic-Act-Art31",
+      embeddedPngText: true,
+    });
+    const outText = extractVerifiedPngTextMetadata(Buffer.from(result.image.base64, "base64"));
+    expect(outText).toEqual({
+      "AI-Generated": "true",
+      Generator: "ToonStudio/Cloudflare-FLUX",
+      Compliance: "KR-AI-Basic-Act-Art31",
+    });
+    vi.unstubAllGlobals();
+    process.env = { ...originalEnv };
   });
 });

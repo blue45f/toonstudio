@@ -153,7 +153,7 @@ export function ProductionBoardFilters({
             type="button"
             aria-label={productionText("칸반 보기")}
             aria-pressed={layout === "board"}
-            className={cn(buttonClass({ variant: layout === "board" ? "solid" : "ghost" }), "min-h-11 px-3")}
+            className={cn(buttonClass({ variant: layout === "board" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
             onClick={() => onFilter("boardLayout", "board")}
           >
             <KanbanSquare size={17} aria-hidden="true" />
@@ -163,7 +163,7 @@ export function ProductionBoardFilters({
             type="button"
             aria-label={productionText("공정별 보기")}
             aria-pressed={layout === "process"}
-            className={cn(buttonClass({ variant: layout === "process" ? "solid" : "ghost" }), "min-h-11 px-3")}
+            className={cn(buttonClass({ variant: layout === "process" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
             onClick={() => onFilter("boardLayout", "process")}
           >
             <Columns3 size={17} aria-hidden="true" />
@@ -173,7 +173,7 @@ export function ProductionBoardFilters({
             type="button"
             aria-label={productionText("목록 보기")}
             aria-pressed={layout === "list"}
-            className={cn(buttonClass({ variant: layout === "list" ? "solid" : "ghost" }), "min-h-11 px-3")}
+            className={cn(buttonClass({ variant: layout === "list" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
             onClick={() => onFilter("boardLayout", "list")}
           >
             <LayoutList size={17} aria-hidden="true" />

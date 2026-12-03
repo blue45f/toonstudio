@@ -87,6 +87,8 @@ describe("Studio BG3D asset-library ownership boundary", () => {
       "./StudioBg3dAuthoredEnvironmentCyclesPanel",
       "./StudioBg3dBundleThemePackPanel",
       "./StudioBg3dEssentialPosePropPanel",
+      // 드래그·바닥 접지·실측 크기 검사 카드 역시 렌더러 없이 준비 파일만 부모 콜백(onImportFiles)으로 넘긴다.
+      "./StudioBg3dWebtoonAssetDropCard",
       "./StudioReferenceRebuildPresets",
       "./studio-bg3d-asset-rights-catalog",
       "./useStudioBg3dAssetRights",

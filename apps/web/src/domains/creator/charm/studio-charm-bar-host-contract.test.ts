@@ -47,7 +47,7 @@ const CHARM_INSERT_COMMANDS: readonly { readonly name: string; readonly writes: 
  */
 const REVIEWED_CALLEES: Readonly<Record<string, readonly string[]>> = {
   addRenderedImage: ["setError", "createCanvasImageElement", "uid", "nextAssetInsertionPlacement", "addEl"],
-  addSticker: ["setMenu", "spawnCenter", "addEl", "uid"],
+  addSticker: ["setMenu", "spawnCenter", "addEl", "uid", "triggerStudioUiMicroFoleyIfLoaded"],
   addBubble: ["setMenu", "spawnCenter", "uid", "addEl", "setPendingLetteringEdit"],
   addBuiltinRasterAsset: [
     "captureStudioMutationTicket",

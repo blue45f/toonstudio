@@ -7,72 +7,72 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { PageIntro } from "@/shared/components/page-intro/PageIntro";
 
 const ReviewsPage = lazyRetry(
-  () => import("@/domains/community/ReviewsPage").then((module) => ({ default: module.ReviewsPage })),
+  () => import("@/domains/community/ReviewsPage").then((m) => ({ default: m.ReviewsPage })),
   "ReviewsPage",
 );
 const CommunityPage = lazyRetry(
-  () => import("@/domains/community/CommunityPage").then((module) => ({ default: module.CommunityPage })),
+  () => import("@/domains/community/CommunityPage").then((m) => ({ default: m.CommunityPage })),
   "CommunityPage",
 );
 const CommunityScopePage = lazyRetry(
-  () => import("@/domains/community/CommunityPage").then((module) => ({ default: module.CommunityScopePage })),
+  () => import("@/domains/community/CommunityPage").then((m) => ({ default: m.CommunityScopePage })),
   "CommunityScopePage",
 );
 const CommunityEventsPage = lazyRetry(
-  () => import("@/domains/community/CommunityEventsPage").then((module) => ({ default: module.CommunityEventsPage })),
+  () => import("@/domains/community/CommunityEventsPage").then((m) => ({ default: m.CommunityEventsPage })),
   "CommunityEventsPage",
 );
 const CafesPage = lazyRetry(
-  () => import("@/domains/community/CafesPage").then((module) => ({ default: module.CafesPage })),
+  () => import("@/domains/community/CafesPage").then((m) => ({ default: m.CafesPage })),
   "CafesPage",
 );
 const CafeDetailPage = lazyRetry(
-  () => import("@/domains/community/CafeDetailPage").then((module) => ({ default: module.CafeDetailPage })),
+  () => import("@/domains/community/CafeDetailPage").then((m) => ({ default: m.CafeDetailPage })),
   "CafeDetailPage",
 );
 const CafeManagePage = lazyRetry(
-  () => import("@/domains/community/CafeManagePage").then((module) => ({ default: module.CafeManagePage })),
+  () => import("@/domains/community/CafeManagePage").then((m) => ({ default: m.CafeManagePage })),
   "CafeManagePage",
 );
 const CommunityPostPage = lazyRetry(
-  () => import("@/domains/community/CommunityPostPage").then((module) => ({ default: module.CommunityPostPage })),
+  () => import("@/domains/community/CommunityPostPage").then((m) => ({ default: m.CommunityPostPage })),
   "CommunityPostPage",
 );
 const PencafePage = lazyRetry(
-  () => import("@/domains/community/PencafePage").then((module) => ({ default: module.PencafePage })),
+  () => import("@/domains/community/PencafePage").then((m) => ({ default: m.PencafePage })),
   "PencafePage",
 );
 const TimelapseGalleryPage = lazyRetry(
-  () => import("@/domains/community/TimelapseGalleryPage").then((module) => ({ default: module.TimelapseGalleryPage })),
+  () => import("@/domains/community/TimelapseGalleryPage").then((m) => ({ default: m.TimelapseGalleryPage })),
   "TimelapseGalleryPage",
 );
 const PromotionBoardPage = lazyRetry(
-  () => import("@/domains/promotion/PromotionBoardPage").then((module) => ({ default: module.PromotionBoardPage })),
+  () => import("@/domains/promotion/PromotionBoardPage").then((m) => ({ default: m.PromotionBoardPage })),
   "PromotionBoardPage",
 );
 const PromotionEditorPage = lazyRetry(
-  () => import("@/domains/promotion/PromotionEditorPage").then((module) => ({ default: module.PromotionEditorPage })),
+  () => import("@/domains/promotion/PromotionEditorPage").then((m) => ({ default: m.PromotionEditorPage })),
   "PromotionEditorPage",
 );
 const PromotionPostPage = lazyRetry(
-  () => import("@/domains/promotion/PromotionPostPage").then((module) => ({ default: module.PromotionPostPage })),
+  () => import("@/domains/promotion/PromotionPostPage").then((m) => ({ default: m.PromotionPostPage })),
   "PromotionPostPage",
 );
 const PromotionModerationPage = lazyRetry(
-  () => import("@/domains/promotion/PromotionModerationPage").then((module) => ({ default: module.PromotionModerationPage })),
+  () => import("@/domains/promotion/PromotionModerationPage").then((m) => ({ default: m.PromotionModerationPage })),
   "PromotionModerationPage",
 );
 
-const CollaborationBoardPage = lazyRetry(() => import("@/domains/collaboration/CollaborationBoardPage").then((module) => ({ default: module.CollaborationBoardPage })), "CollaborationBoardPage");
-const CollaborationEditorPage = lazyRetry(() => import("@/domains/collaboration/CollaborationEditorPage").then((module) => ({ default: module.CollaborationEditorPage })), "CollaborationEditorPage");
-const CollaborationPostPage = lazyRetry(() => import("@/domains/collaboration/CollaborationPostPage").then((module) => ({ default: module.CollaborationPostPage })), "CollaborationPostPage");
-const CollaborationModerationPage = lazyRetry(() => import("@/domains/collaboration/CollaborationModerationPage").then((module) => ({ default: module.CollaborationModerationPage })), "CollaborationModerationPage");
+const CollaborationBoardPage = lazyRetry(() => import("@/domains/collaboration/CollaborationBoardPage").then((m) => ({ default: m.CollaborationBoardPage })), "CollaborationBoardPage");
+const CollaborationEditorPage = lazyRetry(() => import("@/domains/collaboration/CollaborationEditorPage").then((m) => ({ default: m.CollaborationEditorPage })), "CollaborationEditorPage");
+const CollaborationPostPage = lazyRetry(() => import("@/domains/collaboration/CollaborationPostPage").then((m) => ({ default: m.CollaborationPostPage })), "CollaborationPostPage");
+const CollaborationModerationPage = lazyRetry(() => import("@/domains/collaboration/CollaborationModerationPage").then((m) => ({ default: m.CollaborationModerationPage })), "CollaborationModerationPage");
 
-const CreatorCareerGalleryPage = lazyRetry(() => import("@/domains/collaboration/hiring/CreatorCareerPanel").then((module) => ({ default: module.CreatorCareerGalleryPage })), "CreatorCareerGalleryPage");
+const CreatorCareerGalleryPage = lazyRetry(() => import("@/domains/collaboration/hiring/CreatorCareerPanel").then((m) => ({ default: m.CreatorCareerGalleryPage })), "CreatorCareerGalleryPage");
 
-const HiringWorkspacePage = lazyRetry(() => import("@/domains/collaboration/hiring/HiringWorkspacePage").then((module) => ({ default: module.HiringWorkspacePage })), "HiringWorkspacePage");
+const HiringWorkspacePage = lazyRetry(() => import("@/domains/collaboration/hiring/HiringWorkspacePage").then((m) => ({ default: m.HiringWorkspacePage })), "HiringWorkspacePage");
 
-const HiringPositionsPage = lazyRetry(() => import("@/domains/collaboration/hiring/HiringPositionsPage").then((module) => ({ default: module.HiringPositionsPage })), "HiringPositionsPage");
+const HiringPositionsPage = lazyRetry(() => import("@/domains/collaboration/hiring/HiringPositionsPage").then((m) => ({ default: m.HiringPositionsPage })), "HiringPositionsPage");
 
 export const communityRoutes = defineAppRoutes([
   { id: "collaboration-board", path: "/collaborate", element: <CollaborationBoardPage /> },

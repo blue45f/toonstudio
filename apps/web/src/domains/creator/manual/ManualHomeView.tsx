@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
+import { ManualRolePlaybookAndXray } from "./ManualRolePlaybookAndXray";
 import { MANUAL_CATEGORIES, type ManualArticle } from "./studio-manual-data";
 import {
   findManualCategory,
@@ -122,17 +123,31 @@ export function ManualHomeView({ onNavigate }: { readonly onNavigate: () => void
         </ol>
       </section>
 
+      <ManualRolePlaybookAndXray onNavigate={onNavigate} />
+
       <section className="manual-category-section" aria-labelledby="manual-categories-title">
         <div className="manual-section-heading">
           <span className="manual-eyebrow">Browse by topic</span>
           <h2 id="manual-categories-title">{bt("기능별 매뉴얼", "Guides by topic")}</h2>
           <p>{bt("분류를 고르면 관련 문서와 바로 열 수 있는 작업 공간을 함께 볼 수 있어요.", "Each topic lists its articles and the workspace you can open right away.")}</p>
         </div>
+        <nav className="manual-topic-pills manual-no-print" aria-label={bt("매뉴얼 주제 바로가기", "Jump to manual topics")}>
+          {MANUAL_CATEGORIES.map((category) => (
+            <a
+              key={category.id}
+              href={`#manual-topic-${category.id}`}
+              className="manual-topic-pill fx-press"
+            >
+              <ManualCategoryIcon categoryId={category.id} size={14} />
+              <span>{bt(category.title, category.titleEn)}</span>
+            </a>
+          ))}
+        </nav>
         <div className="manual-category-grid">
           {MANUAL_CATEGORIES.map((category) => {
             const articles = manualArticlesInCategory(category.id);
             return (
-              <article key={category.id} className="manual-category-card" aria-labelledby={`manual-category-${category.id}`}>
+              <article key={category.id} id={`manual-topic-${category.id}`} className="manual-category-card" aria-labelledby={`manual-category-${category.id}`}>
                 <div className="manual-category-art">
                   <img
                     src={`${ART_ROOT}/${category.art}-320.webp`}

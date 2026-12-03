@@ -20,6 +20,7 @@ const document: StudioProjectDocumentEntry = Object.freeze({
   allowedWorkspaces: ["comic", "draw"] as const,
   width: 800,
   height: 1200,
+  dpi: null,
   pageCount: 1,
   createdAt: "2026-09-16T00:00:00.000Z",
   updatedAt: "2026-09-16T00:00:00.000Z",

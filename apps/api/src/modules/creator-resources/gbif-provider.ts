@@ -34,6 +34,7 @@ export function gbifOccurrenceUrl(taxonKey: number, page: number): URL {
   url.search = new URLSearchParams({
     taxon_key: String(taxonKey),
     media_type: "StillImage",
+    license: "CC0_1_0",
     limit: String(SIZE),
     offset: String((page - 1) * SIZE),
   }).toString();

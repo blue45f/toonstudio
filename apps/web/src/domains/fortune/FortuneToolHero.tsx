@@ -67,7 +67,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-4 pt-12">
-          <span className="block text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: accent }}>
+          <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: accent }}>
             {card.nameEn}
           </span>
           <span className="mt-0.5 block font-serif text-lg font-extrabold text-white">
@@ -82,7 +82,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
       <div className="relative flex h-full min-h-44 flex-col items-center justify-center gap-3 overflow-hidden bg-panel/30 p-6">
         <div aria-hidden className="h-20 w-20 rounded-full" style={{ background: "radial-gradient(circle at 36% 32%, oklch(0.95 0.12 90), oklch(0.78 0.16 55))", boxShadow: "0 0 44px oklch(0.8 0.15 70 / 0.45)" }} />
         <p className="text-center">
-          <span className="block text-[10px] font-bold uppercase tracking-[0.22em] text-fg-3">Today</span>
+          <span className="block text-[10px] font-bold uppercase tracking-wide text-fg-3">Today</span>
           <span className="mt-0.5 block font-serif text-xl font-extrabold text-fg">{kstMonthDay(today)}</span>
         </p>
       </div>
@@ -103,7 +103,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "year-grid") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-3 bg-panel/30 p-6">
-        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-fg-3">{today.slice(0, 4)} · 열두 달</span>
+        <span className="text-[10px] font-bold uppercase tracking-wide text-fg-3">{today.slice(0, 4)} · 열두 달</span>
         <div aria-hidden className="grid grid-cols-4 gap-2">
           {Array.from({ length: 12 }, (_, i) => (
             <span key={i} className={cn("rounded-lg border px-3 py-1.5 text-center text-xs font-bold", i + 1 === Number(today.slice(5, 7)) ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-2")}>
@@ -117,7 +117,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "zodiac-glyphs") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-3 bg-panel/30 p-6">
-        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-fg-3">12 Constellations</span>
+        <span className="text-[10px] font-bold uppercase tracking-wide text-fg-3">12 Constellations</span>
         <div className="grid grid-cols-6 gap-2">
           {FORTUNE_ZODIAC_GLYPHS.map((sign) => (
             <span key={sign.ko} className="flex flex-col items-center gap-0.5 rounded-lg border border-line px-2 py-1.5" title={sign.ko}>
@@ -132,7 +132,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "five-elements") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-4 bg-panel/30 p-6">
-        <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-fg-3">Five Elements</span>
+        <span className="text-[10px] font-bold uppercase tracking-wide text-fg-3">Five Elements</span>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {ELEMENT_ORDER.map((element) => (
             <span key={element.key} className={cn("flex flex-col items-center gap-1.5 rounded-2xl border border-line px-3.5 py-3", ELEMENT_COLORS[element.ko]?.bg)}>
@@ -242,12 +242,12 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
       />
       <div className="relative mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-5 px-4 py-10 sm:px-6 lg:min-h-[460px] lg:grid-cols-[400px_minmax(0,1fr)] lg:py-12">
         {/* 왼쪽: 루나 패널 — 도구 말풍선·저장 상태·시작 CTA (장면 위 유리 섬) */}
-        <div className="flex flex-col gap-4 rounded-3xl border border-line bg-panel/70 p-6 shadow-[0_18px_44px_-18px_oklch(0.05_0.02_280/0.55)] backdrop-blur-md">
+        <div className="flex flex-col gap-4 rounded-3xl border border-line bg-panel p-6 shadow-md">
           <div className="flex items-center gap-3">
             <span aria-hidden className="h-12 w-12 shrink-0 rounded-full" style={{ background: COMPANION_GRADIENT }} />
             <div>
               <h2 id="fortune-tool-hero-title" className="font-bold text-fg">루나 · {meta.labelKo}</h2>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-3">{meta.heroEn}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-3">{meta.heroEn}</p>
             </div>
           </div>
           <p className="rounded-2xl rounded-tl-md border border-accent/25 bg-accent-soft/60 px-4 py-3 leading-relaxed text-fg-2">
@@ -274,7 +274,7 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
         </div>
 
         {/* 오른쪽: 도구 대표 비주얼 + 한 줄 설명 (장면 위 섬) */}
-        <div className="flex flex-col overflow-hidden rounded-3xl border border-line bg-panel/80 shadow-[0_18px_44px_-18px_oklch(0.05_0.02_280/0.55)] backdrop-blur-md">
+        <div className="flex flex-col overflow-hidden rounded-3xl border border-line bg-panel shadow-md">
           <div className="min-h-44 flex-1">
             <ToolVisual kind={content.visual} tab={tab} />
           </div>

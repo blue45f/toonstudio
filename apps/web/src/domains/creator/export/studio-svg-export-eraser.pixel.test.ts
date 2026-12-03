@@ -107,4 +107,35 @@ describe("SVG causal eraser pixel parity", () => {
     expect(partiallyTransparent[3]).toBeGreaterThanOrEqual(126);
     expect(partiallyTransparent[3]).toBeLessThanOrEqual(129);
   });
+
+  it("preserves cream panel paper underneath destination-out erasing instead of leaving an opaque white streak", () => {
+    const creamPanel: Extract<SvgExportEl, { type: "frame" }> = {
+      id: "panel-cream",
+      type: "frame",
+      x: 4,
+      y: 4,
+      width: 56,
+      height: 56,
+      bgColor: "#FAF8F3",
+      stroke: "#16100c",
+      strokeWidth: 0,
+    };
+
+    const pixels = render([
+      creamPanel,
+      rect("ink", "#ff0000", [12, 12, 52, 52]),
+      eraser("erase", 1),
+    ]);
+
+    // Non-erased ink inside the cream panel remains red.
+    expect(rgba(pixels, 20, 18)).toEqual([255, 0, 0, 255]);
+    // Erased band inside the cream panel reveals the cream panel paper (#FAF8F3), NOT white (#FFFFFF).
+    expect(rgba(pixels, 20, 32)).toEqual([250, 248, 243, 255]);
+    // Area outside the panel remains page background white.
+    expect(rgba(pixels, 1, 1)).toEqual([255, 255, 255, 255]);
+
+    // Fractional kneaded eraser over blank cream panel keeps the cream color intact.
+    const halfOnBlankCream = render([creamPanel, eraser("erase-half", 0.5)]);
+    expect(rgba(halfOnBlankCream, 20, 32)).toEqual([250, 248, 243, 255]);
+  });
 });

@@ -44,6 +44,16 @@ describe("route loading fallback", () => {
     ["/explore", "catalog-grid"],
     ["/recommend", "catalog-grid"],
     ["/ranking", "catalog-rank"],
+    ["/create", "create"],
+    ["/studio/new", "create-wizard"],
+    ["/studio/poser", "poser"],
+    ["/pricing", "pricing"],
+    ["/community", "community"],
+    ["/community/events", "community"],
+    ["/studio/canvas", "editor"],
+    ["/studio/canvas/poser", "editor"],
+    ["/studio/work/demo/canvas", "editor"],
+    ["/studio/work/demo/bg3d", "editor"],
   ])("%s에서는 일반 카드 그리드 대신 %s 실루엣 스켈레톤을 보여 준다", (pathname, family) => {
     render(
       <MemoryRouter initialEntries={[pathname]}>
@@ -66,7 +76,7 @@ describe("route loading fallback", () => {
   });
 
   it("골격이 다른 하위 경로는 화면군에 억지로 넣지 않는다", () => {
-    for (const pathname of ["/market/browse", "/market/checkout/demo", "/fortune-hub"]) {
+    for (const pathname of ["/market/browse", "/market/checkout/demo", "/fortune-hub", "/studio/compose/demo", "/studio/new/extra"]) {
       const { unmount } = render(
         <MemoryRouter initialEntries={[pathname]}>
           <RouteFallback />
@@ -78,8 +88,23 @@ describe("route loading fallback", () => {
     }
   });
 
-  it("suggests popular routes with working links when loading stalls", async () => {
+  it("경과 시간에 따라 진행 문구를 단계별로 바꾼다", async () => {
     vi.useFakeTimers();
+    render(
+      <MemoryRouter initialEntries={["/create"]}>
+        <RouteFallback />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("화면 불러오는 중이에요.")).toBeTruthy();
+    expect(screen.queryByText("화면 요소를 준비하고 있어요.")).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_600); });
+    expect(screen.getByText("화면 요소를 준비하고 있어요.")).toBeTruthy();
+    expect(screen.queryByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_500); });
+    expect(screen.getByText("조금만 더 기다려 주세요 — 화면이 곧 열려요.")).toBeTruthy();
+  });
+
+  it("suggests popular routes with working links when loading stalls", async () => {    vi.useFakeTimers();
     render(
       <MemoryRouter initialEntries={["/studio/bg3d"]}>
         <RouteFallback accessibleTitle="정밀 CAD" />

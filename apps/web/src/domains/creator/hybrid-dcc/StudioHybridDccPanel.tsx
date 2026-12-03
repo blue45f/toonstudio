@@ -91,6 +91,8 @@ import {
   type StudioHybridDccPersistenceStatus,
 } from "./studio-hybrid-dcc-panel-copy";
 
+import { Studio3dModeSwitcher } from "../studio-shell/StudioSpecialistSuiteBar";
+
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { friendlyHybridDccAssetName } from "./studio-hybrid-dcc-asset-label";
@@ -595,24 +597,20 @@ export function StudioHybridDccPanel({
       aria-label={bt("정밀 3D 모델링 작업 공간", "Precision 3D modeling workspace")}
     >
       <div className="flex flex-col gap-2" data-studio-hybrid-dcc-topbar="true">
+        <Studio3dModeSwitcher activeMode="dcc-modeler" className="-mx-3 -mt-2 sm:-mx-4 sm:-mt-3" />
         <StudioHybridDccModeTabs mode={workbenchMode} onChange={changeWorkbenchMode} />
         <div className="flex flex-wrap items-center gap-1.5">
           <StudioHybridDccFileTools model={fileTools} modelFileRef={fileRef} onModelFile={(file) => { void modelImport.open(file); }} />
           <StudioHybridDccNativeImportStatus model={modelImport} />
           {persistenceStatus && persistenceCopy ? (
             <span
-              className={cn(
-                "inline-flex min-h-8 items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-                PERSISTENCE_TONE_CLASS[persistenceCopy.tone],
-              )}
+              className={cn("inline-flex min-h-8 items-center rounded-full border px-2.5 py-1 text-xs font-medium", PERSISTENCE_TONE_CLASS[persistenceCopy.tone])}
               role="status"
               title={bt(persistenceCopy.detail[0], persistenceCopy.detail[1])}
               data-studio-hybrid-dcc-persistence={persistenceStatus}
               data-studio-hybrid-dcc-persistence-sequence={persistenceReceipt?.sequence}
               data-studio-hybrid-dcc-persistence-source-hash={persistenceReceipt?.sourceHash}
-              data-studio-hybrid-dcc-persistence-document-state-hash={
-                persistenceReceipt?.documentStateHash ?? undefined
-              }
+              data-studio-hybrid-dcc-persistence-document-state-hash={persistenceReceipt?.documentStateHash ?? undefined}
             >
               {bt(persistenceCopy.label[0], persistenceCopy.label[1])}
             </span>

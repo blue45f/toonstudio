@@ -23,7 +23,7 @@ export function createWave117To122ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "레이어 트리 자동 정규화 · 안전 병합 · VRAM 다이어트",
       capabilitySummaryKo: "9단계 스튜디오 명명 · 합성 대수 안전 장벽 · 타일-희소 VRAM 절감",
       async execute() {
-        const wave117 = await import("../wasm64-wave117-layer-tree-hygiene-and-vram-diet-compiler");
+        const wave117 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave117-layer-tree-hygiene-and-vram-diet-compiler"]);
         const base = {
           parentId: null,
           kind: "raster" as const,
@@ -78,7 +78,7 @@ export function createWave117To122ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "3D 해부학 원근 단축 · 무게중심 균형 · 실루엣 교정",
       capabilitySummaryKo: "17관절 4종 등신대 · ROM 역꺾임 차단 · 24mm 원근 단축 링 · CoM 감사",
       async execute() {
-        const wave118 = await import("../wasm64-wave118-anatomy-foreshortening-and-silhouette-solver");
+        const wave118 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave118-anatomy-foreshortening-and-silhouette-solver"]);
         const punch = wave118.buildWebtoonAnatomyPose({
           proportionPreset: "action-8head",
           posePreset: "hero-punch-toward-camera",
@@ -109,7 +109,7 @@ export function createWave117To122ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "선화 틈새 밀봉 플랫 채색 · 안티-할로 언더블리드",
       capabilitySummaryKo: "틈새 누출 0px 밀봉 · 보로노이 언더블리드 흰 할로 0px · WGSL",
       async execute() {
-        const wave119 = await import("../wasm64-wave119-gap-closing-flat-fill-and-underbleed-solver");
+        const wave119 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave119-gap-closing-flat-fill-and-underbleed-solver"]);
         const w = 32;
         const h = 32;
         const inkAlpha = new Float32Array(w * h);
@@ -152,7 +152,7 @@ export function createWave117To122ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "가변 필압 벡터 먹선 교차점 지우개 · 4K SDF 재렌더",
       capabilitySummaryKo: "자투리 절단 오차 <1e-4px · 부분 선폭 조각 · 600DPI SDF 우위·WGSL",
       async execute() {
-        const wave120 = await import("../wasm64-wave120-vector-ink-reeditable-width-and-4k-rerender-kernel");
+        const wave120 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave120-vector-ink-reeditable-width-and-4k-rerender-kernel"]);
         const layer = {
           layerId: "hub-ink-120",
           widthPx: 64,
@@ -208,7 +208,7 @@ export function createWave117To122ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "XPBD 물리 옷주름·망토·머리카락 바람장 포즈 베이커",
       capabilitySummaryKo: "4종 의상·헤어 XPBD · 인체 충돌 관통 0건 · 주름 능선·WGSL",
       async execute() {
-        const wave121 = await import("../wasm64-wave121-xpbd-cloth-hair-wind-pose-baker");
+        const wave121 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave121-xpbd-cloth-hair-wind-pose-baker"]);
         const bake = wave121.bakeHeroWebtoonFreezeFrame("fantasy-flowing-cape", { steps: 18 });
         const wgsl = wave121.validateXpbdClothHairWgsl(
           wave121.buildXpbdClothHairWgsl("fantasy-flowing-cape", { prefersReducedMotion: true }),
@@ -236,7 +236,7 @@ export function createWave117To122ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "시네마틱 렌즈 광학 · 아나모픽 보케 · 대사 보호 파이프라인",
       capabilitySummaryKo: "Brown-Conrady 가역 왜곡 · 아나모픽 2x · 대사 훼손 0px · WGSL",
       async execute() {
-        const wave122 = await import("../wasm64-wave122-cinematic-lens-optics-and-bokeh-pipeline");
+        const wave122 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave122-cinematic-lens-optics-and-bokeh-pipeline"]);
         const width = 24;
         const height = 24;
         const rgba = new Uint8ClampedArray(width * height * 4);

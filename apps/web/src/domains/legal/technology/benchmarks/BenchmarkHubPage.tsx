@@ -1,14 +1,22 @@
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   FileCode2,
   GitCompareArrows,
   Scale,
   ShieldCheck,
 } from "lucide-react";
+import { useState } from "react";
 
 import { AboutSectionNav } from "../../AboutSectionNav";
+import { AtelierBeforeAfterSplitCurtain } from "./AtelierBeforeAfterSplitCurtain";
 import { ALL_BENCHMARK_DATASETS, BENCHMARK_CATEGORY_ICONS } from "./benchmark-datasets";
+import {
+  CREATOR_BENCHMARK_ROLES,
+  type CreatorBenchmarkRoleId,
+} from "./benchmark-hub-roles-data";
+import { BenchmarkHubRoleExplorer } from "./BenchmarkHubRoleExplorer";
 import {
   BENCHMARK_CROSS_LINKS,
   BENCHMARK_SNAPSHOT_DATE,
@@ -16,10 +24,15 @@ import {
   summarizeToolSupport,
   type BenchmarkLocale,
 } from "./benchmark-types";
+import { GlobalCompetitorLandscapeSection } from "./GlobalCompetitorLandscapeSection";
 
+import { CompetitorTrademarkDisclaimer } from "@/domains/marketing/public/competitor-trademark-disclaimer";
+import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-design-comparison";
 import { EcosystemBenchmarkVisualDeck } from "@/domains/showcase/public/ecosystem-benchmark-deck";
 import { PageShell } from "@/shared/components/layout/PageShell";
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { useI18n } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
@@ -36,6 +49,13 @@ const COPY = {
     statItems: "1:1 실측 대조 항목",
     statTools: "비교 대상 도구 (중복 제외)",
     statEvidence: "검증된 코드베이스 근거 파일",
+    telemetryEyebrow: "CODE-GROUNDED COVERAGE TELEMETRY",
+    telemetryTitle: "5대 영역 실제 코드 지원 현황",
+    telemetryLegendFull: "완전 지원",
+    telemetryLegendPartial: "부분·확장 중",
+    telemetryLegendGap: "미지원·타사 강점",
+    atelierAlt: "웹툰 기획·작화·검수 5대 공정이 이어지는 ToonStudio 아틀리에 공정 일러스트",
+    atelierCaption: "실제 저장소 파일 경로와 단위 테스트로 대조한 5대 공정 벤치마크 기준선",
     suitesEyebrow: "5 DEEP-DIVE BENCHMARKS",
     suitesTitle: "영역별 1:1 벤치마크 열기",
     suitesSubtitle:
@@ -44,6 +64,7 @@ const COPY = {
     itemsUnit: "항목",
     toolsUnit: "개 도구",
     fullLabel: "완전 지원",
+    roleMatchBadge: "직군 핵심 추천",
     charterEyebrow: "BENCHMARK HONESTY CHARTER",
     charterTitle: "임의 점수나 과장 없이 세 가지 원칙으로 기록합니다",
     charter1Title: "1. 현재 구현(Current)과 한계의 분리",
@@ -70,6 +91,13 @@ const COPY = {
     statItems: "1:1 verified criteria",
     statTools: "Unique tools compared",
     statEvidence: "Verified repo evidence files",
+    telemetryEyebrow: "CODE-GROUNDED COVERAGE TELEMETRY",
+    telemetryTitle: "Live capability coverage across all 5 domains",
+    telemetryLegendFull: "Full support",
+    telemetryLegendPartial: "Partial / expanding",
+    telemetryLegendGap: "Limit / rival edge",
+    atelierAlt: "ToonStudio atelier process illustration across planning, drawing, and production review",
+    atelierCaption: "5-domain benchmark baseline grounded in verified repository paths and unit tests",
     suitesEyebrow: "5 DEEP-DIVE BENCHMARKS",
     suitesTitle: "Open each 1:1 granular benchmark",
     suitesSubtitle:
@@ -78,6 +106,7 @@ const COPY = {
     itemsUnit: "items",
     toolsUnit: "tools",
     fullLabel: "Full support",
+    roleMatchBadge: "Role Top Pick",
     charterEyebrow: "BENCHMARK HONESTY CHARTER",
     charterTitle: "Three strict principles — zero fabricated scores",
     charter1Title: "1. Clear Current vs. Limit boundary",
@@ -98,15 +127,30 @@ export function BenchmarkHubPage() {
   const lang = useI18n((state) => state.lang);
   const locale: BenchmarkLocale = lang === "en" ? "en" : "ko";
   const copy = COPY[locale];
+  const [selectedRoleId, setSelectedRoleId] = useState<CreatorBenchmarkRoleId>("all");
 
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
+
+  const activeRole =
+    CREATOR_BENCHMARK_ROLES.find((role) => role.id === selectedRoleId) ?? CREATOR_BENCHMARK_ROLES[0];
+  const highlightedGranularSet = new Set(activeRole.granularSuiteIds);
 
   const totalItems = ALL_BENCHMARK_DATASETS.reduce((sum, ds) => sum + ds.rows.length, 0);
   const uniqueToolNames = new Set(ALL_BENCHMARK_DATASETS.flatMap((ds) => ds.tools.map((tool) => tool.name)));
   const uniqueEvidencePaths = new Set(
     ALL_BENCHMARK_DATASETS.flatMap((ds) => ds.rows.flatMap((row) => row.evidencePaths)),
   );
+  const telemetryRows = ALL_BENCHMARK_DATASETS.map((ds) => {
+    const summary = summarizeToolSupport(ds.rows, "toonstudio");
+    return {
+      id: ds.id,
+      label: pickBenchmarkText(ds.shortLabel, locale),
+      full: summary.full,
+      partial: summary.partial,
+      total: summary.total,
+    };
+  });
 
   return (
     <PageShell surfaceKind="explanation">
@@ -124,36 +168,243 @@ export function BenchmarkHubPage() {
           {copy.subtitle}
         </p>
 
-        <dl className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-4">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">
-              {ALL_BENCHMARK_DATASETS.length}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">{copy.statAreas}</dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-4">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">
-              {totalItems}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">{copy.statItems}</dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-4">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">
-              {uniqueToolNames.size}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">{copy.statTools}</dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-4">
-            <dd className="font-display text-2xl font-black tabular-nums text-accent sm:text-3xl">
-              {uniqueEvidencePaths.size}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">{copy.statEvidence}</dt>
-          </div>
-        </dl>
+        <div
+          data-testid="benchmark-hub-telemetry-card"
+          className="mt-7 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]"
+        >
+          <section
+            aria-label={copy.telemetryTitle}
+            className="flex flex-col justify-between gap-4 rounded-2xl border border-line/80 bg-card p-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
+                  {copy.telemetryEyebrow}
+                </p>
+                <h2 className="mt-0.5 break-keep text-base font-bold text-fg">
+                  {copy.telemetryTitle}
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-xs text-fg-2">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-good" aria-hidden="true" />
+                  {copy.telemetryLegendFull}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-warn" aria-hidden="true" />
+                  {copy.telemetryLegendPartial}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-line-strong" aria-hidden="true" />
+                  {copy.telemetryLegendGap}
+                </span>
+              </div>
+            </div>
+
+            <svg
+              role="img"
+              aria-label={copy.telemetryTitle}
+              viewBox="0 0 460 176"
+              className="w-full overflow-visible"
+              focusable="false"
+            >
+              {telemetryRows.map((row, idx) => {
+                const y = 12 + idx * 33;
+                const barX = 128;
+                const barW = 264;
+                const total = Math.max(1, row.total);
+                const fullW = (row.full / total) * barW;
+                const partialW = (row.partial / total) * barW;
+                return (
+                  <g key={row.id}>
+                    <text
+                      x="0"
+                      y={y + 13}
+                      fill="var(--color-fg-2)"
+                      fontSize="11.5"
+                      fontWeight="600"
+                    >
+                      {row.label}
+                    </text>
+                    <rect
+                      x={barX}
+                      y={y + 2}
+                      width={barW}
+                      height="14"
+                      rx="7"
+                      fill="var(--color-raised)"
+                    />
+                    {fullW > 0 ? (
+                      <rect
+                        x={barX}
+                        y={y + 2}
+                        width={fullW}
+                        height="14"
+                        rx="7"
+                        fill="var(--color-good)"
+                      />
+                    ) : null}
+                    {partialW > 0 ? (
+                      <rect
+                        x={barX + fullW}
+                        y={y + 2}
+                        width={partialW}
+                        height="14"
+                        rx="4"
+                        fill="var(--color-warn)"
+                      />
+                    ) : null}
+                    <text
+                      x={barX + barW + 10}
+                      y={y + 13}
+                      fill="var(--color-fg)"
+                      fontSize="11.5"
+                      fontWeight="700"
+                    >
+                      {row.full}/{row.total}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+
+            <dl className="grid grid-cols-2 gap-2.5 border-t border-line/70 pt-3.5 sm:grid-cols-4">
+              <div className="rounded-xl border border-line/70 bg-panel/70 px-3 py-2">
+                <dt className="break-keep text-xs font-medium text-fg-3">{copy.statAreas}</dt>
+                <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
+                  {ALL_BENCHMARK_DATASETS.length}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-line/70 bg-panel/70 px-3 py-2">
+                <dt className="break-keep text-xs font-medium text-fg-3">{copy.statItems}</dt>
+                <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
+                  {totalItems}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-line/70 bg-panel/70 px-3 py-2">
+                <dt className="break-keep text-xs font-medium text-fg-3">{copy.statTools}</dt>
+                <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
+                  {uniqueToolNames.size}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-line/70 bg-panel/70 px-3 py-2">
+                <dt className="break-keep text-xs font-medium text-fg-3">{copy.statEvidence}</dt>
+                <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-accent">
+                  {uniqueEvidencePaths.size}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <figure className="flex flex-col overflow-hidden rounded-2xl border border-line/80 bg-card">
+            <div className="relative aspect-[16/10] w-full flex-1 overflow-hidden bg-panel">
+              <img
+                src="/brand/atelier-process-960.webp"
+                alt={copy.atelierAlt}
+                width={960}
+                height={540}
+                loading="eager"
+                decoding="async"
+                className="size-full object-cover"
+              />
+            </div>
+            <figcaption className="flex items-center justify-between gap-2 border-t border-line/75 bg-panel/70 px-4 py-3 text-xs leading-5 text-fg-2">
+              <span className="break-keep">{copy.atelierCaption}</span>
+              <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-accent">
+                {BENCHMARK_SNAPSHOT_DATE}
+              </span>
+            </figcaption>
+          </figure>
+        </div>
       </header>
+
+      <PageMotionExplainerBanner
+        id="benchmarks-motion-guide"
+        locale={locale}
+        domain="market"
+        className="mt-8 sm:mt-10"
+        heading={
+          locale === "en"
+            ? "Inspect 5 granular tool benchmarks with real codebase paths"
+            : "5대 영역 1:1 벤치마크와 실제 코드 근거를 3단계로 확인하세요"
+        }
+        summary={
+          locale === "en"
+            ? "Compare brushes, filters, realtime collaboration, 3D staging, and AI assist side by side—including candid limits and competitor strengths."
+            : "브러시·필터·협업·3D·AI 보조 항목마다 비교 도구를 직접 고르고, 실제 저장소 파일 경로와 정직한 한계까지 펼쳐 확인할 수 있습니다."
+        }
+        steps={
+          locale === "en"
+            ? [
+                {
+                  id: "pick-domain",
+                  label: "Pick 1 of 5 suites",
+                  detail: "Choose brushes, filters, collaboration, 3D/CAD, or AI assist.",
+                  previewTimeSec: 0,
+                },
+                {
+                  id: "toggle-tools",
+                  label: "Toggle tool columns",
+                  detail: "Filter sub-groups and compare specific tools side by side.",
+                  previewTimeSec: 1.4,
+                },
+                {
+                  id: "verify-code",
+                  label: "Verify repo paths",
+                  detail: "Expand any row to inspect unit-tested codebase evidence and limits.",
+                  previewTimeSec: 2.8,
+                },
+              ]
+            : [
+                {
+                  id: "pick-domain",
+                  label: "5대 영역 선택",
+                  detail: "브러시·필터·실시간 협업·3D 배경·AI 보조 중 궁금한 분야를 고릅니다.",
+                  previewTimeSec: 0,
+                },
+                {
+                  id: "toggle-tools",
+                  label: "비교 툴 열 필터",
+                  detail: "원하는 비교 도구 열만 켜고 끄며 현재 지원 수준을 대조합니다.",
+                  previewTimeSec: 1.4,
+                },
+                {
+                  id: "verify-code",
+                  label: "저장소 코드 근거",
+                  detail: "행마다 자동 검증되는 코드 경로와 정직한 제약을 직접 확인합니다.",
+                  previewTimeSec: 2.8,
+                },
+              ]
+        }
+        cta={{
+          label: locale === "en" ? "Explore 5 benchmark suites" : "영역별 1:1 벤치마크 보기",
+          href: "#benchmark-suites-heading",
+        }}
+        videoSrc="/brand/page-guides/benchmarks-verify.mp4"
+        posterSrc="/brand/atelier-editorial/pose-studio-character-card.webp"
+        posterAlt={
+          locale === "en"
+            ? "4-second guide showing how to navigate 5 code-grounded benchmark suites"
+            : "5대 기술 벤치마크 비교와 코드 근거 검증 흐름을 보여 주는 4초 안내 영상"
+        }
+      />
+
+      {/* 전 영역 11대 상호 비교 커버리지 요약 + 창작자 직군 포커스 필터 */}
+      <BenchmarkHubRoleExplorer
+        locale={locale}
+        granularSuiteCount={ALL_BENCHMARK_DATASETS.length}
+        selectedRoleId={selectedRoleId}
+        onSelectRole={setSelectedRoleId}
+      />
 
       {/* 생태계 25개 검증 사이트 정직 비교 · 4대 인터랙티브 SVG 시각화 데크 */}
       <EcosystemBenchmarkVisualDeck locale={locale} className="mt-10 sm:mt-12" />
+
+      {/* 4모드 버전 비교(스플릿 커튼·어니언 스킨·AI 검수 핀) 및 1컷 6정거장 지하철 노선도 인스펙터 */}
+      <AtelierBeforeAfterSplitCurtain locale={locale} className="mt-10 sm:mt-12" />
+
+      {/* UI/UX 6대 축 경쟁사 비교 및 시각 검수·조명·리듬 7대 구현 */}
+      <UiUxDesignComparisonSection locale={locale} className="mt-10 sm:mt-12" />
 
       {/* 5대 세부 벤치마크 카드 */}
       <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-suites-heading">
@@ -171,19 +422,47 @@ export function BenchmarkHubPage() {
           {ALL_BENCHMARK_DATASETS.map((dataset) => {
             const Icon = BENCHMARK_CATEGORY_ICONS[dataset.id];
             const toonSummary = summarizeToolSupport(dataset.rows, "toonstudio");
+            const coveragePct = toonSummary.total > 0
+              ? Math.round((toonSummary.full / toonSummary.total) * 100)
+              : 0;
             const competitors = dataset.tools.filter((tool) => tool.id !== "toonstudio");
+            const domainAccent = dataset.id === "brushes"
+              ? "draw"
+              : dataset.id === "3d-studio"
+                ? "3d"
+                : dataset.id === "collab-office"
+                  ? "collab"
+                  : dataset.id === "ai-assist"
+                    ? "character"
+                    : "market";
+
+            const isRoleHighlighted = selectedRoleId !== "all" && highlightedGranularSet.has(dataset.id);
+            const isRoleDimmed = selectedRoleId !== "all" && !isRoleHighlighted;
 
             return (
               <li key={dataset.id} className="flex">
                 <article
                   data-testid={`benchmark-hub-card-${dataset.id}`}
-                  className="flex w-full flex-col gap-4 rounded-3xl border border-line/75 bg-card/85 p-5 shadow-sm transition-colors hover:border-accent/50 sm:p-6"
+                  data-role-highlighted={isRoleHighlighted ? "true" : "false"}
+                  data-spectrum-domain={domainAccent}
+                  className={cn(
+                    "spectrum-gallery-frame flex w-full flex-col gap-4 rounded-3xl border bg-card p-5 transition-[border-color,box-shadow,transform,opacity] duration-200 hover:-translate-y-0.5 sm:p-6 motion-reduce:transform-none motion-reduce:transition-none",
+                    isRoleHighlighted
+                      ? "border-accent ring-1 ring-accent/40"
+                      : "border-line/80 hover:border-line-strong",
+                    isRoleDimmed && "opacity-60",
+                  )}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-accent/35 bg-accent-soft text-accent">
                       <Icon size={20} aria-hidden="true" />
                     </span>
                     <div className="flex flex-wrap justify-end gap-1.5 text-[11px] font-bold tabular-nums">
+                      {isRoleHighlighted ? (
+                        <span className="rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-accent">
+                          {copy.roleMatchBadge}
+                        </span>
+                      ) : null}
                       <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-fg-2">
                         {dataset.rows.length} {copy.itemsUnit}
                       </span>
@@ -202,6 +481,22 @@ export function BenchmarkHubPage() {
                     </p>
                   </div>
 
+                  <div className="space-y-1.5 rounded-2xl border border-line/70 bg-panel/75 p-3">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 text-good">
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        {copy.fullLabel} {toonSummary.full}/{toonSummary.total}
+                      </span>
+                      <span className="text-fg-2">{coveragePct}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-raised" aria-hidden="true">
+                      <span
+                        className="block h-full rounded-full bg-good"
+                        style={{ width: `${coveragePct}%` }}
+                      />
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap gap-1.5">
                     {competitors.map((tool) => (
                       <span
@@ -213,11 +508,7 @@ export function BenchmarkHubPage() {
                     ))}
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/60 pt-3.5">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold tabular-nums text-good">
-                      <CheckCircle2 size={14} aria-hidden="true" />
-                      {copy.fullLabel} {toonSummary.full}/{toonSummary.total}
-                    </span>
+                  <div className="mt-auto flex items-center justify-end gap-3 border-t border-line/60 pt-3.5">
                     <Link
                       href={dataset.path}
                       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -233,32 +524,53 @@ export function BenchmarkHubPage() {
         </ul>
       </section>
 
-      {/* 측정 및 정직성 원칙 */}
-      <section className="mt-12 sm:mt-14" aria-labelledby="benchmark-charter-heading">
-        <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-          {copy.charterEyebrow}
-        </p>
-        <h2 id="benchmark-charter-heading" className="mt-1 break-keep text-xl font-black text-fg sm:text-2xl">
-          {copy.charterTitle}
-        </h2>
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
-          <article className="rounded-3xl border border-line/75 bg-panel/70 p-5">
-            <ShieldCheck size={20} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter1Title}</h3>
-            <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter1Body}</p>
-          </article>
-          <article className="rounded-3xl border border-line/75 bg-panel/70 p-5">
-            <FileCode2 size={20} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter2Title}</h3>
-            <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter2Body}</p>
-          </article>
-          <article className="rounded-3xl border border-line/75 bg-panel/70 p-5">
-            <Scale size={20} className="text-accent" aria-hidden="true" />
-            <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter3Title}</h3>
-            <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter3Body}</p>
-          </article>
-        </div>
+      {/* 국내외 159종 경쟁 제품·사이트·AI 모델 전수 비교 및 부재·열세 16대 기능 내재화 */}
+      <GlobalCompetitorLandscapeSection locale={locale} className="mt-10 sm:mt-12" />
+
+      {/* 측정 및 정직성 원칙 (접이식 방법론 패널로 세로 밀도 정돈) */}
+      <section className="mt-10 sm:mt-12" aria-labelledby="benchmark-charter-heading">
+        <details className="group rounded-3xl border border-line/80 bg-panel/80 p-5 sm:p-6">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+            <div className="space-y-1">
+              <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+                {copy.charterEyebrow}
+              </p>
+              <h2 id="benchmark-charter-heading" className="break-keep text-lg font-black text-fg sm:text-xl">
+                {copy.charterTitle}
+              </h2>
+            </div>
+            <ChevronDown
+              size={18}
+              className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="mt-5 grid gap-4 border-t border-line/70 pt-5 md:grid-cols-3">
+            <article className="rounded-2xl border border-line/75 bg-card p-5">
+              <ShieldCheck size={20} className="text-accent" aria-hidden="true" />
+              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter1Title}</h3>
+              <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter1Body}</p>
+            </article>
+            <article className="rounded-2xl border border-line/75 bg-card p-5">
+              <FileCode2 size={20} className="text-accent" aria-hidden="true" />
+              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter2Title}</h3>
+              <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter2Body}</p>
+            </article>
+            <article className="rounded-2xl border border-line/75 bg-card p-5">
+              <Scale size={20} className="text-accent" aria-hidden="true" />
+              <h3 className="mt-3 break-keep text-base font-black text-fg">{copy.charter3Title}</h3>
+              <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">{copy.charter3Body}</p>
+            </article>
+          </div>
+        </details>
       </section>
+
+      {/* 비교표시·광고 심사지침 및 타사 상표권 비제휴 고지 */}
+      <CompetitorTrademarkDisclaimer
+        locale={locale}
+        snapshotDate={BENCHMARK_SNAPSHOT_DATE}
+        className="mt-10"
+      />
 
       {/* 교차 이동 링크 */}
       <section

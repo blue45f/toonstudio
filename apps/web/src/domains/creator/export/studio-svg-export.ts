@@ -62,12 +62,7 @@ import { resolveSvgExportResultMessage } from "../status-i18n/studio-producer-er
 import { addSkip, gradientDef, shadowFilterDef } from "./studio-svg-export-defs";
 import { serializeDraw, serializeEraserMaskDraw } from "./studio-svg-export-draw";
 import {
-  containingPanel,
-  serializeFocusLines,
-  serializeFrame,
-  serializeImage,
-  serializeSpeedLines,
-  studioSvgCssBlendMode,
+  containingPanel, serializeFocusLines, serializeFrame, serializeFramePaperBackdrop, serializeImage, serializeSpeedLines, studioSvgCssBlendMode,
 } from "./studio-svg-export-elements";
 import {
   att,
@@ -759,6 +754,13 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
       backgroundBody.push(`<rect width="${fmt(input.width)}" height="${fmt(input.height)}" fill="url(#${id})"/>`);
     } else {
       backgroundBody.push(`<rect width="${fmt(input.width)}" height="${fmt(input.height)}" fill="${escapeXml(input.bg ?? "#ffffff")}"/>`);
+    }
+    if (input.elements.some((el) => !isEffectivelyHidden(el, groups) && el.type === "draw" && el.mode === "eraser")) {
+      for (const el of input.elements) {
+        if (!isEffectivelyHidden(el, groups) && el.type === "frame" && (el.opacity ?? 1) >= 0.999) {
+          backgroundBody.push(serializeFramePaperBackdrop(el));
+        }
+      }
     }
   }
 

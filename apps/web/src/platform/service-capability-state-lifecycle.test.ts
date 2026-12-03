@@ -342,3 +342,81 @@ it("Retry-After를 실은 API 503은 절전 해제가 아니라 실제 장애로
   expect(subject.getServiceCapabilitySnapshot().status).toBe("available");
 });
 
+it("범위 없는 일시 503은 최대 2회 무음 재확인 후 복구되면 저하 배너를 띄우지 않는다", async () => {
+  const { AppApiError } = await import("./api-error");
+  const subject = await start();
+  const seenStatuses: string[] = [];
+  const unsubscribe = subject.subscribeServiceCapabilityState(() => {
+    seenStatuses.push(subject.getServiceCapabilitySnapshot().status);
+  });
+
+  // 1차 무음 재확인(1초 뒤)은 일시 503 실패, 2차 무음 재확인(+2.5초 뒤)은 정상 복구.
+  mocks.get
+    .mockRejectedValueOnce(new AppApiError("일시 503", { kind: "capability_unavailable", status: 503 }))
+    .mockResolvedValueOnce(report("available"));
+
+  failure("", null);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("available");
+
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(mocks.get).toHaveBeenCalledTimes(2);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("available");
+
+  await vi.advanceTimersByTimeAsync(2_499);
+  expect(mocks.get).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(mocks.get).toHaveBeenCalledTimes(3);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("available");
+  expect(seenStatuses).not.toContain("degraded");
+  unsubscribe();
+});
+
+it("범위 없는 일시 503의 2회 무음 재확인이 모두 실패하면 비로소 저하 상태로 전환한다", async () => {
+  const { AppApiError } = await import("./api-error");
+  const subject = await start();
+  mocks.get
+    .mockRejectedValueOnce(new AppApiError("일시 503 #1", { kind: "capability_unavailable", status: 503 }))
+    .mockRejectedValueOnce(new AppApiError("일시 503 #2", { kind: "capability_unavailable", status: 503 }));
+
+  failure("", null);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("available");
+
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("available");
+
+  await vi.advanceTimersByTimeAsync(2_500);
+  expect(mocks.get).toHaveBeenCalledTimes(3);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("degraded");
+});
+
+it("저하 상태에서 /api/health/ready 또는 Core API가 성공하면 30초 대기를 건너뛰고 즉시 복구한다", async () => {
+  const { AppApiError, notifyApiOriginSuccess } = await import("./api-error");
+  mocks.get.mockRejectedValueOnce(new AppApiError("일시 503", { kind: "capability_unavailable", status: 503, retryAfterSeconds: 30 }));
+  const subject = await start();
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("degraded");
+
+  // 엣지 정적/캐시 응답은 복구 신호로 오인하지 않는다.
+  notifyApiOriginSuccess("/api/health/live", new Response(null, { status: 200 }));
+  notifyApiOriginSuccess("/api/home", new Response(null, {
+    status: 200,
+    headers: { "x-toonstudio-edge-cache": "HIT" },
+  }));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("degraded");
+  expect(mocks.get).toHaveBeenCalledTimes(1);
+
+  // `/api/health/ready` 200 응답은 보고서 없는 연결 확인 배너를 즉시 해제한다.
+  notifyApiOriginSuccess("/api/health/ready", new Response(null, { status: 200 }));
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("available");
+
+  // 서버 보고서 기반 저하 상태에서 다른 Core API 원점이 성공하면 즉시 재확인해 복구한다.
+  mocks.get.mockResolvedValueOnce(report("degraded"));
+  await subject.probeServiceCapabilities(true);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("degraded");
+
+  mocks.get.mockResolvedValueOnce(report("available"));
+  notifyApiOriginSuccess("/api/ranking", new Response(null, { status: 200 }));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(subject.getServiceCapabilitySnapshot().status).toBe("available");
+});
+

@@ -8,9 +8,11 @@ import { createBrushStudioV6ProductBrush } from "./brush-lab/brush-studio-v6-pro
 import { readStudioCuttoonEditorSource } from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { openStudioLocalDatabase } from "./studio-local-database";
 import {
+  isBrushSnapshotCompatibleWithOperation,
   mergeHydratedStudioToolOperationMemory,
   normalizeStudioToolOperationMemory,
   rememberStudioToolOperationSnapshot,
+  resolveRestoredToolOperationSnapshot,
 } from "./studio-tool-operation-memory";
 import {
   createStudioToolOperationMemoryController,
@@ -779,6 +781,42 @@ describe("studio tool operation memory SQLite controller", () => {
     expect(touched).toBeLessThan(activation);
     expect(snapshot).toBeLessThan(activation);
     expect(snapshot).toBeLessThan(savedSelection.indexOf("setStrokeWidth("));
+  });
+
+  it("새로고침 시 저장된 지우개 모드가 복원되면 페인트 브러시가 지우개 슬롯을 덮지 않고 일반 지우개 스냅샷을 즉시 동기화한다", () => {
+    const memory = normalizeStudioToolOperationMemory({});
+    expect(isBrushSnapshotCompatibleWithOperation("erase", { brushId: "pen" })).toBe(false);
+    expect(isBrushSnapshotCompatibleWithOperation("erase", { brushId: "standard-eraser" })).toBe(true);
+
+    const restored = resolveRestoredToolOperationSnapshot({
+      currentOperation: "paint",
+      nextOperation: "erase",
+      currentSnapshot: { brushId: "pen" },
+      memory,
+    });
+    expect(restored?.brushId).toBe("standard-eraser");
+    expect(restored?.strokeWidth).toBe(20);
+
+    const repaired = resolveRestoredToolOperationSnapshot({
+      currentOperation: "erase",
+      nextOperation: "erase",
+      currentSnapshot: { brushId: "pen" },
+      memory,
+    });
+    expect(repaired?.brushId).toBe("standard-eraser");
+
+    expect(
+      resolveRestoredToolOperationSnapshot({
+        currentOperation: "erase",
+        nextOperation: "erase",
+        currentSnapshot: { brushId: "standard-eraser" },
+        memory,
+      }),
+    ).toBeNull();
+
+    const pageSource = readStudioCuttoonEditorSource();
+    expect(pageSource).toContain("isBrushSnapshotCompatibleWithOperation(activeToolOperation, currentBrushSnapshot)");
+    expect(pageSource).toContain("setDrawMode: restoreDrawMode");
   });
 });
 

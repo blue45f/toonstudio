@@ -226,7 +226,7 @@ export function DeveloperPlatformPage() {
           className="block aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
         />
         <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[0.65rem] font-semibold text-white/90 backdrop-blur-sm">
-          {ko ? "브랜드 콘셉트 아트 · 실제 화면이 아니에요" : "Brand concept art · not a product screen"}
+          {ko ? "개발자 SDK·웹훅 연동 아틀리에 일러스트" : "Developer SDK and webhook illustration"}
         </figcaption>
       </figure>
       <DeveloperStartGuide ko={ko} />

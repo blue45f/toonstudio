@@ -42,10 +42,10 @@ import {
 } from "./studio-ai-idempotency";
 import {
   STUDIO_AI_PREMIUM_BUDGET_STORE,
-  studioAiPremiumBudgetAllows,
   type StudioAiPremiumBudgetStore,
 } from "./studio-ai-premium-budget";
 import { resolveStudioAiPremiumConfig } from "./studio-ai-premium-config";
+import { StudioAiStatelessPremiumBudget } from "./studio-ai-stateless-budget";
 import { studioAiPremiumBudgetFailure } from "./studio-ai-premium-failure";
 import {
   classifyStudioAiProviderFailure,
@@ -69,6 +69,7 @@ import {
   resolveStudioAiQuotaLimits,
   STUDIO_AI_USAGE_STORE,
 } from "./studio-ai-usage";
+import { InMemoryStudioAiCostLedger, STUDIO_AI_COST_LEDGER, recordStudioAiCostSafely } from "./studio-ai-cost-ledger";
 import { beginStudioAiCreditCharge, settleStudioAiCreditCharge, STUDIO_AI_CREDIT_WALLET, PAID_OPERATIONS_SETTING_STORE, type StudioAiCreditCharge, type StudioAiCreditWallet, type PaidOperationsSettingStore } from "./studio-ai-credit-charge";
 
 import type {
@@ -432,6 +433,8 @@ type StudioAiReceiptOutcome = "not_sent" | "safe_rejection" | "ambiguous" | "suc
 
 @Injectable()
 export class StudioAiService {
+  private readonly statelessBudget = new StudioAiStatelessPremiumBudget();
+
   constructor(
     @Inject(STUDIO_AI_USAGE_STORE)
     private readonly usageStore: StudioAiUsageStore,
@@ -440,7 +443,8 @@ export class StudioAiService {
     @Optional() @Inject(BackendCapabilityGatewayDispatcher) private readonly capabilityDispatcher: BackendCapabilityGatewayDispatcher | null = null,
     @Optional() @Inject(STUDIO_AI_CREDIT_WALLET) private readonly creditWallet: StudioAiCreditWallet | null = null,
     @Optional() @Inject(PAID_OPERATIONS_SETTING_STORE) private readonly paidOperationsStore: PaidOperationsSettingStore | null = null,
-    @Optional() @Inject(STUDIO_AI_PREMIUM_BUDGET_STORE) private readonly premiumBudget: StudioAiPremiumBudgetStore | null = null
+    @Optional() @Inject(STUDIO_AI_PREMIUM_BUDGET_STORE) private readonly premiumBudget: StudioAiPremiumBudgetStore | null = null,
+    @Optional() @Inject(STUDIO_AI_COST_LEDGER) private readonly costLedger: InMemoryStudioAiCostLedger | null = null
   ) {}
 
   status() {
@@ -496,29 +500,11 @@ export class StudioAiService {
     };
   }
 
-  /**
-   * 운영 프리미엄 경로를 이번 요청의 후보에 넣어도 되는지. 키·자동 설정·일일 예산·원장 준비를 모두 확인하고,
-   * 예산을 확인하지 못하면 운영 비용을 열지 않고(fail-closed) 무료 풀로 진행한다. budgetExhausted는 오늘 예산을
-   * 다 써서 닫았을 때만 참이라, 남은 후보가 없을 때 "준비 안 됨" 대신 "오늘 한도 소진"으로 알리는 데 쓴다.
-   */
-  private async premiumDecision(
+  private premiumDecision(
     userId: string,
     preference: StudioAiChatDto["provider"] | "auto",
   ): Promise<{ readonly allowed: boolean; readonly budgetExhausted: boolean }> {
-    const closed = { allowed: false, budgetExhausted: false };
-    const premium = resolveStudioAiPremiumConfig();
-    if (!premium.configured) return closed;
-    const wanted = preference === STUDIO_AI_PREMIUM_PROVIDER_ID
-      || ((preference ?? "auto") === "auto" && premium.automatic);
-    if (!wanted || !this.premiumBudget) return closed;
-    try {
-      const usage = await this.premiumBudget.todayUsage(userId);
-      const allowed = studioAiPremiumBudgetAllows(usage, premium.limits);
-      // 원장이 아직 준비되지 않아 닫은 것은 한도 소진이 아니다(운영 설정 문제라 "준비 안 됨"으로 둔다).
-      return { allowed, budgetExhausted: !allowed && usage.ledgerReady };
-    } catch {
-      return closed;
-    }
+    return this.statelessBudget.evaluateDecision(userId, preference, this.premiumBudget);
   }
 
   async complete(
@@ -544,7 +530,7 @@ export class StudioAiService {
       providerPreference,
       process.env,
       input.providerOrder ?? [],
-      { premiumAllowed: premiumDecision.allowed },
+      { premiumAllowed: premiumDecision.allowed, allowTrainingProviders: input.allowTrainingProviders },
     );
     if (providers.length === 0) {
       if (premiumDecision.budgetExhausted) throw dailyQuotaExceededException();
@@ -1073,6 +1059,10 @@ export class StudioAiService {
       console.error("[studio-ai] credit settlement failed", { provider: ledgerProvider.id });
     }
 
+    if (ledgerProvider.id === STUDIO_AI_PREMIUM_PROVIDER_ID && outcomeStatus !== "provider_rate_limited") {
+      this.statelessBudget.recordUsage(userId, usage.totalTokens ?? reservedTokens);
+    }
+
     const finishedAt = new Date(Math.max(Date.now(), startedAt.getTime()));
     try {
       await this.usageStore.finalize({
@@ -1101,6 +1091,14 @@ export class StudioAiService {
       } else {
         throw usageLedgerUnavailableException();
       }
+    }
+
+    if (!failed && result) {
+      recordStudioAiCostSafely(this.costLedger, {
+        callId: result.requestId ?? idempotencyKey, provider: result.provider, model: result.model,
+        promptTokens: usage.promptTokens, completionTokens: usage.completionTokens, totalTokens: usage.totalTokens,
+        isZeroCostPool: ledgerProvider.freePool || ledgerProvider.sponsored === true, occurredAt: finishedAt,
+      });
     }
 
     if (failed) throw failure;

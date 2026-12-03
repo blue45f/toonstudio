@@ -25,10 +25,12 @@
   /* 색상환 도해는 탈-바이올렛 아티스트 안료 순환을 쓴다. */
   --rd-hue-wheel: conic-gradient(oklch(0.79 0.158 72), oklch(0.765 0.155 158), oklch(0.78 0.125 198), oklch(0.74 0.135 245), oklch(0.68 0.165 348), oklch(0.715 0.165 28), oklch(0.79 0.158 72));
   width: 100%;
+  min-width: 0;
   /* 홈 전체가 헤더·푸터와 같은 표준 폭과 거터 하나를 쓴다(밴드마다 폭이 달라 보이지 않게). */
   max-width: var(--layout-content-app);
   margin-inline: auto;
   padding: 8px max(var(--site-page-gutter, var(--layout-gutter, 1rem)), env(safe-area-inset-right)) 16px max(var(--site-page-gutter, var(--layout-gutter, 1rem)), env(safe-area-inset-left));
+  overflow-x: clip;
   color: var(--rd-fg);
   background: var(--rd-surface);
   font-family: var(--font-sans), sans-serif;
@@ -104,8 +106,8 @@ details[open] > .rd-optional-summary > svg:last-child { transform: rotate(180deg
 .reference-dashboard :is(.rd-section-heading h2, .rd-core-heading h2, .rd-examples-heading h2, .rd-band-title) { color: var(--rd-fg); font-size: clamp(22px, 2.1vw, 30px); font-weight: 700; line-height: 1.26; letter-spacing: -.024em; }
 
 /* 개인 스트립 — 로그인해도 홈은 그대로, 개인 동선만 얇게 얹는다 */
-.rd-personal { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 20px; padding: 14px 18px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--rd-panel); }
-.rd-personal-copy { flex: 1; min-width: min(260px, 100%); }
+.rd-personal { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; min-width: 0; max-inline-size: 100%; margin-top: 20px; padding: 14px 18px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--rd-panel); }
+.rd-personal-copy { flex: 1; min-width: min(260px, 100%); max-inline-size: 100%; word-break: keep-all; }
 .reference-dashboard .rd-personal-copy strong { font-size: 15px; font-weight: 600; }
 .reference-dashboard .rd-personal-copy p { margin-top: 2px; color: var(--rd-muted); font-size: 13px; line-height: 1.5; }
 .rd-personal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -286,7 +288,8 @@ details[open] > .rd-optional-summary > svg:last-child { transform: rotate(180deg
   .rd-dialogue { flex-wrap: wrap; gap: 0 6px; padding: 6px 10px 0; }
   :is(:root, :root[data-design-theme]) .creator-home .reference-dashboard .rd-dialogue input { flex-basis: 100%; padding-inline: 0; font-size: 16px; }
   .rd-core-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .rd-core-card { grid-template-columns: 120px minmax(0, 1fr); grid-template-rows: auto; }
+  .rd-core-card { grid-template-columns: minmax(88px, 120px) minmax(0, 1fr); grid-template-rows: auto; min-width: 0; }
+  .rd-core-copy { min-width: 0; }
   .rd-core-media { aspect-ratio: auto; min-height: 100%; }
   .rd-chapters { justify-content: flex-start; gap: 0 16px; }
   .rd-chapters-label { flex-basis: 100%; padding-top: 10px; }
@@ -388,9 +391,11 @@ details[open] > .rd-optional-summary > svg:last-child { transform: rotate(180deg
   .rd-v2-bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 639px) {
+  .rd-personal { padding: 12px 14px; gap: 10px; }
+  .rd-core-card { grid-template-columns: minmax(84px, 104px) minmax(0, 1fr); }
   .rd-v2-bento { margin-top: 48px; }
-  .rd-v2-bento-grid { gap: 12px; }
-  .rd-v2-card { min-height: 144px; padding: 18px 14px 14px; gap: 10px; }
+  .rd-v2-bento-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; }
+  .rd-v2-card { min-height: 144px; min-width: 0; padding: 18px 14px 14px; gap: 10px; }
   .rd-v2-card-body > small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

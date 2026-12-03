@@ -128,6 +128,35 @@ export function mergeHydratedStudioToolOperationMemory(options: {
   };
 }
 
+export function isBrushSnapshotCompatibleWithOperation(
+  operation: StudioToolOperation,
+  snapshot: Pick<StudioBrushSnapshot, "brushId">,
+): boolean {
+  return resolveStudioBrushPresetOperation(snapshot.brushId) === operation;
+}
+
+/**
+ * Resolves the brush/eraser snapshot to apply when persisted resume or document-scoped
+ * initial tool sync restores `drawMode` directly without going through a user tool click.
+ */
+export function resolveRestoredToolOperationSnapshot(options: {
+  readonly currentOperation: StudioToolOperation | null;
+  readonly nextOperation: StudioToolOperation | null;
+  readonly currentSnapshot: Pick<StudioBrushSnapshot, "brushId"> | null;
+  readonly memory: StudioToolOperationMemory;
+}): StudioBrushSnapshot | null {
+  const { currentOperation, nextOperation, currentSnapshot, memory } = options;
+  if (!nextOperation) return null;
+  if (
+    nextOperation === currentOperation
+    && currentSnapshot !== null
+    && isBrushSnapshotCompatibleWithOperation(nextOperation, currentSnapshot)
+  ) {
+    return null;
+  }
+  return memory[nextOperation];
+}
+
 export function rememberStudioToolOperationSnapshot(
   memory: StudioToolOperationMemory,
   operation: StudioToolOperation,

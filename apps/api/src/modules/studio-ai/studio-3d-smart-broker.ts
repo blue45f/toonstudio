@@ -1,7 +1,32 @@
 import { createHash } from "node:crypto";
 
+import {
+  CROSS_MCP_PIPELINE_IDS,
+  CROSS_MCP_PIPELINE_PRESETS,
+  CROSS_MCP_PIPELINE_SCHEMA_VERSION,
+  INTENT_TO_CROSS_MCP_PIPELINE,
+  resolveCrossMcpPipelineSteps,
+  type CrossMcpPipelineId,
+  type CrossMcpPipelineOptions,
+  type CrossMcpPipelinePreset,
+  type CrossMcpProviderId,
+  type CrossMcpStageStep,
+} from "./studio-3d-cross-mcp-pipelines";
 import { MESHY_3D_PROVIDER_ID } from "./studio-meshy-provider";
 import { TRIPO_3D_PROVIDER_ID } from "./studio-tripo3d-provider";
+
+export {
+  CROSS_MCP_PIPELINE_IDS,
+  CROSS_MCP_PIPELINE_PRESETS,
+  CROSS_MCP_PIPELINE_SCHEMA_VERSION,
+  INTENT_TO_CROSS_MCP_PIPELINE,
+  resolveCrossMcpPipelineSteps,
+  type CrossMcpPipelineId,
+  type CrossMcpPipelineOptions,
+  type CrossMcpPipelinePreset,
+  type CrossMcpProviderId,
+  type CrossMcpStageStep,
+};
 
 export const SMART_3D_BROKER_SCHEMA_VERSION = "toonstudio.smart-3d-broker/1" as const;
 export const RIGHTS_BOM_ATTESTATION_SCHEMA_VERSION = "toonstudio.rights-bom.3d.attestation/1" as const;
@@ -73,7 +98,53 @@ export interface Smart3dRoutePlan {
   readonly monopolyCapTriggered: boolean;
   readonly fallbackUsed: boolean;
   readonly recommendedModel: string | null;
+  readonly recommendedCrossMcpPipelineId?: CrossMcpPipelineId | null;
   readonly attemptedOrder: readonly string[];
+  readonly cachedAssetKey: string | null;
+  readonly reasonKo: string;
+}
+
+export interface CrossMcpPipelinePlanInput {
+  readonly pipelineId: CrossMcpPipelineId;
+  readonly r2SemanticCacheHit: boolean;
+  readonly cachedAssetKey?: string;
+  readonly byok?: {
+    readonly meshy?: boolean;
+    readonly tripo?: boolean;
+  };
+  readonly monthlyBaseCreditsRemaining: number;
+  readonly monthlyPoolTotalCredits: number;
+  readonly userMonthlyConsumedCredits: number;
+  readonly maxSingleUserShareRatio?: number;
+  readonly providers: {
+    readonly meshy: Smart3dCloudProviderAvailability;
+    readonly tripo: Smart3dCloudProviderAvailability;
+    readonly localParametric: { readonly available: boolean };
+  };
+  readonly options?: CrossMcpPipelineOptions;
+}
+
+export interface CrossMcpPlannedStep extends CrossMcpStageStep {
+  readonly billingMode: Smart3dBillingMode;
+  readonly serverCreditsCharged: number;
+}
+
+export interface CrossMcpPipelinePlan {
+  readonly schemaVersion: typeof CROSS_MCP_PIPELINE_SCHEMA_VERSION;
+  readonly pipelineId: CrossMcpPipelineId;
+  readonly titleKo: string;
+  readonly intent: Studio3dSmartIntent;
+  readonly allowed: boolean;
+  readonly status: "cached" | "planned" | "fallback-local" | "blocked";
+  readonly billingMode: Smart3dBillingMode;
+  readonly steps: readonly CrossMcpPlannedStep[];
+  readonly zeroCreditStepsCount: number;
+  readonly totalEstimatedCredits: number;
+  readonly serverCreditsCharged: number;
+  readonly monopolyCapLimitCredits: number;
+  readonly userRemainingUnderMonopolyCap: number;
+  readonly monopolyCapTriggered: boolean;
+  readonly fallbackUsed: boolean;
   readonly cachedAssetKey: string | null;
   readonly reasonKo: string;
 }
@@ -419,9 +490,194 @@ export function planSmart3dGenerationRoute(input: Smart3dRouteInput): Smart3dRou
     monopolyCapTriggered,
     fallbackUsed: false,
     recommendedModel: null,
+    recommendedCrossMcpPipelineId: INTENT_TO_CROSS_MCP_PIPELINE[input.intent] ?? null,
     attemptedOrder: Object.freeze(attemptedOrder),
     cachedAssetKey: null,
     reasonKo: "가용 클라우드 크레딧·BYOK 키 및 로컬 파라메트릭 폴백 경로가 모두 없어 생성을 차단했습니다(Fail-Closed).",
+  });
+}
+
+/**
+ * Tripo Studio(0cr 전처리·파츠·모션·업스케일) × Meshy(멀티뷰·리깅·De-lit·UV·3MF) 2단계 교차 MCP
+ * 파이프라인 실행 계획을 결정론적으로 산출한다.
+ */
+export function planCrossMcpTwoStagePipeline(
+  input: CrossMcpPipelinePlanInput,
+): CrossMcpPipelinePlan {
+  if (!(CROSS_MCP_PIPELINE_IDS as readonly string[]).includes(input.pipelineId)) {
+    throw new RangeError(`지원하지 않는 교차 MCP 2단계 파이프라인입니다: ${String(input.pipelineId)}`);
+  }
+  const preset = CROSS_MCP_PIPELINE_PRESETS[input.pipelineId];
+  const monthlyRemaining = assertNonNegativeFinite(
+    input.monthlyBaseCreditsRemaining,
+    "monthlyBaseCreditsRemaining",
+  );
+  const poolTotal = assertNonNegativeFinite(
+    input.monthlyPoolTotalCredits,
+    "monthlyPoolTotalCredits",
+  );
+  const userConsumed = assertNonNegativeFinite(
+    input.userMonthlyConsumedCredits,
+    "userMonthlyConsumedCredits",
+  );
+  const shareRatio = assertShareRatio(input.maxSingleUserShareRatio);
+  const monopolyCapLimitCredits = Math.floor(poolTotal * shareRatio);
+  const userRemainingUnderMonopolyCap = Math.max(0, monopolyCapLimitCredits - userConsumed);
+  const effectiveServerBudget = Math.min(monthlyRemaining, userRemainingUnderMonopolyCap);
+
+  const resolvedSteps = resolveCrossMcpPipelineSteps(input.pipelineId, input.options);
+  const zeroCreditStepsCount = resolvedSteps.filter((step) => step.zeroCredit).length;
+
+  // 1순위: R2 시맨틱 캐시 히트 (0cr)
+  if (input.r2SemanticCacheHit) {
+    return Object.freeze({
+      schemaVersion: CROSS_MCP_PIPELINE_SCHEMA_VERSION,
+      pipelineId: input.pipelineId,
+      titleKo: preset.titleKo,
+      intent: preset.intent,
+      allowed: true,
+      status: "cached",
+      billingMode: "zero-cost-cache",
+      steps: Object.freeze([]),
+      zeroCreditStepsCount,
+      totalEstimatedCredits: 0,
+      serverCreditsCharged: 0,
+      monopolyCapLimitCredits,
+      userRemainingUnderMonopolyCap,
+      monopolyCapTriggered: false,
+      fallbackUsed: false,
+      cachedAssetKey: input.cachedAssetKey?.trim() || null,
+      reasonKo: "R2 공용 시맨틱 캐시가 적중해 교차 MCP 2단계 호출 없이 0크레딧으로 즉시 제공합니다.",
+    });
+  }
+
+  let providersReady = true;
+  let serverCreditsNeeded = 0;
+  let totalEstimatedCredits = 0;
+  let anyByokUsed = false;
+  let anyServerCharged = false;
+  const plannedSteps: CrossMcpPlannedStep[] = [];
+
+  for (const step of resolvedSteps) {
+    const providerState =
+      step.providerId === TRIPO_3D_PROVIDER_ID ? input.providers.tripo : input.providers.meshy;
+    const hasByok =
+      step.providerId === TRIPO_3D_PROVIDER_ID
+        ? Boolean(input.byok?.tripo)
+        : Boolean(input.byok?.meshy);
+
+    // 0크레딧 단계는 엔드포인트가 가용하기만 하면 유료 크레딧 소진 상태에서도 실행할 수 있다.
+    if (!providerState.available || (!step.zeroCredit && providerState.creditsExhausted)) {
+      providersReady = false;
+      break;
+    }
+
+    totalEstimatedCredits += step.estimatedCredits;
+    if (step.zeroCredit) {
+      plannedSteps.push(
+        Object.freeze({
+          ...step,
+          billingMode: "zero-cost-local",
+          serverCreditsCharged: 0,
+        }),
+      );
+    } else if (hasByok) {
+      anyByokUsed = true;
+      plannedSteps.push(
+        Object.freeze({
+          ...step,
+          billingMode: "byok",
+          serverCreditsCharged: 0,
+        }),
+      );
+    } else {
+      anyServerCharged = true;
+      serverCreditsNeeded += step.estimatedCredits;
+      plannedSteps.push(
+        Object.freeze({
+          ...step,
+          billingMode: "server-monthly-credit",
+          serverCreditsCharged: step.estimatedCredits,
+        }),
+      );
+    }
+  }
+
+  const monopolyCapTriggered =
+    providersReady && serverCreditsNeeded > userRemainingUnderMonopolyCap;
+  const budgetSatisfied = providersReady && serverCreditsNeeded <= effectiveServerBudget;
+
+  if (budgetSatisfied) {
+    const billingMode: Smart3dBillingMode = anyServerCharged
+      ? "server-monthly-credit"
+      : anyByokUsed
+        ? "byok"
+        : "zero-cost-local";
+    return Object.freeze({
+      schemaVersion: CROSS_MCP_PIPELINE_SCHEMA_VERSION,
+      pipelineId: input.pipelineId,
+      titleKo: preset.titleKo,
+      intent: preset.intent,
+      allowed: true,
+      status: "planned",
+      billingMode,
+      steps: Object.freeze(plannedSteps),
+      zeroCreditStepsCount,
+      totalEstimatedCredits,
+      serverCreditsCharged: serverCreditsNeeded,
+      monopolyCapLimitCredits,
+      userRemainingUnderMonopolyCap,
+      monopolyCapTriggered: false,
+      fallbackUsed: false,
+      cachedAssetKey: null,
+      reasonKo: `${preset.titleKo} 2단계 교차 MCP 경로를 확정했습니다(0크레딧 단계 ${zeroCreditStepsCount}건 포함, 서버 차감 ${serverCreditsNeeded}cr).`,
+    });
+  }
+
+  // 예산 초과·독점 캡·공급자 소진 시 0크레딧 로컬 파라메트릭 Blender 폴백(가능 시) 또는 Fail-Closed 차단
+  if (input.providers.localParametric.available) {
+    return Object.freeze({
+      schemaVersion: CROSS_MCP_PIPELINE_SCHEMA_VERSION,
+      pipelineId: input.pipelineId,
+      titleKo: preset.titleKo,
+      intent: preset.intent,
+      allowed: true,
+      status: "fallback-local",
+      billingMode: "zero-cost-local",
+      steps: Object.freeze([]),
+      zeroCreditStepsCount,
+      totalEstimatedCredits: 0,
+      serverCreditsCharged: 0,
+      monopolyCapLimitCredits,
+      userRemainingUnderMonopolyCap,
+      monopolyCapTriggered,
+      fallbackUsed: true,
+      cachedAssetKey: null,
+      reasonKo: monopolyCapTriggered
+        ? "교차 MCP 2단계 파이프라인이 1인 5% 독점 방지 캡을 초과해 0크레딧 로컬 파라메트릭 Blender로 전환했습니다."
+        : "클라우드 공급자 미가용·402 소진 또는 잔액 부족으로 0크레딧 로컬 파라메트릭 Blender로 전환했습니다.",
+    });
+  }
+
+  return Object.freeze({
+    schemaVersion: CROSS_MCP_PIPELINE_SCHEMA_VERSION,
+    pipelineId: input.pipelineId,
+    titleKo: preset.titleKo,
+    intent: preset.intent,
+    allowed: false,
+    status: "blocked",
+    billingMode: "blocked",
+    steps: Object.freeze([]),
+    zeroCreditStepsCount,
+    totalEstimatedCredits: 0,
+    serverCreditsCharged: 0,
+    monopolyCapLimitCredits,
+    userRemainingUnderMonopolyCap,
+    monopolyCapTriggered,
+    fallbackUsed: false,
+    cachedAssetKey: null,
+    reasonKo:
+      "교차 MCP 2단계 파이프라인의 클라우드 조건과 로컬 폴백 경로를 모두 충족하지 못해 차단했습니다(Fail-Closed).",
   });
 }
 
@@ -502,7 +758,7 @@ export function build3dAssetRightsBomAttestation(input: RightsBom3dAttestationIn
     attestationDigestSha256,
     blockReasonsKo: Object.freeze(blockReasonsKo),
     summaryKo: commercialExportAllowed
-      ? "유료 API 상업 라이선스·C2PA 매니페스트·3D AI 학습 금지 조항이 SHA-256으로 봉인되어 상업 출고가 승인되었습니다."
+      ? "유료 API 상업 라이선스·Rights BOM SHA-256 무결성 해시(C2PA 초안)·3D AI 학습 금지 조항이 봉인되어 상업 출고가 승인되었습니다."
       : `상업 출고 검증 실패(${blockReasonsKo.length}건): ${blockReasonsKo[0]}`,
   });
 }

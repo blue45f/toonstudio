@@ -22,6 +22,11 @@ import {
   type CharacterDocumentV3,
 } from "../document/character-document-v3";
 import { createCharacterPlacementSession, readCharacterPlacementContext, type CharacterPlacementScene } from "../document/character-placement-session";
+import {
+  isStudioLocalDatabaseOwnershipBusyError,
+  STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT,
+  studioLocalDatabaseOwnershipBusyUserMessage,
+} from "../../studio-local-database-ownership";
 
 export type CharacterAuthoringPersistenceStatus =
   | "loading"
@@ -127,6 +132,7 @@ export function useCharacterAuthoringAuthority(
     readonly authority: CharacterAuthoringAuthority;
     readonly repository: CharacterDocumentV3Repository;
     readonly placement: ReturnType<typeof createCharacterPlacementSession> | null;
+    readonly sessionOnly?: boolean;
   } | null>(null);
   const hydrationRef = useRef<typeof hydrationOwner>(null);
   const hydrated = enabled && hydrationOwner?.authority === authority && hydrationOwner.repository === repository;
@@ -151,6 +157,7 @@ export function useCharacterAuthoringAuthority(
   useEffect(() => {
     const generation = ++generationRef.current;
     let active = true;
+    let settled = false;
     ++saveGenerationRef.current;
     hydrationRef.current = null;
     persistedDocumentRef.current = null;
@@ -160,12 +167,69 @@ export function useCharacterAuthoringAuthority(
     setPersistenceStatus("loading");
     setPersistenceError(null);
     if (!enabled) return;
+
+    const resolveSeedDocument = async (fallback: CharacterDocumentV3): Promise<CharacterDocumentV3> => {
+      if (!initializeRef.current) return fallback;
+      try {
+        return await initializeRef.current(fallback);
+      } catch {
+        return fallback;
+      }
+    };
+
+    const hydrateSessionOnly = async (
+      status: CharacterAuthoringPersistenceStatus,
+      errorMessage: string | null,
+    ): Promise<void> => {
+      const seed = await resolveSeedDocument(projectionRef.current);
+      if (!active || generation !== generationRef.current) return;
+      const { scene, modelBaseYaw } = placed.current;
+      const placement = linkedCut && scene
+        ? createCharacterPlacementSession(
+          seed,
+          readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw),
+          repository,
+          false,
+        )
+        : null;
+      const initial = placement?.document ?? seed;
+      const fingerprint = fingerprintRef.current;
+      authority.replaceDocument(lastCompatibilityFingerprint(initial) !== fingerprint
+        ? { ...initial, sourceReceipts: [
+          ...initial.sourceReceipts.filter((item) => item.kind !== "compatibility-projection"),
+          { kind: "compatibility-projection", sourceFingerprint: fingerprint, sourceRevision: initial.revision },
+        ] }
+        : initial);
+      synchronizedFingerprintRef.current = fingerprint;
+      synchronizedProjectionRef.current = projectionRef.current;
+      persistedDocumentRef.current = null;
+      // 저장소 덮어쓰기를 막은 채(hydrationRef=null) 현재 세션에서 표정·얼굴·포즈 편집을 즉시 허용한다.
+      hydrationRef.current = null;
+      setHydrationOwner({ authority, repository, placement, sessionOnly: true });
+      setPersistenceStatus(status);
+      setPersistenceError(errorMessage);
+    };
+
+    const fallbackTimer = typeof window !== "undefined"
+      ? window.setTimeout(() => {
+        if (!active || settled || generation !== generationRef.current) return;
+        settled = true;
+        void hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
+      }, 2_500)
+      : null;
+
+    const clearFallbackTimer = () => {
+      if (fallbackTimer !== null && typeof window !== "undefined") {
+        window.clearTimeout(fallbackTimer);
+      }
+    };
+
     void repository.load(projection.documentId).then(async (stored) => {
-      if (!active || generation !== generationRef.current) return;
-      const seed = stored ?? (initializeRef.current
-        ? await initializeRef.current(projectionRef.current)
-        : projectionRef.current);
-      if (!active || generation !== generationRef.current) return;
+      if (!active || settled || generation !== generationRef.current) return;
+      const seed = stored ?? (await resolveSeedDocument(projectionRef.current));
+      if (!active || settled || generation !== generationRef.current) return;
+      settled = true;
+      clearFallbackTimer();
       const { scene, modelBaseYaw } = placed.current;
       const placement = linkedCut && scene
         ? createCharacterPlacementSession(seed, readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw), repository, stored !== null)
@@ -187,18 +251,24 @@ export function useCharacterAuthoringAuthority(
       // 저장 요청을 예약한 것과 실제로 저장된 것을 구분한다.
       setPersistenceStatus("ready");
       setPersistenceError(null);
-    }).catch((error: unknown) => {
-      if (!active || generation !== generationRef.current) return;
-      // 원본을 읽지 못했을 때 기본값을 자동저장하면 복구 가능한 데이터를 잃는다.
-      hydrationRef.current = null;
-      setHydrationOwner(null);
-      setPersistenceStatus("error");
-      setPersistenceError(
+    }).catch(async (error: unknown) => {
+      if (!active || settled || generation !== generationRef.current) return;
+      settled = true;
+      clearFallbackTimer();
+      if (isStudioLocalDatabaseOwnershipBusyError(error)) {
+        await hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
+        return;
+      }
+      // 원본을 읽지 못했을 때 기본값을 자동저장해 덮어쓰지 않되(hydrationRef=null, sessionOnly=true),
+      // 프리셋 전환이나 저장소 경합으로 표정·얼굴 편집이 영구 잠기지 않도록 세션 편집을 연다.
+      await hydrateSessionOnly(
+        "error",
         error instanceof Error ? error.message : "캐릭터 V3 문서를 복원하지 못했어요.",
       );
     });
     return () => {
       active = false;
+      clearFallbackTimer();
       // 소유권을 해제하면 이전 저장 결과가 현재 화면에 반영되지 않는다.
       hydrationRef.current = null;
     };
@@ -236,19 +306,20 @@ export function useCharacterAuthoringAuthority(
       return currentSaved;
     } catch (error) {
       if (generation !== saveGenerationRef.current || hydrationRef.current !== owner) return false;
+      const busyHint = studioLocalDatabaseOwnershipBusyUserMessage(error);
       setPersistenceStatus("error");
       setPersistenceError(
-        error instanceof Error ? error.message : "캐릭터 V3 문서를 저장하지 못했어요. 편집 내용은 화면에 남아 있으니 다시 저장해 주세요.",
+        busyHint ?? (error instanceof Error ? error.message : "캐릭터 V3 문서를 저장하지 못했어요. 편집 내용은 화면에 남아 있으니 다시 저장해 주세요."),
       );
       return false;
     }
   }, [authority, repository]);
 
   useEffect(() => {
-    if (!hydrated || !autosave || persistedDocumentRef.current === snapshot.document) return;
+    if (!hydrated || hydrationOwner?.sessionOnly || !autosave || persistedDocumentRef.current === snapshot.document) return;
     const timeout = window.setTimeout(() => { void persist(); }, 120);
     return () => window.clearTimeout(timeout);
-  }, [autosave, hydrated, persist, snapshot.document]);
+  }, [autosave, hydrated, hydrationOwner?.sessionOnly, persist, snapshot.document]);
 
   const importJson = useCallback(async (raw: string): Promise<boolean> => {
     const owner = hydrationRef.current;

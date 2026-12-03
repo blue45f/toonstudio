@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 
 import {
@@ -7,6 +8,7 @@ import {
   siteNavigationLocale,
   siteNavigationText,
 } from "./site-navigation";
+import { useAtelierMotion } from "./site-experience/use-atelier-motion";
 import { ToonStudioBrand } from "./toonstudio-brand";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -52,10 +54,69 @@ export function SiteFooter() {
    * 소비한다. 그룹 순서와 그룹 안 tier 순서가 표면마다 달라지지 않는다.
    */
   const navigationGroups = resolveNavigationGroupsFor();
+  const { hostRef, motionAllowed, running } = useAtelierMotion();
+  const ambientVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  useEffect(() => {
+    const video = ambientVideoRef.current;
+    if (!video || !motionAllowed || videoFailed) return;
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+      setVideoReady(true);
+    }
+    if (!running) {
+      video.pause();
+      return;
+    }
+    void video.play().catch(() => setVideoFailed(true));
+    return () => {
+      video.pause();
+    };
+  }, [motionAllowed, running, videoFailed]);
 
   return (
-    <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} md:pb-0`}>
+    <footer data-site-chrome="footer" className={`site-footer ${mobileBottomPadding} min-[1180px]:pb-0`}>
       <div className="site-footer__inner">
+        <div
+          ref={hostRef}
+          className="site-footer__ambient-strip"
+          data-testid="site-footer-ambient-strip"
+          data-motion={motionAllowed && !videoFailed ? "active" : "static"}
+          aria-hidden="true"
+        >
+          <img
+            className="site-footer__ambient-poster"
+            src="/brand/atelier-editorial/hero-sunlit-atelier.webp"
+            alt=""
+            width={1280}
+            height={160}
+            decoding="async"
+            loading="lazy"
+            draggable={false}
+          />
+          {motionAllowed && !videoFailed ? (
+            <video
+              ref={ambientVideoRef}
+              className="site-footer__ambient-video"
+              src="/brand/brand-clips/brand-1-dawn-studio.mp4"
+              poster="/brand/atelier-editorial/hero-sunlit-atelier.webp"
+              muted
+              loop
+              playsInline
+              preload="none"
+              tabIndex={-1}
+              aria-hidden="true"
+              data-ready={videoReady ? "true" : "false"}
+              onCanPlay={() => setVideoReady(true)}
+              onError={() => setVideoFailed(true)}
+            />
+          ) : null}
+          <span className="site-footer__ambient-scrim" />
+          <span className="site-footer__ambient-caption [word-break:keep-all]">
+            {bi("오늘의 한 컷이 내일의 작품이 되는 작업실", "A calm studio desk where today's frame becomes tomorrow's story")}
+          </span>
+        </div>
         <div className="site-footer__story-band">
           <Link href="/" className="site-footer__brand min-h-11" aria-label={bi("ToonStudio 홈", "ToonStudio home")}>
             <ToonStudioBrand wordmarkClassName="site-footer__wordmark" />
@@ -124,13 +185,21 @@ export function SiteFooter() {
             {META_LINKS.map((link) => <Link key={link.href} href={link.href}>{t(link.key)}</Link>)}
             {/* /pricing 페이지는 routes 팀이 제공. 푸터에서 요금제 진입점을 유지한다. */}
             <Link href="/pricing">{bi("요금제", "Pricing")}</Link>
-            {/* 제품 투어(/product-tour), 브랜드 필름(/brand-film), 홍보 영상 자료실(/promo-library), 비교(/compare/studio), 기술·API(/tech) 진입점을 푸터에서도 유지한다. */}
+            {/* 제품 투어(/product-tour), MCP·CLI·스킬·로컬 GPU(/integrations), 기기(/devices·/watch), 분산 인프라·5대 벤치마크 진입점을 푸터에서도 유지한다. */}
             <Link href="/product-tour">{bi("제품 투어", "Product tour")}</Link>
+            <Link href="/integrations">{bi("MCP · CLI · 스킬 연동", "MCP, CLI & Skills")}</Link>
+            <Link href="/devices">{bi("보조 기기 · 유휴 GPU", "Devices & Home GPU")}</Link>
+            <Link href="/watch">{bi("스마트워치 컴패니언", "Smartwatch companion")}</Link>
             <Link href="/compare/studio">{bi("경쟁 도구 비교", "Compare tools")}</Link>
             <Link href="/tech">{bi("기술 구조 · MCP API", "Tech · MCP API")}</Link>
             <Link href="/about/technology/infrastructure">{bi("분산 인프라 구성도", "Infrastructure Blueprint")}</Link>
             <Link href="/about/technology/exclusive-capabilities">{bi("독자 기술 · 신기능", "Exclusive capabilities")}</Link>
-            <Link href="/brand-film">{bi("브랜드 필름", "Brand film")}</Link>
+            <Link href="/about/technology/benchmarks">{bi("세부 5대 벤치마크", "5-domain benchmarks")}</Link>
+            <Link href="/about/technology/3d-benchmarks">{bi("3D 벤치마크", "3D benchmarks")}</Link>
+            <Link href="/about/technology/ai-benchmarks">{bi("AI 벤치마크", "AI benchmarks")}</Link>
+            <Link href="/about/technology/collab-benchmarks">{bi("협업 벤치마크", "Collab benchmarks")}</Link>
+            <Link href="/about/technology/market-benchmarks">{bi("마켓 벤치마크", "Market benchmarks")}</Link>
+            <Link href="/about/technology/virtual-office-benchmarks">{bi("가상 오피스 벤치마크", "Virtual office benchmarks")}</Link>
             <Link href="/promo-library">{bi("홍보 영상 자료실", "Promo video library")}</Link>
             <Link href="/install">{bi("앱 설치", "Install app")}</Link>
           </nav>

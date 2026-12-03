@@ -16,11 +16,13 @@ import {
   MANIFEST_SCHEMA,
   MASTER_BATCH_PACKS,
   TRIPO_COMPANION_PROFILES,
+  TRIPO_ZERO_CREDIT_PREPROCESS_STAGES,
   buildMasterBatchPlan,
   calculateJobCredits,
   calculateJobUnitCredits,
   detectSensitiveLeaksInObject,
   detectSensitiveLeaksInText,
+  estimateTextureGpuVramBytes,
   evaluateGlbforgeProfiles,
   extractGlbMetrics,
   parseBudgetCredits,
@@ -504,4 +506,59 @@ test("아트워크 SHA-256 불일치·누락·중복 assetId·팩 크레딧 초�
   assert.equal(runCli(["--plan", "--out-manifest", "/tmp/x.json"], { log: () => {}, error: (m) => errs.push(m) }), 2);
   assert.equal(runCli(["--unknown-flag"], { log: () => {}, error: (m) => errs.push(m) }), 2);
   assert.equal(errs.length, 4);
+});
+
+test("Tripo 0크레딧 전처리 단계 결합 및 KTX2 GPU VRAM 예산(mobile 6MiB / vrm 16MiB / desktop 20MiB)을 검증한다", () => {
+  const plan = buildMasterBatchPlan({ budgetCredits: DEFAULT_BUDGET_CREDITS, dryRun: true });
+  assert.equal(plan.totalCredits, 3145);
+  assert.deepEqual(Object.keys(TRIPO_ZERO_CREDIT_PREPROCESS_STAGES), [
+    "tripo_generate_multiview_images",
+    "tripo_split_image",
+    "tripo_complete_model",
+  ]);
+  for (const pack of plan.packs) {
+    assert.ok(Array.isArray(pack.tripoPreprocessStages) && pack.tripoPreprocessStages.length >= 1);
+    for (const stage of pack.tripoPreprocessStages) {
+      assert.equal(stage.credits, 0);
+    }
+  }
+  const riggedPack = plan.packs.find((p) => p.id === "rigged-characters");
+  assert.ok(riggedPack.tripoPreprocessStages.some((s) => s.tool === "tripo_generate_multiview_images"));
+  assert.ok(riggedPack.glbforgeProfiles.includes("vrm-hero@1"));
+
+  // 비압축 2048x2048 PNG = 2048*2048*4*1.33 ≈ 21.28 MiB -> mobile(6MiB), vrm(16MiB), desktop(20MiB) 모두 VRAM 초과
+  const pngVram = estimateTextureGpuVramBytes(2048, 2048, "image/png");
+  const ktx2Vram = estimateTextureGpuVramBytes(2048, 2048, "image/ktx2");
+  assert.ok(pngVram > 20 * 1024 * 1024);
+  assert.ok(ktx2Vram < 6 * 1024 * 1024);
+
+  const uncompressedGlb = buildSyntheticGlb({
+    triangles: 40_000,
+    drawCalls: 2,
+    materials: 2,
+    textureBuf: makePngHeader(2048, 2048),
+    textureMime: "image/png",
+    extensionsUsed: ["EXT_meshopt_compression"],
+  });
+  const uncompressedEval = evaluateGlbforgeProfiles(extractGlbMetrics(uncompressedGlb, "big-png.glb").metrics);
+  assert.equal(uncompressedEval["mobile-hero@1"].pass, false);
+  assert.equal(uncompressedEval["vrm-hero@1"].pass, false);
+  assert.equal(uncompressedEval["desktop-hero@1"].pass, false);
+  assert.ok(uncompressedEval["vrm-hero@1"].violations.some((v) => v.includes("GPU VRAM 초과")));
+
+  const ktx2Glb = buildSyntheticGlb({
+    triangles: 40_000,
+    drawCalls: 2,
+    materials: 2,
+    textureBuf: makeKtx2Header(2048, 2048),
+    textureMime: "image/ktx2",
+    extensionsUsed: ["EXT_meshopt_compression", "KHR_texture_basisu"],
+  });
+  const ktx2Metrics = extractGlbMetrics(ktx2Glb, "ktx2.glb").metrics;
+  assert.equal(ktx2Metrics.ktx2Compressed, true);
+  assert.equal(ktx2Metrics.uncompressedTextureCount, 0);
+  const ktx2Eval = evaluateGlbforgeProfiles(ktx2Metrics);
+  assert.equal(ktx2Eval["mobile-hero@1"].pass, true);
+  assert.equal(ktx2Eval["vrm-hero@1"].pass, true);
+  assert.equal(ktx2Eval["desktop-hero@1"].pass, true);
 });

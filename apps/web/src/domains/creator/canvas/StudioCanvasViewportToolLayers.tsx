@@ -310,6 +310,17 @@ export function StudioCanvasViewportToolLayers({
   wetMixRadius,
   setPerspectiveEyeLevelY,
 }: StudioCanvasViewportToolLayersProps) {
+  const retouchOrMaskCursorArmed =
+    smudgeArmed
+    || liquifyArmed
+    || dodgeBurnArmed
+    || wetMixArmed
+    || layerMaskPaintArmed
+    || quickMaskArmed
+    || filterMaskPaintArmed
+    || healCloneArmed
+    || historyBrushArmed;
+
   return (
     <>
             {/* A selected coordinate object is lifted here only while it is being dragged. Konva
@@ -372,6 +383,7 @@ export function StudioCanvasViewportToolLayers({
               && !canvasInteractionBlocked
               && !isSpacePressed
               && !isPanning
+              && !retouchOrMaskCursorArmed
               && tool === "draw"
               && isStudioBrushCursorMode(drawMode)
               && (
@@ -456,7 +468,7 @@ export function StudioCanvasViewportToolLayers({
                   ref={filterMaskCursorRef as RefObject<Konva.Circle | null>}
                   visible={false}
                   radius={Math.max(1.5, filterMaskRadius)}
-                  stroke="#8b5cf6"
+                  stroke="#2563eb"
                   strokeWidth={1.25 / effScale}
                   dash={[3 / effScale, 3 / effScale]}
                   opacity={0.9}

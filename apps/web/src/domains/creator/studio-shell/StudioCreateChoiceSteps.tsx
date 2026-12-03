@@ -123,13 +123,14 @@ const START_WORKSPACES: Record<StudioCreateStartChoice, { art: StudioArtworkTool
   files: { art: "projects", ko: "파일 가져오기", en: "Import files" },
 };
 
-export function StudioCreateStartStep({ selected, editorEntry, onStartPoint }: {
+export function StudioCreateStartStep({ selected, editorEntry, allowEditor = editorEntry, onStartPoint }: {
   readonly selected: StudioCreateStartChoice;
   readonly editorEntry: boolean;
+  readonly allowEditor?: boolean;
   readonly onStartPoint: (value: StudioCreateStartChoice) => void;
 }) {
   const bt = useBilingual("StudioModeProjectCreatePage");
-  const options = editorEntry ? [EDITOR_START, ...STUDIO_PROJECT_START_POINT_OPTIONS] : STUDIO_PROJECT_START_POINT_OPTIONS;
+  const options = allowEditor ? [EDITOR_START, ...STUDIO_PROJECT_START_POINT_OPTIONS] : STUDIO_PROJECT_START_POINT_OPTIONS;
   const choices = (
     <div className="mt-3 grid gap-2 sm:grid-cols-2" data-studio-start-options>
       {options.map((option) => (

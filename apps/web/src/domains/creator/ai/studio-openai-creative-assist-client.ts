@@ -35,7 +35,7 @@ export interface StudioOpenAiModeDescriptor {
 
 export interface StudioOpenAiAssistStatus {
   readonly configured: boolean;
-  readonly provider: "openai";
+  readonly provider: string;
   readonly model: string;
   readonly keyLocation: "server-env-only";
   readonly storeData: false;
@@ -275,7 +275,7 @@ export type StudioOpenAiStructuredResult =
   | StudioOpenAiExtendedStructuredResult;
 
 export interface StudioOpenAiAssistSuccess {
-  readonly provider: "openai";
+  readonly provider: string;
   readonly model: string;
   readonly result: StudioOpenAiStructuredResult;
   readonly privacy: {
@@ -379,7 +379,7 @@ function isNonNegativeInteger(value: unknown): boolean {
 /** 응답과 저장본에 공통으로 필요한 정보와 모드별 본문을 확인한다. */
 export function isValidStudioOpenAiAssistSuccess(value: unknown): value is StudioOpenAiAssistSuccess {
   const response = asRecord(value);
-  if (!response || response.provider !== "openai" ||
+  if (!response || typeof response.provider !== "string" || !response.provider.trim() ||
     typeof response.model !== "string" || !response.model.trim()) return false;
   const privacy = asRecord(response.privacy);
   const quota = asRecord(response.quota);
@@ -449,7 +449,7 @@ export async function fetchStudioOpenAiAssistStatus(options: {
     if (typeof json.configured !== "boolean") return createOfflineOpenAiStatusFallback();
     return {
       configured: json.configured,
-      provider: "openai",
+      provider: typeof json.provider === "string" && json.provider.trim() ? json.provider.trim() : "openai",
       model: typeof json.model === "string" ? json.model : "gpt-4o-mini",
       keyLocation: "server-env-only",
       storeData: false,

@@ -7,12 +7,22 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
+  Optional,
   Post,
+  Query,
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from "@nestjs/common";
 
+import { AdminMutationGuard } from "../admin/admin-mutation.guard";
+import {
+  InMemoryStudioAiCostLedger,
+  STUDIO_AI_COST_ESTIMATE_DISCLAIMER,
+  STUDIO_AI_COST_LEDGER,
+  summarizeStudioAiCosts,
+} from "./studio-ai-cost-ledger";
 import { StudioAiImageDto } from "./studio-ai-image.dto";
 import { StudioAiImageService } from "./studio-ai-image.service";
 import { StudioAiMessagesDto } from "./studio-ai-messages.dto";
@@ -60,12 +70,36 @@ export class StudioAiController {
   constructor(
     @Inject(StudioAiService) private readonly studioAiService: StudioAiService,
     @Inject(StudioAiImageService) private readonly studioAiImageService: StudioAiImageService,
+    @Optional() @Inject(STUDIO_AI_COST_LEDGER) private readonly costLedger?: InMemoryStudioAiCostLedger,
   ) {}
 
   @Get("status")
   @Header("Cache-Control", "no-store, max-age=0")
   status() {
     return { ...this.studioAiService.status(), images: this.studioAiImageService.status() };
+  }
+
+  /** 어드민 전용 AI 추정 원가 원장 집계 조회 (`GET /api/studio-ai/admin/cost-ledger`). */
+  @Get("admin/cost-ledger")
+  @UseGuards(AdminMutationGuard)
+  @Header("Cache-Control", "no-store, max-age=0")
+  adminCostLedger(
+    @Query("provider") provider?: string,
+    @Query("model") model?: string,
+    @Query("dayKey") dayKey?: string,
+  ) {
+    const query = {
+      ...(provider?.trim() ? { provider: provider.trim() } : {}),
+      ...(model?.trim() ? { model: model.trim() } : {}),
+      ...(dayKey?.trim() ? { dayKey: dayKey.trim() } : {}),
+    };
+    const records = this.costLedger ? this.costLedger.list(query) : [];
+    const summary = summarizeStudioAiCosts(records);
+    return {
+      ...summary,
+      disclaimer: STUDIO_AI_COST_ESTIMATE_DISCLAIMER,
+      storedRecords: this.costLedger?.size ?? 0,
+    };
   }
 
   @Post("chat")

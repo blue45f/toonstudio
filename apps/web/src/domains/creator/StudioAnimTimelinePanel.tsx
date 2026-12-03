@@ -406,6 +406,7 @@ export function StudioAnimTimelinePanel({
                   key={`ruler-${col}`}
                   type="button"
                   onClick={() => onScrub(col)}
+                  aria-label={`프레임 ${col + 1}로 이동`}
                   title={`프레임 ${col + 1}로 이동`}
                   className="sticky top-0 z-10 flex items-center justify-center border-b border-r border-line/50 bg-panel text-[0.62rem] tabular-nums text-fg-3 hover:bg-raised"
                   style={{ height: ROW_H_PX }}
@@ -433,11 +434,9 @@ export function StudioAnimTimelinePanel({
                       )}
                       style={{ height: ROW_H_PX }}
                     >
-                      {row.hidden ? (
-                        <EyeOff size={11} className="shrink-0 text-fg-3" aria-hidden />
-                      ) : (
-                        <Eye size={11} className="shrink-0 text-fg-3/60" aria-hidden />
-                      )}
+                      {row.hidden
+                        ? <EyeOff size={11} className="shrink-0 text-fg-3" aria-hidden />
+                        : <Eye size={11} className="shrink-0 text-fg-3/60" aria-hidden />}
                       {row.locked && <Lock size={10} className="shrink-0 text-fg-3" aria-hidden />}
                       <span className="min-w-0 flex-1 truncate">{row.label}</span>
                     </button>
@@ -453,11 +452,16 @@ export function StudioAnimTimelinePanel({
                       const canEdit = row.eligible && !row.locked;
                       const showGhostAdd = isEmpty && canEdit && isPlayheadCol;
 
+                      const cellSuffix = isKeyframe
+                        ? `프레임 ${col + 1} 키프레임. 더블클릭이나 우클릭으로 지우고, 드래그로 옮겨요`
+                        : `프레임 ${col + 1}${showGhostAdd ? " — 여기에 키프레임 추가" : ""}`;
+
                       return (
                         <div
                           key={col}
                           role="button"
                           tabIndex={0}
+                          aria-label={`${row.label} ${cellSuffix}`}
                           onClick={() => onScrub(col)}
                           onKeyDown={(e) => {
                             if (e.key !== "Enter" && e.key !== " ") return;
@@ -489,11 +493,7 @@ export function StudioAnimTimelinePanel({
                             const from = Number(raw.slice(sepIdx + 2));
                             if (Number.isFinite(from)) onMoveKeyframe(row.id, from, col);
                           }}
-                          title={
-                            isKeyframe
-                              ? `프레임 ${col + 1} 키프레임. 더블클릭이나 우클릭으로 지우고, 드래그로 옮겨요`
-                              : `프레임 ${col + 1}${showGhostAdd ? " — 여기에 키프레임 추가" : ""}`
-                          }
+                          title={cellSuffix}
                           className={cn(
                             "group relative flex items-center justify-center border-b border-r border-line/30",
                             !row.eligible && "opacity-40",

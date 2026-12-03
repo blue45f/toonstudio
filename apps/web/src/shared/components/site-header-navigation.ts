@@ -1,4 +1,4 @@
-import { BookOpen, GraduationCap, LayoutGrid, UsersRound, type LucideIcon } from "lucide-react";
+import { BookOpen, GraduationCap, LayoutGrid, Plug, Smartphone, UsersRound, type LucideIcon } from "lucide-react";
 
 import {
   SITE_NAVIGATION_GROUPS,
@@ -24,6 +24,12 @@ import { canonicalSitePath } from "@/shared/lib/site-route-authority";
  * 협업(제작 관리·팀·구인)은 독립 축이 아니라 "함께 만들기" 묶음으로 내 작업 패널 안에
  * 들어간다. 팀이 없는 사용자에게 상시 축으로 보일 이유가 없고, 팀이 있는 사용자는 같은
  * 패널에서 1클릭으로 닿는다. 어느 목적지도 삭제하지 않았다 — 전체 메뉴·⌘K도 그대로다.
+ *
+ * 2026-12-02 가상 스튜디오 승격: "만들기" 그룹 꼴찌(2단계 깊이)에 숨어 있던 가상
+ * 스튜디오를 1차 메뉴로 올린다. 2026-11-18의 5개 결정은 "가상 스튜디오 없음"이 아니라
+ * 당시 우선순위였고, 진입이 어렵다는 지적이 반복돼 독립 축으로 분리한다. 지도
+ * (SITE_NAVIGATION_ITEMS)의 audience "signed-in"은 그대로 둔다. 헤더는 기존 패널과
+ * 동일하게 노출만 하고, 가상 스튜디오는 게스트 입장(guestSpawn)을 지원한다.
  */
 
 export interface HeaderNavigationChild {
@@ -52,7 +58,7 @@ export interface HeaderPrimaryNavigationItem {
   readonly groups?: readonly HeaderNavigationChildGroup[];
 }
 
-export type HeaderSectionId = "studio" | "explore" | "market" | "learn" | "community";
+export type HeaderSectionId = "studio" | "virtual-studio" | "explore" | "market" | "learn" | "community";
 
 const NAV_ITEMS = SITE_NAVIGATION_ITEMS;
 
@@ -126,6 +132,26 @@ const HEADER_EXTRA_CHILDREN = {
       en: "The formula behind rankings and how to verify it",
     },
   },
+  learnIntegrations: {
+    id: "header-learn-integrations",
+    href: "/integrations",
+    icon: Plug,
+    label: { ko: "MCP · CLI · 플러그인 연동", en: "MCP, CLI & plugins" },
+    description: {
+      ko: "AI 에이전트 MCP, 공식 스킬, 로컬 Ollama·유휴 GPU 연동",
+      en: "AI agent MCP, official skills, CLI, local Ollama & home GPU",
+    },
+  },
+  learnDevices: {
+    id: "header-learn-devices",
+    href: "/devices",
+    icon: Smartphone,
+    label: { ko: "보조 기기 · 스마트워치", en: "Devices & smartwatch" },
+    description: {
+      ko: "태블릿, QR 팔레트, 풋 페달, 워치 크라운 컴패니언 연결",
+      en: "Pair tablets, QR palettes, foot pedals and smartwatch crown",
+    },
+  },
 } as const satisfies Record<string, HeaderNavigationChild>;
 
 const GROUP_TEXT = {
@@ -146,7 +172,7 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
       {
         id: "make",
         label: GROUP_TEXT.make,
-        children: childrenFromNavGroup("create", ["studio", "make", "comic", "shaper", "bg3d", "virtual-studio"]),
+        children: childrenFromNavGroup("create", ["studio", "make", "comic", "shaper", "bg3d"]),
       },
       {
         id: "together",
@@ -158,6 +184,12 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
         ],
       },
     ],
+  },
+  {
+    id: "virtual-studio",
+    href: NAV_ITEMS.virtualStudio.href,
+    label: NAV_ITEMS.virtualStudio.label,
+    description: NAV_ITEMS.virtualStudio.description,
   },
   {
     id: "explore",
@@ -188,7 +220,9 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
         id: "study",
         label: GROUP_TEXT.study,
         children: [
-          ...childrenFromNavGroup("grow", ["research"]),
+          ...childrenFromNavGroup("grow", ["research", "technology"]),
+          HEADER_EXTRA_CHILDREN.learnIntegrations,
+          HEADER_EXTRA_CHILDREN.learnDevices,
           HEADER_EXTRA_CHILDREN.learnClassroom,
           HEADER_EXTRA_CHILDREN.learnGuide,
         ],
@@ -220,7 +254,7 @@ const STUDIO_ASSET_PREFIXES = [
   "/brush-lab", "/shaper", "/music",
 ] as const;
 const STUDIO_CREATE_PREFIXES = ["/studio/new", "/studio/import", "/make"] as const;
-const STUDIO_LEARN_PREFIXES = ["/learn", "/help", "/guide", "/studio/manual", "/developers"] as const;
+const STUDIO_LEARN_PREFIXES = ["/learn", "/help", "/guide", "/studio/manual", "/developers", "/integrations", "/devices", "/watch"] as const;
 const STUDIO_PUBLISH_PREFIXES = [
   "/studio/publish", "/publishing", "/publish", "/creator", "/automation", "/creator-support", "/cuts/studio",
 ] as const;
@@ -267,8 +301,9 @@ const HEADER_SECTION_BY_HREF: Readonly<Record<string, HeaderSectionId>> = Object
  */
 export function headerSectionForPath(rawPathname: string): HeaderSectionId | null {
   const pathname = canonicalSitePath(rawPathname);
-  // 가상 스튜디오와 협업은 내 작업 구역의 하위 묶음이다(패널 안에서 현재 위치로 표시된다).
-  if (VIRTUAL_STUDIO_PATTERN.test(pathname)) return "studio";
+  // 가상 스튜디오는 2026-12-02부터 독립 1차 축이다. 협업은 내 작업 구역의 하위
+  // 묶음이라 패널 안에서 현재 위치로 표시된다.
+  if (VIRTUAL_STUDIO_PATTERN.test(pathname)) return "virtual-studio";
   if (pathMatchesAny(pathname, COLLABORATION_PURPOSE_PREFIXES)) return "studio";
   // 리서치 데스크는 단일 지도에서도 자료·성장(grow) 그룹이라 배우기 구역으로 본다.
   if (pathMatchesAny(pathname, STUDIO_LEARN_PREFIXES) || matchesPrefix(pathname, "/research")) return "learn";
@@ -293,7 +328,6 @@ export function purposeActive(pathname: string, href: string, exact?: boolean): 
   const destination = TOONSTUDIO_PRIMARY_NAVIGATION.find((entry) => entry.href === href);
   if (destination) return workspaceNavigationActiveId(pathname) === destination.id;
   if (href === "/studio") return isStudioWorkPurpose(pathname);
-  if (href === "/studio/space") return VIRTUAL_STUDIO_PATTERN.test(pathname);
   if (href === "/production") return pathMatchesAny(pathname, COLLABORATION_PURPOSE_PREFIXES);
   if (href === "/studio/assets") return pathMatchesAny(pathname, STUDIO_ASSET_PREFIXES);
   if (href === "/studio/publish") return pathMatchesAny(pathname, STUDIO_PUBLISH_PREFIXES);

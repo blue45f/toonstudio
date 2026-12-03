@@ -230,12 +230,18 @@ function RecordingBoothWorkspace({
                 {bt("WebM 받기", "Download WebM")}
               </button> : null}
               {saveState !== "saved" && saveState !== "saving" ? <button type="button" onClick={() => {
-                if (window.confirm(bt("이 테이크를 기기에서 지울까요?", "Delete this take from this device?"))) void booth.discardTake(take.id);
+                let confirmed: boolean;
+                try {
+                  confirmed = window.confirm(bt("이 테이크를 기기에서 지울까요?", "Delete this take from this device?"));
+                } catch {
+                  confirmed = true;
+                }
+                if (confirmed) void booth.discardTake(take.id);
               }}>{bt("테이크 삭제", "Delete take")}</button> : null}
               {saveState === "saved" ? (
                 <span>{bt("프로젝트 소재에 넣었어요", "Added to project assets")}</span>
               ) : saveState === "saving" ? (
-                <button type="button" disabled>
+                <button type="button" disabled aria-busy="true" title={bt("프로젝트 소재로 업로드하고 있어요.", "Uploading take to project assets.")}>
                   {bt("저장 중…", "Saving…")}
                 </button>
               ) : saveState === "failed" ? (

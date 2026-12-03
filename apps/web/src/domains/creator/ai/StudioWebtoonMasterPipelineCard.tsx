@@ -40,6 +40,7 @@ import {
   runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector,
   runAssistWineBarriqueCheeseJamonChocolatePotStillDirector,
 } from "./assist/assist-localize";
+import { ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO } from "./assist/assist-alt-text";
 import {
   buildDeterministicHandPropGripLock,
   buildDeterministicPanelBorderGutterLock,
@@ -285,23 +286,23 @@ export function StudioWebtoonMasterPipelineCard({
       data-testid="studio-webtoon-master-pipeline-card"
       className={cn(PANEL_CARD_CLASS, "gap-2.5 border-accent bg-panel")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
           <Wand2 size={14} className="text-accent" aria-hidden="true" />
-          통합 K-웹툰 마스터 파이프라인 (대사 말투 · 클리프행어 · 와이어프레임)
+          웹툰 대사·클리프행어·컷 구성 통합 편집
         </span>
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.62rem] font-bold text-accent">
-          글로벌 플랫폼 적합도 {creatorEcosystemReport.globalKContentPlatformScore}점 · 예상 절감{" "}
+        <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
+          플랫폼 적합도 {creatorEcosystemReport.globalKContentPlatformScore}점 · 예상 절감{" "}
           {creatorEcosystemReport.estimatedTimeSavedMinutes}분
         </span>
       </div>
 
       {/* 캐릭터 말투 아키타입 선택 및 티키타카 대사·효과음 교차 추천 */}
-      <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5 text-[0.65rem]">
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1 font-bold text-fg-2">
-            <MessageSquareQuote size={12} className="text-accent" aria-hidden="true" />
-            캐릭터 말투 아키타입 대사, 독백, 효과음(SFX) 교차 추천 ({dialogueExchange.speechEndingStyle} · 일관성{" "}
+      <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-bold text-fg-2 [word-break:keep-all]">
+            <MessageSquareQuote size={14} className="text-accent" aria-hidden="true" />
+            캐릭터 말투 아키타입 대사·효과음(SFX) ({dialogueExchange.speechEndingStyle} · 일관성{" "}
             {dialogueExchange.voiceConsistencyScore}점)
           </span>
           <button
@@ -314,17 +315,17 @@ export function StudioWebtoonMasterPipelineCard({
               onApplyScript(combined);
             }}
             className={cn(
-              "inline-flex items-center gap-1 rounded-md border border-accent bg-accent-soft px-2 py-0.5 text-[0.62rem] font-bold text-accent hover:bg-raised",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors hover:bg-raised [word-break:keep-all]",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
           >
-            <Sparkles size={11} aria-hidden="true" />
+            <Sparkles size={14} aria-hidden="true" />
             티키타카 대사 대본에 추가
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
           {VOICE_ARCHETYPE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
@@ -332,7 +333,7 @@ export function StudioWebtoonMasterPipelineCard({
               aria-pressed={voiceArchetype === opt.id}
               onClick={() => setVoiceArchetype(opt.id)}
               className={cn(
-                "rounded-md border px-2 py-0.5 text-[0.6rem] font-semibold",
+                "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 voiceArchetype === opt.id
@@ -448,7 +449,7 @@ export function StudioWebtoonMasterPipelineCard({
         </summary>
         <div className="mt-2 flex flex-col gap-1.5 text-[0.61rem]">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex flex-wrap gap-1" role="group" aria-label="캐릭터 관계성 구도 선택">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="캐릭터 관계성 구도 선택">
               {RELATIONSHIP_OPTIONS.map((rel) => (
                 <button
                   key={rel.id}
@@ -456,7 +457,7 @@ export function StudioWebtoonMasterPipelineCard({
                   aria-pressed={relationshipDynamic === rel.id}
                   onClick={() => setRelationshipDynamic(rel.id)}
                   className={cn(
-                    "rounded border px-2 py-0.5 text-[0.59rem] font-semibold",
+                    "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     relationshipDynamic === rel.id
@@ -473,12 +474,12 @@ export function StudioWebtoonMasterPipelineCard({
               data-testid="apply-fabulator-chain-script-btn"
               onClick={() => onApplyScript(fabulatorNarrativeChain.readyToDirectScript)}
               className={cn(
-                "inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent hover:bg-raised",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors hover:bg-raised [word-break:keep-all]",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
             >
-              <Sparkles size={10} aria-hidden="true" />
+              <Sparkles size={13} aria-hidden="true" />
               페뷸레이터 5단계 대본 적용
             </button>
           </div>
@@ -514,7 +515,7 @@ export function StudioWebtoonMasterPipelineCard({
               고정 시드: {genvasCharacterPoseLock.characterIdentityToken}
             </span>
           </div>
-          <div className="flex flex-wrap gap-1" role="group" aria-label="젠버스 웹툰 포즈 프리셋 선택">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="젠버스 웹툰 포즈 프리셋 선택">
             {GENVAS_POSE_PRESETS.map((pose) => (
               <button
                 key={pose.id}
@@ -522,7 +523,7 @@ export function StudioWebtoonMasterPipelineCard({
                 aria-pressed={posePresetId === pose.id}
                 onClick={() => setPosePresetId(pose.id)}
                 className={cn(
-                  "rounded border px-2 py-0.5 text-[0.59rem] font-semibold",
+                  "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   posePresetId === pose.id
@@ -581,7 +582,7 @@ export function StudioWebtoonMasterPipelineCard({
                     )
                   }
                   className={cn(
-                    "rounded border px-2 py-0.5 text-[0.59rem] font-semibold",
+                    "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     active
@@ -617,28 +618,31 @@ export function StudioWebtoonMasterPipelineCard({
       {/* AI 수석 PD 스토리보드·대사 서브텍스트·4레이어 실시간 코칭 */}
       <div
         data-testid="claude-storyboard-assist-panel"
-        className="flex flex-col gap-1.5 rounded-lg border border-accent bg-card p-2.5 text-[0.62rem]"
+        className="flex flex-col gap-2 rounded-lg border border-accent bg-card p-3 text-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="inline-flex items-center gap-1 font-bold text-fg">
-            <Sparkles size={12} className="text-accent" aria-hidden="true" />
-            AI 수석 PD 코칭 ({activeAiAssist.source === "claude-live" ? "AI 실시간" : "로컬 하이브리드"} · 모델:{" "}
-            {activeAiAssist.model})
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-bold text-fg [word-break:keep-all]">
+            <Sparkles size={14} className="text-accent" aria-hidden="true" />
+            AI 스토리보드 연출 코칭 (
+            {activeAiAssist.source === "claude-live"
+              ? `AI 실시간 · ${activeAiAssist.model}`
+              : ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO}
+            )
           </span>
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               data-testid="run-claude-storyboard-assist-btn"
               disabled={isRunningAiAssist}
               onClick={() => void handleRunClaudeStoryboardAssist()}
               className={cn(
-                "inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent hover:bg-raised disabled:opacity-50",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors hover:bg-raised disabled:opacity-50 [word-break:keep-all]",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
             >
-              <Wand2 size={10} aria-hidden="true" />
-              {isRunningAiAssist ? "AI 분석 중..." : "AI 수석 PD 코칭 실행"}
+              <Wand2 size={14} aria-hidden="true" />
+              {isRunningAiAssist ? "연출 코칭 확인 중..." : "연출 코칭 실행"}
             </button>
             <button
               type="button"
@@ -651,7 +655,7 @@ export function StudioWebtoonMasterPipelineCard({
                 onApplyScript(combined);
               }}
               className={cn(
-                "inline-flex items-center gap-1 rounded border border-line bg-raised px-2 py-0.5 text-[0.6rem] font-semibold text-fg-2 hover:bg-card",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-card [word-break:keep-all]",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -691,9 +695,11 @@ export function StudioWebtoonMasterPipelineCard({
         </div>
         <div
           data-testid="wave57-59-domain-consistency-bar"
-          className="mt-1.5 flex flex-wrap items-center gap-1 border-t border-line pt-1.5 text-[0.58rem]"
+          className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-xs"
         >
-          <span className="font-semibold text-accent">Wave 57~59 (1,140대 플랫폼 · 188태스크):</span>
+          <span className="font-semibold text-accent [word-break:keep-all]">
+            전통·공예·스포츠·특수 시설 고증 가이드:
+          </span>
           {(
             [
               ["국악·종묘제례악", () => runAssistJongmyoGayageumGeomungoDaegeumJangguDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "국악" }).then((r) => onApplyScript(`${scriptInput}\n[국악고증] ${r.data.gayageum12AnjokAndGeomungoSuldaeKo}`))],
@@ -703,14 +709,14 @@ export function StudioWebtoonMasterPipelineCard({
               ["마샬러, 등대, 시계탑", () => runAssistMarshallerLighthouseAntarcticObservatoryClockDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "등대" }).then((r) => onApplyScript(`${scriptInput}\n[특수시설] ${r.data.observatoryDomeSlitAndClockTowerEscapementKo}`))],
               ["유리, 루시어, 보석루페", () => runAssistGlassblowingLuthierDiamondLoupeShoemakerDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "공예" }).then((r) => onApplyScript(`${scriptInput}\n[명장공예] ${r.data.gemologist10xLoupeAtEyeAndLockingTweezersKo}`))],
               ["3DGS, NeRF, FACS, 시선", () => runAssist3dgsNerfControlnet4FacsSfx3dSaccadeDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "3DGS" }).then((r) => onApplyScript(`${scriptInput}\n[3DGS/FACS] ${r.data.controlnet4WayMixerAndFacsDuchenneSmileKo}`))],
-              ["1140대하이퍼·독소조항", () => runAssistToonstudio1140HyperSynthesisLegalOstDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "하이퍼" }).then((r) => onApplyScript(`${scriptInput}\n[1140하이퍼] ${r.data.unfairContractLegalScannerAndBirthdayCafeSpecKo}`))],
+              ["계약·팬이벤트 고증", () => runAssistToonstudio1140HyperSynthesisLegalOstDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "계약" }).then((r) => onApplyScript(`${scriptInput}\n[계약/이벤트] ${r.data.unfairContractLegalScannerAndBirthdayCafeSpecKo}`))],
             ] as const
           ).map(([label, act]) => (
             <button
               key={label}
               type="button"
               onClick={() => void act()}
-              className="rounded border border-line bg-panel px-1.5 py-0.5 text-fg-2 hover:border-accent hover:text-accent"
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 transition-colors hover:border-accent hover:text-accent [word-break:keep-all]"
             >
               {label}
             </button>
@@ -718,9 +724,11 @@ export function StudioWebtoonMasterPipelineCard({
         </div>
         <div
           data-testid="wave60-62-domain-consistency-bar"
-          className="mt-1.5 flex flex-wrap items-center gap-1 border-t border-line pt-1.5 text-[0.58rem]"
+          className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-xs"
         >
-          <span className="font-semibold text-accent">Wave 60~62 (1,200대 플랫폼 · 196태스크):</span>
+          <span className="font-semibold text-accent [word-break:keep-all]">
+            근대 소품·전통 문화·연재 마감 고증 가이드:
+          </span>
           {(
             [
               ["에니그마, 암실, 활판", () => runAssistEnigmaMorseDarkroomLetterpressPhonographDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "에니그마" }).then((r) => onApplyScript(`${scriptInput}\n[근대통신/인쇄] ${r.data.trenchPeriscopeAndEnigma3RotorPlugboardKo}`))],
@@ -729,11 +737,16 @@ export function StudioWebtoonMasterPipelineCard({
               ["장독대, 한지, 나전칠기", () => runAssistJangdokdaeKimjangHanjiOnggiNajeonchilgiDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "전통공예" }).then((r) => onApplyScript(`${scriptInput}\n[전통발효/공예] ${r.data.jangdokdaeMejuStrawRopeAndKimjangBuriedOnggiKo}`))],
               ["와인배럴, 하몽, 증류기", () => runAssistWineBarriqueCheeseJamonChocolatePotStillDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "양조" }).then((r) => onApplyScript(`${scriptInput}\n[미식/양조] ${r.data.oakWineBarrique225LAndParmigianoSoundingHammerKo}`))],
               ["방패연, 씨름샅바, 택견", () => runAssistBangpaeyeonSsireumSatbaTaekkyeonMaedeupDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "민속" }).then((r) => onApplyScript(`${scriptInput}\n[민속/무예] ${r.data.danoSwingStandingWaitAndSsireumSatbaRightLoopKo}`))],
-              ["1000화패러독스·SFX복원", () => runAssistCrossover1000EpParadoxWrinkleBakerSfxRedrawDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "패러독스" }).then((r) => onApplyScript(`${scriptInput}\n[패러독스/SFX] ${r.data.multiStudioCrossoverBridgeAnd1000EpParadoxSolverKo}`))],
-              ["1200밀레니엄·4:4:4무손실", () => runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "밀레니엄" }).then((r) => onApplyScript(`${scriptInput}\n[1200밀레니엄] ${r.data.simulpub6PlatformRoyaltySplitAndChroma444LosslessKo}`))],
+              ["장편 연속성·효과음 복원", () => runAssistCrossover1000EpParadoxWrinkleBakerSfxRedrawDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "장편" }).then((r) => onApplyScript(`${scriptInput}\n[장편/SFX] ${r.data.multiStudioCrossoverBridgeAnd1000EpParadoxSolverKo}`))],
+              ["동시연재 정산·무손실 출력", () => runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "연재" }).then((r) => onApplyScript(`${scriptInput}\n[동시연재] ${r.data.simulpub6PlatformRoyaltySplitAndChroma444LosslessKo}`))],
             ] as const
           ).map(([label, act]) => (
-            <button key={label} type="button" onClick={() => void act()} className="rounded border border-line bg-panel px-1.5 py-0.5 text-fg-2 hover:border-accent hover:text-accent">
+            <button
+              key={label}
+              type="button"
+              onClick={() => void act()}
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 transition-colors hover:border-accent hover:text-accent [word-break:keep-all]"
+            >
               {label}
             </button>
           ))}

@@ -38,6 +38,7 @@ import {
 import { dbPool } from "../../platform/database";
 import { isAdminUser } from "../../server/app-config";
 import { logAuditAction } from "../admin/admin-types";
+import { GROWTH_MILESTONES } from "./growth-milestones";
 
 const RESERVATION_TTL_MS = 10 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
@@ -145,8 +146,6 @@ function sourcePriority(source: string): number {
   return 100;
 }
 
-
-
 function kstDayBounds(date = new Date()): {
   dayKey: string;
   start: Date;
@@ -213,6 +212,7 @@ export class MembershipWalletService {
           )),
       ),
       rewardMilestones: REWARD_MILESTONES,
+      growthMilestones: GROWTH_MILESTONES,
       policyNotes: {
         paymentsEnabled: false,
         pointsAreCashEquivalent: false,

@@ -1,5 +1,5 @@
 import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, ChevronDown, FolderOpen, MessageSquareText, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, FolderOpen, MessageSquareText, PenTool } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 
 import Link from "@/shared/navigation/router-link";
@@ -178,7 +178,7 @@ export function StudioProjectLibraryManagementContent({
         className="studio-vivid-create"
       >
         <div className="studio-vivid-create-heading">
-          <span className="studio-vivid-create-mark" aria-hidden="true"><Sparkles size={22} strokeWidth={1.6} /></span>
+          <span className="studio-vivid-create-mark" aria-hidden="true"><PenTool size={20} strokeWidth={1.6} /></span>
           <div>
             <span className="studio-vivid-eyebrow">{bi("바로 시작", "Quick start")}</span>
             <h2>{hasPersonalResume ? bi("새로운 장면을 시작해요", "Start a new scene") : bi("어떤 이야기를 만들까요?", "What will you create?")}</h2>

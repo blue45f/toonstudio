@@ -55,14 +55,12 @@ describe("라이브러리 라이선스 현황 데이터", () => {
 });
 
 describe("AI 모델 자산 라이선스 데이터", () => {
-  it("고지가 있는 모델 열한 개의 크기·역할과 권리 상태를 담는다", () => {
-    expect(ENGINEERING_MODEL_ASSET_LICENSES).toHaveLength(11);
+  it("비상업 모델 제거 후 고지가 있는 허용형 모델 아홉 개의 크기·역할과 권리 상태를 담는다", () => {
+    expect(ENGINEERING_MODEL_ASSET_LICENSES).toHaveLength(9);
     const expectedLicenses = new Map([
       ["u2netp.onnx", "Apache-2.0"],
-      ["tag2pix.onnx", "Non-commercial; redistribution restricted"],
       ["teed.onnx", "MIT"],
       ["realesrgan-anime-6b.onnx", "BSD-3-Clause"],
-      ["animegan2-paprika.onnx", "Unresolved upstream terms"],
       ["animegan2-face-paint-512-v2.onnx", "MIT (repository checkpoint)"],
       ["slimsam-77-vision-encoder-q8.onnx", "Apache-2.0"],
       ["slimsam-77-mask-decoder-q8.onnx", "Apache-2.0 (modified)"],
@@ -75,13 +73,15 @@ describe("AI 모델 자산 라이선스 데이터", () => {
       expect(model.license.length, model.file).toBeGreaterThan(0);
       expect(model.bytes, model.file).toBeGreaterThan(0);
       expect(model.role.ko.length, model.file).toBeGreaterThan(0);
-      expect(["declared-permissive", "restricted", "unverified"], model.file).toContain(model.rightsStatus);
+      expect(model.rightsStatus, model.file).toBe("declared-permissive");
     }
   });
 
-  it("배포 차단 두 모델과 학습 출처 검토 두 모델(MIT 체크포인트·말풍선 검출기)을 구별한다", () => {
+  it("배포 차단 모델은 번들 목록에서 완전히 제거되고 학습 출처 검토 두 모델(MIT 체크포인트·말풍선 검출기)만 유지된다", () => {
     const blocked = ENGINEERING_MODEL_ASSET_LICENSES.filter((model) => model.rightsStatus !== "declared-permissive");
-    expect(blocked.map((model) => model.file)).toEqual(["tag2pix.onnx", "animegan2-paprika.onnx"]);
+    expect(blocked).toHaveLength(0);
+    expect(ENGINEERING_MODEL_ASSET_LICENSES.some((model) => model.file === "tag2pix.onnx")).toBe(false);
+    expect(ENGINEERING_MODEL_ASSET_LICENSES.some((model) => model.file === "animegan2-paprika.onnx")).toBe(false);
     const checkpointReview = ENGINEERING_MODEL_ASSET_LICENSES.filter((model) => model.license === "MIT (repository checkpoint)");
     expect(checkpointReview.map((model) => model.file)).toEqual(["animegan2-face-paint-512-v2.onnx"]);
     expect(checkpointReview[0]?.note?.ko).toContain("추가 검토");
@@ -132,27 +132,15 @@ describe("AI 모델 자산 라이선스 데이터", () => {
     expect(depth?.note?.ko).not.toContain("추가 검토");
   });
 
-  it("코드 MIT와 별개인 Tag2Pix 가중치의 비상업·재배포 제한을 드러낸다", () => {
-    const tag2pix = ENGINEERING_MODEL_ASSET_LICENSES.find((model) => model.file === "tag2pix.onnx");
-    expect(tag2pix?.rightsStatus).toBe("restricted");
-    expect(tag2pix?.license).toContain("Non-commercial");
-    expect(tag2pix?.license).toContain("redistribution restricted");
-    expect(tag2pix?.note?.ko).toContain("ONNX 변환은 이 제한을 해소하지 않습니다");
-  });
-
-  it("Paprika 원본 조건 충돌과 Face Paint의 MIT 체크포인트·학습 출처 검토를 구별한다", () => {
-    expect(ENGINEERING_MODEL_ASSET_LICENSES.filter((model) => model.file.startsWith("animegan2-"))).toHaveLength(2);
-    const paprika = ENGINEERING_MODEL_ASSET_LICENSES.find((model) => model.file === "animegan2-paprika.onnx");
+  it("비상업 Tag2Pix·Paprika 모델은 번들 목록에서 제외되고 Face Paint의 MIT 체크포인트·학습 출처 검토만 남는다", () => {
+    expect(ENGINEERING_MODEL_ASSET_LICENSES.find((model) => model.file === "tag2pix.onnx")).toBeUndefined();
+    expect(ENGINEERING_MODEL_ASSET_LICENSES.filter((model) => model.file.startsWith("animegan2-"))).toHaveLength(1);
     const face = ENGINEERING_MODEL_ASSET_LICENSES.find((model) => model.file === "animegan2-face-paint-512-v2.onnx");
-    expect(paprika?.rightsStatus).toBe("unverified");
-    expect(paprika?.note?.ko).toContain("비상업 조건");
-    expect(paprika?.note?.ko).toContain("충돌");
     expect(face?.rightsStatus).toBe("declared-permissive");
     expect(face?.license).toBe("MIT (repository checkpoint)");
     expect(face?.note?.ko).toContain("별도 학습 모델");
     expect(face?.note?.ko).toContain("단정하지 않습니다");
     expect(face?.note?.ko).toContain("root MIT와 함께 배포");
     expect(face?.note?.ko).toContain("학습 출처는 일부만 공개");
-    expect(paprika?.license).not.toBe("MIT");
   });
 });

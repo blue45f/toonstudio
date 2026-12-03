@@ -23,7 +23,7 @@ export function createWave159To166ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "2D 캐릭터 ARAP 본·케이지 포즈 미세 조정기",
       capabilitySummaryKo: "로컬-글로벌 PCG 강체 보정 · 삼각형 반전 0건 자동 감쇠 · WGSL",
       async execute() {
-        const wave159 = await import("../wasm64-wave159-2d-arap-cage-pose-tweak-deformer");
+        const wave159 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave159-2d-arap-cage-pose-tweak-deformer"]);
         const result = wave159.runArap2dPoseTweakPipeline(
           wave159.createSampleArapPoseScenario("gentlePose"),
         );
@@ -50,9 +50,7 @@ export function createWave159To166ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "100+ 엔진 텔레메트리·지연 프로파일러 & 듀얼 풀 메모리 거버너",
       capabilitySummaryKo: "초기 번들 0.0 KiB 감시 · WASM64+VRAM 듀얼 예산 · DAG 워밍업",
       async execute() {
-        const wave160 = await import(
-          "../wasm64-wave160-studio-100-engine-telemetry-and-memory-governor"
-        );
+        const wave160 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave160-studio-100-engine-telemetry-and-memory-governor"]);
         const report = wave160.runStudio100EngineTelemetryGovernor(
           wave160.createSample100EngineTelemetryScenario(),
         );
@@ -81,9 +79,7 @@ export function createWave159To166ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "6개국어 텍스트 확장·말풍선 컷 높이 자동 리플로우 솔버",
       capabilitySummaryKo: "한/영/일/번체/태/인니 6국어 · 얼굴 가림 0px² · 말풍선 비겹침",
       async execute() {
-        const wave161 = await import(
-          "../wasm64-wave161-multilingual-text-expansion-panel-reflow-solver"
-        );
+        const wave161 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave161-multilingual-text-expansion-panel-reflow-solver"]);
         const output = wave161.runMultilingualPanelReflowSolver(
           wave161.createSampleMultilingualReflowScenario(),
         );
@@ -112,9 +108,7 @@ export function createWave159To166ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "600DPI 1비트 흑백 펜선 이진화 & 머리카락 세선 보존 커널",
       capabilitySummaryKo: "방향성 능선 Sauvola · 평행 모발 비유착 · 먼지 노이즈 자동 정리",
       async execute() {
-        const wave162 = await import(
-          "../wasm64-wave162-600dpi-monochrome-ink-hairline-preservation-kernel"
-        );
+        const wave162 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave162-600dpi-monochrome-ink-hairline-preservation-kernel"]);
         const out = wave162.run600DpiInkHairlinePreservation(
           wave162.createSampleHairlineInkScenario(),
         );
@@ -144,9 +138,7 @@ export function createWave159To166ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "2·3밴드 셀 셰이딩 & 다중 광원 스페큘러 일관성 조화 커널",
       capabilitySummaryKo: "OKLCH 그림자 색이동 · Kajiya-Kay 모발 · 6재질 결함 자동 교정 · WGSL",
       async execute() {
-        const wave163 = await import(
-          "../wasm64-wave163-cel-shading-band-and-specular-consistency-kernel"
-        );
+        const wave163 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave163-cel-shading-band-and-specular-consistency-kernel"]);
         const out = wave163.runCelShadingAndSpecularConsistency(
           wave163.createSampleCelLightingScenario(),
         );
@@ -173,9 +165,7 @@ export function createWave159To166ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "어시스턴트 컷-락 리스 & 회차 마감 번다운 병목 재배정기",
       capabilitySummaryKo: "펜싱 토큰 좀비 패치 차단 · 동일 컷 공정 병렬 락 · 마감 시간 단축",
       async execute() {
-        const wave164 = await import(
-          "../wasm64-wave164-cut-lock-lease-and-episode-burndown-orchestrator"
-        );
+        const wave164 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave164-cut-lock-lease-and-episode-burndown-orchestrator"]);
         const out = wave164.runCutLockLeaseAndBurndownOrchestrator(
           wave164.createSampleStudioBurndownScenario(),
         );
@@ -203,9 +193,7 @@ export function createWave159To166ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "라인아트 6계층 시맨틱 클리핑 마스크 & 안티-블리드 솔버",
       capabilitySummaryKo: "열린 펜선 자동 봉합 · 흰 테두리 0px · 교차 번짐 0px · WGSL",
       async execute() {
-        const wave165 = await import(
-          "../wasm64-wave165-lineart-semantic-depth-mask-and-antibleed-solver"
-        );
+        const wave165 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave165-lineart-semantic-depth-mask-and-antibleed-solver"]);
         const out = wave165.runLineartSemanticDepthMaskSolver(
           wave165.createSampleLineartDepthScenario(),
         );
@@ -233,9 +221,7 @@ export function createWave159To166ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "세로 스크롤 사운드스케이프 · 햅틱 & 음소거 시각 대체 컴파일러",
       capabilitySummaryKo: "등전력 크로스페이드 · -1.0 dBTP 보호 · 햅틱 쿨다운 · WCAG <=3Hz",
       async execute() {
-        const wave166 = await import(
-          "../wasm64-wave166-scroll-soundscape-haptic-and-mute-visual-fallback-compiler"
-        );
+        const wave166 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave166-scroll-soundscape-haptic-and-mute-visual-fallback-compiler"]);
         const out = wave166.runScrollSoundscapeHapticCompiler(
           wave166.createSampleScrollSoundscapeScenario(),
         );

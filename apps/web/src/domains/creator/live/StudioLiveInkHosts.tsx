@@ -278,10 +278,22 @@ export function StudioLivePressureHudPill({ store }: { store: StudioLivePressure
     () => store.value
   );
   const ratio = studioPressureHudRatio(pressure);
-  // 첫 접촉과 해제 때 상태 바의 자식 목록을 유지해 문서 전체의 :has() 재계산을 피한다.
+  const active = ratio !== null;
+  // 첫 접촉과 해제 때 DOM 자식 목록과 레이아웃 점유 폭을 고정해 상태 바가 획마다 튀거나
+  // :has() 재계산을 일으키지 않게 한다. 유휴 상태는 보조기기에서 숨기고 시각적으로만 은은히 대기한다.
   return (
-    <StudioHudPill accent hidden={ratio === null}>
-      <StudioPressureHudMeter ratio={ratio ?? 0} />
-    </StudioHudPill>
+    <span
+      aria-hidden={active ? undefined : true}
+      data-studio-pressure-hud-state={active ? "active" : "idle"}
+      className={
+        active
+          ? "inline-flex shrink-0 items-center opacity-100 transition-opacity duration-150 motion-reduce:transition-none"
+          : "pointer-events-none inline-flex shrink-0 items-center opacity-40 transition-opacity duration-200 motion-reduce:transition-none"
+      }
+    >
+      <StudioHudPill accent={active}>
+        <StudioPressureHudMeter ratio={ratio ?? 0} />
+      </StudioHudPill>
+    </span>
   );
 }

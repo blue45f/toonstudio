@@ -31,13 +31,13 @@ const POSE_CATEGORIES: readonly { readonly id: WebtoonPoseCategoryId; readonly l
     { id: "rofan", labelKo: "로판 · 판타지" },
   ]);
 
-const BATCH_PASS_OPTIONS: readonly { readonly id: BatchRenderPassId; readonly labelKo: string }[] =
+const BATCH_PASS_OPTIONS: readonly { readonly id: BatchRenderPassId; readonly labelKo: string; readonly formatHint: string }[] =
   Object.freeze([
-    { id: "line-art", labelKo: "등방 선화(PNG)" },
-    { id: "cel-tone", labelKo: "셀톤 명암(PNG)" },
-    { id: "depth-linear", labelKo: "선형 Depth(EXR)" },
-    { id: "normal-view", labelKo: "뷰 Normal(EXR)" },
-    { id: "object-id-mask", labelKo: "객체 ID-Mask(PNG)" },
+    { id: "line-art", labelKo: "깔끔한 선화", formatHint: "PNG 선화 레이어" },
+    { id: "cel-tone", labelKo: "셀 명암 톤", formatHint: "PNG 셀 명암 레이어" },
+    { id: "depth-linear", labelKo: "원근 깊이 맵", formatHint: "EXR 선형 깊이(Depth)" },
+    { id: "normal-view", labelKo: "빛 방향 맵", formatHint: "EXR 뷰 법선(Normal)" },
+    { id: "object-id-mask", labelKo: "물체별 선택 마스크", formatHint: "PNG 객체 영역 마스크" },
   ]);
 
 export interface PoseAndMultiCutTabSectionProps {
@@ -179,7 +179,7 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
           <div className="flex items-center gap-2">
             <Camera className="h-4 w-4 text-accent" aria-hidden="true" />
             <h3 className="text-sm font-bold text-fg [word-break:keep-all]">
-              Stage 4: 멀티컷 선화·Depth·Normal·ID-Mask 일괄 추출
+              4단계: 여러 컷 한 번에 뽑기 (선화·깊이·영역 분리)
             </h3>
           </div>
           <span className="rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold tabular-nums text-good">
@@ -214,6 +214,7 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
                 key={passOpt.id}
                 type="button"
                 aria-pressed={active}
+                title={passOpt.formatHint}
                 onClick={() => togglePass(passOpt.id)}
                 className={active ? BTN_ACTIVE : BTN_IDLE}
               >
@@ -239,7 +240,7 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
             {batchManifest.summaryKo}
           </p>
           <p className="mt-1 text-fg-2 tabular-nums">
-            예상 VRAM {batchManifest.estimatedVramMb}MB (4× MSAA) · 화면비 {aspectPresetId} · 선 굵기{" "}
+            예상 그래픽 메모리 {batchManifest.estimatedVramMb}MB (계단 현상 방지) · 화면비 {aspectPresetId} · 선 굵기{" "}
             {targetInkPx.toFixed(1)}px
           </p>
           <ul className="mt-2 flex flex-col gap-1 text-[11px] text-fg-3 tabular-nums">

@@ -243,6 +243,22 @@
 .studio-character-onboarding .studio-vspace-entry-card { border-color: var(--illustrated-3d-edge); background: var(--illustrated-3d-panel); }
 .studio-character-onboarding .studio-vspace-entry-avatar { border-color: var(--illustrated-3d-edge); background: var(--illustrated-3d-card); }
 .studio-character-onboarding .studio-vspace-entry-avatar.is-selected { border-color: var(--illustrated-3d-cyan); box-shadow: inset 0 0 0 1px var(--illustrated-3d-cyan); }
+.studio-character-onboarding .space-lobby { padding-block: clamp(0.75rem, 2.5vw, 2rem); }
+.studio-character-onboarding .space-lobby__hero { margin-bottom: clamp(0.75rem, 2vw, 1.5rem); }
+.studio-character-onboarding .space-lobby__kicker {
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  letter-spacing: 0.06em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-character-onboarding .space-lobby__avatars { gap: 0.5rem; margin-bottom: 0.75rem; }
+@media (max-width: 480px) {
+  .studio-character-onboarding .space-lobby__hero h1 { font-size: clamp(1.35rem, 6vw, 1.75rem); }
+  .studio-character-onboarding .space-lobby__hero p { font-size: 0.875rem; margin-top: 0.35rem; }
+}
 
 :is(.studio-character-guide, .studio-character-conversion, .studio-character-onboarding) :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 2px solid var(--illustrated-3d-cyan);

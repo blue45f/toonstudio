@@ -60,6 +60,24 @@ describe("studio route registry alias contract", () => {
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
+  it("3D 소재 링크에서 편집기로 넘어가도 링크의 작업 문맥을 보존한다", async () => {
+    const alias = "/studio/assets/3d";
+    const pathname = "/studio/bg3d";
+    const route = matchRoutes(appRoutes, alias)?.at(-1)?.route;
+    if (!route || route.id !== "creator-studio-assets-3d") throw new Error("3D 소재 경로가 없어요.");
+    const search = "?project=project-1&starter=dialog-stage";
+    const hash = "#qa-materials";
+    const state = { from: "library" };
+    const router = createMemoryRouter([
+      { path: alias, element: route.element },
+      { path: pathname, element: null },
+    ], { initialEntries: [{ pathname: alias, search, hash, state }] });
+    render(<RouterProvider router={router} />);
+    await waitFor(() => expect(router.state.location.pathname).toBe(pathname));
+    expect(router.state.location).toMatchObject({ search, hash, state });
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
   it("matches /motion-webtoon to its dedicated alias route", () => {
     expect(matchRoutes(appRoutes, "/motion-webtoon")?.at(-1)?.route.id).toBe("creator-motion-webtoon");
     expect(matchRoutes(appRoutes, "/studio/motion-webtoon")?.at(-1)?.route.id).toBe(
@@ -81,6 +99,57 @@ describe("studio route registry alias contract", () => {
     render(<RouterProvider router={router} />);
     await waitFor(() => expect(router.state.location.pathname).toBe("/studio/motion-webtoon"));
     expect(router.state.historyAction).toBe("REPLACE");
+  });
+
+  it("redirects /character, /manual, /manual/:articleId, and /draw-app while preserving query and hash", async () => {
+    const cases = [
+      {
+        entry: "/character?assetId=hero#face",
+        expectedPathname: "/studio/assets/characters/new",
+        expectedSearch: "?assetId=hero",
+        expectedHash: "#face",
+        routePath: "/character",
+      },
+      {
+        entry: "/manual?lang=ko#quick",
+        expectedPathname: "/studio/manual",
+        expectedSearch: "?lang=ko",
+        expectedHash: "#quick",
+        routePath: "/manual",
+      },
+      {
+        entry: "/manual/brushes?tab=ink#nib",
+        expectedPathname: "/studio/manual/brushes",
+        expectedSearch: "?tab=ink",
+        expectedHash: "#nib",
+        routePath: "/manual/:articleId",
+      },
+      {
+        entry: "/draw-app#fresh",
+        expectedPathname: "/studio",
+        expectedSearch: "?drawingShell=app&uiMode=focus&startTool=draw&source=pwa",
+        expectedHash: "#fresh",
+        routePath: "/draw-app",
+      },
+    ] as const;
+
+    for (const testCase of cases) {
+      const matched = matchRoutes(appRoutes, testCase.entry.split(/[?#]/u, 1)[0]!)?.at(-1)?.route;
+      expect(matched?.path, testCase.entry).toBe(testCase.routePath);
+      const router = createMemoryRouter(
+        [
+          { path: matched!.path, element: matched!.element },
+          { path: testCase.expectedPathname, element: <p>dest</p> },
+        ],
+        { initialEntries: [testCase.entry] },
+      );
+      const view = render(<RouterProvider router={router} />);
+      await waitFor(() => expect(router.state.location.pathname).toBe(testCase.expectedPathname));
+      expect(router.state.location.search).toBe(testCase.expectedSearch);
+      expect(router.state.location.hash).toBe(testCase.expectedHash);
+      expect(router.state.historyAction).toBe("REPLACE");
+      view.unmount();
+    }
   });
 });
 

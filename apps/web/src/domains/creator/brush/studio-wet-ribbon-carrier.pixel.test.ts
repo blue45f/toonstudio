@@ -433,4 +433,45 @@ describe("Studio wet ribbon long-stroke raster quality", () => {
       }
     },
   );
+
+  it("renders a 52px watercolor wash with soft rounded organic caps instead of square dab corners", async () => {
+    const module = await loadResvgModule();
+    const plan = planStudioWetRibbonCarrier([
+      { x: 60, y: 80, radius: 26, opacity: 0.7, role: "core" },
+      { x: 180, y: 80, radius: 26, opacity: 0.7, role: "core" },
+    ], { seed: 441 });
+    const paths = plan.batches.map((batch) => (
+      `<path d="${studioWetRibbonCarrierBatchPathData(batch)}" fill="#111" fill-rule="nonzero" opacity="${batch.opacity}"/>`
+    )).join("");
+    const renderer = new module.Resvg(
+      [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160">',
+        '<rect width="240" height="160" fill="#fff"/>',
+        paths,
+        "</svg>",
+      ].join(""),
+      {
+        shapeRendering: 2,
+        font: { loadSystemFonts: false },
+      },
+    );
+    const rendered = renderer.render();
+    try {
+      const midLuminance = luminance(rendered.pixels, rendered.width, 120, 80);
+      const startCapApexLuminance = luminance(rendered.pixels, rendered.width, 42, 80);
+      const endCapApexLuminance = luminance(rendered.pixels, rendered.width, 198, 80);
+      const topLeftSquareCorner = luminance(rendered.pixels, rendered.width, 36, 56);
+      const topRightSquareCorner = luminance(rendered.pixels, rendered.width, 204, 56);
+
+      // Single-contour union: caps match stroke interior tone (zero double-alpha blob)
+      expect(Math.abs(startCapApexLuminance - midLuminance)).toBeLessThanOrEqual(2);
+      expect(Math.abs(endCapApexLuminance - midLuminance)).toBeLessThanOrEqual(2);
+      // Diagonal corners outside the circular end-caps remain clean white (no square dab)
+      expect(topLeftSquareCorner).toBeGreaterThan(240);
+      expect(topRightSquareCorner).toBeGreaterThan(240);
+    } finally {
+      rendered.free();
+      renderer.free();
+    }
+  });
 });

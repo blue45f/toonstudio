@@ -38,6 +38,8 @@ export interface StudioBg3dProceduralPanoramaOptions {
   readonly ownsEnvironment?: boolean;
   /** 기본 true. HDRI가 보이는 배경도 맡으면 false로 두어 배경 슬롯을 건드리지 않습니다. */
   readonly ownsBackground?: boolean;
+  /** 투명 배경 모드에서는 IBL 조명만 유지하고 scene.background는 비웁니다. */
+  readonly suppressBackground?: boolean;
 }
 
 export interface StudioBg3dProceduralPanoramaBinding {
@@ -266,7 +268,7 @@ export function mountStudioBg3dProceduralPanorama(
   options: StudioBg3dProceduralPanoramaOptions = {},
 ): StudioBg3dProceduralPanoramaBinding {
   const ownsEnvironment = options.ownsEnvironment ?? true;
-  const ownsBackground = options.ownsBackground ?? true;
+  const ownsBackground = (options.ownsBackground ?? true) && !options.suppressBackground;
   if (!ownsEnvironment && !ownsBackground) {
     return Object.freeze({ texture: null, isApplied: () => true, setRotation: () => {}, dispose: () => {} });
   }

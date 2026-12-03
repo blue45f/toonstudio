@@ -398,18 +398,18 @@ export function CharacterShaperSummaryBar({
   return (
     <header
       data-character-shaper-summary="true"
-      className="relative z-30 flex min-w-0 shrink-0 items-center gap-2 border-b border-line bg-panel/95 px-2.5 py-2 backdrop-blur max-[380px]:flex-wrap sm:gap-3 sm:px-4"
+      className="relative z-30 flex min-w-0 shrink-0 items-center justify-between gap-2 border-b border-line bg-panel/95 px-2.5 py-2 backdrop-blur max-[380px]:flex-wrap md:flex-wrap lg:flex-nowrap sm:gap-3 sm:px-4"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2 max-[380px]:basis-full sm:gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden max-[380px]:basis-full sm:gap-3">
         {!compact && <StudioToolArtwork tool="character" className="[--studio-tool-art-size:34px]" />}
         <div className="min-w-0">
           {/* 좁은 화면은 머리말 대신 지금 모델 이름을 제목 아래에 두어 제목이 잘리지 않게 한다. */}
-          {compact ? null : <p className="truncate text-[0.62rem] font-semibold tracking-wide text-accent">캐릭터 워크숍</p>}
+          {compact ? null : <p className="truncate text-[0.75rem] font-semibold tracking-wide text-accent">캐릭터 워크숍</p>}
           <h2 id={titleId} className="truncate text-[0.95rem] font-bold tracking-tight text-fg sm:text-base">
             캐릭터 셰이퍼
           </h2>
           {compact ? (
-            <p data-character-shaper-model-name="true" className="flex min-w-0 items-center gap-1 text-[0.72rem] leading-tight text-fg-3" title={modelName ?? "모델 없음"}>
+            <p data-character-shaper-model-name="true" className="flex min-w-0 items-center gap-1 text-[0.75rem] leading-tight text-fg-3" title={modelName ?? "모델 없음"}>
               <StudioToolArtwork tool="character" className="[--studio-tool-art-size:16px]" /><span className="truncate">{modelName ?? "모델 없음"}</span>
             </p>
           ) : null}
@@ -420,11 +420,13 @@ export function CharacterShaperSummaryBar({
         {compact ? null : (
           <>
             {modelPicker ?? <span className="text-[0.75rem] text-fg-3">모델 없음</span>}
-            <span aria-hidden className="h-6 w-px shrink-0 bg-line" />
-            <span className="min-w-0 truncate text-[0.75rem] font-medium text-fg-2" title={summary.lines.join("\n")}>
+            <span aria-hidden className="hidden h-6 w-px shrink-0 bg-line lg:inline-block" />
+            <span className="hidden min-w-0 truncate text-[0.75rem] font-medium text-fg-2 lg:inline" title={summary.lines.join("\n")}>
               {styleText}
             </span>
-            <PaletteSwatches colors={binding.recipe.colors} compact={false} />
+            <span className="hidden xl:inline-flex">
+              <PaletteSwatches colors={binding.recipe.colors} compact={false} />
+            </span>
             {changedPill}
           </>
         )}

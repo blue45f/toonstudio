@@ -1,7 +1,11 @@
 import { Navigate } from "react-router-dom";
 
 import { defineAppRoutes } from "../app-route-definition";
-import { LegacyCanvasRedirect } from "./LegacyCanvasRedirect";
+import {
+  LegacyCanvasRedirect,
+  LegacyManualArticleRedirect,
+  StudioEntryRedirect,
+} from "./LegacyCanvasRedirect";
 
 /**
  * 레거시 단축 URL을 인앱 404 대신 실제 목적지로 연결한다.
@@ -40,4 +44,7 @@ export const legacyRedirectRoutes = defineAppRoutes([
   { id: "legacy-canvas", path: "/canvas", element: <LegacyCanvasRedirect /> },
   // 구 마켓 단축 주소 -> 소재 마켓 홈.
   { id: "legacy-marketplace", path: "/marketplace", element: <Navigate to="/market" replace /> },
+  // 매뉴얼 단축 주소 -> 정본 스튜디오 매뉴얼 (쿼리·해시·상태 보존).
+  { id: "legacy-manual", path: "/manual", element: <StudioEntryRedirect pathname="/studio/manual" /> },
+  { id: "legacy-manual-article", path: "/manual/:articleId", element: <LegacyManualArticleRedirect /> },
 ]);

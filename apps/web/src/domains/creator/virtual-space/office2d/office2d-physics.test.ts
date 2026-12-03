@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { studioOfficeEnvironmentManifest } from "../studio-virtual-space-office-environments";
+import { studioWorldCanOccupy } from "../studio-virtual-space-world-pathfinding";
+import { TOON_HQ_FURNITURE } from "./hq/toon-hq-blueprint";
+import { studioVirtualToonHqManifest } from "./hq/toon-hq-manifest";
 import { OFFICE2D_CATEGORY, Office2dPhysicsWorld, office2dCollide, Office2dBody } from "./office2d-physics";
 import { office2dSceneFor } from "./office2d-scene";
 
@@ -420,5 +423,23 @@ describe("Office2dPhysicsWorld", () => {
     runFor(physics, 2.5);
     expect(Math.hypot(tethered.x - 300, tethered.y - 300)).toBeLessThan(4);
     expect(physics.removeSpringJoint("spring-1")).toBe(true);
+  });
+
+  it("요가 매트·체조 패드 바닥 존은 걸어 들어갈 수 있고(비충돌), 에스프레소 바·턴테이블·타블렛·리뷰 보드는 유효한 충돌체를 갖는다", () => {
+    const manifest = studioVirtualToonHqManifest(false);
+    const yogaMat = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-yoga-mat");
+    const gymPad = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-gym-pad");
+    const espresso = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-espresso-bar");
+    const dj = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-dj-turntable");
+    const tablet = TOON_HQ_FURNITURE.find((item) => item.id === "hq-story-tablet-desk");
+    const board = TOON_HQ_FURNITURE.find((item) => item.id === "hq-bg3d-review-board");
+    expect(yogaMat && gymPad && espresso && dj && tablet && board).toBeTruthy();
+
+    expect(studioWorldCanOccupy(manifest, { x: yogaMat!.x, y: yogaMat!.y - 10 }, 10)).toBe(true);
+    expect(studioWorldCanOccupy(manifest, { x: gymPad!.x, y: gymPad!.y - 10 }, 10)).toBe(true);
+    expect(studioWorldCanOccupy(manifest, { x: espresso!.x, y: espresso!.y - 8 }, 10)).toBe(false);
+    expect(studioWorldCanOccupy(manifest, { x: dj!.x, y: dj!.y - 8 }, 10)).toBe(false);
+    expect(studioWorldCanOccupy(manifest, { x: tablet!.x, y: tablet!.y - 8 }, 10)).toBe(false);
+    expect(studioWorldCanOccupy(manifest, { x: board!.x, y: board!.y - 8 }, 10)).toBe(false);
   });
 });

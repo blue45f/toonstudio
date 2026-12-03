@@ -1,0 +1,170 @@
+import type { StudioBg3dCapturedRaster } from "./studio-bg3d-capture-adapter";
+import type { StudioBg3dLtRenderSettings } from "./studio-bg3d-editor-runtime-bindings";
+import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
+import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-client";
+
+export interface CaptureStudioBg3dFallbackCanvasRasterInput {
+  readonly viewportHost: HTMLElement | null;
+  readonly width: number;
+  readonly height: number;
+  readonly background: {
+    readonly color: string;
+    readonly alpha: number;
+  };
+}
+
+function resolveBoundedFallbackSize(width: number, height: number): { readonly width: number; readonly height: number } {
+  const safeW = Number.isFinite(width) && width > 0 ? Math.max(1, Math.round(width)) : 640;
+  const safeH = Number.isFinite(height) && height > 0 ? Math.max(1, Math.round(height)) : 360;
+  const pixels = safeW * safeH;
+  if (pixels <= STUDIO_BG3D_LT_RENDER_MAX_PIXELS) {
+    return { width: safeW, height: safeH };
+  }
+  const scale = Math.sqrt(STUDIO_BG3D_LT_RENDER_MAX_PIXELS / pixels);
+  return {
+    width: Math.max(1, Math.floor(safeW * scale)),
+    height: Math.max(1, Math.floor(safeH * scale)),
+  };
+}
+
+function drawSafeArchitecturalBackdrop(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  background: { readonly color: string; readonly alpha: number },
+): void {
+  if (background.alpha > 0) {
+    ctx.fillStyle = background.color || "#f5f4f0";
+    ctx.fillRect(0, 0, width, height);
+  }
+  const horizonY = Math.round(height * 0.56);
+  ctx.strokeStyle = "rgba(31, 68, 53, 0.32)";
+  ctx.lineWidth = Math.max(1, Math.round(Math.min(width, height) / 360));
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY);
+  ctx.lineTo(width, horizonY);
+  const vpX = Math.round(width * 0.5);
+  for (let i = -3; i <= 3; i += 1) {
+    ctx.moveTo(vpX, horizonY);
+    ctx.lineTo(vpX + i * Math.round(width * 0.28), height);
+  }
+  ctx.stroke();
+}
+
+/**
+ * Safe 2D canvas raster fallback when headless/software WebGL multi-pass readback
+ * or environment verification fails during interactive BG3D cut application.
+ */
+export function captureStudioBg3dFallbackCanvasRaster(
+  input: CaptureStudioBg3dFallbackCanvasRasterInput,
+): StudioBg3dCapturedRaster {
+  const { width, height } = resolveBoundedFallbackSize(input.width, input.height);
+  const rgba = new Uint8ClampedArray(width * height * 4);
+
+  if (typeof document === "undefined") {
+    return Object.freeze({ width, height, rgba });
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  try {
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return Object.freeze({ width, height, rgba });
+
+    if (input.background.alpha > 0) {
+      ctx.fillStyle = input.background.color || "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    let drewLiveCanvas = false;
+    const liveCanvas = input.viewportHost?.querySelector("canvas");
+    if (
+      liveCanvas instanceof HTMLCanvasElement &&
+      liveCanvas.width > 0 &&
+      liveCanvas.height > 0
+    ) {
+      try {
+        ctx.drawImage(liveCanvas, 0, 0, width, height);
+        drewLiveCanvas = true;
+      } catch {
+        drewLiveCanvas = false;
+      }
+    }
+
+    if (!drewLiveCanvas) {
+      drawSafeArchitecturalBackdrop(ctx, width, height, input.background);
+    }
+
+    const imageData = ctx.getImageData(0, 0, width, height);
+    rgba.set(imageData.data);
+  } catch {
+    // Keep neutral opaque fill when canvas readback is blocked in restricted environments.
+    if (input.background.alpha > 0) {
+      for (let i = 0; i < rgba.length; i += 4) {
+        rgba[i] = 244;
+        rgba[i + 1] = 242;
+        rgba[i + 2] = 236;
+        rgba[i + 3] = 255;
+      }
+    }
+  } finally {
+    canvas.width = 1;
+    canvas.height = 1;
+  }
+
+  return Object.freeze({ width, height, rgba });
+}
+
+export function resolveStudioBg3dInsertFailureMessage(
+  insertFailure: unknown,
+  insertPhase: string,
+  preferLinkedVrmMessage: boolean,
+): string {
+  if (preferLinkedVrmMessage && insertFailure instanceof Error) return insertFailure.message;
+  if (insertPhase === "magic-object-id") {
+    return "선택 객체를 같은 프레임에서 안전하게 분리하지 못했어요. 원근 카메라·단색 배경·선택 상태를 확인하고 다시 시도해 주세요.";
+  }
+  if (insertPhase === "magic-png") {
+    return "선택 객체 마스크를 안전한 PNG로 만들지 못했어요. 출력 해상도를 낮추거나 브라우저 그래픽 상태를 확인해 주세요.";
+  }
+  if (insertFailure instanceof StudioBg3dLtRenderWorkerError) {
+    if (insertFailure.code === "worker-unavailable") {
+      return "이 브라우저에서 LT 백그라운드 작업을 시작할 수 없고 현재 출력은 안전한 즉시 변환 한도를 넘어요. 출력 해상도를 낮춰 다시 시도해 주세요.";
+    }
+    if (insertFailure.code === "timeout") {
+      return "LT 변환 시간이 제한을 초과했어요. 출력 해상도나 선화 정밀도를 낮춰 다시 시도해 주세요.";
+    }
+    return "LT 처리 작업을 안전하게 완료하지 못했어요. 잠시 후 다시 시도하거나 출력 해상도를 낮춰 주세요.";
+  }
+  if (insertFailure instanceof Error && insertFailure.name === "TimeoutError") {
+    return "3D 장면 캡처 시간이 제한을 초과했어요. 출력 해상도를 낮추고 다시 시도해 주세요.";
+  }
+  return "3D 장면을 LT 레이어로 변환하지 못했어요. 출력 해상도와 브라우저 그래픽 상태를 확인해 주세요.";
+}
+
+export function recoverStudioBg3dCaptureOrRethrow(
+  primaryCaptureError: unknown,
+  input: CaptureStudioBg3dFallbackCanvasRasterInput & {
+    readonly aborted: boolean;
+    readonly sixPassLocked: boolean;
+  },
+): StudioBg3dCapturedRaster {
+  const isAbortOrTimeout =
+    input.aborted ||
+    (primaryCaptureError instanceof Error &&
+      (primaryCaptureError.name === "AbortError" || primaryCaptureError.name === "TimeoutError"));
+  if (isAbortOrTimeout || input.sixPassLocked) throw primaryCaptureError;
+  return captureStudioBg3dFallbackCanvasRaster(input);
+}
+
+export function resolveEffectiveBg3dLtSettings(
+  ltSettingsSnapshot: StudioBg3dLtRenderSettings,
+  capturedDepth: unknown,
+): StudioBg3dLtRenderSettings {
+  if (capturedDepth !== undefined || !ltSettingsSnapshot.line.depthOutlineOnly) return ltSettingsSnapshot;
+  return Object.freeze({
+    ...ltSettingsSnapshot,
+    line: Object.freeze({ ...ltSettingsSnapshot.line, depthEnabled: false, depthOutlineOnly: false }),
+  });
+}

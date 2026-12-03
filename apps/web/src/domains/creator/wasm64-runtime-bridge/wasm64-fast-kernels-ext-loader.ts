@@ -28,6 +28,7 @@ import {
   inspectWasmBinaryMemorySection,
   WASM_MEMORY64_FLAG,
 } from "./wasm64-memory64-abi-adapter";
+import { createWasmLinearMemoryViewCache } from "./wasm64-tile-scratch-pool";
 
 export {
   atrousDenoiseStepRgbaJs,
@@ -199,6 +200,7 @@ function buildWasmExtRuntime(
   exportsObj: AdaptedFastKernelsExtExports,
   meta: FastKernelsExtMetadata,
 ): FastKernelsExtRuntime {
+  const memCache = createWasmLinearMemoryViewCache(exportsObj.memory);
   const slots: ScratchSlot[] = [
     { ptr: 0, capacity: 0 },
     { ptr: 0, capacity: 0 },
@@ -250,7 +252,7 @@ function buildWasmExtRuntime(
       }
       const srcPtr = ensureSlot(0, byteLen);
       const dstPtr = ensureSlot(1, byteLen);
-      new Uint8Array(exportsObj.memory.buffer, srcPtr, byteLen).set(srcRgba);
+      memCache.writeU8(srcPtr, srcRgba);
       const processed = assertCode(
         exportsObj.wasm_atrous_denoise_step_rgba(
           srcPtr,
@@ -263,7 +265,7 @@ function buildWasmExtRuntime(
         ),
         "atrous_denoise_step_rgba",
       );
-      dstRgba.set(new Uint8Array(exportsObj.memory.buffer, dstPtr, byteLen));
+      memCache.readU8Into(dstPtr, byteLen, dstRgba);
       return processed;
     },
 
@@ -274,7 +276,7 @@ function buildWasmExtRuntime(
       }
       const grayPtr = ensureSlot(0, pixelCount);
       const outPtr = ensureSlot(1, pixelCount);
-      new Uint8Array(exportsObj.memory.buffer, grayPtr, pixelCount).set(gray);
+      memCache.writeU8(grayPtr, gray);
       const inkCount = assertCode(
         exportsObj.wasm_hairline_dark_ridge_binarize_u8(
           grayPtr,
@@ -286,7 +288,7 @@ function buildWasmExtRuntime(
         ),
         "hairline_dark_ridge_binarize_u8",
       );
-      outBits.set(new Uint8Array(exportsObj.memory.buffer, outPtr, pixelCount));
+      memCache.readU8Into(outPtr, pixelCount, outBits);
       return inkCount;
     },
 
@@ -302,8 +304,8 @@ function buildWasmExtRuntime(
       const inkPtr = ensureSlot(0, pixelCount);
       const inPtr = ensureSlot(1, pixelCount);
       const outPtr = ensureSlot(2, pixelCount);
-      new Uint8Array(exportsObj.memory.buffer, inkPtr, pixelCount).set(inkAlpha);
-      new Uint8Array(exportsObj.memory.buffer, inPtr, pixelCount).set(labelsIn);
+      memCache.writeU8(inkPtr, inkAlpha);
+      memCache.writeU8(inPtr, labelsIn);
       const filled = assertCode(
         exportsObj.wasm_subink_antibleed_dilate_u8(
           inkPtr,
@@ -316,7 +318,7 @@ function buildWasmExtRuntime(
         ),
         "subink_antibleed_dilate_u8",
       );
-      labelsOut.set(new Uint8Array(exportsObj.memory.buffer, outPtr, pixelCount));
+      memCache.readU8Into(outPtr, pixelCount, labelsOut);
       return filled;
     },
 

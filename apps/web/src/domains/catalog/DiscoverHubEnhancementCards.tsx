@@ -1,9 +1,10 @@
 import { ArrowRight, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 
 import { shouldPromptTasteOnboarding } from "@/domains/engagement/public/taste-onboarding-entry-bridge";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
@@ -13,6 +14,11 @@ import {
   toggleTagTriggerFilterChip,
   type TagTriggerFilterState,
 } from "./discover-tag-trigger-finder";
+
+const LazyDiscoverFacetTabStrip = lazyRetry(
+  () => import("./DiscoverFacetTabStrip").then((m) => ({ default: m.DiscoverFacetTabStrip })),
+  "DiscoverFacetTabStrip",
+);
 
 const TASTE_DISMISSED_STORAGE_KEY = "toonstudio:taste-onboarding-dismissed-at";
 
@@ -109,6 +115,7 @@ export function DiscoverTasteOnboardingBanner({
 
 export function DiscoverTagTriggerFinderCard() {
   const bt = useBilingual("DiscoverHubPage");
+  const [facetStripOpen, setFacetStripOpen] = useState(false);
   const [tagTriggerState, setTagTriggerState] = useState<TagTriggerFilterState>(() => ({
     includeTagIds: [],
     excludeTriggerIds: [],
@@ -119,12 +126,34 @@ export function DiscoverTagTriggerFinderCard() {
   );
 
   return (
-    <div
-      data-testid="discover-tag-trigger-finder"
-      role="group"
-      aria-label={bt("키워드·트리거워닝 안전 파인더", "Keyword & trigger-warning safe finder")}
-      className="mt-4 rounded-xl border border-line bg-panel p-3.5"
-    >
+    <div className="mt-4 space-y-3">
+      <div className="rounded-xl border border-line bg-panel p-3">
+        <button
+          type="button"
+          data-testid="discover-facet-strip-toggle"
+          aria-expanded={facetStripOpen}
+          onClick={() => setFacetStripOpen((prev) => !prev)}
+          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bt("18종 장르 스펙트럼 · 탐색 바로가기", "18-genre spectrum · Quick discover facets")}</span>
+          <span className="font-mono text-xs text-fg-3">
+            {facetStripOpen ? bt("접기", "Hide") : bt("탐색·추천·차트·컷츠", "Explore · Picks · Charts · Cuts")}
+          </span>
+        </button>
+        {facetStripOpen ? (
+          <div className="mt-3 border-t border-line pt-3">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("스펙트럼 탐색 바를 여는 중…", "Opening spectrum facet bar…")}</p>}>
+              <LazyDiscoverFacetTabStrip />
+            </Suspense>
+          </div>
+        ) : null}
+      </div>
+      <div
+        data-testid="discover-tag-trigger-finder"
+        role="group"
+        aria-label={bt("키워드·트리거워닝 안전 파인더", "Keyword & trigger-warning safe finder")}
+        className="rounded-xl border border-line bg-panel p-3.5"
+      >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-fg">
           {bt(
@@ -168,6 +197,7 @@ export function DiscoverTagTriggerFinderCard() {
             </button>
           );
         })}
+      </div>
       </div>
     </div>
   );

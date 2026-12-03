@@ -12,6 +12,7 @@ import { advanceOffice2dActor, createOffice2dActor, office2dActorBob, office2dAc
 import { Office2dParticles } from "./office2d-particles";
 import type { Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dDrawable, Office2dRendererHost } from "./office2d-renderer";
+import { resolveOffice2dActorBaseFacing, resolveOffice2dSeatSortY } from "./office2d-renderer";
 import { Office2dRuntime, type Office2dRuntimeCallbacks } from "./office2d-runtime";
 
 class FakeGradient {
@@ -742,5 +743,34 @@ describe("Office2dRuntime", () => {
     const pos = runtime.debugState().self;
     expect(Math.abs(pos.x - 1200)).toBeLessThan(30);
     expect(pos.y).toBeLessThan(200);
+  });
+
+  it("북향(up) 책상 착석 시 chair-back이 아바타 앞(y>actorY)에 정렬되고, 남향(down) 회의석은 chair-front가 뒤(y<actorY)에 정렬되며, 타인 점유 좌석은 빈 좌석으로 우회한다", () => {
+    const backSeat = toonHqSeats().find((s) => s.facing === "up");
+    const frontSeat = toonHqSeats().find((s) => s.facing === "down");
+    expect(backSeat && frontSeat).toBeTruthy();
+
+    expect(resolveOffice2dSeatSortY({ anchor: backSeat!.anchor, chair: "chair-back" })).toBeGreaterThan(backSeat!.anchor.y);
+    expect(resolveOffice2dSeatSortY({ anchor: frontSeat!.anchor, chair: "chair-front" })).toBeLessThan(frontSeat!.anchor.y);
+    expect(resolveOffice2dActorBaseFacing({ seat: { id: "s1", anchor: backSeat!.anchor, attach: backSeat!.attach, facing: "up", chair: "chair-back" }, facing: "left" }, "right")).toBe("up");
+    expect(resolveOffice2dActorBaseFacing({ seat: { id: "s2", anchor: frontSeat!.anchor, attach: frontSeat!.attach, facing: "down", chair: "chair-front" }, facing: "left" }, "up")).toBe("down");
+
+    // 원격 피어가 좌석을 선점한 상태에서 같은 책상을 탭하면 피어가 좌석 방향("up")으로 정렬되고 로컬 사용자는 빈 좌석으로 자동 안내된다.
+    const occupiedSeat = toonHqSeats().find((s) => s.id === "hq-ink-desk-a-1-seat")!;
+    const remotePeer = {
+      ...peer("peer-occupier", occupiedSeat.anchor.x, occupiedSeat.anchor.y),
+      state: { ...selfState(occupiedSeat.anchor.x, occupiedSeat.anchor.y), facing: "left" as const },
+    };
+    const { runtime, callbacks, run } = setup({ snapshot: snapshot([remotePeer], occupiedSeat.anchor.x + 80, occupiedSeat.anchor.y + 40) });
+    runtime.start();
+    run(0.2);
+    const peerActor = [...(runtime as unknown as { peers: Map<string, { facing: string; seat: { id: string } | null }> }).peers.values()][0];
+    expect(peerActor?.seat?.id).toBe(occupiedSeat.id);
+    expect(peerActor?.facing).toBe("up");
+    const screenTarget = runtime.camera.worldToScreen({ x: occupiedSeat.anchor.x + 28, y: occupiedSeat.anchor.y - 28 });
+    runtime.tap(screenTarget.x, screenTarget.y);
+    run(0.05);
+    expect(callbacks.onPeerSelect).not.toHaveBeenCalled();
+    expect(runtime.extensions.comicBursts.at(-1)?.text).toContain("빈 좌석");
   });
 });

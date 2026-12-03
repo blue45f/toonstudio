@@ -6,55 +6,55 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { PageIntro } from "@/shared/components/page-intro/PageIntro";
 
 const MarketHomePage = lazyRetry(
-  () => import("@/domains/market/pages/MarketHomePage").then((module) => ({ default: module.MarketHomePage })),
+  () => import("@/domains/market/pages/MarketHomePage").then((m) => ({ default: m.MarketHomePage })),
   "MarketHomePage",
 );
 const MarketBrowsePage = lazyRetry(
-  () => import("@/domains/market/pages/MarketBrowsePage").then((module) => ({ default: module.MarketBrowsePage })),
+  () => import("@/domains/market/pages/MarketBrowsePage").then((m) => ({ default: m.MarketBrowsePage })),
   "MarketBrowsePage",
 );
 const MarketFitLabPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketFitLabPage").then((module) => ({ default: module.MarketFitLabPage })),
+  () => import("@/domains/market/pages/MarketFitLabPage").then((m) => ({ default: m.MarketFitLabPage })),
   "MarketFitLabPage",
 );
 const MarketResourceDetailPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketResourceDetailPage").then((module) => ({ default: module.MarketResourceDetailPage })),
+  () => import("@/domains/market/pages/MarketResourceDetailPage").then((m) => ({ default: m.MarketResourceDetailPage })),
   "MarketResourceDetailPage",
 );
 const MarketPublishAuthorityPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketPublishAuthorityPage").then((module) => ({ default: module.MarketPublishAuthorityPage })),
+  () => import("@/domains/market/pages/MarketPublishAuthorityPage").then((m) => ({ default: m.MarketPublishAuthorityPage })),
   "MarketPublishAuthorityPage",
 );
 const MarketOwnedResourcesPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketOwnedResourcesPage").then((module) => ({ default: module.MarketOwnedResourcesPage })),
+  () => import("@/domains/market/pages/MarketOwnedResourcesPage").then((m) => ({ default: m.MarketOwnedResourcesPage })),
   "MarketOwnedResourcesPage",
 );
 const MarketCloudLibraryPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketCloudLibraryPage").then((module) => ({ default: module.MarketCloudLibraryPage })),
+  () => import("@/domains/market/pages/MarketCloudLibraryPage").then((m) => ({ default: m.MarketCloudLibraryPage })),
   "MarketCloudLibraryPage",
 );
 const MarketWishlistPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketWishlistPage").then((module) => ({ default: module.MarketWishlistPage })),
+  () => import("@/domains/market/pages/MarketWishlistPage").then((m) => ({ default: m.MarketWishlistPage })),
   "MarketWishlistPage",
 );
 const MarketComparePage = lazyRetry(
-  () => import("@/domains/market/pages/MarketComparePage").then((module) => ({ default: module.MarketComparePage })),
+  () => import("@/domains/market/pages/MarketComparePage").then((m) => ({ default: m.MarketComparePage })),
   "MarketComparePage",
 );
 const MarketCheckoutPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketCheckoutPage").then((module) => ({ default: module.MarketCheckoutPage })),
+  () => import("@/domains/market/pages/MarketCheckoutPage").then((m) => ({ default: m.MarketCheckoutPage })),
   "MarketCheckoutPage",
 );
 const MarketSellerPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketSellerPage").then((module) => ({ default: module.MarketSellerPage })),
+  () => import("@/domains/market/pages/MarketSellerPage").then((m) => ({ default: m.MarketSellerPage })),
   "MarketSellerPage",
 );
 const MarketCreatorStorefrontPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketCreatorStorefrontPage").then((module) => ({ default: module.MarketCreatorStorefrontPage })),
+  () => import("@/domains/market/pages/MarketCreatorStorefrontPage").then((m) => ({ default: m.MarketCreatorStorefrontPage })),
   "MarketCreatorStorefrontPage",
 );
 const MarketOrdersPage = lazyRetry(
-  () => import("@/domains/market/pages/MarketOrdersPage").then((module) => ({ default: module.MarketOrdersPage })),
+  () => import("@/domains/market/pages/MarketOrdersPage").then((m) => ({ default: m.MarketOrdersPage })),
   "MarketOrdersPage",
 );
 
@@ -67,8 +67,8 @@ const MarketOrdersPage = lazyRetry(
 export const marketRoutes = defineAppRoutes([
   { id: "market-home", path: "/market", element: <PageIntro variant="market"><MarketHomePage /></PageIntro> },
   { id: "market-browse", path: "/market/browse", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/browse"), <MarketBrowsePage />)}</PageIntro> },
-  { id: "market-fit", path: "/market/fit", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/fit"), <MarketFitLabPage />)}</PageIntro> },
-  { id: "market-fit-lab", path: "/market/fit-lab", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/fit"), <MarketFitLabPage />)}</PageIntro> },
+  { id: "market-fit", path: "/market/fit", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/market/fit"), <MarketFitLabPage />) },
+  { id: "market-fit-lab", path: "/market/fit-lab", element: withRouteBreadcrumb(resolveBreadcrumbTrail("/market/fit"), <MarketFitLabPage />) },
   // 판매자 센터 등록 탭 (단계형 마법사) 딥링크 — 정본은 market-seller.
   { id: "market-publish", path: "/market/publish", element: <PageIntro variant="market">{withRouteBreadcrumb(resolveBreadcrumbTrail("/market/publish"), <MarketPublishAuthorityPage />)}</PageIntro> },
   // 판매자 센터 패키지 관리 탭 딥링크 — 정본은 market-seller.

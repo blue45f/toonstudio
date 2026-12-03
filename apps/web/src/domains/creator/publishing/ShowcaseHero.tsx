@@ -88,7 +88,7 @@ export function ShowcaseHero() {
           ))}
         </ul>
         <figcaption className="mt-4 text-xs leading-5 text-fg-3 sm:mt-5">
-          {bt("브랜드 예시 아트 · 실제 게시 작품과 구분돼요.", "Brand example art · not a published community work.")}
+          {bt("창작 갤러리 예시 일러스트", "Creator gallery showcase illustration")}
         </figcaption>
       </figure>
     </section>

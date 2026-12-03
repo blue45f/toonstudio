@@ -1,11 +1,70 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Title } from "@/shared/lib/types";
 import { DiscoverShelves } from "./DiscoverShelves";
+import type { DiscoverHomeSnapshot } from "./discover-home";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("@/shared/lib/i18n", async (importOriginal) => ({ ...await importOriginal<typeof import("@/shared/lib/i18n")>(), useT: () => () => "재시도" }));
-afterEach(cleanup);
+vi.mock("@/shared/components/title-card", () => ({
+  TitleCard: ({ title }: { title: Title }) => <a href={`/title/${title.slug}`}>{title.title}</a>,
+}));
+vi.mock("@/shared/components/section", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/components/section")>()),
+  Rail: ({ children, ariaLabel }: { children: ReactNode; ariaLabel?: string }) => (
+    <div role="list" aria-label={ariaLabel}>{children}</div>
+  ),
+}));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function sampleTitle(id: string): Title {
+  return {
+    id,
+    slug: id,
+    type: "webtoon",
+    title: `작품-${id}`,
+    author: "작가",
+    genres: ["판타지"],
+    tags: [],
+    synopsis: "",
+    cover: ["#111111", "#222222"],
+    status: "ongoing",
+    ageRating: "all",
+    releaseYear: 2025,
+    availability: [],
+    stats: {
+      views: 100,
+      likes: 10,
+      bookmarks: 5,
+      ratingAvg: 4.6,
+      ratingCount: 10,
+      ratingDist: [0, 0, 0, 2, 8],
+      rankDelta: 0,
+      trendingScore: 10,
+      completionRate: 70,
+      bingeIndex: 60,
+    },
+  };
+}
+
+function sampleSnapshot(): DiscoverHomeSnapshot {
+  return {
+    todayDay: "수",
+    todayReleases: [sampleTitle("w1")],
+    topRated: [sampleTitle("r1")],
+    waitFree: [sampleTitle("f1")],
+    newest: [sampleTitle("n1")],
+    genres: ["판타지"],
+    stats: { titles: 4, platforms: 1, genres: 1 },
+    generatedAt: "2026-12-01T00:00:00Z",
+  };
+}
 
 describe("탐색의 간결한 오류 안내", () => {
   it("실패 안내와 재시도를 보존하고 탐색 전용 레이아웃을 사용한다", () => {
@@ -22,5 +81,34 @@ describe("탐색의 간결한 오류 안내", () => {
     render(<DiscoverShelves snapshot={null} loading error={null} onRetry={vi.fn()} />);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getAllByRole("status")).toHaveLength(2);
+  });
+  it("하단 센티넬 교차 시 숨겨진 추천 선반을 자동으로 펼치고 수동 접기 후에는 자동 재확장을 멈춘다", () => {
+    const callbacks: IntersectionObserverCallback[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        constructor(callback: IntersectionObserverCallback) {
+          callbacks.push(callback);
+        }
+      },
+    );
+
+    render(
+      <MemoryRouter>
+        <DiscoverShelves snapshot={sampleSnapshot()} loading={false} error={null} onRetry={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("heading", { name: "최근 공개된 작품" })).toBeNull();
+    act(() => {
+      callbacks.at(-1)?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    });
+    expect(screen.getByRole("heading", { name: "최근 공개된 작품" })).toBeTruthy();
+    expect(screen.getByText("모든 항목을 확인했어요")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("discover-shelves-more-toggle"));
+    expect(screen.queryByRole("heading", { name: "최근 공개된 작품" })).toBeNull();
   });
 });

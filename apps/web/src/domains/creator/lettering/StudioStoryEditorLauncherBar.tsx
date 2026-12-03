@@ -1,11 +1,21 @@
 /**
- * 대사 일괄 패널 상단에서 회차 전체 스토리 에디터(StudioStoryEditorSurface)를 여는 런처 바.
+ * 대사 일괄 패널 상단에서 회차 전체 스토리 에디터(StudioStoryEditorSurface)와
+ * 식자 전 말풍선 핏 사전 점검(StudioDialogueBubbleFitSection),
+ * 다국어 번역 길이 예산(StudioDialogueLengthBudgetSection)을 접이식으로 여는 런처 바.
  */
-import { BookOpenText } from "lucide-react";
-import { useRef, type ReactElement } from "react";
+import { BookOpenText, Globe, ScanText } from "lucide-react";
+import { useMemo, useRef, useState, type ReactElement } from "react";
 
+import { StudioDialogueBubbleFitSection } from "./StudioDialogueBubbleFitSection";
+import { StudioDialogueLengthBudgetSection } from "./StudioDialogueLengthBudgetSection";
 import { StudioStoryEditorSurface } from "./StudioStoryEditorSurface";
-import { applyStoryEditorDrafts, type StoryEditorApplyResult, type StoryEditorDraft } from "./studio-story-editor";
+import { previewDialogueBubbleFit } from "./studio-dialogue-bubble-fit";
+import { previewDialogueLengthBudget } from "./studio-dialogue-length-budget";
+import {
+  applyStoryEditorDrafts,
+  type StoryEditorApplyResult,
+  type StoryEditorDraft,
+} from "./studio-story-editor";
 
 import type { DialoguePageLike } from "./studio-dialogue-batch";
 
@@ -37,6 +47,17 @@ export function StudioStoryEditorLauncherBar({
   onTransferElement,
 }: StudioStoryEditorLauncherBarProps): ReactElement {
   const detailsRef = useRef<HTMLDetailsElement>(null);
+  const [bubbleFitOpen, setBubbleFitOpen] = useState(false);
+  const [lengthBudgetOpen, setLengthBudgetOpen] = useState(false);
+
+  const fitResult = useMemo(
+    () => (bubbleFitOpen ? previewDialogueBubbleFit(pages) : null),
+    [bubbleFitOpen, pages],
+  );
+  const budgetResult = useMemo(
+    () => (lengthBudgetOpen ? previewDialogueLengthBudget(pages) : null),
+    [lengthBudgetOpen, pages],
+  );
 
   const handleSaveDrafts = (drafts: readonly StoryEditorDraft[]): StoryEditorApplyResult => {
     const result = applyStoryEditorDrafts(pages, drafts);
@@ -47,7 +68,7 @@ export function StudioStoryEditorLauncherBar({
   };
 
   return (
-    <div className="border-b border-line/60 px-3 py-2 [word-break:keep-all]">
+    <div className="space-y-1.5 border-b border-line/60 px-3 py-2 [word-break:keep-all]">
       <details ref={detailsRef} className="group">
         <summary className="flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-accent/35 bg-accent-soft/35 px-2.5 text-xs font-semibold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-accent-soft/60 active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <span className="inline-flex items-center gap-1.5">
@@ -73,6 +94,61 @@ export function StudioStoryEditorLauncherBar({
             onTransferElement={onTransferElement}
           />
         </div>
+      </details>
+
+      <details
+        data-testid="dialogue-bubble-fit-disclosure"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setBubbleFitOpen(true);
+        }}
+      >
+        <summary className="flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span className="inline-flex items-center gap-1.5">
+            <ScanText size={14} className="text-fg-3" aria-hidden />
+            <span>말풍선 넘침 사전 점검 (식자 전 핏 계산)</span>
+          </span>
+          {fitResult ? (
+            <span className="tabular-nums text-xs text-fg-3">
+              경고 {fitResult.summary.warningCount}건
+            </span>
+          ) : null}
+        </summary>
+        {fitResult ? (
+          <div className="mt-2 rounded-xl border border-line bg-canvas p-2">
+            <StudioDialogueBubbleFitSection
+              warnings={fitResult.warnings}
+              summary={fitResult.summary}
+              onSelectElement={onSelectElement}
+            />
+          </div>
+        ) : null}
+      </details>
+
+      <details
+        data-testid="dialogue-length-budget-disclosure"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setLengthBudgetOpen(true);
+        }}
+      >
+        <summary className="flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span className="inline-flex items-center gap-1.5">
+            <Globe size={14} className="text-fg-3" aria-hidden />
+            <span>다국어 번역 길이 예산 (언어별 팽창률 예측)</span>
+          </span>
+          {budgetResult ? (
+            <span className="tabular-nums text-xs text-fg-3">
+              위험 {budgetResult.summary.atRiskItemCount}개
+            </span>
+          ) : null}
+        </summary>
+        {budgetResult ? (
+          <div className="mt-2 rounded-xl border border-line bg-canvas p-2">
+            <StudioDialogueLengthBudgetSection
+              result={budgetResult}
+              onSelectElement={onSelectElement}
+            />
+          </div>
+        ) : null}
       </details>
     </div>
   );

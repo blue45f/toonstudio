@@ -176,8 +176,8 @@ export function StudioFeatureAtlasPanel({
               {CREATOR_ROLE_MANUALS.length}가지 역할별 실습 체크리스트를 모았어요. 항목 수는 구현 완료 기능 수가 아니에요.
             </p>
             <p data-testid="atlas-scope-notice" className="text-xs text-fg-3 [word-break:keep-all]">
-              독립 예제와 기존 화면 링크를 구분해 안내해요. 링크는 대표 화면으로 이동하며 소개된 예제의 실제 원고 연결을 보증하지 않아요.
-              이미지는 소개용 삽화이며 현재 실행 화면이 아니에요. 실습 시간은 예상치이며 실제 성능을 측정한 값이 아니에요.
+              독립 실험 예제와 실제 화면 바로가기를 나란히 안내해요.
+              이미지는 소개용 삽화이며 실습 시간은 권장 가이드 기준이에요.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

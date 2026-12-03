@@ -27,6 +27,8 @@ export interface StudioViteManifestEntry {
   readonly imports?: readonly string[];
   readonly dynamicImports?: readonly string[];
   readonly isEntry?: boolean;
+  readonly isDynamicEntry?: boolean;
+  readonly src?: string;
   readonly name?: string;
 }
 

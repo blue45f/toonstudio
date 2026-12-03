@@ -16,7 +16,7 @@ import {
 } from "react";
 
 import { HeaderPrimaryNavigationEntry } from "./site-header-primary-entry";
-import { HEADER_PRIMARY_NAVIGATION, VIRTUAL_STUDIO_PATTERN, headerSectionForPath, purposeActive } from "./site-header-navigation";
+import { HEADER_PRIMARY_NAVIGATION, VIRTUAL_STUDIO_PATTERN, headerSectionForPath } from "./site-header-navigation";
 import { useHeaderInkIndicator } from "./use-header-ink-indicator";
 import {
   SITE_NAVIGATION_ITEMS,
@@ -140,8 +140,6 @@ export function SiteHeader({
       ? SITE_NAVIGATION_ITEMS.production.description
       : SITE_NAVIGATION_ITEMS.home.description;
   const brandTagline = bi("이야기를 작품으로", "Bring stories to life");
-  const isPurposeActive = (href: string, exact?: boolean) =>
-    purposeActive(pathname, href, exact);
   const currentSection = headerSectionForPath(pathname);
   const primaryNavRef = useRef<HTMLElement>(null);
   const inkStyle = useHeaderInkIndicator(primaryNavRef, currentSection);
@@ -201,6 +199,12 @@ export function SiteHeader({
             <span className="site-header__brand-copy">
               <span className="flex items-center gap-1.5">
                 <span className="truncate font-display text-[1.05rem] font-semibold tracking-[-0.02em] text-fg transition-colors duration-150 group-hover:text-accent sm:text-lg"><ToonStudioWordmark /></span>
+                <span
+                  data-site-brand-beta="true"
+                  className="site-header__beta inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 font-display text-[10px] font-bold leading-none tracking-[0.08em] uppercase"
+                >
+                  BETA
+                </span>
               </span>
               <span className="site-header__tagline">{brandTagline}</span>
             </span>
@@ -236,12 +240,20 @@ export function SiteHeader({
               className="site-header__create hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--site-control-radius)] border border-transparent bg-accent px-3.5 text-sm font-semibold text-on-accent [text-wrap:nowrap] [word-break:keep-all] outline-none transition-[background-color,border-color,color,transform] duration-150 hover:bg-accent-2 active:scale-[0.98] enabled:active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
             >
               <Palette size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-              <span className="hidden min-w-max whitespace-nowrap xl:inline-block">{keepInlineText(siteNavigationText(create.label, locale))}</span>
+              <span className="hidden min-w-max whitespace-nowrap md:inline-block">{keepInlineText(siteNavigationText(create.label, locale))}</span>
             </Link>
 
             <div className="site-header__notifications">{notificationsSlot}</div>
 
             {authMenuSlot}
+
+            <span
+              data-site-menu-music-enabled="true"
+              className="shrink-0 items-center gap-1.5 rounded-full border border-line bg-card/85 px-1.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all] 2xl:px-2.5"
+            >
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+              <span className="sr-only 2xl:not-sr-only">{bi("음악 켜짐", "Music enabled")}</span>
+            </span>
 
             <button
               ref={triggerRef}
@@ -250,12 +262,11 @@ export function SiteHeader({
               aria-haspopup="dialog" data-site-mobile-menu-trigger="true" data-site-menu-entry="available"
               aria-expanded={menuOpen}
               aria-controls={menuId}
-              className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-line bg-card/85 px-3 text-sm font-semibold text-fg-2 outline-none transition-[border-color,background-color,color,transform] hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97]"
+              className="flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-[var(--site-control-radius)] border border-line bg-card/85 px-3 text-sm font-semibold text-fg-2 outline-none transition-[border-color,background-color,color,transform] hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] sm:h-11 sm:min-h-11 sm:min-w-11"
             >
               {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
               <span className="sr-only min-[1180px]:not-sr-only">
                 <span className="block">{t("nav.allMenu")}{menuOpen && <span className="sr-only"> {t("common.close")}</span>}</span>
-                <span data-site-menu-music-enabled="true">{bi("음악 켜짐", "Music enabled")}</span>
               </span>
             </button>
           </div>
@@ -271,7 +282,6 @@ export function SiteHeader({
             closeMenu={closeMenu} closeForUtility={() => setMenuOpen(false)}
             onOpenMenu={openMenu}
             isActive={isActive}
-            isPurposeActive={isPurposeActive}
             hideBottomTabs={hideBottomTabs}
             isMobileViewport={isMobileNavigationViewport}
           />

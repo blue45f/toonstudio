@@ -4,27 +4,173 @@
  */
 
 :root {
-  --studio-jewel-cat-history: oklch(0.66 0.19 266);
+  --studio-jewel-cat-history: oklch(0.65 0.18 232);
   --studio-jewel-cat-transform: oklch(0.66 0.17 158);
   --studio-jewel-cat-layer: oklch(0.65 0.17 242);
   --studio-jewel-cat-color: oklch(0.69 0.19 44);
   --studio-jewel-cat-view: oklch(0.65 0.17 196);
 }
 
-/* 데스크톱 플로팅 컨텍스트 바: 광학 글래스 림(-webkit-backdrop-filter + backdrop-filter 쌍) */
+/* 데스크톱 44px 상단 헤더 + 2행 인스트루먼트 바: 광학 글래스 림(-webkit-backdrop-filter + backdrop-filter 쌍) */
 @media (min-width: 1024px) {
+  .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) {
+    background: color-mix(in oklch, var(--color-panel) 92%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.12);
+    backdrop-filter: blur(12px) saturate(1.12);
+    box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--color-line) 70%, transparent);
+  }
+
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) {
-    background: color-mix(in oklch, var(--color-panel) 84%, transparent);
+    background: color-mix(in oklch, var(--color-panel) 86%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.18);
     backdrop-filter: blur(14px) saturate(1.18);
     box-shadow:
-      inset 0 1px 0 color-mix(in oklch, var(--color-fg) 15%, transparent),
+      inset 0 1px 0 color-mix(in oklch, var(--color-fg) 10%, transparent),
       inset 0 -1px 0 color-mix(in oklch, var(--color-line-strong) 42%, transparent),
       var(
         --atelier-elevation-dock,
-        0 10px 26px -12px color-mix(in oklch, var(--color-fg) 22%, transparent)
+        0 8px 20px -14px color-mix(in oklch, var(--color-fg) 18%, transparent)
       );
   }
+}
+
+/* Calm Atelier Pro Studio Chrome — 7대 표준 메뉴 트레이 · 유틸리티 캡슐 · 3단계 출고 CTA 광학 림 */
+.studio-drawing-classic-menubar,
+.studio-drawing-header-utility-cluster,
+.studio-drawing-instrument-pod,
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-card) 68%, transparent),
+    inset 0 -1px 0 color-mix(in oklch, var(--color-line) 36%, transparent);
+}
+
+/* 7대 메뉴 · 유틸리티 캡슐 · 인스트루먼트 포드 내부 동심원 7px 호버/활성 필 */
+.studio-drawing-classic-menubar .studio-drawing-classic-menu-item::before,
+.studio-drawing-header-utility-cluster :is(.studio-drawing-omnibox, .studio-drawing-clarity-compact-btn, .studio-drawing-clarity-preview-btn, [data-studio-clarity-history-btn="true"])::before,
+.studio-drawing-instrument-pod :is(.studio-drawing-ergonomics-chip, .studio-drawing-stepper-btn, .studio-drawing-stepper-readout)::before,
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button::before {
+  content: "";
+  position: absolute;
+  inset: 7px 1px;
+  z-index: -1;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+  transition:
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.studio-drawing-classic-menubar .studio-drawing-classic-menu-item:hover:not(:disabled)::before,
+.studio-drawing-header-utility-cluster :is(.studio-drawing-omnibox, .studio-drawing-clarity-compact-btn, [data-studio-clarity-history-btn="true"]):hover:not(:disabled)::before,
+.studio-drawing-instrument-pod :is(.studio-drawing-ergonomics-chip, .studio-drawing-stepper-btn, .studio-drawing-stepper-readout):hover:not(:disabled)::before,
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button:hover:not(:disabled)::before {
+  background: color-mix(in oklch, var(--color-card) 86%, var(--color-raised));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-card) 80%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--color-line) 72%, transparent);
+}
+
+.studio-drawing-classic-menubar .studio-drawing-classic-menu-item[aria-expanded="true"] {
+  color: var(--color-accent);
+}
+
+.studio-drawing-classic-menubar .studio-drawing-classic-menu-item[aria-expanded="true"]::before {
+  background: var(--color-card);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-accent) 34%, var(--color-card)),
+    inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 44%, var(--color-line)),
+    0 1px 2px color-mix(in oklch, var(--color-fg) 8%, transparent);
+}
+
+.studio-drawing-classic-menubar .studio-drawing-classic-menu-item[aria-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 11px 7px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  pointer-events: none;
+}
+
+.studio-drawing-classic-menubar .studio-drawing-classic-menu-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -5px;
+  border-radius: 9px;
+}
+
+.studio-drawing-header-utility-cluster .studio-drawing-clarity-preview-btn:hover:not(:disabled)::before,
+.studio-drawing-header-utility-cluster .studio-drawing-clarity-preview-btn[aria-expanded="true"]::before {
+  background: color-mix(in oklch, oklch(0.62 0.17 188) 16%, var(--color-card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, oklch(0.75 0.14 188) 42%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, oklch(0.60 0.18 188) 46%, var(--color-line));
+}
+
+.studio-drawing-header-utility-cluster .studio-drawing-omnibox > kbd {
+  box-shadow: 0 1px 0 color-mix(in oklch, var(--color-line-strong) 75%, transparent);
+}
+
+/* 포드 2·3·4 내부 버튼 기본 배경을 평탄하게 정리하고 활성 칩에 선명한 액센트 소프트 필 + 좌/상단 1px 인셋 림 적용 */
+.studio-drawing-instrument-pod .studio-drawing-ergonomics-chip,
+.studio-drawing-instrument-pod .studio-drawing-stepper-btn,
+.studio-drawing-instrument-pod .studio-drawing-stepper-readout {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+}
+
+.studio-drawing-instrument-pod .studio-drawing-ergonomics-chip:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: transparent;
+  color: var(--color-fg);
+  font-weight: 600;
+}
+
+.studio-drawing-instrument-pod .studio-drawing-ergonomics-chip:is([aria-pressed="true"], [aria-expanded="true"])::before {
+  background: color-mix(in oklch, var(--color-accent) 16%, var(--color-card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-accent) 44%, var(--color-panel)),
+    inset 1px 0 0 color-mix(in oklch, var(--color-accent) 34%, var(--color-panel)),
+    inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 34%, transparent);
+}
+
+.studio-drawing-instrument-pod .studio-drawing-preview-hub-chip[aria-expanded="true"]::before {
+  background: color-mix(in oklch, oklch(0.62 0.18 252) 18%, var(--color-card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, oklch(0.74 0.14 252) 44%, transparent),
+    inset 1px 0 0 color-mix(in oklch, oklch(0.62 0.18 252) 34%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, oklch(0.60 0.19 252) 48%, transparent);
+}
+
+.studio-drawing-instrument-pod--view {
+  background: color-mix(in oklch, var(--color-panel) 94%, var(--color-raised));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-card) 72%, transparent),
+    -8px 0 12px -10px color-mix(in oklch, var(--color-fg) 22%, transparent);
+}
+
+/* 출고 CTA 시그니처 광학 인셋 하이라이트 림 (데스크톱 · 모바일 공통) */
+.studio-drawing-header-action-cluster .studio-drawing-clarity-export,
+.studio-drawing-clarity-mobile-header .studio-drawing-clarity-mobile-export {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-on-accent) 34%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 82%, var(--color-fg)),
+    0 1px 3px color-mix(in oklch, var(--color-accent) 26%, transparent);
+}
+
+.studio-drawing-header-action-cluster .studio-drawing-clarity-save,
+.studio-drawing-clarity-mobile-header .studio-drawing-clarity-save {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-card) 85%, transparent),
+    inset 0 0 0 1px var(--color-line-strong);
+}
+
+.studio-drawing-header-action-cluster .studio-drawing-clarity-share {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-accent) 26%, var(--color-card)),
+    inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 36%, var(--color-line));
 }
 
 /* 방사형 퀵 휠: 주얼 광학 글래스 셸 및 카테고리별 액센트 링 */
@@ -66,7 +212,9 @@
   --studio-jewel-wheel-ring: var(--studio-jewel-cat-view);
 }
 
+.studio-vibrant-ink-bloom.studio-jewel-wheel-slot,
 .studio-jewel-wheel-slot {
+  position: absolute;
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 36%, transparent),
     0 0 0 1.5px color-mix(in oklch, var(--studio-jewel-wheel-ring, var(--color-accent)) 42%, transparent);
@@ -98,19 +246,41 @@
 @media (prefers-reduced-motion: reduce) {
   [data-studio-radial-quick-wheel="true"],
   .studio-jewel-wheel-slot,
-  .studio-jewel-wheel-wedge {
+  .studio-jewel-wheel-wedge,
+  .studio-drawing-classic-menubar .studio-drawing-classic-menu-item::before,
+  .studio-drawing-header-utility-cluster :is(.studio-drawing-omnibox, .studio-drawing-clarity-compact-btn, .studio-drawing-clarity-preview-btn, [data-studio-clarity-history-btn="true"])::before,
+  .studio-drawing-instrument-pod :is(.studio-drawing-ergonomics-chip, .studio-drawing-stepper-btn, .studio-drawing-stepper-readout)::before,
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button::before {
     transition: none !important;
     animation: none !important;
   }
 }
 
+:root[data-design-theme="contrast"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header),
+:root[data-design-theme="contrast"] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--color-panel);
+  box-shadow: none;
+}
+
 @media (forced-colors: active) {
+  .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header),
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context),
   [data-studio-radial-quick-wheel="true"] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: Canvas !important;
     border-color: CanvasText !important;
+    box-shadow: none !important;
+  }
+
+  .studio-drawing-classic-menubar,
+  .studio-drawing-header-utility-cluster,
+  .studio-drawing-instrument-pod,
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history,
+  .studio-drawing-header-action-cluster :is(.studio-drawing-clarity-save, .studio-drawing-clarity-share, .studio-drawing-clarity-export),
+  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-mobile-export {
     box-shadow: none !important;
   }
 
@@ -122,5 +292,60 @@
   .studio-jewel-wheel-slot[data-vibrant-active="true"] {
     border-color: Highlight !important;
     outline: 2px solid Highlight;
+  }
+}
+
+/* 통합 미리보기 · 8px 독자 리듬 · 비파괴 조명 DNA 광학 주얼 오버레이 */
+.studio-preview-rhythm-overlay {
+  z-index: 62;
+  isolation: isolate;
+  top: calc(6.5rem + env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  background: color-mix(in oklch, var(--color-panel) 92%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.22);
+  backdrop-filter: blur(18px) saturate(1.22);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-fg) 16%, transparent),
+    0 0 0 1px color-mix(in oklch, var(--color-accent) 22%, transparent),
+    var(
+      --atelier-elevation-floating,
+      0 20px 44px -16px color-mix(in oklch, var(--color-fg) 28%, transparent)
+    );
+}
+
+@media (max-width: 639px) {
+  .studio-preview-rhythm-overlay {
+    top: auto;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: max(
+      calc(var(--studio-mobile-dock-measured-height, 4rem) + 0.75rem),
+      calc(env(safe-area-inset-bottom) + 4.5rem)
+    );
+    width: auto;
+    max-height: calc(100dvh - 8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+[data-studio-lighting-dna] {
+  filter: var(--studio-lighting-dna-filter, none);
+}
+
+:root[data-design-theme="contrast"] .studio-preview-rhythm-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--color-panel);
+  border-width: 2px;
+  border-color: var(--color-fg);
+}
+
+@media (forced-colors: active) {
+  .studio-preview-rhythm-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: CanvasText !important;
+    box-shadow: none !important;
   }
 }

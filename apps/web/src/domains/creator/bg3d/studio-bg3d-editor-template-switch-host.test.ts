@@ -60,10 +60,23 @@ describe("BG3D template insertion through the actual command host", () => {
       expect(live.current.primitives).toHaveLength(instantiateSceneTemplate(template, 0).length);
       expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
       expect(host.replaceCanonicalDocumentState).toHaveBeenCalledOnce();
-      expect(host.setSelectedIds).toHaveBeenLastCalledWith(new Set(live.current.primitives.map((item) => item.id)));
+      // 프리셋 적용은 추가된 노드 전부가 아니라 첫 번째 계층 루트 하나만 선택한다.
+      // 전부를 선택하면 교실 템플릿처럼 111개가 한 번에 선택돼 방 전체가 선택 표시로 뒤덮인다.
+      const inserted = live.current.primitives;
+      expect(inserted.length).toBeGreaterThan(0);
+      expect(host.setSelectedIds).toHaveBeenLastCalledWith(new Set([inserted[0].id]));
       expect(host.setError).toHaveBeenLastCalledWith(null);
     },
   );
+
+  it("selects only the first root when applying the 111-part classroom template", () => {
+    const { host, live } = createHost();
+    expect(host.addSceneTemplate("classroom")).toBe(true);
+    // 기본 12개 + 책상 9세트 × 11개 = 111개. 전부를 선택하던 기존 동작은 "선택 111개"로 방 전체를 뒤덮었다.
+    expect(live.current.primitives).toHaveLength(111);
+    expect(host.setSelectedIds).toHaveBeenCalledTimes(1);
+    expect(host.setSelectedIds).toHaveBeenLastCalledWith(new Set([live.current.primitives[0].id]));
+  });
 
   it("replaces the previous background, keeps independent props, and supports atomic undo/redo", () => {
     const { host, live, history } = createHost();

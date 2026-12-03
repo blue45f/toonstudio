@@ -119,6 +119,7 @@ describe("StudioLayerNavigator drag workbench", () => {
     });
     dragOverAt(target, transfer, 105);
     expect(target.getAttribute("data-studio-layer-drop-side")).toBe("front");
+    expect(target.getAttribute("data-studio-layer-drop-zone")).toBe("before");
     expect(target.querySelector('[data-studio-layer-drop-indicator="front"]')).toBeTruthy();
     fireEvent.drop(target, { dataTransfer: transfer, clientY: 105 });
 
@@ -129,6 +130,65 @@ describe("StudioLayerNavigator drag workbench", () => {
       side: "front",
       mode: "units",
     });
+  });
+
+  it("supports the middle 40% clip-to-target drop zone and keyboard clip toggle fallback", () => {
+    const actions: StudioLayerNavigatorAction[] = [];
+    render(
+      <StudioLayerNavigator
+        items={ITEMS}
+        groups={[]}
+        selectedIds={["middle"]}
+        pageKey="drag-clip-zone"
+        localHiddenIds={new Set()}
+        onToggleLocalHidden={() => {}}
+        onSelectionChange={() => {}}
+        onAction={(action) => actions.push(action)}
+      />
+    );
+
+    const transfer = dataTransfer();
+    const handle = screen.getByRole("button", { name: "인물 선화 레이어 끌어 순서 변경" });
+    fireEvent.dragStart(handle, { dataTransfer: transfer });
+    const target = layerRow(/배경 채색/);
+    vi.spyOn(target, "getBoundingClientRect").mockReturnValue({
+      top: 100,
+      bottom: 140,
+      left: 0,
+      right: 300,
+      width: 300,
+      height: 40,
+      x: 0,
+      y: 100,
+      toJSON: () => ({}),
+    });
+
+    // 중앙 40%(clientY=120 -> relativeY=0.5)는 클리핑 마스크 슬롯
+    dragOverAt(target, transfer, 120);
+    expect(target.getAttribute("data-studio-layer-drop-zone")).toBe("clip-to-target");
+    expect(target.querySelector('[data-studio-layer-drop-indicator="clip-to-target"]')?.textContent).toContain("클리핑 연결");
+    fireEvent.drop(target, { dataTransfer: transfer, clientY: 120 });
+
+    expect(actions).toContainEqual({
+      type: "clip-items-to-target",
+      ids: ["middle"],
+      targetId: "back",
+      targetGroupId: null,
+    });
+
+    // 키보드 폴백: Alt+ArrowDown 순서 이동 및 Ctrl/Cmd+Alt+G 클리핑 토글
+    const middleRow = layerRow(/인물 선화/);
+    fireEvent.keyDown(middleRow, { key: "ArrowDown", altKey: true });
+    fireEvent.keyDown(middleRow, { key: "g", code: "KeyG", metaKey: true, altKey: true });
+    expect(actions).toContainEqual({ type: "reorder-items", ids: ["middle"], direction: "backward" });
+    expect(actions).toContainEqual({ type: "set-item-flag", id: "middle", flag: "clipBelow", value: true });
+    expect(middleRow.getAttribute("aria-keyshortcuts")).toContain("Meta+Alt+G");
+
+    // 최하단(zIndex === 0) 레이어는 클리핑 토글을 막는다.
+    const bottomRow = layerRow(/배경 채색/);
+    const actionCountBefore = actions.length;
+    fireEvent.keyDown(bottomRow, { key: "g", code: "KeyG", ctrlKey: true, altKey: true });
+    expect(actions).toHaveLength(actionCountBefore);
   });
 
   it("uses the center of a group row as an explicit membership drop target", () => {

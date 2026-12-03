@@ -245,8 +245,8 @@ export function MarketFitLabPage() {
 
         <section
           aria-label={t(
-            "REA 하드웨어 및 렌더 파이프라인 스트레스 벤치마크",
-            "REA Hardware & Render Pipeline Stress Benchmark",
+            "기기·렌더 성능 호환 점검",
+            "Hardware & Render Pipeline Compatibility Check",
           )}
           data-testid="market-fit-rea-benchmark-bar"
           className="mt-5 rounded-[14px] border border-line bg-panel p-4"
@@ -254,8 +254,8 @@ export function MarketFitLabPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-fg">
               {t(
-                "실기기 · 렌더 파이프라인 적합성 시뮬레이터",
-                "Hardware & Render Pipeline Fit Simulator",
+                "기기·렌더 성능 호환 점검",
+                "Hardware & Render Pipeline Compatibility Check",
               )}
             </span>
             <span

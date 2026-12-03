@@ -5,6 +5,7 @@ import {
 import {
   API_LANE_HEADER,
   EDGE_CACHE_HEADER,
+  EDGE_FALLBACK_HEADER,
   classifyApiLane,
 } from "../edge-api-lane-router.mjs";
 import {
@@ -20,11 +21,16 @@ import {
 } from "../edge-image-negotiator.mjs";
 
 import { CORE_CLIENT_IP_HEADER, trustedConnectingIp } from "./core-client-ip";
+import { fetchEdgeCoverFallback, isEdgeCoverRequest } from "./edge-cover-fallback";
 import {
   createEdgeErrorDiagnostics,
   type EdgeErrorDiagnosticsEnv,
   type EdgeErrorReporter,
 } from "./edge-error-diagnostics";
+import {
+  isPublicReadPath,
+  runWithStaticPublicReadFallback,
+} from "./edge-public-read-fallback";
 import {
   cloudflareLargeAssetDescriptor,
   cloudflareLargeAssetKey,
@@ -100,7 +106,7 @@ export const COMMON_SECURITY_HEADERS = Object.freeze({
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://sharer.kakao.com https://*.tosspayments.com; script-src 'self' 'sha256-BWhbEGcNa8uwq1jepRHRSXlu8tgsEcnKrHTJQEooJUM=' 'sha256-GrX39s3Az4qEddGQLCYCCB+jrL9X7dvOAVgBXB8l6nM=' 'wasm-unsafe-eval' https://accounts.google.com https://t1.kakaocdn.net https://static.cloudflareinsights.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: https://api.artic.edu https://openaccess-api.clevelandart.org https://commons.wikimedia.org https://ko.wikipedia.org https://api.open-meteo.com https://accounts.google.com https://www.googleapis.com https://graph.microsoft.com https://storage.googleapis.com https://api.unsplash.com https://images.unsplash.com https://api.openai.com https://api.anthropic.com https://openrouter.ai https://api.z.ai https://api.deepseek.com https://ybsgfhofuvkhywbpytnl.supabase.co https://cdn.jsdelivr.net https://kapi.kakao.com https://cloudflareinsights.com https://toonspectrum-realtime.toonspectrum-realtime.workers.dev wss://toonspectrum-realtime.toonspectrum-realtime.workers.dev https://realtime.toonstudio.cloud wss://realtime.toonstudio.cloud https://*.tosspayments.com; frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com https://player.vimeo.com https://*.tosspayments.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests; block-all-mixed-content",
+  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://sharer.kakao.com https://*.tosspayments.com; script-src 'self' 'sha256-BWhbEGcNa8uwq1jepRHRSXlu8tgsEcnKrHTJQEooJUM=' 'sha256-GrX39s3Az4qEddGQLCYCCB+jrL9X7dvOAVgBXB8l6nM=' 'wasm-unsafe-eval' https://accounts.google.com https://t1.kakaocdn.net https://static.cloudflareinsights.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: https://api.artic.edu https://api.open-meteo.com https://openaccess-api.clevelandart.org https://commons.wikimedia.org https://ko.wikipedia.org https://accounts.google.com https://www.googleapis.com https://graph.microsoft.com https://storage.googleapis.com https://api.unsplash.com https://images.unsplash.com https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://openrouter.ai https://api.z.ai https://api.deepseek.com https://ybsgfhofuvkhywbpytnl.supabase.co https://cdn.jsdelivr.net https://kapi.kakao.com https://cloudflareinsights.com https://toonspectrum-realtime.toonspectrum-realtime.workers.dev wss://toonspectrum-realtime.toonspectrum-realtime.workers.dev https://realtime.toonstudio.cloud wss://realtime.toonstudio.cloud https://*.tosspayments.com; frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com https://player.vimeo.com https://*.tosspayments.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests; block-all-mixed-content",
   "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), cross-origin-isolated=(self)",
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
 } as const);
@@ -218,28 +224,6 @@ function isWebSocketUpgrade(request: Request): boolean {
 
 function pathWithin(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
-}
-
-const PUBLIC_READ_EXACT_PATHS = new Set([
-  "/api/random",
-  "/api/home",
-  "/api/calendar",
-  "/api/insights",
-  "/api/ranking",
-  "/api/explore",
-  "/api/tags",
-  "/api/authors",
-  "/api/search",
-  "/api/titles",
-  "/api/kmas/book-webtoons",
-  "/api/cover",
-]);
-
-function isPublicReadPath(pathname: string): boolean {
-  return PUBLIC_READ_EXACT_PATHS.has(pathname)
-    || pathWithin(pathname, "/api/public")
-    || pathWithin(pathname, "/api/titles")
-    || pathWithin(pathname, "/api/authors");
 }
 
 function classifyDynamicRoute(request: Request, requestUrl: URL): DynamicRoute {
@@ -436,6 +420,7 @@ export function createUpstreamApiRequest(
   headers.delete(CORE_CLIENT_IP_HEADER);
   headers.delete(API_LANE_HEADER);
   headers.delete(EDGE_CACHE_HEADER);
+  headers.delete(EDGE_FALLBACK_HEADER);
   if (route === "public-read" || route === "large-asset" || ogQuery) {
     removePublicReadCredentials(headers);
   } else if (connectingIp) {
@@ -705,6 +690,8 @@ export function createCloudflareStaticGateway(
     }
 
     async function proxyToOrderedOrigins(targetRequest: Request): Promise<Response> {
+      const targetUrl = new URL(targetRequest.url);
+      const coverFallbackEligible = isEdgeCoverRequest(targetRequest, targetUrl);
       const orderedOrigins = retryableRead(targetRequest, route)
         ? orderedReadOrigins(targetRequest, origins)
         : origins.slice(0, 1);
@@ -729,12 +716,18 @@ export function createCloudflareStaticGateway(
           // WebSocket handle. Security headers apply to HTTP responses; the upgrade
           // handshake must pass through unchanged.
           if (isWebSocketUpgrade(targetRequest) || response.status === 101) return response;
+          const isRetryableStatus = RETRYABLE_UPSTREAM_STATUSES.has(response.status);
           const shouldRetry = retryableRead(targetRequest, route)
-            && RETRYABLE_UPSTREAM_STATUSES.has(response.status)
+            && isRetryableStatus
             && index + 1 < orderedOrigins.length;
           if (shouldRetry) {
             await cancelRetryResponse(response);
             continue;
+          }
+          if (coverFallbackEligible && isRetryableStatus && !targetRequest.signal?.aborted) {
+            await cancelRetryResponse(response);
+            const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch);
+            return withSecurityHeaders(fallbackResponse);
           }
           const patchedResponse = await neisCreatorResources.patchProviderAvailability(
             targetRequest,
@@ -750,6 +743,10 @@ export function createCloudflareStaticGateway(
           }
         }
       }
+      if (coverFallbackEligible && !targetRequest.signal?.aborted) {
+        const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch);
+        return withSecurityHeaders(fallbackResponse);
+      }
       throw new UpstreamExhaustedError(attempted);
     }
 
@@ -757,9 +754,17 @@ export function createCloudflareStaticGateway(
       && !isOgPagePath(requestUrl.pathname)
       && route !== "large-asset";
     try {
-      return useEdgeApiShield
-        ? await apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx)
-        : await proxyToOrderedOrigins(request);
+      return await runWithStaticPublicReadFallback({
+        request,
+        requestUrl,
+        isPublicRead: route === "public-read",
+        assets: env.ASSETS,
+        retryableStatuses: RETRYABLE_UPSTREAM_STATUSES,
+        execute: () => (useEdgeApiShield
+          ? apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx)
+          : proxyToOrderedOrigins(request)),
+        withSecurityHeaders,
+      });
     } catch (cause) {
       if (cause instanceof UpstreamExhaustedError) {
         return jsonError(

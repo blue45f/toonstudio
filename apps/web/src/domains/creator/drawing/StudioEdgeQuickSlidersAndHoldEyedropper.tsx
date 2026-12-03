@@ -28,6 +28,8 @@ export interface StudioEdgeQuickSlidersAndHoldEyedropperProps {
   readonly handedness?: "left" | "right";
   readonly palmRejectionEnabled?: boolean;
   readonly holdDelayMs?: number;
+  /** Konva `StudioBrushCursor`가 이미 마운트된 캔버스에서는 중복 DOM 스타일러스 호버 원을 비활성화한다. */
+  readonly showStylusHoverCursor?: boolean;
   readonly canvasHostRef: RefObject<HTMLElement | null>;
   readonly onStrokeWidthChange: (next: number) => void;
   readonly onOpacityChange: (next: number) => void;
@@ -112,6 +114,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
   handedness = "right",
   palmRejectionEnabled = true,
   holdDelayMs = 400,
+  showStylusHoverCursor = true,
   canvasHostRef,
   onStrokeWidthChange,
   onOpacityChange,
@@ -254,6 +257,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "pen" && event.buttons === 0) {
+        if (!showStylusHoverCursor) return;
         setHoverCursor(
           computeStylusHoverCursorProjection({
             x: event.clientX,
@@ -362,6 +366,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     palmRejectionEnabled,
     resolveSampleColor,
     showGestureHud,
+    showStylusHoverCursor,
     strokeWidth,
     visible,
   ]);
@@ -460,7 +465,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         aria-label="가장자리 브러시 퀵 슬라이더"
         data-studio-edge-quick-sliders="true"
         className={cn(
-          "pointer-events-auto absolute top-1/2 z-[32] flex -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-line bg-panel/90 p-1.5 shadow-[var(--atelier-elevation-dock)] backdrop-blur-sm",
+          "pointer-events-auto absolute top-1/2 z-[32] flex -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-line bg-panel/90 p-1.5 shadow-[var(--atelier-elevation-dock)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]",
           handedness === "left" ? "right-2" : "left-2",
         )}
       >
@@ -562,7 +567,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
       ) : null}
 
       {/* T4: 스타일러스 호버 기울기·각도 미리보기 커서 */}
-      {hoverCursor ? (
+      {showStylusHoverCursor && hoverCursor ? (
         <div
           aria-hidden="true"
           data-studio-stylus-hover-cursor="true"

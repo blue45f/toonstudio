@@ -35,17 +35,20 @@ describe("공통 일러스트 표면의 테마·접근성 계약", () => {
     },
   );
 
-  it("별빛의 작은 본문·보조 텍스트와 강조 버튼이 불투명 표면에서 AA 대비를 유지한다", () => {
-    const tokens = readThemeCustomProperties("starlight");
-    const color = (name: string) => resolveThemeCustomProperty(tokens, `--color-${name}`);
-    for (const foreground of ["fg", "fg-2", "fg-3", "accent", "accent-2"]) {
-      for (const background of ["canvas", "panel", "card", "raised"]) {
-        expect(contrast(color(foreground), color(background)), `${foreground}/${background}`).toBeGreaterThanOrEqual(4.5);
+  it.each(["starlight", "dark", "light", "aurora", "blossom", "graphite", "midnight", "sepia", "contrast"])(
+    "%s의 작은 본문·보조 텍스트와 강조 버튼이 불투명 표면에서 AA 대비를 유지한다",
+    (theme) => {
+      const tokens = readThemeCustomProperties(theme);
+      const color = (name: string) => resolveThemeCustomProperty(tokens, `--color-${name}`);
+      for (const foreground of ["fg", "fg-2", "fg-3", "accent", "accent-2"]) {
+        for (const background of ["canvas", "panel", "card", "raised"]) {
+          expect(contrast(color(foreground), color(background)), `${theme}:${foreground}/${background}`).toBeGreaterThanOrEqual(4.5);
+        }
       }
-    }
-    expect(contrast(color("on-accent"), color("accent"))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(color("line-strong"), color("raised"))).toBeGreaterThanOrEqual(3);
-  });
+      expect(contrast(color("on-accent"), color("accent")), `${theme}:on-accent/accent`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color("line-strong"), color("raised")), `${theme}:line-strong/raised`).toBeGreaterThanOrEqual(3);
+    },
+  );
 
   it("일러스트는 명시된 chrome 경로에만 선언하고 미분류/편집기 표면에는 이미지를 전파하지 않는다", () => {
     const rules = [...surfaceCss.matchAll(/([^{}]+)\{([^{}]*)\}/gu)];

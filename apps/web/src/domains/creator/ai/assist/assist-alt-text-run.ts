@@ -14,6 +14,7 @@ import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
 
 import {
+  ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
   AltTextSchema,
   buildAltTextRequest,
   estimateAltTextCostCapUsd,
@@ -81,7 +82,7 @@ export async function runAltText(
 }
 
 // ============================================================================
-// Wave 57~59 (1,140대 플랫폼 내재화): 국악/종묘제례악·탈춤/경극/가부키/토가/향로·오르간/하프/아코디언/백파이프·F1/WRC/스카이다이빙/서핑/요트·항공유도/등대/남극/천문대/시계탑·유리공예/루시어/보석감정/수제화·3DGS/NeRF/ControlNet4/FACS/시선히트맵·1140대하이퍼신세시스/독소조항스캐너 8종
+// 문화·스포츠·공예·특수 현장 및 근대·전통·민속 연속성 고증 디렉터 (오프라인 시 템플릿 폴백)
 // ============================================================================
 
 function clampWave57(value: number, min: number, max: number, fallback: number): number {
@@ -103,7 +104,15 @@ async function executeWave57AltTextDirector<TSchema extends z.ZodTypeAny, TOut>(
   const taskRoute = resolveCreatorTaskModelRoute(taskId, { model: options.model as never });
   if (!activeRoute) {
     if (options.fallbackOnError !== false) {
-      return Object.freeze({ taskId, source: "deterministic-fallback", model: taskRoute.model, data: fallback(), usage: null, estimatedUsd: null });
+      return Object.freeze({
+        taskId,
+        source: "deterministic-fallback",
+        model: "deterministic-fallback",
+        badgeKo: ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
+        data: fallback(),
+        usage: null,
+        estimatedUsd: null,
+      });
     }
     throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
@@ -130,13 +139,22 @@ async function executeWave57AltTextDirector<TSchema extends z.ZodTypeAny, TOut>(
       taskId,
       source: "claude-live",
       model: actualModel,
+      badgeKo: `${actualModel} 실시간 추론 완료`,
       data: normalize(parsed),
       usage,
       estimatedUsd: estimateAssistCostUsd(actualModel, usage)?.usd ?? null,
     });
   } catch (error) {
-    if (options.fallbackOnError !== false) {
-      return Object.freeze({ taskId, source: "deterministic-fallback", model: requestedModel, data: fallback(), usage: null, estimatedUsd: null });
+    if (options.fallbackOnError !== false && !options.signal?.aborted) {
+      return Object.freeze({
+        taskId,
+        source: "deterministic-fallback",
+        model: "deterministic-fallback",
+        badgeKo: ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
+        data: fallback(),
+        usage: null,
+        estimatedUsd: null,
+      });
     }
     throw error;
   }

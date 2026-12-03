@@ -1,3 +1,4 @@
+import { useRef, type RefObject } from "react";
 import { playSfx, triggerParticleBurst } from "@toonstudio/core/fx";
 
 import { AvailabilityDots, PlatformTags } from "./availability";
@@ -18,6 +19,10 @@ import { useIsBookmarked } from "@/shared/lib/store";
 import { STATUS_LABEL } from "@/shared/lib/taxonomy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+import {
+  armTitleCoverTransition,
+  canUseSafeCoverViewTransition,
+} from "@/shared/navigation/title-cover-transition-name";
 
 // 작품 카드 탭 — 탭 지점에 파티클 "팡" + 'pop' 효과음. 전역 클릭 'tick' 은 [data-no-sfx] 로
 // 억제하고 여기서 'pop' 만 울린다(중복 방지). 북마크 등 카드 내부 컨트롤 탭에는 반응하지 않는다.
@@ -33,13 +38,21 @@ function popOnTitleTap(event: React.PointerEvent<HTMLElement>) {
 // 카드 전체를 덮는 "stretched link" — 카드는 <a> 안에 <button> 을 중첩하지 않는다(nested-interactive
 // a11y 위반 회피). 링크는 카드 영역을 절대 위치로 덮어 단일 클릭 타깃이 되고, 북마크/연령 버튼은
 // 형제로 더 높은 z-index 에 올려 링크 위에서 독립 동작한다(키보드 탭 순서도 정상).
-function StretchedTitleLink({ title }: { title: Title }) {
+function StretchedTitleLink({
+  title,
+  posterRef,
+}: {
+  title: Title;
+  posterRef: RefObject<HTMLDivElement | null>;
+}) {
   return (
     <Link
       href={`/title/${title.slug}`}
+      viewTransition={canUseSafeCoverViewTransition()}
       data-route-return-focus={`catalog-title:${title.id}`}
       data-no-sfx
       onPointerDown={popOnTitleTap}
+      onClick={() => armTitleCoverTransition(posterRef.current, title.slug)}
       aria-label={title.title}
       className="absolute inset-0 z-10 rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
     />
@@ -53,7 +66,7 @@ function CoverSheen() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-y-0 -left-[45%] z-10 w-[45%] bg-[linear-gradient(90deg,transparent,oklch(1_0_0/0.16),transparent)] opacity-0 motion-safe:group-hover:[animation:card-sheen_0.9s_var(--ease-out-quint)]"
+      className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(108deg,transparent_30%,oklch(1_0_0/0.16)_50%,transparent_70%)] opacity-0 motion-safe:group-hover:[animation:card-sheen_0.85s_var(--ease-out-quint)]"
     />
   );
 }
@@ -80,6 +93,7 @@ export function TitleCard({
   /** 그리드 안에서의 0-base 위치 — 그리드만 넘긴다. 첫 행이면 표지가 priority가 된다. */
   index?: number;
 }) {
+  const posterRef = useRef<HTMLDivElement>(null);
   const priority = index != null ? coverGridPriority(index) : undefined;
   const price = bestPricing(title.availability);
   // 이미 관심 등록된 작품은 북마크를 상시 노출(그리드에서 한눈에 식별), 그 외엔 호버/포커스 시 노출.
@@ -90,7 +104,7 @@ export function TitleCard({
 
   if (feature) {
     return (
-      <Card3D maxTilt={12} scale={1.02} className={cn("group relative block rounded-2xl", className)}>
+      <Card3D maxTilt={4.5} scale={1.015} className={cn("group relative block rounded-2xl", className)}>
       <CampusObjectSource objects={[{
                 id: title.id,
                 title: title.title,
@@ -99,7 +113,7 @@ export function TitleCard({
                 exposure: "public",
               }]} />
         <article className="relative flex transform-gpu gap-4 overflow-hidden rounded-2xl border border-line/70 bg-panel/40 p-3 backface-hidden transition-[box-shadow,border-color] duration-200 surface-hl group-hover:border-line-strong group-hover:shadow-[0_22px_48px_-16px_oklch(0.14_0.02_68/0.45)] group-focus-within:border-line-strong">
-          <div className="relative w-[38%] max-w-[8.5rem] shrink-0 overflow-hidden rounded-[0.9rem]">
+          <div ref={posterRef} className="relative w-[38%] max-w-[8.5rem] shrink-0 overflow-hidden rounded-[0.9rem]">
             <div className="transition-transform duration-300 ease-out-expo group-hover:scale-[1.04]">
               <TitlePoster title={title} size={size} rank={rank} priority={priority} />
             </div>
@@ -132,7 +146,7 @@ export function TitleCard({
             />
           </div>
         </article>
-        <StretchedTitleLink title={title} />
+        <StretchedTitleLink title={title} posterRef={posterRef} />
         <div className={cn("absolute right-2 top-2 z-20 transition-opacity duration-150", bookmarkReveal)}>
           <BookmarkButton titleId={title.id} size={14} />
         </div>
@@ -141,7 +155,7 @@ export function TitleCard({
   }
 
   return (
-    <Card3D maxTilt={10} scale={1.025} className={cn("group relative block rounded-2xl", className)}>
+    <Card3D maxTilt={4.5} scale={1.015} className={cn("group relative block rounded-2xl", className)}>
     <CampusObjectSource objects={[{
               id: title.id,
               title: title.title,
@@ -151,7 +165,7 @@ export function TitleCard({
             }]} />
       <article className="relative block rounded-2xl">
         <div className="relative transform-gpu overflow-hidden rounded-2xl border border-line/70 bg-panel/35 p-1 backface-hidden transition-[box-shadow,border-color] duration-200 group-hover:border-line-strong group-hover:shadow-[0_20px_45px_-18px_oklch(0.14_0.02_68/0.4)] group-focus-within:border-line-strong">
-          <div className="relative overflow-hidden rounded-[0.9rem] transition-transform duration-300 ease-out-expo group-hover:scale-[1.035]">
+          <div ref={posterRef} className="relative overflow-hidden rounded-[0.9rem] transition-transform duration-300 ease-out-expo group-hover:scale-[1.035]">
             <TitlePoster title={title} size={size} rank={rank} priority={priority} />
             <CoverSheen />
           </div>
@@ -180,7 +194,7 @@ export function TitleCard({
           </p>
         </div>
 
-        <StretchedTitleLink title={title} />
+        <StretchedTitleLink title={title} posterRef={posterRef} />
         <div className={cn("absolute right-1.5 top-1.5 z-20 transition-opacity duration-150", bookmarkReveal)}>
           <BookmarkButton titleId={title.id} size={14} />
         </div>

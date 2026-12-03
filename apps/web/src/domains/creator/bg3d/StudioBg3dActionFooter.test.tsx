@@ -103,4 +103,21 @@ describe("StudioBg3dActionFooter mobile UX & WebGL recovery", () => {
     fireEvent.click(action);
     expect(onInsert).toHaveBeenCalledTimes(1);
   });
+
+  it("renders a quick 44px transparent background toggle above the insert footer when connected", () => {
+    const onTransparentInsertChange = vi.fn();
+    renderFooter({
+      transparentInsert: false,
+      onTransparentInsertChange,
+    });
+    const checkbox = screen.getByRole("checkbox", { name: /투명 배경으로 삽입/u }) as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+    expect(checkbox.parentElement?.className).toContain("min-h-11");
+    const root = checkbox.closest('[data-studio-bg3d-action-footer-root="true"]');
+    expect(root?.className).toContain("shrink-0");
+    expect(root?.className).toContain("bg-panel");
+
+    fireEvent.click(checkbox);
+    expect(onTransparentInsertChange).toHaveBeenCalledWith(true);
+  });
 });

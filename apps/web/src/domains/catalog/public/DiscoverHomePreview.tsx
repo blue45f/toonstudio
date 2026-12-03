@@ -5,7 +5,9 @@ import { lazy, Suspense, useState } from "react";
 
 import { useApiResource } from "@/platform/use-api-resource";
 import { CoverImage } from "@/shared/components/cover-image";
-import { coverStandardSrcSet } from "@/shared/lib/cover-proxy";
+import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
+import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { Title } from "@/shared/lib/types";
 import Link from "@/shared/navigation/router-link";
@@ -14,6 +16,7 @@ import {
   DISCOVER_HOME_SNAPSHOT_URL,
   DISCOVER_HUB_HREF,
   buildDiscoverShelves,
+  hasWorkingCoverImage,
   pickDiscoverSpotlight,
   type DiscoverHomeSnapshot,
 } from "../discover-home";
@@ -24,20 +27,39 @@ const LazyDiscoverWeekdayRail = lazy(() => import("../DiscoverWeekdayRail").then
 
 const cardLimit = 3;
 const coverSizes = "(max-width: 744px) calc(50vw - 24px), min(calc(33vw - 25px), 27rem)";
+const STORY_DOMAINS = ["draw", "character", "3d"] as const;
 
-function HomeStoryCard({ title }: { readonly title: Title }) {
+function HomeStoryCard({ title, index }: { readonly title: Title; readonly index: number }) {
   const glyph = title.title.replace(/[^가-힣A-Za-z0-9]/gu, "").charAt(0) || "T";
   const restricted = title.ageRating === "19";
-  const fallback = <span className="discover-home-cover-fallback">{restricted ? "19+" : glyph}</span>;
+  const hasRenderableCover = !restricted && isRenderableCoverUrl(title.coverImage);
+  const primaryGenre = Array.isArray(title.genres) ? title.genres[0] : undefined;
+  const fallback = restricted ? (
+    <span className="discover-home-cover-fallback">19+</span>
+  ) : (
+    <span className="discover-home-cover-fallback discover-home-cover-fallback--editorial">
+      <EditorialCoverMotif genres={title.genres} className="discover-home-cover-motif" />
+      <span className="discover-home-cover-editorial-inner">
+        {primaryGenre ? <span className="discover-home-cover-genre">{primaryGenre}</span> : null}
+        <span className="discover-home-cover-monogram">{glyph}</span>
+      </span>
+    </span>
+  );
+  const tilt = usePointerTilt<HTMLAnchorElement>({ maxTilt: 6 });
+  const domain = STORY_DOMAINS[index % STORY_DOMAINS.length] ?? "draw";
+  const leadGenre = primaryGenre;
   return (
-    <li>
+    <li data-spectrum-domain={domain}>
       <Link
+        ref={tilt.ref}
+        {...tilt.handlers}
         href={`/title/${encodeURIComponent(title.slug)}`}
         data-route-return-focus={`catalog-title:${title.id}`}
-        className="discover-home-story"
+        className="discover-home-story atelier-tilt-surface fx-press"
       >
-        <span className="discover-home-cover" aria-hidden={!restricted}>
-          {title.coverImage && !restricted ? (
+        <span className="atelier-tilt-sheen" aria-hidden="true" />
+        <span className="discover-home-cover ink-cover ink-sheen" aria-hidden={!restricted}>
+          {hasRenderableCover && title.coverImage ? (
             <CoverImage
               src={title.coverImage}
               alt=""
@@ -47,6 +69,9 @@ function HomeStoryCard({ title }: { readonly title: Title }) {
               className="discover-home-cover-image"
             />
           ) : fallback}
+          {leadGenre && !restricted ? (
+            <span className="discover-home-genre-pill" aria-hidden="true">{leadGenre}</span>
+          ) : null}
         </span>
         <span className="discover-home-story-copy">
           <strong>{title.title}</strong>
@@ -67,12 +92,35 @@ export function DiscoverHomePreview() {
   );
   const snapshot = home.data;
   const spotlight = snapshot ? pickDiscoverSpotlight(snapshot) : null;
-  const weekday = snapshot ? buildDiscoverShelves(snapshot).find((shelf) => shelf.id === "weekday") : undefined;
+  const shelves = snapshot ? buildDiscoverShelves(snapshot) : [];
+  const weekday = shelves.find((shelf) => shelf.id === "weekday");
+  const primaryCandidates = [
+    ...(spotlight ? [spotlight.lead, ...spotlight.more] : []),
+    ...(weekday?.titles ?? []),
+  ];
+  const expandedCoverCandidates = [
+    ...primaryCandidates,
+    ...(snapshot?.featured ?? []),
+    ...(snapshot?.topRated ?? []),
+    ...(snapshot?.waitFree ?? []),
+    ...(snapshot?.newest ?? []),
+  ];
   const titles: Title[] = [];
-  for (const title of [...(spotlight ? [spotlight.lead, ...spotlight.more] : []), ...(weekday?.titles ?? [])]) {
+  const appendUnique = (candidate: Title) => {
+    if (titles.length >= cardLimit) return;
+    if (!candidate.slug?.trim() || titles.some((item) => item.id === candidate.id || item.slug === candidate.slug)) return;
+    titles.push(candidate);
+  };
+  // 1순위: 성인 가림이 없고 검증된 정상 표지가 있는 작품으로 홈 미리보기 3장을 채운다.
+  for (const title of expandedCoverCandidates) {
     if (titles.length >= cardLimit) break;
-    if (!title.slug?.trim() || titles.some((item) => item.id === title.id || item.slug === title.slug)) continue;
-    titles.push(title);
+    if (title.ageRating === "19" || !hasWorkingCoverImage(title)) continue;
+    appendUnique(title);
+  }
+  // 2순위: 정상 표지 작품이 부족한 스냅샷에서는 기존 스포트라이트·요일 후보로 보충한다.
+  for (const title of primaryCandidates) {
+    if (titles.length >= cardLimit) break;
+    appendUnique(title);
   }
   if (!home.loading && titles.length === 0) return null;
 
@@ -89,7 +137,7 @@ export function DiscoverHomePreview() {
         <Link
           href={DISCOVER_HUB_HREF}
           data-section-action=""
-          className="discover-home-more ink-arrow"
+          className="discover-home-more ink-arrow ink-brush-link"
           aria-label={`${previewTitle} ${viewAllLabel}`}
         >
           {viewAllLabel}
@@ -98,7 +146,7 @@ export function DiscoverHomePreview() {
       </div>
       {titles.length ? (
         <ul className="discover-home-stories" data-count={titles.length}>
-          {titles.map((title) => <HomeStoryCard key={title.id} title={title} />)}
+          {titles.map((title, index) => <HomeStoryCard key={title.id} title={title} index={index} />)}
         </ul>
       ) : (
         <div className="discover-home-stories" role="status" aria-busy="true" aria-label={loadingLabel}>

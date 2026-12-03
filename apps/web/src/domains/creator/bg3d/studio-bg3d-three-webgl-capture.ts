@@ -74,15 +74,23 @@ async function captureStudioBg3dThreeWebglColor(input: {
   const capturedSceneBackground = scene.background;
   const capturedSceneBackgroundRotation = scene.backgroundRotation.clone();
   const suppressSceneBackground = request.background.alpha === 0;
+  const supportsFloatTarget = renderer.extensions?.has("EXT_color_buffer_float") === true;
+  const rendererWithAntialias = renderer as THREE.WebGLRenderer & { readonly antialias?: boolean };
+  const captureSamples =
+    renderer.capabilities?.isWebGL2 === true && rendererWithAntialias.antialias !== false
+      ? Math.min(4, Math.max(0, renderer.capabilities?.maxSamples ?? 4))
+      : 0;
   const sceneTarget = new THREE.WebGLRenderTarget(request.width, request.height, {
     depthBuffer: true,
     stencilBuffer: false,
     format: THREE.RGBAFormat,
-    type: renderer.extensions?.has("EXT_color_buffer_float")
+    type: supportsFloatTarget
       ? THREE.HalfFloatType : THREE.UnsignedByteType,
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
+    // OutputPass는 1:1 전체 화면 패스이므로 NearestFilter로 인접 픽셀 번짐과 알파 테두리 번짐을 막는다.
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
     generateMipmaps: false,
+    ...(captureSamples > 0 ? { samples: captureSamples } : {}),
   });
   // This is an intermediate working-color buffer. The straight-alpha output pass unpremultiplies
   // linear RGB before owning the one explicit tone-map/sRGB transfer.
@@ -108,7 +116,12 @@ async function captureStudioBg3dThreeWebglColor(input: {
       try {
         renderer.xr.enabled = false;
         renderer.autoClear = true;
-        renderer.setClearColor(request.background.color, request.background.alpha);
+        // 투명 캡처(alpha=0)에서 흰색 등으로 비우면 경계 안티앨리어싱 픽셀이 배경색과 섞인 뒤
+        // unpremultiply(rgb/a) 때 흰 테두리(halo)가 번진다. 투명일 때는 반드시 (0,0,0,0)으로 비운다.
+        renderer.setClearColor(
+          suppressSceneBackground ? 0x000000 : request.background.color,
+          request.background.alpha,
+        );
         renderer.setRenderTarget(sceneTarget);
         renderer.clear(true, true, true);
         // Pin the background reference and yaw sampled at transaction entry. R3F effects or input
@@ -120,6 +133,7 @@ async function captureStudioBg3dThreeWebglColor(input: {
         // Rendering to a normal WebGLRenderTarget deliberately bypasses Three's final canvas output
         // transform. The output pass first restores straight linear RGB, then recreates tone mapping
         // and output color space before RGBA8 readback so transparency and viewport color both agree.
+        renderer.setClearColor(0x000000, 0);
         outputPass.render(renderer, outputTarget, sceneTarget, 0, false);
         readback = renderer.readRenderTargetPixelsAsync(
           outputTarget,

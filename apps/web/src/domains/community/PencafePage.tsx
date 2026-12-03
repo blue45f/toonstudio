@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
-import { ArrowRight, Sparkles, UsersRound } from "lucide-react";
+import { ArrowRight, Compass, UsersRound } from "lucide-react";
 import { useParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -23,35 +23,35 @@ const SharePageButton = lazy(async () => {
 });
 
 const COPY = {
-  eyebrow: defineBilingualText("pencafePage", "eyebrow", "펜카페", "PENCAFE"),
-  feedRegion: defineBilingualText("pencafePage", "feedRegion", "펜카페 피드", "Pencafe feed"),
-  titleTemplate: defineBilingualText("pencafePage", "titleTemplate", "{v0} 펜카페", "{v0} Pencafe"),
-  fallbackTitle: defineBilingualText("pencafePage", "fallbackTitle", "펜카페", "Pencafe"),
+  eyebrow: defineBilingualText("pencafePage", "eyebrow", "팬카페", "FAN CAFE"),
+  feedRegion: defineBilingualText("pencafePage", "feedRegion", "팬카페 피드", "Fan cafe feed"),
+  titleTemplate: defineBilingualText("pencafePage", "titleTemplate", "{v0} 팬카페", "{v0} Fan Cafe"),
+  fallbackTitle: defineBilingualText("pencafePage", "fallbackTitle", "팬카페", "Fan Cafe"),
   lede: defineBilingualText(
     "pencafePage",
     "lede",
-    "펜카페/번역자/편집자 커뮤니티를 중심으로 대화, 정리, 번역 소식, 창작 노하우를 공유해요.",
-    "Share conversations, digests, translation news, and creation know-how around pencafe, translator, and editor communities.",
+    "팬카페/번역자/편집자 커뮤니티를 중심으로 대화, 정리, 번역 소식, 창작 노하우를 공유해요.",
+    "Share conversations, digests, translation news, and creation know-how around fan cafe, translator, and editor communities.",
   ),
   shareDescriptionTemplate: defineBilingualText(
     "pencafePage",
     "shareDescriptionTemplate",
-    "{v0} 독자와 창작자가 대화, 번역 소식과 창작 노하우를 나누는 공개 펜카페예요.",
-    "A public pencafe where {v0} readers and creators talk, share translation news, and exchange creation know-how.",
+    "{v0} 독자와 창작자가 대화, 번역 소식과 창작 노하우를 나누는 공개 팬카페예요.",
+    "A public fan cafe where {v0} readers and creators talk, share translation news, and exchange creation know-how.",
   ),
   shareDescriptionFallback: defineBilingualText(
     "pencafePage",
     "shareDescriptionFallback",
-    "웹툰 독자와 창작자가 함께 이야기하는 공개 펜카페예요.",
-    "A public pencafe where webtoon readers and creators talk together.",
+    "웹툰 독자와 창작자가 함께 이야기하는 공개 팬카페예요.",
+    "A public fan cafe where webtoon readers and creators talk together.",
   ),
-  shareLabel: defineBilingualText("pencafePage", "shareLabel", "펜카페 공유", "Share pencafe"),
-  shareActionLabel: defineBilingualText("pencafePage", "shareActionLabel", "펜카페 보기", "View pencafe"),
+  shareLabel: defineBilingualText("pencafePage", "shareLabel", "팬카페 공유", "Share fan cafe"),
+  shareActionLabel: defineBilingualText("pencafePage", "shareActionLabel", "팬카페 보기", "View fan cafe"),
   feedErrorTitle: defineBilingualText(
     "pencafePage",
     "feedErrorTitle",
-    "펜카페 피드를 불러오지 못했어요.",
-    "Couldn't load the pencafe feed.",
+    "팬카페 피드를 불러오지 못했어요.",
+    "Couldn't load the fan cafe feed.",
   ),
   feedErrorMessage: defineBilingualText(
     "pencafePage",
@@ -235,7 +235,7 @@ export function PencafePage() {
             href="/showcase"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-accent/55 hover:text-fg motion-reduce:transition-none"
           >
-            <Sparkles size={14} aria-hidden="true" className="text-fg-3" />
+            <Compass size={14} aria-hidden="true" className="text-fg-3" />
             {pickLang("창작 쇼케이스", "Creator Showcase")}
           </Link>
           <Link
@@ -267,7 +267,7 @@ export function PencafePage() {
 
       <section
         data-testid="pencafe-rea-watchparty-bar"
-        aria-label={pickLang("펜카페 팬덤 등급·워치파티 워크벤치", "Pencafe fandom tier and watch-party workbench")}
+        aria-label={pickLang("팬카페 팬덤 등급·워치파티 워크벤치", "Fan cafe fandom tier and watch-party workbench")}
         className="mb-5 rounded-xl border border-line bg-panel/45 p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">

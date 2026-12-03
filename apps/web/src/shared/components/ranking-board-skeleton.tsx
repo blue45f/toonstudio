@@ -1,6 +1,8 @@
 export function RankingSkeleton() {
   return (
-    <div className="rounded-2xl border border-line bg-panel/30 p-2 sm:p-3">
+    <div role="status" aria-busy="true" className="rounded-2xl border border-line bg-panel/30 p-2 sm:p-3">
+      <span className="sr-only">랭킹을 불러오고 있어요.</span>
+      <div aria-hidden="true">
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
@@ -15,6 +17,7 @@ export function RankingSkeleton() {
           <span className="skeleton h-8 w-14" />
         </div>
       ))}
+      </div>
     </div>
   );
 }

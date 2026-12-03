@@ -142,7 +142,7 @@ export function FortuneReveal({ score, label, children, className }: FortuneReve
               width: `${pct}%`,
               height: "100%",
               borderRadius: 999,
-              background: "linear-gradient(90deg, #8b5cf6, #ec4899, #f59e0b)",
+              background: "linear-gradient(90deg, #2563eb, #ec4899, #f59e0b)",
               transition: reduced ? "none" : "width 120ms linear",
             }}
           />

@@ -8,10 +8,12 @@
 // 초대 코드는 평문으로 저장하지 않고 SHA-256 해시만 저장한다
 // (community-cafe 초대 토큰과 같은 방식). 코드는 생성 응답에서 한 번만 보인다.
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 
 import type {
   EducationAssignmentStatus,
+  EducationCanvasConnectionStatus,
+  EducationCanvasFeedbackDeliveryStatus,
   EducationClassMemberStatus,
   EducationClassroomTemplateId,
   EducationClassRole,
@@ -22,6 +24,8 @@ import type {
   EducationLessonPlanDocument,
   EducationLessonPlanWeek,
   EducationLicenseStatus,
+  EducationPortfolioExportKind,
+  EducationPortfolioExportStatus,
   EducationRubricAxis,
   EducationRubricGrade,
   EducationRubricScoreMap,
@@ -30,6 +34,8 @@ import type {
 
 export type {
   EducationAssignmentStatus,
+  EducationCanvasConnectionStatus,
+  EducationCanvasFeedbackDeliveryStatus,
   EducationClassMemberStatus,
   EducationClassroomTemplateId,
   EducationClassRole,
@@ -40,6 +46,8 @@ export type {
   EducationLessonPlanDocument,
   EducationLessonPlanWeek,
   EducationLicenseStatus,
+  EducationPortfolioExportKind,
+  EducationPortfolioExportStatus,
   EducationRubricAxis,
   EducationRubricGrade,
   EducationRubricScoreMap,
@@ -99,6 +107,10 @@ export const EDUCATION_INVITE_DEFAULT_MAX_USES = 100;
 /** 기관 일괄 이용권 장부 한계 (실결제가 아니라 장부 기록이다). */
 export const EDUCATION_MAX_LICENSE_SEATS = 10_000;
 export const EDUCATION_MAX_LICENSE_AMOUNT_KRW = 100_000_000;
+
+/** 포트폴리오 내보내기 — 다운로드 기한(24시간)과 과제 선택 상한. */
+export const EDUCATION_PORTFOLIO_EXPORT_TTL_HOURS = 24;
+export const EDUCATION_PORTFOLIO_EXPORT_MAX_ASSIGNMENTS = 100;
 
 export function educationInstitutionKindLabel(
   kind: EducationInstitutionKind,
@@ -188,13 +200,18 @@ export function isEducationClassroomTemplateId(
   );
 }
 
-/** 초대 코드 1개를 만든다. 평문은 호출자에게만 한 번 보인다. */
+/**
+ * 초대 코드 1개를 만든다. 평문은 호출자에게만 한 번 보인다.
+ * 문자마다 randomInt로 뽑아 알파벳 길이에 관계없이 편향이 없다
+ * (이전의 `randomBytes % alphabet.length`는 현재 32자 알파벳에서는
+ * 256이 32로 나눠떨어져 편향이 없었지만, 알파벳이 바뀌면 조용히
+ * 편향이 생기는 구조라 편향 없는 방식으로 바꿨다).
+ */
 export function createEducationInviteCode(): string {
-  const bytes = randomBytes(EDUCATION_INVITE_CODE_LENGTH);
   const alphabet = EDUCATION_INVITE_CODE_ALPHABET;
   let code = "";
-  for (const byte of bytes) {
-    code += alphabet[byte % alphabet.length];
+  for (let index = 0; index < EDUCATION_INVITE_CODE_LENGTH; index += 1) {
+    code += alphabet[randomInt(0, alphabet.length)];
   }
   return code;
 }

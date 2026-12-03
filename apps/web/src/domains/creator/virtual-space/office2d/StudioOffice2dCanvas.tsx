@@ -160,7 +160,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
     const currentClaim = claimedSeatIdRef.current;
     if (selfState.seatId && selfState.seatId !== currentClaim) {
       setClaimedSeatId(selfState.seatId);
-      rt.extensions.pushComicBurst(lang === "en" ? "MY DESK SAVED" : "내 지정석 등록", "#c084fc", selfState.self.x, selfState.self.y - 52);
+      rt.extensions.pushComicBurst(lang === "en" ? "MY DESK SAVED" : "내 지정석 등록", "#0d9488", selfState.self.x, selfState.self.y - 52);
       playOffice2dSpatialCue("desk-claim", { muted: soundMutedRef.current, roomId: roomIdRef.current });
       bridge.focusWorld();
       return;

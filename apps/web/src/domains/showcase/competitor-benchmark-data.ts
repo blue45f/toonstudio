@@ -318,7 +318,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
       procreate: cell("native-strength", "Apple Pencil 브러시 입력", "Apple Pencil brush input", "직관적 브러시 스튜디오와 자연스러운 터치 드로잉", "Fluid brush studio tuned specifically for Apple Pencil"),
       photoshop: cell("native-strength", "합성·리터칭 최강", "Compositing leader", "믹서 브러시·ABR 생태계와 정교한 톤 보정 도구", "Mixer brush, ABR legacy and industry-leading retouching filters"),
       rebelle7: cell("native-strength", "물리 유체·수채 최강", "Fluid & watercolor leader", "실시간 물 번짐·임파스토·건조 시뮬레이션의 벤치마크 기준", "Gold standard for physical water diffusion, impasto & canvas drying"),
-      blender: cell("partial", "Grease Pencil 2D/3D", "Grease Pencil 2D/3D", "3D 공간 선화는 독보적이나 일반 래스터 채색용은 아님", "Unique 3D-space strokes; not a dedicated raster painting app"),
+      blender: cell("partial", "Grease Pencil 2D/3D", "Grease Pencil 2D/3D", "3D 공간 선화는 강점이 뚜렷하나 일반 래스터 채색용은 아님", "Unique 3D-space strokes; not a dedicated raster painting app"),
       ibispaint: cell("partial", "다종 브러시·안정화", "Rich mobile brushes", "필터·브러시 풍부하나 물리 분광 안료 시뮬레이션은 없음", "Rich filters and brushes without spectral fluid pigment physics"),
     },
   },

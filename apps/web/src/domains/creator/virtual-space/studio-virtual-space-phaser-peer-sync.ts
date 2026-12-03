@@ -464,7 +464,7 @@ export function updateStudioVirtualSpacePeersFrame(params: UpdateStudioPhaserPee
       phase: activeDayPhase,
       style: artStyle,
       spaceTheme,
-      facing: target.facing,
+      facing: peerSeatRequested?.facing ?? target.facing,
       focused: visual.activity === "focused",
       away: visual.activity === "away",
       ghost: false,
@@ -553,7 +553,7 @@ export function updateStudioVirtualSpacePeersFrame(params: UpdateStudioPhaserPee
       peerResolved,
       time,
     );
-    interactionFx?.trackActor(peerId, visual.sprite, target.x, target.y, target.facing, peerEmote, peerRendered);
+    interactionFx?.trackActor(peerId, visual.sprite, target.x, target.y, peerSeatRequested?.facing ?? target.facing, peerEmote, peerRendered);
   }
 }
 

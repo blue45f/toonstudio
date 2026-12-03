@@ -1,6 +1,7 @@
 import { OPENROUTER_FREE_REQUEST_OPTIONS } from "@toonstudio/contracts/studio-openrouter-free";
 
 import { assertFreeAiConnection } from "./free-ai-policy";
+import { resetStudioAiStatusCircuit } from "./studio-ai-status-circuit";
 import { UserAiTransportError } from "./user-ai-transport-error";
 
 import type {
@@ -677,6 +678,7 @@ function forgetScope(ledger: FreeAiBudgetLedger, scope: LedgerScope): boolean {
 }
 
 export function resetFreeAiRuntimeBudget(connection?: UserAiConnection): void {
+  resetStudioAiStatusCircuit();
   const ledger = readLedger();
   if (connection) {
     forgetScope(ledger, ledgerScope(connection));

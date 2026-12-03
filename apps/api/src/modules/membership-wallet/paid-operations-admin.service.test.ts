@@ -10,7 +10,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { isAdminUser } from "../../server/app-config";
 import { logAuditAction } from "../admin/admin-types";
-import { InMemoryPaidOperationsSettingStore } from "./paid-operations-gate";
+import { AppSettingPaidOperationsStore } from "./app-setting-paid-operations.store";
+import { InMemoryPaidOperationsSettingStore, resolvePaidOperationsEnabled } from "./paid-operations-gate";
 import { PaidOperationsAdminService } from "./paid-operations-admin.service";
 
 vi.mock("../../platform/database", () => ({ dbPool: { query: vi.fn() } }));
@@ -49,6 +50,28 @@ describe("PaidOperationsAdminService", () => {
     await expect(service.adminGetPaidOperations("admin-1")).resolves.toEqual({
       paidOperationsEnabled: false,
     });
+  });
+
+  it("읽기 실패에는 공개 유료 기능을 닫고 관리자 조회는 저장소 오류로 알린다", async () => {
+    const write = vi.fn();
+    const store = new AppSettingPaidOperationsStore({
+      read: vi.fn().mockRejectedValue(new Error("private db error")),
+      write,
+    });
+    const service = new PaidOperationsAdminService(store);
+    await expect(resolvePaidOperationsEnabled(store)).resolves.toBe(false);
+    await expect(service.adminGetPaidOperations("admin-1")).rejects.toMatchObject({
+      status: 503,
+      message: "유료 운영 설정 저장소에 연결할 수 없어요.",
+    });
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("정상 저장소에서 기록이 없거나 OFF면 관리자에게 OFF로 응답한다", async () => {
+    const read = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(false);
+    const service = new PaidOperationsAdminService(new AppSettingPaidOperationsStore({ read, write: vi.fn() }));
+    await expect(service.adminGetPaidOperations("admin-1")).resolves.toEqual({ paidOperationsEnabled: false });
+    await expect(service.adminGetPaidOperations("admin-1")).resolves.toEqual({ paidOperationsEnabled: false });
   });
 
   it("boolean이 아니면 거부하고 저장하지 않는다", async () => {

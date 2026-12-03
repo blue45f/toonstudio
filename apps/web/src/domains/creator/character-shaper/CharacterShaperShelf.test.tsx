@@ -253,7 +253,7 @@ describe("CharacterSlotCard", () => {
     expect(onCommit).toHaveBeenCalledTimes(1);
   });
 
-  it("renders SHAPER × Tripo 3D visual profile selector and toggles Tripo V3 pipeline preview", () => {
+  it("renders SHAPER 3D visual profile selector and toggles shader pipeline preview", () => {
     renderShelf({ slot: "accessory" });
     expect(screen.getByTestId("shaper-tripo-visual-studio")).toBeTruthy();
     expect(screen.getByTestId("shaper-tripo-visual-readout").textContent).toContain("Toony 94%");

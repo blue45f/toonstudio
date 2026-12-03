@@ -1,7 +1,9 @@
 import {
   STUDIO_OFFLINE_MAX_RESOURCES,
+  STUDIO_OFFLINE_MAX_RESOURCE_BYTES,
   STUDIO_OFFLINE_PREPARE_MESSAGE,
   STUDIO_OFFLINE_STATUS_MESSAGE,
+  isOptionalStudioOfflineAssetPath,
   isStudioOfflinePreparationBusyReply,
   isStudioOfflinePreparationReport,
   normalizeStudioOfflineAssetUrl,
@@ -71,9 +73,29 @@ function messageStudioWorker(
   });
 }
 
+function performanceResourceEntryExceedsBudget(entry: PerformanceEntry): boolean {
+  const candidate = entry as {
+    readonly decodedBodySize?: unknown;
+    readonly encodedBodySize?: unknown;
+    readonly transferSize?: unknown;
+  };
+  for (const field of [candidate.decodedBodySize, candidate.encodedBodySize, candidate.transferSize]) {
+    if (typeof field === "number" && Number.isFinite(field) && field > STUDIO_OFFLINE_MAX_RESOURCE_BYTES) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function collectLoadedStudioResources(entries: readonly PerformanceEntry[], origin: string): string[] {
-  return [...new Set(entries.map((entry) => normalizeStudioOfflineAssetUrl(entry.name, origin))
-    .filter((url): url is string => url !== null))].sort((a, b) => a.localeCompare(b));
+  const urls: string[] = [];
+  for (const entry of entries) {
+    const url = normalizeStudioOfflineAssetUrl(entry.name, origin);
+    if (!url || isOptionalStudioOfflineAssetPath(url)) continue;
+    if (performanceResourceEntryExceedsBudget(entry)) continue;
+    urls.push(url);
+  }
+  return [...new Set(urls)].sort((a, b) => a.localeCompare(b));
 }
 
 export function studioNavigationUsedOfflineShell(entries: readonly PerformanceEntry[]): boolean {
@@ -162,7 +184,7 @@ function loadedResourceSnapshot(): string[] {
     'link[rel="modulepreload"],link[rel="stylesheet"],script[src]',
   )) {
     const url = normalizeStudioOfflineAssetUrl("href" in node ? node.href : node.src, location.origin);
-    if (url) urls.push(url);
+    if (url && !isOptionalStudioOfflineAssetPath(url)) urls.push(url);
   }
   return [...new Set(urls)].sort((left, right) => left.localeCompare(right));
 }
@@ -183,8 +205,13 @@ export async function prepareLoadedStudioOfflineResources(): Promise<StudioOffli
   if (studioOfflineController() !== worker) throw new Error("앱 버전이 바뀌었어요. 현재 버전에서 오프라인 준비를 다시 확인해 주세요.");
   if (!isStudioOfflinePreparationReport(result)) throw new Error("오프라인 준비를 확인하지 못했어요. 다른 준비 작업이 끝나거나 앱 업데이트를 적용한 뒤 다시 시도해 주세요.");
   const after = loadedResourceSnapshot();
-  if (after.some((url) => !resources.includes(url))) {
-    return { ...result, complete: false, missing: [...result.missing, "editor-resources-changed"] };
+  const added = after.filter((url) => !resources.includes(url));
+  if (added.length > 0) {
+    // Switching drawing tools mid-session loads optional lazy chunks; keep core readiness green and warm them separately.
+    void sendOfflinePreparationMessage(worker, added).catch(() => undefined);
+    if (!result.complete) {
+      return { ...result, complete: false, missing: [...result.missing, "editor-resources-changed"] };
+    }
   }
   return result;
 }

@@ -20,7 +20,6 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -123,7 +122,6 @@ export function CreateStartPage() {
   const [searchParams] = useSearchParams();
   const { hash } = useLocation();
   const language = useI18n((state) => state.lang);
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
   const locale = studioProjectLibraryLocale(language);
   const { projects: recentProjects, error: recentError, reload: reloadRecentProjects } = useRecentStudioProjects(locale);
   const requestedSection = searchParams.get("section");
@@ -198,20 +196,39 @@ export function CreateStartPage() {
           const descriptionKo = mode.id === "ink-render-publish"
             ? "회차와 게시 설정을 확인해요. 게시용 파일 준비는 외부 게시 완료와 달라요. 외부 채널에는 직접 업로드·예약해 주세요."
             : mode.description;
+          const pipelineArtSrc = mode.id === "worldbuilding-synopsis"
+            ? "/brand/workflow-20260928/plan-320.webp"
+            : mode.id === "auto-storyboard"
+              ? "/brand/workflow-20260928/storyboard-320.webp"
+              : mode.id === "panel-framing-3d"
+                ? "/brand/workflow-20260928/create-320.webp"
+                : "/brand/workflow-20260928/publish-320.webp";
           return (
             <Link
               key={mode.id}
               href={mode.targetHref}
-              className="ink-frame ink-arrow flex min-h-11 flex-col justify-between rounded-[14px] border border-line bg-panel p-4 text-left transition-colors hover:border-line-strong hover:bg-raised"
+              className="ink-frame ink-arrow flex min-h-11 flex-col justify-between overflow-hidden rounded-[14px] border border-line bg-panel text-left transition-colors hover:border-line-strong hover:bg-raised"
             >
               <div>
-                <span className="inline-block font-mono text-xs font-medium tabular-nums text-fg-3">
-                  {bt(mode.step, enMode?.step ?? mode.step)}
-                </span>
-                <p className="mt-1.5 text-sm font-semibold text-fg [word-break:keep-all]">{bt(mode.label, enMode?.label ?? mode.label)}</p>
-                <p className="mt-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt(descriptionKo, enMode?.description ?? descriptionKo)}</p>
+                <div className="h-24 w-full overflow-hidden border-b border-line bg-canvas">
+                  <img
+                    src={pipelineArtSrc}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="p-4 pb-0">
+                  <span className="inline-block font-mono text-xs font-medium tabular-nums text-fg-3">
+                    {bt(mode.step, enMode?.step ?? mode.step)}
+                  </span>
+                  <p className="mt-1.5 text-sm font-semibold text-fg [word-break:keep-all]">{bt(mode.label, enMode?.label ?? mode.label)}</p>
+                  <p className="mt-1.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt(descriptionKo, enMode?.description ?? descriptionKo)}</p>
+                </div>
               </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
+              <span className="mt-3 inline-flex items-center gap-1 p-4 pt-0 text-xs font-medium text-accent">
                 <span>{bt(mode.ctaLabel, enMode?.ctaLabel ?? mode.ctaLabel)}</span>
                 <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
               </span>
@@ -334,14 +351,14 @@ export function CreateStartPage() {
             <nav className="create-start-secondary" aria-label={bt("다른 자료로 시작하기", "Start with existing materials")}>
               <Link href="/studio/templates" className="ink-frame ink-arrow">
                 <span className="create-start-secondary-label">
-                  <LayoutTemplate size={16} strokeWidth={1.6} aria-hidden />
+                  <StudioToolArtwork tool="frame" />
                   <span>{bt("템플릿 고르기", "Choose a template")}</span>
                 </span>
                 <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
               </Link>
               <Link href="/studio/import" className="ink-frame ink-arrow">
                 <span className="create-start-secondary-label">
-                  <Upload size={16} strokeWidth={1.6} aria-hidden />
+                  <StudioToolArtwork tool="manuscript" />
                   <span>{bt("파일 가져오기", "Import a file")}</span>
                 </span>
                 <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
@@ -358,9 +375,13 @@ export function CreateStartPage() {
             data-testid="create-atelier-disclosure"
             className="group/atelier-more mt-5 rounded-xl border border-line bg-panel"
           >
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 [word-break:keep-all]">
-                {bt("다른 규격과 도구 보기", "More formats & tools")}
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+              <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+                <StudioToolArtwork tool="frame" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-fg">{bt("다른 규격과 도구 보기", "More formats & tools")}</span>
+                  <span className="mt-0.5 block text-xs text-fg-3">{bt("세로 스크롤·정방형 4컷 프리셋, 3D·브러시 도구 모음", "Scroll, square 4-panel presets, 3D and brush tools")}</span>
+                </span>
               </span>
               <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/atelier-more:rotate-180 motion-reduce:transition-none" />
             </summary>
@@ -382,9 +403,13 @@ export function CreateStartPage() {
             data-testid="create-ai-blueprint-disclosure"
             className="group/ai-composer mt-3 rounded-xl border border-line bg-panel"
           >
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 [word-break:keep-all]">
-                {bt("글 한 줄로 콘티 초안 만들기", "Draft a storyboard from one line")}
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+                <StudioToolArtwork tool="bubble" />
+                <span className="min-w-0">
+                  <span className="block font-semibold text-fg">{bt("글 한 줄로 콘티 초안 만들기", "Draft a storyboard from one line")}</span>
+                  <span className="mt-0.5 block text-xs text-fg-3">{bt("짧은 줄거리만 적으면 컷 구도와 말풍선을 자동 구성해요", "Turn a short logline into structured panel framing and speech bubbles")}</span>
+                </span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-fg-3">
                 <span>{bt("선택 도구", "Optional")}</span>
@@ -405,11 +430,15 @@ export function CreateStartPage() {
         </>
       ) : null}
 
-      {activeSection === "all" && !isMobileViewport ? (
+      {activeSection === "all" ? (
         <details className="group/workflow-more mt-3 rounded-xl border border-line bg-panel">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <span className="min-w-0 [word-break:keep-all]">
-              {bt("장르 프리셋 · 4단계 제작 흐름 보기", "Browse genre presets & 4-step workflow")}
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+              <StudioToolArtwork tool="manuscript" />
+              <span className="min-w-0">
+                <span className="block font-semibold text-fg">{bt("장르 프리셋 · 4단계 제작 흐름 보기", "Browse genre presets & 4-step workflow")}</span>
+                <span className="mt-0.5 block text-xs text-fg-3">{bt("로맨스·판타지·학원물 맞춤 설정과 에피소드 완성 순서", "Genre presets and the 4-stage episode production flow")}</span>
+              </span>
             </span>
             <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/workflow-more:rotate-180 motion-reduce:transition-none" />
           </summary>
@@ -553,9 +582,6 @@ export function CreateStartPage() {
           <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {bt("하얀 캔버스에서 첫 컷부터 직접 그려 나가요", "Begin on an empty white canvas and draw from the first panel")}
           </span>
-          <span className="mt-3 text-xs font-medium text-fg-3">
-            {bt("준비물 없이 바로 그릴 수 있어요", "Nothing to prepare — just draw")}
-          </span>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
             {bt("빈 캔버스로 시작", "Start blank")}
             <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
@@ -575,13 +601,10 @@ export function CreateStartPage() {
             {bt("템플릿으로 시작하기", "Start from a template")}
           </strong>
           <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt("잡혀 있는 형식에 이야기만 채우면 돼요", "Pick a ready-made format and fill in your story")}
-          </span>
-          <span className="mt-3 text-xs font-medium text-fg-3">
-            {bt("형식이 잡혀 있어 채우기만 하면 돼요", "The format is ready — just fill it in")}
+            {bt("잡혀 있는 컷 규격에 이야기만 채워 바로 시작해요", "Pick a ready-made panel format and fill in your story")}
           </span>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            {bt("템플릿 고르기", "Browse templates")}
+            {bt("규격 템플릿 보기", "Browse templates")}
             <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
           </span>
         </Link>
@@ -599,13 +622,10 @@ export function CreateStartPage() {
             {bt("가져와서 시작하기", "Start from an import")}
           </strong>
           <span className="mt-1.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {bt("이미지나 파일로 가진 작업을 가져와 이어서 작업해요", "Bring in work you already have as images or files and keep going")}
-          </span>
-          <span className="mt-3 text-xs font-medium text-fg-3">
-            {bt("가진 파일만 있으면 이어서 할 수 있어요", "All you need is a file you have")}
+            {bt("PSD·CLIP·이미지 원고 파일을 불러와 레이어째 이어서 작업해요", "Bring in PSD, CLIP, or image manuscripts and keep working")}
           </span>
           <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            {bt("파일 가져오기", "Import a file")}
+            {bt("PSD·CLIP·원고 열기", "Open manuscript file")}
             <ArrowRight size={15} strokeWidth={1.6} aria-hidden />
           </span>
         </Link>

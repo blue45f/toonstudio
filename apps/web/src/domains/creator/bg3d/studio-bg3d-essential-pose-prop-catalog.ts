@@ -28,6 +28,7 @@ export type StudioBg3dEssentialAssetCategory =
   | "blender-precision-bg-v14-prop-3d"
   | "blender-artisan-v15-prop-3d"
   | "blender-lumiere-v16-prop-3d"
+  | "meshy-hero-v1-prop-3d"
   | "original-scene-prop-3d"
   | "original-hand-wear-prop-3d";
 
@@ -105,6 +106,12 @@ export const STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES: readonly StudioBg3dEssentia
       labelKo: "블렌더 5.3 뤼미에르 아틀리에 V16",
       labelEn: "Blender 5.3 Lumiere Atelier V16",
       descriptionKo: "귀족 티아라 흉상·분산 크리스탈 제단·나선 대도서관 로툰다·파리 파티세리 카트·천체 오러리·달빛 한옥 연꽃 정자 6종",
+    },
+    {
+      id: "meshy-hero-v1-prop-3d",
+      labelKo: "Meshy PBR 히어로 소품 V1",
+      labelEn: "Meshy PBR Hero Props V1",
+      descriptionKo: "웹툰 작가 펜타블렛 풀 데스크·학생 백팩 2종 실사·웹툰 겸용 PBR GLB 소품 (GLBForge 100점)",
     },
     {
       id: "original-scene-prop-3d",
@@ -299,6 +306,11 @@ const RAW_ORIGINAL_SCENE_PROP_ROWS: readonly RawAssetRow[] = [
   ["tea_set", "찻주전자 티 세트", "Porcelain Tea Set"],
   ["traffic_light", "도시 신호등", "Urban Traffic Light"],
   ["wishing_well", "판타지 소원 우물", "Fantasy Wishing Well"],
+];
+
+const RAW_MESHY_HERO_V1_ROWS: readonly RawAssetRow[] = [
+  ["artist_desk", "웹툰 작가 액정타블렛 풀 데스크", "Korean Webtoon Artist Studio Desk Set"],
+  ["student_backpack", "교복 학생 백팩 (PBR)", "Student Casual Backpack (PBR)"],
 ];
 
 /** `apps/web/public/assets/3d/*.glb` 일상·착용·무기 소품 35종 (Story/Mapped/Everyday/Atelier/V6). */
@@ -538,6 +550,20 @@ export const STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG: readonly StudioBg3dEssenti
       "일상소품",
       "착용소품",
     ]),
+    ...RAW_MESHY_HERO_V1_ROWS.map(([slug, labelKo, labelEn]): StudioBg3dEssentialAssetEntry =>
+      Object.freeze({
+        id: `meshy-hero-v1-${slug.replaceAll("_", "-")}`,
+        category: "meshy-hero-v1-prop-3d",
+        labelKo,
+        labelEn,
+        glbUrl: `/assets/3d/meshy-hero-v1/${slug}.glb`,
+        previewUrl: null,
+        turnaround2dUrl: null,
+        fileName: `ToonStudio-meshy-${slug.replaceAll("_", "-")}.glb`,
+        license: "CC0-1.0",
+        tags: Object.freeze(["meshy", "pbr", "hero", "background", "prop", slug, labelKo, labelEn]),
+      }),
+    ),
   ]);
 
 const ESSENTIAL_BY_ID = new Map(

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
@@ -46,11 +46,12 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
   const bt = useBilingual(COPY_SCOPE);
   const [recoveryVisible, setRecoveryVisible] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   // 몰입형은 모든 폭에서 한 줄로 접고, 일반 화면은 휴대폰 폭(<640px)에서만 설명을 접는다.
   const collapsed = !detailsExpanded;
   const compact = immersive && collapsed;
   const bannerRef = useRef<HTMLDivElement>(null);
-  const visible = state.status === "degraded" || recoveryVisible;
+  const visible = !dismissed && (state.status === "degraded" || recoveryVisible);
   // 거의 전체 화면을 쓰는 모달이 상태 자리를 내주면 떠 있는 배너 대신 그 자리에 한 줄 칩으로 들어간다.
   // 떠 있는 배너(z-90)가 모달의 뷰포트 아래쪽·검색창을 가리던 문제를 막는다(알림은 숨기지 않는다).
   const statusSlot = useServiceStatusSlot();
@@ -66,6 +67,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
 
   useEffect(() => {
     if (!state.recoveredAt) return;
+    setDismissed(false);
     setRecoveryVisible(true);
     const remaining = Math.max(0, 8_000 - (Date.now() - state.recoveredAt));
     const timer = globalThis.setTimeout(() => setRecoveryVisible(false), remaining);
@@ -139,7 +141,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
           ? "border-good/35 bg-good/10 text-good"
           : "border-warn/40 bg-warn/10 text-fg",
         immersive
-          && "pointer-events-none fixed left-1/2 bottom-[calc(max(5.5rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] z-[90] w-[min(46rem,calc(100vw-1rem))] -translate-x-1/2 rounded-2xl border bg-panel",
+          && "pointer-events-none fixed left-1/2 bottom-[calc(max(5.5rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] z-[90] w-[min(46rem,calc(100vw-1rem))] -translate-x-1/2 rounded-2xl border bg-panel md:left-4 md:bottom-4 md:w-auto md:max-w-[34rem] md:translate-x-0",
       )}
     >
       <div className={cn("mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-3 gap-y-2",
@@ -147,7 +149,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
         {recovered
           ? <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
           : <AlertTriangle className="size-5 shrink-0 text-warn" aria-hidden="true" />}
-        <div className="min-w-0 flex-1 break-keep">
+        <div className="min-w-0 flex-1 break-keep [word-break:keep-all] sm:min-w-[12rem]">
           <p className="font-bold">{title}</p>
           <p hidden={compact} className={cn("mt-0.5 text-xs leading-relaxed text-fg-2", !immersive && collapsed && "max-sm:hidden")}>{description}</p>
         </div>
@@ -161,6 +163,14 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
           className={cn("grid size-11 shrink-0 place-items-center rounded-xl border border-current/20", !immersive && "sm:hidden", immersive && "pointer-events-auto")}
         >
           {collapsed ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => setDismissed(true)}
+          aria-label={bt("알림 닫기", "Dismiss notice")}
+          className={cn("grid size-11 shrink-0 place-items-center rounded-xl border border-line text-fg-2 hover:bg-raised hover:text-fg sm:order-last", !immersive && "max-sm:ml-auto", immersive && "max-sm:justify-self-end pointer-events-auto")}
+        >
+          <X size={16} aria-hidden="true" />
         </button>
         {!recovered ? (
           <div className={cn("ml-auto flex shrink-0 items-center gap-2 max-sm:ml-0 max-sm:grid max-sm:w-full max-sm:grid-cols-2",
@@ -198,7 +208,7 @@ export function ServiceDegradedBanner({ immersive = false }: { immersive?: boole
  * 첫 화면 본문 카드를 덮는 면적이 커지기 때문이다(보조 설명은 화면 읽기 전용으로 남긴다).
  */
 const WARMUP_CHIP_CLASS = cn(
-  "pointer-events-none fixed left-4 z-[90] flex w-max items-center gap-2.5 border border-line bg-panel/95 text-sm text-fg-2 shadow-lg backdrop-blur-md",
+  "pointer-events-none fixed left-4 z-[90] flex w-max items-center gap-2.5 border border-line bg-panel text-sm text-fg-2 shadow-md",
   "bottom-[calc(max(1rem,var(--immersive-dock-clearance,0px),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem))+env(safe-area-inset-bottom))] max-w-[min(24rem,calc(100vw-2rem))] rounded-2xl px-4 py-2",
   "max-md:bottom-[max(var(--site-float-base),calc(var(--immersive-dock-clearance,0px)+env(safe-area-inset-bottom)),calc(var(--studio-mobile-dock-measured-height,0px)+0.75rem+env(safe-area-inset-bottom)))] max-md:left-3 max-md:max-w-[calc(100vw-0.75rem-max(0.75rem,var(--site-float-column)))] max-md:rounded-[1.25rem] max-md:px-3",
 );
@@ -226,7 +236,7 @@ function ServiceWarmupNotice({ immersive }: { readonly immersive: boolean }) {
     >
       <span
         aria-hidden="true"
-        className="size-1.5 shrink-0 rounded-full bg-fg-3/70 motion-safe:[animation:pulse-soft_2.8s_ease-in-out_infinite]"
+        className="size-1.5 shrink-0 rounded-full bg-fg-3/70"
       />
       <span className="min-w-0 break-keep">
         <strong className="font-normal text-fg-2">{bt("온라인 기능을 연결하는 중이에요.", "Connecting online features.")}</strong>{" "}
@@ -264,7 +274,7 @@ function ServiceStatusSlotNotice({ slot, ...notice }: ServiceStatusNoticeProps &
         data-service-status-placement="editor-summary" data-service-degraded-banner={notice.tone}
         className="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-2">
         {notice.tone === "warming" ? (
-          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent motion-safe:[animation:pulse-soft_2.4s_ease-in-out_infinite]" />
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
         ) : notice.tone === "recovered" ? (
           <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
         ) : (
@@ -322,7 +332,7 @@ function ServiceStatusSlotChip({
       {tone === "recovered" ? (
         <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
       ) : tone === "warming" ? (
-        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent motion-safe:[animation:pulse-soft_2.4s_ease-in-out_infinite]" />
+        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
       ) : (
         <AlertTriangle className="size-3.5 shrink-0 text-warn" aria-hidden="true" />
       )}

@@ -40,7 +40,7 @@ function Probe() {
       <h2 tabIndex={-1} data-clarity-pane-heading>프로젝트·창 도구</h2>
     </section>
     <section id="studio-drawing-clarity-panel-layers" hidden={state.panel !== "layers"}>
-      <h2 tabIndex={-1} data-clarity-pane-heading>레이어·속성</h2><button onClick={state.close}>닫기</button>
+      <h2 tabIndex={-1} data-clarity-pane-heading>레이어·속성</h2><button onClick={() => state.close()}>닫기</button>
     </section>
   </>;
 }

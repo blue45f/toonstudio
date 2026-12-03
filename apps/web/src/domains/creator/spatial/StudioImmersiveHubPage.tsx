@@ -189,7 +189,7 @@ export function StudioImmersiveHubPage() {
       <Container size="wide" className="py-7 sm:py-12">
         <section className="grid items-center gap-7 lg:grid-cols-[1.05fr_0.95fr]" aria-labelledby="immersive-hub-title">
           <div>
-            <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-accent">
+            <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wide text-accent">
               <Sparkles size={14} aria-hidden /> ToonStudio immersive</p>
             <h1 id="immersive-hub-title" className="mt-3 max-w-3xl text-balance text-4xl font-black tracking-[-0.035em] text-fg sm:text-5xl">
               {bt("공간에서 읽고 만들기", "Read and create in space")}
@@ -216,7 +216,7 @@ export function StudioImmersiveHubPage() {
         <section style={taskVisibility("device")} data-immersive-task="device" className="mt-12 rounded-[2rem] border border-line bg-panel/70 p-5 shadow-sm sm:p-7" aria-labelledby="immersive-capability-title">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Device preflight</p>
+              <p className="text-xs font-black uppercase tracking-wide text-accent">Device preflight</p>
               <h2 id="immersive-capability-title" className="mt-2 text-2xl font-black text-fg">
                 {bt("권한 없이 먼저 확인했어요", "Checked before asking for permissions")}
               </h2>
@@ -290,7 +290,7 @@ export function StudioImmersiveHubPage() {
         </section>
         <section style={taskVisibility("workflow")} data-immersive-task="workflow" className="mt-14" aria-labelledby="immersive-workflow-title">
           <div className="max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Production flow</p>
+            <p className="text-xs font-black uppercase tracking-wide text-accent">Production flow</p>
             <h2 id="immersive-workflow-title" className="mt-2 text-3xl font-black tracking-tight text-fg">
               {bt("도구 목록이 아니라 하나의 제작 동선", "One production flow, not a pile of tools")}
             </h2>
@@ -345,7 +345,7 @@ export function StudioImmersiveHubPage() {
         <section style={taskVisibility("kits")} data-immersive-task="kits" className="mt-14" aria-labelledby="immersive-kit-title">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Starter content</p>
+              <p className="text-xs font-black uppercase tracking-wide text-accent">Starter content</p>
               <h2 id="immersive-kit-title" className="mt-2 text-3xl font-black tracking-tight text-fg">
                 {bt("빈 화면 대신 제작 목적에서 시작", "Start from an outcome, not a blank screen")}
               </h2>
@@ -394,7 +394,7 @@ export function StudioImmersiveHubPage() {
         <section style={taskVisibility("reader")} data-immersive-task="reader" id="spatial-reader" className="mt-14 scroll-mt-24 rounded-[2rem] border border-accent/25 bg-[linear-gradient(135deg,var(--color-panel),oklch(0.68_0.16_285/0.08))] p-5 shadow-lg sm:p-8" aria-labelledby="spatial-reader-title">
           <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Local spatial preview</p>
+              <p className="text-xs font-black uppercase tracking-wide text-accent">Local spatial preview</p>
               <h2 id="spatial-reader-title" className="mt-2 text-3xl font-black tracking-tight text-fg">
                 {bt("내 원고를 업로드 없이 바로 펼치기", "Open your pages in space without uploading")}
               </h2>
@@ -423,7 +423,7 @@ export function StudioImmersiveHubPage() {
 
         <section style={taskVisibility("xr")} data-immersive-task="xr" id="xr-webtoon-studio" className="mt-14 scroll-mt-24" aria-labelledby="xr-webtoon-studio-title">
           <div className="max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">XR webtoon studio</p>
+            <p className="text-xs font-black uppercase tracking-wide text-accent">XR webtoon studio</p>
             <h2 id="xr-webtoon-studio-title" className="mt-2 text-3xl font-black tracking-tight text-fg">
               {bt("웹툰을 입체로 읽고 AR·VR로 감상", "Read webtoons in depth, enjoy in AR and VR")}
             </h2>

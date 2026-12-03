@@ -233,7 +233,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
             </span>
           </div>
           <h2 className="text-sm font-bold text-fg">
-            {pick("물리 하늘(서울 태양 궤적) · 3점 스튜디오 릭 · 그림자 캐처", "Physical Sky (Seoul Sun Path) · 3-Point Rig · Shadow Catcher")}
+            {pick("서울 하늘·태양 위치 · 3점 조명 · 바닥 그림자", "Physical Sky (Seoul Sun Path) · 3-Point Rig · Shadow Catcher")}
           </h2>
           <p className="text-xs text-fg-2">{isEn ? activePreset.moodEn : activePreset.moodKo}</p>
         </div>
@@ -257,7 +257,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
           className={`${TAB_BASE} ${activeTab === "sky-dome" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"}`}
         >
           <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{pick("물리 하늘 · 서울 태양 궤적 SVG 돔", "Physical Sky · Seoul Sun Dome")}</span>
+          <span>{pick("서울 하늘 · 태양 위치", "Physical Sky · Seoul Sun Dome")}</span>
         </button>
         <button
           id={`${uid}-tab-studio-rig`} data-testid="rig-tab-studio-rig" type="button" role="tab"
@@ -266,7 +266,7 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
           className={`${TAB_BASE} ${activeTab === "studio-rig" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"}`}
         >
           <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{pick("3점·림라이트 스튜디오 릭 · 그림자 캐처", "3-Point Rig · Shadow Catcher")}</span>
+          <span>{pick("3점 조명 · 바닥 그림자", "3-Point Rig · Shadow Catcher")}</span>
         </button>
       </div>
 
@@ -373,10 +373,10 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <RangeSlider id={`${uid}-turbidity`} testId="sky-turbidity-slider" label={pick("대기 탁도 (Mie)", "Turbidity (Mie)")} readout={config.atmosphere.turbidity.toFixed(1)} min={1} max={10} step={0.1} value={config.atmosphere.turbidity} onChange={(turbidity) => setConfig((prev) => ({ ...prev, atmosphere: { ...prev.atmosphere, turbidity } }))} />
-                  <RangeSlider id={`${uid}-cloud`} testId="sky-cloud-slider" label={pick("구름량 (Cloud)", "Cloud Coverage")} readout={`${Math.round(config.atmosphere.cloudCoverage * 100)}%`} toneClass="text-cool" min={0} max={1} step={0.05} value={config.atmosphere.cloudCoverage} onChange={(cloudCoverage) => setConfig((prev) => ({ ...prev, atmosphere: { ...prev.atmosphere, cloudCoverage } }))} />
-                  <RangeSlider id={`${uid}-rayleigh`} testId="sky-rayleigh-slider" label={pick("레일리 산란", "Rayleigh Scatter")} readout={config.atmosphere.rayleighCoeff.toFixed(2)} toneClass="text-fg" min={0.3} max={2.0} step={0.05} value={config.atmosphere.rayleighCoeff} onChange={(rayleighCoeff) => setConfig((prev) => ({ ...prev, atmosphere: { ...prev.atmosphere, rayleighCoeff } }))} />
-                  <RangeSlider id={`${uid}-ozone`} testId="sky-ozone-slider" label={pick("오존 청색 흡수", "Ozone Chappuis")} readout={config.atmosphere.ozoneStrength.toFixed(2)} toneClass="text-cool" min={0} max={1.5} step={0.05} value={config.atmosphere.ozoneStrength} onChange={(ozoneStrength) => setConfig((prev) => ({ ...prev, atmosphere: { ...prev.atmosphere, ozoneStrength } }))} />
+                  <RangeSlider id={`${uid}-turbidity`} testId="sky-turbidity-slider" label={pick("공기 흐림 정도 (탁도)", "Turbidity (Mie)")} readout={config.atmosphere.turbidity.toFixed(1)} min={1} max={10} step={0.1} value={config.atmosphere.turbidity} onChange={(turbidity) => setConfig((prev) => ({ ...prev, atmosphere: { ...prev.atmosphere, turbidity } }))} />
+                  <RangeSlider id={`${uid}-cloud`} testId="sky-cloud-slider" label={pick("구름량", "Cloud Coverage")} readout={`${Math.round(config.atmosphere.cloudCoverage * 100)}%`} toneClass="text-cool" min={0} max={1} step={0.05} value={config.atmosphere.cloudCoverage} onChange={(cloudCoverage) => setConfig((prev) => ({ ...prev, atmosphere: { ...prev.atmosphere, cloudCoverage } }))} />
+                  <RangeSlider id={`${uid}-rayleigh`} testId="sky-rayleigh-slider" label={pick("푸른 하늘빛 퍼짐", "Rayleigh Scatter")} readout={config.atmosphere.rayleighCoeff.toFixed(2)} toneClass="text-fg" min={0.3} max={2.0} step={0.05} value={config.atmosphere.rayleighCoeff} onChange={(rayleighCoeff) => setConfig((prev) => ({ ...prev, atmosphere: { ...prev.atmosphere, rayleighCoeff } }))} />
+                  <RangeSlider id={`${uid}-ozone`} testId="sky-ozone-slider" label={pick("노을·청색 깊이", "Ozone Chappuis")} readout={config.atmosphere.ozoneStrength.toFixed(2)} toneClass="text-cool" min={0} max={1.5} step={0.05} value={config.atmosphere.ozoneStrength} onChange={(ozoneStrength) => setConfig((prev) => ({ ...prev, atmosphere: { ...prev.atmosphere, ozoneStrength } }))} />
                 </div>
               </div>
 
@@ -451,22 +451,22 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
 
               <div data-testid="shadow-catcher-metrics" className="grid grid-cols-2 gap-2 text-[11px] tabular-nums sm:grid-cols-4">
                 <MetricCell label={pick("그림자 길이", "Cast Length")} value={`${shadow.castLengthM.toFixed(2)} m`} testId="shadow-length-readout" />
-                <MetricCell label={pick("투영 방위", "Shadow Azimuth")} value={shadow.isAmbientOnly ? pick("접지 전용", "Ambient") : `${shadow.shadowAzimuthDeg.toFixed(0)}°`} />
-                <MetricCell label={pick("캐처 오파시티", "Catcher Opacity")} value={`${Math.round(shadow.castOpacity * 100)}%`} testId="shadow-opacity-readout" toneClass="text-accent" />
-                <MetricCell label={pick("림 분리도", "Rim Separation")} value={`${Math.round(evaluation.metrics.rimSeparationIndex * 100)}%`} testId="rim-separation-readout" toneClass="text-cool" />
+                <MetricCell label={pick("그림자 방향", "Shadow Azimuth")} value={shadow.isAmbientOnly ? pick("발밑 그림자만", "Ambient") : `${shadow.shadowAzimuthDeg.toFixed(0)}°`} />
+                <MetricCell label={pick("그림자 진하기", "Catcher Opacity")} value={`${Math.round(shadow.castOpacity * 100)}%`} testId="shadow-opacity-readout" toneClass="text-accent" />
+                <MetricCell label={pick("윤곽선 분리감", "Rim Separation")} value={`${Math.round(evaluation.metrics.rimSeparationIndex * 100)}%`} testId="rim-separation-readout" toneClass="text-cool" />
               </div>
             </div>
 
             <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-fg">{pick("4채널 스튜디오 광원 슬롯", "4-Channel Studio Light Slots")}</span>
+                <span className="text-xs font-bold text-fg">{pick("4채널 스튜디오 조명", "4-Channel Studio Light Slots")}</span>
                 <button
                   type="button" data-testid="toggle-sun-sync-btn" aria-pressed={config.syncKeyWithSun}
                   onClick={() => setConfig((prev) => ({ ...prev, syncKeyWithSun: !prev.syncKeyWithSun }))}
                   className={config.syncKeyWithSun ? BTN_ACTIVE : BTN_OUTLINE}
                 >
                   {config.syncKeyWithSun ? <Link2 className="h-3.5 w-3.5" aria-hidden="true" /> : <Unlink className="h-3.5 w-3.5" aria-hidden="true" />}
-                  <span>{config.syncKeyWithSun ? pick("키라이트·서울 태양 연동", "Key Synced to Sun") : pick("키라이트 수동 조작", "Manual Key Mode")}</span>
+                  <span>{config.syncKeyWithSun ? pick("주광을 서울 태양에 맞추기", "Key Synced to Sun") : pick("주광 직접 조절 중", "Manual Key Mode")}</span>
                 </button>
               </div>
 
@@ -530,14 +530,14 @@ export function Studio3dLightingRigPanel(props: Studio3dLightingRigPanelProps): 
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
                     <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                    <span>{pick("바닥 그림자 캐처 설정", "Shadow Catcher Controls")}</span>
+                    <span>{pick("바닥 그림자 설정", "Shadow Catcher Controls")}</span>
                   </span>
                   <button
                     type="button" data-testid="toggle-shadow-catcher-btn" aria-pressed={config.shadowCatcher.enabled}
                     onClick={() => setConfig((prev) => ({ ...prev, shadowCatcher: { ...prev.shadowCatcher, enabled: !prev.shadowCatcher.enabled } }))}
                     className={config.shadowCatcher.enabled ? BTN_ACTIVE : BTN_OUTLINE}
                   >
-                    {config.shadowCatcher.enabled ? pick("캐처 ON", "Catcher ON") : pick("캐처 OFF", "Catcher OFF")}
+                    {config.shadowCatcher.enabled ? pick("바닥 그림자 켜짐", "Catcher ON") : pick("바닥 그림자 꺼짐", "Catcher OFF")}
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-3">

@@ -11,15 +11,22 @@
 use std::error::Error;
 use std::fmt;
 
+pub mod cpu_isa;
 pub mod ipc_protocol;
+pub mod simd_compositor;
 pub mod vendors;
 
+pub use cpu_isa::{detect_host_cpu_isa, CpuIsaProfile};
 pub use ipc_protocol::{
     crc32_ieee, decode_ipc_packet, encode_ipc_packet, FrameBudgetDecision, FrameLatencyBudgetGuard,
     IpcFramePacket, IpcPacketKind, SharedMemoryHandleMeta, FLAG_FALLBACK_WEBGPU,
     FLAG_LOW_LATENCY_MARK, FLAG_MULTI_FRAME_GEN, FLAG_NPU_ASSISTED, FLAG_ZERO_COPY_SHM,
     IPC_HEADER_BYTES, IPC_MAGIC, IPC_MAX_PAYLOAD_BYTES, IPC_MIN_PACKET_BYTES, IPC_PROTOCOL_VERSION,
     IPC_TRAILER_BYTES,
+};
+pub use simd_compositor::{
+    active_simd_backend_name, composite_tile_native_scalar, composite_tile_native_simd,
+    NativeBlendMode,
 };
 pub use vendors::{
     format_host_probe_descriptor, negotiate_native_bridge_session, parse_host_probe_descriptor,

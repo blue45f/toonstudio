@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronDown, Compass, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Compass, Search } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { cx } from "@/shared/lib/cx";
@@ -32,6 +32,15 @@ interface PageRoleAndJourneyNavigatorProps {
   readonly context?: WorkspaceNavigationContext;
   readonly compact?: boolean;
   readonly defaultCollapsed?: boolean;
+  readonly homeHref?: string;
+  readonly taskHint?: string;
+}
+
+function readNarrowOrTabletViewport(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(max-width: 1279px)").matches;
 }
 
 /**
@@ -43,12 +52,32 @@ export function PageRoleAndJourneyNavigator({
   pathname,
   context = {},
   compact = false,
-  defaultCollapsed = false,
+  defaultCollapsed,
+  homeHref,
+  taskHint,
 }: PageRoleAndJourneyNavigatorProps) {
   const bt = useBilingual("PageRoleAndJourneyNavigator");
   const isKo = useI18n((state) => state.lang.toLowerCase().startsWith("ko"));
   const entry = resolvePageRoleJourney(pathname);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [narrowOrTablet, setNarrowOrTablet] = useState<boolean>(readNarrowOrTabletViewport);
+
+  useEffect(() => {
+    if (defaultCollapsed !== undefined) return undefined;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return undefined;
+    }
+    const media = window.matchMedia("(max-width: 1279px)");
+    const sync = () => setNarrowOrTablet(media.matches);
+    sync();
+    if (typeof media.addEventListener === "function") {
+      media.addEventListener("change", sync);
+      return () => media.removeEventListener("change", sync);
+    }
+    return undefined;
+  }, [defaultCollapsed]);
+
+  const collapsedMode = defaultCollapsed ?? narrowOrTablet;
 
   const openPalette = useCallback(() => {
     if (useUi.getState().commandPaletteOpen) {
@@ -178,8 +207,19 @@ export function PageRoleAndJourneyNavigator({
           </p>
           {!compact ? (
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-              {isKo ? entry.clearDistinctionKo : entry.clearDistinctionEn}
+              {taskHint ?? (isKo ? entry.clearDistinctionKo : entry.clearDistinctionEn)}
             </p>
+          ) : null}
+          {homeHref ? (
+            <div className="mt-2">
+              <Link
+                href={homeHref}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-semibold text-accent transition-[border-color,background-color,color] duration-150 hover:border-accent/55 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+              >
+                <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
+                <span>{bt("작업 홈으로", "Back to workspace home")}</span>
+              </Link>
+            </div>
           ) : null}
         </div>
 
@@ -225,10 +265,11 @@ export function PageRoleAndJourneyNavigator({
     </Suspense>
   ) : null;
 
-  if (defaultCollapsed) {
+  if (collapsedMode) {
     const guide = (
       <details
         data-role-journey-bar="true"
+        data-role-journey-collapsed="true"
         data-journey-stage={entry.stageNumber}
         data-accent-tone={entry.accentTone}
         className="group mb-2.5 rounded-2xl border border-line bg-panel/95 text-fg shadow-xs"
@@ -249,7 +290,8 @@ export function PageRoleAndJourneyNavigator({
               {isKo ? entry.pageLabelKo : entry.pageLabelEn}
             </span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 text-fg-3 [word-break:keep-all]">
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-fg-3 [word-break:keep-all]">
+            <span className="hidden font-mono text-[11px] tabular-nums sm:inline">⌘⇧K</span>
             <span>{bt("공간 안내", "Space guide")}</span>
             <ChevronDown
               size={14}

@@ -87,9 +87,12 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     );
 
     expect(eagerLoad).toBeLessThan(libraryHydration);
-    // 의도적 변경(2026-08-07): 취소된 로드가 status=loading 에 갇히지 않도록 설치 여부(vrmRef)까지 확인.
+    // 의도적 변경(2026-12-02): 취소된 로드는 건너뛰지 않되 현재 마운트 주기의 진행 중 로드 중복을 차단한다.
     expect(poserSource).toContain(
-      "if (modelLoadTargetIdRef.current === targetEntry.id && vrmRef.current) return;",
+      "modelLoadTargetIdRef.current === targetEntry.id",
+    );
+    expect(poserSource).toContain(
+      "&& (vrmRef.current || loadRequestRef.current > loadRequestBaseline)",
     );
     expect(readyFrame).toContain("useLayoutEffect(() => {");
     expect(readyFrame).toContain("settledFrame = requestAnimationFrame(() => invalidate())");

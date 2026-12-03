@@ -6,7 +6,6 @@ import {
   MessageSquareText,
   PenTool,
   Pin,
-  Sparkles,
 } from "lucide-react";
 import {
   useEffect,
@@ -16,6 +15,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
@@ -67,12 +67,14 @@ type PersistenceState = "pending" | "yes" | "no";
  */
 export function HomeTenSecondProofStrip() {
   const bi = useBilingualLocalizer("domains.marketing.HomeTenSecondProofStrip");
+  const { triggerRipple } = useTactileRipple();
 
   // Demo 1: 3D 구도 잡아 컷에 넣기
   const [sceneId, setSceneId] = useState<ScenePresetId>("classroom");
   const [yaw, setYaw] = useState<number>(SCENE_PRESETS[0].defaultYaw);
   const [pitch, setPitch] = useState<number>(SCENE_PRESETS[0].defaultPitch);
   const [stamped, setStamped] = useState<StampedPanelAngle | null>(null);
+  const [stampCount, setStampCount] = useState<number>(0);
 
   const liveGeometry = useMemo(
     () => projectSceneWireframe(sceneId, yaw, pitch),
@@ -94,6 +96,7 @@ export function HomeTenSecondProofStrip() {
 
   const applyAngleToPanel = () => {
     setStamped({ presetId: sceneId, yaw, pitch });
+    setStampCount((count) => count + 1);
   };
 
   // Demo 2: 몇 획 그리고 새로고침해 보세요 (IndexedDB tri-state + 단조 시퀀스 보호)
@@ -101,6 +104,7 @@ export function HomeTenSecondProofStrip() {
   const [strokes, setStrokes] = useState<readonly SketchStroke[]>([]);
   const [savedFlag, setSavedFlag] = useState<boolean>(false);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
+  const [touchDrawArmed, setTouchDrawArmed] = useState<boolean>(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const activePointsRef = useRef<SketchPoint[]>([]);
@@ -162,6 +166,7 @@ export function HomeTenSecondProofStrip() {
   };
 
   const handlePadPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (event.pointerType === "touch" && !touchDrawArmed) return;
     if (pointerIdRef.current !== null || event.isPrimary === false || event.button !== 0) return;
     pointerIdRef.current = event.pointerId;
     capturePointerSafely(event.currentTarget, event.pointerId);
@@ -228,23 +233,23 @@ export function HomeTenSecondProofStrip() {
     >
       <div className="hip-header">
         <span className="hip-kicker">
-          <Sparkles size={14} aria-hidden="true" />
-          {bi("10초 만에 직접 확인", "Verify in 10 seconds")}
+          <Layers size={14} aria-hidden="true" />
+          {bi("10초 만에 직접 체험", "Try it in 10 seconds")}
         </span>
         <h2 id="home-ten-second-proof-title">
           {bi(
-            "웹툰 한 화가 완성되는 흐름, 지금 바로 눌러 확인하세요",
+            "설치 전에 여기서 바로 만져 보고 확인하세요",
             "Test the core webtoon workflow right inside this browser tab",
           )}
         </h2>
         <p>
           {persistenceState === "yes"
             ? bi(
-              "앱 다섯 개를 오가던 배경 구도 잡기, 새로고침에도 남는 브라우저 스케치, 말풍선 식자와 PD 피드백을 로그인 없이 10초 안에 시험해 볼 수 있습니다.",
+              "3D 배경 구도 잡기, 새로고침에도 남는 브라우저 스케치, 말풍선 식자와 PD 피드백까지 — 로그인 없이 10초 안에 직접 시험해 볼 수 있어요.",
               "Try 3D scene framing, reload-persistent browser sketching, and live speech balloons with editor redlines — no login required.",
             )
             : bi(
-              "앱 다섯 개를 오가던 배경 구도 잡기와 말풍선 식자·PD 피드백을 로그인 없이 10초 안에 시험해 볼 수 있습니다.",
+              "3D 배경 구도 잡기부터 말풍선 식자·PD 피드백까지 — 로그인 없이 10초 안에 직접 시험해 볼 수 있어요.",
               "Try 3D scene framing and live speech balloons with editor redlines — no login required.",
             )}
         </p>
@@ -252,7 +257,12 @@ export function HomeTenSecondProofStrip() {
 
       <div className="hip-proof-grid" data-proof-count={String(proofCount)}>
         {/* Demo 1: 구도 잡아 컷에 넣기 */}
-        <article className="hip-card" data-proof-card="angle-to-panel" aria-labelledby="hip-demo-1-title">
+        <article
+          className="hip-card"
+          data-proof-card="angle-to-panel"
+          data-spectrum-domain="3d"
+          aria-labelledby="hip-demo-1-title"
+        >
           <div className="hip-card-head">
             <span className="hip-card-step hip-tabular">
               <Camera size={14} aria-hidden="true" />
@@ -317,7 +327,11 @@ export function HomeTenSecondProofStrip() {
               </svg>
             </div>
 
-            <div className="hip-scene-box hip-scene-box--panel" data-panel-stamped={stamped ? "true" : "false"}>
+            <div
+              key={`panel-box-${stampCount}`}
+              className={stamped ? "hip-scene-box hip-scene-box--panel ink-stamp-ring" : "hip-scene-box hip-scene-box--panel"}
+              data-panel-stamped={stamped ? "true" : "false"}
+            >
               <span className="hip-scene-label">
                 <span>{bi("웹툰 컷", "Webtoon panel")}</span>
                 <span className="hip-tabular">
@@ -394,7 +408,12 @@ export function HomeTenSecondProofStrip() {
           </div>
 
           <div className="hip-card-actions">
-            <button type="button" className="hip-btn-primary min-h-11" onClick={applyAngleToPanel}>
+            <button
+              type="button"
+              className="hip-btn-primary fx-press fx-sheen fx-ripple min-h-11"
+              onPointerDown={triggerRipple}
+              onClick={applyAngleToPanel}
+            >
               <Layers size={16} aria-hidden="true" />
               {bi("이 구도로 컷에 넣기", "Stamp angle into panel")}
             </button>
@@ -417,6 +436,7 @@ export function HomeTenSecondProofStrip() {
           <article
             className="hip-card hip-card--pending"
             data-proof-card="local-sketch-pending"
+            data-spectrum-domain="draw"
             aria-busy="true"
             aria-label={bi("브라우저 저장 기능 확인 중", "Checking browser storage support")}
           >
@@ -439,7 +459,12 @@ export function HomeTenSecondProofStrip() {
 
         {/* Demo 2: 몇 획 그리고 새로고침해 보세요 (IndexedDB 지원 확인 시) */}
         {persistenceState === "yes" && (
-          <article className="hip-card" data-proof-card="local-sketch" aria-labelledby="hip-demo-2-title">
+          <article
+            className="hip-card"
+            data-proof-card="local-sketch"
+            data-spectrum-domain="draw"
+            aria-labelledby="hip-demo-2-title"
+          >
             <div className="hip-card-head">
               <span className="hip-card-step hip-tabular">
                 <PenTool size={14} aria-hidden="true" />
@@ -461,6 +486,7 @@ export function HomeTenSecondProofStrip() {
                 ref={canvasRef}
                 role="img"
                 className="hip-pad-canvas"
+                data-touch-draw={touchDrawArmed ? "armed" : undefined}
                 width={PAD_WIDTH}
                 height={PAD_HEIGHT}
                 aria-label={bi("로컬 저장 확인용 미니 스케치 패드", "Mini sketchpad to verify local persistence")}
@@ -489,25 +515,27 @@ export function HomeTenSecondProofStrip() {
             </div>
 
             <div className="hip-card-actions">
-              <button type="button" className="hip-btn-secondary min-h-11" onClick={handleAddSampleStroke}>
+              <button type="button" className="hip-btn-secondary min-h-11" aria-pressed={touchDrawArmed} onClick={() => setTouchDrawArmed((armed) => !armed)}>
                 <PenTool size={15} aria-hidden="true" />
-                {bi("샘플 획 긋기", "Add sample stroke")}
+                {touchDrawArmed ? bi("손가락 그리기 끄기", "Disable touch draw") : bi("손가락 그리기 켜기", "Enable touch draw")}
               </button>
-              <button
-                type="button"
-                className="hip-btn-secondary min-h-11"
-                aria-disabled={strokes.length === 0 && !saveFailed}
-                onClick={handleClearPad}
-              >
-                <Eraser size={15} aria-hidden="true" />
-                {bi("지우기", "Clear")}
+              <button type="button" className="hip-btn-secondary min-h-11" onClick={handleAddSampleStroke}>
+                <PenTool size={15} aria-hidden="true" />{bi("샘플 획 긋기", "Add sample stroke")}
+              </button>
+              <button type="button" className="hip-btn-secondary min-h-11" aria-disabled={strokes.length === 0 && !saveFailed} onClick={handleClearPad}>
+                <Eraser size={15} aria-hidden="true" />{bi("지우기", "Clear")}
               </button>
             </div>
           </article>
         )}
 
         {/* Demo 3: 대사 치면 말풍선 + PD 레드라인 */}
-        <article className="hip-card" data-proof-card="dialogue-redline" aria-labelledby="hip-demo-3-title">
+        <article
+          className="hip-card"
+          data-proof-card="dialogue-redline"
+          data-spectrum-domain="collab"
+          aria-labelledby="hip-demo-3-title"
+        >
           <div className="hip-card-head">
             <span className="hip-card-step hip-tabular">
               <MessageSquareText size={14} aria-hidden="true" />
@@ -518,7 +546,7 @@ export function HomeTenSecondProofStrip() {
             </h3>
             <p>
               {bi(
-                "포토샵으로 식자하고 메신저로 캡처를 주고받던 과정을 한 컷 위에서 바로 끝냅니다.",
+                "별도 이미지 편집기로 식자하고 메신저로 캡처를 주고받던 과정을 한 컷 위에서 바로 끝냅니다.",
                 "Type dialogue, aim the balloon tail, and inspect an editor redline pin right on the panel.",
               )}
             </p>

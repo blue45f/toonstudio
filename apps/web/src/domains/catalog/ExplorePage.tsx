@@ -1,6 +1,6 @@
 import { useFx } from "@toonstudio/core/fx";
 import { ChevronDown, Compass, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { SortKey } from "@/shared/lib/search";
@@ -8,6 +8,7 @@ import type { PlatformId, Title, WorkType } from "@/shared/lib/types";
 
 import { AdSlot } from "@/shared/components/ad-slot";
 import { DiscoveryWorkspaceNav } from "@/shared/components/discovery-workspace-nav";
+import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { CountUp } from "@/shared/components/count-up";
 import { Container } from "@/shared/components/section";
@@ -23,6 +24,7 @@ import {
 } from "./discover-tag-trigger-finder";
 import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
+import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { genreColor } from "@/shared/lib/genre-color";
 import { catalogDiscoveryHref, parseCatalogDiscoveryState, writeCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { formatI18nTemplate, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -30,11 +32,17 @@ import { useSavedTitleIds } from "@/shared/lib/store";
 import { GENRES, TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { applyClientOnlyFilters, countActiveTitleFilters, type TitleFilterState } from "@/shared/lib/title-filters";
 import { cn } from "@/shared/lib/utils";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { useApiResource } from "@/platform/use-api-resource";
 
 import "./explore-page-layout.css";
+
+const LazyExploreResultsControls = lazyRetry(
+  () => import("./ExploreResultsControls").then((m) => ({ default: m.ExploreResultsControls })),
+  "ExploreResultsControls",
+);
 
 type ExploreParams = Record<string, string | undefined>;
 
@@ -243,25 +251,19 @@ export function ExplorePage() {
   const hasFilter =
     sortExplicit || activeFilters > 0 || trimmedLocalQuery.length > 0 || hasTagTriggerFilter;
 
-  // 무한 스크롤 — 하단 센티넬이 보이면 자동으로 다음 페이지 로드(더보기 버튼 누를 필요 없음).
-  // useInView는 1회용이라 부적합 → 반복 트리거 IntersectionObserver를 직접 둔다. 버튼은 a11y/수동 폴백으로 유지.
+  // 공용 무한 스크롤 훅 — 하단 센티넬이 뷰포트에 가까워지면 다음 배치를 부드럽게 이어 불러온다.
   const hasMore = results.length > shown.length;
-  const loaderRef = useRef<HTMLDivElement>(null);
-  const showMoreRef = useRef(showMore);
-  showMoreRef.current = showMore;
-  useEffect(() => {
-    const node = loaderRef.current;
-    if (!node || !hasMore || typeof IntersectionObserver === "undefined")
-      return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && !loading) showMoreRef.current();
-      },
-      { rootMargin: "800px 0px" },
-    );
-    io.observe(node);
-    return () => io.disconnect();
-  }, [hasMore, loading]);
+  const {
+    sentinelRef: exploreSentinelRef,
+    isEnd: isExploreEnd,
+    triggerManualLoad: triggerExploreLoadMore,
+  } = useInfiniteScrollSentinel({
+    hasMore,
+    isLoading: loading,
+    disabled: Boolean(error),
+    itemCount: shown.length,
+    onLoadMore: showMore,
+  });
 
   return (
     <PageEntrance variant="pop">
@@ -446,20 +448,35 @@ export function ExplorePage() {
         <div className="explore-page-results-heading">
           <div className="explore-page-result-label"><h2 className="explore-page-results-title">{bt("탐색 결과", "Explore results")}</h2>
             <p className="explore-page-count" role="status" aria-label={bt("탐색 결과 상태", "Explore result status")} aria-live="polite">
-              {loading ? bt("불러오는 중…", "Loading…") : error ? bt("작품 수 확인 불가", "Title count unavailable") : <>
-              {bt("작품", "Titles")}{" "}
-              <CountUp
-                key={results.length}
-                value={results.length}
-                duration={0.7}
-                separator={results.length >= 1000}
-                className="numeral text-base text-fg"
-              />
-              {bt("편", "")}
-              </>}
+              {loading || (!data && !error)
+                ? bt("불러오는 중…", "Loading…")
+                : error
+                  ? bt("작품 수 확인 불가", "Title count unavailable")
+                  : results.length === 0
+                    ? bt("조건에 맞는 작품 0편", "0 matching titles")
+                    : <>
+                      {bt("작품", "Titles")}{" "}
+                      <CountUp
+                        key={results.length}
+                        value={results.length}
+                        duration={0.7}
+                        separator={results.length >= 1000}
+                        className="numeral text-base text-fg"
+                      />
+                      {bt("편", "")}
+                    </>}
             </p>
           </div>
-          <details className="explore-page-view" data-testid="explore-page-view">
+          <div className="flex flex-wrap items-center gap-2">
+            <Suspense fallback={null}>
+              <LazyExploreResultsControls
+                query={localQuery}
+                onQueryChange={updateLocalQuery}
+                density={density}
+                onDensityChange={setDensity}
+              />
+            </Suspense>
+            <details className="explore-page-view" data-testid="explore-page-view">
             <summary onKeyDown={closeDisclosure}>{bt("보기 설정", "View settings")}{density === "compact" && <span>{bt("조밀", "Compact")}</span>}<ChevronDown size={14} aria-hidden="true" /></summary>
             <div className="explore-page-view-body">
               <div role="group" aria-label={bt("카드 밀도", "Card density")} className="explore-page-density">
@@ -491,7 +508,8 @@ export function ExplorePage() {
               </Link>
             )}
             </div>
-          </details>
+            </details>
+          </div>
         </div>
         {loading ? (
           <div aria-label={bt("작품을 불러오는 중", "Loading titles")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
@@ -526,42 +544,36 @@ export function ExplorePage() {
                 />
               ))}
             </div>
-            {hasMore && (
-              <div ref={loaderRef} className="mt-10 flex justify-center">
-                <button
-                  type="button"
-                  onClick={showMore}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-5 py-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
-                >
-                  {loading ? bt("불러오는 중…", "Loading…") : bt("더 보기", "Show more")}
-                  <span className="numeral tabular-nums text-fg-3">
-                    {shown.length} / {results.length}
-                  </span>
-                </button>
-              </div>
-            )}
+            <InfiniteScrollFooter
+              sentinelRef={exploreSentinelRef}
+              hasMore={hasMore}
+              isLoading={loading}
+              isEnd={isExploreEnd}
+              onLoadMore={triggerExploreLoadMore}
+              loadMoreLabel={bt("더 보기", "Show more")}
+              shownCount={shown.length}
+              totalCount={results.length}
+              className="mt-10"
+            />
           </>
         ) : (
           <div className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-dashed border-line bg-card p-8 text-center sm:p-12">
-            <img
-              ref={(node) => {
-                if (node && node.complete && node.naturalWidth === 0) {
-                  setEmptyArtFailed(true);
-                }
-              }}
-              src="/images/empty-generic.webp"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-              onError={() => setEmptyArtFailed(true)}
-              data-fallback-active={emptyArtFailed ? "true" : undefined}
-              className={cn(
-                "relative mb-3 h-36 w-full max-w-sm rounded-xl border border-line/60 object-cover",
-                emptyArtFailed && "hidden",
-              )}
-            />
-            {emptyArtFailed && (
+            {!emptyArtFailed ? (
+              <img
+                ref={(node) => {
+                  if (node && node.complete && node.naturalWidth === 0) {
+                    setEmptyArtFailed(true);
+                  }
+                }}
+                src="/images/empty-generic.webp"
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                onError={() => setEmptyArtFailed(true)}
+                className="relative mb-3 h-36 w-full max-w-sm rounded-xl border border-line/60 object-cover"
+              />
+            ) : (
               <div
                 aria-hidden="true"
                 data-testid="explore-empty-art-fallback"

@@ -1,21 +1,22 @@
 import "./catalog-page-controls.css";
-import { CalendarDays, CalendarPlus, RotateCcw } from "lucide-react";
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { BookmarkCheck, CalendarDays, CalendarPlus, RotateCcw } from "lucide-react";
+import { Suspense, useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AdultOverlay } from "@/shared/components/adult-overlay";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverImage } from "@/shared/components/cover-image";
+import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { MiniPoster } from "@/shared/components/rank-row";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
-import { coverStandardSrcSet } from "@/shared/lib/cover-proxy";
+import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
+import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { buildWeeklyIcs, downloadIcs, titleToWeeklyIcsEvent } from "@/shared/lib/ics";
 import { useSavedTitleIds } from "@/shared/lib/store";
@@ -42,9 +43,14 @@ import { ErrorState } from "@/shared/components/feedback/error-state";
 import { useApiResource } from "@/platform/use-api-resource";
 
 import { CalendarFilters } from "./CalendarFilters";
-import { CalendarTodayPulseRibbon } from "./fresh-ideas/CalendarTodayPulseRibbon";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
 import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const LazyCalendarTodayPulseRibbon = lazyRetry(
+  () => import("./fresh-ideas/CalendarTodayPulseRibbon").then((m) => ({ default: m.CalendarTodayPulseRibbon })),
+  "CalendarTodayPulseRibbon",
+);
 
 interface CalendarResponse {
   todayIdx: number;
@@ -96,7 +102,7 @@ function CalendarCoverTile({
           background: `linear-gradient(145deg, color-mix(in oklch, ${coverFrom} 82%, var(--color-panel)), color-mix(in oklch, ${coverTo} 78%, var(--color-canvas)))`,
         }}
       >
-        {title.coverImage ? (
+        {isRenderableCoverUrl(title.coverImage) ? (
           <CoverImage
             src={title.coverImage}
             alt=""
@@ -121,7 +127,7 @@ function CalendarCoverTile({
         >
           {String(index + 1).padStart(2, "0")}
         </span>
-        {title.ageRating === "19" ? <AdultOverlay compact hasCover={Boolean(title.coverImage)} /> : null}
+        {title.ageRating === "19" ? <AdultOverlay compact hasCover={isRenderableCoverUrl(title.coverImage)} /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-between gap-1 px-0.5">
         <span className="line-clamp-2 text-xs font-medium leading-snug text-fg transition-colors duration-150 group-hover:text-accent [word-break:keep-all]">
@@ -174,6 +180,20 @@ function CalendarDayItems({ items, day, compact = false }: { items: TitleCard[];
   const listId = useId();
   const visible = items.slice(0, limit);
   const pageStep = compact ? 16 : 18;
+  const hasMore = limit < items.length;
+  const loadMoreDayItems = useCallback(() => {
+    setLimit((current) => Math.min(items.length, current + pageStep));
+  }, [items.length, pageStep]);
+  const {
+    sentinelRef: daySentinelRef,
+    isEnd: isDayEnd,
+    triggerManualLoad: triggerDayLoadMore,
+  } = useInfiniteScrollSentinel({
+    hasMore: !compact && hasMore,
+    disabled: compact,
+    itemCount: visible.length,
+    onLoadMore: loadMoreDayItems,
+  });
 
   return (
     <>
@@ -194,30 +214,47 @@ function CalendarDayItems({ items, day, compact = false }: { items: TitleCard[];
           ))}
         </div>
       )}
-      {items.length > (compact ? 10 : 18) && (
-        <div className="mt-4 border-t border-line pt-3">
-          <p role="status" className="mb-2 text-xs tabular-nums text-fg-3">
-            {formatI18nTemplate(bt("{v0} {v1} / {v2}편", "{v0} · {v1} / {v2} stories"), {
-              v0: dayLabel,
-              v1: visible.length.toLocaleString(locale),
-              v2: items.length.toLocaleString(locale),
-            })}
-          </p>
-          {limit < items.length && (
-            <button
-              type="button"
-              aria-controls={listId}
-              onClick={() => setLimit((current) => current + pageStep)}
-              className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none"
-            >
-              {formatI18nTemplate(bt("{v0} {v1}편 더 보기", "Show {v1} more on {v0}"), {
+      {compact ? (
+        items.length > 10 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <p role="status" className="mb-2 text-xs tabular-nums text-fg-3">
+              {formatI18nTemplate(bt("{v0} {v1} / {v2}편", "{v0} · {v1} / {v2} stories"), {
                 v0: dayLabel,
-                v1: Math.min(pageStep, items.length - limit),
+                v1: visible.length.toLocaleString(locale),
+                v2: items.length.toLocaleString(locale),
               })}
-            </button>
-          )}
-        </div>
-      )}
+            </p>
+            {hasMore && (
+              <button
+                type="button"
+                aria-controls={listId}
+                onClick={loadMoreDayItems}
+                className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none"
+              >
+                {formatI18nTemplate(bt("{v0} {v1}편 더 보기", "Show {v1} more on {v0}"), {
+                  v0: dayLabel,
+                  v1: Math.min(pageStep, items.length - limit),
+                })}
+              </button>
+            )}
+          </div>
+        )
+      ) : items.length > 18 ? (
+        <InfiniteScrollFooter
+          sentinelRef={daySentinelRef}
+          hasMore={hasMore}
+          isEnd={isDayEnd}
+          onLoadMore={triggerDayLoadMore}
+          ariaControls={listId}
+          loadMoreLabel={formatI18nTemplate(bt("{v0} {v1}편 더 보기", "Show {v1} more on {v0}"), {
+            v0: dayLabel,
+            v1: Math.min(pageStep, Math.max(0, items.length - limit)),
+          })}
+          shownCount={visible.length}
+          totalCount={items.length}
+          className="mt-4"
+        />
+      ) : null}
     </>
   );
 }
@@ -235,6 +272,7 @@ export function CalendarPage() {
   const { data, loading, error, reload } = useLocalCatalogFallback("/api/calendar", rawResource);
   const countsReady = !loading && !error && !!data;
   const { filters, setFilters, remember, toggleRemember } = useRememberedFilters("calendar");
+  const [todayPulseOpen, setTodayPulseOpen] = useState(false);
   const platformFilterActive = filters.platforms.length > 0;
 
   const dayTabsId = useId();
@@ -335,13 +373,13 @@ export function CalendarPage() {
   };
 
   return (
-    <Container size="wide" className="calendar-page-layout py-6 sm:py-8">
-      <div className="calendar-page-heading-wrap mb-4">
+    <Container size="wide" className="calendar-page-layout py-5 sm:py-7">
+      <div className="calendar-page-heading-wrap mb-4 flex flex-wrap items-end justify-between gap-3">
         <header className="min-w-0">
           <h1 data-ink="line" className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
             {bt("연재 캘린더", "Release Calendar")}
           </h1>
-          <p className="mt-4 text-sm text-fg-2">
+          <p className="mt-1.5 text-sm text-fg-2 [word-break:keep-all]">
             {bt("오늘은", "Today is")} <span className="font-medium text-accent">{todayLabel}</span>{" · "}
             {loading
               ? bt("연재 정보를 확인하고 있어요.", "Checking release information.")
@@ -350,6 +388,37 @@ export function CalendarPage() {
                 : bt("연재 편수를 확인할 수 없어요.", "Release counts are unavailable.")}
           </p>
         </header>
+
+        {!loading && !error && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={filters.savedOnly}
+              onClick={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 [word-break:keep-all] motion-reduce:transition-none",
+                filters.savedOnly
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+              )}
+            >
+              <BookmarkCheck size={14} strokeWidth={1.6} aria-hidden="true" />
+              <span>{bt("내 서재만", "My library only")}</span>
+              {savedIds.size > 0 && (
+                <span className="numeral text-xs tabular-nums text-fg-3">
+                  {savedIds.size.toLocaleString(locale)}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={jumpToToday}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent/50 hover:bg-accent-soft [word-break:keep-all] motion-reduce:transition-none"
+            >
+              {bt("오늘 보기", "View today")}
+            </button>
+          </div>
+        )}
       </div>
 
       <CalendarFilters
@@ -379,48 +448,42 @@ export function CalendarPage() {
         }
       />
 
-      {!loading && !error && (
-        <>
-        <CalendarTodayPulseRibbon
-          days={days}
-          rawDays={rawDays}
-          todayIdx={todayIdx}
-          selectedDayIdx={selDay}
-          savedIds={savedIds}
-          savedOnly={filters.savedOnly}
-          onSelectDay={(index) => selectDay(index)}
-          onJumpToToday={jumpToToday}
-          onToggleSavedOnly={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
-        />
-        <section
-          aria-label={bt("오늘 연재 하이라이트", "Today's release highlights")}
-          className="sticky top-[var(--site-header-sticky-offset,5rem)] z-30 mb-5 overflow-hidden rounded-xl border border-line bg-card/92 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
+      {!loading && !error ? (
+        <details
+          data-testid="calendar-today-pulse-disclosure"
+          className="mb-4 rounded-xl border border-line bg-panel p-3"
+          onToggle={(event) => {
+            if (event.currentTarget.open) setTodayPulseOpen(true);
+          }}
         >
-          <div className="flex min-h-11 items-center justify-between gap-3 px-4 py-2">
-            <p className="flex min-w-0 items-center gap-2 text-sm">
-              <span className="inline-flex size-2 shrink-0 rounded-full bg-accent" aria-hidden="true" />
-              <span className="truncate">
-                <strong className="font-medium text-fg">{bt("오늘", "Today")} {todayLabel}</strong>
-                <span className="text-fg-2">
-                  {" "}{bt("· 새 회차", "· new episodes")}{" "}
-                  <span className="numeral font-medium tabular-nums text-fg">
-                    {todayCount.toLocaleString(locale)}
-                  </span>
-                  {bt("편", " stories")}
-                </span>
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={jumpToToday}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent/50 hover:bg-accent-soft motion-reduce:transition-none"
-            >
-              {bt("오늘 보기", "View today")}
-            </button>
-          </div>
-        </section>
-        </>
-      )}
+          <summary
+            onClick={() => setTodayPulseOpen(true)}
+            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <span>{bt("오늘의 연재 펄스 · 7요일 컬러 리듬", "Today's release pulse · 7-day color rhythm")}</span>
+            <span className="font-mono text-xs tabular-nums text-fg-3">
+              {todayLabel} · {todayCount.toLocaleString(locale)}{bt("편", "")}
+            </span>
+          </summary>
+          {todayPulseOpen ? (
+            <div className="mt-3 border-t border-line pt-3">
+              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("오늘의 연재 현황을 여는 중…", "Opening today's release pulse…")}</p>}>
+                <LazyCalendarTodayPulseRibbon
+                  days={days}
+                  rawDays={rawDays}
+                  todayIdx={todayIdx}
+                  selectedDayIdx={selDay}
+                  savedIds={savedIds}
+                  savedOnly={filters.savedOnly}
+                  onSelectDay={(idx) => selectDay(idx)}
+                  onJumpToToday={jumpToToday}
+                  onToggleSavedOnly={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
+                />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
+      ) : null}
 
       {error ? (
         <ErrorState title={bt("연재 캘린더를 불러오지 못했어요.", "Couldn't load the release calendar.")} message={error} onRetry={reload} />
@@ -599,19 +662,15 @@ export function CalendarPage() {
         </div>
       )}
 
-      <details className="mt-8 rounded-xl border border-line bg-panel/30 p-4">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-fg-2 hover:text-fg">
-          {bt("연재 캘린더 활용 안내", "Release calendar guide")}
-        </summary>
-        <div className="mt-3 space-y-4">
-          <SiteContextualSubNav pathnameOverride="/calendar" />
-          <SectionArt
-            image="explore"
-            className="block h-36 w-full rounded-xl object-cover object-center sm:h-44"
-          />
-          <SiteArtSurfaceSpotlight cardId="nb-ranking-constellation" defaultLensId="workflow" compact />
-        </div>
-      </details>
+      <SiteDisclosure
+        className="mt-8"
+        icon={CalendarDays}
+        title={bt("연재 캘린더 활용 안내", "Release calendar guide")}
+        summary={bt("작품 탐색·랭킹·내 서재로 바로 이어지는 보조 메뉴예요.", "Quick links to explore, rankings, and your library.")}
+        bodyClassName="p-3 sm:p-4"
+      >
+        <SiteContextualSubNav pathnameOverride="/calendar" />
+      </SiteDisclosure>
     </Container>
   );
 }

@@ -1,36 +1,5 @@
-import {
-  ArrowDown,
-  ArrowUp,
-  Eye,
-  EyeOff,
-  FolderMinus,
-  FolderPlus,
-  Ghost,
-  GripVertical,
-  Crosshair,
-  Grid2X2,
-  Layers3,
-  ListChecks,
-  Lock,
-  LockOpen,
-  Palette,
-  ScanLine,
-  Search,
-  SlidersHorizontal,
-  Tags,
-  Trash2,
-  Type as TypeIcon,
-  X,
-} from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type DragEvent as ReactDragEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
+import { ArrowDown, ArrowUp, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Ghost, Grid2X2, GripVertical, Layers3, ListChecks, Lock, LockOpen, Palette, ScanLine, Search, SlidersHorizontal, Tags, Trash2, Type as TypeIcon, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 
 import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
 import {
@@ -81,11 +50,14 @@ import {
   windowStudioLayerNavigatorNodes,
 } from "./studio-layer-navigator-window";
 import {
+  isStudioLayerClipToggleShortcut,
   resolveStudioLayerGroupDropIntent,
   resolveStudioLayerItemDropIntent,
   studioLayerDragSourceGroup,
   studioLayerDropIntentEqual,
   studioLayerDropSideFromPointer,
+  studioLayerOrderDirectionLabel,
+  studioLayerOrderShortcutDirection,
   type StudioLayerDragPayload,
   type StudioLayerDropIntent,
 } from "./studio-layer-drag";
@@ -96,13 +68,11 @@ import {
   type LayerNavigatorRowHandlers,
 } from "./StudioLayerNavigatorItemRow";
 import { StudioLayerNavigatorTree } from "./StudioLayerNavigatorTree";
+import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
+import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 
 
-import type {
-  LayerGroup,
-  LayerItemReorderDirection,
-  LayerSelectionDropSide,
-} from "../studio-layers";
+import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "../studio-layers";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -123,7 +93,8 @@ export type StudioLayerNavigatorItemFlag = "alphaLocked" | "fillReference" | "ma
 export type StudioLayerNavigatorAction =
   | { type: "group-selection" }
   | { type: "ungroup-selection" }
-  | { type: "create-group"; seedIds: readonly string[] }
+  | { type: "create-group"; seedIds: readonly string[]; name?: string; activateForDrawing?: boolean }
+  | { type: "activate-group"; groupId: string | null }
   /**
    * CSP-class frame folder seed: bind selected layers under a contiguous group for a frame cut,
    * forcing panel clip (`noClip: false`). Shared-gutter edit topology is not included.
@@ -167,6 +138,13 @@ export type StudioLayerNavigatorAction =
       mode: "within-group" | "into-group";
       groupId: string;
     }
+  /** 드래그한 레이어들을 대상 레이어 바로 위로 옮겨 클리핑 마스크로 연결한다. */
+  | {
+      type: "clip-items-to-target";
+      ids: readonly string[];
+      targetId: string;
+      targetGroupId: string | null;
+    }
   /** up=FRONT/높은 z 쪽, down=BACK/낮은 z 쪽. 필터 활성 중에는 UI가 명령을 내보내지 않는다. */
   | { type: "move-item"; id: string; direction: "up" | "down" }
   | { type: "move-group"; groupId: string; direction: "up" | "down" }
@@ -186,6 +164,8 @@ export interface StudioLayerNavigatorProps {
   groups: readonly LayerGroup[];
   /** 단일·다중을 통합한 현재 선택. 내비게이터는 결과 순서의 고유 ID 최대 500개를 반환한다. */
   selectedIds: readonly string[];
+  /** 현재 새 획이 삽입될 활성 그리기 레이어 그룹 ID. 생략 시 런타임 스토어와 자동 동기화된다. */
+  activeGroupId?: string | null;
   /** 페이지가 바뀔 때 포커스·범위 anchor·임시 편집만 초기화한다. 검색 필터는 작업공간 상태로 유지한다. */
   pageKey: string;
   /**
@@ -266,39 +246,6 @@ function isLayerRowControl(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("[data-layer-row-control]") !== null;
 }
 
-
-function layerOrderShortcutDirection(
-  event: ReactKeyboardEvent<HTMLElement>
-): LayerItemReorderDirection | null {
-  const command = event.metaKey || event.ctrlKey;
-  if (command && !event.altKey) {
-    if (event.code === "BracketRight" || event.key === "]") {
-      return event.shiftKey ? "front" : "forward";
-    }
-    if (event.code === "BracketLeft" || event.key === "[") {
-      return event.shiftKey ? "back" : "backward";
-    }
-  }
-  if (event.altKey && !command) {
-    if (event.key === "ArrowUp") return event.shiftKey ? "front" : "forward";
-    if (event.key === "ArrowDown") return event.shiftKey ? "back" : "backward";
-  }
-  return null;
-}
-
-function layerOrderDirectionLabel(direction: LayerItemReorderDirection): string {
-  switch (direction) {
-    case "front":
-      return "맨 앞으로";
-    case "back":
-      return "맨 뒤로";
-    case "forward":
-      return "한 단계 앞으로";
-    case "backward":
-      return "한 단계 뒤로";
-  }
-}
-
 /**
  * The host can only bake a merge when every source is an image layer; anything else falls back to a
  * non-destructive group, which *adds* a row. A control called 병합 that grows the layer list is the
@@ -319,6 +266,7 @@ export function StudioLayerNavigator({
   items,
   groups,
   selectedIds,
+  activeGroupId,
   pageKey,
   livePageId = null,
   readOnly = false,
@@ -434,6 +382,9 @@ export function StudioLayerNavigator({
   const batchSelectedIdSet = new Set(batchSelectedIds);
   const batchSelectedItems = displayItems.filter((item) => batchSelectedIdSet.has(item.id));
   const availableGroupById = new Map(availableGroups.map((group) => [group.id, group]));
+  const storeActiveGroupId = useSyncExternalStore(subscribeStudioActiveDrawingGroupId, getStudioActiveDrawingGroupId, () => null);
+  const rawActiveGroupId = activeGroupId !== undefined ? activeGroupId : storeActiveGroupId;
+  const effectiveActiveGroupId = rawActiveGroupId && availableGroupById.has(rawActiveGroupId) ? rawActiveGroupId : null;
   const batchShowIds = batchSelectedItems
     .filter((item) => !item.groupId || availableGroupById.get(item.groupId)?.hidden !== true)
     .map((item) => item.id);
@@ -793,6 +744,8 @@ export function StudioLayerNavigator({
 
   function handleTreeItemKeyDown(event: ReactKeyboardEvent<HTMLElement>, target: FocusTarget) {
     if (event.target !== event.currentTarget) return;
+    const tag = event.target instanceof HTMLElement ? event.target.tagName : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || (event.target instanceof HTMLElement && event.target.isContentEditable)) return;
     if (event.nativeEvent.isComposing || event.key === "Process") return;
     if (
       (event.metaKey || event.ctrlKey) &&
@@ -826,7 +779,22 @@ export function StudioLayerNavigator({
       keyboardRangeAnchorRef.current = null;
       return;
     }
-    const reorderDirection = layerOrderShortcutDirection(event);
+    if (isStudioLayerClipToggleShortcut(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat || target.kind !== "item") return;
+      const item = target.entry.item;
+      const clipGate = studioLiveSelectionEditGate({ selectedIds: [item.id], ownershipByItemId: liveOwnershipByItemId });
+      if (readOnly || target.entry.effectivelyLocked || clipGate.allowed === false || item.type === "frame" || item.zIndex <= 0) {
+        setDragAnnouncement(clipGate.reason ?? (item.zIndex <= 0 ? "맨 아래 레이어에는 클리핑 마스크를 적용할 수 없어요." : "이 레이어의 클리핑 마스크를 바꿀 수 없어요."));
+        return;
+      }
+      const nextClip = item.clipBelow !== true;
+      onAction({ type: "set-item-flag", id: item.id, flag: "clipBelow", value: nextClip });
+      setDragAnnouncement(nextClip ? `${item.label} 아래 레이어 클리핑을 켰어요.` : `${item.label} 아래 레이어 클리핑을 해제했어요.`);
+      return;
+    }
+    const reorderDirection = studioLayerOrderShortcutDirection(event);
     if (reorderDirection) {
       event.preventDefault();
       event.stopPropagation();
@@ -848,7 +816,7 @@ export function StudioLayerNavigator({
         return;
       }
       onAction({ type: "reorder-items", ids: [...reorderIds], direction: reorderDirection });
-      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderMoved", { count: reorderIds.length, direction: layerOrderDirectionLabel(reorderDirection) }, "{count}개 레이어를 {direction} 이동했어요."));
+      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderMoved", { count: reorderIds.length, direction: studioLayerOrderDirectionLabel(reorderDirection) }, "{count}개 레이어를 {direction} 이동했어요."));
       return;
     }
     if ((event.shiftKey && event.key === "F10") || event.key === "ContextMenu") {
@@ -1090,6 +1058,8 @@ export function StudioLayerNavigator({
       targetId: itemId,
       targetGroupId: item.groupId ?? null,
       side: studioLayerDropSideFromPointer(event.clientY, rect.top, rect.height),
+      relativeY: (event.clientY - rect.top) / Math.max(1, rect.height),
+      canClipToTarget: item.type !== "frame",
     });
     if (!intent) {
       event.dataTransfer.dropEffect = "none";
@@ -1146,12 +1116,12 @@ export function StudioLayerNavigator({
     event.preventDefault();
     event.stopPropagation();
     if (intent.kind === "into-group") {
-      onAction({
-        type: "assign-items-to-group",
-        ids: [...payload.ids],
-        groupId: intent.groupId,
-      });
+      onAction({ type: "assign-items-to-group", ids: [...payload.ids], groupId: intent.groupId });
       setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.movedIntoGroup", { label: payload.label }, "{label}를 그룹 안으로 이동했어요."));
+    } else if (intent.kind === "clip-to-target") {
+      onAction({ type: "clip-items-to-target", ids: [...payload.ids], targetId: intent.targetId, targetGroupId: intent.targetGroupId });
+      const targetLabel = displayItemById.get(intent.targetId)?.label ?? "대상 레이어";
+      setDragAnnouncement(`${payload.label}을(를) ${targetLabel}에 클리핑 마스크로 연결했어요.`);
     } else if (intent.mode === "within-group" || intent.mode === "into-group") {
       onAction({
         type: "drop-items",
@@ -1247,10 +1217,8 @@ export function StudioLayerNavigator({
       selectedIds: rowDragIds,
       ownershipByItemId: liveOwnershipByItemId,
     });
-    const rowDropSide =
-      dropIntent?.kind === "around" && dropIntent.targetKey === key
-        ? dropIntent.side
-        : null;
+    const rowDropSide = dropIntent?.kind === "around" && dropIntent.targetKey === key ? dropIntent.side : null;
+    const rowDropClipTarget = dropIntent?.kind === "clip-to-target" && dropIntent.targetKey === key;
     return (
       <LayerNavigatorItemRow
         key={key}
@@ -1278,6 +1246,7 @@ export function StudioLayerNavigator({
         liveOwnership={liveOwnership}
         dragEnabled={!editing && !filterActive && !readOnly && rowDragGate.allowed !== false}
         dropSide={rowDropSide}
+        dropClipTarget={rowDropClipTarget}
         dragHelpId={dragHelpId}
       />
     );
@@ -1350,6 +1319,12 @@ export function StudioLayerNavigator({
           </button>
         </div>
 
+        <StudioLayerQuickCreateBar
+          groups={availableGroups}
+          disabled={readOnly || groupingDisabled || filterActive}
+          onCreateLayer={(name) => onAction({ type: "create-group", seedIds: [], name, activateForDrawing: true })}
+        />
+
         {selectionOwnership.bannerLabel ? (
           <p
             role="status"
@@ -1380,6 +1355,10 @@ export function StudioLayerNavigator({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
+                if (event.key === "Backspace" || event.key === "Delete") {
+                  event.stopPropagation();
+                  return;
+                }
                 if (event.key === "Escape" && query) {
                   event.preventDefault();
                   setQuery("");
@@ -1495,8 +1474,8 @@ export function StudioLayerNavigator({
             {filterActive
               ? "검색·필터를 지우면 끌어서 순서를 바꿀 수 있어요"
               : draggingLabel
-                ? `${draggingLabel} 이동 중 · 선은 순서, 그룹 중앙은 소속`
-                : "핸들로 순서 변경 · 그룹 중앙에 놓아 소속 이동"}
+                ? `${draggingLabel} 이동 중 · 위·아래 선은 순서, 레이어 중앙은 클리핑`
+                : "핸들로 순서 변경 · 레이어 중앙은 클리핑, 그룹 중앙은 소속"}
           </span>
           <kbd className="shrink-0 rounded border border-line bg-card px-1 py-0.5 font-mono text-[0.52rem]">
             ⌘[ / ⌘]
@@ -1550,6 +1529,7 @@ export function StudioLayerNavigator({
       <div className="min-h-0 flex-1 overflow-y-auto p-1.5 overscroll-contain [scrollbar-gutter:stable]">
         <StudioLayerNavigatorTree
           nodes={renderedNodes}
+          activeGroupId={effectiveActiveGroupId}
           filterActive={filterActive}
           selectedIdSet={selectedIdSet}
           tabStopKey={tabStopKey}

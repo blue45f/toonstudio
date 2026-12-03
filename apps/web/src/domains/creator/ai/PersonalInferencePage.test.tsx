@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { getUserAiSnapshot, lockUserAi } from "@/shared/ai/user-ai-store";
+
+import { getStudioServerAiStatus } from "../studio-server-ai-client";
 
 import { PersonalInferencePage } from "./PersonalInferencePage";
 
@@ -67,6 +71,9 @@ function runtimeDisclosure(): HTMLDetailsElement {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.removeItem("toonstudio:ai-lab:simple-preferences:v1");
+  lockUserAi(false);
+  vi.mocked(getStudioServerAiStatus).mockRejectedValue(new Error("offline"));
   // 해시로 들어오면 알려진 구역으로 스크롤하는데, jsdom에는 scrollIntoView가 없다.
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, writable: true, value: vi.fn() });
   mocks.configured = false;
@@ -74,7 +81,11 @@ beforeEach(() => {
   mocks.jobs.mockResolvedValue([]);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.removeItem("toonstudio:ai-lab:simple-preferences:v1");
+  lockUserAi(false);
+});
 
 describe("PersonalInferencePage AI hub", () => {
   it("starts with Luna's suggestions and compares every AI entry before the runtime", () => {
@@ -138,5 +149,109 @@ describe("PersonalInferencePage empty workflow", () => {
     expect(document.getElementById("ai-generation-settings")).toBeTruthy();
     expect(mocks.capabilities).toHaveBeenCalledOnce();
     expect(mocks.jobs).toHaveBeenCalledOnce();
+  });
+});
+
+describe("PersonalInferencePage simple AI setup persistence & live status", () => {
+  it("displays real server Claude status, saves user API key to store, and persists preferences across toggles", async () => {
+    vi.mocked(getStudioServerAiStatus).mockResolvedValue({
+      configured: true,
+      provider: "anthropic",
+      model: "claude-opus-5-5",
+      providers: [],
+      selection: { default: "auto", order: ["anthropic"], fallback: false },
+      capabilities: ["dialogue"],
+      requiresAuth: true,
+      premium: { configured: true, automatic: true, model: "claude-sonnet-5-5" },
+      quota: { enforced: true, timezone: "UTC", failureMode: "closed", dailyRequestLimit: 30, dailyTokenLimit: 120_000 },
+    } as never);
+
+    renderPage();
+    const disclosure = document.querySelector<HTMLDetailsElement>('details[data-testid="studio-simple-ai-setup-disclosure"]');
+    if (!disclosure) throw new Error("간단 AI 설정 접이식이 없습니다");
+    const summary = disclosure.querySelector("summary");
+    if (!summary) throw new Error("간단 AI 설정 요약이 없습니다");
+
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("ai-lab-server-status").textContent).toContain("서버 Claude 연결됨 (claude-sonnet-5-5)");
+    });
+    expect(screen.getByTestId("ai-lab-user-key-status").textContent).toContain("내 연결 키 없음");
+
+    // BYOK 연결 배너를 열어 OpenRouter 개인 키 저장
+    fireEvent.click(screen.getByTestId("ai-open-byok-banner-btn"));
+    fireEvent.click(screen.getByTestId("ai-byok-provider-openrouter"));
+    const sampleUserKey = ["or", "user", "persisted", "key", "2026"].join("-");
+    fireEvent.change(screen.getByTestId("ai-byok-key-input"), { target: { value: sampleUserKey } });
+    fireEvent.click(screen.getByTestId("ai-byok-submit-btn"));
+
+    await waitFor(() => {
+      expect(getUserAiSnapshot().configuration.connections).toHaveLength(1);
+    });
+    expect(getUserAiSnapshot().configuration.connections[0]).toMatchObject({
+      label: "OpenRouter",
+      apiKey: sampleUserKey,
+    });
+    expect(screen.getByTestId("ai-lab-user-key-status").textContent).toContain("내 키 연결됨 (OpenRouter");
+    expect(screen.getByTestId("ai-byok-success-notice").textContent).toContain("OpenRouter 연결을 마쳤어요");
+    expect(screen.getByTestId("ai-simple-status-badge").textContent).toContain("최상 품질 무료 AI 사용 가능");
+
+    // 오프라인 모드 선택이 localStorage에 저장되는지 확인
+    fireEvent.click(screen.getByTestId("ai-auto-best-quality-switch"));
+    expect(localStorage.getItem("toonstudio:ai-lab:simple-preferences:v1")).toContain('"autoBestQuality":false');
+
+    // 접었다 다시 열어도 저장된 상태와 사용자 키 연결이 초기화되지 않고 유지되어야 한다
+    disclosure.open = false;
+    fireEvent(disclosure, new Event("toggle"));
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("ai-lab-user-key-status").textContent).toContain("내 키 연결됨 (OpenRouter");
+      expect(screen.getByTestId("ai-auto-best-quality-switch").getAttribute("aria-checked")).toBe("false");
+    });
+  });
+
+  it("손상된 저장 JSON에서도 안전하게 기본값으로 복구하고 localStorage 저장 거부 시 세션 상태를 유지한다", async () => {
+    localStorage.setItem("toonstudio:ai-lab:simple-preferences:v1", "{corrupt-json");
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("QuotaExceededError", "QuotaExceededError");
+    });
+    try {
+      renderPage();
+      const disclosure = document.querySelector<HTMLDetailsElement>('details[data-testid="studio-simple-ai-setup-disclosure"]');
+      if (!disclosure) throw new Error("간단 AI 설정 접이식이 없습니다");
+      disclosure.open = true;
+      fireEvent(disclosure, new Event("toggle"));
+      const autoSwitch = await screen.findByTestId("ai-auto-best-quality-switch");
+      expect(autoSwitch.getAttribute("aria-checked")).toBe("true");
+      fireEvent.click(autoSwitch);
+      expect(autoSwitch.getAttribute("aria-checked")).toBe("false");
+      expect(setItemSpy).toHaveBeenCalledWith(
+        "toonstudio:ai-lab:simple-preferences:v1",
+        expect.stringContaining('"autoBestQuality":false'),
+      );
+    } finally {
+      setItemSpy.mockRestore();
+      localStorage.removeItem("toonstudio:ai-lab:simple-preferences:v1");
+    }
+  });
+
+  it("서버 공용 AI가 아직 연결되지 않았을 때 거짓 소진 대신 솔직한 연결 전 안내를 보여준다", async () => {
+    vi.mocked(getStudioServerAiStatus).mockRejectedValue(new Error("offline"));
+    renderPage();
+
+    const disclosure = document.querySelector<HTMLDetailsElement>('details[data-testid="studio-simple-ai-setup-disclosure"]');
+    if (!disclosure) throw new Error("간단 AI 설정 접이식이 없습니다");
+    disclosure.open = true;
+    fireEvent(disclosure, new Event("toggle"));
+
+    const badge = await screen.findByTestId("ai-simple-status-badge");
+    expect(badge.textContent).toContain("서버 공용 AI 연결 전 · 내 API 키 연결 또는 기기 내 로컬 모드(₩0) 사용 가능");
+    expect(badge.textContent).not.toContain("무료 토큰 모두 소진");
+    expect(screen.getByTestId("ai-free-remaining-summary").textContent).toContain("서버 공용 AI 연결 전");
+    expect(screen.getByTestId("ai-byok-exhausted-banner").textContent).not.toContain("무료 토큰이 모두 소진됐어요");
   });
 });

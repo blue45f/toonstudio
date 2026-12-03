@@ -67,10 +67,10 @@ export function ResourceCard({ item, saved, onToggle, disabled, kindLabel, wideT
       {item.provider === "googlefonts" ? <GoogleFontPreview family={item.title} />
         : showImage ? <img src={item.imageUrl} alt={item.title} loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
         : <TypographicCover title={item.title} seed={item.id} className="absolute inset-0" />}
-      {kindLabel && <span className="absolute left-3 top-3 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">{kindLabel}</span>}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1.5 bg-gradient-to-t from-black/60 via-black/20 to-transparent p-3 pt-8">
-        <span className="rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">{RESOURCE_LABELS[item.provider]}</span>
-        <span className="rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-sm">{resourceUsageLabel(item)}</span>
+      {kindLabel && <span className="absolute left-3 top-3 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-white">{kindLabel}</span>}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1.5 bg-gradient-to-t from-black/65 via-black/25 to-transparent p-3 pt-8">
+        <span className="rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-white">{RESOURCE_LABELS[item.provider]}</span>
+        <span className="rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-white/95">{resourceUsageLabel(item)}</span>
       </div>
     </div>
     <div className="flex flex-1 flex-col space-y-3 break-keep [overflow-wrap:break-word] p-4 sm:p-5">
@@ -140,9 +140,9 @@ function CurationTile({ item, provider, query, onRunSearch }: { item: CreatorRes
         {item.provider === "googlefonts" ? <GoogleFontPreview family={item.title} />
           : showImage ? <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
           : <TypographicCover title={item.title} seed={item.id} className="absolute inset-0" />}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1.5 bg-gradient-to-t from-black/60 via-black/20 to-transparent p-3 pt-8">
-          <span className="rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">{RESOURCE_LABELS[provider]}</span>
-          <span className="rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-sm">{resourceUsageLabel(item)}</span>
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1.5 bg-gradient-to-t from-black/65 via-black/25 to-transparent p-3 pt-8">
+          <span className="rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-white">{RESOURCE_LABELS[provider]}</span>
+          <span className="rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-medium text-white/95">{resourceUsageLabel(item)}</span>
         </span>
       </span>
       <span className="flex flex-1 flex-col gap-1 p-4">
@@ -165,13 +165,13 @@ function PreSearchGuide({ provider, onRunSearch }: { provider: ResourceSearchPro
   const curation = useResourceCuration(provider);
   if (featured && curation.phase === "loading") {
     return (
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-hidden="true">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true">
         {Array.from({ length: 4 }, (_, index) => (
           <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel">
-            <div className="aspect-[4/3] w-full animate-pulse bg-raised [motion-reduce:animate-none]" />
+            <div className="aspect-[4/3] w-full bg-raised" />
             <div className="space-y-2 p-4">
-              <div className="h-4 w-3/4 animate-pulse rounded bg-raised [motion-reduce:animate-none]" />
-              <div className="h-3 w-1/2 animate-pulse rounded bg-raised [motion-reduce:animate-none]" />
+              <div className="h-4 w-3/4 rounded bg-raised" />
+              <div className="h-3 w-1/2 rounded bg-raised" />
             </div>
           </div>
         ))}
@@ -383,14 +383,14 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
         onToggle={() => toggle(dashboardItem)}
       />
     ) : !savedOnly && loading && items.length === 0 ? (
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true">
         {Array.from({ length: 6 }, (_, index) => (
           <div key={index} className="overflow-hidden rounded-2xl border border-line bg-panel">
-            <div className="aspect-[4/3] w-full animate-pulse bg-raised [motion-reduce:animate-none]" />
+            <div className="aspect-[4/3] w-full bg-raised" />
             <div className="space-y-3 p-5">
-              <div className="h-5 w-3/4 animate-pulse rounded bg-raised [motion-reduce:animate-none]" />
-              <div className="h-4 w-1/2 animate-pulse rounded bg-raised [motion-reduce:animate-none]" />
-              <div className="h-4 w-full animate-pulse rounded bg-raised [motion-reduce:animate-none]" />
+              <div className="h-5 w-3/4 rounded bg-raised" />
+              <div className="h-4 w-1/2 rounded bg-raised" />
+              <div className="h-4 w-full rounded bg-raised" />
             </div>
           </div>
         ))}

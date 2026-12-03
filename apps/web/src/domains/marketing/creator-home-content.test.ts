@@ -37,6 +37,8 @@ describe("creator-first home contracts", () => {
     const picker = readFileSync("apps/web/src/domains/marketing/CreatorWorkflowPicker.tsx", "utf8");
     expect(`${source}\n${film}`).not.toMatch(/from ["'](?:remotion|@remotion|.*StudioPage)/);
     expect(source).toContain('import { CreatorBrandFilm } from "./CreatorBrandFilm";');
+    expect(source).toContain('<CreatorBrandFilm copy={copy} locale={locale} presentation="link-card" />');
+    expect(source).not.toContain('className="ch-after-film"');
     expect(film).toContain('mode === "playing"');
     expect(film).toContain('kind="captions"');
     expect(picker).toContain('aria-pressed={stage === index}');

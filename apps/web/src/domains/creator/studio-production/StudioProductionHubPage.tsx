@@ -1,6 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { useLocation, useNavigate } from "react-router-dom";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioExternalReviewPanel } from "./StudioExternalReviewPanel";
 import { resolveStudioExternalReviewEntry } from "./studio-external-review-entry";
@@ -11,6 +13,11 @@ import {
 } from "./StudioProductionHubPageV2";
 
 import { PreserveLinkQueryParams } from "@/shared/navigation/router-link";
+
+const LazyStudioProductionRoleSwitcherSection = lazyRetry(
+  () => import("./StudioProductionRoleSwitcherSection").then((m) => ({ default: m.StudioProductionRoleSwitcherSection })),
+  "StudioProductionRoleSwitcherSection",
+);
 
 const DEMO_SURFACES = [
   "projects",
@@ -39,6 +46,8 @@ export function StudioProductionHubPage(props: {
 }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const scopeResolution = useMemo(() => resolveStudioProductionScope(location), [location]);
+  const projectRoleKey = scopeResolution.valid ? scopeResolution.scope.key : "draft";
   const externalReviewEntry = useMemo(
     () => props.surface === "review"
       ? resolveStudioExternalReviewEntry(location.search)
@@ -121,6 +130,11 @@ export function StudioProductionHubPage(props: {
         <h1 className="sr-only">검토 및 승인</h1>
       ) : null}
       <StudioProductionHubPageV2 {...props} />
+      <div className="mx-auto max-w-[1920px] px-3 pb-6 sm:px-5">
+        <Suspense fallback={null}>
+          <LazyStudioProductionRoleSwitcherSection projectKey={projectRoleKey} />
+        </Suspense>
+      </div>
     </PreserveLinkQueryParams>
   );
 }

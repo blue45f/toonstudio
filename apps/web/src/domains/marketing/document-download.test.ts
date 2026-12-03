@@ -27,7 +27,7 @@ const SAMPLE_DOCUMENT: DownloadDocument = {
   title: "툰스튜디오 기능 지도",
   subtitle: "기획에서 발견까지, 영역별 기능 정리",
   authorLine: "작성자 김희준 (1인 예비창업자, 팀 없음)",
-  basisLine: "기준: 2026-06-27 수집 스냅샷 · 사업계획서 최종 제출본(2026-11-30 멘토 검토)",
+  basisLine: "기준: 2026-06-27 수집 기준본 · 사업계획서 최종 제출본(2026-11-30 멘토 검토)",
   footerLabel: "툰스튜디오 기능 지도",
   fileBase: "toonstudio-features",
   sections: [
@@ -36,19 +36,19 @@ const SAMPLE_DOCUMENT: DownloadDocument = {
       eyebrow: "01",
       title: "기획·스토리",
       lead: "아이디어를 작품의 뼈대로 바꾸는 단계",
-      paragraphs: ["아이디어를 작품 설정과 시즌, 대본으로 정리한다."],
-      bullets: ["스토리 랩", "세계관 랩"],
+      paragraphs: ["아이디어를 작품 설정과 시놉시스, 대본으로 정리한다."],
+      bullets: ["스토리 설계", "세계관 설정"],
       tables: [
         {
           caption: "기획 영역 기능",
           headers: ["기능", "바로가기"],
           rows: [
-            ["스토리 랩", "/story-lab"],
-            ["세계관 랩", "/studio/storyworld"],
+            ["스토리 설계", "/story-lab"],
+            ["세계관 설정", "/studio/storyworld"],
           ],
         },
       ],
-      note: "베타 표시가 붙은 기능은 동작과 범위가 바뀔 수 있다.",
+      note: "베타 표시가 붙은 기능은 동작과 범위가 달라질 수 있다.",
     },
     {
       id: "pricing",
@@ -107,7 +107,7 @@ describe("공용 문서 DOCX 내려받기", () => {
     expect(documentXml).toContain("툰스튜디오 기능 지도");
     expect(documentXml).toContain("기획·스토리");
     expect(documentXml).toContain("요금제 (부가세 제외)");
-    expect(documentXml).toContain("스토리 랩");
+    expect(documentXml).toContain("스토리 설계");
     expect(documentXml).toContain("/story-lab");
     expect(documentXml).toContain("개인 9,900원/월");
     expect(documentXml).toContain("팀 5석 29,000원/월");
@@ -139,7 +139,7 @@ describe("공용 문서 PDF 내려받기", () => {
     const text = await extractPdfText(bytes);
     expect(text).toContain("툰스튜디오 기능 지도");
     expect(text).toContain("기획·스토리");
-    expect(text).toContain("스토리 랩");
+    expect(text).toContain("스토리 설계");
     expect(text).toContain("개인 9,900원/월");
     expect(loaded.getAuthor()).toBe("김희준");
     for (const name of FORBIDDEN_TEAM_NAMES) {
@@ -155,11 +155,11 @@ describe("공용 문서 Markdown 내려받기", () => {
     expect(markdown).toContain("# 툰스튜디오 기능 지도");
     expect(markdown).toContain("## 01 — 기획·스토리");
     expect(markdown).toContain("**아이디어를 작품의 뼈대로 바꾸는 단계**");
-    expect(markdown).toContain("- 스토리 랩");
+    expect(markdown).toContain("- 스토리 설계");
     expect(markdown).toContain("### 기획 영역 기능");
     expect(markdown).toContain("| 기능 | 바로가기 |");
-    expect(markdown).toContain("| 스토리 랩 | /story-lab |");
-    expect(markdown).toContain("> 주의: 베타 표시가 붙은 기능은 동작과 범위가 바뀔 수 있다.");
+    expect(markdown).toContain("| 스토리 설계 | /story-lab |");
+    expect(markdown).toContain("> 주의: 베타 표시가 붙은 기능은 동작과 범위가 달라질 수 있다.");
     expect(markdown).toContain("## 요금제 (부가세 제외)");
     for (const name of FORBIDDEN_TEAM_NAMES) {
       expect(markdown).not.toContain(name);

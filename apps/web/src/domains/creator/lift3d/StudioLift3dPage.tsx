@@ -28,7 +28,7 @@ import {
 } from "./studio-lift3d-preview-raster";
 import {
   STUDIO_LIFT3D_SAMPLE_PRESETS,
-  buildStudioLift3dSampleDecodedFile,
+  loadStudioLift3dSampleDecodedFile,
   type StudioLift3dSamplePreset,
 } from "./studio-lift3d-sample-presets";
 
@@ -40,6 +40,7 @@ import type {
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { Studio3dModeSwitcher } from "../studio-shell/StudioSpecialistSuiteBar";
 
 import {
   CARD_CLASS,
@@ -180,13 +181,23 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
 
   const onPickSample = useCallback(
     (sample: StudioLift3dSamplePreset) => {
-      sourceRevisionRef.current += 1;
+      const revision = sourceRevisionRef.current + 1;
+      sourceRevisionRef.current = revision;
       setDecodeError(null);
       setLiftError(null);
       setLibraryNotice(null);
       selectSubject(sample.subject);
-      setDecoded(buildStudioLift3dSampleDecodedFile(sample.id));
-      setTab("model");
+      setBusy(true);
+      void loadStudioLift3dSampleDecodedFile(sample.id)
+        .then((next) => {
+          if (sourceRevisionRef.current !== revision) return;
+          setDecoded(next);
+          setTab("model");
+        })
+        .catch(() => {
+          if (sourceRevisionRef.current !== revision) return;
+          setBusy(false);
+        });
     },
     [selectSubject],
   );
@@ -353,24 +364,22 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
   return (
     <section
       aria-labelledby="studio-lift3d-title"
-      className="min-h-dvh bg-canvas px-4 py-8 text-fg sm:px-6 lg:px-8"
+      className="min-h-dvh bg-canvas px-3 py-3 text-fg sm:px-6 sm:py-8 lg:px-8"
     >
       <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-fg-3">Studio</p>
-            <h1 id="studio-lift3d-title" className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+        <Studio3dModeSwitcher activeMode="lift-3d" className="mb-2.5 rounded-xl border border-line sm:mb-4" />
+        <header className="flex flex-wrap items-end justify-between gap-2.5 sm:gap-4">
+          <div className="min-w-0">
+            <p className="hidden text-xs font-semibold uppercase tracking-widest text-fg-3 sm:block">Studio</p>
+            <h1 id="studio-lift3d-title" className="text-xl font-bold tracking-tight [text-wrap:balance] [word-break:keep-all] sm:mt-1 sm:text-3xl">
               2D를 3D로 변환
             </h1>
-            <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-fg-2">
+            <p className="mt-1 max-w-[62ch] text-xs leading-relaxed text-fg-2 [word-break:keep-all] sm:mt-2 sm:text-sm">
               캐릭터, 소품, 배경 원화를 실루엣과 명암으로 읽어 3D 모델로 세워요. 변환은 이 기기
               안에서만 이뤄지고, 결과 GLB 는 배경 3D 씬에 그대로 가져다 쓸 수 있어요.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/studio/3d/dcc/model" className={SECONDARY_BUTTON_CLASS}>정밀 3D 모델러</Link>
-            <Link href="/studio/bg3d" className={SECONDARY_BUTTON_CLASS}>3D 배경 편집기</Link>
-            <Link href="/studio/character-convert" className={SECONDARY_BUTTON_CLASS}>캐릭터 AI 2D ↔ 3D</Link>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <button
               type="button"
               data-studio-route-exit="editor"
@@ -379,13 +388,35 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
             >
               Studio 편집기 열기
             </button>
-            <Link href="/showcase" data-studio-route-exit="site" className={SECONDARY_BUTTON_CLASS}>
-              창작 게시판으로
-            </Link>
+            <div className="hidden sm:flex sm:flex-wrap sm:gap-2">
+              <Link href="/studio/3d/dcc/model" className={SECONDARY_BUTTON_CLASS}>정밀 3D 모델러</Link>
+              <Link href="/studio/bg3d" className={SECONDARY_BUTTON_CLASS}>3D 배경 편집기</Link>
+              <Link href="/studio/character-convert" className={SECONDARY_BUTTON_CLASS}>캐릭터 AI 2D ↔ 3D</Link>
+              <Link href="/showcase" data-studio-route-exit="site" className={SECONDARY_BUTTON_CLASS}>
+                창작 게시판으로
+              </Link>
+            </div>
+            <details
+              data-testid="lift3d-mobile-nav-disclosure"
+              className="relative flex-1 sm:hidden"
+            >
+              <summary className="inline-flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <span>다른 도구 · 이동</span>
+                <span className="text-[0.6875rem] text-fg-3">4개</span>
+              </summary>
+              <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-panel p-2">
+                <Link href="/studio/3d/dcc/model" className={SECONDARY_BUTTON_CLASS}>정밀 3D 모델러</Link>
+                <Link href="/studio/bg3d" className={SECONDARY_BUTTON_CLASS}>3D 배경 편집기</Link>
+                <Link href="/studio/character-convert" className={SECONDARY_BUTTON_CLASS}>캐릭터 AI 2D ↔ 3D</Link>
+                <Link href="/showcase" className={SECONDARY_BUTTON_CLASS}>
+                  창작 게시판으로
+                </Link>
+              </div>
+            </details>
           </div>
         </header>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[22rem_1fr]">
+        <div className="mt-4 grid gap-4 sm:mt-8 sm:gap-6 lg:grid-cols-[22rem_1fr]">
           <div className="space-y-4">
             <div className={CARD_CLASS}>
               <h2 className="text-sm font-semibold">1. 원화 선택</h2>

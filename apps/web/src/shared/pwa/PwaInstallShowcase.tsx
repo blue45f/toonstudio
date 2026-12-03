@@ -1,9 +1,30 @@
-import { Check, Download, MonitorDown, Smartphone, X, Zap } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  Check,
+  Download,
+  HardDrive,
+  Layers,
+  Maximize2,
+  MonitorDown,
+  PanelTop,
+  PenTool,
+  ShieldCheck,
+  Smartphone,
+  X,
+  Zap,
+} from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 import { LoadingState } from "@/shared/components/LoadingState";
-import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { useTactileRipple } from "@/shared/hooks/use-tactile-ripple";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
@@ -15,6 +36,7 @@ import {
   subscribePwaInstall,
   type PwaInstallPlatform,
 } from "@/shared/lib/pwa-install-store";
+import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import {
   getPwaInstallPlatformGuide,
@@ -110,28 +132,107 @@ function FeatureArt({ icon }: { icon: FeatureCard["icon"] }) {
   }
 }
 
-function HeroArt() {
+function StandaloneWindowPreview({
+  SectionTitleTag,
+  previewTitleId,
+}: {
+  readonly SectionTitleTag: "h2" | "h3";
+  readonly previewTitleId: string;
+}) {
   return (
-    <>
-      {/* eslint-disable shadcn/no-raw-colors -- 설치 안내 히어로 SVG 아트워크(브랜드 그라디언트 마크 포함)의 색은 그림 데이터라 UI 토큰 대상이 아니다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */}
-    <svg viewBox="0 0 200 120" aria-hidden="true" className="pwa-showcase__hero-art">
-      <defs>
-        <linearGradient id="pwa-hero-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#818cf8" />
-          <stop offset="1" stopColor="#c084fc" />
-        </linearGradient>
-      </defs>
-      <rect x="30" y="18" width="70" height="84" rx="12" className="art-phone" transform="rotate(-8 65 60)" />
-      <rect x="100" y="18" width="70" height="84" rx="12" className="art-phone" transform="rotate(8 135 60)" />
-      <circle cx="100" cy="60" r="26" fill="url(#pwa-hero-g)" opacity="0.9" />
-      <path d="M92 60l6 6 11-12" stroke="white" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="42" cy="26" r="4" className="art-spark" />
-      <circle cx="160" cy="30" r="3" className="art-spark" />
-      <circle cx="168" cy="92" r="5" className="art-spark" />
-      <circle cx="34" cy="94" r="3" className="art-spark" />
-    </svg>
-      {/* eslint-enable shadcn/no-raw-colors */}
-    </>
+    <section className="pwa-showcase__preview-section" aria-labelledby={previewTitleId}>
+      <div className="pwa-window-section__head">
+        <SectionTitleTag id={previewTitleId} className="pwa-window-section__title">
+          {bi("컴퓨터 전용 창 · 독립 앱 실행 미리보기", "Desktop standalone window · App mode preview")}
+        </SectionTitleTag>
+        <p className="pwa-window-section__caption">
+          {bi(
+            "브라우저 주소창과 탭 바를 비우고, 화면의 85% 이상을 온전히 작업 캔버스로 사용합니다.",
+            "Browser tabs and address bars stay out of sight, leaving over 85% of the window for your canvas.",
+          )}
+        </p>
+      </div>
+
+      <div className="pwa-window-preview" aria-hidden="true">
+        <div className="pwa-window-preview__titlebar">
+          <div className="pwa-window-preview__window-id">
+            <span className="pwa-window-preview__dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="pwa-window-preview__app-chip">
+              <img
+                src={APP_ICON_URL}
+                alt=""
+                width={18}
+                height={18}
+                className="pwa-window-preview__mini-icon"
+                decoding="async"
+              />
+              <span>{bi("툰스튜디오", "ToonStudio")}</span>
+            </span>
+          </div>
+
+          <div className="pwa-window-preview__status-pills">
+            <span className="pwa-window-preview__origin-pill">
+              <ShieldCheck size={13} strokeWidth={2} />
+              <span>toonstudio.cloud</span>
+            </span>
+            <span className="pwa-window-preview__sync-pill">
+              <span className="pwa-window-preview__sync-dot" />
+              <span>{bi("기기 자동 보관 · 오프라인 가능", "On-device auto-save · Offline ready")}</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="pwa-window-preview__workspace">
+          <div className="pwa-window-preview__rail">
+            <span className="pwa-window-preview__tool" data-active="true">
+              <PenTool size={14} strokeWidth={2} />
+            </span>
+            <span className="pwa-window-preview__tool">
+              <Layers size={14} strokeWidth={1.8} />
+            </span>
+            <span className="pwa-window-preview__tool">
+              <PanelTop size={14} strokeWidth={1.8} />
+            </span>
+            <span className="pwa-window-preview__tool">
+              <Maximize2 size={14} strokeWidth={1.8} />
+            </span>
+          </div>
+
+          <div className="pwa-window-preview__canvas">
+            <div className="pwa-window-preview__canvas-hud">
+              <span className="pwa-window-preview__doc-chip">
+                {bi("제12화 · 콘티 & 펜선", "Ep. 12 · Storyboard & Ink")}
+              </span>
+              <span className="pwa-window-preview__ratio-pill">
+                {bi("작업 캔버스 85%+", "Canvas area 85%+")}
+              </span>
+            </div>
+
+            <div className="pwa-window-preview__sheet">
+              <svg viewBox="0 0 320 124" className="pwa-window-preview__panels-svg">
+                <rect x="8" y="8" width="144" height="108" rx="8" className="pwa-panel-frame" />
+                <path d="M22 92c14-28 32-44 58-46 22-2 38 12 56 32" className="pwa-panel-ink" />
+                <circle cx="96" cy="40" r="14" className="pwa-panel-accent" />
+                <rect x="24" y="20" width="54" height="22" rx="11" className="pwa-panel-bubble" />
+                <rect x="166" y="8" width="146" height="50" rx="8" className="pwa-panel-frame" />
+                <path d="M180 44L236 22l58 18" className="pwa-panel-accent-stroke" />
+                <rect x="166" y="66" width="146" height="50" rx="8" className="pwa-panel-frame" />
+                <path d="M184 98c24-18 54-20 82-6 12 6 24 8 34 4" className="pwa-panel-ink" />
+              </svg>
+            </div>
+
+            <div className="pwa-window-preview__save-chip">
+              <HardDrive size={12} strokeWidth={2} />
+              <span>{bi("오프라인 작업도 다시 연결되면 자동 반영", "Offline edits sync automatically when online")}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -150,14 +251,26 @@ export function PwaInstallShowcase({
   page = false,
 }: PwaInstallShowcaseProps) {
   useBilingualI18nRevision();
+  const { triggerRipple } = useTactileRipple();
   const titleId = useId();
   const descriptionId = useId();
+  const previewTitleId = useId();
   const featuresTitleId = useId();
   const guideTitleId = useId();
   const TitleTag = page ? "h1" : "h2";
   // 섹션 제목은 제목 위계를 건너뛰지 않는다: 페이지(h1)에선 h2, 임베드(h2)에선 h3.
   const SectionTitleTag = page ? "h2" : "h3";
   const dialogRef = useRef<HTMLDivElement>(null);
+  const guideRef = useRef<HTMLElement>(null);
+  const scrollToInstallGuide = useCallback(() => {
+    const el = guideRef.current;
+    if (!el || typeof el.scrollIntoView !== "function") return;
+    const reducedMotion =
+      typeof window !== "undefined"
+      && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+  }, []);
   // 이미 설치된 상태(standalone 등)로 열리면 처음부터 완료로 표시한다 —
   // 설치돼 있는데 "앱 설치하기"를 다시 권하면 고장난 것처럼 보인다.
   const [installState, setInstallState] = useState<"idle" | "prompting" | "done" | "manual">(
@@ -255,6 +368,7 @@ export function PwaInstallShowcase({
     } else if (result === "manual") {
       setInstallState("manual");
       setInstallNotice("manual");
+      scrollToInstallGuide();
     } else if (result === "dismissed") {
       // 취소·거부를 무반응으로 끝내면 고장난 것처럼 보인다 — 상태를 알려준다.
       setInstallState("idle");
@@ -262,8 +376,9 @@ export function PwaInstallShowcase({
     } else {
       setInstallState("manual");
       setInstallNotice("unavailable");
+      scrollToInstallGuide();
     }
-  }, [onInstalled]);
+  }, [onInstalled, scrollToInstallGuide]);
 
   // 렌더 중 직접 읽으면 beforeinstallprompt의 늦은 도착·플랫폼 판정 변화가
   // CTA 라벨/iOS 판정에 반영되지 않는다 — 스토어 구독으로 반응형으로 읽는다.
@@ -285,29 +400,33 @@ export function PwaInstallShowcase({
           alt=""
           aria-hidden="true"
           className="pwa-showcase__hero-backdrop"
-          loading="lazy"
           decoding="async"
         />
         {!page && (
           <button
             type="button"
-            className="pwa-showcase__close"
+            className="pwa-showcase__close fx-press fx-ripple"
             onClick={close}
+            onPointerDown={triggerRipple}
             aria-label={bi("닫기", "Close")}
             data-autofocus
           >
             <X size={20} aria-hidden="true" />
           </button>
         )}
-        <HeroArt />
-        <img
-          src={APP_ICON_URL}
-          alt=""
-          width={96}
-          height={96}
-          className="pwa-showcase__icon"
-          decoding="async"
-        />
+        <div className="pwa-showcase__identity">
+          <img
+            src={APP_ICON_URL}
+            alt=""
+            width={88}
+            height={88}
+            className="pwa-showcase__icon"
+            decoding="async"
+          />
+          <span className="pwa-showcase__eyebrow">
+            {bi("독립 실행형 웹툰 작업실", "Standalone webtoon atelier")}
+          </span>
+        </div>
         <TitleTag id={titleId} className="pwa-showcase__title">
           {bi("툰스튜디오를 앱으로 설치하세요", "Install ToonStudio as an app")}
         </TitleTag>
@@ -320,10 +439,12 @@ export function PwaInstallShowcase({
         <div className="pwa-showcase__cta-row">
           <button
             type="button"
-            className="pwa-showcase__cta"
+            className="pwa-showcase__cta fx-press fx-sheen fx-ripple"
+            onPointerDown={triggerRipple}
             onClick={isIos ? () => {
               setInstallState("manual");
               setInstallNotice("manual");
+              scrollToInstallGuide();
             } : handleInstall}
             disabled={installState === "prompting" || installState === "done"}
           >
@@ -343,7 +464,12 @@ export function PwaInstallShowcase({
             </span>
           </button>
           {!page && (
-            <button type="button" className="pwa-showcase__later" onClick={close}>
+            <button
+              type="button"
+              className="pwa-showcase__later fx-press fx-ripple"
+              onClick={close}
+              onPointerDown={triggerRipple}
+            >
               {bi("나중에", "Later")}
             </button>
           )}
@@ -358,6 +484,11 @@ export function PwaInstallShowcase({
           </p>
         ) : null}
       </div>
+
+      <StandaloneWindowPreview
+        SectionTitleTag={SectionTitleTag}
+        previewTitleId={previewTitleId}
+      />
 
       <section className="pwa-showcase__features" aria-labelledby={featuresTitleId}>
         <SectionTitleTag id={featuresTitleId} className="pwa-showcase__section-title">
@@ -374,7 +505,7 @@ export function PwaInstallShowcase({
         </ul>
       </section>
 
-      <section className="pwa-showcase__guide" data-manual={installState === "manual" || undefined} aria-labelledby={guideTitleId}>
+      <section ref={guideRef} className="pwa-showcase__guide" data-manual={installState === "manual" || undefined} aria-labelledby={guideTitleId}>
         <SectionTitleTag id={guideTitleId} className="pwa-showcase__section-title">
           {bi("기기별 설치 방법", "Install steps by device")}
         </SectionTitleTag>
@@ -388,9 +519,10 @@ export function PwaInstallShowcase({
               aria-selected={activeTab === platformGuide.platform}
               aria-controls="pwa-guide-panel"
               tabIndex={activeTab === platformGuide.platform ? 0 : -1}
-              className="pwa-showcase__tab"
+              className="pwa-showcase__tab fx-press fx-ripple"
               data-active={activeTab === platformGuide.platform || undefined}
               onClick={() => setActiveTab(platformGuide.platform)}
+              onPointerDown={triggerRipple}
               onKeyDown={onTabKeyDown}
             >
               {platformGuide.platform === "desktop" ? (
@@ -398,7 +530,7 @@ export function PwaInstallShowcase({
               ) : (
                 <Smartphone size={16} aria-hidden="true" />
               )}
-              {bi(platformGuide.tabKo, platformGuide.tabEn)}
+              <span>{bi(platformGuide.tabKo, platformGuide.tabEn)}</span>
             </button>
           ))}
         </div>
@@ -407,6 +539,7 @@ export function PwaInstallShowcase({
           id="pwa-guide-panel"
           aria-labelledby={`pwa-guide-tab-${activeTab}`}
           tabIndex={0}
+          className="pwa-showcase__guide-panel"
         >
           <p className="pwa-showcase__guide-headline">{bi(guide.headlineKo, guide.headlineEn)}</p>
           <ol className="pwa-showcase__steps">
@@ -425,10 +558,12 @@ export function PwaInstallShowcase({
 
       <p className="pwa-showcase__footnote">
         <Zap size={14} aria-hidden="true" />
-        {bi(
-          "설치는 무료이고, 기존 계정과 작업은 그대로 유지돼요.",
-          "Installation is free, and your account and work stay exactly as they are.",
-        )}
+        <span>
+          {bi(
+            "설치는 무료이고, 기존 계정과 작업은 그대로 유지돼요.",
+            "Installation is free, and your account and work stay exactly as they are.",
+          )}
+        </span>
       </p>
     </div>
   );

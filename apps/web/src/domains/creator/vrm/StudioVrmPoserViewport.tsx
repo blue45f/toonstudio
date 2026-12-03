@@ -69,6 +69,7 @@ import {
   StudioVrmRuntimeCommit,
   StudioVrmWardrobeAttachment,
 } from "./StudioVrmWardrobePropsProjection";
+import { StudioVrmGarmentRegionPicker } from "./StudioVrmGarmentRegionPicker";
 
 import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
@@ -539,6 +540,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       disabled={webcamActive || broadcastPreviewActive || persistentIkReconciling || jointHandleInteracting || isViewportHandIkDragging || texturePaintInteractionEnabled}
                     />
                   ) : null}
+                  {vrm ? <StudioVrmGarmentRegionPicker vrm={vrm} /> : null}
                   {vrm ? (
                     <StudioVrmRuntimeCommit
                       vrm={vrm}

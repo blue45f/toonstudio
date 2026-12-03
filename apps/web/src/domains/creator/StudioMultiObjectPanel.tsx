@@ -260,6 +260,7 @@ export function StudioMultiObjectPanel({
                       onSnapToFloor(obj.id);
                     }}
                     className={buttonClass({ size: "sm", variant: "quiet", className: "!px-1" })}
+                    aria-label={`${obj.name} 바닥 스냅`}
                     title="바닥 스냅"
                   >
                     <RotateCcw size={11} aria-hidden />
@@ -271,6 +272,7 @@ export function StudioMultiObjectPanel({
                       onDuplicate(obj.id);
                     }}
                     className={buttonClass({ size: "sm", variant: "quiet", className: "!px-1" })}
+                    aria-label={`${obj.name} 복제`}
                     title="복제"
                   >
                     <Copy size={11} aria-hidden />
@@ -282,6 +284,7 @@ export function StudioMultiObjectPanel({
                       onRemove(obj.id);
                     }}
                     className={buttonClass({ size: "sm", variant: "quiet", className: "!px-1 text-rose-400" })}
+                    aria-label={`${obj.name} 삭제`}
                     title="삭제"
                   >
                     <Trash2 size={11} aria-hidden />

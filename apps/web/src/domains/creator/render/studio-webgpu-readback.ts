@@ -286,3 +286,8 @@ export function copyStudioGpuReadbackRows(
   }
   return output;
 }
+
+export function isFallbackStudioGpuAdapter(adapter: object): boolean {
+  const adapterInfo = Reflect.get(adapter, "info") as { isFallbackAdapter?: unknown } | undefined;
+  return Reflect.get(adapter, "isFallbackAdapter") === true || adapterInfo?.isFallbackAdapter === true;
+}

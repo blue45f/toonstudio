@@ -325,9 +325,9 @@ export function paintOffice2dActorSpatialAura(
     const podY = actor.seat.anchor.y - 54;
     const pulse = frame.reducedMotion ? 0.36 : 0.3 + Math.sin(frame.time * 2.4) * 0.08;
     office2dRoundRect(ctx, podX, podY, podW, podH, 16);
-    ctx.fillStyle = isSelf ? `rgba(124, 92, 246, ${pulse * 0.22})` : "rgba(92, 195, 201, 0.08)";
+    ctx.fillStyle = isSelf ? `rgba(20, 184, 166, ${pulse * 0.22})` : "rgba(92, 195, 201, 0.08)";
     ctx.fill();
-    ctx.strokeStyle = isSelf ? `rgba(167, 139, 250, ${pulse + 0.2})` : "rgba(92, 195, 201, 0.32)";
+    ctx.strokeStyle = isSelf ? `rgba(13, 148, 136, ${pulse + 0.2})` : "rgba(92, 195, 201, 0.32)";
     ctx.lineWidth = isSelf ? 1.8 : 1.2;
     ctx.stroke();
 
@@ -336,9 +336,9 @@ export function paintOffice2dActorSpatialAura(
       ctx.font = `800 8.5px ${OFFICE2D_OVERLAY_FONT}`;
       const tagW = ctx.measureText(tag).width + 12;
       office2dRoundRect(ctx, podX + 8, podY + podH - 15, tagW, 14, 7);
-      ctx.fillStyle = "rgba(40, 30, 62, 0.88)";
+      ctx.fillStyle = "rgba(31, 68, 53, 0.90)";
       ctx.fill();
-      ctx.fillStyle = "#e9d5ff";
+      ctx.fillStyle = "#ccfbf1";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(tag, podX + 8 + tagW / 2, podY + podH - 8);

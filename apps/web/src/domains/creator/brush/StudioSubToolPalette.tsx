@@ -1,5 +1,6 @@
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { Suspense, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "../studio-brush-canvas-status-i18n";
 
@@ -27,6 +28,39 @@ export interface StudioSubToolPaletteProps {
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
+const LazySubToolDetailBridge = lazyRetry(async () => {
+  const [panelMod, adapterMod] = await Promise.all([
+    import("../subtool/SubToolDetailPanel"),
+    import("../subtool/subtool-preset-adapter"),
+  ]);
+  return {
+    default: function SubToolDetailBridge({
+      toolId,
+      toolName,
+      categoryLabel,
+      hint,
+    }: {
+      readonly toolId: string;
+      readonly toolName: string;
+      readonly categoryLabel?: string;
+      readonly hint?: string;
+    }) {
+      const initial = useMemo(
+        () =>
+          adapterMod.adaptCatalogItemToSubToolPreset({
+            id: toolId || "g-pen",
+            name: toolName || "기본 펜",
+            category: categoryLabel,
+            hint,
+          }),
+        [toolId, toolName, categoryLabel, hint],
+      );
+      const [subTool, setSubTool] = useState(initial);
+      return <panelMod.SubToolDetailPanel subTool={subTool} onSubToolChange={setSubTool} />;
+    },
+  };
+}, "SubToolDetailPanel");
+
 export function StudioSubToolPalette({
   activeCategory,
   activeSubToolId,
@@ -43,6 +77,7 @@ export function StudioSubToolPalette({
   const [query, setQuery] = useState("");
   const [focusedToolId, setFocusedToolId] = useState<string | null>(null);
   const [focusedTabId, setFocusedTabId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const terms = studioToolSearchTerms(query);
   const searching = terms.length > 0;
   const category = categories.find((candidate) => candidate.id === activeCategory);
@@ -210,6 +245,32 @@ export function StudioSubToolPalette({
           {!currentTools.length ? <div className="p-4 text-center text-xs leading-relaxed text-fg-3">{searching ? t("studio.brushCanvasStatus.brush.subToolSearchEmpty", "일치하는 대표 도구가 없어요. 다른 표현은 전체 라이브러리에서 찾을 수 있어요.") : t("studio.brushCanvasStatus.brush.subToolEmpty", "도구가 없어요.")}</div> : null}
         </div>
       </div>
+      <details
+        onToggle={(event) => setDetailOpen(event.currentTarget.open)}
+        className="border-t border-line bg-panel/40"
+      >
+        <summary className={`min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all] ${FOCUS}`}>
+          서브툴 6대 파라미터 · 필압 미리보기
+        </summary>
+        {detailOpen ? (
+          <div className="border-t border-line p-2">
+            <Suspense fallback={<p className="p-2 text-xs text-fg-3">서브툴 상세 패널을 준비하고 있어요.</p>}>
+              {(() => {
+                const activeMeta = allTools.find((tool) => tool.id === activeSubToolId);
+                return (
+                  <LazySubToolDetailBridge
+                    key={activeSubToolId}
+                    toolId={activeSubToolId}
+                    toolName={activeMeta?.name ?? activeSubToolId}
+                    categoryLabel={activeMeta?.categoryLabel}
+                    hint={activeMeta?.hint}
+                  />
+                );
+              })()}
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-[0.65rem] leading-relaxed text-fg-3">
         <span>
           {allTools.some((tool) => tool.id === activeSubToolId) ? "세부 변형은 전체 라이브러리에서 선택할 수 있어요." : "현재 브러시는 전체 라이브러리의 항목이에요. 선택은 그대로 유지돼요."}

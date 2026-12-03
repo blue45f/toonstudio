@@ -197,12 +197,133 @@ export const BENCHMARK_CATEGORY_NAV: readonly BenchmarkCategoryNavItem[] = [
   },
 ];
 
+const THREE_D_PEER_BENCHMARK_PATH = "/about/technology/3d-benchmarks";
+const AI_PEER_BENCHMARK_PATH = "/about/technology/ai-benchmarks";
+const STORY_PEER_BENCHMARK_PATH = "/about/technology/story-benchmarks";
+const LETTERING_PEER_BENCHMARK_PATH = "/about/technology/lettering-benchmarks";
+const COLLAB_PEER_BENCHMARK_PATH = "/about/technology/collab-benchmarks";
+const PUBLISH_PEER_BENCHMARK_PATH = "/about/technology/publish-benchmarks";
+const RUNTIME_PEER_BENCHMARK_PATH = "/about/technology/runtime-benchmarks";
+const MARKET_PEER_BENCHMARK_PATH = "/about/technology/market-benchmarks";
+const MONETIZATION_PEER_BENCHMARK_PATH = "/about/technology/monetization-benchmarks";
+const AUTOMATION_PEER_BENCHMARK_PATH = "/about/technology/automation-benchmarks";
+const OFFICE_PEER_BENCHMARK_PATH = "/about/technology/virtual-office-benchmarks";
 const DRAWING_COMPARE_SUITE_PATH = "/about/technology/drawing-compare";
 const SERVICE_COMPARE_SUITE_PATH = "/about/compare";
 const TECH_HUB_SUITE_PATH = "/about/technology";
 const TECH_LIBRARIES_SUITE_PATH = "/about/technology/libraries";
 
 export const BENCHMARK_CROSS_LINKS: readonly BenchmarkCrossLink[] = [
+  {
+    id: "three-d-peer-benchmarks",
+    path: THREE_D_PEER_BENCHMARK_PATH,
+    label: { ko: "3D 보조 서비스 19종 상호 비교", en: "19-tool 3D peer-to-peer benchmark" },
+    description: {
+      ko: "Tooning Plus, CSP 3D (4.x), 3D Shaper, VRoid, ABLER, Snaptoon, Toonit, Magic Poser, EasyPoser, Poseit, DesignDoll을 서로 1:1~1:4 대조합니다.",
+      en: "Compare 19 webtoon 3D assist, posing, staging and AI 3D tools directly against each other across 10 axes.",
+    },
+    badge: { ko: "3D 상호 비교", en: "3D Peer Matrix" },
+  },
+  {
+    id: "ai-peer-benchmarks",
+    path: AI_PEER_BENCHMARK_PATH,
+    label: { ko: "AI 보조·생성 9종 상호 비교", en: "9-service AI peer benchmark" },
+    description: {
+      ko: "Tooning Plus AI, Gentoon, Plotr AI, CSP AI Assist, Firefly, Midjourney, ComfyUI, Tripo/Meshy를 2~4종 자유 대조합니다.",
+      en: "Compare 9 webtoon and creative AI services directly against each other across 8 axes.",
+    },
+    badge: { ko: "AI 상호 비교", en: "AI Peer Matrix" },
+  },
+  {
+    id: "collab-peer-benchmarks",
+    path: COLLAB_PEER_BENCHMARK_PATH,
+    label: { ko: "협업·리뷰 7종 상호 비교", en: "7-service collaboration peer benchmark" },
+    description: {
+      ko: "Creco, Figma, Frame.io, Notion/Plotr, ShotGrid/Kitsu, Google Drive를 웹툰 분업·검수 8대 축으로 대조합니다.",
+      en: "Compare 7 webtoon review, realtime canvas and pipeline tools side by side.",
+    },
+    badge: { ko: "협업 상호 비교", en: "Collab Matrix" },
+  },
+  {
+    id: "market-peer-benchmarks",
+    path: MARKET_PEER_BENCHMARK_PATH,
+    label: { ko: "소재 마켓 8종 상호 비교", en: "8-service marketplace peer benchmark" },
+    description: {
+      ko: "ACON3D, Clip Studio ASSETS, Snaptoon, VRoid Hub, Booth, Fab, Poly Haven을 라이선스·삽입 축으로 대조합니다.",
+      en: "Compare 8 webtoon and 3D asset marketplaces across licensing, CC0 access and insertion.",
+    },
+    badge: { ko: "마켓 상호 비교", en: "Market Matrix" },
+  },
+  {
+    id: "virtual-office-peer-benchmarks",
+    path: OFFICE_PEER_BENCHMARK_PATH,
+    label: { ko: "가상 오피스 6종 상호 비교", en: "6-service virtual office peer benchmark" },
+    description: {
+      ko: "Gather, ZEP, SoWork, Discord/Huddle, FigJam/Miro를 공간 존재감·음성·화이트보드 축으로 대조합니다.",
+      en: "Compare 6 virtual offices, voice backbones and whiteboards side by side.",
+    },
+    badge: { ko: "오피스 상호 비교", en: "Office Matrix" },
+  },
+  {
+    id: "story-peer-benchmarks",
+    path: STORY_PEER_BENCHMARK_PATH,
+    label: { ko: "스토리·세계관·콘티 9종 비교", en: "9-service story & lore peer benchmark" },
+    description: {
+      ko: "Plottr, Campfire, World Anvil, NovelCrafter, Scrivener, Obsidian, Boords, Tooning을 8대 축으로 대조합니다.",
+      en: "Compare 9 plotting, worldbuilding, manuscript and storyboard tools side by side.",
+    },
+    badge: { ko: "스토리 상호 비교", en: "Story Matrix" },
+  },
+  {
+    id: "lettering-peer-benchmarks",
+    path: LETTERING_PEER_BENCHMARK_PATH,
+    label: { ko: "식자·SFX·현지화 8종 비교", en: "8-service lettering & L10n benchmark" },
+    description: {
+      ko: "CSP, Photoshop, InDesign, Canva, Affinity, MediBang, Procreate를 말풍선·금칙·다국어 리플로 축으로 비교합니다.",
+      en: "Compare 8 lettering, balloon, SFX and localization suites side by side.",
+    },
+    badge: { ko: "식자 상호 비교", en: "Lettering Matrix" },
+  },
+  {
+    id: "publish-peer-benchmarks",
+    path: PUBLISH_PEER_BENCHMARK_PATH,
+    label: { ko: "출판·슬라이싱·Rights BOM 7종", en: "7-service publish & Rights BOM benchmark" },
+    description: {
+      ko: "Croppy, CSP Export, Photoshop Slice, 연재 콘솔, C2PA, Notion QA를 출고·권리 8대 축으로 대조합니다.",
+      en: "Compare 7 slicing, platform preflight and provenance compliance tools side by side.",
+    },
+    badge: { ko: "출판·권리 비교", en: "Publish Matrix" },
+  },
+  {
+    id: "runtime-peer-benchmarks",
+    path: RUNTIME_PEER_BENCHMARK_PATH,
+    label: { ko: "성능·오프라인·로컬 GPU 8종", en: "8-service runtime & local GPU benchmark" },
+    description: {
+      ko: "CSP, Procreate, Photopea, Figma, Blender, Krita, ibisPaint를 WASM64·WebGPU·멀티기기 축으로 대조합니다.",
+      en: "Compare 8 native and browser engines across offline durability, multi-device and local GPU.",
+    },
+    badge: { ko: "런타임·GPU 비교", en: "Runtime Matrix" },
+  },
+  {
+    id: "monetization-peer-benchmarks",
+    path: MONETIZATION_PEER_BENCHMARK_PATH,
+    label: { ko: "창작자 수익화·IP·팬덤 8종", en: "8-service creator monetization benchmark" },
+    description: {
+      ko: "Postype, Patreon, FANBOX, Gumroad, ACON3D, BOOTH, Webtoon Canvas를 수수료·IP 딜룸 축으로 비교합니다.",
+      en: "Compare 8 creator membership, digital asset commerce and IP licensing ecosystems.",
+    },
+    badge: { ko: "수익화·IP 비교", en: "Monetization Matrix" },
+  },
+  {
+    id: "automation-peer-benchmarks",
+    path: AUTOMATION_PEER_BENCHMARK_PATH,
+    label: { ko: "제작자 자동화·오토파일럿 7종", en: "7-service creator automation benchmark" },
+    description: {
+      ko: "Tooning AI, Dashtoon, ComicAI, Lore Machine, StoryboardHero, CSP Auto Action을 공정 자동화 8대 축으로 대조합니다.",
+      en: "Compare 7 storyboard autopilot, macro and end-to-end production pipeline tools.",
+    },
+    badge: { ko: "자동화 상호 비교", en: "Automation Matrix" },
+  },
   {
     id: "drawing-compare",
     path: DRAWING_COMPARE_SUITE_PATH,

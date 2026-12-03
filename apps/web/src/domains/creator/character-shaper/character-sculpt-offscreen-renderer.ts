@@ -73,13 +73,16 @@ export function resetCharacterShaperOffscreenRenderer(): void {
   current.forceContextLoss();
 }
 
+let idleBatchCount = 0;
+
 function waitForTurn(idle: boolean): Promise<void> {
+  if (idle) {
+    idleBatchCount = (idleBatchCount + 1) % 4;
+    if (idleBatchCount !== 0) return Promise.resolve();
+  }
   return new Promise((resolve) => {
-    const afterFrame = () => {
-      if (idle && typeof requestIdleCallback === "function") requestIdleCallback(() => resolve(), { timeout: 400 });
-      else resolve();
-    };
-    // 카드 여러 장이 한 프레임에 몰려도 편집기 입력을 막지 않게 한 장씩 양보한다.
+    const afterFrame = () => resolve();
+    // 4장 묶음마다 1프레임만 양보해 9~12장 얼굴·표정 카드가 ~150ms 안에 빠르게 완성되도록 한다.
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(afterFrame);
     else setTimeout(afterFrame, 0);
   });
@@ -104,13 +107,19 @@ export function enqueueCharacterShaperOffscreenJob<T>(
   return run;
 }
 
-/** 캔버스를 PNG 객체 URL 로(없으면 data URL). 실패하면 null. */
+/** 캔버스를 WebP/PNG 데이터 URL 또는 blob URL 로. 실패하면 null. */
 export async function encodeCharacterShaperCanvas(canvas: HTMLCanvasElement): Promise<string | null> {
+  if (typeof canvas.toDataURL === "function") {
+    const webp = canvas.toDataURL("image/webp", 0.9);
+    if (webp && webp !== "data:,") return webp;
+    const png = canvas.toDataURL("image/png");
+    if (png && png !== "data:,") return png;
+  }
   if (typeof canvas.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
     return blob ? URL.createObjectURL(blob) : null;
   }
-  return typeof canvas.toDataURL === "function" ? canvas.toDataURL("image/png") : null;
+  return null;
 }
 
 function revokeWhenSettled(pending: Promise<string | null>): void {

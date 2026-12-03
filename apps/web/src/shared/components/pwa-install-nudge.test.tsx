@@ -160,7 +160,8 @@ describe("PwaInstallNudge", () => {
     expect(desktopBlock).toContain('.pwa-install-nudge[data-surface="home"]');
     expect(desktopBlock).toContain("top: auto;");
     expect(desktopBlock).toContain("bottom: max(1rem, env(safe-area-inset-bottom));");
-    expect(desktopBlock).toContain("right: max(4.75rem, env(safe-area-inset-right));");
+    expect(desktopBlock).toContain("left: max(1rem, env(safe-area-inset-left));");
+    expect(desktopBlock).toContain("right: auto;");
     expect(desktopBlock).toContain("animation-name: pwa-install-nudge-enter-up;");
     // 기존 모바일(max-width: 640px) 계약 규칙은 원형 그대로 보존된다.
     expect(css).toContain("@media (max-width: 640px)");

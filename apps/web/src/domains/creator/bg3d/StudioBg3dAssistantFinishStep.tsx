@@ -27,6 +27,8 @@ interface StudioBg3dAssistantFinishStepProps {
   readonly aspectSelectRef: Ref<HTMLSelectElement>;
   readonly onAspectRatio: ((aspectRatio: number | null) => void) | undefined;
   readonly onViewCrop: (() => void) | undefined;
+  readonly transparentInsert?: boolean;
+  readonly onTransparentInsertChange?: ((transparent: boolean) => void) | undefined;
   readonly saveDisabled: boolean;
   readonly onSaveToLibrary: () => void;
 }
@@ -41,11 +43,14 @@ export function StudioBg3dAssistantFinishStep({
   aspectSelectRef,
   onAspectRatio,
   onViewCrop,
+  transparentInsert = false,
+  onTransparentInsertChange,
   saveDisabled,
   onSaveToLibrary,
 }: StudioBg3dAssistantFinishStepProps) {
   const bt = useBilingual("StudioBg3dAssistantFinishStep");
   const aspectId = useId();
+  const transparentId = useId();
   const aspectHintId = `${aspectId}-hint`;
   const aspectPresetId = matchStudioBg3dCaptureAspectPreset(aspectRatio);
   const retainedAspectRatio = aspectRatio !== null
@@ -129,6 +134,30 @@ export function StudioBg3dAssistantFinishStep({
           disabled={busy || !hasScene || !onViewCrop} onClick={onViewCrop}>
           {bt("컷 범위 보기", "View crop")}
         </button>
+        {onTransparentInsertChange ? (
+          <div className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs text-fg [word-break:keep-all]">
+            <label
+              htmlFor={transparentId}
+              className="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center"
+            >
+              <strong className="font-semibold text-fg">
+                {bt("투명 배경으로 삽입", "Insert with transparent background")}
+              </strong>
+              <span id={`${transparentId}-hint`} className="mt-0.5 text-[11px] leading-relaxed text-fg-3">
+                {bt("오브젝트 바깥을 투명하게 비워 컷 위에 자연스럽게 올려요.", "Leaves empty space transparent so the scene layers cleanly over your panel.")}
+              </span>
+            </label>
+            <input
+              id={transparentId}
+              aria-describedby={`${transparentId}-hint`}
+              type="checkbox"
+              className="size-4 shrink-0 cursor-pointer accent-accent"
+              checked={transparentInsert}
+              disabled={busy}
+              onChange={(event) => onTransparentInsertChange(event.target.checked)}
+            />
+          </div>
+        ) : null}
         <div><Check size={14} aria-hidden /><span>원본 3D 장면을 함께 보존</span></div>
         <div><Check size={14} aria-hidden /><span>캔버스에서 다시 편집 가능</span></div>
       </section>

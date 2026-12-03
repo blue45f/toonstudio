@@ -11,13 +11,32 @@
   display: none;
 }
 .admin-route-skeleton {
-  background-image: linear-gradient(100deg, transparent 20%, var(--color-raised) 50%, transparent 80%);
-  background-size: 220% 100%;
-  animation: admin-route-skeleton 1.4s ease-in-out infinite;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  contain: paint;
+  background: color-mix(in oklch, var(--color-raised) 92%, var(--color-line) 8%);
+}
+.admin-route-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -55%;
+  width: 55%;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    color-mix(in oklch, var(--color-fg) 7%, transparent) 45%,
+    color-mix(in oklch, var(--color-accent) 14%, transparent) 52%,
+    color-mix(in oklch, var(--color-fg) 7%, transparent) 59%,
+    transparent 100%
+  );
+  animation: var(--animate-shimmer, admin-route-skeleton 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite);
+  will-change: transform;
 }
 @keyframes admin-route-skeleton {
-  from { background-position: 160% 0; }
-  to { background-position: -60% 0; }
+  0% { transform: translate3d(-135%, 0, 0); }
+  100% { transform: translate3d(235%, 0, 0); }
 }
 [data-admin-shell="true"]{
   --color-accent:var(--admin-accent,#d86a3a);--color-accent-2:var(--admin-accent-2,#c98a4b);
@@ -61,8 +80,8 @@
 .admin-notice-visual::before{display:none}
 .admin-notice-emblem{position:relative;display:grid;place-items:center;width:56px;height:56px;border:1px solid color-mix(in srgb,var(--color-fg) 25%,transparent);border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--color-accent) 68%,transparent),color-mix(in srgb,var(--color-accent-2) 20%,transparent));box-shadow:0 14px 32px color-mix(in srgb,var(--color-accent) 33%,transparent);backdrop-filter:blur(12px)}
 .admin-notice-copy{display:flex;flex-direction:column;justify-content:center;padding:34px 38px}.admin-notice-kicker{margin:0 0 11px;color:var(--color-cool);font:700 10px/1.2 var(--font-display);letter-spacing:.18em}.admin-notice-copy h2{font-size:28px!important;letter-spacing:-.04em}.admin-notice-copy p:last-child{font-size:14px!important;line-height:1.75!important;color:var(--color-fg-3)!important}
-.admin-route-skeleton{background-image:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--color-accent) 14%,var(--color-raised)) 50%,transparent 80%)!important}
+.admin-route-skeleton::after{background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--color-accent) 14%,var(--color-raised)) 52%,transparent 100%)!important}
 @keyframes admin-orbit{from{transform:translate3d(0,0,0) scale(.92)}to{transform:translate3d(-36px,30px,0) scale(1.12)}}
 @media(max-width:900px){[data-admin-shell="true"]::before{opacity:.12}[data-admin-notice="true"]{grid-template-columns:1fr;max-width:560px}.admin-notice-visual{min-height:190px}.admin-notice-copy{padding:28px}}
-@media(prefers-reduced-motion:reduce){.admin-route-skeleton,[data-admin-shell="true"] *,[data-admin-notice="true"] *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){.admin-route-skeleton::after,[data-admin-shell="true"] *,[data-admin-notice="true"] *{animation:none!important;transition:none!important;scroll-behavior:auto!important}.admin-route-skeleton::after{opacity:0!important}}
 @media(forced-colors:active){[data-admin-shell="true"],[data-admin-notice="true"],#main-content:has([data-admin-notice="true"]):not(:has([data-admin-shell="true"])){background:Canvas!important;color:CanvasText}[data-admin-shell="true"]::before,[data-admin-shell="true"]::after,.admin-nav-art,.admin-notice-visual::before{display:none}.admin-nav-visual,[data-admin-notice="true"]{border:1px solid CanvasText!important}}

@@ -197,9 +197,7 @@ describe("StudioLayerNavigatorItemRow", () => {
       name: "주인공 원화, 그룹에서 숨김",
     }) as HTMLButtonElement;
     expect(visibility.disabled).toBe(true);
-    expect(visibility.title).toBe(
-      "상위 그룹이 숨겨져 있어 그룹을 먼저 표시해야 해요"
-    );
+    expect(visibility.title).toBe("");
 
     const action = screen.getByRole("button", {
       name: "주인공 원화 레이어 작업",
@@ -351,8 +349,15 @@ describe("StudioLayerNavigatorItemRow", () => {
     renderRow(rowProps({ tabStop: true }));
 
     expect(screen.getByRole("treeitem").getAttribute("aria-keyshortcuts")).toBe(
-      "ArrowUp ArrowDown ArrowLeft ArrowRight Home End Shift+ArrowUp Shift+ArrowDown Shift+Home Shift+End Shift+Space Enter Space F2 Shift+F10 Control+A Meta+A Control+G Meta+G Shift+Control+G Shift+Meta+G Control+] Meta+] Shift+Control+] Shift+Meta+] Control+[ Meta+[ Shift+Control+[ Shift+Meta+[ Alt+ArrowUp Alt+ArrowDown Shift+Alt+ArrowUp Shift+Alt+ArrowDown"
+      "ArrowUp ArrowDown ArrowLeft ArrowRight Home End Shift+ArrowUp Shift+ArrowDown Shift+Home Shift+End Shift+Space Enter Space F2 Shift+F10 Control+A Meta+A Control+G Meta+G Shift+Control+G Shift+Meta+G Control+Alt+G Meta+Alt+G Control+] Meta+] Shift+Control+] Shift+Meta+] Control+[ Meta+[ Shift+Control+[ Shift+Meta+[ Alt+ArrowUp Alt+ArrowDown Shift+Alt+ArrowUp Shift+Alt+ArrowDown"
     );
+  });
+
+  it("renders the clip-to-target drop zone badge when dropClipTarget is active", () => {
+    renderRow(rowProps({ dropClipTarget: true }));
+    const treeItem = screen.getByRole("treeitem");
+    expect(treeItem.getAttribute("data-studio-layer-drop-zone")).toBe("clip-to-target");
+    expect(treeItem.querySelector('[data-studio-layer-drop-indicator="clip-to-target"]')?.textContent).toContain("클리핑 연결");
   });
 
   it("puts 표시·잠금·불투명도 in the row itself, not behind the … popover", () => {

@@ -699,7 +699,7 @@ export function StudioSerialStudioSuitePanel({
               onClick={handleGenerateNovel}
               className="w-full rounded bg-accent py-1.5 text-[0.62rem] font-bold text-fg"
             >
-              ✨ AI로 웹소설 내용 생성 및 스튜디오 대본 반영 (3크레딧)
+              AI로 웹소설 내용 생성 및 스튜디오 대본 반영 (3크레딧)
             </button>
             {generatedNovelText ? (
               <pre

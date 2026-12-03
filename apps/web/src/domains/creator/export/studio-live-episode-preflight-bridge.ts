@@ -9,6 +9,7 @@
 
 import type { StudioWorkflowPack, WorkflowPackLicenseCode } from "../assistant/studio-workflow-pack";
 import type { WebtoonPlatformId } from "../assistant/webtoon-platform-spec-validator";
+import type { ExtendedPreflightCheckItem } from "./episode-extended-preflight-checks";
 
 export type LivePreflightLocale = "ko" | "en" | "ja" | "zh-Hant" | "th" | "id";
 export type LivePreflightGateStatus = "pass" | "warn" | "fail";
@@ -125,6 +126,7 @@ export interface LiveEpisodePreflightSnapshot {
   readonly zeroEagerLeakKib: number;
   readonly gates: readonly LivePreflightGateResult[];
   readonly blockers: readonly LivePreflightBlockerItem[];
+  readonly extendedChecks?: readonly ExtendedPreflightCheckItem[];
   readonly headlineKo: string;
 }
 
@@ -461,6 +463,15 @@ export async function runLiveEpisodePreflightBridge(
     blockers.unshift(makeBlocker("wave150-preflight-dag", "Wave 150", "blocker", "출고 여권 SHA-256 무결성 검증 실패", "출고 게이트를 다시 실행해 새 여권을 발급하세요."));
   }
 
+  const extendedMod = await import("./episode-extended-preflight-checks");
+  const extendedChecks = await extendedMod.runExtendedEpisodePreflightChecks({
+    episodeId,
+    seriesTitle,
+    episodeTitleKo,
+    cutCount: cuts.length,
+    evaluatedAtIso,
+  });
+
   const passCount = gates.filter((g) => g.status === "pass").length;
   const warnCount = gates.filter((g) => g.status === "warn").length;
   const failCount = gates.filter((g) => g.status === "fail").length;
@@ -487,6 +498,7 @@ export async function runLiveEpisodePreflightBridge(
     zeroEagerLeakKib: round2(telemetryRun.report.eagerBundleAudit.totalEagerLeakKib),
     gates,
     blockers,
+    extendedChecks,
     headlineKo:
       overallStatus === "pass"
         ? `실원고 6대 출고 게이트 ${passCount}/6 통과 · SHA-256 출고 여권 봉인 완료`

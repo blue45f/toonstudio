@@ -1,23 +1,26 @@
 /* 원고·실제 저장 권위는 그대로 두고 단일 44px 상단바·48px 9그룹 레일·82%+ 캔버스 시야의 차분한 아틀리에 크롬을 구성한다. */
 [data-studio-editor="true"] button:active:not([data-studio-allow-press-feedback="true"]){transform:none!important}
-.studio-drawing-clarity-header{position:relative;z-index:50;display:flex;align-items:center;gap:8px;height:44px;min-height:44px;max-height:44px;flex-shrink:0;padding:0 12px;background:var(--color-panel);box-shadow:none;color:var(--color-fg)}
+.studio-drawing-clarity-header{position:relative;z-index:50;isolation:isolate;display:flex;align-items:center;gap:8px;height:44px;min-height:44px;max-height:44px;flex-shrink:0;padding:0 12px;background:var(--color-panel);box-shadow:none;color:var(--color-fg)}
 /* 44px 헤더에서 공유 메뉴바 테마의 물리적 구분선이 터치 영역을 0.5px 밀지 않게 한다. */
 [data-studio-editor=true] .studio-drawing-clarity-header[data-studio-drawing-clarity-header=true]{border-block-width:0!important}
 .studio-drawing-clarity-header::after{content:"";position:absolute;inset:0;pointer-events:none;border-block-start:2px solid color-mix(in oklch,var(--color-accent) 70%,var(--color-cool));border-block-end:1px solid var(--color-line)}
 :root[data-design-theme=contrast] .studio-drawing-clarity-header::after{border-block-end-color:var(--color-line-strong)}
 /* 44px 단일 상단바 안에서 원고명과 저장 상태 요약을 고정 예약해 캔버스 원점이 밀리지 않게 한다. */
+.studio-drawing-header-zone{display:inline-flex;align-items:center;min-width:0;gap:6px}
+.studio-drawing-header-zone--brand{flex:1 1 0%;min-width:128px;height:44px;gap:6px}
 .studio-drawing-clarity-title{position:relative;flex:1;min-width:96px;height:44px;min-height:44px;max-height:44px;overflow:hidden}
-.studio-drawing-clarity-title h1{position:absolute;inset:2px 0 auto;z-index:1;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;line-height:17px;word-break:keep-all}
+.studio-drawing-clarity-title h1{position:absolute;inset:4px 0 auto;z-index:1;pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;letter-spacing:-0.015em;line-height:16px;color:var(--color-fg);word-break:keep-all}
 .studio-drawing-clarity-title:not(:has(button[data-studio-drawing-save-summary=true])) h1{inset:0;display:flex;align-items:center}
 .studio-drawing-clarity-title [data-studio-document-chrome-slot]{display:block;position:static;min-width:0;width:100%;max-width:none;margin:0}
 .studio-drawing-clarity-title [data-studio-save-status-chrome-mount],.studio-drawing-clarity-title [data-studio-save-sync-status-center]{display:block;min-width:0;width:100%}
-button[data-studio-drawing-save-summary=true]{display:flex;align-items:flex-end;min-height:44px;max-height:44px;min-width:44px;width:100%;gap:5px;padding:19px 0 4px;overflow:hidden;border:0;border-radius:8px;background:transparent;box-shadow:none;text-align:left;font-size:12px;line-height:1.25;color:var(--color-fg-2)}
+button[data-studio-drawing-save-summary=true]{display:flex;align-items:flex-end;min-height:44px;max-height:44px;min-width:44px;width:100%;gap:5px;padding:21px 0 4px;overflow:hidden;border:0;border-radius:8px;background:transparent;box-shadow:none;text-align:left;font-size:12px;line-height:1.2;color:var(--color-fg-2);transition:color 150ms cubic-bezier(.16,1,.3,1)}
+button[data-studio-drawing-save-summary=true]:hover{color:var(--color-fg)}
 button[data-studio-drawing-save-summary=true]>svg{margin-bottom:1px;flex-shrink:0}
 button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-notice-summary]){flex:1 1 auto;min-width:0;max-width:100%;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [data-studio-drawing-save-summary=true] time{white-space:nowrap;font-variant-numeric:tabular-nums}
 [data-studio-connection-notice-summary]{white-space:normal}
 [data-studio-connection-notice-summary]:empty{display:none}
-.studio-drawing-clarity-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid var(--color-line-strong);border-radius:10px;background:var(--color-card);color:var(--color-fg);font-size:12px;font-weight:600;word-break:keep-all;cursor:pointer;box-shadow:none;transition:background-color 150ms cubic-bezier(.16,1,.3,1),border-color 150ms cubic-bezier(.16,1,.3,1),color 150ms cubic-bezier(.16,1,.3,1)}
+.studio-drawing-clarity-button{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:6px;min-height:44px;min-width:44px;padding:0 10px;white-space:nowrap;border:1px solid var(--color-line-strong);border-radius:10px;background:var(--color-card);color:var(--color-fg);font-size:12px;font-weight:600;word-break:keep-all;cursor:pointer;box-shadow:none;transition:background-color 150ms cubic-bezier(.16,1,.3,1),border-color 150ms cubic-bezier(.16,1,.3,1),color 150ms cubic-bezier(.16,1,.3,1)}
 .studio-drawing-clarity-button:hover:not(:disabled),.studio-drawing-clarity-rail button:hover:not(:disabled){background:var(--color-raised);border-color:color-mix(in oklch,var(--color-accent) 44%,var(--color-line-strong));box-shadow:none}
 .studio-drawing-clarity-button[aria-pressed=true]{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-fg);box-shadow:none}
 .studio-drawing-clarity-button:disabled{opacity:.45;cursor:not-allowed}
@@ -25,10 +28,13 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
 .studio-drawing-clarity-swatch{display:block;inline-size:18px;block-size:18px;border:1.5px solid var(--color-line-strong);border-radius:6px;box-shadow:none}
 .studio-drawing-color-tool{position:relative;display:inline-flex}
 .studio-drawing-color-tool .studio-drawing-clarity-swatch{position:absolute;right:-3px;bottom:-2px;width:11px;height:11px;border:2px solid var(--color-panel);border-radius:50%;box-shadow:0 0 0 1px var(--color-line-strong)}
-.studio-drawing-clarity-tools{--studio-tool-art-size:20px}
-.studio-drawing-clarity-header{--studio-tool-art-size:16px}
+.studio-drawing-clarity-tools{--studio-tool-art-size:28px}
+@media (min-width: 1024px) {
+  .studio-drawing-clarity-tools{--studio-tool-art-size:30px}
+}
+.studio-drawing-clarity-header{--studio-tool-art-size:20px}
 .studio-drawing-clarity-mobile-context{--studio-tool-art-size:16px}
-.studio-brush-picker-art{--studio-tool-art-size:18px}
+.studio-brush-picker-art{--studio-tool-art-size:22px}
 .studio-drawing-clarity-save{min-width:64px;background:var(--color-card);border-color:var(--color-line-strong);color:var(--color-fg);font-weight:600;white-space:nowrap;box-shadow:none}
 .studio-drawing-clarity-save:hover:not(:disabled){background:var(--color-raised);border-color:var(--color-accent);color:var(--color-fg)}
 .studio-drawing-clarity-export{min-width:60px;background:var(--color-accent);border-color:var(--color-accent);color:var(--color-on-accent);font-weight:600;white-space:nowrap;box-shadow:none}
@@ -43,7 +49,7 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
 .studio-drawing-selection-slot:not(:empty) + .studio-drawing-ergonomics-bar{display:none}
 .studio-drawing-selection-slot:not(:empty){flex:1 1 0;min-width:0;overflow-x:auto;scrollbar-width:thin}
 .studio-drawing-selection-slot [data-studio-selection-command-lane]{height:44px;margin:0}
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header){
     height:44px;min-height:44px;max-height:44px;padding:0 10px;gap:6px;
     background:var(--color-panel);box-shadow:none;
@@ -51,13 +57,13 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-title{
     height:44px;min-height:44px;max-height:44px;
   }
-  /* 2행 옵션 바를 상단 흐름 밖 경량 플로팅 스트립으로 분리해 단일 44px 상단바와 82%+ 캔버스 면적을 확보한다. */
+  /* 2행 옵션 바를 상단 44px 헤더 바로 아래의 단일 정적 흐름 행(position:static)으로 배치해 우상단 플로팅 HUD·집중·되돌리기 간 충돌을 원천 차단한다. */
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    position:absolute;top:52px;left:56px;right:12px;z-index:30;
-    width:fit-content;max-width:calc(100% - 68px);margin-inline:auto;
-    height:44px;min-height:44px;max-height:44px;padding:0 6px;
-    border:1px solid var(--color-line-strong);border-radius:var(--atelier-radius-outer,14px);
-    background:color-mix(in oklch,var(--color-panel) 95%,transparent);box-shadow:var(--atelier-elevation-dock,var(--shadow-1,0 4px 12px -4px color-mix(in oklch,var(--color-fg) 14%,transparent)));
+    position:static;z-index:30;isolation:isolate;
+    width:100%;max-width:none;margin-inline:0;
+    height:44px;min-height:44px;max-height:44px;padding:0 8px;
+    border:0;border-bottom:1px solid var(--color-line);border-radius:0;
+    background:var(--color-panel);box-shadow:none;
   }
   .studio-drawing-clarity-context-row :is(.studio-drawing-stage-pills,.studio-drawing-stabilizer-group,.studio-drawing-stepper){
     padding-block:0;border-block:0;
@@ -65,12 +71,18 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
   .studio-drawing-clarity-context-row .studio-drawing-clarity-button{min-height:44px;padding-block:0}
   .studio-drawing-clarity-rail{overflow-y:auto;overscroll-behavior:contain}
 }
-@media (min-width: 1024px) and (max-width: 1365px) {
+@media (min-width: 768px) and (max-width: 1365px) {
   #studio-workspace .studio-drawing-clarity-rail{flex-basis:48px;width:48px;padding-inline:2px}
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) :is(.studio-drawing-omnibox,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"],.studio-drawing-clarity-share)>span:not(.studio-tool-art){display:none}
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) :is(.studio-drawing-omnibox,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"],.studio-drawing-clarity-share){min-width:44px;padding-inline:8px;justify-content:center}
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) [data-studio-aux-control="true"]{display:none}
 }
 /* 중요한 안내는 원고명 아래의 24px 자리에 우선 표시한다. 큰 글꼴에서도 행간을 함께 키우고,
    전문과 복구 동작은 같은 버튼의 저장 상세에서 읽는다. 안내가 비면 저장 영수증을 다시 표시한다. */
 .studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)){padding-block:19px 1px;}
+.studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty))>svg{display:none;}
 .studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty))>span{display:block;line-height:1;width:100%;max-height:24px;overflow:hidden;text-overflow:ellipsis;}
 .studio-drawing-clarity-title button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) [data-studio-clarity-receipt]{display:none;}
 .studio-drawing-clarity-title [data-studio-connection-notice-summary]>*{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -149,9 +161,13 @@ button[data-studio-drawing-save-summary=true]>span:not([data-studio-connection-n
 .studio-drawing-clarity-pane-heading h2{font-size:14px;font-weight:600;word-break:keep-all;border-radius:6px}
 .studio-drawing-clarity-pane-heading h2:focus{outline:2px solid var(--color-accent);outline-offset:2px}
 [data-studio-drawing-clarity=true] #studio-workspace{position:relative}
-.studio-drawing-clarity-pane{position:absolute;top:0;bottom:0;z-index:35;display:flex;flex-direction:column;min-height:0;flex-shrink:0;border-left:1px solid var(--color-line);background:var(--color-panel);box-shadow:var(--shadow-2,-10px 0 24px -16px color-mix(in oklch,var(--color-fg) 20%,transparent))}
+.studio-drawing-clarity-pane{position:absolute;top:0;bottom:0;z-index:35;isolation:isolate;display:flex;flex-direction:column;min-height:0;flex-shrink:0;border-left:1px solid var(--color-line);background:var(--color-panel);box-shadow:var(--shadow-2,-10px 0 24px -16px color-mix(in oklch,var(--color-fg) 20%,transparent))}
 .studio-drawing-clarity-pane[hidden]{display:none}
 .studio-drawing-clarity-pane--brush,.studio-drawing-clarity-pane--pages{left:48px;right:auto;max-width:min(320px,calc(100vw - 56px));border-left:0;border-right:1px solid var(--color-line);box-shadow:var(--shadow-2,10px 0 24px -16px color-mix(in oklch,var(--color-fg) 20%,transparent))}
+.studio-drawing-clarity-pane--pages{width:min(304px,calc(100vw - 56px))}
+.studio-drawing-clarity-pane--pages>div:has([data-studio-sheet-id="pages"]){width:100%;min-width:0;min-height:0;flex:1 1 auto}
+.studio-drawing-clarity-pane--pages [data-studio-sheet-id="pages"]{width:100%!important;max-width:none!important;min-width:0!important;flex:1 1 auto;border-inline-end:0;background:transparent}
+.studio-drawing-clarity-pane--pages [data-studio-panel-resizer="true"]{display:none}
 .studio-drawing-clarity-pane--brush [data-studio-brush-workbench-dock=true]{position:static!important;min-height:0;flex:1;border:0}
 [data-studio-drawing-clarity=true]{--studio-drawing-inspector-width:min(360px,38vw)}
 .studio-drawing-clarity-pane--inspector{right:0;left:auto;width:var(--studio-drawing-inspector-width);min-width:0;max-width:var(--studio-drawing-inspector-width);overflow:hidden}
@@ -179,10 +195,10 @@ html:has([data-service-degraded-banner="degraded"]) [data-studio-drawing-clarity
 .studio-drawing-clarity-entry-mobile{padding:4px 8px;border-top:1px solid var(--color-line)}
 .studio-drawing-clarity-entry-mobile:empty{display:none}
 .studio-drawing-clarity-entry-mobile>.studio-drawing-clarity-button{width:100%}
-[data-studio-editor=true][data-studio-mobile-immersive=true][data-studio-drawing-clarity-mobile=true] [data-studio-app-menubar=true][data-studio-drawing-clarity-header=true]{position:relative;inset:auto;width:100%;max-width:none;margin:0;border-radius:0}
-html:has([data-studio-editor=true][data-studio-mobile-immersive=true][data-studio-drawing-clarity-mobile=true]){scrollbar-gutter:auto}
-html:not([data-studio-canvas-only=true]) [data-studio-editor=true][data-studio-mobile-immersive=true][data-studio-drawing-clarity-mobile=true] #studio-workspace{padding-top:0}
-[data-studio-editor=true][data-studio-drawing-clarity-mobile=true] [data-studio-global-status-rail]:not(:empty){padding-top:0}
+#studio-app-shell[data-studio-editor=true][data-studio-mobile-immersive=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true]) [data-studio-app-menubar=true][data-studio-drawing-clarity-header=true]{position:relative;inset:auto;width:100%;max-width:none;margin:0;border-radius:0;box-shadow:none}
+html:has([data-studio-editor=true][data-studio-mobile-immersive=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true])){scrollbar-gutter:auto}
+html:not([data-studio-canvas-only=true]) [data-studio-editor=true][data-studio-mobile-immersive=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true]) #studio-workspace{padding-top:0}
+[data-studio-editor=true]:is([data-studio-drawing-clarity-mobile=true],[data-studio-drawing-clarity-tablet=true]) [data-studio-global-status-rail]:not(:empty){padding-top:0}
 
 /* A lone confirmation floats below the drawing toolbar. Errors and recovery actions keep their rail. */
 #studio-app-shell[data-studio-drawing-clarity=true] [data-studio-global-status-rail]:has(> [data-studio-informational-notice]:only-child) {
@@ -191,12 +207,21 @@ html:not([data-studio-canvas-only=true]) [data-studio-editor=true][data-studio-m
 }
 #studio-app-shell[data-studio-drawing-clarity=true] [data-studio-global-status-rail] > [data-studio-informational-notice]:only-child {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: .5rem;
-  z-index: 59;
-  inline-size: min(24rem, calc(100% - 1rem));
+  inset-block-start: .25rem;
+  inset-inline-end: .75rem;
+  z-index: 45;
+  isolation: isolate;
+  inline-size: min(24rem, calc(100% - 1.5rem));
   align-items: center;
-  margin-block: .25rem 0;
+  margin-block: 0;
+}
+@media (min-width: 1024px) {
+  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-global-status-rail] > [data-studio-informational-notice]:only-child {
+    inset-block-start: 6.5rem;
+  }
+  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) [data-studio-global-status-rail] > [data-studio-informational-notice]:only-child {
+    inset-inline-end: calc(var(--studio-drawing-inspector-width) + .75rem);
+  }
 }
 #studio-app-shell[data-studio-drawing-clarity=true] [data-studio-informational-notice] > span {
   max-block-size: min(25dvh, 9rem);
@@ -259,7 +284,18 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   border-color:var(--color-line-strong)!important;background:var(--color-panel)!important;
 }
 /* 데스크톱에서도 자동저장 복구·팔로워·내부편집·채우기 미리보기 배너가 마운트될 때 캔버스 원점이 밀리지 않도록 오버레이로 고정한다. */
-[data-studio-editor=true] [data-studio-canvas-status-rail]:not([data-studio-canvas-status-rail-filled])>:not([data-studio-selection-command-lane=true]){position:absolute;inset:3.5rem .75rem auto;z-index:25;margin-bottom:0}
+[data-studio-editor=true] [data-studio-canvas-status-rail]:not([data-studio-canvas-status-rail-filled])>:not([data-studio-selection-command-lane=true]){position:absolute;inset:3.5rem .75rem auto;z-index:25;isolation:isolate;margin-bottom:0}
+@media (min-width: 1024px) {
+  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-canvas-status-rail]:not([data-studio-canvas-status-rail-filled])>:not([data-studio-selection-command-lane=true]){
+    top:6.5rem;left:calc(56px + .5rem);right:.75rem;z-index:25;isolation:isolate;
+  }
+  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]):not([data-studio-handedness="left"]):not([data-studio-handedness="left-handed"]):is([data-studio-drawing-clarity-panel=brush],[data-studio-drawing-clarity-panel=pages]) [data-studio-canvas-status-rail]:not([data-studio-canvas-status-rail-filled])>:not([data-studio-selection-command-lane=true]){
+    left:calc(min(320px,calc(100vw - 56px)) + 56px);
+  }
+  #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) [data-studio-canvas-status-rail]:not([data-studio-canvas-status-rail-filled])>:not([data-studio-selection-command-lane=true]){
+    right:calc(var(--studio-drawing-inspector-width) + .75rem);
+  }
+}
 /* 채우기 미리보기와 획 복구 버튼은 열린 레이어 패널 바깥에 둔다. */
 [data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-inspector-dock=right] :is([data-studio-fill-preview-notice=true], [data-studio-rejected-stroke-actions]) {
   right: calc(var(--studio-drawing-inspector-width) + .75rem);
@@ -280,11 +316,11 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] :is(button[aria-pressed=true],button[aria-expanded=true],details[open]>summary){border-color:Highlight!important;background:Canvas!important;color:CanvasText!important;outline:2px solid Highlight;outline-offset:-2px}
 }
 /* 단일 44px 상단바 내 7대 표준 메뉴 · 5단계 제작 공정 스위처 · 단일 ⌘K 옴니박스 */
-.studio-drawing-classic-menubar{display:none;align-items:center;gap:2px;padding:0 2px;border:0;border-radius:8px;background:transparent}
+.studio-drawing-classic-menubar{display:none;align-items:center;height:36px;gap:1px;padding:2px 4px;border:1px solid color-mix(in oklch,var(--color-line) 75%,transparent);border-radius:10px;background:color-mix(in oklch,var(--color-raised) 58%,var(--color-panel))}
 @media(min-width:1180px){.studio-drawing-classic-menubar{display:inline-flex}}
-.studio-drawing-classic-menubar .studio-drawing-classic-menu-item{min-width:44px;min-height:44px}
-.studio-drawing-workflow-switcher{display:none;align-items:center;gap:2px;padding:0 4px;border-inline:1px solid var(--color-line)}
-@media(min-width:1420px){.studio-drawing-workflow-switcher{display:inline-flex}}
+.studio-drawing-classic-menubar .studio-drawing-classic-menu-item{position:relative;isolation:isolate;min-width:44px;min-height:44px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--color-fg-2);font-size:12px;font-weight:600;word-break:keep-all;box-shadow:none;transition:color 150ms cubic-bezier(.16,1,.3,1)}
+.studio-drawing-workflow-switcher{display:none;align-items:center;flex-shrink:0;gap:2px;padding:0 4px;border-inline:1px solid var(--color-line)}
+@media(min-width:1660px){.studio-drawing-workflow-switcher{display:inline-flex}}
 .studio-drawing-workflow-step{--stage-ink:var(--color-accent);display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--color-fg-2);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:background-color 180ms cubic-bezier(.22,1,.36,1),border-color 180ms cubic-bezier(.22,1,.36,1),color 180ms cubic-bezier(.22,1,.36,1),box-shadow 180ms cubic-bezier(.22,1,.36,1),transform 140ms cubic-bezier(.22,1,.36,1)}
 .studio-drawing-workflow-step[data-studio-workflow-stage=story]{--stage-ink:var(--color-accent-2)}
 .studio-drawing-workflow-step[data-studio-workflow-stage=bg3d]{--stage-ink:var(--color-cool)}
@@ -295,16 +331,24 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-workflow-step:active:not(:disabled){transform:scale(.96)}
 .studio-drawing-workflow-step[aria-pressed=true]{border-color:color-mix(in oklch,var(--stage-ink) 52%,var(--color-line));background:color-mix(in oklch,var(--stage-ink) 16%,var(--color-panel));color:var(--stage-ink);font-weight:700;box-shadow:0 0 0 1px color-mix(in oklch,var(--stage-ink) 28%,transparent)}
 .studio-drawing-workflow-step:disabled{opacity:.45;cursor:not-allowed}
-@media (min-width: 1180px) and (max-width: 1599px) {
-  .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header){gap:4px}
-  .studio-drawing-clarity-header :is(.studio-drawing-omnibox,.studio-drawing-clarity-compact-btn,.studio-drawing-clarity-share,.studio-drawing-clarity-export){gap:4px;padding-inline:8px}
-  .studio-drawing-omnibox>kbd{display:none}
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header){gap:5px;padding-inline:10px}
+  .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-header-zone--brand{min-width:116px}
+  .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-title{min-width:72px}
+  .studio-drawing-clarity-header :is(.studio-drawing-omnibox,.studio-drawing-clarity-compact-btn,.studio-drawing-clarity-preview-btn,.studio-drawing-clarity-share,.studio-drawing-clarity-export){gap:5px;padding-inline:9px;flex-shrink:0}
 }
-.studio-drawing-omnibox{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid var(--color-line-strong);border-radius:10px;background:var(--color-card);color:var(--color-fg);font-size:12px;font-weight:600;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:border-color 150ms cubic-bezier(.16,1,.3,1),background-color 150ms cubic-bezier(.16,1,.3,1)}
+@media (min-width: 1024px) and (max-width: 1359px) {
+  .studio-drawing-omnibox>kbd{display:none}
+  .studio-drawing-classic-menubar .studio-drawing-classic-menu-item{padding:0 6px}
+}
+.studio-drawing-omnibox{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:6px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid var(--color-line-strong);border-radius:10px;background:var(--color-card);color:var(--color-fg);font-size:12px;font-weight:600;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:border-color 150ms cubic-bezier(.16,1,.3,1),background-color 150ms cubic-bezier(.16,1,.3,1),color 150ms cubic-bezier(.16,1,.3,1)}
 .studio-drawing-omnibox:hover{border-color:var(--color-accent);background:var(--color-raised)}
-.studio-drawing-omnibox>kbd{padding:1px 5px;border:1px solid var(--color-line);border-radius:5px;background:var(--color-panel);color:var(--color-fg-2);font-family:var(--font-mono);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
-.studio-drawing-clarity-compact-btn{min-height:44px;min-width:44px;padding:0 9px;font-size:12px;white-space:nowrap}
-.studio-drawing-clarity-share{min-height:44px;padding:0 10px;border-color:var(--color-line-strong);background:var(--color-card);color:var(--color-fg);font-size:12px;font-weight:600;white-space:nowrap;box-shadow:none}
+.studio-drawing-omnibox>kbd{padding:2px 6px;border:1px solid color-mix(in oklch,var(--color-line-strong) 80%,transparent);border-radius:5px;background:var(--color-card);color:var(--color-fg-2);font-family:var(--font-mono);font-size:12px;line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
+.studio-drawing-clarity-compact-btn,[data-studio-clarity-history-btn="true"]{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:6px;min-height:44px;min-width:44px;padding:0 10px;font-size:12px;white-space:nowrap}
+.studio-drawing-clarity-share{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:6px;min-height:44px;padding:0 10px;border-color:color-mix(in oklch,var(--color-accent) 34%,var(--color-line));background:color-mix(in oklch,var(--color-accent) 11%,var(--color-card));color:var(--color-fg);font-size:12px;font-weight:600;white-space:nowrap;box-shadow:none}
+.studio-drawing-clarity-header>:not(.studio-drawing-clarity-title):not(.studio-drawing-header-zone--brand){flex-shrink:0}
+.studio-drawing-clarity-header :is(.studio-drawing-clarity-button,.studio-drawing-clarity-compact-btn,.studio-drawing-omnibox,[data-studio-clarity-history-btn="true"]) :is(.studio-tool-art,>svg){flex:0 0 auto;flex-shrink:0;position:relative}
+.studio-drawing-clarity-header :is(.studio-drawing-clarity-button,.studio-drawing-clarity-compact-btn,.studio-drawing-omnibox,[data-studio-clarity-history-btn="true"])>span{flex-shrink:0;min-width:max-content;white-space:nowrap;line-height:1.25}
 .studio-drawing-stabilizer-group{display:inline-flex;align-items:center;flex-shrink:0;gap:2px;padding-inline-end:6px;border-inline-end:1px solid var(--color-line)}
 .studio-drawing-stabilizer-group>.studio-drawing-ergonomics-chip{border:0;background:transparent}
 .studio-drawing-stabilizer-slider{width:64px;min-height:44px;accent-color:var(--color-accent);cursor:pointer}
@@ -394,7 +438,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 }
 .studio-drawing-clarity-rail [data-studio-rail-tool-id]{--studio-jewel-ink:var(--color-accent)}
 .studio-drawing-clarity-rail :is([data-studio-rail-tool-id="pen"],[data-studio-rail-tool-id="pixel-pencil"],[data-studio-rail-tool-id="smart-shape"],[data-studio-rail-tool-id="shape-rect"],[data-studio-rail-tool-id="shape-ellipse"]){
-  --studio-jewel-ink:color-mix(in oklch,var(--color-accent) 82%,oklch(0.64 0.21 268));
+  --studio-jewel-ink:color-mix(in oklch,var(--color-accent) 82%,oklch(0.64 0.19 232));
 }
 .studio-drawing-clarity-rail :is([data-studio-rail-tool-id="blend"],[data-studio-rail-tool-id="wet-mix"],[data-studio-rail-tool-id="liquify"]){
   --studio-jewel-ink:oklch(0.66 0.19 218);
@@ -418,7 +462,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   --studio-jewel-ink:color-mix(in oklch,var(--color-cool) 78%,oklch(0.64 0.18 192));
 }
 .studio-drawing-clarity-rail [data-studio-rail-tool-id="frame-anim"]{
-  --studio-jewel-ink:oklch(0.68 0.19 294);
+  --studio-jewel-ink:oklch(0.68 0.19 34);
 }
 #studio-app-shell .studio-drawing-clarity-rail .studio-drawing-clarity-tools>[data-studio-rail-tool-id]{
   border-radius:var(--studio-jewel-radius-inner,10px)!important;
@@ -443,18 +487,19 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   box-shadow:0 0 6px color-mix(in oklch,var(--studio-jewel-ink) 48%,transparent);
 }
 
-/* 한 줄 가로폭 정밀 압축 · 동심원 캡슐 · 우상단 비충돌 max-width · 그리기 중 자동 후퇴(Breathing Auto-Recede) */
-.studio-drawing-ergonomics-bar{flex:1 1 auto;gap:2px;overflow-x:auto;scrollbar-width:none}
+/* 한 줄 가로폭 정밀 압축 · 동심원 캡슐 · 우측 실행취소 비충돌 여백 · 그리기 중 자동 후퇴(Breathing Auto-Recede) */
+.studio-drawing-ergonomics-bar{flex:1 1 0%;min-width:0;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;padding-inline-end:4px;scrollbar-width:none}
 .studio-drawing-ergonomics-bar::-webkit-scrollbar{display:none}
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-context-actions{position:relative;z-index:2;flex:0 0 auto;flex-shrink:0;margin-inline-start:auto;padding-inline-start:6px;border-inline-start:1px solid var(--color-line);background:var(--color-panel)}
 .studio-drawing-ergonomics-chip,.studio-drawing-stage-pill{gap:4px;padding:0 6px;border-radius:var(--studio-jewel-radius-inner,10px)}
 .studio-drawing-stepper-btn,.studio-drawing-stepper-readout{border-radius:var(--studio-jewel-radius-inner,10px)}
 .studio-drawing-stepper[data-studio-brush-width-wheel="true"]{cursor:ns-resize}
-.studio-drawing-input-hud-strip{display:inline-flex;flex:none;align-items:center;gap:2px;padding-inline-start:4px;border-inline-start:1px solid var(--color-line)}
+.studio-drawing-input-hud-strip{position:sticky;inset-inline-end:0;z-index:1;display:inline-flex;flex:none;align-items:center;gap:2px;margin-inline-start:auto;padding-inline-start:4px;border-inline-start:1px solid var(--color-line);background:var(--color-panel)}
 .studio-drawing-aux-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:color-mix(in oklch,var(--color-accent) 20%,var(--color-card));color:var(--color-accent);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
 .studio-drawing-zen-chip[aria-pressed="true"]{border-color:color-mix(in oklch,var(--color-accent) 60%,var(--color-line-strong));background:color-mix(in oklch,var(--color-accent) 18%,var(--color-panel));color:var(--color-accent);font-weight:700}
 .studio-drawing-ergonomics-bar[data-studio-compact-aux-collapsed="true"] [data-studio-aux-control="true"]{display:none}
-/* 1024px~1599px(1440px 포함) 데스크톱 상단 퀵 바 우측 넘침 방지: 44px 터치 타깃과 한 줄 라벨을 유지한 채 보조 아이콘·중복 런처를 간결 압축 */
-@media (min-width: 1024px) and (max-width: 1599px) {
+/* 768px~1599px(1440px 포함) 상단 퀵 바 우측 넘침 방지: 44px 터치 타깃과 한 줄 라벨을 유지한 채 보조 아이콘·중복 런처를 간결 압축하고 왼손/오른손 전환 버튼은 항상 유지 */
+@media (min-width: 768px) and (max-width: 1599px) {
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-page-position{padding:0 6px;gap:4px;max-width:104px}
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-ergonomics-bar{gap:1px}
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-ergonomics-chip{position:relative;padding:0 5px}
@@ -466,58 +511,58 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history{gap:2px}
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button{gap:4px;padding:0 6px}
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is(.studio-drawing-brush-label,.studio-drawing-ergonomics-compact-prefix){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-compact-icon-chip="true"],[data-studio-radial-quick-dial-trigger="true"],[data-studio-handedness-toggle="true"]){position:relative;padding:0;width:44px;min-width:44px}
-  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-compact-icon-chip="true"],[data-studio-radial-quick-dial-trigger="true"],[data-studio-handedness-toggle="true"])>span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-compact-icon-chip="true"],[data-studio-radial-quick-dial-trigger="true"],[data-studio-handedness-toggle="true"],[data-studio-zen-focus-toggle="true"],[data-studio-preview-hub-toggle="true"],[data-studio-pressure-preset],[data-studio-foley-preset]){position:relative;padding:0;width:44px;min-width:44px}
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-compact-icon-chip="true"],[data-studio-radial-quick-dial-trigger="true"],[data-studio-handedness-toggle="true"],[data-studio-zen-focus-toggle="true"],[data-studio-preview-hub-toggle="true"],[data-studio-pressure-preset],[data-studio-foley-preset])>span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) [data-studio-aux-tools-toggle="true"]{padding:0 6px;min-width:44px;gap:3px}
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) [data-studio-aux-tools-toggle="true"]>span:not(.studio-drawing-aux-badge){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
   /* 1440px 단일 행 가로 폭 여유 확보: 퀵 휠(Q)과 겹치는 중복 콤파스(Alt+Q)·미니 독 아이콘 숨김 */
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-radial-quick-dial-trigger="true"],[data-studio-mini-dock-toggle="true"]){display:none}
 }
-/* 1024px~1365px(1280px 포함) 협소 데스크톱에서는 보조 저빈도 아이콘 3종을 접어 보조·Zen·되돌리기 잘림을 방지한다. */
-@media (min-width: 1024px) and (max-width: 1365px) {
-  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-nib-vfx-mode],[data-studio-perspective-snap-quick-toggle="true"],[data-studio-handedness-toggle="true"]){display:none}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-brush-name{max-width:6rem}
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button{position:relative;padding:0;width:44px;min-width:44px}
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button>span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 }
-/* 1024px~1679px 구간에서는 좌측 레일·상단 7메뉴/스위처와 중복되는 퀵 바 5단계 필을 숨겨 한 줄 가독성을 확보한다. */
-@media (min-width: 1024px) and (max-width: 1679px) {
+/* 768px~1479px(1280px·1440px 포함)에서는 보조 저빈도 2종만 접어 집중·되돌리기·왼손잡이 토글이 모두 한 줄 안에 겹침 없이 노출되도록 한다. */
+@media (min-width: 768px) and (max-width: 1479px) {
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) :is([data-studio-nib-vfx-mode],[data-studio-perspective-snap-quick-toggle="true"]){display:none}
+}
+/* 768px~1679px 구간에서는 좌측 레일·상단 7메뉴/스위처와 중복되는 퀵 바 5단계 필을 숨겨 한 줄 가독성을 확보한다. */
+@media (min-width: 768px) and (max-width: 1679px) {
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-stage-pills{display:none}
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    top:50px;left:54px;right:12px;gap:3px;padding:0 4px;
-    max-width:calc(100% - 66px);
-    border-radius:var(--studio-jewel-radius-outer,14px);
-    box-shadow:inset 0 1px 0 color-mix(in oklch,var(--color-fg) 14%,transparent),var(--atelier-elevation-dock,0 8px 22px -10px color-mix(in oklch,var(--color-fg) 18%,transparent));
+    gap:3px;padding:0 6px;
+    max-width:none;
     transition:opacity 180ms cubic-bezier(.22,1,.36,1);
   }
-  /* 플로팅 퀵 바(y: 50~94px) 뒤로 우상단 협업·저장·보기 HUD가 겹치지 않도록 퀵 바 아래 기준선으로 분리한다. */
-  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-floating-controls]{
-    top:3.75rem;
-  }
+  /* 플로팅 HUD·저장·오프라인 배지가 정적 상단 바나 우하단 줌 맞춤 버튼과 겹치거나 세로로 늘어나지 않도록 분리한다. */
+  #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-floating-controls]{top:3.75rem;}
   #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]) [data-studio-canvas-viewport]>[data-studio-view-tools-hud]{
-    top:3.75rem;
+    top:0.75rem;
   }
-  /* 데스크톱에서 브러시·페이지·레이어 패널(z:35)이 열렸을 때 상단 플로팅 퀵 바가 패널 아래로 잘리지 않도록 안전 여백을 확보한다. */
+  /* 데스크톱·태블릿에서 브러시·페이지·레이어 패널(z:35)이 열렸을 때 컨텍스트 바가 패널 영역과 충돌하지 않도록 유지한다. */
   #studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true]):not([data-studio-handedness="left"]):not([data-studio-handedness="left-handed"]):is([data-studio-drawing-clarity-panel=brush],[data-studio-drawing-clarity-panel=pages]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    left:calc(min(320px,calc(100vw - 56px)) + 56px);
-    right:12px;
-    max-width:calc(100% - min(320px,calc(100vw - 56px)) - 68px);
+    padding-inline-start:8px;
   }
   #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=right]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    right:calc(var(--studio-drawing-inspector-width) + 12px);
-    max-width:calc(100% - var(--studio-drawing-inspector-width) - 66px);
+    padding-inline-end:8px;
   }
   #studio-app-shell[data-studio-drawing-clarity=true][data-studio-drawing-clarity-panel=layers]:not([data-studio-drawing-clarity-mobile=true]):has([data-studio-inspector-dock=left]) .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
-    left:calc(var(--studio-drawing-inspector-width) + 12px);
-    max-width:calc(100% - var(--studio-drawing-inspector-width) - 24px);
+    padding-inline-start:8px;
   }
-  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-draft-save-placement=floating]{
-    top:calc(6.5rem + env(safe-area-inset-top));
-  }
-  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-shell-floating-target="offline-readiness"]{
-    top:calc(9.5rem + env(safe-area-inset-top));
-  }
+  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-draft-save-placement=floating]{top:calc(6.5rem + env(safe-area-inset-top));bottom:auto;max-width:min(20rem,calc(100vw - 5rem));}
+  body:has(#studio-app-shell[data-studio-drawing-clarity=true]:not([data-studio-drawing-clarity-mobile=true])) [data-studio-shell-floating-target="offline-readiness"]{top:calc(9.5rem + env(safe-area-inset-top));bottom:auto;max-width:min(20rem,calc(100vw - 5rem));}
   #studio-app-shell[data-studio-stroke-active="true"] .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context){
+    opacity:1;
+    pointer-events:none;
+  }
+  #studio-app-shell[data-studio-stroke-active="true"] [data-studio-floating-controls]{
     opacity:0.24;
     pointer-events:none;
+    transition:opacity 180ms cubic-bezier(.22,1,.36,1);
   }
   #studio-app-shell[data-studio-zen-focus="true"] .studio-drawing-clarity-rail{
     opacity:0.18;
@@ -529,6 +574,11 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   #studio-app-shell[data-studio-zen-focus="true"] [data-studio-aux-control="true"]{
     display:none;
   }
+}
+
+/* 터치/모바일 환경에서는 데스크톱 키보드 단축키 배지(⌘[, Shift+↑↓ 등)를 숨긴다. */
+@media (pointer: coarse), (hover: none), (max-width: 1023px) {
+  [data-studio-editor="true"] :is(kbd,.studio-drawing-rail-kbd,[data-studio-layer-keyboard-help="true"]){display:none!important}
 }
 
 /* 왼손잡이 미러 레이아웃: 도구 레일 우측(order: 2) 이동 · 보석 인디케이터 및 플로팅 스트립 미러링 */
@@ -569,6 +619,328 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 @media (forced-colors: active) {
   #studio-app-shell .studio-drawing-clarity-rail .studio-drawing-clarity-tools>[data-studio-rail-tool-id]:is([aria-pressed=true],[aria-expanded=true])::before{
     border-color:Highlight;
+    box-shadow:none;
+  }
+}
+
+/* 멀티 피그먼트 OKLCH 미리보기·도구 칩 강조 · 320~1920px 랩 안전 · 고대비 테마 보강 */
+.studio-drawing-clarity-preview-btn{
+  border-color:color-mix(in oklch,oklch(0.62 0.17 188) 44%,var(--color-line-strong));
+  background:color-mix(in oklch,oklch(0.62 0.17 188) 10%,var(--color-card));
+  color:var(--color-fg);
+}
+.studio-drawing-clarity-preview-btn:hover:not(:disabled),
+.studio-drawing-clarity-preview-btn[aria-expanded="true"]{
+  border-color:oklch(0.60 0.18 188);
+  background:color-mix(in oklch,oklch(0.62 0.17 188) 20%,var(--color-panel));
+  box-shadow:inset 0 1px 0 color-mix(in oklch,oklch(0.75 0.14 188) 38%,transparent);
+}
+.studio-drawing-preview-hub-chip{
+  border-color:color-mix(in oklch,oklch(0.62 0.18 252) 34%,transparent);
+  color:var(--color-fg);
+}
+.studio-drawing-preview-hub-chip:hover:not(:disabled){
+  border-color:color-mix(in oklch,oklch(0.62 0.18 252) 55%,var(--color-line-strong));
+  background:color-mix(in oklch,oklch(0.62 0.18 252) 12%,var(--color-raised));
+}
+.studio-drawing-preview-hub-chip[aria-expanded="true"]{
+  border-color:oklch(0.60 0.19 252);
+  background:color-mix(in oklch,oklch(0.62 0.18 252) 18%,var(--color-panel));
+  color:oklch(0.54 0.19 252);
+  font-weight:700;
+}
+.studio-drawing-clarity-rail [data-studio-rail-all-tools="true"]{
+  --studio-jewel-ink:oklch(0.62 0.17 176);
+}
+.studio-drawing-clarity-rail .studio-drawing-clarity-tools>[data-studio-rail-tool-id] .studio-tool-art{
+  border-radius:6px;
+}
+.studio-drawing-clarity-rail .studio-drawing-clarity-tools>[data-studio-rail-tool-id]:is([aria-pressed=true],[aria-expanded=true]) .studio-tool-art{
+  box-shadow:0 0 0 1.5px color-mix(in oklch,var(--studio-jewel-ink) 52%,transparent);
+}
+.studio-drawing-clarity-save:hover:not(:disabled){
+  border-color:oklch(0.60 0.17 156);
+  background:color-mix(in oklch,oklch(0.60 0.17 156) 10%,var(--color-raised));
+}
+:root[data-design-theme="contrast"] .studio-drawing-clarity-button,
+:root[data-design-theme="contrast"] .studio-drawing-omnibox,
+:root[data-design-theme="contrast"] .studio-drawing-page-position,
+:root[data-design-theme="contrast"] .studio-drawing-ergonomics-chip,
+:root[data-design-theme="contrast"] .studio-drawing-clarity-rail .studio-drawing-clarity-tools>[data-studio-rail-tool-id]{
+  border-width:1.5px;
+  border-color:var(--color-fg);
+  color:var(--color-fg);
+}
+:root[data-design-theme="contrast"] .studio-drawing-clarity-button[aria-pressed="true"],
+:root[data-design-theme="contrast"] .studio-drawing-ergonomics-chip[aria-pressed="true"],
+:root[data-design-theme="contrast"] .studio-drawing-clarity-preview-btn[aria-expanded="true"],
+:root[data-design-theme="contrast"] .studio-drawing-preview-hub-chip[aria-expanded="true"]{
+  outline:2px solid var(--color-accent);
+  outline-offset:-2px;
+}
+
+/* Calm Atelier Pro Studio Chrome: 3-Zone 44px 상단 헤더 + 4-Pod 44px 브러시·옵션 인스트루먼트 바 */
+.studio-drawing-clarity-header [data-studio-editor-return="lane"]{
+  border:5px solid transparent;
+  border-radius:14px;
+  background:transparent;
+  background-clip:padding-box;
+  color:var(--color-fg-2);
+  padding:0 9px;
+  box-shadow:none;
+  transition:background-color 150ms cubic-bezier(.16,1,.3,1),color 150ms cubic-bezier(.16,1,.3,1),box-shadow 150ms cubic-bezier(.16,1,.3,1);
+}
+.studio-drawing-clarity-header [data-studio-editor-return="lane"]:hover:not(:disabled){
+  background:color-mix(in oklch,var(--color-raised) 86%,var(--color-panel));
+  color:var(--color-fg);
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--color-line) 74%,transparent);
+}
+.studio-drawing-header-utility-cluster{
+  display:inline-flex;
+  align-items:center;
+  height:36px;
+  gap:1px;
+  padding:2px 3px;
+  border:1px solid color-mix(in oklch,var(--color-line) 72%,transparent);
+  border-radius:10px;
+  background:color-mix(in oklch,var(--color-raised) 52%,var(--color-panel));
+}
+.studio-drawing-header-utility-cluster :is(.studio-drawing-omnibox,.studio-drawing-clarity-compact-btn,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"]){
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--color-fg-2);
+  box-shadow:none;
+  padding:0 9px;
+}
+.studio-drawing-header-utility-cluster :is(.studio-drawing-omnibox,.studio-drawing-clarity-compact-btn,.studio-drawing-clarity-preview-btn,[data-studio-clarity-history-btn="true"]):hover:not(:disabled){
+  background:transparent;
+  color:var(--color-fg);
+}
+.studio-drawing-header-utility-cluster .studio-drawing-clarity-preview-btn[aria-expanded="true"]{
+  background:transparent;
+  color:oklch(0.50 0.17 188);
+}
+.studio-drawing-header-divider{
+  display:block;
+  width:1px;
+  height:20px;
+  flex-shrink:0;
+  margin-inline:2px;
+  background:color-mix(in oklch,var(--color-line-strong) 78%,transparent);
+}
+.studio-drawing-header-action-cluster{
+  display:inline-flex;
+  align-items:center;
+  gap:0;
+}
+.studio-drawing-header-action-cluster :is(.studio-drawing-clarity-save,.studio-drawing-clarity-share,.studio-drawing-clarity-export){
+  border:5px solid transparent;
+  border-radius:14px;
+  background-clip:padding-box;
+  padding:0 11px;
+}
+.studio-drawing-header-action-cluster .studio-drawing-clarity-save{
+  background:var(--color-card);
+  color:var(--color-fg);
+  box-shadow:inset 0 0 0 1px var(--color-line-strong);
+}
+.studio-drawing-header-action-cluster .studio-drawing-clarity-save:hover:not(:disabled){
+  background:color-mix(in oklch,oklch(0.60 0.17 156) 9%,var(--color-card));
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,oklch(0.60 0.17 156) 56%,var(--color-line));
+}
+.studio-drawing-header-action-cluster .studio-drawing-clarity-share{
+  background:color-mix(in oklch,var(--color-accent) 11%,var(--color-card));
+  color:var(--color-fg);
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--color-accent) 34%,var(--color-line));
+}
+.studio-drawing-header-action-cluster .studio-drawing-clarity-share:hover:not(:disabled){
+  background:color-mix(in oklch,var(--color-accent) 18%,var(--color-card));
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--color-accent) 56%,var(--color-line));
+}
+.studio-drawing-header-action-cluster .studio-drawing-clarity-export{
+  background:var(--color-accent);
+  color:var(--color-on-accent);
+  font-weight:600;
+}
+.studio-drawing-header-action-cluster .studio-drawing-clarity-export:hover:not(:disabled){
+  background:color-mix(in oklch,var(--color-accent) 88%,var(--color-fg));
+  color:var(--color-on-accent);
+}
+
+/* 2행 인스트루먼트 4-Pod 구조: 페이지 · 브러시/두께/주색 · 필기감/보조 · 뷰/실행취소 */
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-page-position{
+  border:5px solid transparent;
+  border-radius:14px;
+  background:color-mix(in oklch,var(--color-raised) 56%,var(--color-card));
+  background-clip:padding-box;
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--color-line-strong) 78%,transparent);
+  padding:0 10px;
+  font-variant-numeric:tabular-nums;
+}
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-page-position:hover{
+  background:var(--color-card);
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--color-accent) 52%,var(--color-line));
+}
+.studio-drawing-instrument-pod{
+  display:inline-flex;
+  align-items:center;
+  flex-shrink:0;
+  height:36px;
+  gap:1px;
+  padding:2px 3px;
+  border:1px solid color-mix(in oklch,var(--color-line) 74%,transparent);
+  border-radius:10px;
+  background:color-mix(in oklch,var(--color-raised) 52%,var(--color-panel));
+}
+.studio-drawing-instrument-pod--brush{
+  background:color-mix(in oklch,var(--color-raised) 62%,var(--color-panel));
+  border-color:color-mix(in oklch,var(--color-line-strong) 72%,transparent);
+}
+.studio-drawing-instrument-pod--view{
+  position:sticky;
+  inset-inline-end:0;
+  z-index:2;
+  margin-inline-start:auto;
+  background:var(--color-panel);
+}
+@media (max-width: 1279px) {
+  .studio-drawing-instrument-pod--view{
+    position:static;
+  }
+}
+.studio-drawing-instrument-pod--view .studio-drawing-input-hud-strip{
+  position:static;
+  inset-inline-end:auto;
+  margin-inline-start:0;
+  padding-inline-start:3px;
+  background:transparent;
+  border-inline-start:1px solid color-mix(in oklch,var(--color-line) 72%,transparent);
+}
+.studio-drawing-instrument-pod .studio-drawing-stepper{
+  position:relative;
+  border-inline:0;
+  padding-inline:3px;
+}
+.studio-drawing-instrument-pod .studio-drawing-stepper::before,
+.studio-drawing-instrument-pod .studio-drawing-stepper::after{
+  content:"";
+  display:block;
+  width:1px;
+  height:18px;
+  flex-shrink:0;
+  background:color-mix(in oklch,var(--color-line-strong) 68%,transparent);
+}
+.studio-drawing-instrument-pod .studio-drawing-stepper::before{margin-inline-end:2px}
+.studio-drawing-instrument-pod .studio-drawing-stepper::after{margin-inline-start:2px}
+.studio-drawing-instrument-pod .studio-drawing-stabilizer-group{
+  padding-inline-end:2px;
+  border-inline-end:0;
+}
+#studio-app-shell .studio-drawing-instrument-pod--brush [data-studio-brush-active-pill]{
+  border-color:transparent!important;
+  background:transparent!important;
+  padding:0 8px;
+}
+/* 주 색 동심원 컬러 스와치 링: 네이티브 검은 사각 테두리를 숨기고 정갈한 원형 피그먼트 링으로 교체 */
+.studio-drawing-color-swatch-ring{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:44px;
+  flex-shrink:0;
+  border-radius:8px;
+}
+.studio-drawing-color-swatch-ring[data-disabled="true"]{
+  opacity:.45;
+  cursor:not-allowed;
+}
+.studio-drawing-color-swatch-fill{
+  display:block;
+  width:22px;
+  height:22px;
+  border-radius:999px;
+  box-shadow:0 0 0 2px var(--color-panel),0 0 0 3.5px color-mix(in oklch,var(--color-line-strong) 82%,transparent),inset 0 1px 1px color-mix(in oklch,var(--color-fg) 18%,transparent);
+  pointer-events:none;
+  transition:transform 150ms cubic-bezier(.16,1,.3,1),box-shadow 150ms cubic-bezier(.16,1,.3,1);
+}
+.studio-drawing-color-swatch-ring:not([data-disabled="true"]):hover .studio-drawing-color-swatch-fill{
+  box-shadow:0 0 0 2px var(--color-panel),0 0 0 3.5px var(--color-accent),inset 0 1px 1px color-mix(in oklch,var(--color-fg) 18%,transparent);
+}
+.studio-drawing-color-swatch-ring:has(.studio-drawing-ergonomics-color:focus-visible){
+  outline:2px solid var(--color-accent);
+  outline-offset:-5px;
+}
+.studio-drawing-color-swatch-ring>.studio-drawing-ergonomics-color{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  min-width:44px;
+  min-height:44px;
+  margin:0;
+  padding:0;
+  border:0;
+  opacity:0;
+  cursor:pointer;
+}
+/* 포드 4(우): 실행취소 · 다시 이중 세그먼트 캡슐 */
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-context-actions{
+  padding-inline-start:6px;
+  border-inline-start:0;
+}
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history{
+  height:36px;
+  gap:1px;
+  padding:2px 3px;
+  border:1px solid color-mix(in oklch,var(--color-line) 76%,transparent);
+  border-radius:10px;
+  background:color-mix(in oklch,var(--color-raised) 56%,var(--color-panel));
+}
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button{
+  position:relative;
+  isolation:isolate;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--color-fg);
+  box-shadow:none;
+}
+.studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button+button::after{
+  content:"";
+  position:absolute;
+  inset:13px auto 13px -1px;
+  width:1px;
+  background:color-mix(in oklch,var(--color-line-strong) 65%,transparent);
+  pointer-events:none;
+}
+@media (min-width: 768px) and (max-width: 1365px) {
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button{
+    position:relative;padding:0;width:44px;min-width:44px;
+  }
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button>span{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-header-utility-cluster{padding:2px}
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-header-action-cluster .studio-drawing-clarity-share{min-width:44px;width:44px;padding:0}
+  #studio-app-shell[data-studio-drawing-clarity-tablet="true"] .studio-drawing-header-divider{margin-inline:0}
+}
+@media (forced-colors: active) {
+  .studio-drawing-classic-menubar,
+  .studio-drawing-header-utility-cluster,
+  .studio-drawing-instrument-pod,
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history{
+    border:1px solid CanvasText;
+    background:Canvas;
+  }
+  .studio-drawing-header-action-cluster :is(.studio-drawing-clarity-save,.studio-drawing-clarity-share,.studio-drawing-clarity-export),
+  .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-page-position{
+    border:1px solid ButtonText;
+    border-radius:9px;
     box-shadow:none;
   }
 }

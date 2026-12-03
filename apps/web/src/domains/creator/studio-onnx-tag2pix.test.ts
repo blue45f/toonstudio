@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -10,7 +10,10 @@ import type {
 import {
   findStudioOnnxModelDescriptor,
 } from "./studio-onnx-model-registry";
-import { sha256HexPortable } from "./studio-sha256";
+import {
+  STUDIO_TAG2PIX_BUNDLED_WEIGHTS_DISABLED_REASON,
+  loadStudioTag2pixModelBytes,
+} from "./studio-onnx-runtime-assets";
 import {
   STUDIO_TAG2PIX_INPUT_SIZE,
   STUDIO_TAG2PIX_MODEL_BYTE_LENGTH,
@@ -29,7 +32,7 @@ import {
 } from "./studio-onnx-tag2pix";
 
 const PIXELS = STUDIO_TAG2PIX_INPUT_SIZE * STUDIO_TAG2PIX_INPUT_SIZE;
-const MODEL_PATH = "apps/web/src/domains/creator/assets/tag2pix.onnx";
+const RETIRED_NC_MODEL_PATH = "apps/web/src/domains/creator/assets/tag2pix.onnx";
 
 function fakeReceipt(
   executionProvider: "webgpu" | "wasm",
@@ -84,7 +87,7 @@ function fakeProvider(
 }
 
 describe("STUDIO_TAG2PIX_MODEL_DESCRIPTOR", () => {
-  it("registers cleanly and pins the bundled asset digest", () => {
+  it("registers BYO descriptor cleanly while ensuring non-commercial weights are not bundled", async () => {
     const registry = createStudioTag2pixModelRegistry();
     const found = findStudioOnnxModelDescriptor(
       registry,
@@ -92,10 +95,9 @@ describe("STUDIO_TAG2PIX_MODEL_DESCRIPTOR", () => {
       STUDIO_TAG2PIX_MODEL_VERSION,
     );
     expect(found).toEqual(STUDIO_TAG2PIX_MODEL_DESCRIPTOR);
-    const bytes = readFileSync(MODEL_PATH);
-    expect(bytes.byteLength).toBe(STUDIO_TAG2PIX_MODEL_BYTE_LENGTH);
-    expect(`sha256:${sha256HexPortable(new Uint8Array(bytes))}`).toBe(
-      STUDIO_TAG2PIX_MODEL_SHA256,
+    expect(existsSync(RETIRED_NC_MODEL_PATH)).toBe(false);
+    await expect(loadStudioTag2pixModelBytes()).rejects.toThrow(
+      STUDIO_TAG2PIX_BUNDLED_WEIGHTS_DISABLED_REASON,
     );
   });
 });

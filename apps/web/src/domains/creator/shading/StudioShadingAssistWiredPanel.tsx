@@ -464,7 +464,7 @@ export function StudioShadingAssistWiredPanel({
       {quickCompassOpen ? (
         <Suspense
           fallback={
-            <div aria-busy="true" className="h-24 rounded-xl bg-raised/60 motion-safe:animate-pulse" />
+            <div aria-busy="true" className="skeleton skeleton-group h-24 rounded-xl" />
           }
         >
           <LazyQuickShadingAssistPanel

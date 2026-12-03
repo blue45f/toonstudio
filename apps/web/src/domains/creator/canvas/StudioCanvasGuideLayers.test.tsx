@@ -173,13 +173,13 @@ describe("StudioCanvasGuideUnderlay", () => {
       {
         listening: false,
         perfectDrawEnabled: false,
-        stroke: "rgba(124, 92, 252, 0.24)",
+        stroke: "rgba(37, 99, 235, 0.20)",
         strokeWidth: 0.5,
       },
       {
         listening: false,
         perfectDrawEnabled: false,
-        stroke: "rgba(124, 92, 252, 0.46)",
+        stroke: "rgba(37, 99, 235, 0.42)",
         strokeWidth: 0.675,
       },
     ]);
@@ -344,7 +344,7 @@ describe("StudioCanvasGuideOverlayLayers", () => {
     expect(setSymmetryCenterY).toHaveBeenCalledWith(0);
     expect(capture.lines.filter((line) => line.stroke === "#0ea5e9" && line.opacity === 0.7))
       .toHaveLength(4);
-    expect(capture.lines.filter((line) => line.stroke === "#a855f7")).toHaveLength(4);
+    expect(capture.lines.filter((line) => line.stroke === "#0d9488")).toHaveLength(4);
   });
 
   it("forwards drawing-assist transactions and hides them outside drawing mode", () => {

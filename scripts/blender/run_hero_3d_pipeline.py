@@ -9,7 +9,7 @@ VRM 1.0 히어로 아바타 8종(`export_vrm1_hero.py`), 그리고 `toonstudio-k
 Blender 5.3 불변 실행 규약:
 - `/Users/hjunkim/.local/bin/blender --background --factory-startup --python-exit-code 42 --python <script.py> -- <args>`
 - `--addons` 플래그 사용 금지(각 스크립트 내부에서 `addon_enable` 직접 호출).
-- Character Lab 키트 v2 코덱: 오직 `KHR_mesh_quantization` 허용(Draco/meshopt/KTX2/WebP 전면 금지).
+- Character Lab 키트 v2 코덱: `KHR_draco_mesh_compression` 영구 금지. `KHR_mesh_quantization`·`EXT_meshopt_compression`·`KHR_texture_basisu`·`EXT_texture_webp` 허용(`--strict-uncompressed-kit`로 레거시 비압축 검사 복귀 가능).
 - BG3D 코덱: `EXT_meshopt_compression` 허용(`KHR_draco_mesh_compression` 금지, 8노드 보존).
 
 실행 예:
@@ -69,7 +69,24 @@ HERO_VRM_ORDER: tuple[str, ...] = (
     "chibi-mascot",
 )
 
-KIT_FORBIDDEN_EXTENSIONS: frozenset[str] = frozenset(
+# Character Lab 키트 코덱 정책:
+# - KHR_draco_mesh_compression 은 정점 재정렬·외부 디코더 의존으로 영구 금지한다.
+# - VRM·캐릭터 런타임 코덱 헬퍼(studio-vrm-gltf-codec-runtime.ts)에서 Meshopt + KTX2(BasisU)가
+#   활성화됨에 따라 EXT_meshopt_compression · KHR_texture_basisu · EXT_texture_webp 를 공식 지원한다.
+KIT_ALWAYS_FORBIDDEN_EXTENSIONS: frozenset[str] = frozenset(
+    {
+        "KHR_draco_mesh_compression",
+    }
+)
+KIT_SUPPORTED_CODEC_EXTENSIONS: frozenset[str] = frozenset(
+    {
+        "KHR_mesh_quantization",
+        "EXT_meshopt_compression",
+        "KHR_texture_basisu",
+        "EXT_texture_webp",
+    }
+)
+KIT_LEGACY_STRICT_FORBIDDEN_EXTENSIONS: frozenset[str] = frozenset(
     {
         "KHR_draco_mesh_compression",
         "EXT_meshopt_compression",
@@ -77,6 +94,7 @@ KIT_FORBIDDEN_EXTENSIONS: frozenset[str] = frozenset(
         "EXT_texture_webp",
     }
 )
+KIT_FORBIDDEN_EXTENSIONS: frozenset[str] = KIT_ALWAYS_FORBIDDEN_EXTENSIONS
 
 ACCESSORY_ANCHOR_BONES: dict[str, str] = {
     "head-top": "head",
@@ -396,11 +414,16 @@ def build_kit_skeleton_block() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def inspect_kit_glb_meshes(glb_path: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
+def inspect_kit_glb_meshes(
+    glb_path: Path,
+    *,
+    allow_compressed_codecs: bool = True,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]]:
     """Character Lab 키트 GLB의 메시 목록, 재질 목록, 확장 목록을 추출하고 금지 코덱을 차단한다."""
     doc = read_glb_json(glb_path)
     exts = sorted(set(doc.get("extensionsUsed", [])) | set(doc.get("extensionsRequired", [])))
-    bad = sorted(set(exts) & KIT_FORBIDDEN_EXTENSIONS)
+    forbidden = KIT_FORBIDDEN_EXTENSIONS if allow_compressed_codecs else KIT_LEGACY_STRICT_FORBIDDEN_EXTENSIONS
+    bad = sorted(set(exts) & forbidden)
     if bad:
         raise RuntimeError(f"Character Lab 키트 금지 코덱 감지({glb_path.name}): {bad}")
 
@@ -514,6 +537,7 @@ def assemble_kit_v2_manifest(
     *,
     kit_dir: Path = KIT_V2_DIR,
     vrm_hero_dir: Path = VRM_HERO_DIR,
+    allow_compressed_codecs: bool = True,
 ) -> dict[str, Any]:
     """5종 베이스 + 표정 + 16종 핸드 포즈 + 발견된 파츠 + 8종 VRM 히어로를 종합해 `kit.json`을 생성한다."""
     bases_dir = kit_dir / "bases"
@@ -531,7 +555,9 @@ def assemble_kit_v2_manifest(
         if not glb_path.is_file() or not meta_path.is_file():
             raise FileNotFoundError(f"필수 v2 베이스 산출물 누락: {arch_id}")
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        meshes, mat_list, exts = inspect_kit_glb_meshes(glb_path)
+        meshes, mat_list, exts = inspect_kit_glb_meshes(
+            glb_path, allow_compressed_codecs=allow_compressed_codecs
+        )
         for me in mat_list:
             materials.setdefault(me["name"], _infer_material_entry(me["name"], me["doubleSided"]))
 
@@ -578,7 +604,9 @@ def assemble_kit_v2_manifest(
             slot = "top" if slot_or_layer in ("inner", "outer") else ("bottom" if slot_or_layer == "legwear" else slot_or_layer)
             layer = slot_or_layer if slot_or_layer in ("inner", "outer", "legwear") else None
             part_id = f"{slot}/{stem}"
-            meshes, mat_list, exts = inspect_kit_glb_meshes(glb_path)
+            meshes, mat_list, exts = inspect_kit_glb_meshes(
+            glb_path, allow_compressed_codecs=allow_compressed_codecs
+        )
             for me in mat_list:
                 materials.setdefault(me["name"], _infer_material_entry(me["name"], me["doubleSided"], slot_hint=slot_or_layer))
             shapes = sorted(
@@ -687,8 +715,16 @@ def assemble_kit_v2_manifest(
             "rootScale": 1,
         },
         "codecPolicy": {
-            "allowedExtensions": ["KHR_mesh_quantization"],
-            "forbiddenExtensions": sorted(KIT_FORBIDDEN_EXTENSIONS),
+            "allowedExtensions": (
+                sorted(KIT_SUPPORTED_CODEC_EXTENSIONS)
+                if allow_compressed_codecs
+                else ["KHR_mesh_quantization"]
+            ),
+            "forbiddenExtensions": sorted(
+                KIT_FORBIDDEN_EXTENSIONS
+                if allow_compressed_codecs
+                else KIT_LEGACY_STRICT_FORBIDDEN_EXTENSIONS
+            ),
         },
         "provenance": {
             "noticeFile": "NOTICE.md",
@@ -821,6 +857,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--dry-run", action="store_true", help="실제 실행 없이 명령만 출력")
     parser.add_argument("--verify-only", action="store_true", help="Blender 생성 없이 감사·매니페스트 조립만 수행")
+    parser.add_argument(
+        "--strict-uncompressed-kit",
+        action="store_true",
+        help="레거시 비압축 키트 모드(EXT_meshopt_compression·KHR_texture_basisu·EXT_texture_webp 차단)",
+    )
     parser.add_argument("--report", type=Path, default=None, help="실행 결과 JSON 리포트 저장 경로")
     args = parser.parse_args(argv)
 
@@ -953,7 +994,11 @@ def main(argv: list[str] | None = None) -> int:
 
         elif stage == "kit-json":
             if not args.dry_run:
-                manifest = assemble_kit_v2_manifest(kit_dir=KIT_V2_DIR, vrm_hero_dir=VRM_HERO_DIR)
+                manifest = assemble_kit_v2_manifest(
+                    kit_dir=KIT_V2_DIR,
+                    vrm_hero_dir=VRM_HERO_DIR,
+                    allow_compressed_codecs=not args.strict_uncompressed_kit,
+                )
                 report["kitJsonSummary"] = {
                     "schema": manifest["schema"],
                     "bases": len(manifest["bases"]),

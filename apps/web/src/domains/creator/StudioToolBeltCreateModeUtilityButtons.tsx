@@ -194,7 +194,7 @@ export const StudioToolBeltCreateModeUtilityButtons = memo(function StudioToolBe
           className={cn(
             toolBtn(teamPanelOpen),
             iconToolBtnTouch,
-            "relative gap-1 px-2.5 font-medium text-xs text-accent hover:bg-accent/15 border border-accent/30 rounded-full transition-all shadow-sm"
+            "relative gap-1 px-2.5 font-medium text-xs text-accent hover:bg-accent/15 border border-accent/30 rounded-full transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none shadow-sm"
           )}
         >
           <UsersRound
@@ -204,10 +204,7 @@ export const StudioToolBeltCreateModeUtilityButtons = memo(function StudioToolBe
             className={studioToolIconClass({ tone: "accent" })}
           />
           <span className="hidden sm:inline font-semibold text-[0.7rem] text-accent">팀 &amp; 실시간 공유</span>
-          <span className="relative flex size-2 shrink-0">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-75" />
-            <span className="relative inline-flex size-2 rounded-full bg-accent" />
-          </span>
+          <span aria-hidden="true" className="inline-flex size-2 shrink-0 rounded-full bg-accent" />
         </button>
       </StudioToolBeltHintTarget>
       <StudioToolBeltHintTarget hint={hints.continuity}>

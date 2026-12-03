@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -16,6 +17,8 @@ export interface SiteArtSurfaceSpotlightProps {
   readonly cardId?: SiteArtCardId;
   readonly pathname?: string;
   readonly compact?: boolean;
+  readonly collapsible?: boolean;
+  readonly defaultOpen?: boolean;
   readonly defaultLensId?: SiteArtInteractiveLens["id"];
   readonly className?: string;
 }
@@ -24,6 +27,8 @@ export function SiteArtSurfaceSpotlight({
   cardId,
   pathname,
   compact = false,
+  collapsible = true,
+  defaultOpen = false,
   defaultLensId = "curation",
   className = "",
 }: SiteArtSurfaceSpotlightProps) {
@@ -55,22 +60,11 @@ export function SiteArtSurfaceSpotlight({
     "--nb-secondary": activePreviewCard.secondaryHex,
   } as CSSProperties;
 
-  return (
-    <section
-      className={`nb-site-spotlight-shell ${className}`.trim()}
-      data-smart-ai-spotlight={card.cardId}
-      data-smart-ai-domain={card.domain}
-      data-own-control-size="true"
-      aria-label={
-        isEn
-          ? `${card.title.en} Atelier Guide`
-          : `${card.title.ko} 아틀리에 가이드`
-      }
+  const spotlightContent = (
+    <div
+      className={`nb-site-spotlight ${compact ? "nb-site-spotlight--compact" : ""}`.trim()}
+      style={customVars}
     >
-      <div
-        className={`nb-site-spotlight ${compact ? "nb-site-spotlight--compact" : ""}`.trim()}
-        style={customVars}
-      >
         <div className="nb-site-spotlight__visual" aria-hidden="true">
           <img
             src={activePreviewCard.src640}
@@ -281,6 +275,51 @@ export function SiteArtSurfaceSpotlight({
           </div>
         </div>
       </div>
+  );
+
+  return (
+    <section
+      className={`nb-site-spotlight-shell ${className}`.trim()}
+      data-smart-ai-spotlight={card.cardId}
+      data-smart-ai-domain={card.domain}
+      data-own-control-size="true"
+      aria-label={
+        isEn
+          ? `${card.title.en} Atelier Guide`
+          : `${card.title.ko} 아틀리에 가이드`
+      }
+    >
+      {collapsible ? (
+        <details
+          className="nb-site-spotlight-disclosure"
+          open={defaultOpen || undefined}
+          style={customVars}
+        >
+          <summary className="nb-site-spotlight-summary">
+            <span className="nb-site-spotlight-summary__meta">
+              <img
+                src={activePreviewCard.src320}
+                alt=""
+                aria-hidden="true"
+                width={96}
+                height={60}
+                loading="lazy"
+                decoding="async"
+                className="nb-site-spotlight-summary__thumb"
+              />
+              <span className="nb-site-spotlight-summary__stage">{pick(card.stageBadge)}</span>
+              <span className="nb-site-spotlight-summary__title">{pick(card.title)}</span>
+            </span>
+            <span className="nb-site-spotlight-summary__action">
+              <span>{isEn ? "Atelier guide" : "아틀리에 가이드"}</span>
+              <ChevronDown size={15} strokeWidth={1.8} aria-hidden="true" className="nb-site-spotlight-summary__chevron" />
+            </span>
+          </summary>
+          {spotlightContent}
+        </details>
+      ) : (
+        spotlightContent
+      )}
     </section>
   );
 }

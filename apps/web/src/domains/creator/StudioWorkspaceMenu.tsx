@@ -1153,8 +1153,8 @@ export function StudioWorkspaceMenu({
         <span className="min-w-0 truncate">{activeWorkspace?.name ?? "작업공간"}</span>
         {" "}
         {dirty ? (
-          <span className="shrink-0 rounded-full bg-warn/15 px-1.5 py-0.5 text-[0.6875rem] font-bold text-warn">
-            변경됨
+          <span className={cn("shrink-0 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold", activeIsCustom ? "bg-warn/15 text-warn" : "bg-accent-soft text-fg-2")}>
+            {activeIsCustom ? "변경됨" : "배치 변경됨"}
           </span>
         ) : null}
         {" "}

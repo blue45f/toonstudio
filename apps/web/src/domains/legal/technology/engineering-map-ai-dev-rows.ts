@@ -567,17 +567,17 @@ export const AI_DEV_TOOL_ROWS: readonly EngineeringMapRow[] = [
     link: { title: "Model Context Protocol", url: "https://modelcontextprotocol.io/" },
     evidence: [
       "docs/studio-3d-mcp-cli.md",
-      "apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json",
+      "apps/web/public/assets/3d/environments/authored-v1/manifest.json",
     ],
     cells: cells({
       kind: MCP,
       what: t(
-        "Tripo의 공식 MCP로 환경 에셋 10개를 만들고(Meshy·Hyper3D는 연결만 준비), 공급자·작업 ID·처리 스크립트, 크레딧, 라이선스를 manifest에 남겼습니다. 결제수단은 쓰지 않았습니다.",
-        "Ten environment assets were made through Tripo's official MCP (Meshy and Hyper3D are only prepared for connection), and the provider, task IDs, processing script, credits and license were recorded in a manifest. No payment method was used.",
+        "초기 Tripo 무료 API 지갑 환경 팩(mcp-free-v1)은 상업권 부재로 2026-12-02 완전 퇴역·삭제하고, 자체 Blender 절차 생성 CC0 팩(authored-v1) 10종으로 대체했습니다.",
+        "The initial Tripo free-wallet environment pack (mcp-free-v1) was retired and removed on 2026-12-02 due to missing commercial rights, and replaced by ten self-authored CC0 procedural Blender modules (authored-v1).",
       ),
       where: t(
-        "에셋 제작 단계 · docs/studio-3d-mcp-cli.md, apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json (2026-09-25 생성)",
-        "The asset production stage: docs/studio-3d-mcp-cli.md and apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json (generated 2026-09-25).",
+        "에셋 제작 단계 · docs/studio-3d-mcp-cli.md, apps/web/public/assets/3d/environments/authored-v1/manifest.json",
+        "The asset production stage: docs/studio-3d-mcp-cli.md and apps/web/public/assets/3d/environments/authored-v1/manifest.json.",
       ),
       guard: t(
         "유료 업그레이드·카드 등록·자동 충전은 금지이고, 유료 API 제출은 --confirm이 없으면 시험 실행입니다. MCP 서버 등록은 개발자 PC에만 있어 저장소로 검증할 수 없습니다.",

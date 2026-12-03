@@ -44,7 +44,7 @@ interface MobileHeaderNavigationProps {
   closeForUtility?: () => void;
   onOpenMenu?: (trigger: HTMLButtonElement) => void;
   isActive: (href: string, exact?: boolean) => boolean;
-  isPurposeActive: (href: string, exact?: boolean) => boolean;
+  isPurposeActive?: (href: string, exact?: boolean) => boolean;
   currentPurposeHref?: SiteMobilePurposeHref | null;
   hideBottomTabs?: boolean;
   /** Responsive gate: the bottom tab bar renders only on the mobile viewport,
@@ -370,10 +370,12 @@ export function MobileHeaderNavigation({
               const tabRole = resolvePageRoleJourney(item.href);
               const className = cx(
                 "site-bottom-tabs__link relative flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-1 overflow-hidden px-0.5 py-2 text-xs font-medium break-keep outline-none transition-[color,transform] duration-150 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:active:scale-100",
-                active ? "text-fg" : "text-fg-3 hover:text-fg-2"
+                active ? "font-semibold text-accent" : "text-fg-2 hover:text-fg"
               );
               const content = <>
-                <span className="site-bottom-tabs__icon relative grid size-8 shrink-0 place-items-center"><Icon size={22} strokeWidth={1.75} aria-hidden="true" /></span>
+                <span className="site-bottom-tabs__icon relative grid size-8 shrink-0 place-items-center">
+                  <Icon size={20} strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+                </span>
                 <span className="min-w-0 max-w-full truncate text-[11px] leading-tight">{label}</span>
               </>;
               return item.id === "all-menu" && onOpenMenu ? <button

@@ -66,21 +66,45 @@
   top: 6px;
 }
 
-/* 제목 아래 27px에는 기본 크기 안내와 200% 확대(24px) 한 줄 안내가 잘림 없이 들어간다. */
+/* 모바일 상단바 상단의 강한 2px 강조 띠를 걷어내 44px 헤더와 캔버스 경계를 차분하게 맞춘다. */
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header::after {
+  border-block-start: 0;
+  border-block-end: 1px solid var(--color-line);
+}
+
+/* 44px 헤더 안에서 제목과 저장 상태를 여유 있게 배치해 하단 글자 잘림을 없앤다. */
 @media (max-width: 559px) {
-  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
-    top: 0;
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title h1 {
+    top: 3px;
+    font-size: 12px;
     line-height: 16px;
   }
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] {
+    padding-block: 20px 4px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] > svg {
+    margin-bottom: 1px;
+  }
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true] > span:not([data-studio-connection-notice-summary]) {
+    line-height: 1.2;
+  }
+  .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has([data-studio-connection-notice-summary]:not(:empty)) h1 {
+    top: 2px;
+    font-size: 12px;
+    line-height: 15px;
+  }
   .studio-drawing-clarity-mobile-header button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > svg {
-    top: 1px;
+    top: 3px;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
-    padding-block: 0 1px;
+    padding-block: 18px 2px;
+    font-size: 11px;
   }
   #studio-app-shell[data-studio-drawing-clarity-mobile=true] button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
-    line-height: 1.125;
-    max-height: 27px;
+    line-height: 1.15;
+    max-height: 24px;
   }
 }
 
@@ -152,12 +176,28 @@
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-context {
   position: relative;
   z-index: 45;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-start;
   height: auto;
   min-height: 44px;
   max-height: none;
   column-gap: 4px;
   padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   overscroll-behavior-x: contain;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-context::-webkit-scrollbar {
+  display: none;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-context .studio-drawing-clarity-context-actions {
+  flex-shrink: 0;
+  min-width: max-content;
 }
 
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-context :is(button, summary) {
@@ -177,9 +217,61 @@
   }
 }
 
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-context .studio-drawing-clarity-history {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-context .studio-drawing-clarity-history button {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-context .studio-drawing-clarity-history button > span {
+  display: none;
+}
+
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-editing-dock=true] {
-  padding-top: 0;
-  padding-bottom: max(1px, env(safe-area-inset-bottom));
+  margin-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+  padding-top: 0.25rem;
+  padding-inline: 0.375rem;
+  border: 1px solid color-mix(in oklch, var(--color-line-strong) 72%, transparent);
+  border-radius: 1.125rem;
+  background: color-mix(in oklch, var(--color-panel) 92%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px -14px oklch(0 0 0 / 0.55);
+}
+
+/* 200% 확대(195x422) 등 극소형 폭에서는 2줄 독이 6개 버튼을 온전히 담도록 바깥 여백을 비우고 부유 상태 배지를 위로 띄운다. */
+@media (max-width: 310px) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-editing-dock=true] {
+    margin-inline: 0;
+    padding-inline: 2px;
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: 0;
+  }
+  body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
+    [data-studio-draft-save-placement="floating"],
+    [data-studio-shell-floating-target="offline-readiness"]
+  ) {
+    bottom: 7.75rem !important;
+    pointer-events: none;
+  }
+}
+
+/* 200% 확대·초단신 가로 화면에서는 좌측 244px 가장자리 퀵 슬라이더가 하단 도구 독을 가리지 않도록 숨긴다. */
+@media (max-width: 310px), (max-height: 520px) {
+  [data-studio-edge-quick-sliders="true"] {
+    display: none !important;
+    pointer-events: none !important;
+  }
 }
 
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] {
@@ -191,7 +283,41 @@
   height: auto;
   min-height: 44px;
   padding-block: 0;
+  border-color: transparent;
+  border-radius: 0.75rem;
+  background: transparent;
+  box-shadow: none;
   transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] :is(
+  button[aria-pressed="true"],
+  button[aria-expanded="true"],
+  details[open] > summary
+) {
+  border-color: color-mix(in oklch, var(--color-accent) 44%, transparent) !important;
+  background: color-mix(in oklch, var(--color-accent) 18%, var(--color-card)) !important;
+  color: var(--color-fg) !important;
+  border-radius: 0.75rem;
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-on-accent) 18%, transparent) !important;
+}
+
+/* 브러시 색상 및 작업 메뉴 팝오버가 하단 독 버튼(펜·지우개·브러시)을 가리지 않도록 독 위로 띄운다. */
+#studio-app-shell [data-studio-mobile-editing-dock="true"] :is(
+  [data-studio-mobile-color-controls="true"],
+  [data-studio-mobile-workspace-menu="true"]
+) {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  border: 1px solid color-mix(in oklch, var(--color-line-strong) 72%, transparent);
+  border-radius: 1.125rem;
+  background: color-mix(in oklch, var(--color-panel) 95%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px -12px oklch(0 0 0 / 0.55);
 }
 
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-mobile-primary-actions] :is(button, summary):active:not(:disabled) {
@@ -320,16 +446,217 @@ html:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio
   );
 }
 
-/* 모바일 시트나 브러시 라이브러리 대화상자가 열려 있는 동안 수동 상태 배지가 하단 버튼·닫기를 가리지 않도록 계층을 양보한다. */
-html:has([data-studio-mobile-sheet="true"]:not([hidden]):not([aria-hidden="true"])) :is(
+/* 모바일 시트·브러시 설정·브러시 관리·브러시 스튜디오 대화상자가 열려 있는 동안 플로팅 배지(권한/보기 설정/오프라인/저장)가 숫자 입력·닫기 버튼을 가리지 않도록 완전히 숨긴다. */
+html:has(:is(
+  [data-studio-mobile-sheet="true"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="draw"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="colors"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="tools"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="props"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="pages"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-mobile-sheet="brushes"]:not([hidden]):not([aria-hidden="true"]),
+  [data-studio-brush-library="true"][role="dialog"],
+  [data-studio-brush-studio-dialog="true"]
+)) :is(
   [data-studio-shell-floating-target="offline-readiness"],
   [data-studio-operation-sync-placement="floating"],
-  [data-studio-draft-save-placement="floating"]
-),
-html:has([data-studio-brush-library="true"][role="dialog"]) :is(
-  [data-studio-shell-floating-target="offline-readiness"],
-  [data-studio-operation-sync-placement="floating"],
-  [data-studio-draft-save-placement="floating"]
+  [data-studio-draft-save-placement="floating"],
+  [data-studio-shell-floating-target="workspace-arrangement"],
+  [data-studio-view-inspector],
+  [data-studio-floating-controls]
 ) {
   z-index: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* 모바일(<1024px)에서 다중 탭·오프라인·저장 배너가 상단 캔버스 도구 영역(y=44..205)을 덮지 않고 하단 1줄 상태 칩으로만 머물게 한다. */
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-studio-canvas-status-rail]:not([data-studio-canvas-status-rail-filled]) > :not([data-studio-selection-command-lane=true]) {
+  top: auto !important;
+  bottom: max(
+    calc(var(--studio-canvas-bottom-inset, 4.5rem) + 0.5rem),
+    calc(var(--studio-mobile-dock-measured-height, 4rem) + 0.5rem)
+  );
+  inset-inline: 0.75rem;
+  max-height: 2.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
+  [data-studio-draft-save-placement="floating"],
+  [data-studio-shell-floating-target="offline-readiness"]
+) {
+  top: auto !important;
+  bottom: max(
+    calc(var(--studio-canvas-bottom-inset, 4.5rem) + 0.5rem),
+    calc(var(--studio-mobile-dock-measured-height, 4rem) + 0.5rem)
+  );
+  max-width: calc(100vw - 1.5rem);
+}
+
+/* 모바일 작업 패널("순서, 그룹, 표시 상태" 등) 요약 라벨이 좁은 폭에서 어중간하게 잘리지 않도록 자연 줄바꿈을 허용한다. */
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-inspector-chrome="navigator"] :is(
+  [data-studio-inspector-description="true"],
+  .studio-context-pill,
+  span.truncate
+) {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.3;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] [data-inspector-chrome="navigator"] > div:first-child > div:first-child > div:first-child {
+  flex-wrap: wrap;
+}
+
+/* 모바일 하단 독·상단 미리보기 다중 피그먼트 OKLCH 강조 · Calm Atelier 주얼 캡슐 톤 · 고대비 가독성 보강 */
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context .studio-drawing-clarity-history {
+  height: 36px;
+  padding: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--color-raised) 44%, transparent);
+  box-shadow: none;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context .studio-drawing-clarity-history button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-header :is(.studio-drawing-clarity-save, .studio-drawing-clarity-mobile-export, .studio-drawing-compact-edit-toggle) {
+  border: 5px solid transparent;
+  border-radius: 14px;
+  background-clip: padding-box;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-header .studio-drawing-compact-edit-toggle {
+  background: color-mix(in oklch, var(--color-raised) 62%, var(--color-card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-card) 78%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--color-line-strong) 78%, transparent);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-header .studio-drawing-compact-edit-toggle[aria-expanded="true"] {
+  background: color-mix(in oklch, var(--color-accent) 16%, var(--color-card));
+  color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-accent) 44%, var(--color-line));
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-preview-btn {
+  border-color: transparent;
+  background: color-mix(in oklch, oklch(0.62 0.17 188) 12%, transparent);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-export {
+  background: color-mix(in oklch, var(--color-accent) 90%, oklch(0.60 0.19 232));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--color-on-accent) 28%, transparent);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context :is(.studio-drawing-page-position, .studio-drawing-ergonomics-chip) {
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-fg-2);
+  box-shadow: none;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context :is(.studio-drawing-page-position, .studio-drawing-ergonomics-chip):hover:not(:disabled) {
+  background: color-mix(in oklch, var(--color-raised) 56%, transparent);
+  color: var(--color-fg);
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context .studio-drawing-ergonomics-chip[aria-pressed="true"] {
+  background: color-mix(in oklch, var(--color-accent) 16%, var(--color-card));
+  color: var(--color-fg);
+  box-shadow: none;
+}
+
+:root[data-design-theme="contrast"] #studio-app-shell[data-studio-drawing-clarity-mobile="true"] [data-studio-mobile-editing-dock="true"] {
+  background: var(--color-panel);
+  border: 1.5px solid var(--color-fg);
+  box-shadow: none;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context :is(.studio-drawing-clarity-button, .studio-drawing-clarity-compact-btn, [data-studio-clarity-history-btn="true"]) {
+  position: relative;
+  isolation: isolate;
+  flex-shrink: 0;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+#studio-app-shell[data-studio-drawing-clarity-mobile="true"] .studio-drawing-clarity-mobile-context :is(.studio-drawing-clarity-button, .studio-drawing-clarity-compact-btn, [data-studio-clarity-history-btn="true"]) .studio-tool-art {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+}
+
+:root[data-design-theme="contrast"] #studio-app-shell[data-studio-drawing-clarity-mobile="true"] :is(
+  .studio-drawing-clarity-button,
+  .studio-drawing-ergonomics-chip,
+  .studio-drawing-compact-edit-toggle,
+  .studio-drawing-page-position
+) {
+  border-width: 1.5px;
+  border-radius: 9px;
+  border-color: var(--color-fg);
+  color: var(--color-fg);
+  box-shadow: none;
+}
+
+/* 모바일(<768px)에서 대화상자·바텀시트가 열린 동안 좌측 가장자리 브러시 퀵 슬라이더가 시트 뒤에 반쯤 가려 남지 않도록 숨긴다. */
+@media (max-width: 767px) {
+  html:has(:is(
+    dialog[open],
+    [data-studio-mobile-sheet]:not([hidden]):not([aria-hidden="true"]),
+    [data-studio-mobile-sheet-open="true"],
+    [role="dialog"]
+  )) [data-studio-edge-quick-sliders="true"] {
+    display: none !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+}
+
+/* 원고 도구 검색창 안쪽 네이티브 search 입력이 이중 테두리·배경으로 어긋나지 않도록 통합 컨테이너로 맞춘다. */
+#studio-app-shell[data-studio-editor="true"] .studio-drawing-task-search input[type="search"],
+:root[data-design-theme] .studio-drawing-task-search input[type="search"] {
+  border: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 42px;
+}
+
+#studio-app-shell[data-studio-editor="true"] .studio-drawing-task-search input[type="search"]:focus,
+:root[data-design-theme] .studio-drawing-task-search input[type="search"]:focus-visible {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* 내 브러시 관리 시트 안의 재적용·저장 강조 버튼을 자극적인 원색 적색 대신 차분한 스튜디오 중립·앰버 톤으로 완화한다. */
+#studio-app-shell[data-studio-editor="true"] :is(
+  [data-studio-sheet-id="brushes"],
+  [data-studio-brush-library-scope="saved"]
+) :is(.bg-accent, [data-studio-brush-reapply="true"]) {
+  border: 1px solid color-mix(in oklch, var(--color-warn, oklch(0.68 0.14 75)) 42%, var(--color-line-strong)) !important;
+  background: color-mix(in oklch, var(--color-warn, oklch(0.68 0.14 75)) 14%, var(--color-card)) !important;
+  color: var(--color-fg) !important;
+  box-shadow: none !important;
+}
+
+#studio-app-shell[data-studio-editor="true"] :is(
+  [data-studio-sheet-id="brushes"],
+  [data-studio-brush-library-scope="saved"]
+) :is(.bg-accent, [data-studio-brush-reapply="true"]):hover:not(:disabled) {
+  border-color: color-mix(in oklch, var(--color-warn, oklch(0.68 0.14 75)) 58%, var(--color-line-strong)) !important;
+  background: color-mix(in oklch, var(--color-warn, oklch(0.68 0.14 75)) 22%, var(--color-raised)) !important;
 }

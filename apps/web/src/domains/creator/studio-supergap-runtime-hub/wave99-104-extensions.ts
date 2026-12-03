@@ -23,7 +23,7 @@ export function createWave99To104ExtensionSubsystems(): readonly SupergapExtensi
       titleKo: "120Hz 서브프레임 예측 잉크 · 펜 끝 지연 제로화",
       capabilitySummaryKo: "CTRA 적응형 칼만 예측 · 90° 코너 브레이크 · 가역 투기 버퍼·WGSL",
       async execute() {
-        const wave99 = await import("../wasm64-wave99-subframe-predictive-ink-latency-zero");
+        const wave99 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave99-subframe-predictive-ink-latency-zero"]);
         const session = new wave99.ReversibleSpeculativeInkSession({
           strokeId: "hub-diag-stroke",
           refreshTarget: "120hz",
@@ -60,7 +60,7 @@ export function createWave99To104ExtensionSubsystems(): readonly SupergapExtensi
       titleKo: "자율 에피소드 프로덕션 디렉터 · 크로스-엔진 DAG",
       capabilitySummaryKo: "5단계 10스테이지 CPM 임계 경로 · 체크포인트 재개 · 7대 불변식 인증서",
       async execute() {
-        const wave100 = await import("../wasm64-wave100-autonomous-studio-director-orchestrator");
+        const wave100 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave100-autonomous-studio-director-orchestrator"]);
         const dag = wave100.createCanonicalWebtoonProductionDag();
         const schedule = wave100.computeCriticalPathSchedule(dag);
         const report = wave100.executeProductionPipeline({
@@ -98,7 +98,7 @@ export function createWave99To104ExtensionSubsystems(): readonly SupergapExtensi
       titleKo: "실시간 스크린톤 물리 합성 · 나이퀴스트 모아레 제거",
       capabilitySummaryKo: "2D 푸리에 모아레 진단 · 블루노이즈 대역제한 · 120fps fwidth WGSL",
       async execute() {
-        const wave101 = await import("../wasm64-wave101-procedural-screentone-anti-moire-engine");
+        const wave101 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave101-procedural-screentone-anti-moire-engine"]);
         const spec = {
           kind: "circle-dot" as const,
           lpi: 60,
@@ -134,7 +134,7 @@ export function createWave99To104ExtensionSubsystems(): readonly SupergapExtensi
       titleKo: "감정 색채 스크립트 자동 리컬러링 · 피부색 보존 조명",
       capabilitySummaryKo: "6종 OKLCH 물리 조명 · Anti-Mud 암부 색이동 · 피부 기억색 보호·WGSL",
       async execute() {
-        const wave102 = await import("../wasm64-wave102-emotional-color-script-relighting-engine");
+        const wave102 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave102-emotional-color-script-relighting-engine"]);
         const swatches = [
           { swatchId: "skin", labelKo: "주인공 피부", role: "skin" as const, srgb: { r: 238, g: 196, b: 170 } },
           { swatchId: "coat", labelKo: "진홍 코트", role: "costume" as const, srgb: { r: 196, g: 56, b: 68 } },
@@ -189,7 +189,7 @@ export function createWave99To104ExtensionSubsystems(): readonly SupergapExtensi
       titleKo: "원근 지평선 잠금 군중·식생 포아송 배치 엔진",
       capabilitySummaryKo: "지평선 눈높이 법칙 · 주인공·말풍선 무침범 · 복제 방지 엔트로피",
       async execute() {
-        const wave103 = await import("../wasm64-wave103-perspective-crowd-and-foliage-scatter-engine");
+        const wave103 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave103-perspective-crowd-and-foliage-scatter-engine"]);
         const stage = {
           viewportWidthPx: 1280,
           viewportHeightPx: 720,
@@ -235,7 +235,7 @@ export function createWave99To104ExtensionSubsystems(): readonly SupergapExtensi
       titleKo: "만화 말풍선 한국어 균형 조판 · 얼굴 회피 꼬리 라우터",
       capabilitySummaryKo: "어절(keep-all) DP 균형 줄바꿈 · 얼굴 무충돌 배치 · 장애물 우회 곡선 꼬리",
       async execute() {
-        const wave104 = await import("../wasm64-wave104-balloon-fluid-typography-and-tail-router");
+        const wave104 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave104-balloon-fluid-typography-and-tail-router"]);
         const layout = wave104.layoutPanelBalloonsAndRouteTails({
           panelId: "hub-p-104",
           widthPx: 800,

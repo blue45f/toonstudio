@@ -173,6 +173,12 @@ export interface HotpathTileCompositeOptions {
   readonly blendMode?: TileBlendModeCode;
   readonly opacityU8?: number;
   readonly forceBackend?: Wasm64HotpathBackendMode;
+  /**
+   * 호출자 소유 출력 버퍼(`tileWidth * tileHeight * 4` 바이트).
+   * 전달 시 매 호출 `Uint8Array` 힙 할당을 생략하고 이 버퍼에 직접 기록한다
+   * (`dstRgba`와 동일 버퍼를 넘기면 제자리 합성).
+   */
+  readonly targetOutput?: Uint8Array;
 }
 
 export interface HotpathTileCompositeResult {

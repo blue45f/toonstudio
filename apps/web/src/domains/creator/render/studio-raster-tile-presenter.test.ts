@@ -600,4 +600,60 @@ describe("studio raster tile presentation planner", () => {
     expect(onFrameReady).toHaveBeenCalledWith(2);
     presenter.dispose();
   });
+
+  it("snaps Canvas2D tile boundaries to contiguous physical pixels under fractional zoom/pan/DPR so rows never leave 1px horizontal seams", async () => {
+    const canvases = fakePresentationCanvases();
+    const presenter = new StudioRasterTilePresenter({
+      gpuCanvas: canvases.gpuCanvas,
+      canvas2dCanvas: canvases.canvas2dCanvas,
+      gpu: null,
+      sha256: async () => "a".repeat(64),
+    });
+
+    await expect(
+      presenter.present(
+        request(
+          [
+            tile(surface, 0, 0),
+            tile(surface, 1, 0),
+            tile(surface, 0, 1),
+            tile(surface, 1, 1),
+          ],
+          {
+            viewport: {
+              scaleX: 0.73,
+              scaleY: 0.73,
+              offsetX: 11.4,
+              offsetY: 7.65,
+              flipX: false,
+              surfaceBounds: { left: 0, top: 0, width: surface.width, height: surface.height },
+              devicePixelRatio: 1.5,
+            },
+          },
+        ),
+      ),
+    ).resolves.toMatchObject({ status: "ready", backend: "canvas2d", visibleTileCount: 4 });
+
+    expect(canvases.canvas2dContext.setTransform).toHaveBeenLastCalledWith(1, 0, 0, 1, 0, 0);
+    const drawCalls = canvases.canvas2dContext.drawImage.mock.calls;
+    expect(drawCalls).toHaveLength(4);
+    const topLeft = drawCalls[0]!;
+    const topRight = drawCalls[1]!;
+    const bottomLeft = drawCalls[2]!;
+    const bottomRight = drawCalls[3]!;
+    // All destination coordinates and dimensions are integers.
+    for (const call of drawCalls) {
+      expect(Number.isInteger(call[5])).toBe(true);
+      expect(Number.isInteger(call[6])).toBe(true);
+      expect(Number.isInteger(call[7])).toBe(true);
+      expect(Number.isInteger(call[8])).toBe(true);
+    }
+    // Horizontal boundary between tile row 0 and row 1 meets flush (0 gap, 0 overlap).
+    expect((topLeft[6] as number) + (topLeft[8] as number)).toBe(bottomLeft[6]);
+    expect((topRight[6] as number) + (topRight[8] as number)).toBe(bottomRight[6]);
+    // Vertical boundary between tile col 0 and col 1 meets flush (0 gap, 0 overlap).
+    expect((topLeft[5] as number) + (topLeft[7] as number)).toBe(topRight[5]);
+    expect((bottomLeft[5] as number) + (bottomLeft[7] as number)).toBe(bottomRight[5]);
+    presenter.dispose();
+  });
 });

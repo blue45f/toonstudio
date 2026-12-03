@@ -45,6 +45,11 @@ const FORWARD_MIGRATION_TABLES = Object.freeze([
   "creator_marketplace_release_availability",
   "creator_marketplace_entitlement_grant",
   "creator_work_catalog_asset_binding",
+  // 0144가 만들고 0147·0152가 바꾸는 조직 SSO 제공자 테이블. Drizzle 기본
+  // 스키마에도 같은 테이블이 있어 0147의 ADD CONSTRAINT가 이미 있는 제약과
+  // 충돌한다. 경계에서 지워야 0144가 OIDC 형태로 다시 만들고 0147·0152가
+  // 순서대로 적용된다. 이 테이블을 참조하는 외래키는 없다.
+  "organization_sso_provider",
 ]);
 
 export function buildForwardMigrationBoundarySql() {

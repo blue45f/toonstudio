@@ -29,3 +29,12 @@ export function useMediaQuery(query: string): boolean {
 export function useIsMobile(): boolean {
   return useMediaQuery("(max-width: 1023px)");
 }
+
+/** `768px~1023px` 태블릿 여부(높이 600px 이상) — 가로 휴대폰(844x390 등)은 제외하고 상단 44px 바·48px 좌측 도구 레일 유지용. */
+export function useIsTablet(): boolean {
+  const minTablet = useMediaQuery("(min-width: 768px)");
+  const maxTablet = useMediaQuery("(max-width: 1023px)");
+  const phone = useMediaQuery("(max-width: 767px)");
+  const shortLandscapePhone = useMediaQuery("(max-height: 599px)");
+  return minTablet && maxTablet && !phone && !shortLandscapePhone;
+}

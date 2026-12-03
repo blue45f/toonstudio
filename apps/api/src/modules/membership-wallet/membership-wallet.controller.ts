@@ -10,8 +10,15 @@ import {
   UseGuards,
 } from "@nestjs/common";
 
+import { dbPool } from "../../platform/database";
 import { AdminMutationGuard } from "../admin/admin-mutation.guard";
 
+import {
+  GROWTH_MILESTONES,
+  evaluateGrowthMilestones,
+  resolveGrowthMilestoneReward,
+  validateGrowthMilestoneRewardLinks,
+} from "./growth-milestones";
 import { applyMembershipEagerTopUp } from "./membership-eager-topup";
 import { sanitizeActivityClaimMetadata } from "./membership-activity-metadata";
 import { MembershipWalletService } from "./membership-wallet.service";
@@ -34,6 +41,75 @@ export class MembershipWalletController {
   @Header("Cache-Control", "no-store, max-age=0")
   getCatalog() {
     return this.service.getPolicyCatalog();
+  }
+
+  @Get("membership/growth-milestones")
+  @Header("Cache-Control", "no-store, max-age=0")
+  async getGrowthMilestones(@Headers("x-user-id") userId: string | undefined) {
+    const rewardLinkCheck = validateGrowthMilestoneRewardLinks();
+    const normalizedUserId = userId?.trim();
+    if (!normalizedUserId) {
+      const evaluation = evaluateGrowthMilestones({}).map((entry) => ({
+        ...entry,
+        resolvedReward: resolveGrowthMilestoneReward(entry.milestone.id),
+      }));
+      return {
+        authenticated: false,
+        milestones: GROWTH_MILESTONES,
+        evaluation,
+        rewardLinksValid: rewardLinkCheck.valid,
+        rewardLinkProblems: rewardLinkCheck.problems,
+      };
+    }
+
+    let publishedWorkCount = 0;
+    let publishedEpisodeCount = 0;
+    let marketListingCount = 0;
+    try {
+      const counts = await dbPool.query<{
+        publishedWorkCount: string | number;
+        publishedEpisodeCount: string | number;
+        marketListingCount: string | number;
+      }>(
+        `SELECT
+           (SELECT COUNT(*)::int FROM creator_work
+             WHERE "userId" = $1 AND status = 'published' AND hidden = false) AS "publishedWorkCount",
+           (SELECT COUNT(*)::int FROM creator_work
+             WHERE "userId" = $1 AND status = 'published' AND hidden = false
+               AND "seriesId" IS NOT NULL AND "episodeNo" IS NOT NULL) AS "publishedEpisodeCount",
+           (SELECT COUNT(*)::int FROM creator_asset
+             WHERE "userId" = $1 AND "moderationStatus" <> 'rejected' AND hidden = false) AS "marketListingCount"`,
+        [normalizedUserId],
+      );
+      const row = counts.rows[0];
+      publishedWorkCount = Number(row?.publishedWorkCount ?? 0) || 0;
+      publishedEpisodeCount = Number(row?.publishedEpisodeCount ?? 0) || 0;
+      marketListingCount = Number(row?.marketListingCount ?? 0) || 0;
+    } catch {
+      // 조회 오류 시 미완료 기본값(0)으로 안전하게 폴백한다.
+    }
+
+    const evaluation = evaluateGrowthMilestones({
+      publishedWorkCount,
+      publishedEpisodeCount,
+      marketListingCount,
+    }).map((entry) => ({
+      ...entry,
+      resolvedReward: resolveGrowthMilestoneReward(entry.milestone.id),
+    }));
+
+    return {
+      authenticated: true,
+      milestones: GROWTH_MILESTONES,
+      counts: {
+        publishedWorkCount,
+        publishedEpisodeCount,
+        marketListingCount,
+      },
+      evaluation,
+      rewardLinksValid: rewardLinkCheck.valid,
+      rewardLinkProblems: rewardLinkCheck.problems,
+    };
   }
   @Get("membership/overview")
   @Header("Cache-Control", "no-store, max-age=0")

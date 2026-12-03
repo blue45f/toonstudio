@@ -427,6 +427,7 @@ export function createStudioCuttoonStagePointerMoveHandler(
         timestampMs: pointerEvent.timeStamp,
         brushId: drawingRef.current.brushCatalogId ?? drawingRef.current.brush,
         drawMode: drawingRef.current.mode,
+        canvasWidthPx: CANVAS_W,
       });
     }
     if (stage) updateActiveShapeEndpoint(stage, pointerEvent, true);

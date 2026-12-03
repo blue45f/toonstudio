@@ -48,6 +48,7 @@
         "scripts/check-source-file-size.mjs",
         "scripts/check-studio-eager-graph.mjs",
         "scripts/check-unconnected-code.mjs",
+        "scripts/check-orphan-surfaces.mjs",
         "scripts/check-package-scripts-catalog.mjs",
         "scripts/audit-repo-hygiene.mjs"
       ]
@@ -96,7 +97,8 @@
         "scripts/repair-studio-vrm-models.ts",
         "scripts/studio-toolchain-check.ts",
         "scripts/generate-studio-renderer-roles.mts",
-        "scripts/3d-factory/build-mcp-3d-catalog-pack.mjs"
+        "scripts/3d-factory/build-mcp-3d-catalog-pack.mjs",
+        "scripts/3d-factory/audit-legacy-3d-optimization-plan.mjs"
       ]
     },
     {

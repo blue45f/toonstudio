@@ -453,11 +453,9 @@ function StudioMenubarCommandBar({
       aria-label={localizeText(t, "빠른 명령 바", "studio.commandBar.aria")}
       data-studio-menubar-command-bar="true"
       className={cn(
-        // 자기 줄이라 `shrink-0` 도 `flex-1` 도 필요 없다 — 메뉴 레인과 폭을 다투지 않고,
-        // 세로 스택의 stretch 로 행 전체를 채운다. 음수 마진이 호스트 셸의 좌우 패딩까지
-        // 덮어 구분선이 메뉴바 전폭을 가로지르고, 같은 크기의 패딩을 되돌려 슬롯은 위 행의
-        // 컨트롤과 같은 세로선에서 시작한다.
-        "hidden min-h-11 items-center gap-0.5 border-t border-line/60 md:flex",
+        // 자기 줄에서 음수 마진·패딩으로 구분선 전폭과 컨트롤 정렬을 맞추며, 좁은 폭에서는
+        // 실행 취소·다시 실행부터 가로 스크롤로 접근한다(설정 패널은 포털이라 잘리지 않는다).
+        "hidden min-h-11 min-w-0 items-center gap-0.5 overflow-x-auto overscroll-x-contain border-t border-line/60 [scrollbar-width:none] md:flex [&::-webkit-scrollbar]:hidden",
         "-mx-2.5 px-2.5 sm:-mx-3 sm:px-3",
         hidden && "!hidden"
       )}
@@ -1650,7 +1648,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             title={
               collaborationDocumentLocked
                 ? collaborationLockMessage()
-                : "2D와 3D를 함께 다루는 DCC 작업 공간이에요. 메시 편집, 불리언, 샷과 잉크, CAD, 스컬프트, 옷감, .toon3d 파일을 다뤄요."
+                : "2D와 3D를 함께 다루는 DCC(디지털 콘텐츠 제작 · Digital Content Creation) 작업 공간이에요. 메시 편집, 불리언, 샷과 잉크, CAD, 스컬프트, 옷감, .toon3d 파일을 다뤄요."
             }
             data-studio-hybrid-dcc-open="true"
           >

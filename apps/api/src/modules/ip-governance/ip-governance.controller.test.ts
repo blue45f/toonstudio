@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { IpGovernanceNotificationService } from "./ip-governance-notification.service";
 import { IpGovernanceController } from "./ip-governance.controller";
+import { IpGovernanceOperatorGuard } from "./ip-governance.guard";
 import {
   IP_GOVERNANCE_SCHEMA_SQL,
   IpGovernanceRepository,
@@ -87,5 +88,22 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
       expect.stringContaining("INSERT INTO ip_governance_trust_seals"),
       expect.arrayContaining(["pg-test-title"]),
     );
+  });
+
+  it("enforces IpGovernanceOperatorGuard on all state-mutating POST routes including trust-seal and escrow-settlement", () => {
+    const protectedMethods = [
+      "issueTitleTrustSeal",
+      "revokeTitleTrustSeal",
+      "reissueTitleTrustSeal",
+      "executeTitleEscrowSettlement",
+    ] as const;
+
+    for (const methodName of protectedMethods) {
+      const handler = IpGovernanceController.prototype[methodName];
+      const guards = Reflect.getMetadata("__guards__", handler) as unknown[] | undefined;
+      expect(guards, `${methodName} must declare @UseGuards(IpGovernanceOperatorGuard)`).toContain(
+        IpGovernanceOperatorGuard,
+      );
+    }
   });
 });

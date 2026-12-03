@@ -11,7 +11,7 @@ import { LazyStudioLeftToolRail, LazyStudioPageListPane } from "../studio-page-m
 import { StudioWorkspaceArrangementToolbar } from "../StudioWorkspaceArrangementToolbar";
 import { StudioWorkspaceRegion } from "../StudioWorkspaceRegion";
 import { useStudioInspectorDockSide } from "../studio-inspector-dock";
-import { useMediaQuery } from "@/shared/hooks/use-media-query";
+import { useIsTablet, useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 import { StudioCuttoonEditorCanvasColumn } from "./StudioCuttoonEditorCanvasColumn";
 import { StudioInspectorFirstDisplay } from "./StudioInspectorFirstDisplay";
@@ -32,7 +32,9 @@ const LazyStudioBrushWorkbenchDock = lazy(() => import("../brush/StudioBrushWork
 const TOOL_RAIL_LAYOUT = { version: 2, xRatio: 0.02, yRatio: 0.1, width: 96, height: 720, dock: "free", positionLocked: false, sizeLocked: false } as const;
 
 export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) {
-  const clarity = useStudioDrawingClarity(), compact = clarity?.active === true && !s.isMobile;
+  const isTablet = useIsTablet();
+  const phoneMobile = s.isMobile && !isTablet;
+  const clarity = useStudioDrawingClarity(), compact = clarity?.active === true && !phoneMobile;
   const [pinnedToolHost, setPinnedToolHost] = useState<HTMLDivElement | null>(null);
   const compactViewport = useMediaQuery("(max-width: 1279px)");
   const [compactBrushPanelWidth, setCompactBrushPanelWidth] = useState(224);
@@ -209,13 +211,13 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
           // Edge-dock workspace: the mobile dock overlays the scrollport instead of shrinking this
           // flex lane. StudioCanvasViewport owns the matching scroll-safe inset, so the final canvas
           // pixels remain reachable while the full dynamic viewport stays available for drawing.
-          "relative flex min-h-0 flex-1 flex-col gap-0 pb-0 lg:flex-row lg:overflow-hidden",
+          "relative flex min-h-0 flex-1 flex-col gap-0 pb-0 md:flex-row md:overflow-hidden",
           canvasOnlyMode && "overflow-hidden",
           mobileImmersive && "overflow-hidden"
         )}
       >
         {/* 모달 시트 전용 스크림. 브러시 설정(draw)은 캔버스를 계속 만질 수 있는 비모달이다. */}
-        {isMobile && modalMobileSheet && (
+        {phoneMobile && modalMobileSheet && (
           <div
             aria-hidden
             data-studio-modal-backdrop="true"
@@ -225,7 +227,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
               event.preventDefault();
               dismissActiveMobileSheet();
             }}
-            className="fixed inset-0 z-[59] bg-black/45 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-[59] bg-black/45 backdrop-blur-sm md:hidden"
           />
         )}
         <div id={compact ? "studio-drawing-clarity-panel-pages" : undefined} hidden={compact && clarity.panel !== "pages"}
@@ -326,7 +328,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
           surfaceId="tool-rail"
           label="그리기 도구"
           defaultLayout={TOOL_RAIL_LAYOUT}
-          disabled={compact || isMobile || canvasOnlyMode || mobileImmersive || presentationPanelsHidden}
+          disabled={compact || phoneMobile || canvasOnlyMode || mobileImmersive || presentationPanelsHidden}
           minWidth={80}
           minHeight={240}
           maxWidth={320}
@@ -351,7 +353,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
         <div id={compact ? "studio-drawing-clarity-panel-brush" : undefined} hidden={compact && clarity.panel !== "brush"}
           className={compact ? "studio-drawing-clarity-pane studio-drawing-clarity-pane--brush" : "contents"}>
           {compact && clarity.panel === "brush" ? <Suspense fallback={null}><LazyStudioDrawingClarityPaneHeading panel="brush" /></Suspense> : null}
-        {!isMobile && !canvasOnlyMode && !mobileImmersive && (compact || !presentationPanelsHidden)
+        {!phoneMobile && !canvasOnlyMode && !mobileImmersive && (compact || !presentationPanelsHidden)
           && (compact ? clarity.panel === "brush" : s.studioOptionsBarsDrawModel.libraryDockOpen) ? (
           <Suspense fallback={<div role="status" className="hidden w-64 shrink-0 border-r border-line bg-panel p-3 text-sm text-fg-2 lg:block xl:w-[17rem]">{editorShellStatusText("studio.editorShellStatus.workspace.brushLibraryOpening", "브러시 라이브러리를 여는 중…")}</div>}>
             <LazyStudioBrushWorkbenchDock
@@ -398,8 +400,8 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
           style={compact ? { order: 1 } : undefined}
           className={
             inspectorDockSide === "left"
-              ? "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row-reverse"
-              : "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row"
+              ? "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:flex-row-reverse"
+              : "relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:flex-row"
           }
         >
           <StudioCuttoonEditorCanvasColumn {...s} />

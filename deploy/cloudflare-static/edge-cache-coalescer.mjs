@@ -9,8 +9,11 @@ import {
   API_LANE_HEADER,
   CORE_BYPASS_CACHE_CONTROL,
   EDGE_CACHE_HEADER,
+  EDGE_FALLBACK_HEADER,
   buildCanonicalEdgeCacheKey,
+  buildPublicCacheControl,
   classifyApiLane,
+  hasExplicitPublicSharedCacheOptIn,
   hasPrivateOrAuthResponseHeaders,
   isEdgeCacheablePublicRead,
 } from "./edge-api-lane-router.mjs";
@@ -29,9 +32,22 @@ export const DEFAULT_MAX_CACHEABLE_BYTES = 2 * 1024 * 1024;
 const STORED_AT_HEADER = "x-toonstudio-cache-stored-at";
 const FRESH_UNTIL_HEADER = "x-toonstudio-cache-fresh-until";
 const STALE_UNTIL_HEADER = "x-toonstudio-cache-stale-until";
-const INTERNAL_HEADERS = Object.freeze([STORED_AT_HEADER, FRESH_UNTIL_HEADER, STALE_UNTIL_HEADER]);
+const STALE_IF_ERROR_UNTIL_HEADER = "x-toonstudio-cache-stale-if-error-until";
+const INTERNAL_HEADERS = Object.freeze([
+  STORED_AT_HEADER,
+  FRESH_UNTIL_HEADER,
+  STALE_UNTIL_HEADER,
+  STALE_IF_ERROR_UNTIL_HEADER,
+]);
+const STALE_IF_ERROR_STATUSES = Object.freeze(new Set([500, 502, 503, 504]));
 const INTERNAL_ACCEPT_VARIANT_PARAM = "__ts_edge_accept_variant";
+const INTERNAL_ORIGIN_VARIANT_PARAM = "__ts_edge_origin_variant";
 const ACCEPT_NEGOTIATED_PATHS = Object.freeze(new Set(["/api/cover"]));
+const ANONYMOUS_PUBLIC_OPT_IN_VARY_TOKENS = Object.freeze(new Set([
+  "cookie",
+  "authorization",
+  "x-user-id",
+]));
 const ORIGIN_CONDITION_HEADERS = Object.freeze([
   "if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "if-range", "range",
 ]);
@@ -51,13 +67,41 @@ function buildShieldCacheKey(request) {
   const canonicalUrl = buildCanonicalEdgeCacheKey(request);
   const parsed = new URL(canonicalUrl);
   const pathname = stripTrailingSlashes(parsed.pathname);
-  if (!ACCEPT_NEGOTIATED_PATHS.has(pathname)) {
-    return { flightKey: canonicalUrl, cacheKeyUrl: canonicalUrl, keyedByAccept: false };
+  const requestOrigin = request?.headers?.get("origin")?.trim() ?? "";
+  const hasForeignOrigin =
+    requestOrigin !== "" && requestOrigin.toLowerCase() !== parsed.origin.toLowerCase();
+  const keyedByOrigin = !hasForeignOrigin;
+  const originVariant = requestOrigin === "" ? null : keyedByOrigin ? "same-origin" : null;
+  const keyedByAccept = ACCEPT_NEGOTIATED_PATHS.has(pathname);
+  const acceptVariant = keyedByAccept
+    ? negotiateImageFormat(request?.headers?.get("accept") ?? "")
+    : null;
+
+  if (!keyedByAccept && originVariant === null) {
+    return {
+      flightKey: canonicalUrl,
+      cacheKeyUrl: canonicalUrl,
+      keyedByAccept: false,
+      keyedByOrigin,
+      hasForeignOrigin,
+    };
   }
-  const acceptVariant = negotiateImageFormat(request?.headers?.get("accept") ?? "");
-  parsed.searchParams.set(INTERNAL_ACCEPT_VARIANT_PARAM, acceptVariant);
-  const variantUrl = parsed.toString();
-  return { flightKey: `${canonicalUrl}\0accept=${acceptVariant}`, cacheKeyUrl: variantUrl, keyedByAccept: true };
+  if (acceptVariant !== null) {
+    parsed.searchParams.set(INTERNAL_ACCEPT_VARIANT_PARAM, acceptVariant);
+  }
+  if (originVariant !== null) {
+    parsed.searchParams.set(INTERNAL_ORIGIN_VARIANT_PARAM, originVariant);
+  }
+  const flightKeyParts = [canonicalUrl];
+  if (acceptVariant !== null) flightKeyParts.push(`accept=${acceptVariant}`);
+  if (originVariant !== null) flightKeyParts.push(`origin=${originVariant}`);
+  return {
+    flightKey: flightKeyParts.join("\0"),
+    cacheKeyUrl: parsed.toString(),
+    keyedByAccept,
+    keyedByOrigin,
+    hasForeignOrigin,
+  };
 }
 
 function hasNoStoreDirective(headers) {
@@ -70,23 +114,26 @@ function hasNoStoreDirective(headers) {
   return false;
 }
 
-function hasUncoveredVaryHeader(headers, keyedByAccept) {
-  const varyRaw = headers?.get("vary");
+function hasUncoveredVaryHeader(response, keyedByAccept, keyedByOrigin) {
+  const varyRaw = response?.headers?.get("vary");
   if (!varyRaw) return false;
+  const explicitPublicOptIn = hasExplicitPublicSharedCacheOptIn(response);
   for (const part of varyRaw.split(",")) {
     const token = part.trim().toLowerCase();
     if (!token || token === "accept-encoding") continue;
     if (token === "accept" && keyedByAccept) continue;
+    if (token === "origin" && keyedByOrigin) continue;
+    if (explicitPublicOptIn && ANONYMOUS_PUBLIC_OPT_IN_VARY_TOKENS.has(token)) continue;
     return true;
   }
   return false;
 }
 
-function isUnshareableOriginResponse(response, keyedByAccept) {
+function isUnshareableOriginResponse(response, keyedByAccept, keyedByOrigin) {
   return (
     hasPrivateOrAuthResponseHeaders(response)
     || hasNoStoreDirective(response?.headers)
-    || hasUncoveredVaryHeader(response?.headers, keyedByAccept)
+    || hasUncoveredVaryHeader(response, keyedByAccept, keyedByOrigin)
   );
 }
 
@@ -209,18 +256,40 @@ function buildBypassResponse(response, classification, enforcePrivateCacheContro
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+function edgeFreshSecondsOf(classification) {
+  return typeof classification.sMaxAgeSeconds === "number" && classification.sMaxAgeSeconds > 0
+    ? classification.sMaxAgeSeconds
+    : classification.ttlSeconds;
+}
+
+function staleIfErrorSecondsOf(classification) {
+  return typeof classification.staleIfErrorSeconds === "number" && classification.staleIfErrorSeconds > 0
+    ? classification.staleIfErrorSeconds
+    : 0;
+}
+
 function buildStoredCacheEntry(snapshot, classification, storedAtMs) {
-  const freshUntilMs = storedAtMs + classification.ttlSeconds * 1000;
-  const staleUntilMs = storedAtMs + (classification.ttlSeconds + classification.swrSeconds) * 1000;
+  const edgeFreshSeconds = edgeFreshSecondsOf(classification);
+  const staleIfErrorSeconds = staleIfErrorSecondsOf(classification);
+  const retentionWindowSeconds = edgeFreshSeconds + Math.max(classification.swrSeconds, staleIfErrorSeconds);
+  const freshUntilMs = storedAtMs + edgeFreshSeconds * 1000;
+  const staleUntilMs = storedAtMs + (edgeFreshSeconds + classification.swrSeconds) * 1000;
+  const staleIfErrorUntilMs = storedAtMs + retentionWindowSeconds * 1000;
   const headers = new Headers(snapshot.headers);
   stripInternalHeaders(headers);
   headers.set(
     "cache-control",
-    `public, max-age=${classification.ttlSeconds}, s-maxage=${classification.ttlSeconds + classification.swrSeconds}, stale-while-revalidate=${classification.swrSeconds}`,
+    buildPublicCacheControl(
+      classification.ttlSeconds,
+      classification.swrSeconds,
+      retentionWindowSeconds,
+      staleIfErrorSeconds > 0 ? staleIfErrorSeconds : null,
+    ),
   );
   headers.set(STORED_AT_HEADER, String(storedAtMs));
   headers.set(FRESH_UNTIL_HEADER, String(freshUntilMs));
   headers.set(STALE_UNTIL_HEADER, String(staleUntilMs));
+  headers.set(STALE_IF_ERROR_UNTIL_HEADER, String(staleIfErrorUntilMs));
   return new Response(isNullBodyStatus(snapshot.status) ? null : snapshot.bodyBytes.slice(0), {
     status: snapshot.status,
     statusText: snapshot.statusText,
@@ -228,13 +297,14 @@ function buildStoredCacheEntry(snapshot, classification, storedAtMs) {
   });
 }
 
-function buildClientResponse(source, { method, lane, cacheStatus, clientCacheControl, ageSeconds }) {
+function buildClientResponse(source, { method, lane, cacheStatus, clientCacheControl, ageSeconds, edgeFallback }) {
   const headers = new Headers(source.headers);
   stripInternalHeaders(headers);
   if (clientCacheControl) headers.set("cache-control", clientCacheControl);
   if (ageSeconds !== undefined) headers.set("age", String(Math.max(0, ageSeconds)));
   headers.set(API_LANE_HEADER, lane);
   headers.set(EDGE_CACHE_HEADER, cacheStatus);
+  if (edgeFallback) headers.set(EDGE_FALLBACK_HEADER, edgeFallback);
   const body = method === "HEAD" || isNullBodyStatus(source.status)
     ? null
     : source.bodyBytes !== undefined ? source.bodyBytes.slice(0) : source.body;
@@ -259,10 +329,10 @@ export function createEdgeApiCacheCoalescer(options = {}) {
   const inFlightMisses = new Map();
   const inFlightRevalidations = new Map();
 
-  async function executeOriginFlight(request, classification, flightKey, cacheKeyRequest, keyedByAccept, cacheStore, originFetch) {
+  async function executeOriginFlight(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch) {
     try {
       const originResponse = await originFetch(request);
-      if (isUnshareableOriginResponse(originResponse, keyedByAccept)) {
+      if (isUnshareableOriginResponse(originResponse, keyedByAccept, keyedByOrigin)) {
         return { kind: "private-unshareable", leaderResponse: originResponse };
       }
       const cacheable = isEdgeCacheablePublicRead(request, originResponse);
@@ -279,7 +349,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
     }
   }
 
-  function triggerBackgroundRevalidate(request, classification, flightKey, cacheKeyRequest, keyedByAccept, cacheStore, originFetch, ctx) {
+  function triggerBackgroundRevalidate(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch, ctx) {
     if (inFlightRevalidations.has(flightKey)) return;
     const refreshRequest = request.method.toUpperCase() === "GET"
       ? request
@@ -288,7 +358,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
     const refreshPromise = (async () => {
       try {
         const refreshed = await originFetch(refreshRequest);
-        if (isUnshareableOriginResponse(refreshed, keyedByAccept) || !isEdgeCacheablePublicRead(refreshRequest, refreshed)) {
+        if (isUnshareableOriginResponse(refreshed, keyedByAccept, keyedByOrigin) || !isEdgeCacheablePublicRead(refreshRequest, refreshed)) {
           await cancelBodySafely(refreshed);
           return;
         }
@@ -339,25 +409,76 @@ export function createEdgeApiCacheCoalescer(options = {}) {
       return buildBypassResponse(await originFetch(request), classification, false);
     }
 
-    const { flightKey, cacheKeyUrl, keyedByAccept } = buildShieldCacheKey(request);
+    const { flightKey, cacheKeyUrl, keyedByAccept, keyedByOrigin, hasForeignOrigin } = buildShieldCacheKey(request);
+    if (hasForeignOrigin) {
+      // 외부 출처(CORS) 요청은 동일 출처/무출처 공유 캐시를 읽거나 오염시키지 않고 원점으로 우회한다.
+      return buildBypassResponse(await originFetch(request), classification, false);
+    }
     const cacheKeyRequest = new Request(cacheKeyUrl, { method: "GET" });
     const cacheStore = resolveEdgeCacheStore(cacheOption);
+
+    async function lookupStaleIfErrorFallback() {
+      const candidate = await safeCacheMatch(cacheStore, cacheKeyRequest);
+      if (!candidate) return null;
+      const currentTime = now();
+      const storedAt = parseFiniteNumber(candidate.headers.get(STORED_AT_HEADER)) ?? currentTime;
+      const freshUntil = parseFiniteNumber(candidate.headers.get(FRESH_UNTIL_HEADER))
+        ?? (storedAt + edgeFreshSecondsOf(classification) * 1000);
+      const staleIfErrorUntil = parseFiniteNumber(candidate.headers.get(STALE_IF_ERROR_UNTIL_HEADER))
+        ?? (freshUntil + Math.max(classification.swrSeconds, staleIfErrorSecondsOf(classification)) * 1000);
+      if (currentTime < staleIfErrorUntil) {
+        return {
+          response: candidate,
+          ageSeconds: Math.max(0, Math.floor((currentTime - storedAt) / 1000)),
+        };
+      }
+      await cancelBodySafely(candidate);
+      return null;
+    }
 
     if (method === "GET") {
       const activeBeforeLookup = inFlightMisses.get(flightKey);
       if (activeBeforeLookup) {
-        return renderOutcome(await activeBeforeLookup, { isLeader: false, request, classification, method, originFetch });
+        try {
+          const outcome = await activeBeforeLookup;
+          const rendered = await renderOutcome(outcome, { isLeader: false, request, classification, method, originFetch });
+          if (STALE_IF_ERROR_STATUSES.has(rendered.status)) {
+            const fallback = await lookupStaleIfErrorFallback();
+            if (fallback) {
+              await cancelBodySafely(rendered);
+              return buildClientResponse(fallback.response, {
+                method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.STALE,
+                clientCacheControl: classification.cacheControl, ageSeconds: fallback.ageSeconds,
+                edgeFallback: "stale-if-error",
+              });
+            }
+          }
+          return rendered;
+        } catch (error) {
+          const fallback = await lookupStaleIfErrorFallback();
+          if (fallback) {
+            return buildClientResponse(fallback.response, {
+              method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.STALE,
+              clientCacheControl: classification.cacheControl, ageSeconds: fallback.ageSeconds,
+              edgeFallback: "stale-if-error",
+            });
+          }
+          throw error;
+        }
       }
     }
 
+    let staleIfErrorBackup = null;
     const cached = await safeCacheMatch(cacheStore, cacheKeyRequest);
     if (cached) {
       const currentTime = now();
       const storedAt = parseFiniteNumber(cached.headers.get(STORED_AT_HEADER)) ?? currentTime;
       const freshUntil = parseFiniteNumber(cached.headers.get(FRESH_UNTIL_HEADER))
-        ?? (storedAt + classification.ttlSeconds * 1000);
+        ?? (storedAt + edgeFreshSecondsOf(classification) * 1000);
       const staleUntil = parseFiniteNumber(cached.headers.get(STALE_UNTIL_HEADER))
         ?? (freshUntil + classification.swrSeconds * 1000);
+      const staleIfErrorUntil = parseFiniteNumber(cached.headers.get(STALE_IF_ERROR_UNTIL_HEADER))
+        ?? (freshUntil + Math.max(classification.swrSeconds, staleIfErrorSecondsOf(classification)) * 1000);
       const ageSeconds = Math.max(0, Math.floor((currentTime - storedAt) / 1000));
 
       if (currentTime < freshUntil) {
@@ -367,34 +488,71 @@ export function createEdgeApiCacheCoalescer(options = {}) {
         });
       }
       if (currentTime < staleUntil) {
-        triggerBackgroundRevalidate(request, classification, flightKey, cacheKeyRequest, keyedByAccept, cacheStore, originFetch, ctx);
+        triggerBackgroundRevalidate(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch, ctx);
         return buildClientResponse(cached, {
           method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.STALE,
           clientCacheControl: classification.cacheControl, ageSeconds,
         });
       }
-      await cancelBodySafely(cached);
+      if (currentTime < staleIfErrorUntil) {
+        staleIfErrorBackup = { response: cached, ageSeconds };
+      } else {
+        await cancelBodySafely(cached);
+      }
     }
 
-    if (method === "HEAD") {
-      const originResponse = await originFetch(request);
-      return !isUnshareableOriginResponse(originResponse, keyedByAccept) && isEdgeCacheablePublicRead(request, originResponse)
-        ? buildClientResponse(originResponse, {
-          method: "HEAD", lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.MISS,
-          clientCacheControl: classification.cacheControl,
-        })
-        : buildBypassResponse(originResponse, classification, false);
-    }
+    const consumeStaleIfError = async (failedResponse) => {
+      if (!staleIfErrorBackup) return null;
+      const backup = staleIfErrorBackup;
+      staleIfErrorBackup = null;
+      if (failedResponse) await cancelBodySafely(failedResponse);
+      return buildClientResponse(backup.response, {
+        method, lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.STALE,
+        clientCacheControl: classification.cacheControl, ageSeconds: backup.ageSeconds,
+        edgeFallback: "stale-if-error",
+      });
+    };
 
-    // await 이후 동기 구간에서 즉시 inFlightMisses를 확인·등록해 N건 동시 미스를 정확히 1건으로 병합한다.
-    const existingFlight = inFlightMisses.get(flightKey);
-    if (existingFlight) {
-      return renderOutcome(await existingFlight, { isLeader: false, request, classification, method, originFetch });
-    }
+    try {
+      if (method === "HEAD") {
+        const originResponse = await originFetch(request);
+        if (STALE_IF_ERROR_STATUSES.has(originResponse.status)) {
+          const fallback = await consumeStaleIfError(originResponse);
+          if (fallback) return fallback;
+        }
+        return !isUnshareableOriginResponse(originResponse, keyedByAccept, keyedByOrigin) && isEdgeCacheablePublicRead(request, originResponse)
+          ? buildClientResponse(originResponse, {
+            method: "HEAD", lane: classification.lane, cacheStatus: EDGE_CACHE_STATUS.MISS,
+            clientCacheControl: classification.cacheControl,
+          })
+          : buildBypassResponse(originResponse, classification, false);
+      }
 
-    const flightPromise = executeOriginFlight(request, classification, flightKey, cacheKeyRequest, keyedByAccept, cacheStore, originFetch);
-    inFlightMisses.set(flightKey, flightPromise);
-    return renderOutcome(await flightPromise, { isLeader: true, request, classification, method, originFetch });
+      // await 이후 동기 구간에서 즉시 inFlightMisses를 확인·등록해 N건 동시 미스를 정확히 1건으로 병합한다.
+      const existingFlight = inFlightMisses.get(flightKey);
+      const isLeader = !existingFlight;
+      const flightPromise = existingFlight ?? (() => {
+        const created = executeOriginFlight(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch);
+        inFlightMisses.set(flightKey, created);
+        return created;
+      })();
+      const rendered = await renderOutcome(await flightPromise, { isLeader, request, classification, method, originFetch });
+      if (STALE_IF_ERROR_STATUSES.has(rendered.status)) {
+        const fallback = await consumeStaleIfError(rendered);
+        if (fallback) return fallback;
+      }
+      return rendered;
+    } catch (error) {
+      const fallback = await consumeStaleIfError(null);
+      if (fallback) return fallback;
+      throw error;
+    } finally {
+      if (staleIfErrorBackup) {
+        const unused = staleIfErrorBackup.response;
+        staleIfErrorBackup = null;
+        await cancelBodySafely(unused);
+      }
+    }
   }
 
   return {

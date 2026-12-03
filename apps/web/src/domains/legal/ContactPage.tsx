@@ -99,7 +99,7 @@ export function ContactPage() {
           "문의 성격에 맞는 경로를 고르면 가장 빠르게 답을 받을 수 있어요. 이용 문제는 지원 센터에서, 투자와 제휴, 스폰서십은 비공개 비즈니스 센터에서 받아요.",
           "Pick the path that matches your question for the fastest answer. Usage problems go to support; investment, partnership and sponsorship go to the private business center.",
         )}
-        aside={<SitePageArt kind="collaborate" caption={bi("브랜드 콘셉트 아트 · 실제 화면이 아니에요", "Brand concept art · not a product screen")} />}
+        aside={<SitePageArt kind="collaborate" caption={bi("문의·협업 지원 아틀리에 일러스트", "Contact and support atelier illustration")} />}
         asideClassName="hidden lg:block"
         actions={
           <>

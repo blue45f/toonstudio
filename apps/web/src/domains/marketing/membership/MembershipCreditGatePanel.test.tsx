@@ -50,6 +50,32 @@ afterEach(() => {
 });
 
 describe("MembershipCreditGatePanel (어드민 유료화 토글 연동 UI)", () => {
+  it("누른 구독 등급에만 결제 없는 출시 알림을 등록한다", async () => {
+    getBillingModeMock.mockResolvedValue({
+      paidOperationsEnabled: true,
+      mode: "paid-credit-active",
+      subscriptionsEnabled: true,
+      creditPurchasesEnabled: false,
+      krwPerCredit: 10,
+      activityRewardExpiryDays: 90,
+      monthlyActivityCreditPoolCap: 50_000,
+      creditPacks: [],
+      subscriptionPlans: [
+        { planId: "creator", label: "Creator", monthlyIncludedCredits: 500, monthlyPriceKrw: 9_900 },
+        { planId: "team", label: "Team", monthlyIncludedCredits: 2_000, monthlyPriceKrw: 29_000 },
+      ],
+      activityCreditRewards: [],
+    });
+    registerWaitlistMock.mockResolvedValue({ registered: true, chargedKrw: 0, alreadyRegistered: false });
+
+    render(<MembershipCreditGatePanel formatter={formatter} />);
+    fireEvent.click(await screen.findByTestId("subscribe-plan-creator"));
+
+    expect(registerWaitlistMock).toHaveBeenCalledExactlyOnceWith("plan", "creator");
+    expect(await screen.findByText(/CREATOR 출시 알림.*결제 0원/u)).toBeTruthy();
+    expect(purchasePackMock).not.toHaveBeenCalled();
+  });
+
   it("토글 OFF일 때 현금 결제·구독 버튼을 숨기고 웹툰·그림·댓글 활동 적립과 무료 출시 알림만 노출한다", async () => {
     getBillingModeMock.mockResolvedValue({
       paidOperationsEnabled: false,

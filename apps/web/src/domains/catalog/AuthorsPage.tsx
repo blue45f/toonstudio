@@ -5,9 +5,12 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { CoverImage } from "@/shared/components/cover-image";
+import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { Container } from "@/shared/components/section";
 import { SectionArt } from "@/shared/components/section-art";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { genreTint, genreBorder, genreTextColor } from "@/shared/lib/genre-color";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { formatCount } from "@/shared/lib/utils";
@@ -31,8 +34,8 @@ interface AuthorsResponse {
   authors: AuthorEntry[];
 }
 
-const INITIAL_AUTHORS_VISIBLE = 120;
-const AUTHORS_VISIBLE_STEP = 120;
+const AUTHORS_MOBILE_BATCH_SIZE = 24;
+const AUTHORS_DESKTOP_BATCH_SIZE = 48;
 const DEFAULT_AUTHOR_COVER: [string, string] = ["#1f2937", "#111827"];
 
 export function AuthorsPage() {
@@ -47,8 +50,10 @@ export function AuthorsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
   const [q, setQ] = useState(() => urlQuery);
+  const isMobileViewport = useMediaQuery("(max-width: 639px)");
+  const authorsBatchSize = isMobileViewport ? AUTHORS_MOBILE_BATCH_SIZE : AUTHORS_DESKTOP_BATCH_SIZE;
   const [sectionArtFailed, setSectionArtFailed] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(INITIAL_AUTHORS_VISIBLE);
+  const [visibleCount, setVisibleCount] = useState(authorsBatchSize);
 
   useEffect(() => {
     setQ(urlQuery);
@@ -82,10 +87,26 @@ export function AuthorsPage() {
       })
     : authors;
   const visible = filtered.slice(0, visibleCount);
+  const filteredCount = filtered.length;
+  const hasMoreAuthors = !loading && !error && visible.length < filteredCount;
+  const loadMoreAuthors = () => {
+    setVisibleCount((count) => Math.min(filteredCount, count + authorsBatchSize));
+  };
+  const {
+    sentinelRef: authorsSentinelRef,
+    isEnd: isAuthorsEnd,
+    triggerManualLoad: triggerAuthorsLoadMore,
+  } = useInfiniteScrollSentinel({
+    hasMore: hasMoreAuthors,
+    isLoading: loading,
+    disabled: Boolean(error),
+    itemCount: visible.length,
+    onLoadMore: loadMoreAuthors,
+  });
 
   useEffect(() => {
-    setVisibleCount(INITIAL_AUTHORS_VISIBLE);
-  }, [query]);
+    setVisibleCount(authorsBatchSize);
+  }, [query, authorsBatchSize]);
 
   const formatNumber = (value: number) =>
     new Intl.NumberFormat(lang).format(typeof value === "number" && Number.isFinite(value) ? value : 0);
@@ -269,17 +290,17 @@ export function AuthorsPage() {
               );
             })}
           </div>
-          {visible.length < filtered.length ? (
-            <div className="mt-6 flex justify-center">
-              <button
-                type="button"
-                onClick={() => setVisibleCount((count) => count + AUTHORS_VISIBLE_STEP)}
-                className="min-h-11 rounded-xl border border-line-strong bg-card px-5 text-sm font-bold text-fg-2 hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-              >
-                다음 {Math.min(AUTHORS_VISIBLE_STEP, filtered.length - visible.length).toLocaleString("ko-KR")}명 작가 더 보기
-              </button>
-            </div>
-          ) : null}
+          <InfiniteScrollFooter
+            sentinelRef={authorsSentinelRef}
+            hasMore={hasMoreAuthors}
+            isLoading={loading}
+            isEnd={isAuthorsEnd}
+            onLoadMore={triggerAuthorsLoadMore}
+            loadMoreLabel={`다음 ${Math.min(authorsBatchSize, Math.max(0, filtered.length - visible.length)).toLocaleString("ko-KR")}명 작가 더 보기`}
+            shownCount={visible.length}
+            totalCount={filtered.length}
+            className="mt-6"
+          />
         </>
       )}
       </section>

@@ -67,10 +67,10 @@ export function StudioAiGenerationQueueGateway({
               <div
                 aria-busy="true"
                 aria-label="AI 생성 큐 불러오는 중"
-                className="space-y-2 p-2"
+                className="skeleton-group space-y-2 p-2"
               >
-                <div className="h-4 w-36 rounded bg-raised motion-safe:animate-pulse" />
-                <div className="h-14 w-full rounded-xl bg-raised/75 motion-safe:animate-pulse" />
+                <div className="skeleton h-4 w-36 rounded" />
+                <div className="skeleton h-14 w-full rounded-xl" />
               </div>
             }
           >

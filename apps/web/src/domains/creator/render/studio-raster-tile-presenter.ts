@@ -1,5 +1,6 @@
 import type { StudioWebGpuSurfaceBounds } from "./studio-webgpu-viewport";
 import type { StudioRasterImmutableTileFrame } from "../live/studio-crdt-raster-replay-runtime";
+import { renderStudioRasterTilesToCanvas2d } from "./studio-raster-tile-canvas2d";
 
 import {
   STUDIO_RASTER_MAX_ASSET_BYTES,
@@ -1184,48 +1185,7 @@ export class StudioRasterTilePresenter {
   private renderCanvas2d(plan: StudioRasterTilePresentationPlan): boolean {
     if (this.selectedBackend !== "canvas2d") return false;
     this.resizeSelectedSurface(plan);
-    const context = safeCanvasContext(this.canvas2dCanvas);
-    const ownerDocument = this.canvas2dCanvas.ownerDocument;
-    if (!context || !ownerDocument?.createElement) return false;
-    const scratch = ownerDocument.createElement("canvas");
-    const scratchContext = safeCanvasContext(scratch);
-    if (!scratchContext) return false;
-
-    context.save();
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, plan.physicalWidth, plan.physicalHeight);
-    context.restore();
-    const pixelScaleX = plan.physicalWidth / plan.surface.width;
-    const pixelScaleY = plan.physicalHeight / plan.surface.height;
-    const transformA = pixelScaleX * plan.viewport.scaleX * (plan.viewport.flipX ? -1 : 1);
-    const transformD = pixelScaleY * plan.viewport.scaleY;
-    const transformE = pixelScaleX * (
-      plan.viewport.offsetX + (
-        plan.viewport.flipX ? plan.surface.width * plan.viewport.scaleX : 0
-      )
-    );
-    const transformF = pixelScaleY * plan.viewport.offsetY;
-
-    context.save();
-    context.setTransform(transformA, 0, 0, transformD, transformE, transformF);
-    context.imageSmoothingEnabled = false;
-    context.globalCompositeOperation = "source-over";
-    for (const tile of plan.tiles) {
-      if (scratch.width !== tile.width) scratch.width = tile.width;
-      if (scratch.height !== tile.height) scratch.height = tile.height;
-      const pixels = scratchContext.createImageData(tile.width, tile.height);
-      pixels.data.set(tile.copyRgba());
-      scratchContext.putImageData(pixels, 0, 0);
-      context.drawImage(
-        scratch,
-        tile.documentX,
-        tile.documentY,
-        tile.width,
-        tile.height
-      );
-    }
-    context.restore();
-    return true;
+    return renderStudioRasterTilesToCanvas2d(this.canvas2dCanvas, plan);
   }
 
   private releaseGpuState(state: GpuState | null, destroyDevice: boolean): void {

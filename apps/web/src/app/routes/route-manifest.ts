@@ -26,7 +26,7 @@ export type AppRouteCanonicalGroupId =
   | "support"
   | "admin";
 
-export type AppRouteTier = "primary" | "contextual" | "directory";
+export type AppRouteTier = "primary" | "contextual" | "directory" | "redirect";
 
 export type AppRouteStage =
   | "discover"
@@ -64,6 +64,7 @@ export const appRouteTiers: readonly AppRouteTier[] = [
   "primary",
   "contextual",
   "directory",
+  "redirect",
 ];
 
 export const appRouteStages: readonly AppRouteStage[] = [
@@ -147,6 +148,8 @@ export const appRoutes: AppRouteMeta[] = [
   { path: "/studio/analytics", label: "route.creatorAnalytics", canonicalSurfaceId: "create", surfaceRole: "창작자 분석 — 작품 성과 지표를 보는 표면", tier: "contextual", stage: "operate" },
   { path: "/production", label: "route.production", canonicalSurfaceId: "create", surfaceRole: "프로덕션 — 프로젝트 단위 제작 허브", tier: "primary", stage: "produce" },
   { path: "/shaper", label: "route.shaper", canonicalSurfaceId: "create", surfaceRole: "셰이퍼 — 형상·3D 제작 도구 표면", tier: "contextual", stage: "produce" },
+  { path: "/character", label: "route.shaper", canonicalSurfaceId: "create", surfaceRole: "캐릭터 진입 별칭 — 정본 캐릭터 제작 화면으로 연결하는 호환 리다이렉트", tier: "redirect", stage: "produce" },
+  { path: "/draw-app", label: "route.studio", canonicalSurfaceId: "create", surfaceRole: "드로잉 앱 실행 별칭 — 설치형 드로잉 캔버스 시작 경로로 연결하는 호환 리다이렉트", tier: "redirect", stage: "produce" },
   // 마켓
   { path: "/market", label: "route.market", canonicalSurfaceId: "market", surfaceRole: "마켓 허브 — 소재 거래의 정본 입구", tier: "primary", stage: "discover" },
   { path: "/market/browse", label: "route.marketBrowse", canonicalSurfaceId: "market", surfaceRole: "마켓 둘러보기 — 판매 중인 소재를 탐색하는 표면", tier: "contextual", stage: "discover" },
@@ -179,5 +182,7 @@ export const appRoutes: AppRouteMeta[] = [
   { path: "/sitemap", label: "route.sitemap", canonicalSurfaceId: "support", surfaceRole: "전체 메뉴 — 하려는 목적을 고르는 정본 입구", tier: "directory", stage: "support" },
   { path: "/sitemap/all", label: "route.sitemap", canonicalSurfaceId: "support", surfaceRole: "전체 디렉터리 — 모든 기능과 상세 검색 조건을 확인하는 표면", tier: "directory", stage: "support" },
   { path: "/sitemap/:section", label: "route.sitemap", canonicalSurfaceId: "support", surfaceRole: "목적별 메뉴 — 선택한 작업에 필요한 목적지만 표시하는 표면", tier: "directory", stage: "support" },
+  { path: "/manual", label: "route.guide", canonicalSurfaceId: "support", surfaceRole: "매뉴얼 진입 별칭 — 정본 스튜디오 매뉴얼로 연결하는 호환 리다이렉트", tier: "redirect", stage: "support" },
+  { path: "/manual/:articleId", label: "route.guide", canonicalSurfaceId: "support", surfaceRole: "매뉴얼 문서 별칭 — 정본 스튜디오 매뉴얼 문서로 연결하는 호환 리다이렉트", tier: "redirect", stage: "support" },
   { path: "/admin", label: "route.admin", canonicalSurfaceId: "admin", surfaceRole: "관리자 — 플랫폼 운영 콘솔 표면", tier: "primary", stage: "operate" },
 ];

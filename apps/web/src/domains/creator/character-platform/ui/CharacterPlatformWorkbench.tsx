@@ -616,10 +616,10 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           <dt className="font-semibold text-fg-2">저장</dt><dd className={workbench.authoring.persistenceStatus === "error" ? "text-bad" : "text-fg-3"}>{persistenceLabels[workbench.authoring.persistenceStatus]}</dd>
         </dl>
         {workbench.authoring.persistenceError ? <div className="space-y-2">
-          <p role="alert" className="text-[0.75rem] text-bad">{workbench.authoring.persistenceError}</p>
-          {!workbench.authoring.hydrated ? <button type="button" className={BUTTON} onClick={workbench.authoring.retryRestore}>
+          <p role={workbench.authoring.hydrated ? "status" : "alert"} className={cn("text-[0.75rem]", workbench.authoring.hydrated ? "text-warn" : "text-bad")}>{workbench.authoring.persistenceError}</p>
+          <button type="button" className={BUTTON} onClick={workbench.authoring.retryRestore}>
             <RefreshCw size={14} aria-hidden />{t("studio.character.workspace.retryRestore", "원본 복원 다시 시도")}
-          </button> : null}
+          </button>
         </div> : null}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated || workbench.authoring.persistenceStatus === "saving"} onClick={() => void workbench.authoring.saveNow()}><Save size={14} aria-hidden />지금 저장</button>
@@ -707,10 +707,10 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         </div> : null}
         {fileError ? <p role="alert" className="border-t border-line px-3 py-2 text-xs text-bad">{fileError}</p> : null}
         {workbench.notice ? <p role="status" className="border-t border-line bg-card px-3 py-2 text-[0.68rem] font-semibold text-accent">{workbench.notice}</p> : null}
-        {!compactGroomPreview ? <footer data-testid="workbench-shaper-context-statusbar" className="flex min-h-6 flex-wrap items-center gap-2 border-t border-line bg-[#121212] px-3 py-1 text-[0.6rem] text-[#b0b0b0]">
+        {!compactGroomPreview ? <footer data-testid="workbench-shaper-context-statusbar" className="flex min-h-6 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-1 text-[0.6rem] text-fg-2">
           {shaperContextStatusGuide.map((item) => (
             <span key={item.keycap} className="inline-flex items-center gap-1">
-              <kbd className="rounded border border-[#666666] bg-[#333333] px-1 py-0.5 font-mono text-[0.56rem] font-bold text-[#ffff00]">{item.keycap}</kbd>
+              <kbd className="rounded border border-line-strong bg-raised px-1 py-0.5 font-mono text-[0.56rem] font-bold text-accent">{item.keycap}</kbd>
               <span>{item.actionKo}</span>
             </span>
           ))}

@@ -205,12 +205,14 @@ export async function captureStudioBg3dLiveInkSnapshot(
   const heightPx = Math.max(64, Math.min(2048, Math.round(input.heightPx ?? DEFAULT_LIVE_INK_CAPTURE_HEIGHT)));
   const inkLineWeightPx = clampInkLineWeight(input.document.output.line.widthPx);
 
+  const transparentBackground =
+    input.document.output.transparentBackground || input.document.background.mode === "transparent";
   const captured = await captureStudioBg3dRaster(input.adapter, {
     width: widthPx,
     height: heightPx,
     background: {
-      color: input.document.background.color,
-      alpha: input.document.background.mode === "transparent" ? 0 : 1,
+      color: transparentBackground ? "#000000" : input.document.background.color,
+      alpha: transparentBackground ? 0 : 1,
     },
     includeDepth: true,
     includeNormals: Boolean(input.adapter.normalProfile),

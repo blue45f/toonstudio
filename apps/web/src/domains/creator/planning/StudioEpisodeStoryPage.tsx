@@ -21,6 +21,8 @@ import {
   type EpisodePlanWithSynopsis,
 } from "./studio-episode-synopsis";
 import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioWorldLore } from "./studio-world-lore";
 import {
   applyDevelopmentSuggestion,
   nextEpisodeSeedFromSuggestion,
@@ -37,6 +39,12 @@ const LazyPlotrStoryAtelierWorkbench = lazy(() =>
 const LazyStudioGenreSkeletonPanel = lazy(() =>
   import("../genre-skeleton-pro/StudioGenreSkeletonPanel").then((m) => ({
     default: m.StudioGenreSkeletonPanel,
+  })),
+);
+
+const LazyEpisodeSceneReferenceSection = lazy(() =>
+  import("./StudioEpisodeSceneReferenceSection").then((m) => ({
+    default: m.StudioEpisodeSceneReferenceSection,
   })),
 );
 
@@ -57,6 +65,10 @@ export interface StudioEpisodeStoryPageProps {
   readonly onSavePlan: (plan: EpisodePlanWithSynopsis) => boolean | void;
   /** 호스트가 확인한 기존 원고만 연다. 연결되지 않으면 새 작품으로 우회하지 않는다. */
   readonly storyboardHrefForEpisode?: (episodeId: string) => string | null;
+  /** 현재 작품의 스토리 바이블과 세계관 설정 — 장면 설정 참조 패널 도출에 사용한다. */
+  readonly bible?: StudioStoryBible | null;
+  readonly lore?: StudioWorldLore | null;
+  readonly loreHubHref?: string;
 }
 
 const INPUT_CLASS =
@@ -73,6 +85,9 @@ export function StudioEpisodeStoryPage({
   onSelectEpisode,
   onSavePlan,
   storyboardHrefForEpisode,
+  bible,
+  lore,
+  loreHubHref,
 }: StudioEpisodeStoryPageProps) {
   const t = useT();
   const arc = useMemo(() => seasonArcView(season, plans), [season, plans]);
@@ -81,6 +96,7 @@ export function StudioEpisodeStoryPage({
   );
   const [atelierOpen, setAtelierOpen] = useState(false);
   const [genreSkeletonOpen, setGenreSkeletonOpen] = useState(false);
+  const [sceneSettingRefMounted, setSceneSettingRefMounted] = useState(false);
   const selectedId = selectedEpisodeId !== undefined ? selectedEpisodeId : internalSelectedId;
   const selectEpisode = (episodeId: string) => {
     setInternalSelectedId(episodeId);
@@ -217,14 +233,53 @@ export function StudioEpisodeStoryPage({
         </section>
 
         {selected && (
-          <EpisodeSynopsisEditor
-            key={selected.episodeId}
-            plan={selected}
-            beats={beatsByEpisodeId?.[selected.episodeId]}
-            genre={genre}
-            onSavePlan={onSavePlan}
-            storyboardHref={storyboardHrefForEpisode?.(selected.episodeId) ?? null}
-          />
+          <div className="space-y-4">
+            <EpisodeSynopsisEditor
+              key={selected.episodeId}
+              plan={selected}
+              beats={beatsByEpisodeId?.[selected.episodeId]}
+              genre={genre}
+              onSavePlan={onSavePlan}
+              storyboardHref={storyboardHrefForEpisode?.(selected.episodeId) ?? null}
+            />
+            <details
+              data-testid="episode-story-scene-setting-reference-disclosure"
+              onToggle={(event) => {
+                if (event.currentTarget.open) setSceneSettingRefMounted(true);
+              }}
+              className="rounded-xl border border-line bg-panel p-3"
+            >
+              <summary
+                onClick={() => setSceneSettingRefMounted(true)}
+                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span>이 회차 장면과 이어진 세계관 설정 참조</span>
+                <span className="font-mono text-xs tabular-nums text-fg-3">
+                  {selected.episodeNumber}화 기준
+                </span>
+              </summary>
+              {sceneSettingRefMounted ? (
+                <div className="mt-3 border-t border-line pt-3">
+                  <Suspense
+                    fallback={
+                      <p role="status" className="text-xs text-fg-2">
+                        {t("studio.canvas.shell.loadingPanel", "패널을 여는 중...")}
+                      </p>
+                    }
+                  >
+                    <LazyEpisodeSceneReferenceSection
+                      projectId={season.projectId}
+                      plan={selected}
+                      beats={beatsByEpisodeId?.[selected.episodeId]}
+                      bible={bible}
+                      lore={lore}
+                      loreHubHref={loreHubHref}
+                    />
+                  </Suspense>
+                </div>
+              ) : null}
+            </details>
+          </div>
         )}
       </div>
     </section>

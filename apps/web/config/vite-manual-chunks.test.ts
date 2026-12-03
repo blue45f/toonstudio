@@ -113,4 +113,16 @@ describe("createStudioManualChunks", () => {
     expect(manualChunk(creatorModule("brush/studio-brush-engine-program-set.ts")))
       .toBeUndefined();
   });
+
+  it("isolates shared app-shell i18n core modules from lazy Studio orchestration chunks", () => {
+    for (const file of [
+      "i18n.ts",
+      "i18n-core.ts",
+      "i18n-bilingual-copy.ts",
+      "i18n-runtime-translation.ts",
+      "i18n-asset-loader.ts",
+    ]) {
+      expect(manualChunk(`/repo/apps/web/src/shared/lib/${file}`)).toBe("app-i18n-core");
+    }
+  });
 });

@@ -122,8 +122,11 @@ export async function renderStudioVrmGenerateThumbnail(
 
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
+    const { withStudioVrmGltfLoaderCodecs } = await import("./studio-vrm-gltf-codec-runtime");
     const bytes = source();
-    const gltf = await loader.parseAsync(bytes.slice().buffer as ArrayBuffer, "");
+    const gltf = await withStudioVrmGltfLoaderCodecs(loader, { renderer }, () =>
+      loader.parseAsync(bytes.slice().buffer as ArrayBuffer, ""),
+    );
     vrm = (gltf.userData.vrm as VRM | undefined) ?? null;
     if (!vrm) return null;
 

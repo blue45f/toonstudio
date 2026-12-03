@@ -21,6 +21,9 @@
  * 공급된 추정치를 검증(음수·비수 거부)만 한다.
  */
 
+/** NestJS DI 토큰. */
+export const STUDIO_AI_COST_LEDGER = Symbol("STUDIO_AI_COST_LEDGER");
+
 /** 모든 원가 조회 결과에 붙는 추정치 고지 문구. */
 export const STUDIO_AI_COST_ESTIMATE_DISCLAIMER =
   "표시 금액은 추정치이며 실제 청구·결제 금액이 아니에요." as const;
@@ -286,4 +289,42 @@ export function summarizeStudioAiCosts(
     calls: records.length,
     disclaimer: STUDIO_AI_COST_ESTIMATE_DISCLAIMER,
   };
+}
+
+/**
+ * AI 호출 완료 시 원가 원장에 추정치를 안전하게 기록한다.
+ * 보관 상한(10,000건) 초과나 입력 검증 오류가 사용자 응답을 차단하지 않도록 내부에서 삼킨다.
+ */
+export function recordStudioAiCostSafely(
+  ledger: InMemoryStudioAiCostLedger | null | undefined,
+  input: {
+    readonly callId: string;
+    readonly provider: string;
+    readonly model: string;
+    readonly promptTokens?: number;
+    readonly completionTokens?: number;
+    readonly totalTokens?: number;
+    readonly isZeroCostPool: boolean;
+    readonly occurredAt: Date;
+  },
+): void {
+  if (!ledger) return;
+  try {
+    ledger.record({
+      callId: input.callId,
+      provider: input.provider,
+      model: input.model,
+      promptTokens: input.promptTokens ?? null,
+      completionTokens: input.completionTokens ?? null,
+      totalTokens: input.totalTokens ?? null,
+      estimatedCostAmount: 0,
+      estimatedCostCurrency: "USD",
+      estimateBasis: input.isZeroCostPool
+        ? "무료·스폰서 풀 기본 추정치(실제 청구 아님)"
+        : "서버 단가표 미연결 기본 추정치(실제 청구 아님)",
+      occurredAt: input.occurredAt,
+    });
+  } catch {
+    /* cap reached — never block user response */
+  }
 }

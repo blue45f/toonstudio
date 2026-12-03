@@ -69,7 +69,7 @@ describe("구조와 목차", () => {
     renderGuide();
     const expected: Record<string, string> = {
       "키보드로 작업하기": "일부만 · 환경에 따라 달라요",
-      "말로 대사 입력하기": "준비 중 · 아직 화면에 연결되지 않았어요",
+      "말로 대사 입력하기": "일부만 · 환경에 따라 달라요",
       "보기 편한 화면 고르기": "일부만 · 환경에 따라 달라요",
       "독자를 위한 대체 텍스트와 읽기 순서": "일부만 · 환경에 따라 달라요",
       "소리로 듣기: 캐릭터 토크 낭독": "일부만 · 환경에 따라 달라요",
@@ -80,10 +80,10 @@ describe("구조와 목차", () => {
     }
   });
 
-  it("받아쓰기 구간은 아직 연결되지 않았다고 먼저 밝히고, 지금 쓸 수 있는 방법과 한계를 함께 적는다", () => {
+  it("받아쓰기 구간은 장착된 패널과 미연결 범위를 먼저 밝히고, 지금 쓸 수 있는 방법과 한계를 함께 적는다", () => {
     renderGuide();
     const region = screen.getByRole("region", { name: "말로 대사 입력하기" });
-    expect(within(region).getByText(/아직 편집 화면에 연결되지 않았어요/u)).toBeTruthy();
+    expect(within(region).getByText(/다국어 번역·대사 패널에 연결되어 있어요/u)).toBeTruthy();
     expect(within(region).getByText(/ToonStudio는 이 방법을 따로 검증하지 않았어요/u)).toBeTruthy();
     expect(within(region).getByText(/수치로 약속할 수 없어요/u)).toBeTruthy();
     // 지원 브라우저는 앱이 안내하는 범위(Chrome·Edge)까지만 적고 다른 브라우저는 확인하지 못했다고 밝힌다.
@@ -204,7 +204,7 @@ describe("영어 로케일", () => {
     expect(useDocumentTitle).toHaveBeenCalledWith("Making webtoons accessible · ToonStudio");
     expect(screen.getByRole("heading", { level: 1, name: "Making webtoons accessible" })).toBeTruthy();
     const dictation = screen.getByRole("region", { name: "Dictate dialogue by voice" });
-    expect(within(dictation).getByText("Coming soon · not wired into a screen yet")).toBeTruthy();
+    expect(within(dictation).getByText("Partly · depends on your setup")).toBeTruthy();
 
     const table = screen.getByRole("table", { name: "Studio default shortcuts" });
     const panRow = within(table).getByRole("row", { name: /Pan the canvas/u });

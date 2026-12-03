@@ -5,3 +5,7 @@ export type {
   CharacterChatEngine,
   CharacterChatEngineResult,
 } from "../character-chat-engine";
+export {
+  useCharacterChatEngine,
+  type CharacterChatEngineState,
+} from "../use-character-chat-engine";

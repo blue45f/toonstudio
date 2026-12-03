@@ -23,7 +23,7 @@ export function createWave141To146ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "컷 간 천문 태양·달 그림자 방향 일관성 & 다중 광원 검증",
       capabilitySummaryKo: "서울 위도·시각 천문 투영 · 180도 리버스 반전 · 자동 교정 · WGSL",
       async execute() {
-        const wave141 = await import("../wasm64-wave141-multi-cut-sun-ephemeris-and-shadow-angle-auditor");
+        const wave141 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave141-multi-cut-sun-ephemeris-and-shadow-angle-auditor"]);
         const scene = {
           sceneId: "hub-ep141",
           sceneTitle: "허브 옥상 오전 대치",
@@ -62,7 +62,7 @@ export function createWave141To146ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "OLED 다크·라이트 독자 뷰어 APCA/WCAG 대비 · 눈부심 보정",
       capabilitySummaryKo: "4종 뷰어 투명 여백 사라짐 0건 · 눈부심 완충 거터 · WGSL",
       async execute() {
-        const wave142 = await import("../wasm64-wave142-oled-darkmode-viewer-contrast-and-haloing-auditor");
+        const wave142 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave142-oled-darkmode-viewer-contrast-and-haloing-auditor"]);
         const res = wave142.synthesizeThemeSafeRemediation({
           episodeId: "hub-ep142",
           episodeTitleKo: "허브 양면 뷰어 진단",
@@ -117,7 +117,7 @@ export function createWave141To146ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "5개국어 말풍선 마름모꼴 Knuth-Plass 줄바꿈 & 금칙 피팅",
       capabilitySummaryKo: "한/일/영/불/스 금칙 0건 · 자동 폰트 축소 오버플로우 0건",
       async execute() {
-        const wave143 = await import("../wasm64-wave143-multilingual-balloon-knuth-plass-typesetter");
+        const wave143 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave143-multilingual-balloon-knuth-plass-typesetter"]);
         const fit = wave143.fitDialogueIntoBalloon(
           "지금 이 자리에서 물러서면 우리가 석 달 동안 목숨 걸고 지켜 낸 마지막 방어선이 오늘 밤 안으로 완전히 무너지고 만다!",
           "ko-KR",
@@ -153,7 +153,7 @@ export function createWave141To146ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "Rights BOM 2차 저작물 라이선스 감사 & 안전 대체 어셋 매칭",
       capabilitySummaryKo: "연재/단행본/영상/굿즈/글로벌 5범위 fail-closed · 자카드 대체 매칭",
       async execute() {
-        const wave144 = await import("../wasm64-wave144-studio-rights-bom-derivative-clearance-engine");
+        const wave144 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave144-studio-rights-bom-derivative-clearance-engine"]);
         const allScopes = wave144.COMMERCIAL_DISTRIBUTION_SCOPES;
         const outcome = wave144.applySafeReplacementsAndReaudit(
           {
@@ -216,7 +216,7 @@ export function createWave141To146ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "액션 컷 타격 히트스톱 · 스미어 잔상 & 모션 호 타이밍 솔버",
       capabilitySummaryKo: "면적 보존 스쿼시 · WCAG <=3Hz 안전 클램프 · 감쇠 셰이크 · WGSL",
       async execute() {
-        const wave145 = await import("../wasm64-wave145-action-hitstop-smear-and-motion-arc-solver");
+        const wave145 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave145-action-hitstop-smear-and-motion-arc-solver"]);
         const seq = wave145.compileActionImpactSequence({
           cutId: "hub-action-145",
           tier: "finisher-critical",
@@ -258,7 +258,7 @@ export function createWave141To146ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "FastCDC 증분 스냅샷 중복제거 & GF(256) 패리티 손상 복구 금고",
       capabilitySummaryKo: "시프트 내성 FastCDC · GF(256) P+Q 2-청크 동시 손상 100% 치유",
       async execute() {
-        const wave146 = await import("../wasm64-wave146-fastcdc-snapshot-dedup-and-parity-recovery-vault");
+        const wave146 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave146-fastcdc-snapshot-dedup-and-parity-recovery-vault"]);
         const rev1 = new Uint8Array(24_576);
         for (let i = 0; i < rev1.length; i += 1) {
           rev1[i] = ((i * 31 + 17) ^ (i >>> 3)) & 0xff;

@@ -1,7 +1,7 @@
-import { apiFetch, apiPath  } from "@/platform/api";
+import { apiFetch, apiPath } from "@/platform/api";
+import { SERVICE_CAPABILITY_RECOVERY_EVENT } from "@/platform/api-error";
 import { useCallback, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-
 
 import { withCsrfProtection } from "@/shared/lib/csrf";
 import { TOONSPECTRUM_SHARE_EVENT } from "@/shared/lib/share";
@@ -16,6 +16,8 @@ import {
 
 const VISITOR_STORAGE_KEY = "toonstudio-traffic-visitor-v1";
 const SESSION_STORAGE_KEY = "toonstudio-traffic-session-v1";
+const TRAFFIC_CIRCUIT_STORAGE_KEY = "toonstudio-traffic-circuit-until-v1";
+const TRAFFIC_CIRCUIT_COOLDOWN_MS = 10 * 60_000;
 const HEARTBEAT_INTERVAL_MS = 60_000;
 const MIN_HEARTBEAT_SECONDS = 5;
 
@@ -117,16 +119,60 @@ function campaign(search: string): {
 }
 
 /**
- * Set once the collector answers 5xx or the request fails outright. Analytics must never keep
- * hammering an endpoint that is not there — a preview build without the Nest API would otherwise
- * emit a browser network error on every single navigation.
+ * Set once the collector answers 5xx or the request fails outright. Persisted with a bounded
+ * cooldown in sessionStorage so reloads and route transitions while local API/DB is stopped
+ * never keep emitting 503 console errors.
  */
 let trafficEndpointUnavailable = false;
+let recoveryListenersAttached = false;
+
+function clearTrafficCircuit(): void {
+  trafficEndpointUnavailable = false;
+  try {
+    sessionStorage.removeItem(TRAFFIC_CIRCUIT_STORAGE_KEY);
+  } catch {
+    // Ignore restricted sessionStorage environments.
+  }
+}
+
+function ensureTrafficCircuitListeners(): void {
+  if (recoveryListenersAttached || typeof globalThis.addEventListener !== "function") return;
+  recoveryListenersAttached = true;
+  globalThis.addEventListener("online", clearTrafficCircuit);
+  globalThis.addEventListener(SERVICE_CAPABILITY_RECOVERY_EVENT, clearTrafficCircuit);
+}
+
+function isTrafficCircuitOpen(): boolean {
+  if (trafficEndpointUnavailable) return true;
+  try {
+    const raw = sessionStorage.getItem(TRAFFIC_CIRCUIT_STORAGE_KEY);
+    if (!raw) return false;
+    const until = Number(raw);
+    if (Number.isFinite(until) && Date.now() < until) {
+      trafficEndpointUnavailable = true;
+      return true;
+    }
+    sessionStorage.removeItem(TRAFFIC_CIRCUIT_STORAGE_KEY);
+  } catch {
+    // Ignore restricted sessionStorage environments.
+  }
+  return false;
+}
+
+function tripTrafficCircuit(): void {
+  trafficEndpointUnavailable = true;
+  try {
+    sessionStorage.setItem(TRAFFIC_CIRCUIT_STORAGE_KEY, String(Date.now() + TRAFFIC_CIRCUIT_COOLDOWN_MS));
+  } catch {
+    // Ignore restricted sessionStorage environments.
+  }
+}
 
 function postTrafficEvent(
   endpoint: "page-view" | "heartbeat" | "share-event" | "web-vitals",
   body: Record<string, unknown>,
 ): boolean {
+  ensureTrafficCircuitListeners();
   const init = withCsrfProtection({
     method: "POST",
     cache: "no-store",
@@ -138,18 +184,15 @@ function postTrafficEvent(
     body: JSON.stringify(body),
   });
   if (
-    trafficEndpointUnavailable
+    isTrafficCircuitOpen()
     || (typeof navigator !== "undefined" && navigator.onLine === false)
   ) return false;
   void apiFetch(apiPath(`/api/analytics/traffic/${endpoint}`), init)
     .then((response) => {
-      // A 5xx means the collector is not there; it will not be there on the next navigation
-      // either. Give up for the session rather than re-firing on every route change.
-      if (response.status >= 500) trafficEndpointUnavailable = true;
+      if (response.status >= 500) tripTrafficCircuit();
     })
     .catch(() => {
-      // Analytics is fail-soft and never blocks navigation or editing.
-      trafficEndpointUnavailable = true;
+      tripTrafficCircuit();
     });
   return true;
 }

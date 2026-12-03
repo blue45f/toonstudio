@@ -1,5 +1,5 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, Film, LayoutGrid, Map as MapIcon } from "lucide-react";
+import { ArrowRight, LayoutGrid, Map as MapIcon } from "lucide-react";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { sitePageHeaderArtFor } from "@/domains/legal/public/site-page-header-art";
@@ -11,11 +11,9 @@ import { resolveSiteRouteMetadata } from "@/shared/lib/site-route-metadata";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
-import { FEATURES_AMBIENT_CLIP } from "./brand-clips";
 import { DocumentDownloadSection } from "./DocumentDownloadSection";
 import { StudioFeatureAtlasMenu } from "./flagship-showcase/StudioFeatureAtlasMenu";
 import { buildFeaturesOverviewDocument } from "./technical-document-downloads";
-import { featureOverviewCategoryClip } from "./tool-clips";
 import {
   FEATURE_OVERVIEW_CATEGORIES,
   FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT,
@@ -56,7 +54,6 @@ const PAGE_COPY = {
     itemsUnit: "개 기능",
     ctaTitle: "찾는 기능이 여기 없나요?",
     ctaBody: "여기에는 영역별 핵심 기능만 추렸어요. 실험 도구와 세부 페이지까지 모두 찾으려면 사이트맵에서 검색해 보세요.",
-    ambientBadge: "생성형 AI 배경 영상",
     ctaSitemap: "사이트맵에서 전체 찾기",
     ctaSupport: "문의하기",
     workflowEyebrow: "SEVEN PRODUCTION STAGES",
@@ -92,7 +89,6 @@ const PAGE_COPY = {
     itemsUnit: "features",
     ctaTitle: "Can't find the feature you need?",
     ctaBody: "This page is a curated summary of the main features. The sitemap lets you search the complete directory, including experimental tools and detail pages.",
-    ambientBadge: "AI-generated backdrop",
     ctaSitemap: "Search the full sitemap",
     ctaSupport: "Contact support",
     workflowEyebrow: "SEVEN PRODUCTION STAGES",
@@ -225,14 +221,14 @@ export function FeaturesOverviewPage() {
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {facts.map((fact) => (
             <div key={fact.label} className="rounded-3xl border border-line bg-card/75 px-5 py-4">
-              <dd className="font-display text-2xl font-bold tracking-[-0.03em] text-fg sm:text-3xl">
+              <dd className="font-display text-2xl font-bold tabular-nums tracking-[-0.03em] text-fg sm:text-3xl">
                 {fact.value}
               </dd>
-              <dt className="mt-1 text-xs leading-5 text-fg-3 sm:text-sm">{fact.label}</dt>
+              <dt className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all] sm:text-sm">{fact.label}</dt>
             </div>
           ))}
         </dl>
-        <div className="mt-3 grid gap-1.5 text-xs leading-6 text-fg-3">
+        <div className="mt-3 grid gap-1.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
           <p>{snapshotNote}</p>
           <p>{copy.conditionsNote}</p>
         </div>
@@ -253,14 +249,14 @@ export function FeaturesOverviewPage() {
         <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
           {copy.workflowBody}
         </p>
-        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-5 flex flex-nowrap gap-3 overflow-x-auto snap-x pb-2 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
           {WORKFLOW_STAGES.map((stage, index) => {
             const stageCopy = bi(stage.ko, stage.en);
             return (
               <li
                 key={stage.id}
                 data-testid={`features-workflow-stage-${stage.id}`}
-                className="flex flex-col rounded-3xl border border-line bg-card/75 p-4"
+                className="flex w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col rounded-3xl border border-line bg-card/75 p-4 sm:w-auto sm:max-w-none"
               >
                 <p className="font-display text-xs font-bold tracking-[0.12em] text-accent">
                   {String(index + 1).padStart(2, "0")}
@@ -277,7 +273,7 @@ export function FeaturesOverviewPage() {
                 </p>
                 <Link
                   href={`/about/workflow?stage=${stage.id}`}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  className="fx-press mt-2 -mx-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-accent [word-break:keep-all] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
                   {copy.workflowStageCta}
                   <ArrowRight size={13} aria-hidden="true" />
@@ -285,13 +281,13 @@ export function FeaturesOverviewPage() {
               </li>
             );
           })}
-          <li className="flex flex-col justify-between rounded-3xl border border-accent/40 bg-panel p-4">
+          <li className="flex w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col justify-between rounded-3xl border border-accent/40 bg-panel p-4 sm:w-auto sm:max-w-none">
             <p className="break-keep text-sm font-bold leading-6 text-fg">
               {copy.workflowMore}
             </p>
             <Link
               href="/about/workflow"
-              className={buttonClass({ variant: "outline", size: "md", className: "mt-3 min-h-11 self-start" })}
+              className={buttonClass({ variant: "outline", size: "md", className: "fx-press mt-3 min-h-11 self-start [word-break:keep-all]" })}
             >
               {copy.workflowMore}
               <ArrowRight size={15} aria-hidden="true" />
@@ -300,12 +296,15 @@ export function FeaturesOverviewPage() {
         </ol>
       </section>
 
-      <nav className="mt-8 flex flex-wrap gap-2" aria-label={copy.jumpLabel}>
+      <nav
+        className="sticky top-[calc(var(--site-header-height,64px)+8px)] z-10 mt-8 flex flex-nowrap gap-2 overflow-x-auto snap-x rounded-2xl border border-line bg-canvas/95 p-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+        aria-label={copy.jumpLabel}
+      >
         {FEATURE_OVERVIEW_CATEGORIES.map((category) => (
           <a
             key={category.id}
             href={`#features-${category.id}`}
-            className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel/60 px-4 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            className="fx-press inline-flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full border border-line bg-panel/70 px-4 text-sm font-semibold text-fg-2 [word-break:keep-all] transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             {text(category.title)}
           </a>
@@ -315,71 +314,32 @@ export function FeaturesOverviewPage() {
       {FEATURE_OVERVIEW_CATEGORIES.map((category, categoryIndex) => {
         const Icon = category.icon;
         const titleId = `features-${category.id}-title`;
-        const headerClip = featureOverviewCategoryClip(category.id);
         return (
           <section
             key={category.id}
             id={`features-${category.id}`}
-            className="mt-12 scroll-mt-24 sm:mt-16"
+            className="mt-12 scroll-mt-32 sm:mt-16"
             aria-labelledby={titleId}
           >
-            {/* 카테고리 헤더 밴드: 대표 도구의 분위기를 그린 생성형 AI 영상을
-                배경으로 깐다. 장식이라 본문 흐름에서 빼고, 움직임 최소화를
-                선호하면 숨기며, 성격은 배지로 밝힌다(아래 CTA 밴드와 같은 계약). */}
-            <div
-              className={
-                headerClip
-                  ? "relative isolate overflow-hidden rounded-3xl border border-line/70 px-4 py-4 sm:px-5 sm:py-5"
-                  : undefined
-              }
-            >
-              {headerClip ? (
-                <>
-                  <video
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                    src={headerClip.src}
-                    width={headerClip.width}
-                    height={headerClip.height}
-                    className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40 motion-reduce:hidden"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 -z-10 bg-gradient-to-r from-panel/85 via-panel/75 to-panel/50"
-                  />
-                </>
-              ) : null}
-              <div className="relative flex flex-wrap items-end justify-between gap-3">
+            <div className="rounded-3xl border border-line/70 bg-panel/65 px-4 py-4 sm:px-5 sm:py-5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="flex max-w-3xl items-start gap-4">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-panel text-accent">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-card text-accent">
                     <Icon size={20} aria-hidden="true" />
                   </span>
                   <div>
                     <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent">
                       {String(categoryIndex + 1).padStart(2, "0")}
                     </p>
-                    <h2 id={titleId} className="mt-1 font-display text-2xl font-bold tracking-[-0.035em] text-fg sm:text-3xl">
+                    <h2 id={titleId} className="mt-1 font-display text-2xl font-bold tracking-[-0.035em] text-fg [text-wrap:balance] [word-break:keep-all] sm:text-3xl">
                       {text(category.title)}
                     </h2>
-                    <p className="mt-2 text-sm leading-6 text-fg-3">{text(category.summary)}</p>
+                    <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">{text(category.summary)}</p>
                   </div>
                 </div>
-                <span className="flex flex-col items-end gap-2">
-                  <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg-3">
-                    {category.items.length}
-                    {copy.itemsUnit}
-                  </span>
-                  {headerClip ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white">
-                      <Film size={13} aria-hidden="true" />
-                      {copy.ambientBadge}
-                    </span>
-                  ) : null}
+                <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold tabular-nums text-fg-2">
+                  {category.items.length}
+                  {copy.itemsUnit}
                 </span>
               </div>
             </div>
@@ -389,13 +349,13 @@ export function FeaturesOverviewPage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="group flex h-full min-h-[5.5rem] items-start gap-3 rounded-2xl border border-line bg-card/75 p-4 transition-[border-color,background-color] duration-150 hover:border-accent/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
+                    className="fx-lift fx-press group flex h-full min-h-[5.5rem] items-start gap-3 rounded-2xl border border-line bg-card/85 p-4 transition-[border-color,background-color] duration-150 hover:border-accent/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
                   >
                     <span className="min-w-0 flex-1 pt-0.5">
-                      <strong className="block text-sm font-bold text-fg transition-colors group-hover:text-accent">
+                      <strong className="block text-sm font-bold text-fg [word-break:keep-all] transition-colors group-hover:text-accent">
                         {text(item.name)}
                       </strong>
-                      <span className="mt-1 block text-xs leading-5 text-fg-3">
+                      <span className="mt-1 block text-xs leading-5 text-fg-2 [word-break:keep-all]">
                         {text(item.description)}
                       </span>
                       <ConditionBadges
@@ -406,7 +366,7 @@ export function FeaturesOverviewPage() {
                     </span>
                     <ArrowRight
                       size={15}
-                      className="mt-1 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                      className="mt-1 shrink-0 text-fg-2 transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
                       aria-hidden="true"
                     />
                   </Link>
@@ -418,39 +378,16 @@ export function FeaturesOverviewPage() {
       })}
 
       <section
-        className="relative isolate mt-14 flex flex-col gap-4 overflow-hidden rounded-3xl border border-line/70 p-5 sm:mt-20 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        className="mt-14 flex flex-col gap-4 rounded-3xl border border-line/70 bg-panel/75 p-5 sm:mt-20 sm:flex-row sm:items-center sm:justify-between sm:p-6"
         aria-labelledby="features-overview-cta-title"
       >
-        {/* 배경은 생성형 AI로 만든 개념 영상이다. 장식이라 본문 흐름에서 빼고,
-            움직임 최소화를 선호하면 숨긴다(다른 표면의 장식 영상 계약과 동일). */}
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-hidden="true"
-          tabIndex={-1}
-          src={FEATURES_AMBIENT_CLIP.src}
-          width={FEATURES_AMBIENT_CLIP.width}
-          height={FEATURES_AMBIENT_CLIP.height}
-          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-40 motion-reduce:hidden"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-accent-soft/70 via-panel/70 to-panel/40"
-        />
-        <div className="relative">
-          <h2 id="features-overview-cta-title" className="font-display text-lg font-bold text-fg">
+        <div>
+          <h2 id="features-overview-cta-title" className="font-display text-lg font-bold text-fg [text-wrap:balance] [word-break:keep-all]">
             {copy.ctaTitle}
           </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{copy.ctaBody}</p>
-          <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-xs font-bold text-white">
-            <Film size={13} aria-hidden="true" />
-            {copy.ambientBadge}
-          </span>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{copy.ctaBody}</p>
         </div>
-        <div className="relative flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/sitemap" className={buttonClass({ size: "md", className: "min-h-11" })}>
             <MapIcon size={16} aria-hidden="true" />
             {copy.ctaSitemap}

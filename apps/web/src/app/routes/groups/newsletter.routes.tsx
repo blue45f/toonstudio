@@ -5,7 +5,7 @@ import { resolveBreadcrumbTrail } from "@/app/routes/route-breadcrumb";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const MyNewslettersPage = lazyRetry(
-  () => import("@/domains/newsletter/MyNewslettersPage").then((module) => ({ default: module.MyNewslettersPage })),
+  () => import("@/domains/newsletter/MyNewslettersPage").then((m) => ({ default: m.MyNewslettersPage })),
   "MyNewslettersPage",
 );
 const NewsletterComposePage = lazyRetry(

@@ -1,0 +1,66 @@
+# 툰스튜디오 데스크톱 설치 프로그램 설정(electron-builder).
+#
+# 대상: Windows(NSIS 설치 프로그램 + 휴대용)와 macOS(DMG + 자동 업데이트용 zip).
+# Linux는 만들지 않는다.
+#
+# 서명·공증은 이 파일에 비밀값을 두지 않고 환경 변수와 별도 단계로만 다룬다.
+# - Windows 코드 서명: CSC_LINK(인증서 파일 경로)·CSC_KEY_PASSWORD 환경 변수.
+# - macOS 서명: 키체인에 들어 있는 Developer ID Application 인증서를 자동 탐색한다.
+#   공증은 빌드 뒤 `xcrun notarytool submit`으로 별도 수행한다
+#   (docs/operations/toonstudio-desktop-installer-steam.md 참고).
+# - 자동 업데이트 피드는 https://www.toonstudio.cloud/desktop/updates/ 에 게시한다.
+appId: cloud.toonstudio.desktop
+productName: 툰스튜디오
+copyright: Copyright © 2026 김희준
+directories:
+  output: dist-installer
+files:
+  - dist/**/*
+  - assets/**/*
+  - package.json
+asar: true
+protocols:
+  - name: ToonStudio
+    schemes:
+      - toonstudio
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+    - target: portable
+      arch:
+        - x64
+        - arm64
+  icon: assets/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: 툰스튜디오
+  perMachine: false
+  deleteAppDataOnUninstall: false
+mac:
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+    - target: zip
+      arch:
+        - x64
+        - arm64
+  icon: assets/icon.icns
+  category: public.app-category.graphics-design
+  hardenedRuntime: true
+  gatekeeperAssess: false
+dmg:
+  window:
+    width: 540
+    height: 380
+publish:
+  provider: generic
+  url: https://www.toonstudio.cloud/desktop/updates/
+  channel: latest

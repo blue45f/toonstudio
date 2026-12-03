@@ -365,7 +365,7 @@ export const CUT_DIRECTOR_DEMO_SCENES: readonly CutSceneInput[] = [
       {
         id: "b1-1",
         speaker: "수연",
-        text: "당신은 이 지도를 통해 비밀 통로를 찾는 것을 가능하게 합니다.",
+        text: "당신은 이 지도를 통해 비밀 통로를 찾아야 할 필요가 있습니다.",
         xPct: 68,
         yPct: 30,
         readingOrder: 1,

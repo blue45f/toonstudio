@@ -70,6 +70,7 @@ vi.mock("../studio-production/StudioProductionHubPage", () => ({
 interface ObservedLocation {
   readonly pathname: string;
   readonly search: string;
+  readonly hash: string;
   readonly state: unknown;
 }
 
@@ -80,6 +81,7 @@ function LocationProbe() {
   observedLocations.push({
     pathname: location.pathname,
     search: location.search,
+    hash: location.hash,
     state: location.state,
   });
   return null;
@@ -88,6 +90,7 @@ function LocationProbe() {
 function renderStudioShell(entry: {
   readonly pathname: string;
   readonly search?: string;
+  readonly hash?: string;
   readonly state?: unknown;
 }) {
   return render(
@@ -204,6 +207,39 @@ describe("StudioRouter canonical redirect", () => {
     const finalLocation = observedLocations.at(-1);
     expect(finalLocation?.pathname).toBe("/studio/companion/review");
     expect(finalLocation?.search).toBe("?view=review&session=primary-1");
+    expect(finalLocation?.state).toBe(workspaceReturnState);
+  });
+
+  it("preserves QR palette hash across tools-companion canonical redirect and renders interactive palette without skeleton stall", async () => {
+    renderStudioShell({
+      pathname: "/studio/tools-companion",
+      hash: "#session=qr-abcdef123456&mode=qr-palette",
+      state: workspaceReturnState,
+    });
+
+    const paletteView = await screen.findByTestId("studio-companion-qr-palette-view");
+    expect(paletteView).toBeTruthy();
+    expect(probe.fallbackHrefs).toEqual([]);
+    const finalLocation = observedLocations.at(-1);
+    expect(finalLocation?.pathname).toBe("/studio/companion/workspace");
+    expect(finalLocation?.search).toBe("?view=workspace");
+    expect(finalLocation?.hash).toBe("#session=qr-abcdef123456&mode=qr-palette");
+    expect(finalLocation?.state).toBe(workspaceReturnState);
+  });
+
+  it("preserves short qr-test session hash across tools-companion canonical redirect", async () => {
+    renderStudioShell({
+      pathname: "/studio/tools-companion",
+      hash: "#session=qr-test",
+      state: workspaceReturnState,
+    });
+
+    const paletteView = await screen.findByTestId("studio-companion-qr-palette-view");
+    expect(paletteView).toBeTruthy();
+    const finalLocation = observedLocations.at(-1);
+    expect(finalLocation?.pathname).toBe("/studio/companion/workspace");
+    expect(finalLocation?.search).toBe("?view=workspace");
+    expect(finalLocation?.hash).toBe("#session=qr-test");
     expect(finalLocation?.state).toBe(workspaceReturnState);
   });
 

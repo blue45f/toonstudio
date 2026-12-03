@@ -113,17 +113,12 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
           <PageRoleAndJourneyNavigator
             pathname={pathname}
             context={context}
-            defaultCollapsed={pathname === "/settings" || pathname.startsWith("/settings/")}
+            defaultCollapsed
+            homeHref={homeHref}
+            taskHint={bt(route.hintKo, route.hintEn)}
           />
         </Suspense>
       ) : null}
-      {route && !campusMode && !focused ? <details className="workspace-task-guide" key="purpose">
-        <summary>{bt("작업 안내와 홈으로 돌아가기", "Task guide and return home")}<ChevronRight size={16} aria-hidden="true" /></summary>
-        <div className="workspace-task-purpose">
-          <p>{bt(route.hintKo, route.hintEn)}</p>
-          <Link href={homeHref}><ArrowLeft size={16} aria-hidden="true" />{bt("작업 홈으로", "Back to workspace home")}</Link>
-        </div>
-      </details> : null}
       <div key="workbench" className={!focused && campusMode === "scene" ? "campus-workbench" : "workspace-task-passthrough"}>
         {!focused && campusScene ? <aside key="scene" className="campus-scene-column">{campusScene}</aside> : null}
         <div key="route" className="workspace-task-route-content" data-slot="workspace-route-content">{children}</div>

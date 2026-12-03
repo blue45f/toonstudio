@@ -395,6 +395,8 @@ describe("StudioMenubarContent", () => {
 
     const trigger = screen.getByRole("button", { name: /Hybrid DCC/i });
     expect(trigger.getAttribute("data-studio-hybrid-dcc-open")).toBe("true");
+    // 약어 DCC는 처음 나오는 곳에서 풀네임을 밝혀야 한다.
+    expect(trigger.getAttribute("title")).toContain("DCC(디지털 콘텐츠 제작");
     fireEvent.click(trigger);
     expect(setHybridDccOpen).toHaveBeenCalledWith(true);
   });

@@ -103,7 +103,7 @@ export const STUDIO_FEATURE_AXES: readonly StudioFeatureAxis[] = [
         axisId: "drawing-2d-foley",
         titleKo: "손떨림 보정 · 입력 예측 예제",
         summaryKo:
-          "2D 칼만 예측으로 입력 좌표를 계산하는 예제예요. 실제 펜 지연 감소나 선 품질 개선을 보증하지 않아요.",
+          "2D 칼만 예측으로 입력 좌표를 보정해 보는 독립 실험 예제예요. 브러시 손떨림 보정 슬라이더의 원리를 미리 체험할 수 있어요.",
         route: "/studio/canvas",
         badgeKo: "매끄러운 선화",
         shortcuts: ["B", "E"],
@@ -355,7 +355,7 @@ export const STUDIO_FEATURE_AXES: readonly StudioFeatureAxis[] = [
         axisId: "virtual-studio-spatial",
         titleKo: "내 기기 스냅샷 브랜치 · 원클릭 되돌리기 (OPFS)",
         summaryKo:
-          "스냅샷·브랜치 구조를 다루는 실험 항목이에요. 실제 문서 저장·복구 연결이나 무손실 복구를 보증하지 않아요.",
+          "OPFS 기반 로컬 스냅샷·브랜치 구조를 살펴보는 실험 예제예요. 작업 이력 패널의 분기·되돌리기 흐름을 시뮬레이션해요.",
         route: "/studio/canvas",
         badgeKo: "브랜치·복구",
         shortcuts: [],
@@ -391,7 +391,7 @@ export const STUDIO_FEATURE_AXES: readonly StudioFeatureAxis[] = [
         axisId: "ondevice-zero-cost",
         titleKo: "WebNN 내 기기 선화 정리 · 컷 연출 진단",
         summaryKo:
-          "선화·컷 연출 진단의 실험 항목이에요. 준비된 모델의 실제 추론 실행과 원고 연결 여부를 확인해야 하며 보안·비용을 보증하지 않아요.",
+          "로컬 WebNN·웹툰 문법 기반 선화·컷 연출 진단을 시험하는 실험 항목이에요. 준비된 로컬 모델 연결 상태를 함께 확인할 수 있어요.",
         route: "/tech",
         badgeKo: "WebNN 실험 안내",
         shortcuts: ["B"],

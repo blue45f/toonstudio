@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
+import { fitStudioViewToWidth } from "../studio-view-controls";
+
 interface StudioCanvasAutoScaleOptions {
   readonly wrapRef: RefObject<HTMLDivElement | null>;
   readonly documentWidth: number;
@@ -30,7 +32,9 @@ export function useStudioCanvasAutoScale({
       // Suspense 가림이나 아직 배치되지 않은 0폭으로 정상 배율을 덮어쓰지 않는다.
       if (!Number.isFinite(width) || width <= 0
         || !Number.isFinite(currentDocumentWidth) || currentDocumentWidth <= 0) return;
-      setScale(Math.min(maximumScale, Math.max(0.1, width / currentDocumentWidth)));
+      // 너비 맞춤 공용 헬퍼를 쓴다 — 페이스트보드·윤곽선용 24px 여백이 양쪽에 들어가
+      // 페이지가 뷰포트 가장자리에 딱 붙어 윤곽선이 잘리는 일이 없다.
+      setScale(fitStudioViewToWidth(width, currentDocumentWidth, maximumScale));
     };
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);

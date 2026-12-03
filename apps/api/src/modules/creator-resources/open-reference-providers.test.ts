@@ -82,7 +82,7 @@ describe("reference-only media providers", () => {
 });
 
 describe("Rijksmuseum linked-data provider", () => {
-  it("resolves search identifiers and preserves record-level CC0 evidence", async () => {
+  it("does NOT mistake metadata-only CC0 (subject_of) for image CC0, keeping it reference-only", async () => {
     expect(rijksmuseumSearchUrl("armor").searchParams.get("title")).toBe("armor");
     const fetcher = vi.fn<typeof fetch>().mockImplementation(async (raw) => {
       const url = new URL(String(raw));
@@ -97,6 +97,7 @@ describe("Rijksmuseum linked-data provider", () => {
         subject_of: [
           { type: "LinguisticObject", language: [{ id: "http://vocab.getty.edu/aat/300388277" }], part: [{ content: "A sixteenth-century portrait." }] },
           { type: "LinguisticObject", digitally_carried_by: [{ access_point: [{ id: "https://www.rijksmuseum.nl/en/collection/object/SK-A-3035" }] }] },
+          // 메타데이터 레코드 CC0는 이미지 CC0가 아니다!
           { id: "https://data.rijksmuseum.nl/20026794", subject_to: [{ classified_as: [{ id: "https://creativecommons.org/publicdomain/zero/1.0/" }] }] },
         ],
         produced_by: {
@@ -108,10 +109,44 @@ describe("Rijksmuseum linked-data provider", () => {
     const result = await engine(fetcher).search({ provider: "rijksmuseum", q: "갑옷" });
     expect(result.status).toBe("ready");
     expect(result.items[0]).toMatchObject({
-      provider: "rijksmuseum", license: "CC0", title: "Portrait of a Nobleman in Armor", creator: "anonymous",
+      provider: "rijksmuseum", license: "reference-only", title: "Portrait of a Nobleman in Armor", creator: "anonymous",
     });
     expect(result.items[0].description).toContain("sixteenth-century");
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("marks Rijksmuseum item as CC0 only when the image representation node itself declares CC0/PDM rights", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async (raw) => {
+      const url = new URL(String(raw));
+      if (url.pathname === "/search/collection") return Response.json({
+        type: "OrderedCollectionPage",
+        partOf: { totalItems: 1 },
+        orderedItems: [{ id: "https://id.rijksmuseum.nl/20026795", type: "HumanMadeObject" }],
+      });
+      return Response.json({
+        id: "https://id.rijksmuseum.nl/20026795",
+        identified_by: [{ type: "Name", content: "The Night Watch", language: [{ id: "http://vocab.getty.edu/aat/300388277" }] }],
+        representation: [
+          {
+            type: "VisualItem",
+            digitally_shown_by: [
+              {
+                type: "DigitalObject",
+                subject_to: [{ classified_as: [{ id: "https://creativecommons.org/publicdomain/zero/1.0/" }] }],
+              },
+            ],
+          },
+        ],
+        produced_by: {
+          part: [{ carried_out_by: [{ type: "Person", notation: [{ "@language": "en", "@value": "Rembrandt" }] }] }],
+        },
+      });
+    });
+    const result = await engine(fetcher).search({ provider: "rijksmuseum", q: "night watch" });
+    expect(result.status).toBe("ready");
+    expect(result.items[0]).toMatchObject({
+      provider: "rijksmuseum", license: "CC0", title: "The Night Watch", creator: "Rembrandt",
+    });
   });
 });
 

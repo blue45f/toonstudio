@@ -12,6 +12,7 @@ import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 
 import { CharacterColorControl, CharacterRangeControl } from "./CharacterShaperControls";
 import { computeOriginalCostumeHiddenKeysForWardrobe } from "./character-shaper-custom-quality";
+import { CharacterGarmentRegionEditor } from "./CharacterGarmentRegionEditor";
 import { InspectorNote as Note, InspectorSection as Section } from "./CharacterShaperInspectorParts";
 
 import type { CharacterSlotKind } from "./character-shaper-contract";
@@ -46,9 +47,10 @@ const SWATCH_TONE =
 
 export function CharacterShaperGarmentSection({
   h,
+  binding,
   slot,
   locked,
-}: Pick<CharacterShaperInspectorProps, "h" | "slot"> & { readonly locked: boolean }) {
+}: Pick<CharacterShaperInspectorProps, "h" | "slot"> & Partial<Pick<CharacterShaperInspectorProps, "binding">> & { readonly locked: boolean }) {
   const [activeOverlayChannel, setActiveOverlayChannel] = useState<(typeof LAYERED_OVERLAY_CHANNELS)[number]["id"]>(
     slot === "bottom" ? "legwear" : "top",
   );
@@ -219,6 +221,8 @@ export function CharacterShaperGarmentSection({
         )}
       </Section>
 
+      <CharacterGarmentRegionEditor h={h} binding={binding} wardrobeSlots={wardrobeSlots} costumeSlots={costumeSlots} locked={locked} />
+
       <Section title="모델 원본 의상" hint="모델이 원래 입고 있던 메시를 켜고 끄거나 색을 덮어요.">
         {meshes.length === 0 ? (
           <Note>
@@ -230,12 +234,7 @@ export function CharacterShaperGarmentSection({
         ) : (
           <>
             {presentCostumeSlots.map((costumeSlot) => (
-              <div
-                key={costumeSlot}
-                role="group"
-                aria-label={`${COSTUME_SLOT_LABELS[costumeSlot]} 색 덮기`}
-                className="flex flex-wrap items-center gap-1"
-              >
+              <div key={costumeSlot} role="group" aria-label={`${COSTUME_SLOT_LABELS[costumeSlot]} 색 덮기`} className="flex flex-wrap items-center gap-1">
                 <span className="mr-1 text-[0.66rem] font-bold text-fg-3">{COSTUME_SLOT_LABELS[costumeSlot]}</span>
                 {COSTUME_PALETTES.slice(0, 6).map((palette) => (
                   <button
@@ -247,11 +246,7 @@ export function CharacterShaperGarmentSection({
                     onClick={() => h.recolorCostumeSlot(costumeSlot, palette.color)}
                     className={cn(SWATCH_TONE, STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
                   >
-                    <span
-                      aria-hidden
-                      className="size-7 rounded-md border border-line/60"
-                      style={{ backgroundColor: palette.color }}
-                    />
+                    <span aria-hidden className="size-7 rounded-md border border-line/60" style={{ backgroundColor: palette.color }} />
                   </button>
                 ))}
               </div>
@@ -268,12 +263,9 @@ export function CharacterShaperGarmentSection({
                       title={hidden ? `${entry.label} 다시 표시` : `${entry.label} 숨기기`}
                       onClick={() => h.toggleCostumeMesh(entry.key)}
                       className={cn(
-                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 text-left text-[0.7rem] font-semibold",
-                        "transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
+                        "flex min-h-11 w-full items-center gap-2 rounded-xl border px-2.5 text-left text-[0.7rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
                         STUDIO_FOCUS_RING,
-                        hidden
-                          ? "border-line bg-card text-fg-3"
-                          : "border-accent/45 bg-accent-soft/60 text-accent",
+                        hidden ? "border-line bg-card text-fg-3" : "border-accent/45 bg-accent-soft/60 text-accent",
                       )}
                     >
                       {hidden ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}

@@ -14,6 +14,7 @@ import {
 
 import {
   DEFAULT_DESKTOP_LOOPBACK_PORT,
+  DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY,
   DesktopLoopbackBridgeTransport,
   LOOPBACK_HEALTH_ENDPOINT_PATH,
   LOOPBACK_IPC_ENDPOINT_PATH,
@@ -277,6 +278,53 @@ describe("desktop-loopback-bridge-transport 보안 및 IPC 왕복", () => {
     await expect(transport.sendFrame(new Uint8Array([1, 2, 3]), 20)).rejects.toBeInstanceOf(
       LoopbackBridgeTransportError,
     );
+  });
+
+  it("HTTPS 웹 오리진에서 미페어링 상태이면 127.0.0.1:48123 fetch를 보내지 않고 조용히 대기 모드로 폴백한다", async () => {
+    const originalLocation = window.location;
+    const originalFetch = globalThis.fetch;
+    const fetchSpy = vi.fn(async () => createMockJsonResponse({}, 200)) as unknown as typeof fetch;
+    window.localStorage.removeItem(DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY);
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: new URL("https://www.toonstudio.cloud/studio"),
+    });
+    globalThis.fetch = fetchSpy;
+
+    try {
+      const probe = await probeDesktopLoopbackBridge();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(probe.connected).toBe(false);
+      if (!probe.connected) {
+        expect(probe.probeState).toBe("not-paired");
+        expect(probe.webgpuFallbackReady).toBe(true);
+        expect(probe.latencyMs).toBe(0);
+      }
+
+      const hub = createStudioSupergapRuntimeHub();
+      render(createElement(StudioSupergapStatusDrawer, { hub, autoBootstrap: true }));
+      await waitFor(() => {
+        expect(screen.getByTestId("supergap-connection-pill").textContent).toBe("네이티브 연결 없음");
+      });
+      fireEvent.click(screen.getByTestId("supergap-reprobe-btn"));
+      await waitFor(() => {
+        expect(hub.getSnapshot().hardwareBridge?.probeState).toBe("not-paired");
+      });
+      expect(hub.getSnapshot().hardwareBridge?.loopbackBaseUrl).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      // 명시적 페어링 정보가 저장되면 HTTPS에서도 사용자가 연결한 브리지를 탐색한다.
+      window.localStorage.setItem(
+        DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY,
+        JSON.stringify({ enabled: true, token: "paired-token" }),
+      );
+      await probeDesktopLoopbackBridge();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      window.localStorage.removeItem(DESKTOP_LOOPBACK_PAIRING_STORAGE_KEY);
+      Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+      globalThis.fetch = originalFetch;
+    }
   });
 });
 
@@ -629,16 +677,20 @@ describe("StudioSupergapStatusDrawer React UI 상호작용 및 접근성", () =>
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("createFullStudioSupergapRuntimeHub가 Wave 68~166 실전 확장까지 105종 전체를 오류 0건으로 진단한다", async () => {
+  it("createFullStudioSupergapRuntimeHub가 전체 194종 확장·클러스터 서브시스템을 오류 0건으로 진단한다", async () => {
     const hub = createFullStudioSupergapRuntimeHub({
       loopbackConfig: { fetchImpl: unreachableFetch },
     });
-    expect(hub.getRegisteredSubsystems().length).toBe(105);
+    expect(hub.getRegisteredSubsystems().length).toBe(194);
 
     const report = await hub.runDiagnosticSelfCheck();
+    const errored = report.subsystems
+      .filter((item) => item.status === "error")
+      .map((item) => `${item.id}: ${item.errorMessage ?? item.summaryKo}`);
+    expect(errored).toEqual([]);
     expect(report.allHealthy).toBe(true);
     expect(report.errorCount).toBe(0);
-    expect(report.subsystems.length).toBe(105);
+    expect(report.subsystems.length).toBe(194);
 
     const byId = new Map(report.subsystems.map((item) => [item.id, item]));
     expect(byId.get("wave68ShallowWaterFluid")?.status).toBe("live-connected");
@@ -743,7 +795,22 @@ describe("StudioSupergapStatusDrawer React UI 상호작용 및 접근성", () =>
     expect(byId.get("wave164CutLockBurndownOrchestrator")?.status).toBe("live-connected");
     expect(byId.get("wave165LineartSemanticDepthMask")?.status).toBe("live-connected");
     expect(byId.get("wave166ScrollSoundscapeHaptic")?.status).toBe("live-connected");
-  }, 20_000);
+    expect(byId.get("foundationalHypercoreQuantizer")?.status).toBe("live-connected");
+    expect(byId.get("foundationalPredictiveViewportSync")?.status).toBe("live-connected");
+    expect(byId.get("brushBlueNoiseScreentoneSynth")?.status).toBe("live-connected");
+    expect(byId.get("brushTactileNibWearPhysics")?.status).toBe("live-connected");
+    expect(byId.get("sceneBiomechJointGuard")?.status).toBe("live-connected");
+    expect(byId.get("sceneNarrativeCameraOptics")?.status).toBe("live-connected");
+    expect(byId.get("letteringCdcChunkAndBalloonSdf")?.status).toBe("live-connected");
+    expect(byId.get("letteringMobilePanelSlicePhysics")?.status).toBe("live-connected");
+    expect(byId.get("clusterSupergapPlatformReadiness")?.status).toBe("live-connected");
+    expect(byId.get("clusterStoryboardOmnibusBridge")?.status).toBe("live-connected");
+    expect(byId.get("pathtrace3dCpuGpuPipeline")?.status).toBe("live-connected");
+    expect(byId.get("volumetricSmokeRenderingPipeline")?.status).toBe("live-connected");
+    expect(byId.get("pbrSurfaceAndDenoisePipeline")?.status).toBe("live-connected");
+    expect(byId.get("firstPartyCodecCertificationSuite")?.status).toBe("live-connected");
+    expect(byId.get("renderLiveInkAndTileAdapters")?.status).toBe("live-connected");
+  }, 45_000);
 
   it("열기 전 드로어가 없고 열면 현재 등록된 전체 진단 항목 수를 표시한다", async () => {
     closeStudioSupergapRuntimeHub();
@@ -772,11 +839,18 @@ describe("StudioSupergapStatusDrawer React UI 상호작용 및 접근성", () =>
       wave88ReactiveTstudioLive: "장면과 출력",
       wave89MultiverseCanonCompiler: "장면과 출력",
       wave92GeoVariantComplianceShield: "검수와 인계",
+      foundationalHypercoreQuantizer: "입력과 화면",
+      brushTactileNibWearPhysics: "그리기와 색",
+      sceneNarrativeCameraOptics: "장면과 출력",
+      letteringPlatformDeliverySpecQa: "검수와 인계",
+      pathtrace3dCpuGpuPipeline: "장면과 출력",
+      firstPartyCodecCertificationSuite: "검수와 인계",
     };
     for (const [id, label] of Object.entries(newGroupById)) {
       expect(screen.getByTestId(`supergap-subsystem-${id}`)
         .closest("[data-runtime-diagnostic-group]")?.getAttribute("data-runtime-diagnostic-group")).toBe(label);
     }
+    expect(disclosure.textContent ?? "").not.toMatch(/Wave\s*\d+/iu);
 
     fireEvent.keyDown(screen.getByRole("group", { name: "편집기 엔진 상태" }), { key: "Escape" });
     await waitFor(() => {

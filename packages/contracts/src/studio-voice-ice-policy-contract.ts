@@ -3,6 +3,13 @@ import { z } from "zod";
 const STUDIO_VOICE_ICE_URL_MAX_LENGTH = 2_048;
 const STUDIO_VOICE_ICE_SERVER_MAX_URLS = 8;
 const STUDIO_VOICE_ICE_POLICY_MAX_SERVERS = 4;
+
+/** Cloudflare Calls TURN 월 무료 구간(1,000 GB) 및 0원 초과과금 안전 상한 상수. */
+export const STUDIO_VOICE_TURN_CLOUDFLARE_MONTHLY_FREE_TIER_GB = 1_000;
+export const STUDIO_VOICE_TURN_DEFAULT_MONTHLY_FREE_CAP_GB = 800;
+export const STUDIO_VOICE_TURN_MAX_MONTHLY_FREE_CAP_GB = 950;
+export const STUDIO_VOICE_TURN_FREE_TIER_MAX_TTL_SECONDS = 900;
+
 const STUDIO_VOICE_ICE_URL_PATTERN =
   /^(stun|stuns|turn|turns):(?:\[[0-9a-f:.]+\]|(?:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?))(?::([1-9]\d{0,4}))?(?:\?transport=(udp|tcp))?$/iu;
 
@@ -77,14 +84,75 @@ export const StudioVoiceIceServerSchema = z
     }
   });
 
+export const StudioVoiceIceTransportPolicySchema = z.literal("all");
+
+export const StudioVoiceTurnQuotaGuardReasonSchema = z.enum([
+  "stun-only-default",
+  "turn-within-free-tier",
+  "turn-downgraded-budget-ceiling",
+  "turn-downgraded-budget-unknown",
+  "turn-downgraded-free-tier-only",
+  "turn-downgraded-heavy-media",
+  "turn-downgraded-invalid-config",
+]);
+
+export const StudioVoiceTurnQuotaGuardSchema = z
+  .object({
+    freeTierOnly: z.boolean(),
+    monthlyFreeTierLimitGb: z
+      .number()
+      .finite()
+      .min(0)
+      .max(STUDIO_VOICE_TURN_CLOUDFLARE_MONTHLY_FREE_TIER_GB),
+    safetyCeilingGb: z
+      .number()
+      .finite()
+      .min(0)
+      .max(STUDIO_VOICE_TURN_MAX_MONTHLY_FREE_CAP_GB),
+    trackedMonthlyUsedGb: z.number().finite().min(0).nullable(),
+    utilizationRatio: z.number().finite().min(0).max(1).nullable(),
+    turnAllowed: z.boolean(),
+    downgradedToStun: z.boolean(),
+    ttlClampedSeconds: z
+      .number()
+      .int()
+      .min(0)
+      .max(STUDIO_VOICE_TURN_FREE_TIER_MAX_TTL_SECONDS),
+    reason: StudioVoiceTurnQuotaGuardReasonSchema,
+    guaranteedOverageUsd: z.literal(0),
+  })
+  .strict()
+  .superRefine((guard, context) => {
+    if (guard.safetyCeilingGb > guard.monthlyFreeTierLimitGb) {
+      context.addIssue({
+        code: "custom",
+        message: "TURN 무료 안전 상한은 월 무료 한도를 넘을 수 없어요.",
+      });
+    }
+    if (!guard.turnAllowed && guard.ttlClampedSeconds !== 0) {
+      context.addIssue({
+        code: "custom",
+        message: "TURN이 차단된 정책에서는 TTL 상한이 0초여야 해요.",
+      });
+    }
+    if (guard.turnAllowed && guard.downgradedToStun) {
+      context.addIssue({
+        code: "custom",
+        message: "TURN 허용과 STUN 강등은 동시에 참일 수 없어요.",
+      });
+    }
+  });
+
 export const StudioVoiceIcePolicyResponseSchema = z
   .object({
     version: z.literal(1),
     mode: z.enum(["direct", "stun", "turn"]),
+    transportPolicy: StudioVoiceIceTransportPolicySchema.optional(),
     iceServers: z.array(StudioVoiceIceServerSchema).max(STUDIO_VOICE_ICE_POLICY_MAX_SERVERS),
     issuedAt: z.iso.datetime({ offset: true }),
     expiresAt: z.iso.datetime({ offset: true }).nullable(),
     ttlSeconds: z.number().int().min(0).max(86_400),
+    turnQuotaGuard: StudioVoiceTurnQuotaGuardSchema.optional(),
   })
   .strict()
   .superRefine((policy, context) => {
@@ -96,6 +164,22 @@ export const StudioVoiceIcePolicyResponseSchema = z
         server.credential !== undefined &&
         server.urls.some((url) => /^(?:turn|turns):/i.test(url))
     );
+
+    if (policy.turnQuotaGuard) {
+      const guard = policy.turnQuotaGuard;
+      if ((!guard.turnAllowed || guard.downgradedToStun) && (policy.mode === "turn" || hasCredentialedTurn)) {
+        context.addIssue({
+          code: "custom",
+          message: "무료 한도 가드가 TURN을 차단한 상태에서는 TURN 서버를 포함할 수 없어요.",
+        });
+      }
+      if (policy.mode === "turn" && guard.freeTierOnly && policy.ttlSeconds > STUDIO_VOICE_TURN_FREE_TIER_MAX_TTL_SECONDS) {
+        context.addIssue({
+          code: "custom",
+          message: "무료 한도 TURN 자격 증명의 TTL은 900초를 넘을 수 없어요.",
+        });
+      }
+    }
 
     if (policy.mode === "direct") {
       if (policy.iceServers.length > 0 || policy.expiresAt !== null || policy.ttlSeconds !== 0) {
@@ -142,6 +226,15 @@ export const StudioVoiceIcePolicyResponseSchema = z
   });
 
 export type StudioVoiceIceServer = z.infer<typeof StudioVoiceIceServerSchema>;
+export type StudioVoiceIceTransportPolicy = z.infer<
+  typeof StudioVoiceIceTransportPolicySchema
+>;
+export type StudioVoiceTurnQuotaGuardReason = z.infer<
+  typeof StudioVoiceTurnQuotaGuardReasonSchema
+>;
+export type StudioVoiceTurnQuotaGuard = z.infer<
+  typeof StudioVoiceTurnQuotaGuardSchema
+>;
 export type StudioVoiceIcePolicyResponse = z.infer<
   typeof StudioVoiceIcePolicyResponseSchema
 >;

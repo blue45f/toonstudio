@@ -27,4 +27,6 @@ export {
   type StudioBg3dWebGpuDeviceLossReason,
   type StudioBg3dWebGpuRendererErrorCode,
 } from "./studio-bg3d-three-webgpu-renderer";
+export { ConvertNode, NodeMaterial } from "three/webgpu";
+export * as tslNodes from "three/tsl";
 export { StudioMToonNodeMaterial as MToonNodeMaterial } from "../mesh-materials/studio-mtoon-node-material";

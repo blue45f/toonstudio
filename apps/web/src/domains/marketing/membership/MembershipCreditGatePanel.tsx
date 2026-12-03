@@ -136,7 +136,7 @@ export function MembershipCreditGatePanel({
     void loadMode();
   }, [loadMode]);
 
-  const handleWaitlist = async () => {
+  const handleWaitlist = async (planId: typeof selectedWaitlistPlan) => {
     if (!userId) {
       requestAuthModalOpen({
         reason: "protected-action",
@@ -149,16 +149,16 @@ export function MembershipCreditGatePanel({
     setFeedback("");
     setErrorMsg("");
     try {
-      const res = await registerCreditWaitlistIntent("plan", selectedWaitlistPlan);
+      const res = await registerCreditWaitlistIntent("plan", planId);
       setFeedback(
         res.alreadyRegistered
           ? bi(
-              `이미 ${selectedWaitlistPlan.toUpperCase()} 출시 알림(결제 0원)이 등록되어 있어요.`,
-              `You are already on the ${selectedWaitlistPlan.toUpperCase()} launch waitlist (0 KRW).`,
+              `이미 ${planId.toUpperCase()} 출시 알림(결제 0원)이 등록되어 있어요.`,
+              `You are already on the ${planId.toUpperCase()} launch waitlist (0 KRW).`,
             )
           : bi(
-              `${selectedWaitlistPlan.toUpperCase()} 출시 알림 사전예약(결제 0원)이 기록되었어요.`,
-              `Registered for ${selectedWaitlistPlan.toUpperCase()} launch notification (0 KRW charged).`,
+              `${planId.toUpperCase()} 출시 알림 사전예약(결제 0원)이 기록되었어요.`,
+              `Registered for ${planId.toUpperCase()} launch notification (0 KRW charged).`,
             ),
       );
     } catch {
@@ -340,7 +340,7 @@ export function MembershipCreditGatePanel({
                     data-testid={`subscribe-plan-${plan.planId}`}
                     onClick={() => {
                       setSelectedWaitlistPlan(plan.planId);
-                      void handleWaitlist();
+                      void handleWaitlist(plan.planId);
                     }}
                     className={buttonClass({
                       size: "sm",
@@ -439,7 +439,7 @@ export function MembershipCreditGatePanel({
               type="button"
               disabled={busyKey === "waitlist"}
               data-testid="register-waitlist-btn"
-              onClick={() => void handleWaitlist()}
+              onClick={() => void handleWaitlist(selectedWaitlistPlan)}
               className={buttonClass({
                 variant: "outline",
                 size: "sm",

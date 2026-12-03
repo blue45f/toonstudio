@@ -102,8 +102,8 @@ export function StudioHybridDccDialog({
       data-studio-hybrid-dcc-dialog="true"
       data-studio-hybrid-dcc-presentation={presentation}
       className={workspacePresentation
-        ? "fixed inset-0 z-[120] flex items-stretch justify-stretch bg-panel"
-        : "fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4"}
+        ? "fixed inset-0 z-[120] flex items-stretch justify-stretch bg-panel max-lg:overflow-y-auto max-lg:overscroll-contain"
+        : "fixed inset-0 z-[120] flex items-end justify-center p-0 max-lg:overflow-y-auto max-lg:overscroll-contain sm:items-center sm:p-4"}
     >
       {workspacePresentation ? null : (
         <button
@@ -125,8 +125,8 @@ export function StudioHybridDccDialog({
         data-studio-shortcut-boundary="true"
         tabIndex={-1}
         className={workspacePresentation
-          ? "relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-panel"
-          : "relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden border border-line-strong bg-panel shadow-2xl sm:h-[min(94dvh,1000px)] sm:w-[min(96vw,1600px)] sm:rounded-2xl"}
+          ? "relative z-10 flex w-full flex-col bg-panel max-lg:min-h-[100dvh] max-lg:overflow-y-auto max-lg:overscroll-contain lg:h-[100dvh] lg:overflow-hidden"
+          : "relative z-10 flex w-full flex-col border border-line-strong bg-panel shadow-2xl max-lg:min-h-[100dvh] max-lg:overflow-y-auto max-lg:overscroll-contain sm:h-[min(94dvh,1000px)] sm:min-h-0 sm:w-[min(96vw,1600px)] sm:rounded-2xl lg:overflow-hidden"}
       >
         <header className="flex min-h-12 items-center gap-2 border-b border-line bg-panel px-2 py-1.5 sm:px-3">
           {workspacePresentation ? (
@@ -175,7 +175,7 @@ export function StudioHybridDccDialog({
             </button>
           )}
         </header>
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="min-h-0 flex-1 max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden">
           {loading ? (
             <div
               className="h-full space-y-3 overflow-y-auto bg-canvas/35 p-3 sm:p-4"

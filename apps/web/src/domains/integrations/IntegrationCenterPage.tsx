@@ -64,7 +64,7 @@ export function IntegrationCenterPage() {
       description={ko
         ? "저장소, 업무, 커뮤니케이션, 제작, 게시, 권리, 결제 공급자를 한곳에서 확인해요. 계정만 연결된 상태와 실제로 실행할 수 있는 상태를 나눠서 보여 줘요."
         : "Review storage, work, communication, creation, publishing, trust and commerce providers in one place. Connected and executable states stay distinct."}
-      art={{ kind: "collaborate", caption: ko ? "브랜드 콘셉트 아트 · 실제 화면이 아니에요" : "Brand concept art · not a product screen" }}
+      art={{ kind: "collaborate", caption: ko ? "에디터·로컬 모델 연동 아틀리에 일러스트" : "Editor and local model integration illustration" }}
     >
       <TaskScreenNavigation label={ko ? "연동 작업 선택" : "Integration tasks"} activeScreen={activeScreen} defaultScreen="providers" items={[
         { id: "providers", label: ko ? "서비스 찾기" : "Find a service" },

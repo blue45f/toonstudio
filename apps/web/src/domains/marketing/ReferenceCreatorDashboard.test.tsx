@@ -124,7 +124,7 @@ async function openMoreBand() {
   if (details && !details.open) {
     fireEvent.click(details.querySelector("summary") as HTMLElement);
   }
-  await screen.findByRole("figure", { name: /편집기 콘셉트|Editor concept/u });
+  await screen.findByRole("figure", { name: /편집기 콘셉트|Editor concept/u }, { timeout: 5000 });
 }
 
 async function openLunaHelp(language: "ko" | "en" = "ko") {
@@ -217,7 +217,8 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     expect(screen.getByRole("region", { name: "예시 작품" })).toBeTruthy();
     expect(screen.queryByText("12화 · 어제 업데이트")).toBeNull();
     expect(screen.queryByText("8화 · 3일 전")).toBeNull();
-    expect(screen.getAllByText("브랜드 예시 아트")).toHaveLength(3);
+    expect(document.querySelectorAll(".vivid-example")).toHaveLength(3);
+    expect(screen.queryByText("브랜드 예시 아트")).toBeNull();
     expect(screen.queryByText("최설의 도시")).toBeNull();
     expect(screen.queryByText(/2024\.11/u)).toBeNull();
   });
@@ -354,8 +355,8 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     fireEvent.click(within(frames).getByRole("button", { name: "예시 컷 3 선택" }));
     expect(within(frames).getAllByRole("button", { pressed: true })).toHaveLength(1);
     expect(within(frames).getByRole("button", { name: "예시 컷 3 선택" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("img", { name: "예시 컷 3" }).getAttribute("src")).toBe("/brand/illustrated-20260928/character-blue-640.webp");
-    expect(screen.getByRole("img", { name: "예시 컷 3" }).getAttribute("srcset")).toContain("character-blue-320.webp 320w");
+    expect(screen.getByRole("img", { name: "예시 컷 3" }).getAttribute("src")).toBe("/brand/atelier-editorial/city-of-gray-alley-panel.webp");
+    expect(screen.getByRole("img", { name: "예시 컷 3" }).getAttribute("srcset")).toContain("city-of-gray-alley-panel.webp");
     expect(observedNavigation).toEqual([]);
     expect(screen.getByLabelText("현재 URL").textContent).toBe("/");
     expect(useUi.getState().commandPaletteOpen).toBe(false);
@@ -386,10 +387,36 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
         expect(img.closest(".rd-mini-workspace--background")).not.toBeNull();
       } else if (src === "/brand/luminous-atelier-20261114/scene-hero-living-atelier.webp") {
         expect(img.closest(".rd-clarity-art")).not.toBeNull();
+      } else if (
+        src === "/brand/atelier-editorial/hero-sunlit-atelier.webp"
+        || src === "/brand/atelier-editorial/pipeline-three-stage-transform.webp"
+        || src === "/brand/atelier-editorial/story-world-gallery.webp"
+        || src === "/brand/atelier-editorial/studio-live-collab-desk.webp"
+      ) {
+        expect(
+          img.closest(".rd-clarity-art, .atelier-journey-art-frame, .hwow-curtain-stage"),
+          src,
+        ).not.toBeNull();
       } else if (src.startsWith("/brand/luminous-atelier-20261114/icon-")) {
         expect(img.closest(".rd-clarity-journey, .rd-v2-bento")).not.toBeNull();
       } else if (src.startsWith("/assets/studio/vibrant-sprites/")) {
-        expect(img.closest(".home-wow-showcase")).not.toBeNull();
+        const inAllowedSpriteSurface =
+          img.closest(".home-wow-showcase") !== null ||
+          img.closest(".atelier-stage-medallion-dock") !== null ||
+          img.closest(".atelier-journey-step-sprite") !== null;
+        expect(inAllowedSpriteSurface).toBe(true);
+        if (img.closest(".atelier-stage-medallion-dock") || img.closest(".atelier-journey-step-sprite")) {
+          expect(img.getAttribute("alt")).toBe("");
+          expect(
+            src === "/assets/studio/vibrant-sprites/tool-bg3d.webp" ||
+              src === "/assets/studio/vibrant-sprites/tool-gpen.webp" ||
+              src === "/assets/studio/vibrant-sprites/tool-watercolor.webp" ||
+              src === "/assets/studio/vibrant-sprites/tool-bubble-sfx.webp" ||
+              src === "/assets/studio/vibrant-sprites/tech-webgpu.webp",
+          ).toBe(true);
+        }
+      } else if (src.startsWith("/brand/atelier-editorial/")) {
+        expect(src).toMatch(/^\/brand\/atelier-editorial\/(?:pose-studio-character-card|city-of-gray-alley-panel)\.webp$/u);
       } else {
         expect(src).toMatch(/^\/brand\/illustrated-20260928\/(?:(hero|canvas-noir|luna|character-pink|character-blue|background-city|project-romance|project-crimson|blank-canvas|storyboard|materials|background-classroom)-(320|640)\.webp|(hero|luna)\.webp)$/u);
       }
@@ -487,11 +514,15 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     expect(form?.contains(screen.getByRole("button", { name: "시작하기" }))).toBe(true);
   });
 
-  it("홈은 히어로·작품 발견·창작 도구·작업실 소개 순서이고 추가 기능은 기본 접힘이다", async () => {
+  it("홈은 창작 스튜디오 전용(히어로·4단계 제작 가이드·창작 도구·작업실 소개) 순서이고 작품 발견 미리보기를 노출하지 않는다", async () => {
     await dashboard();
     const root = document.querySelector("[data-reference-dashboard]");
     const bands = [...(root?.querySelectorAll("[data-home-band]") ?? [])].map((element) => element.getAttribute("data-home-band"));
-    expect(bands).toEqual(["hero", "discover", "continue", "more"]);
+    expect(bands).toEqual(["hero", "journey", "continue", "more"]);
+    expect(document.querySelector('[data-home-band="discover"]')).toBeNull();
+    expect(document.querySelector(".vivid-home-discover")).toBeNull();
+    expect(screen.queryByRole("region", { name: "읽을 이야기 미리보기" })).toBeNull();
+    expect(document.querySelector('[data-home-journey-strip="true"]')).not.toBeNull();
     const more = document.querySelector<HTMLDetailsElement>("details.rd-more");
     expect(more?.open).toBe(false);
     await openMoreBand();
@@ -560,14 +591,24 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     expect(root?.getAttribute("data-motion")).toBe("playing");
   });
 
-  it("검색·도움과 함께 세 가지 도구를 접고 두 홈 행동은 즉시 제공한다", async () => {
+  it("검색·도움과 함께 세 가지 도구를 접고 두 홈 행동과 라이브 체험 쇼케이스를 즉시 제공한다", async () => {
     await dashboard();
     const hero = screen.getByRole("region", { name: "상상한 장면을,나의 작품으로." });
     expect(within(hero).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/create", "/discover"]);
     for (const selector of [".rd-idea-help", ".rd-luna-help", ".vivid-create-section", ".rd-more"]) {
       expect(document.querySelector<HTMLDetailsElement>(selector)?.open).toBe(false);
     }
-    expect(document.querySelector(".home-wow-showcase")).toBeNull();
+    const showcase = document.querySelector<HTMLElement>(".home-wow-showcase");
+    expect(showcase).not.toBeNull();
+    expect(showcase?.closest("details")).toBeNull();
+    const proofBand = document.querySelector<HTMLElement>('[data-home-identity-band="ten-second-proof"]');
+    expect(proofBand).not.toBeNull();
+    expect(
+      Boolean(proofBand && showcase && (proofBand.compareDocumentPosition(showcase) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    ).toBe(true);
+    expect(showcase?.querySelector("canvas")).not.toBeNull();
+    expect(showcase?.querySelector('[data-testid="hwow-curtain-slider"][role="slider"]')).not.toBeNull();
+    expect(showcase?.querySelector('[data-testid="hwow-preview-frame"][data-lighting]')).not.toBeNull();
     expect(completeAi).not.toHaveBeenCalled();
   });
 

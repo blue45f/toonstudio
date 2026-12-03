@@ -124,11 +124,11 @@ function capabilityText(
   if (message) return message;
   switch (status) {
     case "checking":
-      return "전용 Worker와 WebGL2 렌더링 기능을 확인하고 있어요.";
+      return "전용 Worker와 WebGL2(웹 그래픽스 라이브러리 2세대) 렌더링 기능을 확인하고 있어요.";
     case "ready":
       return "전용 Worker에서 질감을 만들 준비가 됐어요. 같은 설정이면 늘 같은 결과가 나와요.";
     case "unavailable":
-      return r3c07StatusText("studio.panelStatus.r3c07.proceduralBrushPanel.rendererUnavailable", "이 환경에서는 전용 Worker 또는 WebGL2 질감 렌더링을 사용할 수 없어요.");
+      return r3c07StatusText("studio.panelStatus.r3c07.proceduralBrushPanel.rendererUnavailable", "이 환경에서는 전용 Worker 또는 WebGL2(웹 그래픽스 라이브러리 2세대) 질감 렌더링을 사용할 수 없어요.");
   }
 }
 

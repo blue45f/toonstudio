@@ -38,11 +38,11 @@ export const PAID_OPERATIONS_SETTING_STORE = Symbol(
 
 /**
  * 어드민 유료 운영 설정 스토어 seam (스펙 고정 인터페이스).
- * `getPaidOperationsEnabled`는 미설정 시 false를 반환한다.
+ * `getPaidOperationsEnabled`는 미설정 시 false를 반환한다. 관리자 조회만 저장소 실패를 오류로 받는다.
  * `setPaidOperationsEnabled`는 어드민 전용 변경 경로에서만 호출한다.
  */
 export interface PaidOperationsSettingStore {
-  getPaidOperationsEnabled(): Promise<boolean>;
+  getPaidOperationsEnabled(options?: { requireReadableStore?: boolean }): Promise<boolean>;
   setPaidOperationsEnabled(value: boolean): Promise<void>;
 }
 

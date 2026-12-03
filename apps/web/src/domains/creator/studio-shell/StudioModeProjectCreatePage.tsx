@@ -30,6 +30,7 @@ import {
   studioProjectFormatDocumentTitle,
   studioProjectFormatProfile,
   studioProjectFormatTemplate,
+  studioProjectFormatTemplateId,
   type StudioAuxiliaryWorkspaceOption,
   type StudioProjectFormatProfile,
 } from "../studio-project-format-catalog";
@@ -69,6 +70,7 @@ import {
   projectStartPointFromOnboarding,
   requestedAuxiliary,
   requestedCollaboration,
+  requestedDpi,
   requestedFormat,
   requestedSizeOverride,
   requestedStartPoint,
@@ -106,7 +108,11 @@ export function StudioModeProjectCreatePage() {
   const locale = useI18n((state) => state.lang) === "ko" ? "ko" : "en";
   const rawPresetParam = searchParams.get("preset");
   const initialPreset = findGuidedGenreStarter(rawPresetParam);
-  const requestedTemplateId = searchParams.get("template") ?? initialPreset?.templateId ?? null;
+  // /create 프리셋 카드가 preset=webtoon-standard처럼 형식 템플릿 id를
+  // 넘기면 템플릿 선택으로 받아들인다. 장르 프리셋·?template=이 우선한다.
+  const requestedTemplateId = searchParams.get("template")
+    ?? initialPreset?.templateId
+    ?? studioProjectFormatTemplateId(rawPresetParam);
   const requestedSelection = webtoonOnboardingSelectionFromSearchParams(searchParams);
   const initialFormatId = requestedFormat(searchParams.get("format"), searchParams.get("kind"), requestedTemplateId, rawPresetParam);
   const initialFormat = studioProjectFormatProfile(initialFormatId);
@@ -171,6 +177,9 @@ export function StudioModeProjectCreatePage() {
   const [activeQuickPresetId, setActiveQuickPresetId] = useState<string | null>(
     () => savedDraft ? savedDraft.activeQuickPresetId : (initialPreset?.quickPresetId ?? null),
   );
+  // 인쇄 해상도는 /create 직접 입력·프리셋 링크의 ?dpi=를 문서에 그대로
+  // 전달하는 값이다. 마법사 안에서는 바꾸지 않고 초안·요약에 유지한다.
+  const dpi = savedDraft?.dpi ?? requestedDpi(searchParams.get("dpi"));
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const advancedSettingsRef = useRef<HTMLDetailsElement>(null);
@@ -206,6 +215,7 @@ export function StudioModeProjectCreatePage() {
       onboardingEnabled,
       selection,
       sizeOverride,
+      dpi,
       activeQuickPresetId,
       step: stepFlow.step,
       createdReceipt: createdReceiptRef.current,
@@ -221,6 +231,7 @@ export function StudioModeProjectCreatePage() {
     selection,
     sessionKey,
     sizeOverride,
+    dpi,
     startPoint,
     stepFlow.step,
     templateId,
@@ -251,7 +262,7 @@ export function StudioModeProjectCreatePage() {
     ? projectStartPointFromOnboarding(selection.startingPoint)
     : startPoint;
   const editorEntry = !structuredWebtoon && (entryLane === "blank" || entryLane === "template");
-  const directEditor = editorEntry && (lane === "blank" || lane === "template") && effectiveStartPoint !== "files";
+  const directEditor = !structuredWebtoon && (lane === "blank" || lane === "template") && effectiveStartPoint !== "files";
   const titleReady = title.trim().length > 0;
   const targetTitle = auxiliary
     ? bt(auxiliary.titleKo, auxiliary.titleEn)
@@ -324,7 +335,7 @@ export function StudioModeProjectCreatePage() {
   function chooseStartPoint(next: StudioCreateStartChoice) {
     setActiveQuickPresetId(null);
     if (next === "editor") {
-      syncStartPointSelection("idea", supportsProductionPlan, entryLane);
+      syncStartPointSelection("idea", supportsProductionPlan, entryLane === "template" ? "template" : "blank");
     } else {
       syncStartPointSelection(next);
     }
@@ -359,6 +370,7 @@ export function StudioModeProjectCreatePage() {
           defaultWorkspace: modePlan.document.workspace,
           width: documentWidth,
           height: documentHeight,
+          dpi,
           pageCount: selectedPageCount,
         },
       };
@@ -384,6 +396,7 @@ export function StudioModeProjectCreatePage() {
         onboardingEnabled,
         selection,
         sizeOverride,
+        dpi,
         activeQuickPresetId,
         step: stepFlow.step,
         createdReceipt: nextReceipt,
@@ -755,9 +768,9 @@ export function StudioModeProjectCreatePage() {
                 description={bt("단일 작업실은 선택한 도구와 첫 문서를 준비해요.", "A standalone workspace prepares its tools and first document.")}>
                 <p className="mt-3 text-base font-semibold text-fg">{targetTitle}</p>
               </FormStepSection>
-            ) : <StudioCreateStartStep selected={directEditor ? "editor" : effectiveStartPoint} editorEntry={editorEntry} onStartPoint={chooseStartPoint} />}
+            ) : <StudioCreateStartStep selected={directEditor ? "editor" : effectiveStartPoint} editorEntry={editorEntry} allowEditor={!structuredWebtoon} onStartPoint={chooseStartPoint} />}
           <StudioCreateLaunchSummary
-            targetTitle={targetTitle} width={documentWidth} height={documentHeight}
+            targetTitle={targetTitle} width={documentWidth} height={documentHeight} dpi={dpi}
             titleReady={titleReady} sizeReady={sizeReady} structuredWebtoon={structuredWebtoon}
             creating={creating} startLabel={startLabel} nextStepLabel={nextStepLabel} error={error}
             onFixName={focusName} onFixSize={focusCanvasSize}
@@ -767,13 +780,9 @@ export function StudioModeProjectCreatePage() {
           {/* 명시적인 제작 계획 선택은 기존 토글·온보딩 상태를 유지한다. */}
           {supportsProductionPlan ? (
             <StudioCreateProductionPlanSection
-              onboardingEnabled={onboardingEnabled}
-              selection={selection}
-              onToggleOnboarding={() => setOnboardingEnabled((value) => !value)}
-              onChangeSelection={setSelection}
-              onSyncStartPoint={chooseStartPoint}
-              onSyncPurpose={setPurpose}
-              onSyncCollaboration={setCollaboration}
+              onboardingEnabled={onboardingEnabled} selection={selection}
+              onToggleOnboarding={() => setOnboardingEnabled((value) => !value)} onChangeSelection={setSelection}
+              onSyncStartPoint={chooseStartPoint} onSyncPurpose={setPurpose} onSyncCollaboration={setCollaboration}
             />
           ) : null}
           <details className="studio-create-genre-options">

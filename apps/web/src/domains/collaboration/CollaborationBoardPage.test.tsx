@@ -95,5 +95,21 @@ describe("구인·의뢰 게시판 상태", () => {
     fireEvent.click(within(chipGroup).getByRole("button", { name: "전체" }));
     await waitFor(() => expect(list).toHaveBeenLastCalledWith({}, expect.any(AbortSignal)));
   });
+
+  it("?view=plaza 또는 #plaza 진입 시 로그인 없이 실시간 글로벌 소싱 광장을 즉시 열고 활성화한다", async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+    render(
+      <MemoryRouter initialEntries={["/collaborate?view=plaza"]}>
+        <CollaborationBoardPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("collab-plaza-focus-banner")).toBeTruthy();
+    expect(screen.getByTestId("collab-view-tab-plaza").getAttribute("aria-pressed")).toBe("true");
+    const plazaDetails = screen.getByTestId("collab-suite-disclosure-recruitment-plaza") as HTMLDetailsElement;
+    expect(plazaDetails.open).toBe(true);
+    expect(screen.getByTestId("plaza-spatial-floor-canvas")).toBeTruthy();
+    await waitFor(() => expect(list).toHaveBeenCalledWith({}, expect.any(AbortSignal)));
+  });
 });
 

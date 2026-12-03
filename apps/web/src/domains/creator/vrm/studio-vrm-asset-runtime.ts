@@ -9,6 +9,7 @@ import {
 import { stampStudioVrmTexturePaintMaterialLocator } from "./studio-vrm-texture-paint-binding";
 import { isUsableVrmAssetResponse } from "./vrm-library";
 
+import type { StudioVrmGltfCodecRenderer } from "./studio-vrm-gltf-codec-runtime";
 import type { VRM } from "@pixiv/three-vrm";
 
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
@@ -38,6 +39,13 @@ export interface StudioVrmAssetLoadOptions {
    * the class from the approved lazy entry instead.
    */
   readonly mtoonMaterialType?: typeof THREE.Material;
+  /**
+   * KTX2(BasisU) 텍스처 GPU 트랜스코딩에 사용할 활성 렌더러. 생략 시 Meshopt만 활성화하고
+   * KTX2는 안전하게 건너뛴다.
+   */
+  readonly renderer?: StudioVrmGltfCodecRenderer | null;
+  /** 프리셋 전환·언마운트 시 진행 중인 preflight HEAD 요청을 즉시 중단한다. */
+  readonly signal?: AbortSignal;
 }
 
 export type StudioVrmAssetRuntime = {
@@ -47,10 +55,11 @@ export type StudioVrmAssetRuntime = {
 
 export type StudioVrmAssetRuntimeDependencies = {
   resolveUrl: (url: string) => string;
-  preflight: (resolvedUrl: string) => Promise<void>;
+  preflight: (resolvedUrl: string, signal?: AbortSignal) => Promise<void>;
   loadResolved: (
     resolvedUrl: string,
     mtoonMaterialType: typeof THREE.Material | undefined,
+    renderer?: StudioVrmGltfCodecRenderer | null,
   ) => Promise<VRM>;
   prepare: (vrm: VRM) => void;
   deepDispose: (scene: THREE.Object3D) => Promise<void>;
@@ -134,8 +143,14 @@ export function createStudioVrmAssetRuntime(
   return {
     async load(url, options) {
       const resolvedUrl = dependencies.resolveUrl(url);
-      await dependencies.preflight(resolvedUrl);
-      const vrm = await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType);
+      if (options?.signal !== undefined) {
+        await dependencies.preflight(resolvedUrl, options.signal);
+      } else {
+        await dependencies.preflight(resolvedUrl);
+      }
+      const vrm = options?.renderer !== undefined
+        ? await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType, options.renderer)
+        : await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType);
       dependencies.prepare(vrm);
       stampStudioVrmMaterialVariant(
         vrm,
@@ -256,9 +271,12 @@ function fallbackDisposeVrmScene(scene: THREE.Object3D): void {
   disposeStudioVrmSceneGpuResources(scene);
 }
 
-async function preflightVrmUrl(url: string): Promise<void> {
+async function preflightVrmUrl(url: string, signal?: AbortSignal): Promise<void> {
   if (typeof globalThis.fetch !== "function" || url.startsWith("blob:") || url.startsWith("data:")) return;
-  const response = await globalThis.fetch(url, { method: "HEAD", cache: "force-cache" });
+  const response = await globalThis.fetch(
+    url,
+    signal ? { method: "HEAD", cache: "force-cache", signal } : { method: "HEAD", cache: "force-cache" },
+  );
   if (!response.ok) throw new Error(`VRM 파일을 찾지 못했어요. (${response.status})`);
   if (!isUsableVrmAssetResponse(response)) throw new Error(STUDIO_VRM_HTML_FALLBACK_ERROR);
 }
@@ -266,12 +284,17 @@ async function preflightVrmUrl(url: string): Promise<void> {
 async function loadResolvedVrm(
   url: string,
   mtoonMaterialType: typeof THREE.Material | undefined,
+  renderer?: StudioVrmGltfCodecRenderer | null,
 ): Promise<VRM> {
-  const [{ GLTFLoader }, { VRMLoaderPlugin, VRMUtils, MToonMaterialLoaderPlugin }] =
-    await Promise.all([
-      import("three/examples/jsm/loaders/GLTFLoader.js"),
-      import("@pixiv/three-vrm"),
-    ]);
+  const [
+    { GLTFLoader },
+    { VRMLoaderPlugin, VRMUtils, MToonMaterialLoaderPlugin },
+    { withStudioVrmGltfLoaderCodecs },
+  ] = await Promise.all([
+    import("three/examples/jsm/loaders/GLTFLoader.js"),
+    import("@pixiv/three-vrm"),
+    import("./studio-vrm-gltf-codec-runtime"),
+  ]);
   const loader = new GLTFLoader();
   if (mtoonMaterialType) {
     loader.register(
@@ -285,7 +308,9 @@ async function loadResolvedVrm(
   } else {
     loader.register((parser) => new VRMLoaderPlugin(parser));
   }
-  const gltf = await loader.loadAsync(url);
+  const gltf = await withStudioVrmGltfLoaderCodecs(loader, { renderer }, () =>
+    loader.loadAsync(url),
+  );
   try {
     stampStudioVrmGltfMaterialAssociations(
       (gltf.parser as unknown as {

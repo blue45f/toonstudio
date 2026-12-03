@@ -3,11 +3,17 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Studio3dGenerationService } from "./studio-3d-generation.service";
 import { STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION } from "./studio-3d-generation-provider";
 import {
+  TRIPO_3D_CREDITS_EXHAUSTED_PROVIDER_CODE,
+  TRIPO_3D_PROVIDER_ID,
+  TRIPO_STUDIO_ADVANCED_TASK_KINDS,
+  TRIPO_STUDIO_CAPABILITY_DESCRIPTORS,
+  TRIPO_STUDIO_MAX_SMART_LOW_POLY_PARTS,
+  TRIPO_STUDIO_TOOL_COUNT,
+  TRIPO_STUDIO_ZERO_CREDIT_TOOLS,
+  buildTripoStudioTaskPayload,
   createTripo3dProvider,
   isTripo3dCreditsExhaustedError,
   selectTripo3dModelVersion,
-  TRIPO_3D_CREDITS_EXHAUSTED_PROVIDER_CODE,
-  TRIPO_3D_PROVIDER_ID,
   type Tripo3dFetch,
 } from "./studio-tripo3d-provider";
 
@@ -209,5 +215,369 @@ describe("Tripo3dProvider", () => {
     const ready = await service.advance("user-tripo-1", created.id, "tsk_byok_tripo_key");
     expect(ready.state).toBe("ready");
     expect(ready.artifactRevision?.byteLength).toBe(glbBytes.byteLength);
+  });
+
+  it("Tripo Studio 39-도구 고급·0크레딧 12대 기능 디스크립터와 페이로드 검증·제출·시크릿 마스킹을 수행한다", async () => {
+    expect(TRIPO_STUDIO_TOOL_COUNT).toBe(39);
+    expect(TRIPO_STUDIO_ADVANCED_TASK_KINDS).toHaveLength(12);
+    expect(TRIPO_STUDIO_MAX_SMART_LOW_POLY_PARTS).toBe(128);
+    expect(TRIPO_STUDIO_ZERO_CREDIT_TOOLS).toEqual([
+      "complete_model",
+      "generate_multiview_images",
+      "split_image",
+      "import_model",
+      "export_model",
+    ]);
+    expect(TRIPO_STUDIO_CAPABILITY_DESCRIPTORS.rig_model.supportsAutoRig).toBe(true);
+    expect(TRIPO_STUDIO_CAPABILITY_DESCRIPTORS.text_to_motion.segmentRange).toEqual([1, 5]);
+    expect(TRIPO_STUDIO_CAPABILITY_DESCRIPTORS.texture_upscale.supportedResolutions).toEqual([
+      "4k",
+      "8k",
+    ]);
+
+    const smartLowPoly = buildTripoStudioTaskPayload({
+      kind: "smart_low_poly_model",
+      requestId: "req-slp-1",
+      originalModelTaskId: "task-base-01",
+      maxParts: 128,
+      faceLimit: 18_000,
+      quad: true,
+    });
+    expect(smartLowPoly.mcpToolName).toBe("tripo_smart_low_poly_model");
+    expect(smartLowPoly.zeroCredit).toBe(false);
+    expect(smartLowPoly.body).toMatchObject({
+      original_model_task_id: "task-base-01",
+      max_parts: 128,
+      face_limit: 18_000,
+      quad: true,
+    });
+
+    const motion = buildTripoStudioTaskPayload({
+      kind: "text_to_motion",
+      requestId: "req-mot-1",
+      prompt: "sword unsheathe and slash combo",
+      segments: 5,
+      exportVrma: true,
+    });
+    expect(motion.body).toMatchObject({ segments: 5, export_vrma: true });
+
+    const multiview = buildTripoStudioTaskPayload({
+      kind: "generate_multiview_images",
+      requestId: "req-mv-1",
+      imageToken: "img_tok_hero",
+      viewCount: 4,
+    });
+    expect(multiview.zeroCredit).toBe(true);
+    expect(multiview.estimatedCredits).toBe(0);
+
+    // 경계 위반 Fail-Closed 검증 (129 파츠, 6 세그먼트, 비HTTPS 임포트 URL)
+    expect(() =>
+      buildTripoStudioTaskPayload({
+        kind: "smart_low_poly_model",
+        requestId: "req-bad-parts",
+        originalModelTaskId: "task-base-01",
+        maxParts: 129,
+      }),
+    ).toThrow(/1 and 128/u);
+    expect(() =>
+      buildTripoStudioTaskPayload({
+        kind: "text_to_motion",
+        requestId: "req-bad-seg",
+        prompt: "jump",
+        segments: 6,
+      }),
+    ).toThrow(/1 and 5/u);
+    expect(() =>
+      buildTripoStudioTaskPayload({
+        kind: "import_model",
+        requestId: "req-bad-url",
+        modelUrl: "http://example.invalid/model.glb",
+      }),
+    ).toThrow(/HTTPS/u);
+
+    const secretKey = ["tsk", "secretTripoStudioKey987654"].join("_");
+    const submittedUrls: string[] = [];
+    const provider = createTripo3dProvider({
+      apiKey: secretKey,
+      fetchImpl: async (input) => {
+        const url = typeof input === "string" ? input : input.toString();
+        submittedUrls.push(url);
+        if (url.endsWith("/v3/postprocess/complete")) {
+          return new Response(JSON.stringify({ code: 0, data: { task_id: "task-complete-0cr" } }), {
+            status: 200,
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            code: 2009,
+            message: `Rejected for ${secretKey} at https://tripo-internal.example/signed?sig=abc`,
+          }),
+          { status: 400 },
+        );
+      },
+      now: () => 1_760_000_000_000,
+    });
+
+    const summary = provider.studioCapabilities();
+    expect(summary.studioToolCount).toBe(39);
+    expect(summary.supportsAutoRig).toBe(true);
+
+    const zeroCrSubmission = await provider.submitStudioTask(
+      {
+        kind: "complete_model",
+        requestId: "req-complete-1",
+        originalModelTaskId: "task-seg-01",
+      },
+      new AbortController().signal,
+    );
+    expect(zeroCrSubmission.taskUuid).toBe("task-complete-0cr");
+    expect(zeroCrSubmission.subscriptionKey).toBe("tripo_complete_model");
+    expect(zeroCrSubmission.consumedCredits).toBe(0);
+    expect(submittedUrls[0]).toContain("/v3/postprocess/complete");
+
+    // 오류 메시지에 원문 API 키나 내부 서명 URL이 절대 노출되지 않는다
+    await expect(
+      provider.submitStudioTask(
+        {
+          kind: "texture_upscale",
+          requestId: "req-up-1",
+          originalModelTaskId: "task-seg-01",
+          targetResolution: "8k",
+        },
+        new AbortController().signal,
+      ),
+    ).rejects.toSatisfy((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      expect(msg).not.toContain(secretKey);
+      expect(msg).not.toContain("tripo-internal.example");
+      expect(msg).toContain("[redacted]");
+      return true;
+    });
+  });
+
+  it("SEC-004/SEC-006: SSRF·루프백·file://·자격증명 URL·리다이렉트 Auth 유출·100MiB 초과·poll() 키 노출·잘못된 taskId/mode를 차단한다", async () => {
+    // 1) baseUrl: 로컬 개발용 http://127.0.0.1 / http://localhost만 허용, 사설·메타데이터·file://·자격증명 차단
+    expect(() => createTripo3dProvider({ apiKey: "tsk_fixture_1234", baseUrl: "http://127.0.0.1:9999" })).not.toThrow();
+    expect(() => createTripo3dProvider({ apiKey: "tsk_fixture_1234", baseUrl: "http://localhost:9999" })).not.toThrow();
+    for (const badBase of [
+      "https://169.254.169.254",
+      "https://10.0.0.1",
+      "https://172.16.0.1",
+      "https://192.168.1.1",
+      "https://[::1]",
+      "https://[fc00::1]",
+      "https://[fe80::1]",
+      "file://localhost/etc/passwd",
+      `https://${["u", "p"].join(":")}@api.tripo3d.ai`,
+    ]) {
+      expect(() => createTripo3dProvider({ apiKey: "tsk_fixture_1234", baseUrl: badBase })).toThrow();
+    }
+
+    // 2) import_model(assertSafeHttpsUrl) 및 download(): localhost/127.0.0.1 포함 모든 사설·메타데이터·file:// 차단
+    const ssrfTargets = [
+      "http://169.254.169.254/latest/meta-data/",
+      "https://169.254.169.254/latest/meta-data/",
+      "http://127.0.0.1:8080/secret.glb",
+      "https://127.0.0.1/secret.glb",
+      "https://127.0.0.2/secret.glb",
+      "http://localhost/secret.glb",
+      "https://10.0.0.5/internal.glb",
+      "https://172.20.0.1/internal.glb",
+      "https://192.168.0.1/internal.glb",
+      "https://[::1]/internal.glb",
+      "https://[fc00::1]/internal.glb",
+      "https://[fe80::1]/internal.glb",
+      "file://localhost/etc/passwd",
+      `https://${["alice", "pw"].join(":")}@cdn.tripo3d.ai/model.glb`,
+    ];
+    for (const target of ssrfTargets) {
+      expect(() =>
+        buildTripoStudioTaskPayload({ kind: "import_model", requestId: "req-ssrf", modelUrl: target }),
+      ).toThrow();
+
+      // baseUrl이 로컬 개발용이어도 download()에서는 127.0.0.1 / 메타데이터 / file://를 절대 허용하지 않는다
+      const dlProvider = createTripo3dProvider({
+        apiKey: "tsk_ssrf_guard_key",
+        baseUrl: "http://127.0.0.1:9999",
+        fetchImpl: async (input) => {
+          const url = typeof input === "string" ? input : input.toString();
+          if (url.includes("/v2/openapi/task/task-ssrf-1")) {
+            return new Response(
+              JSON.stringify({ code: 0, data: { status: "success", output: { pbr_model: target } } }),
+              { status: 200 },
+            );
+          }
+          throw new Error(`SSRF target should never be fetched: ${url}`);
+        },
+      });
+      await expect(
+        dlProvider.download(
+          { providerId: TRIPO_3D_PROVIDER_ID, requestId: "r-ssrf", taskUuid: "task-ssrf-1", subscriptionKey: "v3.1-20260211", jobUuids: ["task-ssrf-1"] },
+          new AbortController().signal,
+        ),
+      ).rejects.toMatchObject({ code: "invalid-response" });
+    }
+
+    // 3) redirect: "manual" + 교차 호스트 차단 + 교차 출처(포트 변경) Authorization 제거 + 리다이렉트 3회 초과 차단
+    const seenRedirects: Array<{ url: string; auth: string | null; redirect?: RequestRedirect }> = [];
+    const crossOriginPortProvider = createTripo3dProvider({
+      apiKey: "tsk_redirect_secret_key",
+      fetchImpl: async (input, init) => {
+        const url = typeof input === "string" ? input : input.toString();
+        seenRedirects.push({
+          url,
+          auth: new Headers(init?.headers).get("authorization"),
+          redirect: init?.redirect,
+        });
+        if (url === "https://api.tripo3d.ai/v2/openapi/task/task-redir-1") {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: "https://api.tripo3d.ai:8443/v2/openapi/task/task-redir-1" },
+          });
+        }
+        return new Response(
+          JSON.stringify({ code: 0, data: { status: "running", progress: 50 } }),
+          { status: 200 },
+        );
+      },
+    });
+    const redirProgress = await crossOriginPortProvider.poll(
+      { providerId: TRIPO_3D_PROVIDER_ID, requestId: "r-redir", taskUuid: "task-redir-1", subscriptionKey: "v3.1-20260211", jobUuids: ["task-redir-1"] },
+      new AbortController().signal,
+    );
+    expect(redirProgress.state).toBe("running");
+    expect(seenRedirects).toHaveLength(2);
+    expect(seenRedirects[0]?.redirect).toBe("manual");
+    expect(seenRedirects[0]?.auth).toBe("Bearer tsk_redirect_secret_key");
+    expect(seenRedirects[1]?.auth).toBeNull();
+
+    // 교차 호스트 API 리다이렉트는 대상 호스트 호출 전에 차단
+    const crossHostCalls: string[] = [];
+    const crossHostProvider = createTripo3dProvider({
+      apiKey: "tsk_cross_host_secret",
+      fetchImpl: async (input) => {
+        const url = typeof input === "string" ? input : input.toString();
+        crossHostCalls.push(url);
+        return new Response(null, { status: 302, headers: { Location: "https://evil.example.com/steal" } });
+      },
+    });
+    await expect(
+      crossHostProvider.poll(
+        { providerId: TRIPO_3D_PROVIDER_ID, requestId: "r-xh", taskUuid: "task-xh-1", subscriptionKey: "v3.1-20260211", jobUuids: ["task-xh-1"] },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "invalid-response" });
+    expect(crossHostCalls).toEqual(["https://api.tripo3d.ai/v2/openapi/task/task-xh-1"]);
+
+    // 4) > 100 MiB (104_857_600 bytes) 스트리밍 다운로드 차단 (Content-Length 헤더 및 청크 스트림 모두 차단)
+    const oneMiBChunk = new Uint8Array(1024 * 1024);
+    let streamSignalAborted = false;
+    let pulledChunks = 0;
+    const hugeStreamProvider = createTripo3dProvider({
+      apiKey: "tsk_oom_guard_key",
+      fetchImpl: async (input, init) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.includes("/v2/openapi/task/task-oom-1")) {
+          return new Response(
+            JSON.stringify({ code: 0, data: { status: "success", output: { pbr_model: "https://cdn.tripo3d.ai/huge.glb" } } }),
+            { status: 200 },
+          );
+        }
+        init?.signal?.addEventListener("abort", () => {
+          streamSignalAborted = true;
+        });
+        const stream = new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (pulledChunks >= 120) {
+              controller.close();
+              return;
+            }
+            pulledChunks += 1;
+            controller.enqueue(oneMiBChunk);
+          },
+        });
+        return new Response(stream, { status: 200 });
+      },
+    });
+    await expect(
+      hugeStreamProvider.download(
+        { providerId: TRIPO_3D_PROVIDER_ID, requestId: "r-oom", taskUuid: "task-oom-1", subscriptionKey: "v3.1-20260211", jobUuids: ["task-oom-1"] },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "invalid-response" });
+    expect(streamSignalAborted).toBe(true);
+    expect(pulledChunks).toBeLessThan(120);
+
+    // 5) poll() 실패 메시지 및 #fetch 예외에서 API 키·URL 마스킹
+    const pollSecret = ["tsk", "pollLeakTestSecret999888"].join("_");
+    const pollLeakProvider = createTripo3dProvider({
+      apiKey: pollSecret,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            code: 0,
+            data: {
+              status: "failed",
+              message: `Upstream failed with key ${pollSecret} at https://internal.tripo3d.ai/job?token=abc`,
+            },
+          }),
+          { status: 200 },
+        ),
+    });
+    await expect(
+      pollLeakProvider.poll(
+        { providerId: TRIPO_3D_PROVIDER_ID, requestId: "r-leak", taskUuid: "task-leak-1", subscriptionKey: "v3.1-20260211", jobUuids: ["task-leak-1"] },
+        new AbortController().signal,
+      ),
+    ).rejects.toSatisfy((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      expect(msg).not.toContain(pollSecret);
+      expect(msg).not.toContain("internal.tripo3d.ai");
+      expect(msg).toContain("[redacted]");
+      return true;
+    });
+
+    const netErrProvider = createTripo3dProvider({
+      apiKey: pollSecret,
+      fetchImpl: async () => {
+        throw new Error(`ECONNRESET with Bearer ${pollSecret} to https://api.tripo3d.ai/v2`);
+      },
+    });
+    await expect(
+      netErrProvider.poll(
+        { providerId: TRIPO_3D_PROVIDER_ID, requestId: "r-net", taskUuid: "task-net-1", subscriptionKey: "v3.1-20260211", jobUuids: ["task-net-1"] },
+        new AbortController().signal,
+      ),
+    ).rejects.toSatisfy((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      expect(msg).not.toContain(pollSecret);
+      expect(msg).not.toContain("api.tripo3d.ai");
+      return true;
+    });
+
+    // 6) originalModelTaskId 정규식 검증 및 알 수 없는 mode 거부
+    await expect(
+      netErrProvider.submit(
+        {
+          schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
+          requestId: "r-bad-task",
+          mode: "texture-only",
+          options: { originalModelTaskId: "../etc/passwd" } as never,
+        },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "invalid-request" });
+
+    await expect(
+      netErrProvider.submit(
+        {
+          schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
+          requestId: "r-bad-mode",
+          mode: "arbitrary-unknown-mode" as never,
+          prompt: "hello",
+        },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "invalid-request" });
   });
 });

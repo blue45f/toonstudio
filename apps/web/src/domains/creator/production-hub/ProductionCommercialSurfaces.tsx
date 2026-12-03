@@ -5,6 +5,7 @@ import {
   FileKey2,
   MessagesSquare,
 } from "lucide-react";
+import { Suspense, useState } from "react";
 
 import {
   preflightCreditManifest,
@@ -29,7 +30,13 @@ import { ProductionEmptyState, ProductionMetric, ProductionPill, ProductionSecti
 import { LazyContractReviewChecklist } from "@/shared/components/contract-review/LazyContractReviewChecklist";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
+
+const LazySharedResourcePriorityBoard = lazyRetry(
+  () => import("./SharedResourcePriorityBoard").then((m) => ({ default: m.SharedResourcePriorityBoard })),
+  "SharedResourcePriorityBoard",
+);
 
 function label<K extends string>(map: Readonly<Record<K, BilingualLabel>>, key: K, localize: ProductionLocalize): string {
   const entry = map[key];
@@ -123,6 +130,7 @@ const RIGHTS_TYPE: Readonly<Record<RightsInterestType, BilingualLabel>> = {
 export function ProductionProcurementSurface({ aggregate }: { readonly aggregate: ProductionProjectAggregate }) {
   const bt = useBilingual("ProductionProcurementSurface");
   const t = useT();
+  const [sharedResourceOpen, setSharedResourceOpen] = useState(false);
   const pendingPayments = aggregate.paymentRecords.filter((entry) => entry.status === "recorded-pending-verification");
   const activeAgreements = aggregate.agreements.filter((entry) => entry.status === "active" || entry.status === "signed");
   return (
@@ -184,6 +192,29 @@ export function ProductionProcurementSurface({ aggregate }: { readonly aggregate
       </div>
 
       <ProductionOutsourcingSettlementGuardSuite />
+
+      <details
+        data-testid="production-shared-resource-priority-disclosure"
+        className="rounded-2xl border border-line bg-card p-4"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setSharedResourceOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setSharedResourceOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bt("공유 자원 부하 · 우선순위 배분 게시판", "Shared resource load · Priority allocation board")}</span>
+          <span className="font-mono text-xs text-fg-3">{bt("배경·채색 공유 풀 · 라이선스 점검", "Shared pools · License check")}</span>
+        </summary>
+        {sharedResourceOpen ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("공유 자원 게시판을 여는 중…", "Opening shared resource board…")}</p>}>
+              <LazySharedResourcePriorityBoard />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
     </div>
   );
 }

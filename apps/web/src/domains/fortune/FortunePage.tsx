@@ -4,8 +4,10 @@ import { observeApiResponse } from "@/platform/api-error";
 import { FortuneObservatory } from "./FortuneObservatory";
 import { drawFortuneTarotSpread, getCharacters, type TarotSpreadId } from "@toonstudio/core/fortune";
 import { MotionConfig } from "motion/react";
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { useFortuneStore, computeStreak } from "./fortune-store";
 import { charThemeVars } from "./fortune-theme";
@@ -42,6 +44,11 @@ import {
   type FortuneResult,
   type FortuneTab,
 } from "./fortune-page-data";
+
+const LazyFortuneSourcePanel = lazyRetry(
+  () => import("./provenance/FortuneSourcePanel").then((m) => ({ default: m.FortuneSourcePanel })),
+  "FortuneSourcePanel",
+);
 
 export type {
   CompatData,
@@ -101,6 +108,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
 
   // 처방전 입력 상태
   const [prescriptionQuery, setPrescriptionQuery] = useState("");
+  const [zodiacSourceOpen, setZodiacSourceOpen] = useState(false);
 
   // 타로 상태
   const [tarotStep, setTarotStep] = useState<"idle" | "shuffling" | "spread" | "revealed">("idle");
@@ -670,6 +678,31 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
                   tx={tx}
                 />
               )}
+
+              {activeTab === "zodiac" ? (
+                <details
+                  data-testid="fortune-zodiac-source-disclosure"
+                  className="mt-6 rounded-2xl border border-line bg-panel p-4"
+                  onToggle={(event) => {
+                    if (event.currentTarget.open) setZodiacSourceOpen(true);
+                  }}
+                >
+                  <summary
+                    onClick={() => setZodiacSourceOpen(true)}
+                    className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <span>별자리 운세 출처 · 로컬 계산 검증</span>
+                    <span className="font-mono text-xs text-fg-3">생년월일 미전송</span>
+                  </summary>
+                  {zodiacSourceOpen ? (
+                    <div className="mt-4 border-t border-line pt-4">
+                      <Suspense fallback={<p role="status" className="text-xs text-fg-2">별자리 출처 검증 패널을 여는 중…</p>}>
+                        <LazyFortuneSourcePanel />
+                      </Suspense>
+                    </div>
+                  ) : null}
+                </details>
+              ) : null}
 
             </div>
           </div>

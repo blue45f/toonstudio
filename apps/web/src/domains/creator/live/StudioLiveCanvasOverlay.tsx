@@ -1108,7 +1108,7 @@ export function StudioLiveCanvasOverlay({
               <div className="relative">
                 {isDrawing ? (
                   <span
-                    className="absolute -left-3 -top-3 block rounded-full border-2 shadow-md animate-pulse"
+                    className="absolute -left-3 -top-3 block rounded-full border-2 shadow-sm"
                     data-studio-live-cursor-tip={isEraserTrail ? "eraser" : "ink"}
                     style={{
                       width: `${Math.max(12, strokeWidth * 2)}px`,
@@ -1144,7 +1144,7 @@ export function StudioLiveCanvasOverlay({
                   {participant.displayName}
                   {toolLabel ? <span className="ml-1 font-medium opacity-80">· {toolLabel}</span> : null}
                   {activityLabel ? (
-                    <span className="ml-1 text-[0.6rem] font-bold animate-pulse">
+                    <span className="ml-1 text-[0.6rem] font-bold">
                       {activityLabel === "그리는 중" ? `✏️ ${activityLabel}` : activityLabel}
                     </span>
                   ) : null}

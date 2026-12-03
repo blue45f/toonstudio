@@ -161,7 +161,7 @@ export const DIFFERENTIATOR_SHOWCASE_CARDS: readonly DifferentiatorShowcaseCard[
     headlineKo: "주변기기 매핑, 입력값, 메시지 예제를 살펴봐요",
     summaryKo:
       "주변기기 매핑과 입력·워치 메시지의 실험 항목이에요. 실기기 연결, 입력 빈도와 편집기 명령 반영은 기기·브라우저별 확인이 필요해요.",
-    creatorBenefitKo: "입력 구성과 매핑을 비교해요. 실기기 성능이나 모든 제품의 호환성을 보증하지 않아요.",
+    creatorBenefitKo: "장치별 입력 구성과 단축키 매핑 예제를 비교해요. 연결 기기와 브라우저 지원 여부에 따라 세부 동작이 달라질 수 있어요.",
     axisId: "peripherals-multidevice",
     route: "/studio/canvas",
     ctaLabelKo: "캔버스 주변기기 설정 열기",

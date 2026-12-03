@@ -4,6 +4,8 @@ import { defineStaticSourceText, resolveUiLocale } from "@/shared/lib/i18n-bilin
 
 export const SERVICE_CAPABILITY_ERROR_EVENT =
   "toonspectrum:service-capability-error";
+export const SERVICE_CAPABILITY_RECOVERY_EVENT =
+  "toonspectrum:service-capability-recovery";
 
 /**
  * 401 문구를 세션 유무로 가르는 판정. 플랫폼 오류 모듈은 도메인 인증 상태를 import하지 않고, 앱 진입점이
@@ -196,6 +198,55 @@ function emitCapabilityFailure(error: AppApiError): void {
   }));
 }
 
+function isEdgeOnlySyntheticPath(pathname: string): boolean {
+  return (
+    pathname === "/api/health"
+    || pathname === "/api/health/live"
+    || pathname.startsWith("/api/legal/policies/")
+  );
+}
+
+function isSilentBackgroundCapabilityUrl(rawUrl: string | undefined): boolean {
+  if (!rawUrl) return false;
+  try {
+    const pathname = new URL(rawUrl, "http://localhost").pathname;
+    return (
+      pathname === "/api/analytics"
+      || pathname.startsWith("/api/analytics/")
+      || pathname === "/api/studio-ai/status"
+      || pathname === "/api/studio-realtime/tickets"
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 엣지 정적/캐시 응답이 아닌 실제 Core API 원점 응답이 2xx로 성공했을 때
+ * 서비스 상태 런타임에 회복 신호를 알린다(일시 503 뒤 배너 자동 해제용).
+ */
+export function notifyApiOriginSuccess(pathname: string, response?: Response): void {
+  if (!pathname.startsWith("/api/") || isEdgeOnlySyntheticPath(pathname)) return;
+  if (response) {
+    if (!response.ok) return;
+    const edgeCache = response.headers?.get("x-toonstudio-edge-cache")?.toUpperCase();
+    if (edgeCache === "HIT" || edgeCache === "STALE") return;
+    if (response.headers?.get("x-toonstudio-health-source") === "cloudflare-edge") return;
+    if (response.headers?.get("x-toonstudio-cover-source") === "cloudflare-edge-fallback") return;
+  }
+  if (
+    typeof globalThis.dispatchEvent !== "function"
+    || typeof CustomEvent === "undefined"
+  ) return;
+  globalThis.dispatchEvent(new CustomEvent(SERVICE_CAPABILITY_RECOVERY_EVENT, {
+    detail: {
+      pathname,
+      isReadyEndpoint: pathname === "/api/health/ready",
+      observedAt: Date.now(),
+    },
+  }));
+}
+
 function payloadOf(error: HTTPError): PublicErrorEnvelope {
   return error.data && typeof error.data === "object"
     ? error.data as PublicErrorEnvelope
@@ -246,7 +297,9 @@ export async function observeApiResponse(
         ?? response.headers.get("X-Incident-Id"),
     },
   );
-  emitCapabilityFailure(error);
+  if (!isSilentBackgroundCapabilityUrl(response.url)) {
+    emitCapabilityFailure(error);
+  }
   return error;
 }
 
@@ -297,7 +350,9 @@ export function toAppApiError(
         cause: error,
       },
     );
-    emitCapabilityFailure(appError);
+    if (!isSilentBackgroundCapabilityUrl(error.request?.url ?? error.response.url)) {
+      emitCapabilityFailure(appError);
+    }
     return appError;
   }
   if (

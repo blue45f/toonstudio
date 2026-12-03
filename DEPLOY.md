@@ -7,7 +7,7 @@
 > 현재 배포 위치는 Cloudflare와 onpod이며 Vercel·Render 런타임은 퇴역했습니다.
 > [최소 비용 배포 정책](docs/operations/minimum-cost-deployment-policy.md)이 이전 자동 배포 지침을 대체합니다.
 
-> **2026-10-23 인프라 변경:** Core API는 onpod `toonstudio-api`(서울), PostgreSQL 원장은 onpod `toonstudio-db`로 옮겼고 Render `toonspectrum-core-api`는 삭제했다. 현재 사실·절차는 [인프라 지도](docs/operations/infrastructure-map.md)가 정본이다. 이 문서의 Render·Supabase·Neon 서술은 퇴역 기록이며 onpod 단위는 아직 상시 승인 범위 밖이다.
+> **2026-10-23 인프라 변경 및 2026-12-02 상시 승인 확대:** Core API는 onpod `toonstudio-api`(서울), PostgreSQL 원장은 onpod `toonstudio-db`로 옮겼고 Render `toonspectrum-core-api`는 삭제했다. 현재 사실·절차는 [인프라 지도](docs/operations/infrastructure-map.md)가 정본이다. 이 문서의 Render·Supabase·과거 Neon 서술은 퇴역 기록이다. 2026-12-02 저장소 소유자 결정으로 onpod Core API 비파괴 이미지 교체·안전 플랜 최적화·비파괴 환경변수 동기화도 상시 승인 범위(`deploy/STANDING_APPROVAL.json`)에 포함됐다.
 
 > 상태: **current** — 배포 진입 안내. 공급자 상태의 마지막 직접 조회 기록은 인프라 지도의 2026-10-29 기록이며, 현재 세션의 공급자 조회 결과가 아닙니다. 아래에서 별도로 표시한 과거 절차는 운영 대상 확인 없이 실행하지 않습니다.
 
@@ -125,8 +125,8 @@ pnpm run deploy:cloud -- --smart --watch                    # 변경 영역(web/
 pnpm run deploy:cloud -- --dry-run                          # 운영 미변경 클라우드 빌드·드라이런 실행
 pnpm run deploy:cloud -- --web --watch                      # Cloudflare 정적 웹 + R2 배포 (상시 승인 범위)
 pnpm run deploy:cloud -- --api-image --watch                # Core API 불변 GHCR 이미지 발행 (상시 승인 범위)
-pnpm run deploy:cloud -- --api-onpod --confirm-onpod        # 서울 onpod(toonstudio-api) 이미지 교체 (명시 승인 필요)
-pnpm run deploy:cloud -- --sync-api-env --confirm-onpod     # ONPOD_API_ENV_JSON을 onpod에 반영 (DATABASE_URL 보존)
+pnpm run deploy:cloud -- --api-onpod --confirm-onpod        # 서울 onpod(toonstudio-api) 이미지 교체 (2026-12-02 상시 승인, 안전 확인 문구 입력)
+pnpm run deploy:cloud -- --sync-api-env --confirm-onpod     # ONPOD_API_ENV_JSON을 onpod에 반영 (2026-12-02 상시 승인, DATABASE_URL 보존)
 ```
 
 - `2026-11-22` 보강: `scripts/lib/deploy-change-scope.mjs` 기반 `--smart` 선별 실행, `scripts/lib/deploy-preflight-drift.mjs` 드리프트 점검(마이그레이션 133건·상시 승인·`build-meta.json`·env 키 존재 여부), `node scripts/verify-production-post-deploy-smoke.mjs` 배포 직후 스모크·안전 롤백 명령 안내 가드를 함께 지원합니다.
@@ -144,31 +144,30 @@ pnpm run deploy:cloud -- --sync-api-env --confirm-onpod     # ONPOD_API_ENV_JSON
 없거나 JSON·scope가 깨지면 기존 명시 승인 방식으로 fail-closed 복귀한다. 상시 승인을 거두려면
 파일을 삭제하면 된다.
 
-### 상시 승인 범위 확대 (2026-10-16 저장소 소유자 결정)
+### 상시 승인 범위 확대 (2026-10-16 · 2026-12-02 저장소 소유자 결정)
 
-"앞으로는 승인 없이 배포할 수 있게 해 달라"는 소유자 결정에 따라 `deploy/STANDING_APPROVAL.json`의
-`scopes`에 적힌 배포 단위는 매 릴리스 명시 승인 없이 배포한다. 이 파일이 없거나 JSON이 깨지면
-모든 단위가 명시 승인 방식으로 fail-closed 복귀하고, 상시 승인을 거두려면 파일을 삭제하면 된다.
+"허락 없이 필요한 배포·최적화를 자율적으로 진행할 수 있게 해 달라"는 저장소 소유자 결정(2026-10-16 최초 도입, 2026-12-02 서울 onpod 비파괴 운영 확대)에 따라 `deploy/STANDING_APPROVAL.json`의 `scopes`에 적힌 배포 단위는 매 릴리스 별도 승인 대기 없이 자율 실행한다. 이 파일이 없거나 JSON이 깨지면 모든 단위가 명시 승인 방식으로 fail-closed 복귀하고, 상시 승인을 거두려면 파일을 삭제하면 된다. 퇴역한 Render(`render-core-api-image-deploy`)는 2026-12-02 목록에서 제거했다.
 
 | scope | 배포 단위와 절차 | 롤백 |
 | --- | --- | --- |
-| `cloudflare-static-production` | 위 "정적 웹" 절차(`pnpm run deploy:web`) | 직전 Worker 버전으로 `wrangler versions deploy` |
+| `cloudflare-static-production` | 위 "정적 웹" 절차(`pnpm run deploy:web` 또는 `pnpm run deploy:cloud -- --web --watch`) | 컷오버 이후 직전 Worker 버전으로 `wrangler versions deploy` |
 | `cloudflare-apex-redirect-production` | `pnpm run verify:cloudflare-apex-redirect` 통과 후 `wrangler versions upload` → `wrangler versions deploy <version-id>@100 --yes` (`deploy/cloudflare-apex-redirect/README.md`) | 직전 Worker 버전 |
-| `core-api-container-release` | `api-container-release.yml`에 `origin/main` 끝의 40자리 SHA를 넣어 GHCR 이미지(`ghcr.io/blue45f/toonspectrum-core-api:<sha>`)를 만든다. 운영에는 아직 반영되지 않는다 | 해당 없음(이미지 생성만) |
-| `render-core-api-image-deploy` | 위에서 만든 이미지 태그를 Render `toonspectrum-core-api`에 이미지 지정 배포(`POST /v1/services/{id}/deploys`의 `imageUrl`, 또는 대시보드 Manual Deploy). **서비스 설정의 `imagePath`는 옛 태그라서 이미지 지정 없는 재배포(`trigger_deploy`)는 옛 버전으로 되돌아가므로 쓰지 않는다** | 직전 정상 배포의 이미지 태그를 같은 방법으로 재배포 |
-| `production-database-migrations-additive` | `production-database-migrations.yml`을 `apply` 모드로 실행(릴리스 SHA는 이미 `origin/main`의 조상이어야 한다). **추가형 migration만** — 새 테이블·인덱스·제약·트리거 | 추가형이라 구 runtime과 호환되며, 되돌림이 필요하면 migration 파일 첫 줄의 롤백 주석을 별도 승인으로 수행 |
+| `core-api-container-release` | `api-container-release.yml` 또는 `cloud-production-deploy.yml`에 `origin/main` 끝의 40자리 SHA를 넣어 GHCR 이미지(`ghcr.io/blue45f/toonspectrum-core-api:<sha>`)를 1회 발행한다 | 해당 없음(불변 이미지 생성) |
+| `onpod-core-api-image-deploy` | 서울 onpod `toonstudio-api`에 검증된 불변 GHCR 이미지를 이미지 지정 교체(`onpod app update toonstudio-api --image ghcr.io/blue45f/toonspectrum-core-api:<40자리-sha>` 또는 `pnpm run deploy:cloud -- --api-onpod --confirm-onpod --watch`). `--confirm-onpod` / `CONFIRM-ONPOD-TOONSTUDIO-API`는 실수 방지 안전 확인 문구로 상시 승인 범위 내에서 자율 입력한다. **`--attach-db`, `onpod app rollback`, `onpod app rm`, `onpod db rm`은 절대 금지** | 직전 정상 이미지 SHA로 같은 `onpod app update toonstudio-api --image` 명령 실행 |
+| `onpod-core-api-plan-optimization` | `toonstudio-api` 메모리·컴퓨트 병목 해소를 위한 비파괴 플랜·리소스 조정(데이터·DB 삭제 없이 예산 한도 내 안전 스케일링). 파괴적 재생성(`--attach-db`·`rm`) 금지 | 이전 플랜·리소스 설정으로 비파괴 복구 |
+| `onpod-core-api-env-sync` | 검증된 비파괴 런타임 환경변수 추가·동기화(`pnpm run deploy:cloud -- --sync-api-env --confirm-onpod` 또는 `onpod app env set`). **`DATABASE_URL` 덮어쓰기 및 `--replace-env` 전체 초기화 금지** | 직전 정상 키 값으로 개별 `onpod app env set` 복구 |
+| `production-database-migrations-additive` | 추가형 SQL migration만 적용(새 테이블·인덱스·제약·트리거). 삭제·이름 변경·제약 강화 등 파괴적 migration과 `adopt`·`repair` 모드는 제외 | 추가형이라 구 runtime과 호환되며, 되돌림이 필요하면 별도 롤백 SQL 검토 |
 
-이 표는 `deploy/STANDING_APPROVAL.json`에 남아 있는 승인 범위의 설명입니다. Render scope가 남아 있어도 삭제된 서비스를 재생성하거나 onpod에 승계할 권한은 아닙니다. 운영 DB workflow도 아직 Neon·Supabase 대상이므로 onpod DB에 그대로 실행하지 않습니다(인프라 지도 8절). onpod 이미지 교체는 별도 승인을 받은 뒤 지도 6.6절을 따릅니다.
+> 주의: 과거 Neon·분리 역할 전제 워크플로(`production-database-migrations.yml`)는 현행 onpod 단일 소유자 DB에 그대로 실행하지 않는다(인프라 지도 7.2·8절). onpod DB 스키마 적용은 검토된 추가형 SQL 절차만 따른다.
 
-기존 승인 단위의 공통 조건과 순서입니다. **아래 2번의 Render 순서는 컷오버 이전 퇴역 기록**이며
-현행 onpod 실행 순서가 아닙니다. 현재 웹 배포는 이 절의 `deploy:*` 진입점과 정본 배포 안내를 따릅니다.
+상시 승인 단위의 공통 실행 조건과 순서는 다음과 같다.
 
 1. 대상은 배포 시점 `origin/main` 끝의 40자리 SHA 하나이며 필수 CI(`core`·`verify`)가 그 SHA에서 녹색이어야 한다. 같은 SHA의 중복 배포·자동 재시도는 하지 않는다.
-2. 순서는 migration(추가형 여부를 SQL로 다시 확인) → 컨테이너 릴리스 → Render 이미지 배포 → 정적 웹 → apex Worker이며, 배포 단위 사이에 health·로그인·자산 업로드 같은 스모크를 확인한다.
-3. 직전 정상 버전(Worker 버전 ID, Render 이미지 태그)을 배포 전에 기록하고, 스모크가 실패하면 즉시 그 버전으로 되돌린다.
-4. 상시 승인 밖은 여전히 사용자의 명시적 승인이 필요하다: 환경변수·시크릿·도메인·유료 플랜 변경, 삭제·이름 변경·제약 강화 같은 파괴적 migration, `adopt`·`repair` 모드, 새로운 배포 단위의 추가.
-5. GitHub 환경(`production-database`)의 required reviewer 같은 보호 설정은 저장소 소유자의 통제 아래 그대로 유지한다. `NO-STUDIO-WRITERS` 확인 문구는 추가형 migration에서만 소유자를 대신해 입력하며, 입력 사실과 근거를 배포 기록에 남긴다.
-6. 결과에는 승인(상시 승인 적용), SHA, 검증, 배포 ID/URL, 롤백 대상을 구분해 기록한다.
+2. 순서는 추가형 migration(해당 시 SQL 검증) → Core API 불변 GHCR 이미지 발행 → 서울 onpod `toonstudio-api` 이미지 지정 교체 → 정적 웹(`toonspectrum-web`) → apex Worker이며, 배포 단위 사이에 `pnpm run deploy:status:origin`·`verify-production-post-deploy-smoke.mjs` 스모크를 확인한다.
+3. 직전 정상 버전(컷오버 `8d9e24ee` 이후 Worker 버전 ID, 직전 `toonstudio-api` 이미지 SHA)을 배포 전에 기록하고, 스모크가 실패하면 즉시 그 버전으로 되돌린다.
+4. **치명적 파괴 작업은 여전히 금지·별도 승인 대상**이다: `onpod app deploy --attach-db`, `onpod app rollback`, `onpod app rm`, `onpod db rm`, `--replace-env`, 파괴적 DB migration(`DROP`·`RENAME`·제약 강화), `adopt`·`repair` 모드, DNS/도메인 변경, 데이터 삭제(Supabase 정리 등), 무제한 유료 플랜 전환.
+5. GitHub 환경 보호 설정은 저장소 소유자 통제 아래 그대로 유지한다. 안전 확인 문구(`CONFIRM-ONPOD-TOONSTUDIO-API`, 추가형 migration의 `NO-STUDIO-WRITERS`)는 상시 승인 범위 내에서 실수 방지 확인 절차로 자율 입력하고 배포 기록에 남긴다.
+6. 결과에는 적용된 상시 승인 scope, 40자리 SHA, 검증 결과, 배포 ID/URL, 롤백 대상을 구분해 기록한다.
 
 Core API의 환경변수 이름과 계약은 `config/env/production.env.example`을 참조하고, onpod 주입·저장 위치는
 인프라 지도 5·6.3절을 따릅니다. 예제는 활성 기능이나 실제 키의 유효성을 증명하지 않습니다. `CORE_API_ORIGIN`은

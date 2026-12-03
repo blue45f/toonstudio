@@ -1,0 +1,429 @@
+// @vitest-environment jsdom
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AI_BENCHMARK_DATASET } from "./ai-benchmark-data";
+import { AUTOMATION_BENCHMARK_DATASET } from "./automation-benchmark-data";
+import { COLLAB_BENCHMARK_DATASET } from "./collab-benchmark-data";
+import {
+  DOMAIN_BENCHMARK_NAV_ITEMS,
+  resolveDomainNavPath,
+} from "./domain-peer-benchmark-types";
+import { EXTENDED_ENGINE_METRICS } from "./extended-engine-metrics-data";
+import { LETTERING_BENCHMARK_DATASET } from "./lettering-benchmark-data";
+import { MARKET_BENCHMARK_DATASET } from "./market-benchmark-data";
+import { MONETIZATION_BENCHMARK_DATASET } from "./monetization-benchmark-data";
+import { PUBLISH_BENCHMARK_DATASET } from "./publish-benchmark-data";
+import { RUNTIME_BENCHMARK_DATASET } from "./runtime-benchmark-data";
+import { STORY_BENCHMARK_DATASET } from "./story-benchmark-data";
+import { VIRTUAL_OFFICE_BENCHMARK_DATASET } from "./virtual-office-benchmark-data";
+
+import {
+  AiToolsBenchmarkPage,
+  AutomationToolsBenchmarkPage,
+  CollabToolsBenchmarkPage,
+  LetteringToolsBenchmarkPage,
+  MarketToolsBenchmarkPage,
+  MonetizationToolsBenchmarkPage,
+  PublishToolsBenchmarkPage,
+  RuntimeToolsBenchmarkPage,
+  StoryToolsBenchmarkPage,
+  VirtualOfficeBenchmarkPage,
+} from "@/domains/showcase/public/domain-tools-benchmarks";
+import { useI18n } from "@/shared/lib/i18n";
+
+vi.mock("@/shared/seo/use-document-title", () => ({
+  useDocumentTitle: vi.fn(),
+  useMetaDescription: vi.fn(),
+}));
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+const HANGUL = /[\uAC00-\uD7A3\u3131-\u318E]/u;
+
+const ALL_DATASETS = [
+  AI_BENCHMARK_DATASET,
+  COLLAB_BENCHMARK_DATASET,
+  MARKET_BENCHMARK_DATASET,
+  VIRTUAL_OFFICE_BENCHMARK_DATASET,
+  STORY_BENCHMARK_DATASET,
+  LETTERING_BENCHMARK_DATASET,
+  PUBLISH_BENCHMARK_DATASET,
+  RUNTIME_BENCHMARK_DATASET,
+  MONETIZATION_BENCHMARK_DATASET,
+  AUTOMATION_BENCHMARK_DATASET,
+] as const;
+
+const PAGE_CASES = [
+  {
+    name: "AI",
+    path: "/about/technology/ai-benchmarks",
+    dataset: AI_BENCHMARK_DATASET,
+    Page: AiToolsBenchmarkPage,
+    pageTestId: "ai-tools-benchmark-page",
+    defaultPeers: ["tooning-plus-ai", "gentoon", "plotr-ai", "adobe-firefly"],
+    altPresetId: "image-control-trio",
+    altPeers: ["midjourney-niji", "comfyui-controlnet", "adobe-firefly"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "Collab",
+    path: "/about/technology/collab-benchmarks",
+    dataset: COLLAB_BENCHMARK_DATASET,
+    Page: CollabToolsBenchmarkPage,
+    pageTestId: "collab-tools-benchmark-page",
+    defaultPeers: ["creco", "figma", "frame-io", "shotgrid-kitsu"],
+    altPresetId: "webtoon-team-stack",
+    altPeers: ["creco", "notion-plotr", "google-drive"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "Market",
+    path: "/about/technology/market-benchmarks",
+    dataset: MARKET_BENCHMARK_DATASET,
+    Page: MarketToolsBenchmarkPage,
+    pageTestId: "market-tools-benchmark-page",
+    defaultPeers: ["acon3d", "csp-assets", "snaptoon-warehouse", "vroid-hub"],
+    altPresetId: "indie-and-cc0",
+    altPeers: ["booth", "vroid-hub", "poly-haven"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "VirtualOffice",
+    path: "/about/technology/virtual-office-benchmarks",
+    dataset: VIRTUAL_OFFICE_BENCHMARK_DATASET,
+    Page: VirtualOfficeBenchmarkPage,
+    pageTestId: "virtual-office-benchmark-page",
+    defaultPeers: ["gather", "zep", "sowork", "figjam-miro"],
+    altPresetId: "presence-vs-voice",
+    altPeers: ["gather", "zep", "discord-huddle"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "Story",
+    path: "/about/technology/story-benchmarks",
+    dataset: STORY_BENCHMARK_DATASET,
+    Page: StoryToolsBenchmarkPage,
+    pageTestId: "story-tools-benchmark-page",
+    defaultPeers: ["plottr", "campfire-writing", "scrivener", "boords"],
+    altPresetId: "worldbuilding-trio",
+    altPeers: ["world-anvil", "campfire-writing", "obsidian"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "Lettering",
+    path: "/about/technology/lettering-benchmarks",
+    dataset: LETTERING_BENCHMARK_DATASET,
+    Page: LetteringToolsBenchmarkPage,
+    pageTestId: "lettering-tools-benchmark-page",
+    defaultPeers: ["clip-studio-lettering", "photoshop-type", "indesign-typeset", "affinity-designer"],
+    altPresetId: "webtoon-speed-trio",
+    altPeers: ["clip-studio-lettering", "medibang-paint", "procreate-text"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "Publish",
+    path: "/about/technology/publish-benchmarks",
+    dataset: PUBLISH_BENCHMARK_DATASET,
+    Page: PublishToolsBenchmarkPage,
+    pageTestId: "publish-tools-benchmark-page",
+    defaultPeers: ["croppy-slicer", "csp-webtoon-preview", "photoshop-slice", "c2pa-credentials"],
+    altPresetId: "platform-delivery-trio",
+    altPeers: ["croppy-slicer", "platform-uploaders", "notion-qa-sheet"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "Runtime",
+    path: "/about/technology/runtime-benchmarks",
+    dataset: RUNTIME_BENCHMARK_DATASET,
+    Page: RuntimeToolsBenchmarkPage,
+    pageTestId: "runtime-tools-benchmark-page",
+    defaultPeers: ["csp-native", "procreate-metal", "photopea-web", "blender-native"],
+    altPresetId: "mobile-companion-vs-self",
+    altPeers: ["procreate-metal", "krita-native", "ibispaint-mobile", "toonstudio"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "Monetization",
+    path: "/about/technology/monetization-benchmarks",
+    dataset: MONETIZATION_BENCHMARK_DATASET,
+    Page: MonetizationToolsBenchmarkPage,
+    pageTestId: "monetization-tools-benchmark-page",
+    defaultPeers: ["postype", "patreon", "pixiv-fanbox", "gumroad"],
+    altPresetId: "asset-and-serial-four",
+    altPeers: ["acon3d-seller", "booth-pm", "webtoon-canvas", "gumroad"],
+    optionalPeerId: "toonstudio",
+  },
+  {
+    name: "Automation",
+    path: "/about/technology/automation-benchmarks",
+    dataset: AUTOMATION_BENCHMARK_DATASET,
+    Page: AutomationToolsBenchmarkPage,
+    pageTestId: "automation-tools-benchmark-page",
+    defaultPeers: ["tooning-ai-auto", "dashtoon-studio", "lore-machine", "csp-auto-action"],
+    altPresetId: "storyboard-autopilot-trio",
+    altPeers: ["comic-ai", "lore-machine", "storyboard-hero"],
+    optionalPeerId: "toonstudio",
+  },
+] as const;
+
+afterEach(() => {
+  cleanup();
+  useI18n.getState().setLang("ko");
+});
+
+describe("10-domain peer-to-peer benchmark data integrity & craft hygiene", () => {
+  it("verifies every cited codebase evidence path exists on disk across all 10 datasets and 6 engine metrics", () => {
+    for (const dataset of ALL_DATASETS) {
+      expect(dataset.presets.length).toBeGreaterThanOrEqual(3);
+      expect(dataset.insights.length).toBeGreaterThanOrEqual(2);
+      for (const insight of dataset.insights) {
+        expect(insight.evidencePaths.length).toBeGreaterThan(0);
+        for (const repoPath of insight.evidencePaths) {
+          expect(existsSync(path.join(REPO_ROOT, repoPath)), `${dataset.id}: ${repoPath}`).toBe(true);
+        }
+      }
+      for (const service of dataset.services) {
+        for (const axis of dataset.axes) {
+          const score = service.scores[axis.id];
+          expect(score, `${dataset.id}:${service.id}:${axis.id}`).toBeGreaterThanOrEqual(0);
+          expect(score, `${dataset.id}:${service.id}:${axis.id}`).toBeLessThanOrEqual(5);
+        }
+      }
+    }
+
+    expect(EXTENDED_ENGINE_METRICS).toHaveLength(6);
+    for (const metric of EXTENDED_ENGINE_METRICS) {
+      expect(metric.evidencePaths.length).toBeGreaterThan(0);
+      for (const repoPath of metric.evidencePaths) {
+        expect(existsSync(path.join(REPO_ROOT, repoPath)), `${metric.id}: ${repoPath}`).toBe(true);
+      }
+    }
+  });
+
+  it("keeps every source module <= 450 lines and free of anti-slop patterns and raw hex colors", () => {
+    const checkedFiles = [
+      "apps/web/src/domains/marketing/components/domain-peer-benchmark-types.ts",
+      "apps/web/src/domains/marketing/components/domain-peer-benchmark.css",
+      "apps/web/src/domains/marketing/components/domain-peer-radar.css",
+      "apps/web/src/domains/marketing/components/extended-engine-metrics-data.ts",
+      "apps/web/src/domains/marketing/components/DomainPeerGroupedBarSvg.tsx",
+      "apps/web/src/domains/marketing/components/DomainPeerRadarChart.tsx",
+      "apps/web/src/domains/marketing/components/DomainPeerChartSection.tsx",
+      "apps/web/src/domains/marketing/components/DomainPeerDirectorySection.tsx",
+      "apps/web/src/domains/marketing/components/ExtendedEngineMetricsSection.tsx",
+      "apps/web/src/domains/marketing/components/DomainPeerBenchmarkDeck.tsx",
+      "apps/web/src/domains/marketing/components/ai-benchmark-services-data.ts",
+      "apps/web/src/domains/marketing/components/ai-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/collab-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/market-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/virtual-office-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/story-benchmark-services-data.ts",
+      "apps/web/src/domains/marketing/components/story-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/lettering-benchmark-services-data.ts",
+      "apps/web/src/domains/marketing/components/lettering-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/publish-benchmark-services-data.ts",
+      "apps/web/src/domains/marketing/components/publish-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/runtime-benchmark-services-data.ts",
+      "apps/web/src/domains/marketing/components/runtime-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/monetization-benchmark-services-data.ts",
+      "apps/web/src/domains/marketing/components/monetization-benchmark-data.ts",
+      "apps/web/src/domains/marketing/components/automation-benchmark-services-data.ts",
+      "apps/web/src/domains/marketing/components/automation-benchmark-data.ts",
+      "apps/web/src/domains/marketing/public/domain-peer-benchmark.ts",
+      "apps/web/src/domains/showcase/AiToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/AutomationToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/CollabToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/LetteringToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/MarketToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/MonetizationToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/PublishToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/RuntimeToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/StoryToolsBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/VirtualOfficeBenchmarkPage.tsx",
+      "apps/web/src/domains/showcase/public/domain-tools-benchmarks.ts",
+    ];
+    for (const relPath of checkedFiles) {
+      const source = readFileSync(path.join(REPO_ROOT, relPath), "utf8");
+      const lines = source.split("\n").length;
+      expect(lines, `${relPath} (${lines} lines)`).toBeLessThanOrEqual(450);
+      expect(source, relPath).not.toMatch(/\bSparkles\b|bg-clip-text|transition-all|backdrop-blur|animate-(?:pulse|ping|bounce)/u);
+      expect(source, relPath).not.toMatch(/:\s*any\b/u);
+      expect(source, relPath).not.toMatch(/3D\s*셰이퍼|나노\s*바나나|nano[-_]?banana/iu); // naming-hygiene-allow-test
+    }
+  });
+
+  it("exposes cross-navigation links to all 11 dedicated peer benchmark routes plus the hub", () => {
+    const paths = DOMAIN_BENCHMARK_NAV_ITEMS.map((item) => resolveDomainNavPath(item.slug));
+    expect(paths).toEqual([
+      "/about/technology/benchmarks",
+      "/about/technology/3d-benchmarks",
+      "/about/technology/ai-benchmarks",
+      "/about/technology/story-benchmarks",
+      "/about/technology/lettering-benchmarks",
+      "/about/technology/collab-benchmarks",
+      "/about/technology/publish-benchmarks",
+      "/about/technology/runtime-benchmarks",
+      "/about/technology/market-benchmarks",
+      "/about/technology/monetization-benchmarks",
+      "/about/technology/automation-benchmarks",
+      "/about/technology/virtual-office-benchmarks",
+    ]);
+  });
+});
+
+describe("10 dedicated peer-to-peer benchmark pages rendering, radar chart & accessibility", () => {
+  it.each(PAGE_CASES)(
+    "$name page renders default real-competitor preset, radar + bar SVGs, honesty banner and 6 engine metrics",
+    ({ path: routePath, dataset, Page, pageTestId, defaultPeers, altPresetId, altPeers, optionalPeerId }) => {
+      render(
+        <MemoryRouter initialEntries={[routePath]}>
+          <Page />
+        </MemoryRouter>,
+      );
+
+      const prefix = dataset.testIdPrefix;
+      expect(screen.getByTestId(pageTestId)).toBeTruthy();
+
+      // Default preset compares real competitors head-to-head without forcing ToonStudio
+      const slotTray = screen.getByTestId(`${prefix}-selected-slots`);
+      for (const peerId of defaultPeers) {
+        expect(within(slotTray).getByTestId(`${prefix}-slot-${peerId}`)).toBeTruthy();
+      }
+      expect(within(slotTray).queryByTestId(`${prefix}-slot-${optionalPeerId}`)).toBeNull();
+
+      // Accessible inline SVG grouped bar chart AND multi-axis radar chart
+      for (const svgId of [`${prefix}-peer-svg`, `${prefix}-peer-radar-svg`]) {
+        const svg = screen.getByTestId(svgId);
+        expect(svg.getAttribute("viewBox")).toBeTruthy();
+        expect(svg.getAttribute("role")).toBe("img");
+        const descId = svg.getAttribute("aria-describedby");
+        expect(descId).toBeTruthy();
+        expect(svg.querySelector("title")?.textContent).toBeTruthy();
+        expect(svg.querySelector("desc")?.textContent).toBeTruthy();
+        expect(document.getElementById(descId!)?.querySelectorAll("li")).toHaveLength(dataset.axes.length);
+      }
+
+      // Honesty banner & Current vs Target self-position boundary
+      expect(screen.getByTestId(`${prefix}-honesty-banner`).textContent).toContain("0~5");
+      expect(screen.getByTestId(`${prefix}-self-position-section`).textContent).toContain("현재 구현 (Current)");
+      expect(screen.getByTestId(`${prefix}-self-position-section`).textContent).toContain("향후 목표 (Target)");
+
+      // Cross-nav links mark current page and link to sibling 3d-benchmarks + hub
+      const crossNav = screen.getByTestId("domain-benchmark-cross-nav");
+      expect(within(crossNav).getByTestId("domain-cross-nav-3d").getAttribute("href")).toBe(
+        "/about/technology/3d-benchmarks",
+      );
+      expect(within(crossNav).getByTestId("domain-cross-nav-hub").getAttribute("href")).toBe(
+        "/about/technology/benchmarks",
+      );
+
+      // Switch preset
+      fireEvent.click(screen.getByTestId(`${prefix}-preset-${altPresetId}`));
+      for (const peerId of altPeers) {
+        expect(screen.getByTestId(`${prefix}-slot-${peerId}`)).toBeTruthy();
+      }
+
+      // Ensure optional peer is selected (toggle in if not already in altPeers), then trim down to min-2 lock
+      if (!altPeers.includes(optionalPeerId as never)) {
+        if (altPeers.length >= 4) {
+          fireEvent.click(screen.getByTestId(`${prefix}-remove-${altPeers[0]}`));
+        }
+        fireEvent.click(screen.getByTestId(`${prefix}-toggle-compare-${optionalPeerId}`));
+      }
+      expect(screen.getByTestId(`${prefix}-slot-${optionalPeerId}`)).toBeTruthy();
+
+      // Extended engine & infrastructure 6 metrics present
+      const metricsSection = screen.getByTestId("extended-engine-metrics-section");
+      expect(within(metricsSection).getByTestId("engine-metric-card-gpu-vram-ktx2-budget").textContent).toContain("21.66 GiB");
+      expect(within(metricsSection).getByTestId("engine-metric-card-shader-compile-drawcall-budget").textContent).toContain("<= 8");
+    },
+  );
+
+  it("supports interactive radar peer spotlight, axis readout, and Radar/Bars view switching", () => {
+    render(
+      <MemoryRouter initialEntries={["/about/technology/story-benchmarks"]}>
+        <StoryToolsBenchmarkPage />
+      </MemoryRouter>,
+    );
+
+    const prefix = "story-peer";
+    // Spotlight Plottr on radar chart
+    const plottrBtn = screen.getByTestId(`${prefix}-radar-peer-plottr`);
+    fireEvent.click(plottrBtn);
+    expect(plottrBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId(`${prefix}-radar-polygon-plottr`).getAttribute("data-spotlight")).toBe("true");
+    expect(screen.getByTestId(`${prefix}-radar-readout`).textContent).toContain("Plottr");
+
+    // Axis spoke focus shows exact axis scores
+    fireEvent.click(screen.getByTestId(`${prefix}-radar-axis-beat-timeline`));
+    expect(screen.getByTestId(`${prefix}-radar-readout`).textContent).toContain("5/5");
+
+    // Reset peer spotlight via Show All button
+    fireEvent.click(screen.getByTestId(`${prefix}-radar-peer-all`));
+    expect(screen.getByTestId(`${prefix}-radar-polygon-plottr`).getAttribute("data-spotlight")).toBe("false");
+
+    // Switch chart views: Radar Only -> Bars Only -> Both
+    fireEvent.click(screen.getByTestId(`${prefix}-chart-view-radar`));
+    expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
+    expect(screen.queryByTestId(`${prefix}-peer-svg`)).toBeNull();
+
+    fireEvent.click(screen.getByTestId(`${prefix}-chart-view-bars`));
+    expect(screen.getByTestId(`${prefix}-peer-svg`)).toBeTruthy();
+    expect(screen.queryByTestId(`${prefix}-peer-radar-svg`)).toBeNull();
+
+    fireEvent.click(screen.getByTestId(`${prefix}-chart-view-both`));
+    expect(screen.getByTestId(`${prefix}-peer-radar-svg`)).toBeTruthy();
+    expect(screen.getByTestId(`${prefix}-peer-svg`)).toBeTruthy();
+  });
+
+  it("filters extended engine metrics by Measured / Contract / Target honesty status and supports directory search reset", () => {
+    render(
+      <MemoryRouter initialEntries={["/about/technology/ai-benchmarks"]}>
+        <AiToolsBenchmarkPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId("engine-metric-filter-measured"));
+    expect(screen.getByTestId("engine-metric-card-gpu-vram-ktx2-budget")).toBeTruthy();
+    expect(screen.queryByTestId("engine-metric-card-layer-tile-cache")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("engine-metric-filter-all"));
+    expect(screen.getByTestId("engine-metric-count").textContent).toContain("6 / 6");
+
+    const search = screen.getByTestId("ai-peer-search-input");
+    fireEvent.change(search, { target: { value: "nonexistent-tool-xyz" } });
+    expect(screen.getByTestId("ai-peer-empty-state")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("ai-peer-reset-filters"));
+    expect(screen.getByTestId("ai-peer-service-card-tripo-meshy").textContent).toContain("내부");
+  });
+
+  it.each(PAGE_CASES)(
+    "$name page renders zero Korean characters in EN locale and keeps min-h-11 hit targets",
+    ({ path: routePath, Page, pageTestId }) => {
+      render(
+        <MemoryRouter initialEntries={[routePath]}>
+          <Page localeOverride="en" />
+        </MemoryRouter>,
+      );
+
+      const root = screen.getByTestId(pageTestId);
+      expect(HANGUL.test(root.textContent ?? "")).toBe(false);
+
+      const buttons = root.querySelectorAll("button");
+      expect(buttons.length).toBeGreaterThan(8);
+      for (const button of buttons) {
+        expect(button.className, button.textContent ?? "button").toContain("min-h-11");
+      }
+      const navLinks = screen.getByTestId("domain-benchmark-cross-nav").querySelectorAll("a");
+      expect(navLinks.length).toBe(12);
+      for (const link of navLinks) {
+        expect(link.className, link.textContent ?? "nav-link").toContain("min-h-11");
+      }
+    },
+  );
+});

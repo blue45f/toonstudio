@@ -7,12 +7,23 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
+  Optional,
   Post,
   Req,
   Res,
   UnauthorizedException,
 } from "@nestjs/common";
 
+import { StudioLoraEligibilityDto } from "./studio-lora-eligibility.dto";
+import {
+  StudioFreeAiWeightedScheduler,
+} from "./openai-assist/studio-free-ai-weighted-scheduler";
+import {
+  StudioLoraGpuQuotaGuard,
+  type LoraAdmissionResult,
+  type LoraGpuAdmissionRequest,
+  type LoraGpuQuotaStatusReport,
+} from "./studio-lora-gpu-quota-guard";
 import { StudioApprovedDialogueReviewDto, StudioOpenAiCreativeAssistDto } from "./studio-openai-creative-assist.dto";
 import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assist.service";
 
@@ -129,12 +140,75 @@ export class StudioFreeAiController {
   constructor(
     @Inject(StudioOpenAiCreativeAssistService)
     private readonly assistService: StudioOpenAiCreativeAssistService,
-  ) {}
+    @Optional()
+    @Inject(StudioLoraGpuQuotaGuard)
+    private readonly loraGpuQuotaGuard?: StudioLoraGpuQuotaGuard,
+    @Optional()
+    @Inject(StudioFreeAiWeightedScheduler)
+    private readonly weightedScheduler?: StudioFreeAiWeightedScheduler,
+  ) {
+    if (
+      this.weightedScheduler
+      && typeof this.assistService.bindWeightedScheduler === "function"
+    ) {
+      this.assistService.bindWeightedScheduler(this.weightedScheduler);
+    }
+  }
 
   @Get("free-quota-status")
   @Header("Cache-Control", "no-store, max-age=0")
   freeQuotaStatus() {
     return this.assistService.freeQuotaStatus();
+  }
+
+  /** 읽기 전용 9-Pool 무료 AI 가중 분산 스케줄러·서킷 브레이커 상태 조회 (`GET /api/studio/ai/scheduler-status`). */
+  @Get("scheduler-status")
+  @Header("Cache-Control", "no-store, max-age=0")
+  schedulerStatus() {
+    if (this.weightedScheduler) {
+      const quotaReport = this.assistService.freeQuotaStatus();
+      return {
+        ...this.weightedScheduler.getPoolStatus(quotaReport.providers),
+        ...(typeof this.assistService.responseCacheStats === "function"
+          ? { cache: this.assistService.responseCacheStats() }
+          : {}),
+      };
+    }
+    return this.assistService.schedulerStatus();
+  }
+
+  /** 읽기 전용 6중 LoRA GPU 과금 방어 정책·한도·잠금 상태 조회 (`GET /api/studio/ai/lora-quota-status`). */
+  @Get("lora-quota-status")
+  @Header("Cache-Control", "no-store, max-age=0")
+  loraQuotaStatus(): LoraGpuQuotaStatusReport {
+    return this.loraGpuQuotaGuard
+      ? this.loraGpuQuotaGuard.getQuotaStatusSummary()
+      : this.assistService.loraQuotaStatus();
+  }
+
+  /**
+   * LoRA 학습·추론·표준 GPU 큐 실행 전 6중 Fail-Closed 자격 심사 (`POST /api/studio/ai/lora-eligibility`).
+   * 사용자 식별자와 멤버십 등급은 클라이언트 본문을 신뢰하지 않고 인증 헤더 경계에서 고정한다.
+   */
+  @Post("lora-eligibility")
+  @Header("Cache-Control", "no-store, max-age=0")
+  loraEligibility(
+    @Headers("x-user-id") userId: string | undefined,
+    @Body() body: StudioLoraEligibilityDto,
+    @Res({ passthrough: true }) response: Response,
+  ): LoraAdmissionResult {
+    const normalizedUser = userId?.trim();
+    const admissionRequest: LoraGpuAdmissionRequest = {
+      ...body,
+      userId: normalizedUser || "guest",
+      accountTier: normalizedUser ? "free" : "guest",
+      upgradedAtMs: null,
+    };
+    const decision = this.loraGpuQuotaGuard
+      ? this.loraGpuQuotaGuard.admitGpuJob(admissionRequest)
+      : this.assistService.evaluateLoraEligibility(admissionRequest);
+    response.status(decision.httpStatus);
+    return decision;
   }
 
   @Get("modes")

@@ -194,4 +194,31 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
     });
     expect(document.querySelector('[data-studio-stylus-hover-cursor="true"]')).not.toBeNull();
   });
+
+  it("showStylusHoverCursor=false일 때 Konva StudioBrushCursor와 겹치는 DOM 원형 호버 커서를 렌더하지 않는다", () => {
+    const hostRef = createRef<HTMLDivElement>();
+    render(
+      <div ref={hostRef} data-testid="canvas-host-no-dup">
+        <StudioEdgeQuickSlidersAndHoldEyedropper
+          visible
+          showStylusHoverCursor={false}
+          strokeWidth={14}
+          brushOpacity={1}
+          currentColor="#000000"
+          canvasHostRef={hostRef}
+          onStrokeWidthChange={vi.fn()}
+          onOpacityChange={vi.fn()}
+          onPickColor={vi.fn()}
+        />
+      </div>,
+    );
+
+    const host = screen.getByTestId("canvas-host-no-dup");
+    const ev = new Event("pointermove", { bubbles: true });
+    Object.assign(ev, { pointerId: 21, pointerType: "pen", buttons: 0, clientX: 180, clientY: 150, tiltX: 15, tiltY: 10 });
+    act(() => {
+      host.dispatchEvent(ev);
+    });
+    expect(document.querySelector('[data-studio-stylus-hover-cursor="true"]')).toBeNull();
+  });
 });

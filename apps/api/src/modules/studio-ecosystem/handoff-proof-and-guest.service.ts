@@ -55,6 +55,24 @@ export interface StudioByokPolicyRecord {
   readonly updatedAt: string;
 }
 
+export const HANDOFF_PROOF_STORE_MAX_ENTRIES = 5_000;
+
+function setBoundedFifo<K, V>(
+  map: Map<K, V>,
+  key: K,
+  value: V,
+  maxEntries = HANDOFF_PROOF_STORE_MAX_ENTRIES,
+): void {
+  if (!map.has(key)) {
+    while (map.size >= maxEntries) {
+      const oldestKey = map.keys().next().value;
+      if (oldestKey === undefined) break;
+      map.delete(oldestKey);
+    }
+  }
+  map.set(key, value);
+}
+
 function maskKeyHint(rawHint?: string): string | null {
   if (!rawHint) return null;
   const trimmed = rawHint.trim();
@@ -132,7 +150,7 @@ export class HandoffProofAndGuestService {
       shortVerifyCode: sha256Digest.slice(0, 8).toUpperCase(),
       issuedAt,
     };
-    this.certificates.set(certificateId, record);
+    setBoundedFifo(this.certificates, certificateId, record);
     return record;
   }
 
@@ -176,7 +194,7 @@ export class HandoffProofAndGuestService {
       pins: [],
       createdAt: new Date(now).toISOString(),
     };
-    this.guestLinks.set(token, record);
+    setBoundedFifo(this.guestLinks, token, record);
     return record;
   }
 
@@ -259,7 +277,7 @@ export class HandoffProofAndGuestService {
       platformTokenChargeKrw: 0,
       updatedAt: new Date().toISOString(),
     };
-    this.byokPolicies.set(workspaceId, record);
+    setBoundedFifo(this.byokPolicies, workspaceId, record);
     return record;
   }
 

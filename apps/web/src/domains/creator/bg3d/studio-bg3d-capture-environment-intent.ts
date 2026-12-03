@@ -12,6 +12,8 @@ export interface StudioBg3dCaptureEnvironmentIntentInput {
   readonly skyPresetId: StudioBg3dSkyPresetId;
   readonly panoramaRotationDegrees: number;
   readonly immersiveAr: boolean;
+  /** 투명 배경 모드에서는 IBL 조명은 유지하되 보이는 장면 배경(scene.background)만 비운다. */
+  readonly transparentBackground?: boolean;
 }
 export interface StudioBg3dCaptureEnvironmentIntent extends StudioBg3dCaptureEnvironmentIntentInput {
   readonly fingerprint: string;
@@ -24,6 +26,7 @@ export interface StudioBg3dCaptureEnvironmentIntent extends StudioBg3dCaptureEnv
 export function createStudioBg3dCaptureEnvironmentIntent(input: StudioBg3dCaptureEnvironmentIntentInput): StudioBg3dCaptureEnvironmentIntent {
   const settings = input.settings;
   if ((input.fileTier !== "1k" && input.fileTier !== "2k") || typeof input.immersiveAr !== "boolean"
+    || (input.transparentBackground !== undefined && typeof input.transparentBackground !== "boolean")
     || !Number.isFinite(input.panoramaRotationDegrees) || getSkyPreset(input.skyPresetId).id !== input.skyPresetId
     || !settings || (settings.source !== "hdri" && settings.source !== "procedural")
     || !Number.isFinite(settings.intensity) || settings.intensity < 0 || settings.intensity > 4
@@ -32,17 +35,20 @@ export function createStudioBg3dCaptureEnvironmentIntent(input: StudioBg3dCaptur
     throw new TypeError("캡처 환경의 정본 요청을 확인하지 못했어요.");
   }
   const copied = Object.freeze(normalizeStudioBg3dEnvironmentSettings(settings));
+  const transparentBackground = input.transparentBackground === true;
   const environment = input.immersiveAr ? "none" : copied.source === "hdri" ? "hdri" : "panorama";
-  const background = input.immersiveAr ? "none" : copied.source === "hdri" && copied.useAsBackground ? "hdri" : "panorama";
+  const background = input.immersiveAr || transparentBackground
+    ? "none"
+    : copied.source === "hdri" && copied.useAsBackground ? "hdri" : "panorama";
   const asset = copied.source === "hdri" ? getStudioBg3dHdriEnvironmentAsset(copied.assetId) : undefined;
   const hdriUrl = asset && !input.immersiveAr ? resolveStudioBg3dHdriEnvironmentLocalUrl(asset, input.fileTier) : null;
   const value: Omit<StudioBg3dCaptureEnvironmentIntent, "fingerprint"> = { settings: copied, fileTier: input.fileTier, skyPresetId: input.skyPresetId,
     panoramaRotationDegrees: normalizePanoramaRotationDegrees(input.panoramaRotationDegrees),
-    immersiveAr: input.immersiveAr, environment, background, hdriUrl };
+    immersiveAr: input.immersiveAr, ...(transparentBackground ? { transparentBackground: true } : {}), environment, background, hdriUrl };
   // 키 순서를 고정한다. 0 intensity도 실제 HDRI 요청이며 임의 none/품질 저하로 바꾸지 않는다.
   const fingerprint = JSON.stringify({ version: 1, source: copied.source, assetId: copied.assetId,
     intensity: copied.intensity, rotationDegrees: copied.rotationDegrees, useAsBackground: copied.useAsBackground,
     fileTier: value.fileTier, skyPresetId: value.skyPresetId, panoramaRotationDegrees: value.panoramaRotationDegrees,
-    immersiveAr: value.immersiveAr, environment, background, hdriUrl });
+    immersiveAr: value.immersiveAr, ...(transparentBackground ? { transparentBackground: true } : {}), environment, background, hdriUrl });
   return Object.freeze({ ...value, fingerprint });
 }

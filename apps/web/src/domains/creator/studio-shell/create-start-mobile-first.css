@@ -6,8 +6,8 @@
 
 .create-start-heading,
 :root[data-design-theme] .route-stage .create-start-page > .create-start-heading {
-  margin-bottom: 24px;
-  padding: 4px 0 20px;
+  margin-bottom: 12px;
+  padding: 2px 0 12px;
   border-bottom: 1px solid var(--color-line);
   background: transparent;
   background-image: none;
@@ -16,9 +16,9 @@
 .create-start-heading h1 {
   display: block;
   margin: 0;
-  font-size: clamp(1.625rem, 2.6vw, 2.25rem);
+  font-size: clamp(1.375rem, 5vw, 2.25rem);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.22;
   letter-spacing: -0.025em;
   word-break: keep-all;
   text-wrap: balance;
@@ -28,17 +28,17 @@
   display: block;
   width: 2.75rem;
   height: 2px;
-  margin-top: 10px;
+  margin-top: 8px;
   border-radius: 1px;
   background: var(--color-accent);
   transform-origin: left center;
 }
 
 .create-start-heading > p {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   color: var(--color-fg-2);
-  font-size: 0.9375rem;
-  line-height: 1.6;
+  font-size: 0.875rem;
+  line-height: 1.5;
   word-break: keep-all;
 }
 
@@ -46,7 +46,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 12px;
+  margin-bottom: 6px;
   border-radius: 8px;
   color: var(--color-fg-2);
   font-size: 0.875rem;
@@ -58,10 +58,10 @@
   color: var(--color-accent);
 }
 
-/* 두 가지 핵심 시작 카드 — 글자는 차분한 단색 면에, 그림은 액자 프레임 안에 분리한다. */
+/* 두 가지 핵심 시작 카드 — 모바일(<640px)은 단일 열 컴팩트 스택으로 첫 화면에 빠른 진입까지 담는다. */
 .create-start-choice-grid {
   display: grid;
-  gap: 16px;
+  gap: 10px;
 }
 
 :root[data-design-theme] .route-stage .create-start-choice,
@@ -69,13 +69,13 @@
   --ink-radius: 16px;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 108px;
-  align-items: stretch;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  align-items: start;
+  gap: 12px;
   min-width: 0;
-  padding: 16px;
+  padding: 12px 14px;
   border: 1px solid var(--color-line);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--color-panel);
   box-shadow: none;
   transition: border-color 180ms var(--ink-ease, ease), background-color 180ms var(--ink-ease, ease);
@@ -142,8 +142,11 @@
 }
 
 .create-start-choice-media {
+  display: block;
   position: relative;
-  min-height: 124px;
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
   border: 1px solid var(--color-line);
   border-radius: 10px;
   background: var(--color-canvas);
@@ -159,6 +162,7 @@
 }
 
 .create-start-choice-tool.studio-tool-art {
+  display: none;
   --studio-tool-art-size: clamp(52px, 6.5vw, 84px);
   position: absolute;
   right: 8px;
@@ -399,9 +403,9 @@
   color: var(--color-fg-3);
 }
 
-/* 하위 기존 도구의 44px inline 최소값보다도 이 화면의 48px 계약을 우선한다. */
+/* 터치 최소 영역(44px)을 보장하되 !important로 하위 컴팩트 조작부를 강제 팽창시키지 않는다. */
 .create-start-page :where(a, button, summary) {
-  min-height: 48px !important;
+  min-height: 44px;
   scroll-margin-block: 96px;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -426,8 +430,16 @@
 }
 
 @media (min-width: 640px) {
-  .create-start-heading {
-    margin-bottom: 28px;
+  .create-start-heading,
+  :root[data-design-theme] .route-stage .create-start-page > .create-start-heading {
+    margin-bottom: 24px;
+    padding: 4px 0 20px;
+  }
+
+  .create-start-heading > p {
+    margin-top: 10px;
+    font-size: 0.9375rem;
+    line-height: 1.6;
   }
 
   .create-start-choice-grid {
@@ -435,11 +447,25 @@
     gap: 20px;
   }
 
+  :root[data-design-theme] .route-stage .create-start-choice,
   .create-start-choice {
     grid-template-columns: minmax(0, 1.12fr) minmax(156px, 0.88fr);
+    align-items: stretch;
     min-height: 224px;
     padding: 20px;
     gap: 16px;
+    border-radius: 16px;
+  }
+
+  .create-start-choice-media {
+    display: block;
+    width: auto;
+    height: auto;
+    min-height: 124px;
+  }
+
+  .create-start-choice-tool.studio-tool-art {
+    display: inline-flex;
   }
 
   .create-start-choice h2 {
@@ -481,6 +507,22 @@
   .create-start-quick-grid {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 2fr);
     align-items: stretch;
+  }
+}
+
+@media (max-width: 767px) {
+  .create-start-page[data-page-container] {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+
+  .create-start-choice-action {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .create-start-section-nav {
+    margin-top: 20px;
+    padding-top: 16px;
   }
 }
 

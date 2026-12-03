@@ -21,6 +21,10 @@ import type {
   CharacterModelSheet,
   ModelSheetImpact,
 } from "../production-hub/model-sheet-freeze-model";
+import type {
+  CharacterAppearanceRecord,
+  CoverageEpisodeRef,
+} from "./studio-character-coverage";
 import {
   characterSheetView,
   type StudioStoryBibleNarrative,
@@ -43,11 +47,27 @@ export interface StudioCharacterSheetPanelProps {
   readonly modelSheetImpacts?: ReadonlyMap<string, ModelSheetImpact>;
   readonly onFreezeModelSheet?: (characterId: string) => void;
   readonly onAcknowledgeModelSheetImpact?: (characterId: string, episodeId: string) => void;
+  /** 회차 단위 등장 추적 장착 (optional). 전달된 경우 선택 캐릭터의 등장 회차·1클릭 이동을 표시한다. */
+  readonly episodes?: readonly CoverageEpisodeRef[];
+  readonly appearances?: readonly CharacterAppearanceRecord[];
+  readonly onOpenEpisode?: (episodeId: string) => void;
 }
 
 const LazyStudioContinuityBiblePanel = lazy(() =>
   import("../continuity-bible/StudioContinuityBiblePanel").then((m) => ({
     default: m.StudioContinuityBiblePanel,
+  })),
+);
+
+const LazyStudioCharacterAppearanceList = lazy(() =>
+  import("./StudioCharacterAppearanceList").then((m) => ({
+    default: m.StudioCharacterAppearanceList,
+  })),
+);
+
+const LazyConnectedCharacterInterviewPanel = lazy(() =>
+  import("@/domains/character-interview/public/character-interview-panel").then((m) => ({
+    default: m.ConnectedCharacterInterviewPanel,
   })),
 );
 
@@ -65,10 +85,14 @@ export function StudioCharacterSheetPanel({
   modelSheetImpacts,
   onFreezeModelSheet,
   onAcknowledgeModelSheetImpact,
+  episodes,
+  appearances,
+  onOpenEpisode,
 }: StudioCharacterSheetPanelProps) {
   const t = useT();
   const [selectedId, setSelectedId] = useState<string | null>(bible.characters[0]?.id ?? null);
   const [continuityBibleOpen, setContinuityBibleOpen] = useState(false);
+  const [interviewOpen, setInterviewOpen] = useState(false);
   const sheet = selectedId ? characterSheetView(bible, narrative, selectedId) : null;
   const nameOf = (id: string) => bible.characters.find((c) => c.id === id)?.name ?? id;
 
@@ -81,16 +105,47 @@ export function StudioCharacterSheetPanel({
             어떤 인물인지 적어 두면, 대사와 행동이 흔들리지 않아요.
           </p>
         </div>
-        <button
-          type="button"
-          data-testid="character-sheet-continuity-bible-toggle"
-          aria-expanded={continuityBibleOpen}
-          onClick={() => setContinuityBibleOpen((prev) => !prev)}
-          className="inline-flex min-h-11 items-center rounded-lg border border-accent/45 bg-accent-soft px-3.5 text-xs font-semibold text-accent transition-colors duration-150 hover:border-accent motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {continuityBibleOpen ? "연재 작화 바이블 접기" : "연재 작화 바이블 열기"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="character-sheet-interview-toggle"
+            aria-expanded={interviewOpen}
+            onClick={() => setInterviewOpen((prev) => !prev)}
+            className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3.5 text-xs font-semibold text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {interviewOpen ? "캐릭터 인터뷰 검증 접기" : "캐릭터 인터뷰 검증"}
+          </button>
+          <button
+            type="button"
+            data-testid="character-sheet-continuity-bible-toggle"
+            aria-expanded={continuityBibleOpen}
+            onClick={() => setContinuityBibleOpen((prev) => !prev)}
+            className="inline-flex min-h-11 items-center rounded-lg border border-accent/45 bg-accent-soft px-3.5 text-xs font-semibold text-accent transition-colors duration-150 hover:border-accent motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {continuityBibleOpen ? "연재 작화 바이블 접기" : "연재 작화 바이블 열기"}
+          </button>
+        </div>
       </header>
+
+      {interviewOpen ? (
+        <Suspense
+          fallback={
+            <p role="status" className="rounded-xl border border-line bg-panel p-4 text-xs text-fg-2">
+              {t("studio.canvas.shell.loadingPanel", "패널을 여는 중...")}
+            </p>
+          }
+        >
+          <LazyConnectedCharacterInterviewPanel
+            bible={bible}
+            narrative={narrative}
+            initialCharacterId={selectedId ?? undefined}
+            onOpenCanonSheet={(characterId) => {
+              setSelectedId(characterId);
+              setInterviewOpen(false);
+            }}
+          />
+        </Suspense>
+      ) : null}
 
       {continuityBibleOpen ? (
         <Suspense
@@ -192,6 +247,25 @@ export function StudioCharacterSheetPanel({
                 onSaveRelation={onSaveRelation}
               />
             </section>
+
+            {episodes !== undefined ? (
+              <div className="border-t border-line pt-4">
+                <Suspense
+                  fallback={
+                    <p role="status" className="text-xs text-fg-3">
+                      {t("studio.canvas.shell.loadingPanel", "패널을 여는 중...")}
+                    </p>
+                  }
+                >
+                  <LazyStudioCharacterAppearanceList
+                    character={sheet.character}
+                    episodes={episodes}
+                    appearances={appearances ?? []}
+                    onOpenEpisode={onOpenEpisode}
+                  />
+                </Suspense>
+              </div>
+            ) : null}
           </article>
         )}
       </div>

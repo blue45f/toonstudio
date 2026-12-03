@@ -5,6 +5,7 @@
  * Wave 54~70 런타임 청크를 진입 그래프에서 완전히 분리한다.
  */
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { announceStudioRenderFailure } from "@/shared/lib/render-failure-event";
@@ -89,7 +90,7 @@ export function StudioSupergapRuntimeHubLazyHost({
   };
   const panelButton = "min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-  return (
+  const overlay = (
     <div
       ref={panelRef}
       id={STUDIO_SUPERGAP_RUNTIME_HUB_PANEL_ID}
@@ -98,7 +99,7 @@ export function StudioSupergapRuntimeHubLazyHost({
       tabIndex={-1}
       data-studio-supergap-hub-overlay="true"
       data-studio-shortcut-boundary="true"
-      className="pointer-events-auto fixed right-[max(0.5rem,env(safe-area-inset-right))] bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 max-h-[60dvh] w-[min(92vw,32rem)] overflow-y-auto overscroll-contain rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:max-h-[76dvh]"
+      className="pointer-events-auto fixed inset-x-2 bottom-[calc(max(var(--studio-canvas-bottom-inset,4.5rem),var(--studio-mobile-dock-measured-height,4rem))+0.5rem)] z-[85] mx-auto max-h-[75dvh] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-2xl shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inset-x-auto lg:right-[max(0.5rem,env(safe-area-inset-right))] lg:bottom-[max(0.5rem,env(safe-area-inset-bottom))] lg:w-[min(92vw,32rem)] lg:max-h-[75dvh]"
     >
       <EngineStatusBoundary key={attempt} fallback={
         <div className="space-y-3 rounded-2xl border border-line bg-panel p-4 text-fg shadow-xl">
@@ -124,4 +125,6 @@ export function StudioSupergapRuntimeHubLazyHost({
       </EngineStatusBoundary>
     </div>
   );
+
+  return typeof document === "undefined" ? overlay : createPortal(overlay, document.body);
 }

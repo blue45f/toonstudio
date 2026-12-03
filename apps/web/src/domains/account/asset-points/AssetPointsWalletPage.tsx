@@ -284,10 +284,10 @@ export function AssetPointsWalletPage() {
   if (userId && !hydrated) {
     return (
       <Container size="prose" className="py-10 sm:py-16">
-        <div aria-busy="true">
-          <div className="h-4 w-28 animate-pulse rounded bg-raised" aria-hidden />
-          <div className="mt-3 h-9 w-52 animate-pulse rounded-lg bg-raised" aria-hidden />
-          <div className="mt-6 h-32 animate-pulse rounded-3xl bg-raised" aria-hidden />
+        <div aria-busy="true" className="motion-safe:animate-pulse motion-reduce:animate-none">
+          <div className="h-4 w-28 rounded bg-raised" aria-hidden />
+          <div className="mt-3 h-9 w-52 rounded-lg bg-raised" aria-hidden />
+          <div className="mt-6 h-32 rounded-3xl bg-raised" aria-hidden />
           <p role="status" className="mt-4 text-sm text-fg-2">
             {t("포인트 원장을 불러오는 중이에요…", "Loading your points ledger…")}
           </p>

@@ -1,3 +1,4 @@
+import type { CharacterGarmentLookV3 } from "../contracts/character-document-v3/character-garment-look";
 import type { StudioLtInsertLayers } from "../lt-convert/studio-lt-raster-output";
 /**
  * Character Shaper — UI/binding contract shared by the shell, the panels, and the host binding.
@@ -43,6 +44,14 @@ export interface CharacterShaperCommitResult {
   readonly reason: string | null;
 }
 
+/** 여러 항목을 한 번에 커밋한 결과. 이 모델에서 못 쓰는 항목은 건너뛰고 이유를 남긴다. */
+export interface CharacterShaperBatchCommitResult {
+  readonly ok: boolean;
+  readonly applied: readonly string[];
+  readonly skipped: readonly { readonly entryId: string; readonly reason: string | null }[];
+  readonly reason: string | null;
+}
+
 export interface CharacterShaperBinding {
   readonly catalog: CharacterSlotCatalog;
   readonly profile: CharacterCapabilityProfile;
@@ -74,6 +83,8 @@ export interface CharacterShaperBinding {
   commitPreview?(entry: CharacterSlotEntry): CharacterShaperCommitResult;
   /** Apply a complete supported preset atomically; an unsupported field rejects the whole edit. */
   commitPreset(preset: CharacterPartPresetV1, document: CharacterDocumentV2): { readonly ok: boolean; readonly reason: string | null };
+  /** 서로 다른 슬롯의 항목 여러 개를 기록(실행 취소) 한 단계로 적용한다(얼굴 파츠 추천). */
+  commitEntries?(entries: readonly CharacterSlotEntry[], label: string): CharacterShaperBatchCommitResult;
   /** Clear a slot back to "없음 / 원본" where the slot supports it. */
   clear(slot: CharacterSlotKind): CharacterShaperCommitResult | null;
   /** Remove one entry from a multi slot (accessory). */
@@ -89,6 +100,8 @@ export interface CharacterShaperBinding {
   commitSemanticMorphs(morphs: CharacterHostSnapshot["semanticMorphs"], label: string): void;
   commitHairParams(hair: Record<string, unknown>, label: string): void;
   commitColor(target: keyof CharacterRecipe["colors"], color: string | null): void;
+  /** G09: 의상 부위별 색 · 무늬를 저작 문서 한 단계로 확정한다(문서 권한 모드). 없으면 편집기가 호스트를 바로 바꾼다. */
+  commitGarmentLook?(garments: CharacterGarmentLookV3 | undefined, label: string): { readonly ok: boolean; readonly reason: string | null };
   /**
    * Shaper-grade pure session twin (recommend / photo pose / mirror / save).
    * Optional so lightweight test harnesses stay small; production binding always provides these.

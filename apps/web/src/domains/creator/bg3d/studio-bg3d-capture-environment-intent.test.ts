@@ -47,4 +47,19 @@ describe("캡처 환경의 불변 요청", () => {
   it.each([NaN, Infinity, -1, 4.001])("잘못된 intensity %s를 낮추거나 fallback하지 않는다", (intensity) => {
     expect(() => createStudioBg3dCaptureEnvironmentIntent({ ...input, settings: { ...input.settings, intensity } })).toThrow(TypeError);
   });
+  it("투명 배경 요청에서는 IBL 환경 조명을 유지하고 배경 스카이·HDRI만 none으로 비운다", () => {
+    const opaque = createStudioBg3dCaptureEnvironmentIntent({
+      ...input,
+      settings: { ...input.settings, useAsBackground: true },
+    });
+    const transparent = createStudioBg3dCaptureEnvironmentIntent({
+      ...input,
+      settings: { ...input.settings, useAsBackground: true },
+      transparentBackground: true,
+    });
+    expect(transparent.environment).toBe("hdri");
+    expect(transparent.background).toBe("none");
+    expect(transparent.transparentBackground).toBe(true);
+    expect(transparent.fingerprint).not.toBe(opaque.fingerprint);
+  });
 });

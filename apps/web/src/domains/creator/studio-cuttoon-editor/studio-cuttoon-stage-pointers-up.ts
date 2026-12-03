@@ -38,6 +38,7 @@ import {
   shouldSalvageStudioInterruptedStroke,
 } from "./studio-cuttoon-stroke-interruption-guard";
 import { handleStudioStagePointerRetouchAndMaskUp } from "./studio-cuttoon-stage-pointers-up-retouch";
+import { triggerStudioUiMicroFoleyIfLoaded } from "./studio-foley-tool-gesture";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 
@@ -283,6 +284,7 @@ export function bindStudioCuttoonStagePointersUp(
           const shapeB = { ...frame, ...plan.shapeB, id: uid() };
           commit([...elements.filter((elItem: El) => elItem.id !== frame.id), shapeA, shapeB]);
           setSelectedId(shapeA.id);
+          triggerStudioUiMicroFoleyIfLoaded("panel-cut");
         } else {
           setPanelSplitHint(
             panelSplitPreview

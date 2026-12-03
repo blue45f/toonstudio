@@ -23,12 +23,14 @@ import { beginStudioStrokePointerSession } from "../brush/studio-pen-pointer-ses
 import { getStudioStylusPressureProfileSnapshot } from "../brush/studio-stylus-pressure-profile-store";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
+import { setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
 import { resolveActiveStudioAdvancedRuler } from "../studio-advanced-ruler-document";
 import {
   setStudioStrokeFocusActivity,
   shouldActivateStudioStrokeFocusForPointer,
 } from "../studio-stroke-focus-activity";
 import { routeStudioDrawingPracticeStroke } from "../studio-drawing-practice-runtime";
+import { CANVAS_W } from "../studio-assets";
 import { uid } from "../studio-id";
 import { studioInkGestureTimeOrigin } from "../studio-legacy-editor-runtime-helpers";
 import { createStudioLinked3dCorrectionProvenance } from "../studio-linked-3d-render-document";
@@ -56,7 +58,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
     drawingCrdtStrokeActiveRef, drawingGesturePreviewPublisherRef, drawingImmediateCausalInputRef,
     drawingInkTimeOriginRef, drawingInputSettingsRef, drawingLastAuthoritativePointerRef,
     drawingPointerTransportRef, drawingPracticeTargetGroupId, drawingRef, effScale,
-    endLiveResourceEdit, flushPendingStrokeCommitsRef, isRealtimeTeamSession, isSpacePressed,
+    endLiveResourceEdit, flushPendingStrokeCommitsRef, flushScrollViewportCommitRef, isRealtimeTeamSession, isSpacePressed,
     isometricAngleDeg, isometricAxisRayRef, isometricGridActive, marqueeStartRef,
     perspectiveGuideSnapRef, perspectiveRayRef, perspectiveRulerActive, postCorrection,
     preserveCorners, pressureCurve, pressureMinSize, quickShapeActive, scheduleLiveDrawPressure,
@@ -137,6 +139,11 @@ export function bindStudioCuttoonStagePointersDownDraw(
         discardDrawingPointerSession();
       }
 
+      if (flushScrollViewportCommitRef?.current) {
+        flushSync(() => {
+          flushScrollViewportCommitRef.current?.();
+        });
+      }
       if (zoomGestureRef.current) {
         flushSync(() => settleZoomGestureRef.current());
         stageRef.current?.setPointersPositions(pointerSample);
@@ -248,6 +255,16 @@ export function bindStudioCuttoonStagePointersDownDraw(
       const { causalInitialSample, causalInputPlan, pressure, stylus } = drawStartPlan;
       let next = drawStartPlan.element;
       next = routeStudioDrawingPracticeStroke(next, drawingPracticeTargetGroupId);
+      if (!drawingPracticeTargetGroupId && !next.groupId && activeGroupIdRef?.current) {
+        const pageGroups = Array.isArray(activePage?.groups) ? activePage.groups : [];
+        const targetGroup = pageGroups.find(
+          (group: { id: string; locked?: boolean }) =>
+            group.id === activeGroupIdRef?.current && group.locked !== true,
+        );
+        if (targetGroup) {
+          next = { ...next, groupId: targetGroup.id };
+        }
+      }
       const linked3dCorrection =
         !isRealtimeTeamSession && strokeDrawMode === "pen"
           ? createStudioLinked3dCorrectionProvenance(activePage.linked3dRender, selected?.id)
@@ -357,6 +374,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
         timestampMs: pointerSample.timeStamp,
         brushId: activeCatalogBrush.id || brush,
         drawMode: strokeDrawMode,
+        canvasWidthPx: CANVAS_W,
       };
       if (liveFoleyBridge) {
         liveFoleyBridge.studioLiveStrokeFoley.onStrokeStart(foleyStart);
@@ -382,8 +400,9 @@ export function bindStudioCuttoonStagePointersDownDraw(
     if (e.target === e.target.getStage() || e.target.name() === "bg") {
       setSelectedId(null);
       setMarqueeIds([]);
-      activeGroupIdRef.current = null;
-      setActiveGroupId(null);
+      if (activeGroupIdRef) activeGroupIdRef.current = null;
+      setActiveGroupId?.(null);
+      setStudioActiveDrawingGroupId(null);
       if (!isSpacePressed) {
         const pos = e.target.getStage()?.getRelativePointerPosition();
         if (pos) {

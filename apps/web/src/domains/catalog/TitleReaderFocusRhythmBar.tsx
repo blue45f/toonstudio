@@ -1,4 +1,4 @@
-import { ArrowRight, Clapperboard, Eye, Sparkles } from "lucide-react";
+import { ArrowRight, Clapperboard, Eye, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -91,7 +91,7 @@ export function TitleReaderFocusRhythmBar({
             </span>
           </span>
           <span className="reader-ink-subtle inline-flex items-center gap-1 font-medium">
-            <Sparkles size={13} aria-hidden="true" />
+            <SlidersHorizontal size={13} strokeWidth={1.6} aria-hidden="true" />
             <span>{bi("분위기 선택", "Pick mood")}</span>
           </span>
         </summary>

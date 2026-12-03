@@ -147,6 +147,18 @@ const CROP_RULES: Readonly<Record<CharacterFaceRenderKind, CropRule>> = Object.f
       };
     },
   },
+  expression: {
+    yawDeg: 10,
+    pitchDeg: 3,
+    frame: (l) => {
+      const { face } = span(l);
+      return {
+        target: [l.headCenter[0], l.chinY + face * 0.48, l.headCenter[2]],
+        halfWidth: Math.max(face * 0.52, l.headHalfWidth * 1.15),
+        depthRadius: l.headHalfWidth * 1.5,
+      };
+    },
+  },
 });
 
 function normalize(vector: CharacterFaceVec3): CharacterFaceVec3 {

@@ -27,6 +27,7 @@ import {
   acquireStudioRejectedStrokeRecoveryRepository,
   studioRejectedStrokeRecoveryScopeKey,
 } from "./live/studio-rejected-stroke-recovery-persistence";
+import { isStudioLocalDatabaseSoftDegradeError } from "./studio-local-database-ownership";
 
 import type { DrawEl } from "./studio-element-model";
 import type { StudioLiveStrokeUnavailableReason } from "./live/studio-live-stroke-render-backend";
@@ -167,8 +168,14 @@ export function useStudioRejectedStrokeRecoveryHost(
     void getRepository().then((store) => store.load(scopeKey)).then((records) => {
       // 프로젝트 변경 또는 StrictMode 재마운트 뒤 도착한 이전 세대의 읽기를 적용하지 않는다.
       if (current) hydrateStudioRejectedStrokeRecords(scopeKey, records);
-    }).catch(() => {
-      if (current) setStudioRejectedStrokeStorageError(scopeKey, translateBilingualPair("studio.recoveryNotice", "이 원고의 획 복구 목록을 읽지 못했어요.", "Could not read the stroke recovery list for this manuscript."));
+    }).catch((cause: unknown) => {
+      if (!current) return;
+      if (isStudioLocalDatabaseSoftDegradeError(cause)) {
+        hydrateStudioRejectedStrokeRecords(scopeKey, []);
+        setStudioRejectedStrokeStorageError(scopeKey, null);
+        return;
+      }
+      setStudioRejectedStrokeStorageError(scopeKey, translateBilingualPair("studio.recoveryNotice", "이 원고의 획 복구 목록을 읽지 못했어요.", "Could not read the stroke recovery list for this manuscript."));
     });
     return () => {
       current = false;

@@ -9,6 +9,13 @@ packages:
 # 재현 가능한 lockfile과 아래 build allowlist, license/security audit를 공급망 경계로 유지한다.
 minimumReleaseAge: 0
 
+# apps/desktop의 electron devDependency가 pnpm 기본 호이스트로 node_modules/.pnpm/node_modules/electron에
+# 노출되면 playwright-core의 조건부 import('electron')이 1.2MB electron.d.ts를 루트 TypeScript Program으로
+# 끌어들여 apps/web 전역 Document.createElement('webview')를 오염시킨다. apps/desktop은 자체 직접 선언으로 유지한다.
+hoistPattern:
+  - "*"
+  - "!electron"
+
 # 빌드 스크립트 실행을 명시 승인(pnpm 11 strict: 미승인 시 ERR_PNPM_IGNORED_BUILDS로 install 실패).
 # sibling(pettography) 패턴: onlyBuiltDependencies(array) + allowBuilds(map) 둘 다.
 onlyBuiltDependencies:
@@ -18,6 +25,10 @@ onlyBuiltDependencies:
   - esbuild
   - unrs-resolver
   - workerd
+  # Electron postinstall이 데스크톱 앱 바이너리를 내려받는다.
+  - electron
+  # electron-builder postinstall이 app-builder 바이너리를 내려받는다.
+  - app-builder-bin
 # firebase 웹 SDK 의 @firebase/util / protobufjs 는 postinstall 빌드 스크립트가 런타임에 불필요해
 # 명시적으로 거부(false)한다 — pnpm 11 strict 의 ERR_PNPM_IGNORED_BUILDS 를 깨끗하게 억제(fleet 컨벤션).
 allowBuilds:
@@ -39,12 +50,19 @@ allowBuilds:
   unrs-resolver: true
   # Cloudflare's official local Workers runtime; required by Wrangler/Vitest pool.
   workerd: true
+  # Electron 데스크톱 앱 바이너리 다운로드(postinstall). 설치 프로그램 빌드에 필요.
+  electron: true
+  # electron-builder의 app-builder 바이너리 다운로드(postinstall).
+  app-builder-bin: true
   # Transformers.js(한글 기계번역)는 apps/web의 브라우저 경로에서만 동적으로 로드되고
   # 브라우저는 WASM/WebGPU 백엔드를 쓴다. Node 전용 네이티브 onnxruntime-node와
   # it-tar가 끌어온 iso-constants 설치가 불필요하므로 명시적으로 거부한다.
   # pnpm 11 strict의 ERR_PNPM_IGNORED_BUILDS로 install이 실패하지 않게 한다.
   onnxruntime-node: false
   iso-constants: false
+  # electron-winstaller의 Windows 7z 아키텍처 선택 스크립트는 웹·API·CI 런타임에 불필요하므로
+  # pnpm 11 strict의 ERR_PNPM_IGNORED_BUILDS 실패를 방지하도록 명시적으로 거부한다.
+  electron-winstaller: false
 
 overrides:
   # glob 7의 callback API는 유지하고 Promise API를 쓰는 rimraf 4/6 경로만 올린다.
@@ -52,16 +70,19 @@ overrides:
   'glob@>=9.0.0 <14.0.6': 14.0.6
   # 구형 API를 유지하며 공식 수정의 증폭·쌍별 처리 제한을 백포트한다.
   # CVE-2026-118764 / GHSA-g3hv-75wg-m249: 백포트 패치(10.x)는 Dependabot이 취약 버전으로 계속 표시하므로
-  # 4~10 범위를 레지스트리 수정 버전 11.0.1로 전환한다. patches/minimatch-10-security는 미사용 상태로 둔다.
-  'minimatch@<4': 'file:patches/minimatch-3-security'
-  'minimatch@>=4 <11': 11.0.1
-  'minimatch@>=11.0.0 <11.0.1': 11.0.1
+  # 4~10 범위를 레지스트리 수정판으로 유지한다. GHSA-c859-jr93-m5j4와 GHSA-cf2h-pxjq-68xw도 반영한다.
+  # 레지스트리 버전으로 잠그고 기존 보안 백포트와 CommonJS API를 유지한다.
+  'minimatch@<4': 3.1.5
+  'minimatch@3.1.5>brace-expansion': 5.0.12
+  'minimatch@>=4 <11': 11.0.9
+  'minimatch@>=11.0.0 <11.0.8': 11.0.9
   # GHSA-mrwp-f3q8-3g9p: 다른 realm에서 생성한 민감 헤더 목록도 리다이렉트에 적용한다.
   'follow-redirects@>=1.16.0 <1.16.2': 1.16.2
   handlebars: '>=4.7.10'
   multer: '>=2.5.0'
   undici: '7.30.1'
-  ws: '>=8.21.0'
+  # GHSA-37g9-w4hg-h9qr: 8.x 수정 버전보다 낮은 설치를 막는다.
+  ws: '>=8.23.0'
   form-data: '>=4.0.6'
   'colord@<2.9.4': 2.9.4
   hono: '>=4.12.25'
@@ -82,12 +103,8 @@ overrides:
   socket.io: '4.8.4'
   'brace-expansion@>=3.0.0 <5.0.12': 5.0.12
   'node-forge': '>=1.4.0'
-  # GHSA-vfj7-8cjw-p6xm(CVE-2026-93687): braces <=3.0.3의 재귀 AST 워커에 깊이 가드가 없고
-  # 업스트림 수정 릴리스가 없다(first_patched_version: null). 취약 3.x 범위만 저장소 포크
-  # patches/braces(3.0.3 + 업스트림 master 수정 + 중첩 깊이 가드)로 대체한다. 포크는 레지스트리
-  # 패키지가 아니므로 pnpm audit 대상이 아니며, 회귀는 scripts/braces-security-compat.test.mjs가 지킨다.
-  # 업스트림이 수정 릴리스를 내면 이 줄과 patches/braces를 지우고 레지스트리 버전으로 되돌린다.
-  'braces@>=3.0.0 <3.0.4': 'file:patches/braces'
+  # GHSA-grv7-fg5c-xmjg 수정판. 기존 AST 깊이 제한은 패치로 유지한다.
+  'braces@>=3.0.0 <3.0.4': 3.0.3
   # CVE-2026-137199 / GHSA-ghv9-86vm-4v8m: Windows 배치 파일 명령어 삽입 — 7.1.0으로 올린다.
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
   # Socket.IO Engine.IO 프로토콜 리비전 불일치 DoS(GHSA-2gc4-cqfq-p2gv): 취약 범위만 수정 릴리스로 올린다.
@@ -100,7 +117,8 @@ overrides:
   'uuid@<11.1.1': 11.1.1
   'sharp@<0.35.5': 0.35.5
   # npm 전용 overrides 대신 실제 pnpm 의존 트리에 수정판을 적용한다.
-  tar: '^7.5.18'
+  # GHSA-25mm-r35j-6hgm: tar 8 수정판. 구형 Capacitor CLI와 node-gyp에 API 호환 패치를 적용한다.
+  tar: '^8.0.4'
   # 각 소비자가 요구하는 라우터 API를 유지한다. 전역 8.x 강제는 Express 4의
   # callable API와 Wrangler의 6.x pathToRegexp 반환 계약을 깨뜨린다.
   'path-to-regexp@>=0.1.0 <0.1.13': 0.1.13
@@ -125,10 +143,9 @@ overrides:
   'body-parser@>=1.0.0 <1.20.9': 1.20.9
   'body-parser@>=2.0.0 <2.4.0': 2.4.0
   'zod@<4.6.6': 4.6.7
-  # GHSA-474x-hrwr-fgx4(fast-xml-parser<=5.11.2): 유일한 취약 경로는 manifold-3d@3.5.1의 전이
-  # 의존성(5.10.1)이다. apps/api 의 직접 의존성은 이미 5.12.0(수정)이므로 ^5 범위를 같은 버전으로
-  # 수렴시킨다. manifold-3d 는 CSP 안전 패치(patches/manifold-3d@3.5.1.patch)를 유지한 채 고정한다.
-  'fast-xml-parser@>=5.4.2 <5.11.3': 5.12.0
+  # GHSA-474x-hrwr-fgx4 및 GHSA-7cfw-w2rf-f3jc: manifold-3d의 전이 XML 파서를
+  # apps/api와 같은 5.12.1 수정 버전으로 맞추고, manifold-3d의 CSP 안전 패치는 유지한다.
+  'fast-xml-parser@>=5.4.2 <5.12.1': 5.12.1
   # GHSA-6pq8-jhm2-2vcw: comma 배열의 non-callable toString DoS를 고친 공식 패치만 적용한다.
   'qs@>=6.0.0 <6.16.1': 6.16.1
   # 공식 수정 릴리스가 없는 결과 객체 프로토타입 오염을 자체 속성 쓰기로 막는다. 원본·변경·제거 조건은 patches/deepmerge에 기록한다.
@@ -168,6 +185,10 @@ peerDependencyRules:
 # moves v9's public clock shape onto THREE.Timer, and suppresses only the deliberate
 # unmount event. Remove it when a stable R3F release ships the Timer migration.
 patchedDependencies:
+  '@capacitor/cli@5.7.8': patches/@capacitor__cli@5.7.8.patch
+  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
+  braces@3.0.3: patches/braces@3.0.3.patch
+  minimatch@3.1.5: patches/minimatch@3.1.5.patch
   '@gltf-transform/functions@4.4.2': patches/@gltf-transform__functions@4.4.2.patch
   # three 0.187.0부터 three/tsl의 transformedNormalView가 normalView로 이름이 바뀌어
   # @pixiv/three-vrm@3.5.5 계열 MToon TSL 노드가 Vite 8 Rolldown optimizeDeps 단계에서

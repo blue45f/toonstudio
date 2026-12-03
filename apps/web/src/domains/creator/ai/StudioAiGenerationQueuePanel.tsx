@@ -8,7 +8,7 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
@@ -285,7 +285,7 @@ export function StudioAiGenerationQueuePanel({
       />
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-2.5">
         <div className="flex items-center gap-2">
-          <Sparkles size={16} className="shrink-0 text-accent" aria-hidden="true" />
+          <SlidersHorizontal size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <h2 className="text-sm font-bold tracking-tight text-fg">AI 생성 큐</h2>
           <span
             className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2"
@@ -390,7 +390,7 @@ export function StudioAiGenerationQueuePanel({
               type="submit"
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-on-accent transition-opacity hover:opacity-90"
             >
-              <Sparkles size={14} aria-hidden="true" />
+              <SlidersHorizontal size={14} aria-hidden="true" />
               생성 요청
             </button>
           </div>
@@ -462,12 +462,12 @@ export function StudioAiGenerationQueuePanel({
         <div
           aria-busy="true"
           aria-label="대기열 불러오는 중"
-          className="space-y-2"
+          className="skeleton-group space-y-2"
         >
           {[0, 1].map((idx) => (
-            <div key={idx} className="space-y-2 rounded-xl bg-raised/60 p-3 motion-safe:animate-pulse">
-              <div className="h-3.5 w-32 rounded bg-raised" />
-              <div className="h-3 w-4/5 rounded bg-raised/80" />
+            <div key={idx} className="space-y-2 rounded-xl border border-line/60 bg-card/70 p-3">
+              <div className="skeleton h-3.5 w-32 rounded" />
+              <div className="skeleton h-3 w-4/5 rounded" />
             </div>
           ))}
         </div>
@@ -486,7 +486,7 @@ export function StudioAiGenerationQueuePanel({
               onClick={handleQuickStartRecommended}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[linear-gradient(120deg,var(--color-accent),var(--color-accent-2))] px-3.5 text-xs font-semibold text-on-accent shadow-[0_6px_18px_color-mix(in_oklch,var(--color-accent)_28%,transparent)] transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:opacity-95 active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none"
             >
-              <Sparkles size={14} aria-hidden="true" />
+              <SlidersHorizontal size={14} aria-hidden="true" />
               추천 선화 정리 바로 시작
             </button>
           ) : null}
@@ -570,7 +570,7 @@ export function StudioAiGenerationQueuePanel({
                       >
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-0 bg-[linear-gradient(110deg,transparent_20%,color-mix(in_oklch,var(--color-on-accent)_40%,transparent)_50%,transparent_80%)] motion-safe:animate-pulse"
+                          className="pointer-events-none absolute inset-0 bg-[linear-gradient(110deg,transparent_20%,color-mix(in_oklch,var(--color-on-accent)_28%,transparent)_50%,transparent_80%)]"
                         />
                       </div>
                     </div>
@@ -629,7 +629,7 @@ export function StudioAiGenerationQueuePanel({
                     data-studio-ai-applied-burst="true"
                     className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-good/45 bg-[linear-gradient(120deg,color-mix(in_oklch,var(--color-good)_20%,var(--color-card)),color-mix(in_oklch,var(--color-cool)_14%,var(--color-card)))] px-3 py-2 text-xs font-semibold text-good shadow-[0_0_14px_color-mix(in_oklch,var(--color-good)_18%,transparent)]"
                   >
-                    <Sparkles size={13} aria-hidden="true" />
+                    <SlidersHorizontal size={13} aria-hidden="true" />
                     <span>
                       {job.application.mode === "selection" ? "선택 영역" : "새 사본 레이어"}에{" "}
                       <span className="font-bold tabular-nums">

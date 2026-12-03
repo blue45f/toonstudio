@@ -19,6 +19,9 @@ const {
   fetchEducationLicenses,
   recordEducationLicense,
   voidEducationLicense,
+  fetchEducationLtiPlatforms,
+  registerEducationLtiPlatform,
+  deleteEducationLtiPlatform,
 } = vi.hoisted(() => ({
   fetchMyEducationInstitutions: vi.fn(),
   fetchMyEducationClasses: vi.fn(),
@@ -32,6 +35,9 @@ const {
   fetchEducationLicenses: vi.fn(),
   recordEducationLicense: vi.fn(),
   voidEducationLicense: vi.fn(),
+  fetchEducationLtiPlatforms: vi.fn(),
+  registerEducationLtiPlatform: vi.fn(),
+  deleteEducationLtiPlatform: vi.fn(),
 }));
 
 vi.mock("@/platform/education-client", () => ({
@@ -47,6 +53,9 @@ vi.mock("@/platform/education-client", () => ({
   fetchEducationLicenses,
   recordEducationLicense,
   voidEducationLicense,
+  fetchEducationLtiPlatforms,
+  registerEducationLtiPlatform,
+  deleteEducationLtiPlatform,
   formatEducationKrw: (amount: number) => `${amount.toLocaleString("ko-KR")}원`,
 }));
 
@@ -62,6 +71,14 @@ vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
 
 vi.mock("./EducationClassroomPanel", () => ({
   EducationClassroomPanel: () => <div>클래스룸 패널</div>,
+}));
+
+vi.mock("./EducationLtiPanel", () => ({
+  EducationLtiPanel: () => <div>LTI 패널</div>,
+}));
+
+vi.mock("./EducationCanvasConnectionPanel", () => ({
+  EducationCanvasConnectionPanel: () => <div>Canvas 연결 패널</div>,
 }));
 
 const LOCAL_PLAN: ClassroomPlan = {

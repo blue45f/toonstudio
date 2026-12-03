@@ -1,6 +1,6 @@
 import { WORKFLOW_BY_ROUTE_KIND } from "./site-experience/workflow-route-art";
 import { workflowIllustrationSource, workflowIllustrationSources } from "./site-experience/workflow-illustration";
-import { BadgeCheck, Box, Boxes, Brush, CalendarClock, Compass, FolderKanban, Gamepad2, GraduationCap, Layers3, MessageCircleMore, Pause, Play, ScanSearch, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Box, Boxes, Brush, CalendarClock, ChevronDown, Compass, FolderKanban, Gamepad2, GraduationCap, Layers3, MessageCircleMore, Pause, Play, ScanSearch, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAtelierMotion } from "./site-experience/use-atelier-motion";
 import { useT } from "@/shared/lib/i18n";
@@ -16,9 +16,9 @@ const ROUTE_STAGE_PILLS: Record<SiteRouteVisualKind, readonly [string, string, s
   create: ["nb-create-canvas", "STAGE 02 · 창작 캔버스", "STAGE 02 · CREATIVE CANVAS"],
   planning: ["nb-planning-storylab", "STAGE 02 · 스토리랩 & 기획", "STAGE 02 · STORY LAB"],
   spatial: ["nb-spatial-stage", "STAGE 02 · 3D 배경 & 포저", "STAGE 02 · 3D SPATIAL STAGE"],
-  assets: ["nb-market-atelier", "STAGE 03 · 마켓 & 핏", "STAGE 03 · ASSET MARKET"],
-  production: ["nb-production-control", "STAGE 02 · 제작 운영 & 검수", "STAGE 02 · PRODUCTION OPS"],
-  review: ["nb-production-control", "STAGE 02 · 제작 운영 & 검수", "STAGE 02 · PRODUCTION OPS"],
+  assets: ["nb-market-atelier", "STAGE 04 · 마켓 & 핏", "STAGE 04 · ASSET MARKET"],
+  production: ["nb-production-control", "STAGE 03 · 제작 운영 & 검수", "STAGE 03 · PRODUCTION OPS"],
+  review: ["nb-production-control", "STAGE 03 · 제작 운영 & 검수", "STAGE 03 · PRODUCTION OPS"],
   publish: ["nb-showcase-premiere", "STAGE 03 · 쇼케이스 & 콜라보", "STAGE 03 · SHOWCASE GALLERY"],
   learn: ["nb-learn-academy", "STAGE 03 · 드로잉 아카데미", "STAGE 03 · CREATOR ACADEMY"],
   connect: ["nb-community-plaza", "STAGE 03 · 커뮤니티 광장", "STAGE 03 · COMMUNITY PLAZA"],
@@ -56,6 +56,7 @@ interface RoutePurposeSceneProps {
   readonly locale: string;
   readonly experience: SiteRouteExperience;
   readonly profile: SiteRouteVisualProfile;
+  readonly defaultOpen?: boolean;
 }
 
 /**
@@ -67,12 +68,14 @@ export function RoutePurposeScene({
   locale,
   experience,
   profile,
+  defaultOpen = false,
 }: RoutePurposeSceneProps) {
   const copyLocale: "ko" | "en" = toBilingualLocale(locale) === "ko" ? "ko" : "en";
   const t = useT();
   const theme = useTheme((state) => state.resolvedTheme);
   const Icon = ICONS[profile.kind];
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [guideOpen, setGuideOpen] = useState(defaultOpen);
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -85,17 +88,23 @@ export function RoutePurposeScene({
   const illustrated = theme === "starlight" && failedSource !== illustratedSource;
   const imageSource = illustrated ? illustratedSource : profile.image;
   const imageSrcSet = illustrated ? workflowIllustrationSources(WORKFLOW_BY_ROUTE_KIND[profile.kind]) : responsiveAtelierSrcSet(imageSource);
-  const videoEnabled = Boolean(profile.video) && motionAllowed && !videoFailed;
+  const effectiveRunning = running && guideOpen;
+  const hasAmbientBackdrop = !profile.video && Boolean(profile.backdrop);
+  const videoEnabled = (Boolean(profile.video) || hasAmbientBackdrop) && motionAllowed && !videoFailed;
+
+  useEffect(() => {
+    setGuideOpen(defaultOpen);
+  }, [defaultOpen, experience.canonicalPath]);
 
   useEffect(() => {
     setVideoFailed(false);
     setVideoReady(false);
-  }, [profile.kind]);
+  }, [profile.kind, profile.backdrop?.src]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !videoEnabled) return;
-    if (!running) {
+    if (!effectiveRunning) {
       video.pause();
       return;
     }
@@ -117,11 +126,11 @@ export function RoutePurposeScene({
       video.removeEventListener("loadedmetadata", play);
       video.pause();
     };
-  }, [profile.video, running, videoEnabled]);
+  }, [profile.video, profile.backdrop?.src, effectiveRunning, videoEnabled]);
 
   const restartVideo = () => {
     const video = videoRef.current;
-    if (!video || !profile.video || !running) return;
+    if (!video || !profile.video || !effectiveRunning) return;
     video.currentTime = profile.video.startSeconds;
     void video.play().catch(() => setVideoFailed(true));
   };
@@ -130,25 +139,59 @@ export function RoutePurposeScene({
     const video = videoRef.current;
     if (!video || !profile.video || video.currentTime < profile.video.endSeconds - 0.08) return;
     video.currentTime = profile.video.startSeconds;
-    if (running) void video.play().catch(() => setVideoFailed(true));
+    if (effectiveRunning) void video.play().catch(() => setVideoFailed(true));
   };
 
   const stagePill = ROUTE_STAGE_PILLS[profile.kind] ?? ROUTE_STAGE_PILLS.workflow;
+  const stageBadgeText = profile.stagePill === null
+    ? null
+    : (profile.stagePill?.[copyLocale] ?? stagePill[copyLocale === "ko" ? 1 : 2]);
   const toggleLabel = paused
     ? copyLocale === "ko" ? "페이지 모션 재생" : "Play page motion"
     : copyLocale === "ko" ? "페이지 모션 일시정지" : "Pause page motion";
 
   return (
     <div ref={hostRef} className="route-purpose-scene-shell" data-slot="route-introduction" data-route-visual-shell="true" data-density={profile.density}>
-      <section
-        key={experience.canonicalPath}
-        className="route-purpose-scene"
-        data-artwork-collection={illustrated ? "workflow-20260928" : "route-profile"}
-        data-route-visual-kind={profile.kind}
-        data-route-visual-motion={profile.motion}
-        data-route-visual-running={running ? "true" : "false"}
-        aria-label={copyLocale === "ko" ? `${title} 화면 안내` : `${title} page guide`}
+      <details
+        className="route-purpose-scene-disclosure"
+        open={guideOpen}
+        onToggle={(event) => setGuideOpen(event.currentTarget.open)}
       >
+        <summary className="route-purpose-scene-summary">
+          <span className="route-purpose-scene-summary__meta">
+            {imageSource ? (
+              <img
+                src={imageSource}
+                alt=""
+                aria-hidden="true"
+                width={96}
+                height={60}
+                loading="lazy"
+                decoding="async"
+                onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
+                className="route-purpose-scene-summary__thumb"
+              />
+            ) : null}
+            <Compass size={14} aria-hidden="true" className="route-purpose-scene-summary__icon" />
+            {stageBadgeText ? (
+              <span className="route-purpose-scene-summary__stage">{stageBadgeText}</span>
+            ) : null}
+            <span className="route-purpose-scene-summary__title">{title}</span>
+          </span>
+          <span className="route-purpose-scene-summary__action">
+            <span>{copyLocale === "ko" ? "화면 안내" : "Page guide"}</span>
+            <ChevronDown size={15} strokeWidth={1.8} aria-hidden="true" className="route-purpose-scene-summary__chevron" />
+          </span>
+        </summary>
+        <section
+          key={experience.canonicalPath}
+          className="route-purpose-scene"
+          data-artwork-collection={illustrated ? "workflow-20260928" : "route-profile"}
+          data-route-visual-kind={profile.kind}
+          data-route-visual-motion={profile.motion}
+          data-route-visual-running={effectiveRunning ? "true" : "false"}
+          aria-label={copyLocale === "ko" ? `${title} 화면 안내` : `${title} page guide`}
+        >
         <div className="route-purpose-scene__copy">
           <p className="route-purpose-scene__eyebrow"><Compass size={14} aria-hidden="true" />{profile.eyebrow[copyLocale]}</p>
           <h2>{title}</h2>
@@ -172,36 +215,45 @@ export function RoutePurposeScene({
 
         <figure className="route-purpose-scene__visual" aria-hidden="true">
           <div className="route-purpose-scene__media">
-            <img
-              src={imageSource}
-              srcSet={imageSrcSet}
-              sizes={imageSrcSet ? "(max-width: 760px) calc(100vw - 2rem), 44vw" : undefined}
-              alt=""
-              width={960}
-              height={640}
-              loading={profile.density === "prominent" ? "eager" : "lazy"}
-              fetchPriority={profile.density === "prominent" ? "high" : "auto"}
-              decoding="async"
-              draggable={false}
-              onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
-              style={{ objectPosition: illustrated ? "center" : profile.imagePosition, objectFit: illustrated ? "contain" : "cover" }}
-            />
-            {videoEnabled && profile.video ? (
+            {guideOpen && imageSource ? (
+              <img
+                src={imageSource}
+                srcSet={imageSrcSet}
+                sizes={imageSrcSet ? "(max-width: 760px) calc(100vw - 2rem), 44vw" : undefined}
+                alt=""
+                width={960}
+                height={640}
+                loading={profile.density === "prominent" ? "eager" : "lazy"}
+                fetchPriority={profile.density === "prominent" ? "high" : "auto"}
+                decoding="async"
+                draggable={false}
+                onError={illustrated ? () => setFailedSource(illustratedSource) : undefined}
+                style={{ objectPosition: illustrated ? "center" : profile.imagePosition, objectFit: illustrated ? "contain" : "cover" }}
+              />
+            ) : null}
+            {videoEnabled && (profile.video || profile.backdrop) ? (
               <video
                 ref={videoRef}
                 muted
+                loop={!profile.video}
                 playsInline
                 preload="none"
-                poster={imageSource}
+                poster={profile.video ? imageSource : (profile.backdrop?.poster ?? imageSource)}
                 tabIndex={-1}
                 data-ready={videoReady ? "true" : "false"}
                 onCanPlay={() => setVideoReady(true)}
-                onEnded={restartVideo}
-                onTimeUpdate={keepVideoInSegment}
+                onEnded={profile.video ? restartVideo : undefined}
+                onTimeUpdate={profile.video ? keepVideoInSegment : undefined}
                 onError={() => setVideoFailed(true)}
               >
-                <source media="(max-width: 639px)" src={profile.video.portraitSrc} type="video/mp4" />
-                <source src={profile.video.src} type="video/mp4" />
+                {profile.video ? (
+                  <>
+                    <source media="(max-width: 639px)" src={profile.video.portraitSrc} type="video/mp4" />
+                    <source src={profile.video.src} type="video/mp4" />
+                  </>
+                ) : profile.backdrop ? (
+                  <source src={profile.backdrop.src} type="video/mp4" />
+                ) : null}
               </video>
             ) : null}
             <svg className="route-purpose-scene__kinetic-vector" data-testid="route-purpose-kinetic-vector" viewBox="0 0 360 220" fill="none" aria-hidden="true" focusable="false">
@@ -235,6 +287,7 @@ export function RoutePurposeScene({
           </button>
         ) : null}
       </section>
+      </details>
     </div>
   );
 }

@@ -90,7 +90,15 @@ function targetPrefersReducedMotion(target: HTMLElement): boolean {
 }
 
 const EXCLUDED_SURFACE_SELECTOR =
-  '[data-app-tooltip-exclude="true"], [data-studio-tool-hint-target="true"], [data-studio-tool-hint="true"], [data-studio-tool-hint-mode="off"]';
+  '[data-app-tooltip-exclude="true"], [data-studio-tool-hint-target="true"], [data-studio-tool-hint="true"], [data-studio-tool-hint-mode="off"], [data-studio-mobile-sheet], [data-mobile-sheet-handle]';
+const KEYBOARD_NAV_KEYS = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
+const MOBILE_KEYBOARD_NAV_WINDOW_MS = 1000;
+
+function isCoarseOrMobileViewport(): boolean {
+  const coarse = globalThis.matchMedia?.("(pointer: coarse)").matches ?? false;
+  const narrow = typeof window !== "undefined" && window.innerWidth < 768;
+  return coarse || narrow;
+}
 
 function isTooltipSuppressedTarget(eventTarget: EventTarget | null): boolean {
   return eventTarget instanceof Element && eventTarget.closest(EXCLUDED_SURFACE_SELECTOR) !== null;
@@ -222,6 +230,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
     // 초점 툴팁은 키보드로 이동할 때만 연다. 대화상자가 열리며 코드로 준 초기 초점이나
     // 포인터 조작 뒤의 초점 이동에 말풍선이 떠서 옆 컨트롤을 가리지 않게 한다.
     let lastInputWasKeyboard = false;
+    let lastKeyboardNavAt = 0;
     let touchIntent: {
       source: TooltipSource;
       pointerId: number;
@@ -442,6 +451,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       const activeTarget = activeRef.current?.target ?? null;
       if (source) {
         if (!lastInputWasKeyboard) return;
+        if (isCoarseOrMobileViewport() && Date.now() - lastKeyboardNavAt > MOBILE_KEYBOARD_NAV_WINDOW_MS) return;
         if (pointerFocusSuppressedTarget === source.target) return;
         focusedTarget = source.target;
         scheduleOpen(source, true);
@@ -463,6 +473,9 @@ export function AccessibleTooltipLayer(): ReactElement | null {
 
     function onKeyDown(event: KeyboardEvent): void {
       lastInputWasKeyboard = true;
+      if (KEYBOARD_NAV_KEYS.has(event.key)) {
+        lastKeyboardNavAt = Date.now();
+      }
       if (event.key !== "Escape") return;
       cancelTouchIntent();
       clearPointerFocusSuppression();
@@ -471,6 +484,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
 
     function onPointerDown(event: PointerEvent): void {
       lastInputWasKeyboard = false;
+      lastKeyboardNavAt = 0;
       if (isInsideTooltip(event.target)) {
         cancelTouchIntent();
         close(true);
@@ -624,7 +638,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["aria-expanded", "data-app-tooltip-exclude", "hidden", "inert"],
+      attributeFilter: ["aria-expanded", "data-app-tooltip-exclude", "data-studio-mobile-sheet", "hidden", "inert"],
     });
 
     return () => {

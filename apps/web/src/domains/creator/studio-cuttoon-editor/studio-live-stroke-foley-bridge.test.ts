@@ -9,7 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { createStudioFoleyAudioEngine } from "../vibrant-studio-fx/studio-procedural-foley-audio";
-import { prepareStudioFoleyOnToolClick } from "./studio-foley-tool-gesture";
+import {
+  prepareStudioFoleyOnToolClick,
+  triggerStudioUiMicroFoleyIfLoaded,
+} from "./studio-foley-tool-gesture";
 import {
   StudioDrawingQuickErgonomicsBar,
   type StudioDrawingErgonomicsSession,
@@ -782,5 +785,98 @@ describe("Studio live stroke Foley & feel bridge", () => {
     controller.dispose();
     const leaked = mockAudio.nodes.filter((node) => node.connected && !node.disconnected);
     expect(leaked).toHaveLength(0);
+  });
+
+  it("창 blur 및 탭 숨김(visibilitychange) 시 진행 중인 필기음을 즉시 정지하고, 방향 반전(지우개 왕복)·UI 마이크로 Foley를 전달한다", () => {
+    let clockMs = 8000;
+    const mockAudio = createMockAudioContext("running");
+    const triggeredMoves: Array<{ reversal01?: number; stepDistancePx?: number; panNorm?: number }> = [];
+    const triggeredUi: string[] = [];
+    let endCalls = 0;
+
+    const controller = new StudioLiveStrokeFoleyController({
+      nowMs: () => clockMs,
+      audioContextFactory: () => mockAudio.ctx,
+      engineFactory: (options) => {
+        const real = createStudioFoleyAudioEngine(options);
+        return new Proxy(real, {
+          get(target, prop, receiver) {
+            if (prop === "triggerSound") {
+              return (soundId: Parameters<typeof target.triggerSound>[0], params?: Parameters<typeof target.triggerSound>[1]) => {
+                if (params?.phase === "drag") {
+                  triggeredMoves.push({
+                    reversal01: params.reversal01,
+                    stepDistancePx: params.stepDistancePx,
+                    panNorm: params.panNorm,
+                  });
+                }
+                return target.triggerSound(soundId, params);
+              };
+            }
+            if (prop === "endStroke") {
+              return (opts?: Parameters<typeof target.endStroke>[0]) => {
+                endCalls += 1;
+                return target.endStroke(opts);
+              };
+            }
+            if (prop === "triggerUiMicroFoley") {
+              return (kind: Parameters<typeof target.triggerUiMicroFoley>[0], opts?: Parameters<typeof target.triggerUiMicroFoley>[1]) => {
+                triggeredUi.push(kind);
+                return target.triggerUiMicroFoley(kind, opts);
+              };
+            }
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+      },
+    });
+
+    // 1) 지우개 왕복 스트로크: 우측 이동 후 급격한 좌측 반전 시 reversal01 > 0 + canvasWidthPx 스테레오 팬 전달
+    controller.onStrokeStart({ x: 100, y: 100, pressure: 0.7, timestampMs: clockMs, drawMode: "eraser", canvasWidthPx: 800 });
+    clockMs += 45;
+    controller.onStrokeMove({ x: 160, y: 100, pressure: 0.72, timestampMs: clockMs, drawMode: "eraser", canvasWidthPx: 800 });
+    clockMs += 45;
+    controller.onStrokeMove({ x: 105, y: 100, pressure: 0.75, timestampMs: clockMs, drawMode: "eraser", canvasWidthPx: 800 });
+    expect(triggeredMoves.length).toBe(2);
+    expect(triggeredMoves[0]?.reversal01).toBe(0);
+    expect(triggeredMoves[1]?.reversal01).toBeGreaterThan(0.8);
+    expect(triggeredMoves[1]?.stepDistancePx).toBeGreaterThan(40);
+    expect(triggeredMoves[1]?.panNorm).toBeLessThan(0);
+
+    // 2) 창 blur 발생 시 진행 중인 스트로크가 즉시 종료된다
+    const endBeforeBlur = endCalls;
+    window.dispatchEvent(new Event("blur"));
+    expect(endCalls).toBe(endBeforeBlur + 1);
+
+    // 3) 새 스트로크 중 document.hidden=true visibilitychange 시에도 즉시 종료된다
+    clockMs += 60;
+    controller.onStrokeStart({ x: 700, y: 120, pressure: 0.6, timestampMs: clockMs, brushId: "graphite-pencil", canvasWidthPx: 800 });
+    const endBeforeHidden = endCalls;
+    const origHidden = Object.getOwnPropertyDescriptor(Document.prototype, "hidden");
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(endCalls).toBe(endBeforeHidden + 1);
+    } finally {
+      if (origHidden) Object.defineProperty(Document.prototype, "hidden", origHidden);
+      else delete (document as unknown as Record<string, unknown>).hidden;
+    }
+
+    // 4) 5종 스튜디오 촉각 UI 마이크로 Foley 호출 검증
+    for (const kind of ["undo", "redo", "panel-cut", "stamp", "tool-switch"] as const) {
+      clockMs += 40;
+      const res = controller.triggerUiMicroFoley(kind);
+      expect(res?.played).toBe(true);
+    }
+    expect(triggeredUi).toEqual(["undo", "redo", "panel-cut", "stamp", "tool-switch"]);
+
+    // 5) 전역 로드 헬퍼는 예외 없이 안전하게 동작한다
+    expect(() => triggerStudioUiMicroFoleyIfLoaded("undo")).not.toThrow();
+
+    mockAudio.flushEnded();
+    controller.dispose();
+    const endAfterDispose = endCalls;
+    window.dispatchEvent(new Event("blur"));
+    expect(endCalls).toBe(endAfterDispose);
   });
 });

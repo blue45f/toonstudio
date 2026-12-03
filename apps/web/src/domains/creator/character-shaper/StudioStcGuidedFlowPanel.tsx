@@ -281,7 +281,9 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
             <p className="text-sm text-fg-3">특징 출처: 자동 분석. 값을 직접 확인해 주세요.</p>
           ) : (
             <p className="text-sm text-fg-3">
-              자동 분석이 연결되지 않아 기본값에서 시작해요. 사진을 보면서 특징을 직접 맞춰 주세요.
+              {props.provider
+                ? "자동 분석으로 특징을 읽지 못해 기본값에서 시작해요. 사진을 보면서 특징을 직접 맞춰 주세요."
+                : "자동 분석이 연결되지 않아 기본값에서 시작해요. 사진을 보면서 특징을 직접 맞춰 주세요."}
             </p>
           )}
           {reviewLabels.length > 0 ? (

@@ -270,7 +270,7 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
       const camSelect = screen.getByTestId("workbench-camera-style-select") as HTMLSelectElement;
       expect(camSelect.value).toBe("unity");
       fireEvent.change(camSelect, { target: { value: "blender" } });
-      expect(screen.getByTestId("workbench-shaper-context-statusbar").textContent).toContain("MMB");
+      expect(screen.getByTestId("workbench-shaper-context-statusbar").textContent).toContain("중간 버튼");
 
       const gazeLockBtn = screen.getByTestId("workbench-eyeball-gaze-lock");
       expect((gazeLockBtn as HTMLButtonElement).disabled).toBe(true);

@@ -1,11 +1,5 @@
 import {
-  Box,
-  Film,
-  Layers,
-  Paintbrush,
   Search,
-  Spline,
-  UserRound,
   X,
 } from "lucide-react";
 import {
@@ -68,21 +62,28 @@ const LazyStudioExpandedToolRunnerHost = lazy(() =>
   })),
 );
 
+const CATEGORY_SPRITES: Readonly<Record<StudioExpandedToolCategoryId, string>> = {
+  "2d-painting": "/assets/studio/vibrant-sprites/tool-gpen.webp",
+  "vector-layout": "/assets/studio/vibrant-sprites/tool-vector.webp",
+  "bg3d-dcc": "/assets/studio/vibrant-sprites/tool-bg3d.webp",
+  "character-3d": "/assets/studio/vibrant-sprites/tool-vrm.webp",
+  "story-planning": "/assets/studio/vibrant-sprites/beginner-1-story.webp",
+  "motion-production": "/assets/studio/vibrant-sprites/tech-remotion.webp",
+};
+
 function CategoryIcon({ categoryId }: { readonly categoryId: StudioExpandedToolCategoryId }) {
-  switch (categoryId) {
-    case "2d-painting":
-      return <Paintbrush className="h-4 w-4 shrink-0" aria-hidden />;
-    case "vector-layout":
-      return <Spline className="h-4 w-4 shrink-0" aria-hidden />;
-    case "bg3d-dcc":
-      return <Box className="h-4 w-4 shrink-0" aria-hidden />;
-    case "character-3d":
-      return <UserRound className="h-4 w-4 shrink-0" aria-hidden />;
-    case "story-planning":
-      return <Layers className="h-4 w-4 shrink-0" aria-hidden />;
-    case "motion-production":
-      return <Film className="h-4 w-4 shrink-0" aria-hidden />;
-  }
+  return (
+    <img
+      src={CATEGORY_SPRITES[categoryId]}
+      alt=""
+      width={18}
+      height={18}
+      loading="lazy"
+      decoding="async"
+      aria-hidden="true"
+      className="h-4.5 w-4.5 shrink-0 rounded object-cover"
+    />
+  );
 }
 
 function revealCategoryTab(rail: HTMLDivElement, tab: HTMLButtonElement): void {

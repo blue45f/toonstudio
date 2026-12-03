@@ -1,10 +1,22 @@
 /**
- * 다중 포즈(8종) · 8종 실시간 표정 · 10,080+ 조합 레이어 2D 스프라이트 아바타 시스템 및
- * 엄격한 Y-소팅 + 정수 픽셀 스냅 렌더 계획기.
- *
- * 모든 팔레트는 OKLCH 토큰으로만 구성해 raw #hex/rgb/hsl 리터럴을 배제하며,
- * Canvas 2D 벡터 렌더러와 SVG 레이어 미리보기가 동일한 외형·포즈·표정 스펙을 공유한다.
+ * 다중 포즈(14종: 요가·체조·댄스·하이파이브 포함) · 12종 실시간 표정 · 10,080+ 조합 레이어 2D 스프라이트 아바타 시스템.
  */
+import {
+  buildOffice2dRenderQueue,
+  resolveOffice2dPoseKinematics,
+  snapToDevicePixel,
+  type Office2dRenderEntityKind,
+  type Office2dRenderQueueInput,
+  type Office2dRenderQueueItem,
+} from "./office2d-avatar-presets";
+
+export {
+  buildOffice2dRenderQueue,
+  snapToDevicePixel,
+  type Office2dRenderEntityKind,
+  type Office2dRenderQueueInput,
+  type Office2dRenderQueueItem,
+};
 
 export type Office2dFacingDir = "down" | "up" | "left" | "right";
 
@@ -16,7 +28,13 @@ export type Office2dAvatarPoseId =
   | "stretch-break"
   | "deadline-slump"
   | "cheer-finish"
-  | "focus-dnd-headphones";
+  | "focus-dnd-headphones"
+  | "yoga-tree"
+  | "yoga-warrior"
+  | "gymnastics-jump"
+  | "gymnastics-handstand"
+  | "dance-groove"
+  | "high-five-wave";
 
 export type Office2dAvatarExpressionId =
   | "smile"
@@ -26,7 +44,11 @@ export type Office2dAvatarExpressionId =
   | "sleepy"
   | "amazed"
   | "question"
-  | "thanks";
+  | "thanks"
+  | "sparkle-joy"
+  | "wink-playful"
+  | "meditate-calm"
+  | "cheer-fire";
 
 export interface AvatarSkinToneOption {
   readonly id: string;
@@ -90,7 +112,7 @@ export interface Office2dAvatarPoseSpec {
   readonly labelKo: string;
   readonly frameCount: number;
   readonly frameDurationMs: number;
-  readonly category: "locomotion" | "work" | "break" | "celebration";
+  readonly category: "locomotion" | "work" | "break" | "celebration" | "wellness";
 }
 
 export interface Office2dAvatarExpressionSpec {
@@ -132,7 +154,7 @@ export const AVATAR_CUSTOMIZATION_CATALOG = Object.freeze({
     { id: "soft-curls", labelKo: "자연스러운 곱슬", color: "oklch(0.32 0.07 52)", highlight: "oklch(0.48 0.09 56)", silhouette: "curly" },
     { id: "wolf-cut", labelKo: "울프컷", color: "oklch(0.30 0.06 238)", highlight: "oklch(0.48 0.09 232)", silhouette: "wolf" },
     { id: "messy-bun", labelKo: "내추럴 묶음머리", color: "oklch(0.38 0.06 62)", highlight: "oklch(0.56 0.08 66)", silhouette: "bun" },
-    { id: "bob-classic", labelKo: "클래식 단발", color: "oklch(0.26 0.03 280)", highlight: "oklch(0.42 0.06 280)", silhouette: "bob" },
+    { id: "bob-classic", labelKo: "클래식 단발", color: "oklch(0.26 0.03 248)", highlight: "oklch(0.42 0.06 248)", silhouette: "bob" },
     { id: "side-part-wave", labelKo: "가르마 웨이브", color: "oklch(0.46 0.09 70)", highlight: "oklch(0.64 0.10 74)", silhouette: "wave" },
     { id: "long-straight", labelKo: "긴 생머리", color: "oklch(0.24 0.02 260)", highlight: "oklch(0.40 0.04 252)", silhouette: "long" },
     { id: "layered-hush", labelKo: "허쉬 레이어드", color: "oklch(0.36 0.08 188)", highlight: "oklch(0.54 0.10 186)", silhouette: "layered" },
@@ -186,6 +208,12 @@ export const OFFICE2D_AVATAR_POSES: readonly Office2dAvatarPoseSpec[] = Object.f
   { id: "deadline-slump", labelKo: "마감 탈진", frameCount: 4, frameDurationMs: 480, category: "break" },
   { id: "cheer-finish", labelKo: "마감 환호", frameCount: 4, frameDurationMs: 210, category: "celebration" },
   { id: "focus-dnd-headphones", labelKo: "초집중 헤드폰", frameCount: 4, frameDurationMs: 380, category: "work" },
+  { id: "yoga-tree", labelKo: "요가 나무 자세", frameCount: 4, frameDurationMs: 350, category: "wellness" },
+  { id: "yoga-warrior", labelKo: "요가 전사 포즈", frameCount: 4, frameDurationMs: 360, category: "wellness" },
+  { id: "gymnastics-jump", labelKo: "체조 점프", frameCount: 6, frameDurationMs: 150, category: "wellness" },
+  { id: "gymnastics-handstand", labelKo: "물구나무 균형", frameCount: 4, frameDurationMs: 320, category: "wellness" },
+  { id: "dance-groove", labelKo: "리듬 댄스", frameCount: 8, frameDurationMs: 130, category: "celebration" },
+  { id: "high-five-wave", labelKo: "동료 하이파이브", frameCount: 4, frameDurationMs: 220, category: "celebration" },
 ]);
 
 export const OFFICE2D_AVATAR_EXPRESSIONS: readonly Office2dAvatarExpressionSpec[] = Object.freeze([
@@ -193,10 +221,14 @@ export const OFFICE2D_AVATAR_EXPRESSIONS: readonly Office2dAvatarExpressionSpec[
   { id: "deep-focus", labelKo: "초집중", emblemText: "집중", badgeTone: "oklch(0.48 0.11 245)" },
   { id: "idea-lightbulb", labelKo: "아이디어", emblemText: "!", badgeTone: "oklch(0.76 0.15 82)" },
   { id: "deadline-panic", labelKo: "마감 비상", emblemText: "급", badgeTone: "oklch(0.60 0.18 26)" },
-  { id: "sleepy", labelKo: "졸림", emblemText: "zZ", badgeTone: "oklch(0.60 0.08 268)" },
+  { id: "sleepy", labelKo: "졸림", emblemText: "zZ", badgeTone: "oklch(0.60 0.08 258)" },
   { id: "amazed", labelKo: "감탄", emblemText: "오!", badgeTone: "oklch(0.66 0.14 205)" },
-  { id: "question", labelKo: "질문", emblemText: "?", badgeTone: "oklch(0.62 0.13 288)" },
+  { id: "question", labelKo: "질문", emblemText: "?", badgeTone: "oklch(0.62 0.13 215)" },
   { id: "thanks", labelKo: "감사", emblemText: "고마워요", badgeTone: "oklch(0.66 0.13 156)" },
+  { id: "sparkle-joy", labelKo: "신남", emblemText: "★", badgeTone: "oklch(0.72 0.16 68)" },
+  { id: "wink-playful", labelKo: "윙크", emblemText: ";)", badgeTone: "oklch(0.66 0.15 24)" },
+  { id: "meditate-calm", labelKo: "요가 명상", emblemText: "숨", badgeTone: "oklch(0.60 0.13 160)" },
+  { id: "cheer-fire", labelKo: "마감 파이팅", emblemText: "불꽃", badgeTone: "oklch(0.64 0.17 34)" },
 ]);
 
 function fnv1aHash32(text: string): number {
@@ -338,67 +370,6 @@ export function stepAvatarPoseExpressionState(
   };
 }
 
-export type Office2dRenderEntityKind = "desk" | "prop" | "partition" | "avatar";
-
-export interface Office2dRenderQueueInput {
-  readonly id: string;
-  readonly kind: Office2dRenderEntityKind;
-  readonly x: number;
-  readonly y: number;
-  /** 발바닥/바닥 접지선 Y 좌표(엄격 Y-소팅 기준). */
-  readonly footY: number;
-  readonly zBias?: number;
-}
-
-export interface Office2dRenderQueueItem extends Office2dRenderQueueInput {
-  readonly snappedX: number;
-  readonly snappedY: number;
-  readonly snappedFootY: number;
-}
-
-/** 반픽셀 흐림 방지를 위한 DPR 기준 정수 픽셀 스냅. */
-export function snapToDevicePixel(value: number, dpr = 1): number {
-  const safeValue = Number.isFinite(value) ? value : 0;
-  const safeDpr = Number.isFinite(dpr) && dpr > 0 ? Math.min(4, dpr) : 1;
-  return Math.round(safeValue * safeDpr) / safeDpr;
-}
-
-/**
- * 모든 아바타·책상·소품을 발바닥 기준 snappedFootY → zBias → 코드포인트 순으로 엄격 전순서(strict total order) 정렬한다.
- * 비유한 키(NaN/Infinity)는 0으로 정규화하며 로캘 의존적인 localeCompare나 비추이 엡실론을 쓰지 않는다.
- */
-export function buildOffice2dRenderQueue<T extends Office2dRenderQueueInput>(
-  items: readonly T[],
-  dpr = 1,
-): readonly (T & {
-  readonly snappedX: number;
-  readonly snappedY: number;
-  readonly snappedFootY: number;
-})[] {
-  const wrapped = items.map((item) => {
-    const safeFootY = Number.isFinite(item.footY) ? item.footY : 0;
-    const safeZBias = Number.isFinite(item.zBias) ? (item.zBias ?? 0) : 0;
-    const snappedFootY = snapToDevicePixel(safeFootY, dpr);
-    return {
-      entry: {
-        ...item,
-        snappedX: snapToDevicePixel(item.x, dpr),
-        snappedY: snapToDevicePixel(item.y, dpr),
-        snappedFootY,
-      },
-      snappedFootY,
-      safeZBias,
-      id: item.id,
-    };
-  });
-  wrapped.sort((a, b) => {
-    if (a.snappedFootY !== b.snappedFootY) return a.snappedFootY - b.snappedFootY;
-    if (a.safeZBias !== b.safeZBias) return a.safeZBias - b.safeZBias;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-  });
-  return wrapped.map((w) => w.entry);
-}
-
 export interface Office2dCanvasDrawOptions {
   readonly x: number;
   readonly y: number;
@@ -427,39 +398,51 @@ export function drawOffice2dAvatarSprite(
   const sx = snapToDevicePixel(options.x, dpr);
   const sy = snapToDevicePixel(options.y, dpr);
   const { pose, expression, frameIndex } = options.poseState;
-
-  const bob = options.reducedMotion
-    ? 0
-    : pose === "walk-4dir"
-      ? Math.sin((frameIndex / 8) * Math.PI * 2) * 2.2
-      : pose === "cheer-finish"
-        ? -Math.abs(Math.sin((frameIndex / 4) * Math.PI)) * 3.5
-        : pose === "deadline-slump"
-          ? 2.8
-          : Math.sin((frameIndex / 4) * Math.PI * 2) * 0.9;
-  const strideSwing = options.reducedMotion || pose !== "walk-4dir"
-    ? 0
-    : Math.sin((frameIndex / 8) * Math.PI * 2) * 4.5;
+  const kin = resolveOffice2dPoseKinematics(pose, frameIndex, Boolean(options.reducedMotion));
 
   ctx.save();
   ctx.translate(sx, sy);
   ctx.scale(scale, scale);
 
-  // 1. 접지 그림자
+  // 1. 접지 그림자 + 요가/균형 포즈 오라 링
   ctx.fillStyle = SHADOW_FILL;
   ctx.beginPath();
-  ctx.ellipse(0, 14, 13, 4.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 14, 13 * kin.shadowScale, 4.5 * kin.shadowScale, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (kin.showAuraRing) {
+    ctx.strokeStyle = outfit.trim;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, 13.5, 16, 5.4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
 
-  ctx.translate(0, bob);
+  ctx.translate(0, kin.bobOffsetY);
+  if (kin.inverted) {
+    ctx.translate(0, -4);
+    ctx.rotate(Math.PI + (kin.bodyTiltDeg * Math.PI) / 180);
+  } else if (kin.bodyTiltDeg !== 0) {
+    ctx.rotate((kin.bodyTiltDeg * Math.PI) / 180);
+  }
 
-  // 2. 다리 (보행 8프레임 교대 스윙)
+  // 2. 다리 (보행·요가 나무/전사·체조 점프·물구나무·댄스)
   ctx.strokeStyle = OUTLINE_INK;
   ctx.lineWidth = 1.6;
   ctx.fillStyle = outfit.secondary;
   ctx.beginPath();
-  ctx.roundRect(-6.5, 5 + strideSwing * 0.25, 5, 8.5, 2.5);
-  ctx.roundRect(1.5, 5 - strideSwing * 0.25, 5, 8.5, 2.5);
+  if (kin.legKind === "yoga-tree") {
+    ctx.roundRect(-2.5, 5, 5, 8.8, 2.5);
+    ctx.roundRect(1.5, 2.2, 6.2, 4.2, 2.1);
+  } else if (kin.legKind === "yoga-warrior") {
+    ctx.roundRect(-10.5, 5.2, 5.2, 8.2, 2.4);
+    ctx.roundRect(5.2, 5.2, 5.2, 8.2, 2.4);
+  } else if (kin.legKind === "gym-jump" || kin.legKind === "handstand") {
+    ctx.roundRect(-9.2, 4.2, 4.8, 8.4, 2.3);
+    ctx.roundRect(4.4, 4.2, 4.8, 8.4, 2.3);
+  } else {
+    ctx.roundRect(-6.5, 5 + kin.strideSwing * 0.25, 5, 8.5, 2.5);
+    ctx.roundRect(1.5, 5 - kin.strideSwing * 0.25, 5, 8.5, 2.5);
+  }
   ctx.fill();
   ctx.stroke();
 
@@ -491,19 +474,30 @@ export function drawOffice2dAvatarSprite(
   ctx.fill();
   ctx.stroke();
 
-  // 의상 디테일(앞치마·라펠·트림)
   ctx.fillStyle = outfit.trim;
   ctx.fillRect(-4, -5, 8, 9);
 
   // 5. 포즈별 팔/손 소품
   ctx.fillStyle = skin.fill;
-  if (pose === "cheer-finish" || pose === "stretch-break") {
+  if (kin.armKind === "up-cheer" || kin.armKind === "yoga-lotus" || kin.armKind === "handstand") {
     ctx.beginPath();
-    ctx.roundRect(-14, -17, 4.5, 11, 2.5);
-    ctx.roundRect(9.5, -17, 4.5, 11, 2.5);
+    ctx.roundRect(kin.armKind === "yoga-lotus" ? -9 : -14, -18, 4.5, 11.5, 2.4);
+    ctx.roundRect(kin.armKind === "yoga-lotus" ? 4.5 : 9.5, -18, 4.5, 11.5, 2.4);
     ctx.fill();
     ctx.stroke();
-  } else if (pose === "draw-at-tablet") {
+  } else if (kin.armKind === "warrior-spread") {
+    ctx.beginPath();
+    ctx.roundRect(-18, -6, 9, 4.4, 2.2);
+    ctx.roundRect(9, -6, 9, 4.4, 2.2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (kin.armKind === "dance-wave" || kin.armKind === "high-five") {
+    ctx.beginPath();
+    ctx.roundRect(-13, -4, 4.5, 8.8, 2.2);
+    ctx.roundRect(9.5, -18, 4.5, 11.8, 2.4);
+    ctx.fill();
+    ctx.stroke();
+  } else if (kin.armKind === "tablet") {
     ctx.beginPath();
     ctx.roundRect(-13, -4, 4.5, 9, 2.2);
     ctx.roundRect(8.5, -6, 4.5, 9, 2.2);
@@ -515,7 +509,7 @@ export function drawOffice2dAvatarSprite(
     ctx.moveTo(11, -2);
     ctx.lineTo(16, -9);
     ctx.stroke();
-  } else if (pose === "sip-coffee") {
+  } else if (kin.armKind === "coffee") {
     ctx.beginPath();
     ctx.roundRect(-13, -4, 4.5, 9, 2.2);
     ctx.roundRect(6.5, -7, 5, 7, 2.2);
@@ -525,8 +519,8 @@ export function drawOffice2dAvatarSprite(
     ctx.fillRect(6, -10, 6, 6);
   } else {
     ctx.beginPath();
-    ctx.roundRect(-13, -5 - strideSwing * 0.3, 4.5, 9.5, 2.2);
-    ctx.roundRect(8.5, -5 + strideSwing * 0.3, 4.5, 9.5, 2.2);
+    ctx.roundRect(-13, -5 - kin.strideSwing * 0.3, 4.5, 9.5, 2.2);
+    ctx.roundRect(8.5, -5 + kin.strideSwing * 0.3, 4.5, 9.5, 2.2);
     ctx.fill();
     ctx.stroke();
   }
@@ -547,18 +541,26 @@ export function drawOffice2dAvatarSprite(
   ctx.ellipse(5.5, -13.5, 2.2, 1.3, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 7. 표정 8종 (눈·입)
+  // 7. 표정 12종 (눈·입)
   ctx.strokeStyle = OUTLINE_INK;
   ctx.fillStyle = OUTLINE_INK;
   ctx.lineWidth = 1.4;
-  if (expression === "sleepy") {
+  if (expression === "sleepy" || expression === "meditate-calm") {
     ctx.beginPath();
     ctx.moveTo(-5.5, -16.5);
     ctx.lineTo(-2.5, -16.5);
     ctx.moveTo(2.5, -16.5);
     ctx.lineTo(5.5, -16.5);
     ctx.stroke();
-  } else if (expression === "deadline-panic" || expression === "amazed") {
+  } else if (expression === "wink-playful") {
+    ctx.beginPath();
+    ctx.arc(-3.8, -16.5, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(2.2, -16.2);
+    ctx.lineTo(5.6, -16.8);
+    ctx.stroke();
+  } else if (expression === "deadline-panic" || expression === "amazed" || expression === "sparkle-joy" || expression === "cheer-fire") {
     ctx.beginPath();
     ctx.arc(-4, -16.5, 2.0, 0, Math.PI * 2);
     ctx.arc(4, -16.5, 2.0, 0, Math.PI * 2);
@@ -571,9 +573,9 @@ export function drawOffice2dAvatarSprite(
   }
 
   ctx.beginPath();
-  if (expression === "smile" || expression === "thanks") {
+  if (expression === "smile" || expression === "thanks" || expression === "sparkle-joy" || expression === "wink-playful" || expression === "meditate-calm") {
     ctx.arc(0, -13.2, 2.6, 0.15 * Math.PI, 0.85 * Math.PI);
-  } else if (expression === "deadline-panic") {
+  } else if (expression === "deadline-panic" || expression === "cheer-fire") {
     ctx.ellipse(0, -11.8, 2.4, 1.8, 0, 0, Math.PI * 2);
   } else if (expression === "deep-focus") {
     ctx.moveTo(-2.5, -12.2);

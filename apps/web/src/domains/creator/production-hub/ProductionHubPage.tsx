@@ -40,6 +40,7 @@ const ProductionEpisodeOperationsWorkspace = lazyRetry(() => import("./Productio
 const ProductionManuscriptWorkspace = lazyRetry(() => import("./ProductionManuscriptWorkspace").then((module) => ({ default: module.ProductionManuscriptWorkspace })), "ProductionManuscriptWorkspace");
 const ProductionScheduleWorkspace = lazyRetry(() => import("./ProductionScheduleWorkspace").then((module) => ({ default: module.ProductionScheduleWorkspace })), "ProductionScheduleWorkspace");
 const ProductionOperationsControlWorkspace = lazyRetry(() => import("./ProductionOperationsControlWorkspace").then((module) => ({ default: module.ProductionOperationsControlWorkspace })), "ProductionOperationsControlWorkspace");
+const ProductionRiskWorkspace = lazyRetry(() => import("./ProductionRiskWorkspace").then((module) => ({ default: module.ProductionRiskWorkspace })), "ProductionRiskWorkspace");
 const ProductionHandoffSurface = lazyRetry(() => import("./ProductionHandoffSurface").then((module) => ({ default: module.ProductionHandoffSurface })), "ProductionHandoffSurface");
 const ProductionReviewSurface = lazyRetry(() => import("./ProductionReviewSurface").then((module) => ({ default: module.ProductionReviewSurface })), "ProductionReviewSurface");
 const ProductionActivityWorkspace = lazyRetry(() => import("./ProductionActivityWorkspace").then((module) => ({ default: module.ProductionActivityWorkspace })), "ProductionActivityWorkspace");
@@ -61,6 +62,60 @@ function viewerAssignmentIdsFor(aggregate: ProductionProjectAggregate, userId: s
   return aggregate.assignments.filter((assignment) => partyIds.has(assignment.partyId)).map((assignment) => assignment.id);
 }
 
+function ControlSurfaceWithRiskWorkspace({
+  aggregate,
+  executeStrict,
+  canEdit,
+  canManage,
+}: {
+  readonly aggregate: ProductionProjectAggregate;
+  readonly executeStrict: SurfaceProps["executeStrict"];
+  readonly canEdit: boolean;
+  readonly canManage: boolean;
+}) {
+  const bt = useBilingual("ProductionProjectPage");
+  const [riskOpen, setRiskOpen] = useState(false);
+  return (
+    <div className="space-y-4">
+      <ProductionOperationsControlWorkspace
+        aggregate={aggregate}
+        execute={executeStrict}
+        canEdit={canEdit}
+        canManage={canManage}
+      />
+      <details
+        data-testid="production-risk-workspace-disclosure"
+        className="group/risk-workspace rounded-2xl border border-line bg-panel"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setRiskOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setRiskOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden"
+        >
+          <span className="min-w-0 [word-break:keep-all]">
+            {bt("위험 신호 · 대응 매트릭스 작업대", "Risk signals · Response matrix workspace")}
+          </span>
+          <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/risk-workspace:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        {riskOpen ? (
+          <div className="border-t border-line p-3 sm:p-4">
+            <Suspense fallback={<ProductionProjectLoading />}>
+              <ProductionRiskWorkspace
+                aggregate={aggregate}
+                execute={executeStrict}
+                canEdit={canEdit}
+                canManage={canManage}
+              />
+            </Suspense>
+          </div>
+        ) : null}
+      </details>
+    </div>
+  );
+}
+
 function SurfaceContent({
   surface,
   roleTransition,
@@ -79,7 +134,7 @@ function SurfaceContent({
     case "manuscripts": return <ProductionManuscriptWorkspace aggregate={aggregate} canEdit={access.edit} isDemo={isDemo} execute={execute} />;
     case "production": return <BoardSurface {...props} />;
     case "schedule": return <ProductionScheduleWorkspace aggregate={aggregate} execute={execute} canEdit={access.edit} />;
-    case "control": return <ProductionOperationsControlWorkspace aggregate={aggregate} execute={executeStrict} canEdit={access.edit} canManage={access.manage} />;
+    case "control": return <ControlSurfaceWithRiskWorkspace aggregate={aggregate} executeStrict={executeStrict} canEdit={access.edit} canManage={access.manage} />;
     case "handoff": return <ProductionHandoffSurface aggregate={aggregate} roleLens={roleLens} execute={executeStrict} canEdit={access.edit} isDemo={isDemo} />;
     case "review": return <ProductionReviewSurface aggregate={aggregate} execute={executeStrict} canEdit={access.edit} canReview={access.comment || access.edit} canManage={access.manage} refresh={props.refresh} roleLens={roleLens} isDemo={isDemo} roleTransition={roleTransition} onDismissRoleTransition={onDismissRoleTransition} />;
     case "activity": return <ProductionActivityWorkspace aggregate={aggregate} viewerUserId={props.viewerUserId} viewerAssignmentIds={props.viewerAssignmentIds} versionActivityEnabled={!isDemo} />;
@@ -110,7 +165,7 @@ function ProjectError({ message, refreshing, onRefresh }: { readonly message: st
           </div>
           <SitePageArt
             kind="recovery"
-            caption={bt("브랜드 콘셉트 아트 · 실제 편집 화면이 아니에요", "Brand concept art · not an editor capture")}
+            caption={bt("회차 일정·원고 검수 협업 아틀리에 일러스트", "Episode schedule and review atelier illustration")}
           />
         </div>
       </div>
@@ -121,15 +176,18 @@ function ProjectError({ message, refreshing, onRefresh }: { readonly message: st
 export function ProductionProjectPage({ surface }: { readonly surface: ProductionProjectSurface }) {
   const params = useParams<{ projectId: string }>();
   const projectId = params.projectId;
+  const isSampleAlias = projectId === "sample";
+  const effectiveProjectId = isSampleAlias ? "sample-project" : projectId;
   const actorId = useApp((state) => state.userId);
   const { ready: authReady } = useSession();
-  const project = useProductionProjectSession(projectId, actorId, productionDemoAdapter, { authReady });
+  const project = useProductionProjectSession(effectiveProjectId, actorId, productionDemoAdapter, { authReady });
   const [roleLens, setRoleLens] = usePreferredRoleLens("producer");
   const [divisionOsOpen, setDivisionOsOpen] = useState(false);
   const [globalPlazaOpen, setGlobalPlazaOpen] = useState(false);
   const bt = useBilingual("ProductionProjectPage");
 
   if (!projectId) return <Navigate to="/production" replace />;
+  if (isSampleAlias) return <Navigate to={`/production/projects/sample-project/${surface}`} replace />;
   if (project.loading) return <ProductionProjectLoading />;
   if (project.requiresSignIn) return <ProductionProjectSignIn />;
   if (project.error || !project.aggregate) {
@@ -146,7 +204,7 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
   return (
     <div data-creator-workflow="production-project" data-route-ready="production-project" className="min-h-dvh bg-canvas text-fg">
       <ProductionProjectHeader aggregate={aggregate} access={project.access} roleLens={roleLens} onRoleLensChange={setRoleLens} saveState={project.saveState} isDemo={project.isDemo} />
-      <div className={cn("mx-auto grid lg:grid-cols-[13.5rem_minmax(0,1fr)]", LAYOUT_TOKENS.width.app)}>
+      <div className={cn("mx-auto grid grid-cols-1 lg:grid-cols-[13.5rem_minmax(0,1fr)]", LAYOUT_TOKENS.width.app)}>
         <ProductionProjectNav projectId={aggregate.projectId} surface={surface} />
         <div className="min-w-0 p-4 sm:p-6">
           {!project.isDemo ? <ProductionSessionStatus revision={aggregate.revision} refreshing={project.refreshing} saving={project.saveState === "saving"} onRefresh={project.refresh} /> : null}

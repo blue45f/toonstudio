@@ -47,7 +47,14 @@ export {
   type StudioFoleyStrokeParams,
   type StudioFoleySynthesisProfile,
   type StudioFoleyTriggerResult,
+  type StudioUiMicroFoleyKind,
+  type StudioUiMicroFoleyResult,
 } from "./studio-procedural-foley-audio";
+export {
+  STUDIO_UI_MICRO_FOLEY_KINDS,
+  STUDIO_UI_MICRO_FOLEY_SPECS,
+  type StudioUiMicroFoleySpec,
+} from "./studio-foley-micro-transients";
 
 export {
   PAPER_TOOTH_PROFILES,

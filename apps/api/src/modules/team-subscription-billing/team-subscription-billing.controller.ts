@@ -26,6 +26,17 @@ export class TeamSubscriptionBillingController {
     private readonly service: TeamSubscriptionBillingService,
   ) {}
 
+  /**
+   * 요금제 목록. 정적 경로라 `:organizationId` 경로보다 먼저 둔다.
+   * Express는 등록 순서대로 맞추기 때문에 순서가 바뀌면 "tiers"가
+   * 조직 ID로 해석된다.
+   */
+  @Get("team-subscriptions/tiers")
+  @Header("Cache-Control", "no-store, max-age=0")
+  listTiers() {
+    return this.service.listTiers();
+  }
+
   @Get("team-subscriptions/:organizationId")
   @Header("Cache-Control", "no-store, max-age=0")
   getStatus(

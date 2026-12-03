@@ -2,7 +2,7 @@
  * VRM ARKit 표정 스냅 · 한국어 바이젬 립싱크 · 페이스락 비율 앵커 점진적 공개(`<details>`) 패널.
  */
 
-import { useId, useMemo, useState, type ReactElement } from "react";
+import { useEffect, useId, useMemo, useState, type ReactElement } from "react";
 
 import {
   ARKIT_SAMPLE_EMOTION_PRESETS,
@@ -43,10 +43,19 @@ const VRM_EMOTION_IDS: readonly ComicEmotionArchetypeId[] = Object.freeze([
   "wink",
 ]);
 
-export function VrmFaceLockPreviewDisclosure(): ReactElement {
+export function VrmFaceLockPreviewDisclosure({
+  forceOpen = false,
+}: {
+  readonly forceOpen?: boolean;
+} = {}): ReactElement {
   const uid = useId();
+  const [disclosureOpen, setDisclosureOpen] = useState(forceOpen);
+  useEffect(() => {
+    if (forceOpen) setDisclosureOpen(true);
+  }, [forceOpen]);
   const [selectedEmotionPreset, setSelectedEmotionPreset] = useState<ComicEmotionArchetypeId>("surprise");
   const [dialogueLine, setDialogueLine] = useState("잠깐! 거기 멈춰 봐!");
+  const [selectedVisemeIdx, setSelectedVisemeIdx] = useState(0);
   const [jawDriftMultiplier, setJawDriftMultiplier] = useState(1.03);
 
   const vrmSnapResult = useMemo(
@@ -83,91 +92,176 @@ export function VrmFaceLockPreviewDisclosure(): ReactElement {
     [jawDriftMultiplier],
   );
 
+  const activeFrame = lipsyncTimeline.frames[Math.min(selectedVisemeIdx, Math.max(0, lipsyncTimeline.frames.length - 1))] ?? null;
+  const activeViseme = activeFrame?.viseme ?? "closed";
+  const gazeOffsetX = Math.max(-4.5, Math.min(4.5, dampedGaze.yaw * 7));
+  const gazeOffsetY = Math.max(-3.5, Math.min(3.5, -dampedGaze.pitch * 6));
+  const jawHalfWidth = Math.round(32 * jawDriftMultiplier);
+  const proportionStrokeClass = faceLockReport.status === "safe"
+    ? "stroke-good"
+    : faceLockReport.status === "caution"
+      ? "stroke-warn"
+      : "stroke-bad";
+
   return (
-    <details className="rounded-2xl border border-line bg-card p-5 shadow-sm">
+    <details
+      open={disclosureOpen}
+      onToggle={(event) => setDisclosureOpen(event.currentTarget.open)}
+      className={`rounded-2xl border bg-card p-5 shadow-sm ${
+        forceOpen ? "border-accent" : "border-line"
+      }`}
+    >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [word-break:keep-all]">
-        <span>VRM 표정 스냅 · 한국어 립싱크 · 페이스락 비율 앵커 미리보기</span>
+        <span>표정 프리셋 · 대사 입모양 · 작화 비율 미리보기</span>
         <span className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2">
           표정 8종 · 편차 {faceLockReport.maxDriftPercent}%
         </span>
       </summary>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <div className="space-y-2.5 rounded-xl border border-line bg-panel p-4">
-          <h3 className="text-xs font-bold text-fg">ARKit 52-블렌드셰이프 표정 스냅</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {VRM_EMOTION_IDS.map((emotionId) => (
-              <button
-                key={emotionId}
-                type="button"
-                className={selectedEmotionPreset === emotionId ? BTN_ACTIVE : BTN_IDLE}
-                onClick={() => setSelectedEmotionPreset(emotionId)}
-              >
-                {COMIC_EMOTION_LABELS_KO[emotionId]}
-              </button>
-            ))}
-          </div>
-          <p className="text-xs tabular-nums text-fg-2 [word-break:keep-all]">
-            스냅 결과: <strong className="text-fg">{vrmSnapResult.labelKo}</strong> (신뢰도 {Math.round(vrmSnapResult.confidence * 100)}%) ·
-            감쇠 시선({dampedGaze.yaw}, {dampedGaze.pitch})
-          </p>
-        </div>
-
-        <div className="space-y-2.5 rounded-xl border border-line bg-panel p-4">
-          <label htmlFor={`${uid}-dialogue-input`} className="block text-xs font-bold text-fg">
-            한국어 말풍선 바이젬 립싱크
-          </label>
-          <input
-            id={`${uid}-dialogue-input`}
-            type="text"
-            value={dialogueLine}
-            onChange={(event) => setDialogueLine(event.target.value)}
-            className={`min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg ${FOCUS_RING}`}
-          />
-          <div className="flex flex-wrap gap-1.5">
-            {lipsyncTimeline.frames.slice(0, 12).map((frame, index) => (
-              <span
-                key={`${frame.startMs}-${index}`}
-                className="rounded-md border border-line bg-card px-2 py-0.5 text-[11px] font-medium tabular-nums text-fg-2"
-              >
-                {frame.char} · {frame.viseme}
-              </span>
-            ))}
-          </div>
-          <p className="text-[11px] tabular-nums text-fg-3">
-            총 {lipsyncTimeline.frames.length}개 입모양 키프레임 · {lipsyncTimeline.totalDurationMs} ms
-          </p>
-        </div>
-
-        <div className="space-y-2.5 rounded-xl border border-line bg-panel p-4">
-          <label htmlFor={`${uid}-jaw-drift`} className="flex items-center justify-between text-xs font-bold text-fg">
-            <span>페이스락 작화 비율 앵커 ({faceLockReport.characterName})</span>
-            <span className="tabular-nums text-fg-2">{faceLockReport.maxDriftPercent}%</span>
-          </label>
-          <input
-            id={`${uid}-jaw-drift`}
-            type="range"
-            min={0.85}
-            max={1.15}
-            step={0.01}
-            value={jawDriftMultiplier}
-            onChange={(event) => setJawDriftMultiplier(Number(event.target.value))}
-            className="min-h-11 w-full cursor-pointer accent-accent"
-          />
-          <p
-            className={`rounded-lg border px-3 py-2 text-xs font-semibold tabular-nums [word-break:keep-all] ${
-              faceLockReport.status === "safe"
-                ? "border-good bg-good-soft text-good"
-                : faceLockReport.status === "caution"
-                  ? "border-line bg-warning-soft text-warn"
-                  : "border-bad bg-bad-soft text-bad"
-            }`}
+      <div className="mt-4 grid gap-4 lg:grid-cols-[200px_1fr]">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-panel p-3 text-center">
+          <svg
+            role="img"
+            aria-label={`${vrmSnapResult.labelKo} 표정 · ${activeViseme} 입모양 미리보기`}
+            data-testid="vrm-facelock-live-svg"
+            viewBox="0 0 180 180"
+            className="size-36 shrink-0"
           >
-            {faceLockReport.summaryKo}
-          </p>
-          <p className="text-[11px] leading-relaxed text-fg-2 [word-break:keep-all]">
-            {faceLockReport.correctionHintKo}
-          </p>
+            <rect x="4" y="4" width="172" height="172" rx="22" className="fill-card stroke-line" strokeWidth="1.5" />
+            <line x1={90 - jawHalfWidth - 10} y1="84" x2={90 + jawHalfWidth + 10} y2="84" strokeDasharray="3 3" className={`${proportionStrokeClass} opacity-60`} strokeWidth="1.2" />
+            <path
+              d={`M ${90 - 40} 68 Q ${90 - 42} 36 90 36 Q ${90 + 42} 36 ${90 + 40} 68 Q ${90 + jawHalfWidth + 4} 118 90 144 Q ${90 - jawHalfWidth - 4} 118 ${90 - 40} 68 Z`}
+              className="fill-panel stroke-fg"
+              strokeWidth="2.2"
+            />
+            {selectedEmotionPreset === "flustered" ? (
+              <>
+                <ellipse cx="62" cy="100" rx="9" ry="4.5" className="fill-accent-soft opacity-80" />
+                <ellipse cx="118" cy="100" rx="9" ry="4.5" className="fill-accent-soft opacity-80" />
+              </>
+            ) : null}
+            <path
+              d={selectedEmotionPreset === "anger" ? "M 55 72 L 77 77" : selectedEmotionPreset === "sadness" ? "M 55 77 Q 66 73 77 70" : selectedEmotionPreset === "surprise" ? "M 55 68 Q 66 61 77 68" : "M 55 72 Q 66 68 77 72"}
+              fill="none"
+              className="stroke-fg"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+            <path
+              d={selectedEmotionPreset === "anger" ? "M 103 77 L 125 72" : selectedEmotionPreset === "sadness" ? "M 103 70 Q 114 73 125 77" : selectedEmotionPreset === "surprise" ? "M 103 68 Q 114 61 125 68" : "M 103 72 Q 114 68 125 72"}
+              fill="none"
+              className="stroke-fg"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+            <ellipse cx="66" cy="88" rx="9" ry={selectedEmotionPreset === "surprise" ? 10 : selectedEmotionPreset === "smile" ? 5 : 7.5} className="fill-card stroke-fg" strokeWidth="2" />
+            <circle cx={66 + gazeOffsetX} cy={88 + gazeOffsetY} r={selectedEmotionPreset === "surprise" ? 4.2 : 5} className="fill-fg" />
+            {selectedEmotionPreset === "wink" ? (
+              <path d="M 105 88 Q 114 82 123 88" fill="none" className="stroke-fg" strokeWidth="2.5" strokeLinecap="round" />
+            ) : (
+              <>
+                <ellipse cx="114" cy="88" rx="9" ry={selectedEmotionPreset === "surprise" ? 10 : selectedEmotionPreset === "smile" ? 5 : 7.5} className="fill-card stroke-fg" strokeWidth="2" />
+                <circle cx={114 + gazeOffsetX} cy={88 + gazeOffsetY} r={selectedEmotionPreset === "surprise" ? 4.2 : 5} className="fill-fg" />
+              </>
+            )}
+            <path d="M 90 95 L 88 106 L 92 107" fill="none" className="stroke-fg-3" strokeWidth="1.6" strokeLinecap="round" />
+            {activeViseme === "aa" ? (
+              <ellipse cx="90" cy="122" rx="10" ry="8" className="fill-fg stroke-fg" />
+            ) : activeViseme === "oh" || activeViseme === "ou" ? (
+              <ellipse cx="90" cy="122" rx="6.5" ry="7.5" className="fill-fg stroke-fg" />
+            ) : activeViseme === "ih" || activeViseme === "ee" ? (
+              <rect x="78" y="118" width="24" height="7" rx="3.5" className="fill-card stroke-fg" strokeWidth="2" />
+            ) : selectedEmotionPreset === "smile" ? (
+              <path d="M 79 119 Q 90 127 101 119" fill="none" className="stroke-fg" strokeWidth="2.4" strokeLinecap="round" />
+            ) : (
+              <line x1="80" y1="121" x2="100" y2="121" className="stroke-fg" strokeWidth="2.4" strokeLinecap="round" />
+            )}
+            <path d={`M ${90 - jawHalfWidth} 112 L ${90 - jawHalfWidth} 126 M ${90 + jawHalfWidth} 112 L ${90 + jawHalfWidth} 126`} className={proportionStrokeClass} strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <p className="mt-2 text-xs font-semibold text-fg">{vrmSnapResult.labelKo}</p>
+          <p className="text-xs text-fg-3">입모양 · {activeViseme.toUpperCase()} ({activeFrame?.char ?? "-"})</p>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="space-y-2.5 rounded-xl border border-line bg-panel p-4">
+            <h3 className="text-xs font-bold text-fg">표정 프리셋</h3>
+            <div className="flex flex-wrap gap-1.5">
+              {VRM_EMOTION_IDS.map((emotionId) => (
+                <button key={emotionId} type="button" className={selectedEmotionPreset === emotionId ? BTN_ACTIVE : BTN_IDLE} onClick={() => setSelectedEmotionPreset(emotionId)}>
+                  {COMIC_EMOTION_LABELS_KO[emotionId]}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs tabular-nums text-fg-2 [word-break:keep-all]">
+              스냅 결과: <strong className="text-fg">{vrmSnapResult.labelKo}</strong> (일치도 {Math.round(vrmSnapResult.confidence * 100)}%) · 시선 자연스럽게 따라가기({dampedGaze.yaw}, {dampedGaze.pitch})
+            </p>
+          </div>
+
+          <div className="space-y-2.5 rounded-xl border border-line bg-panel p-4">
+            <label htmlFor={`${uid}-dialogue-input`} className="block text-xs font-bold text-fg">
+              대사 입모양 미리보기
+            </label>
+            <input
+              id={`${uid}-dialogue-input`}
+              type="text"
+              value={dialogueLine}
+              onChange={(event) => {
+                setDialogueLine(event.target.value);
+                setSelectedVisemeIdx(0);
+              }}
+              className={`min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg ${FOCUS_RING}`}
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {lipsyncTimeline.frames.slice(0, 12).map((frame, index) => (
+                <button
+                  key={`${frame.startMs}-${index}`}
+                  type="button"
+                  onClick={() => setSelectedVisemeIdx(index)}
+                  className={`min-h-9 rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums ${
+                    index === selectedVisemeIdx
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-card text-fg-2 hover:bg-raised"
+                  }`}
+                >
+                  {frame.char} · {frame.viseme}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs tabular-nums text-fg-3">
+              총 {lipsyncTimeline.frames.length}개 입모양 키프레임 · {lipsyncTimeline.totalDurationMs} ms
+            </p>
+          </div>
+
+          <div className="space-y-2.5 rounded-xl border border-line bg-panel p-4">
+            <label htmlFor={`${uid}-jaw-drift`} className="flex items-center justify-between text-xs font-bold text-fg">
+              <span>작화 비율 유지 점검 ({faceLockReport.characterName})</span>
+              <span className="tabular-nums text-fg-2">{faceLockReport.maxDriftPercent}%</span>
+            </label>
+            <input
+              id={`${uid}-jaw-drift`}
+              type="range"
+              min={0.85}
+              max={1.15}
+              step={0.01}
+              value={jawDriftMultiplier}
+              onChange={(event) => setJawDriftMultiplier(Number(event.target.value))}
+              className="min-h-11 w-full cursor-pointer accent-accent"
+            />
+            <p
+              className={`rounded-lg border px-3 py-2 text-xs font-semibold tabular-nums [word-break:keep-all] ${
+                faceLockReport.status === "safe"
+                  ? "border-good bg-good-soft text-good"
+                  : faceLockReport.status === "caution"
+                    ? "border-line bg-warning-soft text-warn"
+                    : "border-bad bg-bad-soft text-bad"
+              }`}
+            >
+              {faceLockReport.summaryKo}
+            </p>
+            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {faceLockReport.correctionHintKo}
+            </p>
+          </div>
         </div>
       </div>
     </details>

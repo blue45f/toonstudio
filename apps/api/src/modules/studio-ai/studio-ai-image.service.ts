@@ -70,6 +70,7 @@ import {
   type StudioAiImageReferenceInput,
   type StudioAiImageRequest,
 } from "./studio-ai-image.dto";
+import { injectAiBasicActPngMetadata } from "./studio-ai-png-metadata";
 
 import type { StudioAiAdmissionGate, StudioAiAdmissionLease, StudioAiAdmissionReceipt } from "./studio-ai-admission";
 import type { StudioAiUsageStatus } from "./studio-ai-usage";
@@ -91,6 +92,12 @@ export interface StudioAiImageGenerationResponse {
   model: string;
   failover?: { from: string; reason: string };
   quota: { userDailyLimit: number; userRemaining: number };
+  aiDisclosure: {
+    aiGenerated: true;
+    generator: string;
+    compliance: "KR-AI-Basic-Act-Art31";
+    embeddedPngText: boolean;
+  };
 }
 
 export function freeImageUnavailableException(): ServiceUnavailableException {
@@ -499,9 +506,13 @@ export class StudioAiImageService {
 
     if (failure) throw failure;
     if (!run) throw freeImageProviderFailureException();
+    const generatorTag = run.result.provider === "cloudflare"
+      ? "ToonStudio/Cloudflare-FLUX"
+      : `ToonStudio/${run.result.provider}`;
+    const tagged = injectAiBasicActPngMetadata(run.result.imageBase64, generatorTag);
     return {
       image: {
-        base64: run.result.imageBase64,
+        base64: tagged.base64,
         contentType: run.result.contentType,
         width: STUDIO_AI_IMAGE_SIZE_PX,
         height: STUDIO_AI_IMAGE_SIZE_PX,
@@ -512,6 +523,12 @@ export class StudioAiImageService {
       quota: {
         userDailyLimit: limits.userDailyImages,
         userRemaining: Math.max(0, limits.userDailyImages - usage.userImages - 1),
+      },
+      aiDisclosure: {
+        aiGenerated: true,
+        generator: tagged.metadata.generator,
+        compliance: tagged.metadata.compliance,
+        embeddedPngText: tagged.embedded,
       },
     };
   }

@@ -28,10 +28,18 @@ import {
   CLASSROOM_TEMPLATES,
   type ClassroomPlan,
 } from "./learning-classroom";
+import { EducationCanvasConnectionPanel } from "./EducationCanvasConnectionPanel";
+import { EducationCanvasRubricMappingPanel } from "./EducationCanvasRubricMappingPanel";
 
 const LazyEducationClassroomPanel = lazy(() =>
   import("./EducationClassroomPanel").then((m) => ({
     default: m.EducationClassroomPanel,
+  })),
+);
+
+const LazyEducationLtiPanel = lazy(() =>
+  import("./EducationLtiPanel").then((m) => ({
+    default: m.EducationLtiPanel,
   })),
 );
 
@@ -651,6 +659,12 @@ export function EducationInstitutionPanel({
               </ul>
             )}
           </div>
+
+          <Suspense fallback={null}>
+            <LazyEducationLtiPanel institutionId={selectedInstitution.id} />
+          </Suspense>
+          <EducationCanvasConnectionPanel institutionId={selectedInstitution.id} />
+          <EducationCanvasRubricMappingPanel institutionId={selectedInstitution.id} />
         </div>
       )}
 

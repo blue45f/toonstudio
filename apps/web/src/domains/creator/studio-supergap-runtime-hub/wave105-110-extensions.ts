@@ -1,10 +1,10 @@
 /**
- * Wave 105~110 초격차 확장 서브시스템 동적 로더 (`wave105-110-extensions`).
+ * Wave 105~110 통합 확장 서브시스템 동적 로더 (`wave105-110-extensions`).
  *
  * - 모든 Wave 105~110 커널을 동적 `import(...)`로만 호출해 `/studio` 초기 진입 번들(`check:studio-eager-graph`)에
  *   0 바이트 영향을 보장한다.
- * - `registerWave105To110Extensions()`를 통해 총 49개 라이브 초격차 엔진(Wave 54~110 + Wave 71 네이티브 데몬)을
- *   단일 `/studio` 초격차 런타임 허브에 통합한다.
+ * - `registerWave105To110Extensions()`를 통해 총 49개 라이브 엔진(Wave 54~110 + Wave 71 네이티브 데몬)을
+ *   단일 `/studio` 통합 런타임 허브에 통합한다.
  */
 
 import type {
@@ -14,7 +14,7 @@ import type {
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
-/** Wave 105~110 초격차 서브시스템 6종 동적 확장 정의를 생성한다. */
+/** Wave 105~110 통합 서브시스템 6종 동적 확장 정의를 생성한다. */
 export function createWave105To110ExtensionSubsystems(): readonly SupergapExtensionSubsystemDefinition[] {
   return [
     {
@@ -23,7 +23,7 @@ export function createWave105To110ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "물리 집중선·속도선·검기 궤적·임팩트 VFX",
       capabilitySummaryKo: "4종 G펜 집중선(침범 0건) · 검기 베지어·충격파 · 저모션 안전·WGSL",
       async execute() {
-        const wave105 = await import("../wasm64-wave105-action-speedline-impact-fx-engine");
+        const wave105 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave105-action-speedline-impact-fx-engine"]);
         const speedlines = wave105.generateFocalSafeActionSpeedlines({
           mode: "radial-focus-burst",
           panel: { x: 0, y: 0, width: 800, height: 600 },
@@ -83,7 +83,7 @@ export function createWave105To110ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "3D 루미스 두상 턴어라운드 리깅 · 작붕 감사",
       capabilitySummaryKo: "5각 수평선 정합 · 360° 흉터 좌우 잠금 · 7종 표정·온모델 감사",
       async execute() {
-        const wave106 = await import("../wasm64-wave106-character-turnaround-rig-and-expression-sheet");
+        const wave106 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave106-character-turnaround-rig-and-expression-sheet"]);
         const canon = wave106.createDefaultCharacterHeadCanonSheet();
         const sheet = wave106.buildFiveAngleTurnaroundSheet(canon, "neutral");
         const audit = wave106.auditDrawnPanelFaceAgainstCanon(canon, {
@@ -118,7 +118,7 @@ export function createWave105To110ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "다국어 폰트 서브세팅 · 일본어 세로쓰기 조판",
       capabilitySummaryKo: "5개국 무두부 서브셋 · 일본어 세로쓰기·루비·종중횡·금칙 0건",
       async execute() {
-        const wave107 = await import("../wasm64-wave107-multilingual-font-subset-and-tategaki-engine");
+        const wave107 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave107-multilingual-font-subset-and-tategaki-engine"]);
         const audit = wave107.auditEpisodeFontFallbackAndSubset({
           episodeId: "hub-ep-107",
           locale: "ja-JP",
@@ -152,7 +152,7 @@ export function createWave105To110ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "세로 스크롤 컷 리듬 · 반전 스포일러 차단 솔버",
       capabilitySummaryKo: "모바일 3종 뷰포트 0px 스포일러 격리 · 비트 템포·텍스트 벽 감사",
       async execute() {
-        const wave108 = await import("../wasm64-wave108-vertical-scroll-panel-rhythm-optimizer");
+        const wave108 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave108-vertical-scroll-panel-rhythm-optimizer"]);
         const layout = wave108.optimizeVerticalScrollPanelLayout(
           [
             { cutId: "hub-c1", beatKind: "dialogue-volley", dialogueText: "문 앞 정적이 흐른다." },
@@ -184,7 +184,7 @@ export function createWave105To110ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "플랫폼 스마트 썸네일 크롭 · 안티링잉 Lanczos-3",
       capabilitySummaryKo: "6종 플랫폼 UI 배지 회피 · 눈높이 삼분할 크롭 · 선화 오버슈트 0px",
       async execute() {
-        const wave109 = await import("../wasm64-wave109-smart-thumbnail-crop-and-platform-packager");
+        const wave109 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave109-smart-thumbnail-crop-and-platform-packager"]);
         const width = 32;
         const height = 24;
         const rgba = new Uint8ClampedArray(width * height * 4);
@@ -235,7 +235,7 @@ export function createWave105To110ExtensionSubsystems(): readonly SupergapExtens
       titleKo: "글로벌 번역 팽창 예산 · 용어집·말투 조판 브리지",
       capabilitySummaryKo: "7개국 팽창 예산 · 말풍선 4단계 피팅 · 원문 한글 누출·경어 감사",
       async execute() {
-        const wave110 = await import("../wasm64-wave110-localization-expansion-budget-and-typeset-bridge");
+        const wave110 = await import("./studio-supergap-extended-pack").then((pack) => pack.EXTENDED_DIAGNOSTIC_MODULES["../wasm64-wave110-localization-expansion-budget-and-typeset-bridge"]);
         const budget = wave110.estimateCrossLocaleExpansionBudget(
           "서연님, 지금 물러서 주세요!",
           wave110.ALL_LOCALIZATION_LOCALES,
@@ -313,7 +313,7 @@ export function createWave105To110ExtensionSubsystems(): readonly SupergapExtens
   ];
 }
 
-/** 기존 초격차 런타임 허브에 Wave 105~110 확장 서브시스템 6종을 일괄 등록한다. */
+/** 기존 통합 런타임 허브에 Wave 105~110 확장 서브시스템 6종을 일괄 등록한다. */
 export function registerWave105To110Extensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
   for (const ext of createWave105To110ExtensionSubsystems()) {
     hub.registerExtensionSubsystem(ext);

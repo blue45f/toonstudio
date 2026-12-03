@@ -282,7 +282,7 @@ export function AiQuickBlueprintComposer({
         ) : null}
       </div>
 
-      <form onSubmit={handleFormSubmit} className="mt-3.5 space-y-3">
+      <form onSubmit={handleFormSubmit} className="mt-3.5 min-w-0 space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <label htmlFor={inputId} className="sr-only">
             {bt("웹툰 아이디어 한 줄 입력", "One-line webtoon idea")}
@@ -335,11 +335,11 @@ export function AiQuickBlueprintComposer({
           ))}
         </div>
 
-        <div className="flex flex-col gap-2 pt-0.5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 max-w-full flex-col gap-2 pt-0.5 lg:flex-row lg:items-center lg:justify-between">
           <div
             role="group"
             aria-label={bt("목표 판형 선택", "Target format")}
-            className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]"
+            className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 pb-0.5"
           >
             {AI_BLUEPRINT_FORMATS.map((fmt) => {
               const selected = fmt.id === formatId;
@@ -350,7 +350,7 @@ export function AiQuickBlueprintComposer({
                   aria-pressed={selected}
                   onClick={() => handleFormatChange(fmt.id)}
                   className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-[transform,border-color,background-color,color] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
+                    "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold [word-break:keep-all] transition-[transform,border-color,background-color,color] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
                     selected
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-canvas/75 text-fg-2 hover:border-accent/45 hover:text-fg",
@@ -368,7 +368,7 @@ export function AiQuickBlueprintComposer({
           <div
             role="group"
             aria-label={bt("이야기 분위기 선택", "Story tone")}
-            className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]"
+            className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 pb-0.5"
           >
             {AI_BLUEPRINT_TONES.map((tone) => {
               const selected = tone.id === toneId;
@@ -379,7 +379,7 @@ export function AiQuickBlueprintComposer({
                   aria-pressed={selected}
                   onClick={() => handleToneChange(tone.id)}
                   className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 py-2 text-xs font-semibold transition-[transform,border-color,background-color,color] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
+                    "inline-flex min-h-11 max-w-full items-center rounded-full border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[transform,border-color,background-color,color] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
                     selected
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line bg-canvas/75 text-fg-2 hover:border-accent/45 hover:text-fg",

@@ -175,22 +175,27 @@
 }
 .studio-creation-mode-palette__grid>button:hover img{transform:scale(1.13) rotate(-2deg)}
 .studio-creation-mode-palette__grid>button{
-  --studio-card-accent:139 99 255;
+  --studio-card-accent:var(--spectrum-pigment-draw, var(--color-accent));
   position:relative;isolation:isolate;
 }
 .studio-creation-mode-palette__grid>button::before{
   content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;opacity:.68;
-  background:radial-gradient(circle at 12% 20%,rgb(var(--studio-card-accent)/.16),transparent 48%);
+  background:radial-gradient(circle at 12% 20%,color-mix(in oklch, var(--studio-card-accent) 16%, transparent),transparent 48%);
   transition:opacity .2s ease,transform .25s ease;
 }
 .studio-creation-mode-palette__grid>button:hover::before{opacity:1;transform:scale(1.04)}
-[data-accent="blue"]{--studio-card-accent:79 141 255!important}
-[data-accent="pink"]{--studio-card-accent:255 91 173!important}
-[data-accent="cyan"]{--studio-card-accent:49 217 255!important}
-[data-accent="amber"]{--studio-card-accent:255 196 92!important}
-[data-accent="aurora"]{--studio-card-accent:191 91 255!important}
+[data-accent="draw"]{--studio-card-accent:var(--spectrum-pigment-draw, var(--color-accent))!important}
+[data-accent="3d"]{--studio-card-accent:var(--spectrum-pigment-3d, var(--color-cool))!important}
+[data-accent="character"]{--studio-card-accent:var(--spectrum-pigment-character, var(--color-warn))!important}
+[data-accent="market"]{--studio-card-accent:var(--spectrum-pigment-market, var(--color-good))!important}
+[data-accent="collab"]{--studio-card-accent:var(--spectrum-pigment-collab, var(--color-cool))!important}
+[data-accent="blue"]{--studio-card-accent:var(--spectrum-pigment-3d, var(--color-cool))!important}
+[data-accent="pink"]{--studio-card-accent:var(--spectrum-pigment-draw, var(--color-accent))!important}
+[data-accent="cyan"]{--studio-card-accent:var(--spectrum-pigment-collab, var(--color-cool))!important}
+[data-accent="amber"]{--studio-card-accent:var(--spectrum-pigment-character, var(--color-warn))!important}
+[data-accent="aurora"]{--studio-card-accent:var(--spectrum-pigment-collab, var(--color-accent))!important}
 .studio-creation-mode-palette__grid>button:focus-visible{
-  outline:2px solid rgb(var(--studio-card-accent)/.88);outline-offset:2px;
+  outline:2px solid var(--studio-card-accent);outline-offset:2px;
 }
 
 @media(max-width:620px){

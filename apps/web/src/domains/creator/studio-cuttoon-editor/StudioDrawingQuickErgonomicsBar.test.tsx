@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { useState } from "react";
@@ -450,5 +450,45 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     );
     expect(clarityCss).toContain("top:3.75rem;");
     expect(clarityCss).toContain("[data-studio-draft-save-placement=floating]{");
+  });
+
+  it("엔진 상태 단축키 배지(E 엔진 상태 열림)는 상단 옵션 바 DOM 밖(document.body)으로 포털돼 툴바를 가리지 않는다", async () => {
+    const session = createErgonomicsSession();
+    render(<StudioDrawingQuickErgonomicsBar session={session} />);
+
+    const toolbar = screen.getByRole("toolbar", { name: /그리기 옵션/ });
+    const engineButton = toolbar.querySelector<HTMLButtonElement>('[data-studio-supergap-hub-trigger="true"]');
+    expect(engineButton).toBeTruthy();
+
+    fireEvent.click(engineButton!);
+
+    const shortcutHud = await waitFor(() => {
+      const node = document.querySelector('[data-studio-shortcut-hud="true"]');
+      expect(node).toBeTruthy();
+      return node!;
+    });
+    expect(shortcutHud.textContent).toContain("엔진 상태");
+    const fixedHud = shortcutHud.closest('[data-studio-visual-shortcut-hud-layer="true"]');
+    expect(fixedHud).toBeTruthy();
+    expect(toolbar.contains(fixedHud)).toBe(false);
+    expect(document.body.contains(fixedHud)).toBe(true);
+  });
+
+  it("지우개 모드에서 이전 펜 이름(매끈한 펜)이 남아 있어도 상단 옵션 바는 지우개 이름(일반 지우개)을 표시한다", () => {
+    const session = createErgonomicsSession({
+      tool: "draw",
+      drawMode: "eraser",
+      brush: "pen",
+      activeCatalogBrush: { id: "pen", name: "매끈한 펜" },
+      strokeWidth: 20,
+      brushOpacity: 1,
+    });
+    render(<StudioDrawingQuickErgonomicsBar session={session} />);
+
+    const pill = screen.getByRole("button", {
+      name: "현재 도구 일반 지우개, 20px, 지우기 강도 100%, 지우개 선택 열기",
+    });
+    expect(pill.textContent).toContain("일반 지우개");
+    expect(pill.textContent).not.toContain("매끈한 펜");
   });
 });

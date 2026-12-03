@@ -98,12 +98,17 @@ impl DirtyRect {
     }
 }
 
-#[inline(never)]
+mod simd;
+
+#[allow(dead_code)]
+#[cfg_attr(all(target_family = "wasm", not(target_feature = "simd128")), inline(never))]
+#[cfg_attr(not(all(target_family = "wasm", not(target_feature = "simd128"))), inline(always))]
 fn to_u8_clamped(v: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
-#[inline]
+#[allow(dead_code)]
+#[inline(always)]
 fn blend_overlay(base: f32, top: f32) -> f32 {
     if base <= 0.5 {
         2.0 * base * top
@@ -113,7 +118,9 @@ fn blend_overlay(base: f32, top: f32) -> f32 {
 }
 
 /// 12종 웹툰·일러스트 블렌드 수식(W3C Compositing & Blending Level 1 기준).
-#[inline(never)]
+#[allow(dead_code)]
+#[cfg_attr(all(target_family = "wasm", not(target_feature = "simd128")), inline(never))]
+#[cfg_attr(not(all(target_family = "wasm", not(target_feature = "simd128"))), inline(always))]
 fn blend_channel(mode: TileBlendMode, b: f32, s: f32) -> f32 {
     match mode {
         TileBlendMode::Normal => s,
@@ -158,7 +165,9 @@ fn blend_channel(mode: TileBlendMode, b: f32, s: f32) -> f32 {
     }
 }
 
-#[inline(never)]
+#[allow(dead_code)]
+#[cfg_attr(all(target_family = "wasm", not(target_feature = "simd128")), inline(never))]
+#[cfg_attr(not(all(target_family = "wasm", not(target_feature = "simd128"))), inline(always))]
 fn compose_channel(
     cb: u8,
     cs: u8,
@@ -205,8 +214,7 @@ pub fn composite_tile_dirty_rect(
     };
 
     let (row_bytes, span_start, span_end) = ((tile_width as usize) * 4, x0 * 4, x1 * 4);
-    let inv_255 = 1.0_f32 / 255.0;
-    let opacity_f = f32::from(opacity_u8) * inv_255;
+    let span_pixels = x1 - x0;
     let mut processed = 0usize;
 
     for y in y0..y1 {
@@ -219,25 +227,8 @@ pub fn composite_tile_dirty_rect(
         };
         let (dst_px, _) = dst_span.as_chunks_mut::<4>();
         let (src_px, _) = src_span.as_chunks::<4>();
-        for (d, &s) in dst_px.iter_mut().zip(src_px.iter()) {
-            processed += 1;
-            if s[3] == 0 {
-                continue;
-            }
-            let as_eff = f32::from(s[3]) * inv_255 * opacity_f;
-            let ab = f32::from(d[3]) * inv_255;
-            let inv_as = 1.0 - as_eff;
-            let out_a = as_eff + ab * inv_as;
-            if out_a <= 1e-6 {
-                *d = [0, 0, 0, 0];
-                continue;
-            }
-            let inv_out_a = 1.0 / out_a;
-            for c in 0..3 {
-                d[c] = compose_channel(d[c], s[c], blend_mode, ab, as_eff, inv_out_a);
-            }
-            d[3] = to_u8_clamped(out_a);
-        }
+        simd::composite_span_simd(dst_px, src_px, blend_mode, opacity_u8);
+        processed += span_pixels;
     }
     Ok(processed)
 }

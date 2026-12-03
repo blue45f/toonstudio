@@ -1,3 +1,4 @@
+import { BUSINESS_INFO } from "@toonstudio/core/business";
 import { Link2 } from "lucide-react";
 
 import { DocumentReadingProgress, LegalDocOutline, LegalRelatedDocs } from "./LegalDocTools";
@@ -91,11 +92,57 @@ export function CopyrightPage() {
               </div>
               <p>{section.body}</p>
               {section.id === "copyright-section-takedown" ? (
-                <p className="mt-2">
-                  <Link href="/support" className="text-accent underline underline-offset-2">
-                    {t("copyright.leaveInquiry")}
-                  </Link>
-                </p>
+                <div className="mt-4 space-y-3 rounded-xl border border-line bg-panel/60 p-4 text-xs leading-relaxed text-fg-2">
+                  <p className="font-semibold text-fg">
+                    {bi(
+                      "저작권법 제103조 복제·전송 중단 및 재개(Counter-Notice) 수령인 공지",
+                      "Designated Copyright Agent (Korean Copyright Act Art. 103)",
+                    )}
+                  </p>
+                  <ul className="list-disc space-y-1 pl-4">
+                    <li>
+                      {bi(
+                        `수령인: ${BUSINESS_INFO.name} 저작권 담당자 ${BUSINESS_INFO.ceo}`,
+                        `Designated Agent: ${BUSINESS_INFO.ceo} (Copyright Officer, ${BUSINESS_INFO.name})`,
+                      )}
+                    </li>
+                    <li>
+                      {bi(
+                        `주소: ${BUSINESS_INFO.address}`,
+                        `Address: ${BUSINESS_INFO.address}`,
+                      )}
+                    </li>
+                    <li>
+                      {bi(
+                        `이메일(비회원 권리자 전용 접수 포함): ${BUSINESS_INFO.email}`,
+                        `Email (including non-member rightsholder submissions): ${BUSINESS_INFO.email}`,
+                      )}
+                    </li>
+                    <li>
+                      {bi(
+                        `전화: ${BUSINESS_INFO.phone}`,
+                        `Phone: ${BUSINESS_INFO.phone}`,
+                      )}
+                    </li>
+                    <li>
+                      {bi(
+                        "임시조치 및 쌍방 통보: 권리 소명자료·침해 URL·연락처 접수 후 24~48시간 이내에 지체 없이 복제·전송을 중단하고 권리주장자와 게시자 양측에 통보합니다.",
+                        "Takedown & Dual Notice: Upon receiving ownership proof, infringing URL, and contact details, provisional removal is performed within 24–48 hours with notification to both claimant and uploader.",
+                      )}
+                    </li>
+                    <li>
+                      {bi(
+                        "복제·전송 재개(Counter-Notice) 절차: 게시자는 저작권법 제103조 제3항 및 시행령 제42조에 따라 정당한 권리 소명자료를 첨부해 재개를 요청할 수 있으며, 수령인은 권리주장자에게 재개 예정일을 통보한 뒤 법정 절차에 따라 재개합니다.",
+                        "Counter-Notice Restoration: Uploaders may request restoration with supporting rights evidence under Art. 103(3); the agent notifies the claimant of the scheduled restoration date per statutory procedure.",
+                      )}
+                    </li>
+                  </ul>
+                  <p className="pt-1">
+                    <Link href="/support" className="text-accent underline underline-offset-2">
+                      {t("copyright.leaveInquiry")}
+                    </Link>
+                  </p>
+                </div>
               ) : null}
             </section>
           ))}

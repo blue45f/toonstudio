@@ -3,6 +3,16 @@
  * 모든 href는 실제 등록 라우트여야 한다(marketing-destinations.test).
  */
 export const HOME_ART_ROOT = "/brand/illustrated-20260928";
+export const HOME_ATELIER_EDITORIAL_ROOT = "/brand/atelier-editorial";
+export const HOME_POSE_STUDIO_CARD_ART = `${HOME_ATELIER_EDITORIAL_ROOT}/pose-studio-character-card.webp`;
+export const HOME_CITY_OF_GRAY_PANEL_ART = `${HOME_ATELIER_EDITORIAL_ROOT}/city-of-gray-alley-panel.webp`;
+
+export const ATELIER_EDITORIAL_IMAGES = {
+  heroSunlitAtelier: "/brand/atelier-editorial/hero-sunlit-atelier.webp",
+  pipelineThreeStage: "/brand/atelier-editorial/pipeline-three-stage-transform.webp",
+  storyWorldGallery: "/brand/atelier-editorial/story-world-gallery.webp",
+  studioLiveCollabDesk: "/brand/atelier-editorial/studio-live-collab-desk.webp",
+} as const;
 
 export interface HomeLink {
   readonly href: string;
@@ -28,7 +38,7 @@ export const HOME_EXAMPLES = [
   { image: "project-crimson", ko: "붉은 기억", en: "Crimson memories", metaKo: "17화 · 3주 전", metaEn: "Ep. 17 · 3 weeks ago" },
 ] as const;
 
-export const HOME_EDITOR_FRAMES = ["canvas-noir", "project-romance", "character-blue", "project-crimson", "background-city"] as const;
+export const HOME_EDITOR_FRAMES = ["canvas-noir", "project-romance", "city-of-gray-alley-panel", "project-crimson", "background-city"] as const;
 
 /** Luna 안내 캐릭터의 제안. 대화형 AI가 아니라 실제 도구로 가는 바로가기다. */
 export const HOME_LUNA_SUGGESTIONS = [
@@ -64,8 +74,8 @@ export const HOME_CORE_STUDIOS: readonly HomeCoreStudio[] = [
   {
     id: "three-d",
     href: "/studio/assets/characters/new",
-    image: `${HOME_ART_ROOT}/character-pink-640.webp`,
-    imageSet: `${HOME_ART_ROOT}/character-pink-320.webp 320w, ${HOME_ART_ROOT}/character-pink-640.webp 640w`,
+    image: HOME_POSE_STUDIO_CARD_ART,
+    imageSet: `${HOME_POSE_STUDIO_CARD_ART} 960w`,
     ko: { title: "3D 캐릭터·배경", body: "프리셋 캐릭터와 3D 배경으로 포즈와 구도를 잡아요.", action: "3D 캐릭터 만들기" },
     en: { title: "3D characters & sets", body: "Pose preset characters and frame 3D backgrounds.", action: "Create a 3D character" },
     secondary: { href: "/studio/bg3d", ko: "3D 배경 스튜디오", en: "3D background studio" },
@@ -126,14 +136,20 @@ export const SERVICE_FLOW = [
 
 export type ServiceFlowStep = (typeof SERVICE_FLOW)[number]["id"];
 
-/** 홈 하단 '더 알아보기' — 소개 흐름을 정본 순서로 보여 주고 영상 두 편과 전체 기능 요약을 덧붙인다. */
+/** 홈 하단 '더 알아보기' — 소개 흐름을 정본 순서로 보여 주고 제품 투어, MCP·CLI 연동 안내와 전체 기능 요약을 덧붙인다. */
 export const HOME_LEARN_MORE: readonly HomeLink[] = [
   ...ABOUT_JOURNEY,
   { href: "/product-tour", ko: "4분 52초 제품 투어", en: "4-minute 52-second product tour" },
-  { href: "/brand-film", ko: "24초 브랜드 필름", en: "24-second brand film" },
+  { href: "/integrations", ko: "MCP · CLI · 플러그인 연동", en: "MCP, CLI & plugin integrations" },
   { href: "/features", ko: "전체 기능 모아 보기", en: "All features at a glance" },
 ];
 
 export function homeArt(name: string, width: 320 | 640): string {
+  if (name === "city-of-gray-alley-panel") {
+    return HOME_CITY_OF_GRAY_PANEL_ART;
+  }
+  if (name === "pose-studio-character-card") {
+    return HOME_POSE_STUDIO_CARD_ART;
+  }
   return `${HOME_ART_ROOT}/${name}-${width}.webp`;
 }

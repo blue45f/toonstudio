@@ -45,7 +45,7 @@ describe("CustomerSupportChat 실시간·자가진단 고도화", () => {
     );
 
     await screen.findByText("아직 문의 내역이 없어요.");
-    fireEvent.click(screen.getByRole("button", { name: "원고/OPFS 저장 복구" }));
+    fireEvent.click(screen.getByRole("button", { name: "원고 저장 복구" }));
     expect((screen.getByLabelText("문의 제목") as HTMLInputElement).value).toBe("원고 자동저장 복구 문의");
 
     fireEvent.click(screen.getByRole("button", { name: "상담 시작" }));

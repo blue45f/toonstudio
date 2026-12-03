@@ -70,6 +70,7 @@ export function promoRemotionFiles(input: PromoProject, sources: PromoRenderSour
     name: "toonstudio-promo-render", private: true, version: "1.0.0",
     scripts: { studio: "remotion studio src/index.ts", render: "remotion render src/index.ts WebtoonPromo out/promo.mp4 --codec=h264 --crf=18 --pixel-format=yuv420p" },
     dependencies: { "@remotion/cli": PROMO_REMOTION_VERSION, remotion: PROMO_REMOTION_VERSION, react: "19.2.0", "react-dom": "19.2.0" },
+    overrides: { "cross-spawn": "^7.1.0", "@remotion/renderer": { ws: "8.23.1" } },
   }, null, 2);
   files["src/index.ts"] = 'import {registerRoot} from "remotion";\nimport {Root} from "./Root";\nregisterRoot(Root);\n';
   files["src/Root.tsx"] = `import React from "react";

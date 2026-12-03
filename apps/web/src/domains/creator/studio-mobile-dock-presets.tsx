@@ -66,10 +66,12 @@ export function StudioInspectorAsideFallback({
           }
         : { minWidth: 240, width }}
     >
-      <div className="h-5 w-24 animate-pulse rounded bg-raised motion-reduce:animate-none" />
-      <div className="h-10 animate-pulse rounded-xl bg-raised/80 motion-reduce:animate-none" />
-      <div className="h-28 animate-pulse rounded-xl bg-raised/60 motion-reduce:animate-none" />
-      <div className="h-20 animate-pulse rounded-xl bg-raised/40 motion-reduce:animate-none" />
+      <div className="flex flex-col gap-3 motion-safe:animate-pulse motion-reduce:animate-none">
+        <div className="h-5 w-24 rounded bg-raised" />
+        <div className="h-10 rounded-xl bg-raised/80" />
+        <div className="h-28 rounded-xl bg-raised/60" />
+        <div className="h-20 rounded-xl bg-raised/40" />
+      </div>
     </aside>
   );
 }

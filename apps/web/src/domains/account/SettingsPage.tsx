@@ -1,4 +1,4 @@
-import { Settings, Star, Sliders, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, Languages, MonitorSmartphone, Database } from "lucide-react";
+import { Settings, Star, Sliders, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, Languages, MonitorSmartphone, Database, LayoutGrid } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -15,8 +15,12 @@ import { SettingsAdvancedGroup } from "./SettingsAdvancedGroup";
 import {
   Choice,
   Row,
+  SETTINGS_HASH_TABS,
+  SETTINGS_TAB_PREFIX,
+  SETTINGS_TABS,
   SavedToast,
   SettingsSearchAndRelatedPanel,
+  useStateOnceHydrated,
 } from "./SettingsPageSubSections";
 import {
   initialSettingsAdvancedOpen,
@@ -28,7 +32,7 @@ import { DeleteAccountSection } from "./DeleteAccountSection";
 import { NextgenLabSettingsSection } from "./NextgenLabSettingsSection";
 import { LibraryBackupImport } from "./LibraryBackupImport";
 import { AccountDataPortabilityPanel } from "./AccountDataPortabilityPanel";
-import { detectBrowserRegionSettings, planRegionSettingsSync, readLocalRegionSettings, writeLocalRegionSettings } from "./region-settings-client";
+import { useRegionSettingsSync } from "./use-region-settings-sync";
 
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
 import { StudioInteractionSfxSettingsSection } from "@/domains/account/StudioInteractionSfxSettingsSection";
@@ -50,8 +54,6 @@ import {
   setRememberFlag,
   clearAllRememberedFilters,
 } from "@/shared/lib/use-remembered-filters";
-import { patchRegionSettings, type RegionSettings, type RegionSettingsPatch } from "@/shared/lib/region-settings";
-import { getMyProfile, updateMyProfile } from "@/platform/me-client";
 
 const ChromeWasm64PerformancePanel = lazy(() =>
   import("@/domains/creator/public/chrome-wasm64-performance-panel").then((m) =>
@@ -61,32 +63,6 @@ const ChromeWasm64PerformancePanel = lazy(() =>
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SettingsPage", ko, en);
-
-type SettingsTab = "display" | "region" | "age" | "data" | "account";
-const SETTINGS_TABS: readonly SettingsTab[] = ["display", "region", "age", "data", "account"];
-const SETTINGS_TAB_PREFIX = "settings";
-const SETTINGS_HASH_TABS: Readonly<Record<string, SettingsTab>> = {
-  "#settings-display": "display",
-  "#settings-voice": "display",
-  "#settings-wasm64": "display",
-  "#settings-ambient": "display",
-  "#settings-nextgen": "display",
-  "#settings-region": "region",
-  "#settings-filters": "region",
-  "#settings-age": "age",
-  "#settings-data": "data",
-  "#account-security": "account",
-};
-
-function useStateOnceHydrated(hydrated: boolean, fn: () => void) {
-  const done = useRef(false);
-  useEffect(() => {
-    if (hydrated && !done.current) {
-      done.current = true;
-      fn();
-    }
-  }, [hydrated, fn]);
-}
 
 export function SettingsPage() {
   const location = useLocation();
@@ -98,9 +74,6 @@ export function SettingsPage() {
   const setLang = useI18n((s) => s.setLang);
   const ratingScale = useApp((s) => s.ratingScale);
   const setRatingScale = useApp((s) => s.setRatingScale);
-  const adultVerified = useApp((s) => s.adultVerified);
-  const adultBirthdate = useApp((s) => s.adultBirthdate);
-  const setAdultVerified = useApp((s) => s.setAdultVerified);
   const openAgeGate = useApp((s) => s.openAgeGate);
   const resetAll = useApp((s) => s.resetAll);
   const hydrateFromServer = useApp((s) => s.hydrateFromServer);
@@ -116,16 +89,15 @@ export function SettingsPage() {
   const [dataReset, setDataReset] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const t = useT();
-  const [regionPreferences, setRegionPreferences] = useState<RegionSettings>(() =>
-    detectBrowserRegionSettings(lang),
-  );
-  const [regionStatus, setRegionStatus] = useState<"loading" | "idle" | "saving" | "saved" | "error">("loading");
-  const [regionMessage, setRegionMessage] = useState<string | null>(null);
-  const [regionRetryKey, setRegionRetryKey] = useState(0);
+  const {
+    regionPreferences,
+    regionStatus,
+    regionMessage,
+    retryRegionSync,
+    changeRegionPreference,
+  } = useRegionSettingsSync({ lang, setLang, userId });
   const [saveNotice, setSaveNotice] = useState(false);
   const saveNoticeTimer = useRef<number | undefined>(undefined);
-  const langRef = useRef(lang);
-  langRef.current = lang;
   const scaleOptions: { id: RatingScale; label: string }[] = [
     { id: "star", label: t("settings.rating.star") },
     { id: "ten", label: t("settings.rating.ten") },
@@ -142,6 +114,29 @@ export function SettingsPage() {
 
   const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: SETTINGS_TABS, fallback: "display", param: "view", serializeFallback: true });
   const { openAnchor } = useSiteTabAnchors(SETTINGS_HASH_TABS, activeTab, selectTab);
+  const [showAll, setShowAll] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(() => location.hash === "#settings-voice");
+  const [engineOpen, setEngineOpen] = useState(() => location.hash === "#settings-wasm64");
+
+  useEffect(() => {
+    if (location.hash === "#settings-voice") setAudioOpen(true);
+    if (location.hash === "#settings-wasm64") setEngineOpen(true);
+  }, [location.hash]);
+
+  const handleOpenAnchor = useCallback(
+    (anchor: string) => {
+      setShowAll(false);
+      if (anchor === "#settings-voice") setAudioOpen(true);
+      if (anchor === "#settings-wasm64") setEngineOpen(true);
+      openAnchor(anchor);
+      if (anchor === "#settings-voice" || anchor === "#settings-wasm64") {
+        requestAnimationFrame(() => {
+          document.getElementById(anchor.slice(1))?.scrollIntoView?.({ block: "start", behavior: "auto" });
+        });
+      }
+    },
+    [openAnchor],
+  );
 
   const previousOverview = useRef(overview);
   useEffect(() => {
@@ -198,79 +193,11 @@ export function SettingsPage() {
   // 공용 SectionNav(표준 S-2)는 문자열 id로 알려 주므로 알려진 탭 id만 상태로 되돌린다.
   const selectNavTab = useCallback((id: string) => {
     const next = SETTINGS_TABS.find((tab) => tab === id);
-    if (next) selectTab(next);
+    if (next) {
+      setShowAll(false);
+      selectTab(next);
+    }
   }, [selectTab]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const syncRegionPreferences = async () => {
-      setRegionStatus("loading");
-      setRegionMessage(null);
-      const detected = detectBrowserRegionSettings(langRef.current);
-      const local = readLocalRegionSettings();
-      const provisional = local ?? detected;
-      if (!local) writeLocalRegionSettings(provisional);
-      if (!cancelled) {
-        setRegionPreferences(provisional);
-        if (provisional.language !== langRef.current) {
-          setLang(provisional.language);
-        }
-      }
-
-      if (!userId) {
-        const plan = planRegionSettingsSync({
-          local,
-          remote: null,
-          detected,
-        });
-        if (cancelled) return;
-        if (plan.shouldWriteLocal) writeLocalRegionSettings(plan.settings);
-        setRegionPreferences(plan.settings);
-        if (plan.settings.language !== langRef.current) {
-          setLang(plan.settings.language);
-        }
-        setRegionStatus("idle");
-        return;
-      }
-      const profile = await getMyProfile(undefined, true);
-      const plan = planRegionSettingsSync({
-        local,
-        remote: profile.regionSettings,
-        detected,
-      });
-      if (cancelled) return;
-      if (plan.shouldWriteLocal) writeLocalRegionSettings(plan.settings);
-      setRegionPreferences(plan.settings);
-      if (plan.settings.language !== langRef.current) {
-        setLang(plan.settings.language);
-      }
-
-      if (plan.shouldPushRemote) {
-        const updated = await updateMyProfile({
-          regionSettings: plan.settings,
-        });
-        if (cancelled) return;
-        const canonical = updated.regionSettings ?? plan.settings;
-        writeLocalRegionSettings(canonical);
-        setRegionPreferences(canonical);
-      }
-      setRegionStatus("saved");
-    };
-
-    void syncRegionPreferences().catch(() => {
-      if (cancelled) return;
-      setRegionStatus("error");
-      setRegionMessage(
-        langRef.current.startsWith("ko")
-          ? "지역 설정을 서버와 동기화하지 못했어요. 이 기기의 설정은 그대로 있어요. 잠시 후 다시 시도해 주세요."
-          : "Could not sync region settings. Local preferences are preserved.",
-      );
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, setLang, regionRetryKey]);
 
   // 내 서재(별점·읽음·구독·컬렉션)는 이 브라우저에만 저장되므로 JSON 백업으로 내보내기/가져오기 지원.
   const doExport = () => {
@@ -320,51 +247,6 @@ export function SettingsPage() {
     flashSaved();
   };
 
-  const changeRegionPreference = (
-    field: "country" | "language" | "currency" | "timezone",
-    nextValue: string,
-  ) => {
-    const patch: RegionSettingsPatch = { [field]: nextValue };
-    const next = patchRegionSettings(regionPreferences, patch);
-    if (!next) {
-      setRegionStatus("error");
-      setRegionMessage(
-        lang.startsWith("ko")
-          ? "지원하지 않는 지역 설정이에요. 다른 값을 선택해 주세요."
-          : "That regional preference is not supported.",
-      );
-      return;
-    }
-
-    setRegionPreferences(next);
-    writeLocalRegionSettings(next);
-    if (field === "language") setLang(next.language);
-
-    if (!userId) {
-      setRegionStatus("saved");
-      setRegionMessage(null);
-      return;
-    }
-
-    setRegionStatus("saving");
-    setRegionMessage(null);
-    void updateMyProfile({ regionSettings: next })
-      .then((profile) => {
-        const canonical = profile.regionSettings ?? next;
-        setRegionPreferences(canonical);
-        writeLocalRegionSettings(canonical);
-        setRegionStatus("saved");
-      })
-      .catch(() => {
-        setRegionStatus("error");
-        setRegionMessage(
-          lang.startsWith("ko")
-            ? "서버에 저장하지 못했어요. 이 기기의 설정은 그대로 있어요. 잠시 후 다시 시도해 주세요."
-            : "Server save failed. Local preferences are preserved.",
-        );
-      });
-  };
-
   return (
     <Container size="default" className="py-6 sm:py-14">
       <div className="max-w-3xl">
@@ -389,13 +271,34 @@ export function SettingsPage() {
       <SettingsSearchAndRelatedPanel
         advancedOpen={advancedOpen}
         toggleAdvancedGroup={toggleAdvancedGroup}
-        openAnchor={openAnchor}
+        openAnchor={handleOpenAnchor}
       />
       </div>
 
       <div hidden={overview}>
-      <Link to={`${location.pathname}?${(() => { const next = new URLSearchParams(location.search); next.set("view", "overview"); return next.toString(); })()}`} className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold text-fg-2">{bi("설정 목록으로", "All settings")}</Link>
-      {/* 직접 주소·검색·앵커가 선택한 설정 영역만 연다. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Link
+          to={`${location.pathname}?${(() => { const next = new URLSearchParams(location.search); next.set("view", "overview"); return next.toString(); })()}`}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
+        >
+          {bi("설정 목록으로", "All settings")}
+        </Link>
+        <button
+          type="button"
+          data-testid="settings-view-all-toggle"
+          aria-pressed={showAll}
+          onClick={() => setShowAll((prev) => !prev)}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 text-sm font-semibold transition-colors duration-150 [word-break:keep-all] motion-reduce:transition-none ${
+            showAll
+              ? "border-accent bg-accent-soft text-accent"
+              : "border-line bg-card/70 text-fg-2 hover:border-line-strong hover:text-fg"
+          }`}
+        >
+          <LayoutGrid size={15} strokeWidth={1.6} aria-hidden="true" />
+          {showAll ? bi("탭으로 보기", "Switch to tabs") : bi("전체 보기", "View all")}
+        </button>
+      </div>
+      {/* 직접 주소·검색·앵커가 선택한 설정 영역만 연다. 전체 보기를 켜면 다섯 영역을 한 화면에 모아 본다. */}
       <div className="md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-5 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-6">
       <SectionNav
         mode="tabs"
@@ -408,54 +311,76 @@ export function SettingsPage() {
       />
       <div className="min-w-0 max-w-3xl">
 
-      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="display" active={activeTab === "display"} mounted={isMounted("display")}>
+      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="display" active={showAll || activeTab === "display"} mounted={showAll || isMounted("display")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       <RevealOnScroll variant="fade">
       <div id="settings-display" className="scroll-mt-28">
-        <section className="mb-6 rounded-2xl border border-line bg-panel/40 p-5" aria-labelledby="appearance-heading">
-          <h2 id="appearance-heading" className="mb-4 text-base font-semibold">
+        <section className="mb-5 rounded-2xl border border-line bg-panel/40 p-5" aria-labelledby="appearance-heading">
+          <h2 id="appearance-heading" className="mb-4 text-base font-semibold [word-break:keep-all]">
             {lang.startsWith("ko") ? "디자인 테마" : "Design themes"}
           </h2>
           <AppearanceSettings />
         </section>
 
-        <StudioInteractionSfxSettingsSection />
-
         {/* 표시 설정 */}
         <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.display")}>
-          <Row icon={Sliders}
-            title={lang.startsWith("ko") ? "화면 효과" : "Appearance"}
-            desc={lang.startsWith("ko") ? "화려한 색채와 차분한 화면 중에서 고르세요. 스튜디오 화면은 바뀌지 않아요." : "Choose a vivid or calm appearance. Studio remains unchanged."}>
-            <Choice options={[
-              { id: "vivid", label: lang.startsWith("ko") ? "화려하게" : "Vivid" },
-              { id: "calm", label: lang.startsWith("ko") ? "차분하게" : "Calm" },
-            ]} value={experience.mode} label={lang.startsWith("ko") ? "화면 효과" : "Appearance"} onChange={(next) => { experience.setMode(next); flashSaved(); }} />
-          </Row>
-          <Row icon={Star} title={t("settings.rating.title")} desc={t("settings.rating.desc")}>
-            <Choice options={scaleOptions} value={ratingScale} label={t("settings.rating.title")} onChange={(next) => { setRatingScale(next); flashSaved(); }} />
-          </Row>
+          <div id="settings-effects" className="scroll-mt-28 border-b border-line/60">
+            <Row icon={Sliders}
+              title={lang.startsWith("ko") ? "화면 효과" : "Appearance"}
+              desc={lang.startsWith("ko") ? "화려한 색채와 차분한 화면 중에서 고르세요. 스튜디오 화면은 바뀌지 않아요." : "Choose a vivid or calm appearance. Studio remains unchanged."}>
+              <Choice options={[
+                { id: "vivid", label: lang.startsWith("ko") ? "화려하게" : "Vivid" },
+                { id: "calm", label: lang.startsWith("ko") ? "차분하게" : "Calm" },
+              ]} value={experience.mode} label={lang.startsWith("ko") ? "화면 효과" : "Appearance"} onChange={(next) => { experience.setMode(next); flashSaved(); }} />
+            </Row>
+          </div>
+          <div id="settings-scale" className="scroll-mt-28">
+            <Row icon={Star} title={t("settings.rating.title")} desc={t("settings.rating.desc")}>
+              <Choice options={scaleOptions} value={ratingScale} label={t("settings.rating.title")} onChange={(next) => { setRatingScale(next); flashSaved(); }} />
+            </Row>
+          </div>
         </section>
       </div>
-
-      <div id="settings-voice" className="mt-6 scroll-mt-28">
-        <VoiceGuideSettingsSection />
-      </div>
-
-      <div id="settings-wasm64" className="mt-6 scroll-mt-28">
-        <Suspense
-          fallback={
-            <section
-              className="rounded-2xl border border-line bg-panel/40 p-5"
-              aria-label={bi("초고속 엔진 · 메모리64 가속 불러오는 중", "Loading Turbo Engine · Memory64 panel")}
-            >
-              <span className="skeleton block h-5 w-48 rounded" aria-hidden />
-              <span className="skeleton mt-2 block h-4 w-72 max-w-full rounded" aria-hidden />
-            </section>
-          }
-        >
-          <ChromeWasm64PerformancePanel />
-        </Suspense>
-      </div>
       </RevealOnScroll>
+
+      {/* 효과음·읽어주기와 메모리64 성능 진단은 필요할 때만 펼쳐 첫 화면 스크롤을 줄인다. */}
+      <SettingsAdvancedGroup
+        id="display-audio"
+        title={bi("소리 · 읽어주기 설정", "Sound effects & narration")}
+        description={bi("클릭·드로잉 효과음 볼륨과 화면 읽어주기 나레이션을 조절해요.", "Adjust interaction sound effects and narration.")}
+        open={audioOpen}
+        onToggle={() => setAudioOpen((prev) => !prev)}
+      >
+        <div className="space-y-4 py-3">
+          <StudioInteractionSfxSettingsSection />
+          <div id="settings-voice" className="scroll-mt-28">
+            <VoiceGuideSettingsSection />
+          </div>
+        </div>
+      </SettingsAdvancedGroup>
+
+      <SettingsAdvancedGroup
+        id="display-engine"
+        title={bi("성능 · 메모리64 가속", "Performance & Memory64 boost")}
+        description={bi("브라우저 WebGPU·메모리64 캔버스 가속 진단과 벤치마크를 확인해요.", "Inspect WebGPU and Memory64 acceleration diagnostics.")}
+        open={engineOpen}
+        onToggle={() => setEngineOpen((prev) => !prev)}
+      >
+        <div id="settings-wasm64" className="scroll-mt-28 py-3">
+          <Suspense
+            fallback={
+              <section
+                className="rounded-2xl border border-line bg-panel/40 p-5"
+                aria-label={bi("초고속 엔진 · 메모리64 가속 불러오는 중", "Loading Turbo Engine · Memory64 panel")}
+              >
+                <span className="skeleton block h-5 w-48 rounded" aria-hidden />
+                <span className="skeleton mt-2 block h-4 w-72 max-w-full rounded" aria-hidden />
+              </section>
+            }
+          >
+            <ChromeWasm64PerformancePanel />
+          </Suspense>
+        </div>
+      </SettingsAdvancedGroup>
 
       {displayAdvancedMeta ? (
         <SettingsAdvancedGroup
@@ -477,7 +402,7 @@ export function SettingsPage() {
 
       </SiteTabPanel>
 
-      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="region" active={activeTab === "region"} mounted={isMounted("region")}>
+      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="region" active={showAll || activeTab === "region"} mounted={showAll || isMounted("region")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       <RevealOnScroll variant="fade">
       <div id="settings-region" className="scroll-mt-28">
         {regionStatus === "loading" ? (
@@ -505,7 +430,7 @@ export function SettingsPage() {
             <p className="text-sm text-bad">{regionMessage}</p>
             <button
               type="button"
-              onClick={() => setRegionRetryKey((key) => key + 1)}
+              onClick={retryRegionSync}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised"
             >
               <RefreshCw size={14} aria-hidden />
@@ -553,7 +478,7 @@ export function SettingsPage() {
 
       </SiteTabPanel>
 
-      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="age" active={activeTab === "age"} mounted={isMounted("age")}>
+      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="age" active={showAll || activeTab === "age"} mounted={showAll || isMounted("age")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       {/* 연령 확인 */}
       <RevealOnScroll variant="fade">
       <div id="settings-age" className="scroll-mt-28">
@@ -562,31 +487,15 @@ export function SettingsPage() {
           <Row
             icon={ShieldCheck}
             title={t("settings.age.title")}
-            desc={
-              hydrated && adultVerified
-                ? adultBirthdate
-                  ? t("settings.age.descriptionVerifiedWithBirthdate").replace("{date}", adultBirthdate)
-                  : t("settings.age.descriptionVerified")
-                : t("settings.age.description")
-            }
+            desc="청소년보호법 제16조에 따라 공인 본인확인(PASS·아이핀 등) 연동 전에는 19세 이상 이용가 작품의 표지와 상세 정보를 노출하지 않습니다."
           >
-            {hydrated && adultVerified ? (
-              <button
-                type="button"
-                onClick={() => setAdultVerified(false)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-              >
-                {t("settings.age.reset")}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={openAgeGate}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
-              >
-                {t("settings.age.verify")}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={openAgeGate}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-panel hover:text-fg"
+            >
+              19세 이상 차단 안내
+            </button>
           </Row>
         </section>
       </div>
@@ -594,7 +503,7 @@ export function SettingsPage() {
 
       </SiteTabPanel>
 
-      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="data" active={activeTab === "data"} mounted={isMounted("data")}>
+      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="data" active={showAll || activeTab === "data"} mounted={showAll || isMounted("data")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       {/* 내 데이터 */}
       <RevealOnScroll variant="fade">
       <div id="settings-data" className="scroll-mt-28">
@@ -728,7 +637,7 @@ export function SettingsPage() {
 
       </SiteTabPanel>
 
-      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="account" active={activeTab === "account"} mounted={isMounted("account")}>
+      <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="account" active={showAll || activeTab === "account"} mounted={showAll || isMounted("account")}>
       {/* 계정 */}
       <RevealOnScroll variant="fade">
       <div id="account-security" className="scroll-mt-28">

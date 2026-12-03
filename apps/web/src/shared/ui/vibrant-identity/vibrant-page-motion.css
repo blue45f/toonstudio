@@ -18,19 +18,31 @@
   --vp-stagger-step: 55ms;
 }
 
-/* 12대 페이지별 OKLCH 무드 변수 매핑 */
+/* 12대 페이지별 OKLCH 무드 변수 매핑 (Zero-Violet: hue 270~320deg 배제) */
 [data-vibrant-mood="discover"] { --vp-mood-accent: oklch(0.68 0.16 236); --vp-mood-accent-2: oklch(0.78 0.15 62); }
-[data-vibrant-mood="studio"] { --vp-mood-accent: oklch(0.72 0.17 44); --vp-mood-accent-2: oklch(0.68 0.16 268); }
-[data-vibrant-mood="character"] { --vp-mood-accent: oklch(0.70 0.17 24); --vp-mood-accent-2: oklch(0.72 0.15 336); }
+[data-vibrant-mood="studio"] { --vp-mood-accent: oklch(0.72 0.17 44); --vp-mood-accent-2: oklch(0.68 0.14 245); }
+[data-vibrant-mood="character"] { --vp-mood-accent: oklch(0.70 0.17 24); --vp-mood-accent-2: oklch(0.74 0.15 58); }
 [data-vibrant-mood="bg3d-stage"] { --vp-mood-accent: oklch(0.72 0.15 352); --vp-mood-accent-2: oklch(0.70 0.15 224); }
 [data-vibrant-mood="market"] { --vp-mood-accent: oklch(0.75 0.16 64); --vp-mood-accent-2: oklch(0.72 0.15 168); }
 [data-vibrant-mood="community"] { --vp-mood-accent: oklch(0.72 0.15 164); --vp-mood-accent-2: oklch(0.70 0.17 18); }
 [data-vibrant-mood="production"] { --vp-mood-accent: oklch(0.72 0.15 148); --vp-mood-accent-2: oklch(0.78 0.15 76); }
 [data-vibrant-mood="library"] { --vp-mood-accent: oklch(0.72 0.15 40); --vp-mood-accent-2: oklch(0.70 0.16 14); }
-[data-vibrant-mood="pricing"] { --vp-mood-accent: oklch(0.67 0.17 254); --vp-mood-accent-2: oklch(0.79 0.16 78); }
+[data-vibrant-mood="pricing"] { --vp-mood-accent: oklch(0.67 0.15 245); --vp-mood-accent-2: oklch(0.79 0.16 78); }
 [data-vibrant-mood="guide-map"] { --vp-mood-accent: oklch(0.71 0.15 142); --vp-mood-accent-2: oklch(0.76 0.15 48); }
-[data-vibrant-mood="benchmark"] { --vp-mood-accent: oklch(0.74 0.17 38); --vp-mood-accent-2: oklch(0.68 0.17 274); }
+[data-vibrant-mood="benchmark"] { --vp-mood-accent: oklch(0.74 0.17 38); --vp-mood-accent-2: oklch(0.72 0.13 198); }
 [data-vibrant-mood="tech-lab"] { --vp-mood-accent: oklch(0.72 0.15 204); --vp-mood-accent-2: oklch(0.79 0.15 86); }
+
+/* 라이트(한지) 문서 테마에서 무드 칩·테두리 명암비 보정 (WCAG AA >= 4.5:1) */
+:root[data-theme="light"] [data-vibrant-mood] {
+  --vp-mood-surface: color-mix(in oklch, var(--vp-mood-accent) 7%, var(--color-card));
+  --vp-mood-border: color-mix(in oklch, var(--vp-mood-accent) 36%, var(--color-line));
+  --vp-mood-chip-bg: color-mix(in oklch, var(--vp-mood-accent) 11%, var(--color-panel));
+}
+:root[data-theme="light"] [data-vibrant-mood="studio"] { --vp-mood-accent: oklch(0.5 0.16 32); --vp-mood-accent-2: oklch(0.47 0.12 245); }
+:root[data-theme="light"] [data-vibrant-mood="benchmark"] { --vp-mood-accent: oklch(0.5 0.16 34); --vp-mood-accent-2: oklch(0.46 0.09 198); }
+:root[data-theme="light"] [data-vibrant-mood="discover"] { --vp-mood-accent: oklch(0.47 0.13 238); --vp-mood-accent-2: oklch(0.52 0.12 68); }
+:root[data-theme="light"] [data-vibrant-mood="market"] { --vp-mood-accent: oklch(0.47 0.11 158); --vp-mood-accent-2: oklch(0.52 0.12 68); }
+:root[data-theme="light"] [data-vibrant-mood="tech-lab"] { --vp-mood-accent: oklch(0.47 0.1 204); --vp-mood-accent-2: oklch(0.52 0.11 82); }
 
 /* ── 배너 컨테이너 (320px ~ 2560px 반응형) ──────────────────────────── */
 .vp-banner {

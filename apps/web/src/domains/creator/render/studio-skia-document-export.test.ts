@@ -133,6 +133,57 @@ describe("detached Skia document export", () => {
     else expect(paperPass).toHaveBeenCalledWith("destination-over", "#aabbcc", [0, 0, 720, 300]);
   });
 
+  it("크림 패널 위 지우개 출력 시 페이지 배경 전에 패널 색지 바탕을 destination-over로 합성한다", async () => {
+    const deps = dependencies();
+    const calls: Array<{ op: string; fill: string; rect: number[] }> = [];
+    const context = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      globalCompositeOperation: "source-over",
+      fillStyle: "",
+      fillRect(...rect: number[]) {
+        calls.push({ op: this.globalCompositeOperation, fill: this.fillStyle, rect });
+      },
+    };
+    Object.defineProperty(deps.output, "getContext", { value: () => context });
+    const creamFrame = {
+      ...frame("cream-panel", 24),
+      y: 16,
+      width: 400,
+      height: 220,
+      bgColor: "#FAF8F3",
+    } as El;
+    const result = await captureStudioSkiaDocumentForExport({
+      page: page({
+        bg: "#ffffff",
+        elements: [
+          creamFrame,
+          {
+            id: "erase",
+            type: "draw",
+            kind: "freehand",
+            brush: "standard-eraser",
+            mode: "eraser",
+            strokeWidth: 20,
+            opacity: 1,
+            stroke: "#000",
+            points: [40, 40, 120, 40],
+            pressures: [1, 1],
+            sampleSpacing: 1,
+          },
+        ],
+      }),
+      transparent: false,
+      exportScale: 2,
+    }, deps.value);
+
+    expect(result.status).toBe("captured");
+    expect(calls).toEqual([
+      { op: "destination-over", fill: "#FAF8F3", rect: [48, 32, 800, 440] },
+      { op: "destination-over", fill: "#ffffff", rect: [0, 0, 1440, 600] },
+    ]);
+  });
+
   it("keeps transparent exports free of the authored page background", async () => {
     const deps = dependencies();
     const result = await captureStudioSkiaDocumentForExport({

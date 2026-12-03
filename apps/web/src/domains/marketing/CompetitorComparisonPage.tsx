@@ -1,6 +1,8 @@
 import { ArrowRight, CheckCircle2, Compass, Layers, Scale, ShieldCheck, Target } from "lucide-react";
 
 import { CompetitorComparisonMatrix } from "./CompetitorComparisonMatrix";
+import { CompetitorTrademarkDisclaimer } from "./components/CompetitorTrademarkDisclaimer";
+import { UiUxDesignComparisonSection } from "./components/UiUxDesignComparisonSection";
 import { DocumentDownloadSection } from "./DocumentDownloadSection";
 import {
   COMPARISON_AXES,
@@ -46,7 +48,7 @@ const COPY = {
       "기준일 2026-11-22 코드·문서 실측 기준이에요. 각 항목은 현재 구현(Current)·전환 중(In progress)·향후 목표(Target)를 구분해 표기하며, 타사 금액은 지역·환율·프로모션 변동이 크므로 임의 원화 추정 대신 공식 과금 구조만 적었어요.",
     downloadTitle: "비교표를 문서로 내려받기",
     downloadBody:
-      "8종 프로필 표와 5개 축 실측 대조, 상황별 선택 가이드, Current/Target 경계를 PDF·DOCX·Markdown 정리본으로 저장합니다.",
+      "8종 프로필 표와 5개 축 실측 대조, 상황별 선택 가이드, Current/Target 경계를 PDF·DOCX·Markdown 정리본으로 저장해요.",
     profilesEyebrow: "8-TOOL LANDSCAPE",
     profilesTitle: "비교 대상 8종의 역할, 과금 구조, 호환성",
     profilesSubtitle:
@@ -388,12 +390,21 @@ export function CompetitorComparisonPage() {
         </div>
       </section>
 
+      <UiUxDesignComparisonSection locale={locale} className="mt-10 sm:mt-12" />
+
       <DocumentDownloadSection
         document={buildCompetitorComparisonDocument(locale)}
         locale={locale}
         heading={copy.downloadTitle}
         description={copy.downloadBody}
         testId="competitor-comparison-download"
+      />
+
+      {/* 상표권·비제휴 및 비교 기준 고지 */}
+      <CompetitorTrademarkDisclaimer
+        locale={locale}
+        snapshotDate={COMPARISON_SNAPSHOT_DATE}
+        className="mt-10"
       />
 
       {/* 다음 행동 및 관련 경로 */}

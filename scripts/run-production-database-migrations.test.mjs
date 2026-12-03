@@ -52,12 +52,13 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(135);
+  expect(manifest).toHaveLength(153);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
-  expect(manifest.at(-1).id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(135);
+  expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
+  expect(manifest.at(-1).id).toBe("0153_studio_ai_monthly_credits_ledger");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(153);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -1455,6 +1456,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "community_cafe_invite",
     "community_cafe_join_request",
     "community_cafe_moderation_log",
+    "corporate_payment", "corporate_quotation", "corporate_quotation_item", "corporate_tax_invoice",
     "creator_asset_artifact",
     "creator_asset_artifact_set",
     "creator_asset_license_snapshot",
@@ -1516,8 +1518,14 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "customer_support_ai_attempt",
     "customer_support_conversation",
     "customer_support_message",
+    "education_assignment", "education_canvas_connection", "education_canvas_feedback_delivery", "education_canvas_rubric_mapping",
+    "education_class", "education_class_invite", "education_class_member",
+    "education_grade", "education_institution", "education_lesson_plan", "education_license_ledger",
+    "education_lti_context", "education_lti_launch", "education_lti_platform", "education_lti_resource_link",
+    "education_portfolio_export", "education_submission",
     "fan_post_like",
     "fan_post_report",
+    "marketplace_seller_settlement", "marketplace_seller_settlement_item",
     "member_level",
     "member_message",
     "member_message_block",
@@ -1532,6 +1540,8 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "membership_resource_state",
     "membership_resource_usage_event",
     "membership_reward_reversal",
+    "org_worldview", "org_worldview_change", "org_worldview_character", "org_worldview_work_link",
+    "organization_sso_provider",
     "personal_cloud_connection", "production_binary_lock", "production_cut_slice",
     "production_episode_voice_commentary",
     "production_integration_connection",
@@ -1562,6 +1572,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "production_team_project",
     "production_team_receipt",
     "production_team_workspace",
+    "service_incident", "shared_library_placement",
     "studio_ai_comic_director_approval",
     "studio_ai_comic_director_artifact",
     "studio_ai_comic_director_job",
@@ -1598,6 +1609,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "studio_revision_parent",
     "studio_space_poll",
     "studio_space_poll_vote",
+    "studio_upload_session", "studio_upload_session_chunk",
     "studio_virtual_space_booking",
     "studio_virtual_space_custom_furniture",
     "studio_virtual_space_decoration_layout",
@@ -1606,6 +1618,7 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "studio_work_vrm_cut",
     "supporter_funding_setting",
     "supporter_payment",
+    "team_subscription", "team_subscription_charge",
     "traffic_page_view",
     "traffic_session",
     "traffic_share_event",
@@ -2051,6 +2064,7 @@ test("0142 마켓 판매자 정산 마이그레이션은 추가형 장부 테이
   expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });
 
+
 test("0143 교육 기관용 반·과제 관리 마이그레이션은 추가형 테이블만 만든다", () => {
   // 매니페스트는 main에서 0135까지만 등록돼 있어 loadMigrationManifest()가
   // 실패하므로(기존 드리프트, 0136~0142와 함께 갱신 예정), 이 검사는
@@ -2089,4 +2103,240 @@ test("0143 교육 기관용 반·과제 관리 마이그레이션은 추가형 �
   expect(sql).toContain('CHECK ("grade" in (\'S\', \'A\', \'B\', \'C\'))');
   expect(sql).toContain('CHECK ("seats" >= 1 and "seats" <= 10000)');
   expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0145 법인 결제·세금계산서 마이그레이션은 추가형 장부 테이블만 만든다", () => {
+  // 매니페스트는 main에서 0135까지만 등록돼 있어 loadMigrationManifest()가
+  // 실패하므로(기존 드리프트, 0136~0144와 함께 갱신 예정), 이 검사는
+  // 마이그레이션 파일을 직접 읽는다. 0145는 매니페스트에 등록하지 않는다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0145_corporate_billing.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "corporate_tax_invoice"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "corporate_payment"');
+  expect(sql).toContain('"organizationId" text NOT NULL REFERENCES "production_organization"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_corporate_tax_invoice_document_number"');
+  expect(sql).toContain('"uq_corporate_tax_invoice_source"');
+  expect(sql).toContain('CHECK ("status" in (\'issued\', \'cancelled\'))');
+  expect(sql).toContain('CHECK ("method" in (\'card\', \'bank_transfer\', \'postpaid\'))');
+  expect(sql).toContain('CHECK ("status" in (\'pending\', \'confirmed\', \'failed\', \'cancelled\'))');
+  expect(sql).toContain('"totalAmountKrw" = "supplyAmountKrw" + "vatAmountKrw"');
+  expect(sql).toContain('"businessNumber" ~ \'^\\d{10}$\'');
+  expect(sql).toContain('"accountLast4" = \'\' or "accountLast4" ~ \'^\\d{4}$\'');
+  expect(sql).toContain('"method" <> \'postpaid\' or "dueAt" is not null');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0146 법인 견적서 마이그레이션은 추가형 장부 테이블만 만든다", () => {
+  // 매니페스트는 0144까지만 등록돼 있어 loadMigrationManifest()가
+  // 0145·0146을 모른다(기존 드리프트, 0136~0145와 함께 갱신 예정).
+  // 이 검사는 마이그레이션 파일을 직접 읽는다. 0146은 매니페스트에
+  // 등록하지 않는다. 0145는 세금계산서·법인결제 PR #3117로 합쳐졌다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0146_corporate_quotation.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "corporate_quotation"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "corporate_quotation_item"');
+  expect(sql).toContain('"organizationId" text NOT NULL REFERENCES "production_organization"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"quotationId" text NOT NULL REFERENCES "corporate_quotation"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_corporate_quotation_document_number"');
+  expect(sql).toContain('CHECK ("status" in (\'draft\', \'issued\', \'accepted\', \'cancelled\'))');
+  expect(sql).toContain('CHECK ("kind" in (\'team_subscription\', \'studio_service\', \'institution_license\', \'other\'))');
+  expect(sql).toContain('"totalAmountKrw" = "supplyAmountKrw" + "vatAmountKrw"');
+  expect(sql).toContain('"businessNumber" ~ \'^\\d{10}$\'');
+  expect(sql).toContain('"amountKrw" = "quantity" * "unitPriceKrw"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0147 조직 SSO SAML 마이그레이션은 추가·완화형 변경만 한다", () => {
+  // 0147은 기존 organization_sso_provider 테이블에 컬럼을 더하고
+  // NOT NULL을 완화하며 CHECK를 종류별 조건으로 교체한다. 0145·0146과 달리
+  // ALTER TABLE이 합법이라, 금지 목록에서 ALTER TABLE을 빼고 파괴적
+  // 변경(DROP TABLE/COLUMN·TRUNCATE·DELETE FROM·RENAME)만 금지한다.
+  // 매니페스트는 0153까지 등록돼 있다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "kind" text NOT NULL DEFAULT \'oidc\'');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_sso_url" text');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_certificate" text');
+  expect(sql).toContain('ALTER COLUMN "client_id" DROP NOT NULL');
+  expect(sql).toContain('ALTER COLUMN "client_secret_ciphertext" DROP NOT NULL');
+  expect(sql).toContain('"organization_sso_provider_kind_check"');
+  expect(sql).toContain('"organization_sso_provider_issuer_kind_check"');
+  expect(sql).toContain('"organization_sso_provider_oidc_fields_check"');
+  expect(sql).toContain('"organization_sso_provider_saml_fields_check"');
+  expect(sql).toContain('"organization_sso_provider_saml_sso_url_check"');
+  expect(sql).toContain('"organization_sso_provider_saml_certificate_check"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
+});
+
+test("0147 조직 SSO SAML 마이그레이션은 재실행 시 기존 제약을 건너뛴다", () => {
+  // 0147의 ADD CONSTRAINT는 가드가 없어 이미 적용된 DB에 다시 실행하면
+  // 'already exists'로 멈췄다(부트스트랩 진단 실패 원인). 0057과 같은 DO 블록
+  // 가드로 6개 제약을 각각 pg_constraint 존재 확인 뒤 추가한다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  expect(sql).toContain("DO $organization_sso_provider_saml_constraints$");
+  for (const constraint of [
+    "organization_sso_provider_kind_check",
+    "organization_sso_provider_issuer_kind_check",
+    "organization_sso_provider_oidc_fields_check",
+    "organization_sso_provider_saml_fields_check",
+    "organization_sso_provider_saml_sso_url_check",
+    "organization_sso_provider_saml_certificate_check",
+  ]) {
+    expect(sql).toContain(`conname = '${constraint}'`);
+    expect(sql).toContain(`ADD CONSTRAINT "${constraint}"`);
+  }
+});
+
+test("0148 교육 LTI 1.3 마이그레이션은 추가형 테이블만 만든다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0148_education_lti.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_platform"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_context"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_resource_link"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lti_launch"');
+  expect(sql).toContain('"deepLinkReturnUrl" text');
+  expect(sql).toContain('"deepLinkData" text');
+  expect(sql).toContain('"institutionId" text NOT NULL REFERENCES "education_institution"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"platformId" text NOT NULL REFERENCES "education_lti_platform"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"classId" text NOT NULL REFERENCES "education_class"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"assignmentId" text NOT NULL REFERENCES "education_assignment"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_education_lti_platform_issuer_client_deployment"');
+  expect(sql).toContain('"uq_education_lti_context_platform_context"');
+  expect(sql).toContain('"uq_education_lti_resource_link_platform_link"');
+  expect(sql).toContain('CHECK ("status" in (\'active\', \'disabled\'))');
+  expect(sql).toContain('CHECK ("messageType" in (\'resource-link\', \'deep-linking\'))');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0149 교육 Canvas 피드백 마이그레이션은 추가형 테이블만 만든다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0149_education_canvas_feedback.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_canvas_connection"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_canvas_feedback_delivery"');
+  expect(sql).toContain('"institutionId" text NOT NULL REFERENCES "education_institution"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"gradeId" text NOT NULL REFERENCES "education_grade"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_education_canvas_connection_institution"');
+  expect(sql).toContain('"uq_education_canvas_delivery_sent_content"');
+  expect(sql).toContain('CHECK ("status" in (\'active\', \'disabled\'))');
+  expect(sql).toContain('CHECK ("status" in (\'sent\', \'failed\'))');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0150 교육 포트폴리오 내보내기 마이그레이션은 추가형 테이블만 만든다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0150_education_portfolio_export.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_portfolio_export"');
+  expect(sql).toContain('CHECK ("kind" in (\'personal\', \'class\'))');
+  expect(sql).toContain('CHECK ("status" in (\'pending\', \'ready\', \'failed\', \'expired\'))');
+  expect(sql).toContain('CHECK ("kind" <> \'personal\' or "studentId" is not null)');
+  expect(sql).toContain('"fileBytes" bytea');
+  expect(sql).toContain('CREATE INDEX IF NOT EXISTS "idx_education_portfolio_export_class_created"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0151 교육 Canvas 루브릭 매핑 마이그레이션은 추가형 테이블만 만든다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0151_education_canvas_rubric_mapping.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_canvas_rubric_mapping"');
+  expect(sql).toContain('"institutionId" text NOT NULL REFERENCES "education_institution"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"axis" text NOT NULL');
+  expect(sql).toContain('"criterionId" text NOT NULL');
+  expect(sql).toContain('"pointsPossible" real NOT NULL DEFAULT 5');
+  expect(sql).toContain('"uq_education_canvas_rubric_mapping_axis"');
+  expect(sql).toContain('"idx_education_canvas_rubric_mapping_assignment"');
+  expect(sql).toContain('CHECK ("axis" in (\'direction-composition\', \'perspective-anatomy\', \'lineart-pressure\', \'balloon-readability\', \'finish-polish\'))');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0152 조직 SSO SAML SP 서명 마이그레이션은 추가형 변경만 한다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0152_organization_sso_saml_signing.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_sign_authn_request" boolean NOT NULL DEFAULT false');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_signature_algorithm" text NOT NULL DEFAULT \'rsa-sha256\'');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_signing_private_key_ciphertext" text');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_signing_certificate" text');
+  expect(sql).toContain('"organization_sso_provider_saml_signature_algorithm_check"');
+  expect(sql).toContain('"organization_sso_provider_saml_signing_check"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
+});
+
+test("0153 월 기본 크레딧·활동 적립·1인 5% GPU 독점 방지 마이그레이션은 추가형 장부 테이블만 만든다", () => {
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0153_studio_ai_monthly_credits_ledger.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "studio_ai_monthly_credit_ledger"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "studio_ai_activity_reward_event"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "studio_ai_monthly_gpu_pool_usage"');
+  expect(sql).toContain('"uq_studio_ai_activity_reward_user_idempotency"');
+  expect(sql).toContain('"uq_studio_ai_activity_reward_user_action_ref"');
+  expect(sql).toContain("CHECK (\"action\" IN ('post', 'comment', 'review', 'helpful-feedback'))");
+  expect(body).not.toMatch(/\b(?:DROP TABLE|DROP CONSTRAINT|RENAME|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });

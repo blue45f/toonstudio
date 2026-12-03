@@ -379,6 +379,8 @@ const EMOTE_GLYPHS: Readonly<Record<string, string>> = Object.freeze({
   wave: "👋", heart: "❤️", party: "🎉", "thumbs-up": "👍", laugh: "😂", clap: "👏", wow: "😮", think: "🤔",
   idea: "💡", dance: "💃", sparkles: "✨", question: "❓", exclaim: "❗", coffee: "☕", music: "🎵", sleep: "💤",
   fire: "🔥", check: "✅", eyes: "👀", pray: "🙏", "raise-hand": "✋", cheer: "🙌", cry: "😢", angry: "😤",
+  "yoga-tree": "🧘", "yoga-warrior": "🧘", "gymnastics-jump": "🤸", "gymnastics-handstand": "🤸",
+  "dance-groove": "🕺", "high-five-wave": "🙌",
 });
 
 export function office2dEmoteGlyph(kind: string | null | undefined): string | null {

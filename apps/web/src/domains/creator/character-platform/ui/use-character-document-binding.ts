@@ -117,6 +117,13 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
     commitSemanticMorphs: (morphs, label) => precision([{ kind: "semantic-morph", morphs }], label),
     commitHairParams: (hair, label) => precision([{ kind: "forge-hair", hair }], label),
     commitColor: (target, color) => precision([], `색상: ${target}`, { [target]: color }),
+    commitGarmentLook: (garments, label) => {
+      if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
+      const current = authoring.authority.getSnapshot().document;
+      const { garments: _previous, ...look } = current.look;
+      const receipt = dispatchTarget({ ...current, look: garments ? { ...look, garments } : look }, label);
+      return { ok: receipt.status === "applied" || receipt.status === "noop", reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
+    },
     applyGradeRecommend: (image) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
       const current = authoring.authority.getSnapshot().document;
@@ -132,6 +139,24 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       }
       const receipt = dispatchTarget(target, suggestion.label);
       return { ok: receipt.status === "applied" || receipt.status === "noop", reason: receipt.reason };
+    },
+    commitEntries: (entries, label) => {
+      if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, applied: [], skipped: [], reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
+      try {
+        let target = authoring.authority.getSnapshot().document;
+        const applied: string[] = [];
+        const skipped: { entryId: string; reason: string | null }[] = [];
+        for (const entry of entries) {
+          const prepared = planCharacterSlotApply(entry, runtime.profile, { snapshot: characterDocumentSnapshot(target, runtime.profile, runtime.handSide), handSide: runtime.handSide });
+          if (prepared.availability.status === "unavailable") { skipped.push({ entryId: entry.id, reason: prepared.availability.reason }); continue; }
+          target = planSteps(target, prepared.steps);
+          applied.push(entry.id);
+        }
+        if (applied.length === 0) return { ok: false, applied, skipped, reason: skipped[0]?.reason ?? null };
+        const receipt = dispatchTarget(target, label);
+        const ok = receipt.status === "applied" || receipt.status === "noop";
+        return { ok, applied: ok ? applied : [], skipped, reason: ok ? null : receipt.reason };
+      } catch (error) { return { ok: false, applied: [], skipped: [], reason: error instanceof Error ? error.message : "캐릭터 명령을 계산하지 못했어요." }; }
     },
     mirrorGradePose: () => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return;

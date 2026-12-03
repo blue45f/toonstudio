@@ -74,6 +74,8 @@ const INLINE_WIDE_CLASS = {
   calm: "2xl:w-44",
 } as const;
 const DIALOG_CLASS = "w-[min(34rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel/95 p-4 text-fg shadow-2xl backdrop-blur-xl [scrollbar-gutter:stable]";
+/** 클릭·스트로크 직후 650ms 안에 끝나는 정상 동기화는 깜빡임을 막기 위해 진행 칩 노출을 지연한다. */
+export const TRANSIENT_SYNC_PROGRESS_HOLD_MS = 650;
 
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim()) return error.message.trim().slice(0, 500);
@@ -157,7 +159,7 @@ export function StudioDraftOperationSyncAssistant({
     || live.sync.pendingCount > 0
   );
   const offlineConflictCount = live.offlineBranch?.conflicts.length ?? 0;
-  const model = resolveStudioDraftOperationSyncAssistant({
+  const rawModel = resolveStudioDraftOperationSyncAssistant({
     liveContextAvailable,
     syncPhase: live.sync.phase,
     pendingCount: live.sync.pendingCount,
@@ -178,6 +180,55 @@ export function StudioDraftOperationSyncAssistant({
     hydrationFailed,
     saving,
   });
+  // 정상 동기화 완료 상태에서 짧은 클릭·스트로크로 일시적 "1개 변경 동기화 중"이
+  // 들어왔다 650ms 안에 끝나면 UI 깜빡임을 억제한다. 경고·위험·복구·초기 마운트 진행은 즉시 노출한다.
+  const isTransientProgress = rawModel.tone === "progress" && live.sync.phase !== "repairing";
+  const [hasBeenCalm, setHasBeenCalm] = useState(() => rawModel.tone === "success");
+  const [holdElapsed, setHoldElapsed] = useState(false);
+
+  useEffect(() => {
+    if (rawModel.tone === "success") {
+      setHasBeenCalm(true);
+      setHoldElapsed(false);
+      return;
+    }
+    if (!isTransientProgress) {
+      setHoldElapsed(false);
+      return;
+    }
+    if (!hasBeenCalm || open) {
+      setHoldElapsed(true);
+      return;
+    }
+    setHoldElapsed(false);
+    const timer = window.setTimeout(() => setHoldElapsed(true), TRANSIENT_SYNC_PROGRESS_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [hasBeenCalm, isTransientProgress, open, rawModel.tone]);
+
+  const suppressTransientFlicker = isTransientProgress && hasBeenCalm && !holdElapsed && !open;
+  const model = suppressTransientFlicker
+    ? resolveStudioDraftOperationSyncAssistant({
+      liveContextAvailable,
+      syncPhase: "synced",
+      pendingCount: 0,
+      offlinePendingCount: 0,
+      offlineConflictCount: 0,
+      persistenceDurability: live.sync.persistenceDurability,
+      editsDurablyProtected: live.sync.editsDurablyProtected,
+      mode: live.sync.mode,
+      collaborationSyncPending: false,
+      recoveryUpdateCount: 0,
+      recoveryExportAvailable: false,
+      recoveryExported: false,
+      localCheckpointCount,
+      localRole,
+      serverRevision,
+      hasServerDocument,
+      hydrated,
+      hydrationFailed,
+      saving,
+    })
+    : rawModel;
   const anchorAtBottom = mobileImmersive || canvasOnlyMode;
   // 데스크톱 메뉴바가 자리를 내주면 저장 상태 옆 상단 바 칩으로 그린다.
   const menubarSlot = useStudioMenubarStatusSlot("sync");
@@ -185,7 +236,7 @@ export function StudioDraftOperationSyncAssistant({
   const popoverPosition = useStudioMenubarPopoverPosition(triggerRef, inline && open);
   const dialogVisible = open && (!inline || popoverPosition !== null);
   const urgent = model.tone === "warning" || model.tone === "danger";
-  const pendingCount = safeCount(live.sync.pendingCount);
+  const pendingCount = suppressTransientFlicker ? 0 : safeCount(live.sync.pendingCount);
   const lastAckLabel = liveContextAvailable
     ? live.sync.mode === "local"
       ? "이 기기 탭 연결"
@@ -275,9 +326,21 @@ export function StudioDraftOperationSyncAssistant({
   // 메뉴바 배치에서는 동기화가 끝난 차분한 상태에서도 칩이 같은 자리에 남는다. 동기화
   // 사이클마다 칩이 나타났다 사라지면 그 폭만큼 메뉴바 전체가 밀리는 레이아웃 시프트가
   // 된다. 부유 배치는 기존처럼 주의를 끌 일이 있을 때만 나타나고, 라이브 맥락이 아예
-  // 없으면(연결 전) 보여줄 동기화 상태 자체가 없다.
+  // 없으면(연결 전) 보여줄 동기화 상태 자체가 없다. 게스트·로컬 전용 세션에서 대기 연산이
+  // 0건이고 오류가 없을 때는 우하단 부유 스피너 알약을 띄우지 않는다.
+  const guestLocalIdleSpinner =
+    !inline
+    && !open
+    && !urgent
+    && model.tone === "progress"
+    && live.sync.pendingCount === 0
+    && (live.offlineBranch?.pendingOperations ?? 0) === 0
+    && offlineConflictCount === 0
+    && (live.recovery?.updateCount ?? 0) === 0
+    && (!hasServerDocument || live.sync.mode === "local")
+    && live.sync.phase !== "repairing";
   const showInlineCalm = inline && liveContextAvailable;
-  if (!model.visible && !showInlineCalm && !(open && conflictReviewOpenRef.current)) return null;
+  if ((!model.visible || guestLocalIdleSpinner) && !showInlineCalm && !(open && conflictReviewOpenRef.current)) return null;
 
   const liveRegion = (
     <span

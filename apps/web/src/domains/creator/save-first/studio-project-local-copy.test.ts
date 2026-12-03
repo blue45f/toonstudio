@@ -30,7 +30,7 @@ const originalSnapshot: StudioAutosavePayload = {
   linkedSeriesId: "published-series", linkedChallengeId: "submitted-challenge",
 };
 
-function fixture(authUserId: string | null) {
+function fixture(authUserId: string | null, collaboration: "solo" | "team" | "client" = authUserId ? "solo" : "team") {
   const map = new Map<string, string>();
   const storage: Storage = {
     get length() { return map.size; }, clear: () => map.clear(),
@@ -40,7 +40,7 @@ function fixture(authUserId: string | null) {
   const project = createStudioProject(storage, {
     id: "original", title: "원본 작품", kind: "webtoon", createdAt: NOW,
     definition: createStudioProjectDefinition({
-      format: "vertical-webtoon", collaboration: "team", primaryWorkspace: "webtoon", enabledWorkspaces: ["webtoon"],
+      format: "vertical-webtoon", collaboration, primaryWorkspace: "webtoon", enabledWorkspaces: ["webtoon"],
     }),
   });
   const doc = createStudioProjectDocument(storage, project.id, {
@@ -51,7 +51,7 @@ function fixture(authUserId: string | null) {
   writeStudioSaveProfiles(storage, {
     schemaVersion: 1, updatedAt: NOW, profiles: {
       [project.id]: { ...createDefaultStudioSaveProfile(project.id, { now: NOW }),
-        accessMode: "public", distributionState: "published", lastPublicationAt: NOW },
+        ...(!authUserId ? { accessMode: "public", distributionState: "published", lastPublicationAt: NOW } as const : {}) },
     },
   });
   const sourceKey = studioAutosaveKey({ userId: authUserId, workId: doc.id });
@@ -128,7 +128,49 @@ describe("로컬 원고 프로젝트 복제", () => {
     read.mockResolvedValue(null);
     upsertStudioStorageBinding(storage, project.id, { id: "cloud-original", provider: "toonstudio-cloud", role: "canonical" }, { now: NOW });
     await expect(copyStudioProjectWithLocalWorkspace(project.id, options)).rejects.toThrow("이 기기에 없는 원고");
+    expect(read).not.toHaveBeenCalled();
     expect(readStudioProjectLibrary(storage).projects.map((item) => item.id)).toEqual([project.id]);
+  });
+
+  it.each(["team", "client"] as const)("권한을 공유하는 %s 원고는 기기 저장본이 있어도 복제하지 않는다", async (collaboration) => {
+    const { storage, project, read, options } = fixture("artist-account", collaboration);
+    const originalLibrary = storage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY);
+
+    await expect(copyStudioProjectWithLocalWorkspace(project.id, options)).rejects.toThrow("공유·클라우드 작업");
+    expect(read).not.toHaveBeenCalled();
+    expect(storage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY)).toBe(originalLibrary);
+  });
+
+  it("로그인 시 일부 원고에만 기기 저장본이 있으면 아무 복사본도 게시하지 않는다", async () => {
+    const { storage, project, doc, read, options } = fixture("artist-account");
+    const added = createStudioProjectDocument(storage, project.id, {
+      id: "missing-document", title: "미저장 원고", kind: "webtoon", defaultWorkspace: "comic",
+    });
+    const originalLibrary = storage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY);
+
+    await expect(copyStudioProjectWithLocalWorkspace(project.id, options)).rejects.toThrow("이 기기에 없는 원고");
+    expect(storage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY)).toBe(originalLibrary);
+    expect(read.mock.calls.map(([key]) => key).sort()).toEqual([
+      studioAutosaveKey({ userId: "artist-account", workId: doc.id }),
+      studioAutosaveKey({ userId: "artist-account", workId: added.id }),
+    ].sort());
+  });
+
+  it("로그인한 원고의 저장을 읽는 도중 계정이 바뀌면 복사본을 게시하지 않는다", async () => {
+    const { storage, project, read, options } = fixture("artist-account");
+    const controller = new AbortController();
+    const originalLibrary = storage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY);
+    const readSource = read.getMockImplementation();
+    if (!readSource) throw new Error("테스트 원본 읽기가 준비되지 않았어요.");
+    read.mockImplementation(async (key) => {
+      const source = await readSource(key);
+      controller.abort();
+      return source;
+    });
+
+    await expect(copyStudioProjectWithLocalWorkspace(project.id, { ...options, signal: controller.signal }))
+      .rejects.toMatchObject({ name: "AbortError" });
+    expect(storage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY)).toBe(originalLibrary);
   });
 
   it("복사본 메타데이터 쓰기 실패 시 원본 기록을 그대로 보존하고 복제본을 남기지 않는다", async () => {

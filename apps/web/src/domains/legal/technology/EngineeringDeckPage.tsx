@@ -1,4 +1,5 @@
 import {
+  ArrowRight,
   Copy,
   Download,
   Eye,
@@ -7,6 +8,7 @@ import {
   LayoutGrid,
   MonitorUp,
   Play,
+  Presentation,
   Printer,
   RotateCcw,
   Undo2,
@@ -76,6 +78,7 @@ import { useEngineeringLocale } from "./use-engineering-locale";
 import "./engineering-deck.css";
 
 import { ServiceStoryJourney } from "@/shared/components/service-story-journey";
+import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
 import {
   formatI18nTemplate,
@@ -412,6 +415,25 @@ export function EngineeringDeckPage() {
           </div>
         }
       />
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/35 bg-accent-soft/25 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Presentation size={18} className="shrink-0 text-accent" aria-hidden="true" />
+          <p className="break-keep text-xs font-bold leading-5 text-fg sm:text-sm">
+            {bi(
+              "10장 비주얼 아키텍처 다이어그램 · Remotion 16:9 PPT 발표 덱이 별도 모드로 준비돼 있습니다.",
+              "A 10-slide visual architecture & Remotion 16:9 PPT deck is available in its dedicated mode.",
+            )}
+          </p>
+        </div>
+        <Link
+          href="/about/technology/deck/ppt"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bi("10슬라이드 PPT 발표 모드 열기", "Open 10-slide PPT deck")}</span>
+          <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      </div>
 
       <EngineeringKeySummary
         className="mb-6"

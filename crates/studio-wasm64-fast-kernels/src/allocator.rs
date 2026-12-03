@@ -12,7 +12,7 @@ compile_error!("WasmFreeListAllocator는 단일 스레드 WASM 전용입니다(+
 use core::alloc::{GlobalAlloc, Layout};
 use core::cell::UnsafeCell;
 use core::mem;
-use core::ptr;
+use core::ptr::{self, NonNull};
 
 use crate::free_list_validation::free_block_range_valid;
 
@@ -65,6 +65,35 @@ fn linear_memory_bytes() -> usize {
     pages.saturating_mul(PAGE_SIZE)
 }
 
+/// 범위와 정렬을 검사한 헤더. 순회 중 바로 읽거나 수정할 때만 보관한다.
+#[derive(Clone, Copy)]
+struct ValidatedBlock {
+    ptr: NonNull<FreeBlock>,
+    size: usize,
+    end: usize,
+}
+
+impl ValidatedBlock {
+    fn addr(self) -> usize {
+        self.ptr.as_ptr() as usize
+    }
+
+    unsafe fn next(self) -> *mut FreeBlock {
+        // SAFETY: 호출자는 검증된 헤더가 아직 리스트에서 유효한 동안만 읽는다.
+        unsafe { (*self.ptr.as_ptr()).next }
+    }
+
+    unsafe fn set_next(self, next: *mut FreeBlock) {
+        // SAFETY: 호출자는 이 헤더가 유효하고 단일 스레드가 독점 사용함을 보장한다.
+        unsafe { (*self.ptr.as_ptr()).next = next };
+    }
+
+    unsafe fn set_size(self, size: usize) {
+        // SAFETY: 호출자는 이 헤더가 유효하고 단일 스레드가 독점 사용함을 보장한다.
+        unsafe { (*self.ptr.as_ptr()).size = size };
+    }
+}
+
 /// 프리리스트에서 읽은 노드 포인터를 역참조하기 전에 검증한다.
 ///
 /// 검사 항목: null 아님, 16바이트 정렬, 헤더가 선형 메모리 범위 내,
@@ -76,13 +105,14 @@ fn linear_memory_bytes() -> usize {
 /// 헤더 범위 검사를 마친 뒤에야 `size`를 읽기 위해 노드를 한 번 역참조한다.
 /// 이때 읽는 값은 신뢰하지 않고 범위 검사에만 사용한다.
 #[inline]
-unsafe fn validated_free_block_size(
-    node: *const FreeBlock,
+unsafe fn validate_block(
+    node: *mut FreeBlock,
     mem_bytes: usize,
     min_addr: usize,
-) -> Option<usize> {
-    let addr = node as usize;
-    if node.is_null() || !addr.is_multiple_of(MIN_ALIGN) || addr < min_addr {
+) -> Option<ValidatedBlock> {
+    let ptr = NonNull::new(node)?;
+    let addr = ptr.as_ptr() as usize;
+    if !addr.is_multiple_of(MIN_ALIGN) || addr < min_addr {
         return None;
     }
     // 헤더가 선형 메모리 안에 있을 때만 `size`를 읽는다.
@@ -93,9 +123,13 @@ unsafe fn validated_free_block_size(
         return None;
     }
     // SAFETY: 헤더가 선형 메모리 안에 있음을 위에서 확인했다.
-    let size = unsafe { (*node).size };
+    let size = unsafe { (*ptr.as_ptr()).size };
     if free_block_range_valid(addr, size, HEADER_SIZE, MIN_ALIGN, mem_bytes, min_addr) {
-        Some(size)
+        Some(ValidatedBlock {
+            ptr,
+            size,
+            end: header_end.checked_add(size)?,
+        })
     } else {
         None
     }
@@ -125,81 +159,59 @@ impl WasmFreeListAllocator {
         unsafe {
             let mem_bytes = linear_memory_bytes();
             // 삽입할 블록 자체를 먼저 검증한다.
-            let Some(block_size) = validated_free_block_size(block, mem_bytes, 0) else {
+            let Some(block) = validate_block(block, mem_bytes, 0) else {
                 return;
             };
-            let block_addr = block as usize;
-            let Some(block_end) = block_addr
-                .checked_add(HEADER_SIZE)
-                .and_then(|end| end.checked_add(block_size))
-            else {
-                return;
-            };
-
             let head_slot = self.head.get();
-            let mut prev: *mut FreeBlock = ptr::null_mut();
-            let mut prev_size = 0usize;
-            let mut prev_end = 0usize;
+            let mut prev: Option<ValidatedBlock> = None;
             let mut curr = *head_slot;
-            let mut curr_size = 0usize;
 
-            // 주소 순으로 삽입 위치를 찾는다. 노드는 역참조 전에 매번 검증한다.
-            while !curr.is_null() {
-                let Some(size) = validated_free_block_size(curr, mem_bytes, prev_end) else {
-                    // 손상된 리스트: 더 진행하면 UB가 되므로 삽입을 포기한다.
+            // 검증된 노드만 병합 단계에 전달한다. 미검증 링크는 주소 조회에만 사용한다.
+            let next = loop {
+                if curr.is_null() {
+                    break None;
+                }
+                let min_addr = prev.map_or(0, |node| node.end);
+                let Some(node) = validate_block(curr, mem_bytes, min_addr) else {
                     return;
                 };
-                if (curr as usize) >= block_addr {
-                    curr_size = size;
-                    break;
+                if node.addr() >= block.addr() {
+                    break Some(node);
                 }
-                prev = curr;
-                prev_size = size;
-                prev_end = (curr as usize)
-                    .checked_add(HEADER_SIZE)
-                    .and_then(|end| end.checked_add(size))
-                    .unwrap_or(usize::MAX);
-                curr = (*curr).next;
-            }
+                prev = Some(node);
+                curr = node.next();
+            };
 
-            // 이전 노드와 삽입 블록이 겹치면 손상된 리스트이므로 삽입을 포기한다.
-            if prev_end > block_addr {
-                return;
-            }
-            // 다음 노드와 삽입 블록이 겹치면 손상된 리스트이므로 삽입을 포기한다.
-            if !curr.is_null() && block_end > (curr as usize) {
+            if prev.is_some_and(|node| node.end > block.addr())
+                || next.is_some_and(|node| block.end > node.addr())
+            {
                 return;
             }
 
-            (*block).next = curr;
-            if prev.is_null() {
-                *head_slot = block;
+            let mut size = block.size;
+            let mut next_link = next.map_or(ptr::null_mut(), |node| node.ptr.as_ptr());
+            if let Some(node) = next.filter(|node| block.end == node.addr()) {
+                size = node.end - block.addr() - HEADER_SIZE;
+                next_link = node.next();
+                node.set_size(0);
+                node.set_next(ptr::null_mut());
+            }
+
+            if let Some(node) = prev {
+                if node.end == block.addr() {
+                    node.set_size(block.addr() - node.addr() + size);
+                    node.set_next(next_link);
+                    block.set_size(0);
+                    block.set_next(ptr::null_mut());
+                } else {
+                    block.set_size(size);
+                    block.set_next(next_link);
+                    node.set_next(block.ptr.as_ptr());
+                }
             } else {
-                // SAFETY: `prev`는 순회 중 검증된 노드다.
-                (*prev).next = block;
-            }
-
-            // 다음 블록과 인접하면 병합하고 흡수된 옛 헤더를 지워 stale free를 막는다.
-            if !curr.is_null() && block_end == (curr as usize) {
-                let next_after_curr = (*curr).next;
-                (*block).size = block_size
-                    .saturating_add(HEADER_SIZE)
-                    .saturating_add(curr_size);
-                (*block).next = next_after_curr;
-                (*curr).size = 0;
-                (*curr).next = ptr::null_mut();
-            }
-
-            // 이전 블록과 인접하면 병합하고 흡수된 옛 헤더를 지워 stale free를 막는다.
-            if !prev.is_null() && prev_end == block_addr {
-                let merged_size = (*block).size;
-                let merged_next = (*block).next;
-                (*prev).size = prev_size
-                    .saturating_add(HEADER_SIZE)
-                    .saturating_add(merged_size);
-                (*prev).next = merged_next;
-                (*block).size = 0;
-                (*block).next = ptr::null_mut();
+                block.set_size(size);
+                block.set_next(next_link);
+                *head_slot = block.ptr.as_ptr();
             }
         }
     }
@@ -210,15 +222,16 @@ impl WasmFreeListAllocator {
         unsafe {
             let mem_bytes = linear_memory_bytes();
             let head_slot = self.head.get();
-            let mut prev: *mut FreeBlock = ptr::null_mut();
-            let mut prev_end = 0usize;
+            let mut prev: Option<ValidatedBlock> = None;
             let mut curr = *head_slot;
 
             while !curr.is_null() {
-                let Some(size) = validated_free_block_size(curr, mem_bytes, prev_end) else {
+                let min_addr = prev.map_or(0, |node| node.end);
+                let Some(block) = validate_block(curr, mem_bytes, min_addr) else {
                     return ListAllocOutcome::Corrupted;
                 };
-                let block_addr = curr as usize;
+                let block_addr = block.addr();
+                let size = block.size;
                 let data_start = block_addr + HEADER_SIZE;
                 let Some(user_addr) = data_start
                     .checked_add(PTR_SIZE)
@@ -231,40 +244,33 @@ impl WasmFreeListAllocator {
                 };
 
                 if size >= total_used {
-                    let next_block = (*curr).next;
+                    let next_block = block.next();
                     let remaining = size - total_used;
-                    if remaining >= HEADER_SIZE + 32 {
+                    let replacement = if remaining >= HEADER_SIZE + 32 {
                         let rem_addr = data_start + total_used;
                         let rem = rem_addr as *mut FreeBlock;
                         // `rem`은 검증된 블록 안에서 정렬·범위를 계산해 만든 파생 포인터다.
                         (*rem).size = remaining - HEADER_SIZE;
                         (*rem).next = next_block;
-                        (*curr).size = total_used;
-                        if prev.is_null() {
-                            *head_slot = rem;
-                        } else {
-                            // SAFETY: `prev`는 이전 순회 단계에서 검증된 노드다.
-                            (*prev).next = rem;
-                        }
-                    } else if prev.is_null() {
-                        *head_slot = next_block;
+                        block.set_size(total_used);
+                        rem
                     } else {
-                        // SAFETY: `prev`는 이전 순회 단계에서 검증된 노드다.
-                        (*prev).next = next_block;
+                        next_block
+                    };
+                    if let Some(node) = prev {
+                        node.set_next(replacement);
+                    } else {
+                        *head_slot = replacement;
                     }
 
                     // 활성 할당 표식과 원본 헤더 주소를 기록해 stale/double free를 차단한다.
-                    (*curr).next = (block_addr ^ ALLOC_MAGIC) as *mut FreeBlock;
+                    block.set_next((block_addr ^ ALLOC_MAGIC) as *mut FreeBlock);
                     *((user_addr - PTR_SIZE) as *mut usize) = block_addr;
                     return ListAllocOutcome::Allocated(user_addr as *mut u8);
                 }
 
-                prev = curr;
-                prev_end = block_addr
-                    .checked_add(HEADER_SIZE)
-                    .and_then(|end| end.checked_add(size))
-                    .unwrap_or(usize::MAX);
-                curr = (*curr).next;
+                prev = Some(block);
+                curr = block.next();
             }
             ListAllocOutcome::NotFound
         }
@@ -346,11 +352,11 @@ unsafe impl GlobalAlloc for WasmFreeListAllocator {
             let back_ptr_slot = (ptr_addr - PTR_SIZE) as *mut usize;
             let block_addr = *back_ptr_slot;
             let block = block_addr as *mut FreeBlock;
-            let Some(block_size) = validated_free_block_size(block, mem_bytes, 0) else {
+            let Some(block) = validate_block(block, mem_bytes, 0) else {
                 return;
             };
             let expected_magic = (block_addr ^ ALLOC_MAGIC) as *mut FreeBlock;
-            if (*block).next != expected_magic {
+            if block.next() != expected_magic {
                 return;
             }
             let Some(min_user_addr) = block_addr
@@ -359,19 +365,13 @@ unsafe impl GlobalAlloc for WasmFreeListAllocator {
             else {
                 return;
             };
-            let Some(block_end) = block_addr
-                .checked_add(HEADER_SIZE)
-                .and_then(|v| v.checked_add(block_size))
-            else {
-                return;
-            };
-            if ptr_addr < min_user_addr || ptr_addr > block_end {
+            if ptr_addr < min_user_addr || ptr_addr > block.end {
                 return;
             }
             // 매직과 백포인터 슬롯을 즉시 0으로 지워 재사용 영역에서의 이중 해제를 원천 차단한다.
-            (*block).next = ptr::null_mut();
+            block.set_next(ptr::null_mut());
             *back_ptr_slot = 0;
-            self.insert_and_coalesce(block);
+            self.insert_and_coalesce(block.ptr.as_ptr());
         }
     }
 }

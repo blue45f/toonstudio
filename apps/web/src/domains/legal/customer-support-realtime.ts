@@ -55,9 +55,9 @@ export const SUPPORT_QUICK_TEMPLATES: readonly SupportQuickTemplate[] = Object.f
   {
     id: "tpl-recovery",
     category: "manuscript-recovery",
-    labelKo: "원고/OPFS 저장 복구",
+    labelKo: "원고 저장 복구",
     subjectKo: "원고 자동저장 복구 문의",
-    starterMessageKo: "작업 중이던 에피소드 원고의 로컬 OPFS 스냅샷 복구 방법을 안내해 주세요.",
+    starterMessageKo: "작업 중이던 에피소드 원고의 이 브라우저 자동저장 복구 방법을 안내해 주세요.",
   },
   {
     id: "tpl-rights",
@@ -97,8 +97,8 @@ export function classifySupportIntent(text: string): SupportAiTriageResult {
       category: "manuscript-recovery",
       confidence: 0.92,
       instantChecklistKo: [
-        "스튜디오 우측 상단 [버전 기록]에서 OPFS 자동 체크포인트를 확인하세요.",
-        "다른 탭이 열려 있으면 리더 잠금을 해제한 뒤 새로고침하세요.",
+        "스튜디오 상단 [수정이력]에서 이 브라우저 자동 저장 기록을 확인해 주세요.",
+        "다른 탭이 열려 있으면 편집 잠금을 해제한 뒤 새로고침해 주세요.",
       ],
       suggestHumanEscalation: false,
       estimatedQueueMinutes: 2,

@@ -266,7 +266,6 @@ const REVIEWED_LICENSE_EXPRESSIONS = new Set([
   "(BSD-3-Clause OR GPL-2.0)",
   "CC0-1.0",
   "CC-BY-4.0",
-  "CC-BY-NC-4.0",
   "ISC",
   "LGPL-2.1",
   "LGPL-2.1-only",
@@ -276,6 +275,7 @@ const REVIEWED_LICENSE_EXPRESSIONS = new Set([
   "MPL-2.0",
   "MPL 2.0",
   "Public Domain",
+  "Python-2.0",
   REMOTION_LICENSE_EXPRESSION,
   "SGI-B-2.0",
   "Unlicense",
@@ -1487,16 +1487,16 @@ export function readFilesystemLicenseInventory() { // NOSONAR javascript:S3776
         [packageJson.version],
         detectedLicense,
       );
-      if (!REVIEWED_LICENSE_EXPRESSIONS.has(license)) {
-        throw new Error(
-          `Unreviewed production license expression: ${license || "(missing)"} (${packageJson.name}@${packageJson.version})`,
-        );
-      }
       validateReviewedRestrictedProductionDependency(
         packageJson.name,
         [packageJson.version],
         license,
       );
+      if (!REVIEWED_LICENSE_EXPRESSIONS.has(license)) {
+        throw new Error(
+          `Unreviewed production license expression: ${license || "(missing)"} (${packageJson.name}@${packageJson.version})`,
+        );
+      }
       const key = `${packageJson.name}\u0000${license}`;
       const existing = groupedPackages.get(key) ?? {
         name: packageJson.name,
@@ -1613,16 +1613,16 @@ export function parsePnpmLicenseInventory(raw) { // NOSONAR javascript:S3776
         versions,
         detectedLicense,
       );
-      if (!REVIEWED_LICENSE_EXPRESSIONS.has(license)) {
-        throw new Error(
-          `Unreviewed production license expression: ${license || "(missing)"} (${packageRecord.name}@${versions.join(",")})`,
-        );
-      }
       validateReviewedRestrictedProductionDependency(
         packageRecord.name,
         versions,
         license,
       );
+      if (!REVIEWED_LICENSE_EXPRESSIONS.has(license)) {
+        throw new Error(
+          `Unreviewed production license expression: ${license || "(missing)"} (${packageRecord.name}@${versions.join(",")})`,
+        );
+      }
       entries.push({
         name: packageRecord.name,
         versions,

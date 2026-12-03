@@ -332,6 +332,56 @@ export class HokusaiCanvas {
         }
     }
     /**
+     * Render `dirtyBounds` into the canvas-owned persistent scratch buffer
+     * without allocating per-frame heap memory once warmed up.
+     *
+     * Returns the valid byte length written into the scratch buffer (`0` when
+     * no dirty bounds are pending). Call `scratchPtr()` to read from linear
+     * memory before the next scratch render or `dispose()`.
+     *
+     * # Errors
+     * Returns an error if the canvas has already been disposed.
+     * @returns {number}
+     */
+    renderDirtyToScratch() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.hokusaicanvas_renderDirtyToScratch(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Render the entire canvas into the canvas-owned persistent scratch buffer
+     * and return its valid byte length.
+     *
+     * # Errors
+     * Returns an error if the canvas has already been disposed.
+     * @returns {number}
+     */
+    renderFullToScratch() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.hokusaicanvas_renderFullToScratch(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Clear all paint and cancel any active stroke.
      *
      * If the canvas contained tiles, the whole canvas becomes dirty so the
@@ -352,6 +402,22 @@ export class HokusaiCanvas {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
+    }
+    /**
+     * Valid byte length currently populated inside the persistent scratch buffer.
+     * @returns {number}
+     */
+    scratchLen() {
+        const ret = wasm.hokusaicanvas_scratchLen(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Linear-memory byte offset of the canvas-owned persistent scratch buffer.
+     * @returns {number}
+     */
+    scratchPtr() {
+        const ret = wasm.hokusaicanvas_scratchPtr(this.__wbg_ptr);
+        return ret >>> 0;
     }
     /**
      * @returns {number}

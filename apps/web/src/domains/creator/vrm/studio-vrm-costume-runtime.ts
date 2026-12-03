@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { costumeRegionKey } from "../contracts/character-document-v3/character-garment-look";
+
 import {
   classifyMeshName,
   resolveCostumeMaterialBaseHex,
@@ -98,14 +100,50 @@ export function collectStudioVrmCostumeMeshes(vrm: VRM): StudioVrmCostumeMeshEnt
   return entries;
 }
 
-/** 수집된 의상 메시에 표시/숨김·리컬러 상태를 적용한다. */
+/** G09 원본 의상의 재질(프리미티브) 영역 하나. */
+export interface StudioVrmCostumeRegionEntry {
+  /** `<메시 키>#m<재질 번호>` — 문서 · 같은 색 비교의 키. */
+  readonly key: string;
+  readonly meshKey: string;
+  readonly materialIndex: number;
+  /** 재질 이름에서 만든 기본 이름(사용자 이름이 없을 때 쓴다). */
+  readonly defaultLabel: string;
+  readonly slot: CostumeSlot;
+  /** 지금 재질의 원래 색(리컬러 전 기준색). */
+  readonly baseHex: string;
+}
+
+/** 수집된 의상 메시의 재질마다 영역을 만든다. 재질이 하나인 메시도 영역 하나다. */
+export function listStudioVrmCostumeRegions(entries: readonly StudioVrmCostumeMeshEntry[]): StudioVrmCostumeRegionEntry[] {
+  return entries.flatMap((entry) => {
+    const materials = Array.isArray(entry.mesh.material) ? entry.mesh.material : [entry.mesh.material];
+    // MToon 외곽선 재질(VRM 0.x 는 같은 메시에 외곽선 재질을 함께 싣는다)은 칠할 영역이 아니다.
+    return materials.flatMap((material, materialIndex) => material && (material as { isOutline?: boolean }).isOutline !== true ? [{
+      key: costumeRegionKey(entry.key, materialIndex),
+      meshKey: entry.key,
+      materialIndex,
+      defaultLabel: material.name || (materials.length > 1 ? `${entry.label} ${materialIndex + 1}` : entry.label),
+      slot: entry.slot,
+      baseHex: materialBaseHex(material),
+    }] : []);
+  });
+}
+
+/** 수집된 의상 메시에 표시/숨김·리컬러 상태를 적용한다. 재질 영역 색(`regions`)이 메시 색보다 우선한다. */
 export function applyStudioVrmCostumeState(
   entries: StudioVrmCostumeMeshEntry[],
   state: CostumeState,
 ) {
   for (const entry of entries) {
     entry.mesh.visible = !state.hidden.includes(entry.key);
-    const target = state.recolor[entry.key];
+    const meshTarget = state.recolor[entry.key];
+    const regionCount = Array.isArray(entry.mesh.material) ? entry.mesh.material.length : 1;
+    const regionTargets = Array.from({ length: regionCount }, (_, index) => state.regions?.[costumeRegionKey(entry.key, index)]);
+    const target = meshTarget ?? (regionTargets.some((region) => region?.color) ? "region" : undefined);
+    // PSD 영역 마스크가 사용자 이름을 레이어 이름으로 쓴다(색이 없는 영역도 이름은 붙는다).
+    (Array.isArray(entry.mesh.material) ? entry.mesh.material : [entry.mesh.material]).forEach((material, index) => {
+      if (material) material.userData.studioCostumeRegionLabel = regionTargets[index]?.label;
+    });
     if (!target && !isolatedCostumeMaterialMeshes.has(entry.mesh)) {
       const nativeMaterials = Array.isArray(entry.mesh.material)
         ? entry.mesh.material
@@ -125,17 +163,18 @@ export function applyStudioVrmCostumeState(
       ? isolateCostumeMaterialsForRecolor(entry.mesh)
       : (Array.isArray(entry.mesh.material) ? entry.mesh.material : [entry.mesh.material]);
 
-    materials.forEach((m) => {
+    materials.forEach((m, index) => {
       const mat = m as (THREE.Material & {
         color?: THREE.Color;
         userData: Record<string, unknown>;
       }) | undefined;
       if (!mat || !mat.color) return;
       if (mat.userData.__vrmMannequinActive === true) return;
+      const color = regionTargets[index]?.color ?? meshTarget;
 
-      if (target) {
+      if (color) {
         const base = materialBaseHex(mat);
-        mat.color.set(tintColor(base, target));
+        mat.color.set(tintColor(base, color));
         mat.userData.__vrmCostumeRecolorApplied = true;
         mat.needsUpdate = true;
         return;

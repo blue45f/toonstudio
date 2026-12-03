@@ -80,8 +80,57 @@ function hasAnyPrefix(path, prefixes) {
   return prefixes.some((prefix) => path.startsWith(prefix));
 }
 
-export function classifyChangedFiles(files) {
-  const extensions = new Set(files.map((file) => extname(file).toLowerCase()));
+const ISOLATED_TYPECHECK_TARGETS = Object.freeze([
+  ["apps/api/", ["pnpm", ["--filter", "@webtoon-nest/api", "run", "typecheck"]]],
+  ["apps/admin-web/", ["pnpm", ["run", "typecheck:admin"]]],
+  ["apps/brush-lab/", ["pnpm", ["run", "typecheck:brush-lab"]]],
+  ["deploy/cloudflare-realtime/", ["pnpm", ["run", "typecheck:cloudflare-realtime"]]],
+  ["deploy/cloudflare-static/", ["pnpm", ["run", "typecheck:cloudflare-static"]]],
+  ["deploy/cloudflare-analytics/", ["pnpm", ["run", "typecheck:cloudflare-analytics"]]],
+  ["deploy/cloudflare-apex-redirect/", ["pnpm", ["run", "typecheck:cloudflare-apex-redirect"]]],
+]);
+
+/**
+ * 변경된 파일 집합에 필요한 최소·완전 typecheck 실행 계획을 결정한다.
+ * - apps/api 단독 변경이면 전체 웹 typecheck 대신 @webtoon-nest/api만 수 초 안에 검사한다.
+ * - 로컬 harness:verify(`changedOnly: true`, CI/full 제외)에서 웹·스크립트 TS만 바뀐 경우
+ *   `typecheck-shards.mjs --changed-only`로 가용 메모리에 맞춰 빠르게 검사한다.
+ * - CI, --full, manifest·tsconfig·전역 .d.ts 변경은 전체 `pnpm run typecheck`를 유지한다.
+ */
+export function resolveTypecheckCommands(
+  files,
+  { changedOnly = false, staged = false, base = "origin/main" } = {},
+) {
+  const tsExtensions = new Set([".ts", ".tsx", ".mts", ".cts"]);
+  const manifest = files.some((file) =>
+    /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/u.test(file),
+  );
+  if (manifest) return [["pnpm", ["run", "typecheck"]]];
+
+  const tsFiles = files.filter((file) => tsExtensions.has(extname(file).toLowerCase()));
+  if (tsFiles.length === 0) return [];
+
+  const matched = new Map();
+  let needsRootWeb = false;
+  for (const file of tsFiles) {
+    const isolated = ISOLATED_TYPECHECK_TARGETS.find(([prefix]) => file.startsWith(prefix));
+    if (isolated) {
+      matched.set(isolated[0], isolated[1]);
+      continue;
+    }
+    if (file.endsWith(".d.ts")) return [["pnpm", ["run", "typecheck"]]];
+    needsRootWeb = true;
+  }
+  if (!needsRootWeb) return [...matched.values()];
+  if (!changedOnly) return [["pnpm", ["run", "typecheck"]]];
+  const scopeArg = staged ? "--staged" : `--base=${base}`;
+  return [
+    [process.execPath, ["scripts/typecheck-shards.mjs", "--changed-only", scopeArg]],
+    ...matched.values(),
+  ];
+}
+
+export function classifyChangedFiles(files, options = {}) {
   const manifest = files.some((file) =>
     /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/u.test(file),
   );
@@ -92,15 +141,15 @@ export function classifyChangedFiles(files) {
     file.endsWith(".md")
     || file.endsWith(".mdc")
     || file === ".gitmessage.ko"
-    || file.startsWith("docs/"),
+    || (file.startsWith("docs/") && !file.endsWith(".mts")),
   );
   const needsArchitecture = manifest || files.some((file) =>
     hasAnyPrefix(file, ["apps/", "packages/", "crates/", "config/architecture-"])
     || file.startsWith("scripts/validate-")
     || file === "ARCHITECTURE.md",
   );
-  const needsTypecheck = manifest
-    || [".ts", ".tsx", ".mts", ".cts"].some((extension) => extensions.has(extension));
+  const typecheckCommands = resolveTypecheckCommands(files, options);
+  const needsTypecheck = typecheckCommands.length > 0;
   const needsDependencyAudit = files.some((file) =>
     file === "package.json" || file === "pnpm-lock.yaml" || file.endsWith("/package.json"),
   );
@@ -108,7 +157,16 @@ export function classifyChangedFiles(files) {
     file.startsWith("apps/web/") && [".tsx", ".css", ".scss"].includes(extname(file)),
   );
   const api = files.some((file) => file.startsWith("apps/api/"));
-  return { api, docsOnly, needsArchitecture, needsDependencyAudit, needsTypecheck, source, ui };
+  return {
+    api,
+    docsOnly,
+    needsArchitecture,
+    needsDependencyAudit,
+    needsTypecheck,
+    source,
+    typecheckCommands,
+    ui,
+  };
 }
 
 export function inspectHarness(root = ROOT) {
@@ -308,7 +366,9 @@ function buildNamingVerifyArgs(options) {
       capture: true,
       allowFailure: true,
     });
-    if ((baseExists.status ?? 1) === 0) args.push(`--base=${baseRef}`);
+    if ((baseExists.status ?? 1) === 0 && (baseExists.stdout ?? "").trim().length > 0) {
+      args.push(`--base=${baseRef}`);
+    }
   }
   return args;
 }
@@ -334,9 +394,16 @@ function verify(options) {
   run(process.execPath, ["scripts/lint-changed.mjs", sourceArgument]);
   run(process.execPath, ["scripts/secretlint-files.mjs", sourceArgument]);
 
-  const classification = classifyChangedFiles(files);
+  const isCi = Boolean(process.env.CI || process.env.GITHUB_ACTIONS);
+  const classification = classifyChangedFiles(files, {
+    changedOnly: !isCi && !options.full && !options.prePush,
+    staged: options.staged,
+    base: options.base,
+  });
   if (classification.needsArchitecture) run("pnpm", ["run", "validate:architecture"]);
-  if (classification.needsTypecheck) run("pnpm", ["run", "typecheck"]);
+  for (const [command, commandArgs] of classification.typecheckCommands) {
+    run(command, commandArgs);
+  }
   if (classification.source) run(process.execPath, ["scripts/run-changed-unit-tests.mjs", sourceArgument]);
 
   if (options.full) {

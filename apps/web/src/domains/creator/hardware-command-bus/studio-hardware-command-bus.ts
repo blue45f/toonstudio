@@ -25,7 +25,9 @@ export type StudioHardwareCommand =
   | { readonly kind: "history-undo"; readonly source: HardwareCommandSource }
   | { readonly kind: "history-redo"; readonly source: HardwareCommandSource }
   | { readonly kind: "activate-eyedropper"; readonly source: HardwareCommandSource }
-  | { readonly kind: "activate-tool"; readonly tool: StudioHardwareToolId; readonly source: HardwareCommandSource };
+  | { readonly kind: "activate-tool"; readonly tool: StudioHardwareToolId; readonly source: HardwareCommandSource }
+  | { readonly kind: "palette-swatch"; readonly cssOklch: string; readonly labelKo: string; readonly l: number; readonly c: number; readonly h: number; readonly source: HardwareCommandSource }
+  | { readonly kind: "light-angle"; readonly azimuthDeg: number; readonly elevationDeg: number; readonly intensity: number; readonly source: HardwareCommandSource };
 
 export type StudioHardwareCommandKind = StudioHardwareCommand["kind"];
 export type StudioHardwareDispatchStatus = "executed" | "queued-stroke-active" | "no-subscribers";
@@ -62,6 +64,7 @@ const DEFAULT_QR_BROADCAST_CHANNEL = "toonstudio-hardware-remote-v1";
 const VALID_TOOLS = new Set<string>(["select", "pen", "eraser"]);
 const VALID_QR_SOURCES = new Set<string>(["qr-mobile-remote", "companion-bridge"]);
 const FORBIDDEN_OBJECT_KEYS = new Set<string>(["__proto__", "constructor", "prototype"]);
+const VALID_OKLCH_PATTERN = /^oklch\(\s*[0-9.]+%?\s+[0-9.]+\s+[0-9.]+(?:\s*\/\s*[0-9.]+%?)?\s*\)$/u;
 
 const subscribers = new Set<StudioHardwareCommandSubscriber>();
 const stateListeners = new Set<() => void>();
@@ -93,17 +96,12 @@ function hasForbiddenOwnKeys(record: Record<string, unknown>): boolean {
   return false;
 }
 
-function readStrictFiniteNumber(
-  record: Record<string, unknown>,
-  keys: readonly string[],
-  min: number,
-  max: number,
-): number | null {
+function readStrictFiniteNumber(record: Record<string, unknown>, keys: readonly string[], min: number, max: number, allowZero = false): number | null {
   for (const key of keys) {
     if (Object.prototype.hasOwnProperty.call(record, key)) {
       const candidate = record[key];
       if (typeof candidate !== "number" || !Number.isFinite(candidate)) return null;
-      if (candidate === 0 || candidate < min || candidate > max) return null;
+      if ((!allowZero && candidate === 0) || candidate < min || candidate > max) return null;
       return Math.round(candidate * 100) / 100;
     }
   }
@@ -112,19 +110,7 @@ function readStrictFiniteNumber(
 
 /** 스트로크 중 즉시 실행 시 획이 끊기거나 상태가 어긋날 수 있는 파괴적·모달 명령 여부를 판별한다. */
 export function isDestructiveHardwareCommand(command: StudioHardwareCommand): boolean {
-  switch (command.kind) {
-    case "history-undo":
-    case "history-redo":
-    case "toggle-layer-visibility":
-    case "activate-eyedropper":
-    case "activate-tool":
-      return true;
-    case "brush-size-delta":
-    case "canvas-zoom-delta":
-    case "canvas-rotate-delta":
-    case "layer-opacity-delta":
-      return false;
-  }
+  return command.kind === "history-undo" || command.kind === "history-redo" || command.kind === "toggle-layer-visibility" || command.kind === "activate-eyedropper" || command.kind === "activate-tool";
 }
 
 /** 하드웨어 커맨드를 한국어 상태 배지 문구로 요약한다. */
@@ -148,6 +134,10 @@ export function formatHardwareCommandSummaryKo(command: StudioHardwareCommand): 
       return "스포이드 전환";
     case "activate-tool":
       return `${command.tool === "select" ? "선택" : command.tool === "pen" ? "펜" : "지우개"} 도구 전환`;
+    case "palette-swatch":
+      return `팔레트 ${command.labelKo}`;
+    case "light-angle":
+      return `3D 조명 ${command.azimuthDeg}°`;
   }
 }
 
@@ -287,6 +277,26 @@ export function parseQrMobileRemoteMessage(rawPayload: unknown): StudioHardwareC
       if (typeof rawTool !== "string" || !VALID_TOOLS.has(rawTool)) return null;
       return Object.freeze({ kind: "activate-tool", tool: rawTool as StudioHardwareToolId, source });
     }
+    case "palette-swatch": {
+      const cssOklch = typeof parsed["cssOklch"] === "string" ? parsed["cssOklch"].trim() : "";
+      const labelKo = typeof parsed["labelKo"] === "string" ? parsed["labelKo"].trim() : "";
+      const l = readStrictFiniteNumber(parsed, ["l"], 0, 1, true);
+      const c = readStrictFiniteNumber(parsed, ["c"], 0, 0.5, true);
+      const h = readStrictFiniteNumber(parsed, ["h"], 0, 360, true);
+      const hasControlChar = Array.from(labelKo).some((ch) => {
+        const code = ch.charCodeAt(0);
+        return code < 0x20 || code === 0x7f;
+      });
+      if (cssOklch.length > 64 || !VALID_OKLCH_PATTERN.test(cssOklch) || labelKo.length === 0 || labelKo.length > 48 || hasControlChar || l === null || c === null || h === null) return null;
+      return Object.freeze({ kind: "palette-swatch", cssOklch, labelKo, l, c, h, source });
+    }
+    case "light-angle": {
+      const azimuthDeg = readStrictFiniteNumber(parsed, ["azimuthDeg"], -180, 180, true);
+      const elevationDeg = readStrictFiniteNumber(parsed, ["elevationDeg"], -90, 90, true);
+      const intensity = readStrictFiniteNumber(parsed, ["intensity"], 0, 1, true);
+      if (azimuthDeg === null || elevationDeg === null || intensity === null) return null;
+      return Object.freeze({ kind: "light-angle", azimuthDeg, elevationDeg, intensity, source });
+    }
     default:
       return null;
   }
@@ -393,8 +403,18 @@ export function attachQrMobileRemoteBroadcastChannel(channelName = DEFAULT_QR_BR
   if (typeof BroadcastChannel === "undefined") return () => undefined;
   const channel = new BroadcastChannel(channelName);
   const handleMessage = (event: MessageEvent<unknown>): void => {
-    const command = parseQrMobileRemoteMessage(event.data);
-    if (command) dispatchStudioHardwareCommand(command);
+    const data = event.data;
+    if (isPlainRecord(data) && !hasForbiddenOwnKeys(data) && data["kind"] === "qr-remote-ping") {
+      const sessionId = typeof data["sessionId"] === "string" ? data["sessionId"].slice(0, 64) : null;
+      try { if (typeof channel.postMessage === "function") channel.postMessage({ kind: "qr-remote-pong", sessionId, source: "companion-bridge" }); } catch { /* ignore closed */ }
+      return;
+    }
+    const command = parseQrMobileRemoteMessage(data);
+    if (!command) return;
+    dispatchStudioHardwareCommand(command);
+    if (isPlainRecord(data) && typeof data["sessionId"] === "string" && typeof channel.postMessage === "function") {
+      try { channel.postMessage({ kind: "qr-remote-ack", sessionId: data["sessionId"].slice(0, 64), seq: typeof data["seq"] === "number" ? data["seq"] : undefined, source: "companion-bridge" }); } catch { /* ignore closed */ }
+    }
   };
   channel.addEventListener("message", handleMessage);
   return () => {

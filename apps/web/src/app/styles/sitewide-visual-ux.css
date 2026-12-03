@@ -291,12 +291,14 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   }
 }
 
-:root[data-design-theme="contrast"] {
+:root[data-design-theme="contrast"],
+:root[data-contrast="more"] {
   --site-focus-ring-width: 3px;
 }
 
-:root[data-design-theme="contrast"] :focus-visible {
-  outline: var(--site-focus-ring-width) solid var(--color-accent) !important;
+:root[data-design-theme="contrast"] :focus-visible,
+:root[data-contrast="more"] :focus-visible {
+  outline: var(--site-focus-ring-width, 3px) solid var(--color-focus-ring, var(--color-accent)) !important;
   outline-offset: 3px !important;
 }
 
@@ -306,16 +308,39 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   [role="listbox"],
   [role="tooltip"],
   [data-site-chrome],
+  [data-slot="card"],
+  [data-surface="card"],
+  [data-surface="panel"],
+  [data-studio-tool-popover="true"],
+  [data-studio-menu-popover="true"]
+),
+:root[data-contrast="more"] :is(
+  [role="dialog"],
+  [role="menu"],
+  [role="listbox"],
+  [role="tooltip"],
+  [data-site-chrome],
+  [data-slot="card"],
+  [data-surface="card"],
+  [data-surface="panel"],
   [data-studio-tool-popover="true"],
   [data-studio-menu-popover="true"]
 ) {
+  border-width: 2px !important;
   border-color: var(--color-line-strong) !important;
   backdrop-filter: none !important;
   box-shadow: none !important;
 }
 
-:root[data-design-theme="contrast"] :is(button, input, select, textarea, [role="button"], [role="tab"], [role="option"]) {
+:root[data-design-theme="contrast"] :is(button, input, select, textarea, [role="button"], [role="tab"], [role="option"]),
+:root[data-contrast="more"] :is(button, input, select, textarea, [role="button"], [role="tab"], [role="option"]) {
+  border-width: 2px;
   border-color: var(--color-line-strong);
+}
+
+:root[data-design-theme="contrast"] :is([aria-pressed="true"], [aria-selected="true"], [data-selected="true"]),
+:root[data-contrast="more"] :is([aria-pressed="true"], [aria-selected="true"], [data-selected="true"]) {
+  border-color: var(--color-accent) !important;
 }
 
 /* 고대비 테마의 44px 바닥. [data-own-control-size] 화면(가상 스튜디오 HUD·입장 로비)은 위 높이 바닥과 같은 이유로 면제하고
@@ -332,11 +357,14 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   min-block-size: var(--site-control-size) !important;
 }
 
-:root[data-design-theme="contrast"] :disabled {
-  opacity: 0.72;
+:root[data-design-theme="contrast"] :disabled,
+:root[data-contrast="more"] :disabled {
+  opacity: 0.82;
+  border-style: dashed;
 }
 
-:root[data-design-theme="contrast"] [data-auth-modal="true"] {
+:root[data-design-theme="contrast"] [data-auth-modal="true"],
+:root[data-contrast="more"] [data-auth-modal="true"] {
   --color-fg-3: var(--color-fg-2);
   border-width: 2px;
   border-color: var(--color-line-strong);
@@ -344,26 +372,31 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   box-shadow: none;
 }
 
-:root[data-design-theme="contrast"] [data-auth-modal="true"] :is(input, button, [role="tab"]) {
+:root[data-design-theme="contrast"] [data-auth-modal="true"] :is(input, button, [role="tab"]),
+:root[data-contrast="more"] [data-auth-modal="true"] :is(input, button, [role="tab"]) {
   min-block-size: var(--site-control-size);
+  border-width: 2px;
   border-color: var(--color-line-strong);
 }
 
-:root[data-design-theme="contrast"] [data-auth-modal="true"] input {
+:root[data-design-theme="contrast"] [data-auth-modal="true"] input,
+:root[data-contrast="more"] [data-auth-modal="true"] input {
   background: var(--color-panel);
   color: var(--color-fg);
   caret-color: var(--color-accent);
 }
 
-:root[data-design-theme="contrast"] ::placeholder {
+:root[data-design-theme="contrast"] ::placeholder,
+:root[data-contrast="more"] ::placeholder {
   color: var(--color-fg-3);
   opacity: 1;
 }
 
-:root[data-design-theme="contrast"] #main-content :is(p, li, dd) a[href] {
+:root[data-design-theme="contrast"] #main-content :is(p, li, dd) a[href],
+:root[data-contrast="more"] #main-content :is(p, li, dd) a[href] {
   text-decoration-line: underline;
-  text-decoration-thickness: 0.12em;
-  text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.22em;
 }
 
 :root[data-design-theme="contrast"] :is(
@@ -372,17 +405,28 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   [data-studio-select-options="true"],
   [data-studio-tool-rail="true"],
   [data-studio-inspector="true"],
-  [data-studio-layer-navigator="true"]
+  [data-studio-layer-navigator="true"],
+  [data-studio-status-bar="true"]
+),
+:root[data-contrast="more"] :is(
+  [data-studio-app-menubar="true"],
+  [data-studio-draw-options="true"],
+  [data-studio-select-options="true"],
+  [data-studio-tool-rail="true"],
+  [data-studio-inspector="true"],
+  [data-studio-layer-navigator="true"],
+  [data-studio-status-bar="true"]
 ) {
   background: var(--color-panel);
   border-width: 2px;
+  border-color: var(--color-line-strong);
   box-shadow: none;
 }
 
 @media (prefers-contrast: more) {
   :root { --site-focus-ring-width: 3px; }
   :focus-visible {
-    outline-width: var(--site-focus-ring-width) !important;
+    outline: var(--site-focus-ring-width, 3px) solid var(--color-focus-ring, var(--color-accent)) !important;
     outline-offset: 3px !important;
   }
   :is(
@@ -391,15 +435,28 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
     [role="listbox"],
     [role="tooltip"],
     [data-site-chrome],
+    [data-slot="card"],
+    [data-surface="card"],
+    [data-surface="panel"],
     [data-studio-tool-popover="true"],
     [data-studio-menu-popover="true"]
   ) {
+    border-width: 2px !important;
     border-color: var(--color-line-strong) !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
   }
   :is(button, input, select, textarea, [role="button"], [role="tab"], [role="option"]) {
+    border-width: 2px;
     border-color: var(--color-line-strong);
+  }
+  :is([aria-pressed="true"], [aria-selected="true"], [data-selected="true"]) {
+    border-color: var(--color-accent) !important;
+  }
+  #main-content :is(p, li, dd) a[href] {
+    text-decoration-line: underline;
+    text-decoration-thickness: 0.14em;
+    text-underline-offset: 0.22em;
   }
   [data-auth-modal="true"] {
     --color-fg-3: var(--color-fg-2);
@@ -410,6 +467,7 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   }
   [data-auth-modal="true"] :is(input, button, [role="tab"]) {
     min-block-size: var(--site-control-size);
+    border-width: 2px;
     border-color: var(--color-line-strong);
   }
 }
@@ -445,17 +503,22 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   html:has(nav[data-site-product]) {
     scroll-padding-bottom: calc(9rem + env(safe-area-inset-bottom));
   }
-  body:has(nav[data-site-product]) #main-content {
+  body:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content {
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 }
 
 @media (max-width: 390px) {
-  body:has(nav[data-site-product]) #main-content {
+  body:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content {
     padding-bottom: calc(7rem + env(safe-area-inset-bottom));
     scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
+}
+
+/* 푸터가 존재하는 화면은 본문-푸터 사이 과다 공백을 막기 위해 하단 탭·플로팅 스택 회피 여백을 푸터 끝으로 단일화한다. */
+body:has([data-site-chrome="footer"]) #main-content {
+  padding-block-end: 0;
 }
 
 /* 열린 대화상자가 작업을 소유하는 동안 기존 홍보는 숨기고 닫힌 뒤 원래 상태로 복원한다. */
@@ -490,6 +553,10 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   [data-studio-beta-notice="true"] {
     width: 100%;
     max-width: 31rem;
+  }
+  [data-studio-beta-notice-host="true"][data-studio-beta-notice-surface="home"] [data-studio-beta-notice="true"][data-studio-beta-notice-expanded="false"] {
+    width: fit-content;
+    max-width: min(21rem, calc(100vw - 1.5rem - var(--site-float-column)));
   }
   [data-beta-open-prompt="engaged"] [data-beta-open-header] {
     align-items: center;
@@ -539,7 +606,7 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
     bottom: var(--site-beta-open-wide-bottom);
     margin-inline: 0;
   }
-  :root:has([data-beta-open-prompt="engaged"][data-beta-open-variant="compact"]) .site-footer__meta:last-child {
+  :root:has([data-beta-open-prompt="engaged"][data-beta-open-variant="compact"]) .site-footer__inner > .site-footer__meta:last-child {
     padding-block-end: max(
       calc(6rem + env(safe-area-inset-bottom)),
       calc(var(--site-beta-open-wide-bottom) + var(--beta-open-compact-height, 0px) + 0.75rem)
@@ -559,7 +626,7 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   /* 스튜디오 베타 확인은 화면 맨 아래 줄을 쓰므로 같은 줄 오른쪽의 ⚙ 행(약 17rem)과 폭이 닿지 않게
      좁은 태블릿(768px)에서는 호스트 폭(100%) 기준으로 줄여 스크롤바 오버플로를 막는다. */
   [data-studio-beta-notice="true"] {
-    width: min(31rem, calc(100% - 19rem));
+    width: min(25rem, calc(100vw - 19rem));
   }
 }
 
@@ -600,6 +667,28 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   border-color: var(--color-control-border);
   background-color: var(--color-control-fill);
   color: var(--color-fg);
+}
+:root[data-design-theme] :where(select:not([multiple]):not([size])) {
+  -webkit-appearance: none;
+  appearance: none;
+  line-height: 1.35;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem 2.15rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2378716c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.95rem 0.95rem;
+}
+:root[data-design-theme][dir="rtl"] :where(select:not([multiple]):not([size])) {
+  background-position: left 0.65rem center;
+}
+@media (forced-colors: active) {
+  :root[data-design-theme] :where(select:not([multiple]):not([size])) {
+    -webkit-appearance: auto;
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.75rem;
+  }
 }
 :root[data-design-theme] :where(
   input:not([type]),

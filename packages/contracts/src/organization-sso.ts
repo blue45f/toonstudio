@@ -1,8 +1,10 @@
 /**
  * 조직 SSO(사내 계정 로그인) 서버 계약의 정본.
  *
- * v1은 OIDC만 지원한다. 구글 워크스페이스와 Entra ID는 둘 다 OIDC 제공자라
- * 같은 흐름으로 로그인한다. SAML은 별도 항목으로 분리한다.
+ * OIDC와 SAML 2.0을 지원한다. 구글 워크스페이스와 Entra ID는 둘 다 OIDC 제공자라
+ * 같은 흐름으로 로그인하고, SAML은 Okta·OneLogin·ADFS 같은 기업 IdP에서 쓴다.
+ * SAML 제공자는 client_id/client_secret 대신 IdP 메타데이터(엔티티 ID·SSO URL·
+ * 서명 인증서)로 등록한다.
  *
  * 조직 SSO는 "직원만 들어오는 로그인"을 만든다. 조직 관리자가 IdP를 등록하면
  * 구성원은 사내 계정으로 로그인할 수 있고, 허용 도메인 밖 이메일은 들어오지
@@ -19,7 +21,15 @@ import {
   type OrganizationRole,
 } from "./production-organization";
 
-export type OrganizationSsoProviderKind = "oidc";
+export type OrganizationSsoProviderKind = "oidc" | "saml";
+
+/** SAML SP AuthnRequest 서명 알고리즘. 기본값은 RSA-SHA256이다. RSA-SHA1은 서명을 요구하면서 SHA-256을 받지 않는 구형 IdP용으로만 둔다. */
+export type SamlSignatureAlgorithm = "rsa-sha256" | "rsa-sha1";
+
+export function normalizeSamlSignatureAlgorithm(input: unknown): SamlSignatureAlgorithm {
+  if (input === "rsa-sha1") return "rsa-sha1";
+  return "rsa-sha256";
+}
 
 /** 무료 조직 SSO 정책 v1. 한도는 서버가 강제하고, 운영 정책 확장은 별도 항목으로 분리한다. */
 export const ORGANIZATION_SSO_FREE_POLICY = Object.freeze({
@@ -34,12 +44,28 @@ export interface OrganizationSsoProviderSummary {
   readonly organizationId: string;
   readonly kind: OrganizationSsoProviderKind;
   readonly displayName: string;
-  /** IdP issuer URL. 끝 슬래시는 정규화해 제거한다. */
+  /**
+   * IdP 식별자. OIDC는 issuer URL, SAML은 IdP 엔티티 ID다.
+   * 끝 슬래시는 OIDC에서만 정규화해 제거한다.
+   */
   readonly issuer: string;
-  /** issuer의 호스트 부분만. 로그인 화면에서 "어느 회사 계정인지"를 보여 준다. */
+  /** issuer의 호스트 부분만. SAML 엔티티 ID가 URN이면 원문을 그대로 둔다. */
   readonly issuerHost: string;
-  /** client_id는 앞 4자리만 노출하고 나머지는 가린다. client_secret은 절대 내보내지 않는다. */
-  readonly clientIdMasked: string;
+  /**
+   * client_id는 앞 4자리만 노출하고 나머지는 가린다. client_secret은 절대 내보내지 않는다.
+   * SAML 제공자는 client_id가 없어 null이다.
+   */
+  readonly clientIdMasked: string | null;
+  /** SAML IdP SSO 엔드포인트. OIDC 제공자는 null이다. */
+  readonly samlSsoUrl: string | null;
+  /** SAML IdP 서명 인증서 지문(SHA-256, 콜론 구분 대문자 16진수). OIDC 제공자는 null이다. */
+  readonly samlCertificateFingerprint: string | null;
+  /** SP가 AuthnRequest에 서명하는지. 기본값은 false(미서명 유지)다. */
+  readonly samlSignAuthnRequest: boolean;
+  /** AuthnRequest 서명 알고리즘. 서명을 끄면 null이다. */
+  readonly samlSignatureAlgorithm: SamlSignatureAlgorithm | null;
+  /** SP 서명 인증서 지문(SHA-256). 서명을 끄거나 인증서가 없으면 null이다. 개인키는 절대 내보내지 않는다. */
+  readonly samlSigningCertificateFingerprint: string | null;
   readonly allowedDomains: readonly string[];
   readonly autoProvision: boolean;
   readonly requireSso: boolean;
@@ -137,4 +163,77 @@ export function maskSsoClientId(clientId: string): string {
 /** SSO 로그인에 쓰는 account 행의 provider 값. 조직 SSO 제공자마다 구분한다. */
 export function ssoAccountProvider(providerId: string): string {
   return `sso:${providerId}`;
+}
+
+/**
+ * SAML IdP 엔티티 ID. SAML 명세상 엔티티 ID는 URI지만, IdP마다 https URL·
+ * http URL·URN 형태가 섞여 있어 형식은 공백 없는 1~320자 문자열로만 검증한다.
+ * 서명 검증 때 IdP 응답의 Issuer와 정확히 일치하는지를 따로 확인한다.
+ */
+export function normalizeSamlEntityId(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 320) return null;
+  for (const ch of trimmed) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code <= 0x20 || code === 0x7f) return null;
+  }
+  return trimmed;
+}
+
+/**
+ * SAML IdP SSO 엔드포인트. https URL이어야 하고, 사용자 정보·해시가 없어야 한다.
+ * 일부 IdP가 SSO URL에 쿼리를 붙이므로 쿼리는 허용한다.
+ */
+export function normalizeSamlSsoUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 2048) return null;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.hash) return null;
+  if (!url.hostname || url.port) return null;
+  return trimmed;
+}
+
+const SAML_CERTIFICATE_PEM_PATTERN =
+  /^-----BEGIN CERTIFICATE-----\s+([A-Za-z0-9+/=\r\n]+?)\s+-----END CERTIFICATE-----$/u;
+
+const SAML_PRIVATE_KEY_PEM_PATTERN =
+  /^-----BEGIN (?:RSA )?PRIVATE KEY-----\s+([A-Za-z0-9+/=\r\n]+?)\s+-----END (?:RSA )?PRIVATE KEY-----$/u;
+
+/**
+ * SP 서명 개인키(PEM, PKCS#8 `PRIVATE KEY` 또는 PKCS#1 `RSA PRIVATE KEY`).
+ * 형태만 검사하고, 실제 파싱·인증서와의 짝 검사는 서버(API)에서 한다.
+ * 암호화된 개인키(`ENCRYPTED PRIVATE KEY`)는 받지 않는다.
+ */
+export function normalizeSamlPrivateKey(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 8192) return null;
+  const match = SAML_PRIVATE_KEY_PEM_PATTERN.exec(trimmed);
+  if (!match) return null;
+  const body = match[1].replace(/[\r\n]/gu, "");
+  if (body.length === 0 || body.length % 4 !== 0 || !/^[A-Za-z0-9+/=]+$/u.test(body)) return null;
+  return trimmed;
+}
+
+
+/**
+ * SAML IdP 서명 인증서(PEM). 형태만 검사하고, 실제 X.509 파싱·지문 계산은
+ * 서버(API)에서 한다. 인증서 본문이 base64가 아니면 null이다.
+ */
+export function normalizeSamlCertificate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed.length > 8192) return null;
+  const match = SAML_CERTIFICATE_PEM_PATTERN.exec(trimmed);
+  if (!match) return null;
+  const body = match[1].replace(/[\r\n]/gu, "");
+  if (body.length === 0 || body.length % 4 !== 0 || !/^[A-Za-z0-9+/=]+$/u.test(body)) return null;
+  return trimmed;
 }

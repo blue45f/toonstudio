@@ -15,8 +15,11 @@ import {
   Sparkles,
   TimerReset,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { Suspense, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+import type { CutSignalCutInput } from "./cut-signal-lights";
 
 import type {
   EpisodeCollaboration,
@@ -51,6 +54,11 @@ import { ProductionWorkspaceSheetDriveSuite } from "./ProductionWorkspaceSheetDr
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+const LazyCutSignalLightsPanel = lazyRetry(
+  () => import("./CutSignalLightsPanel").then((m) => ({ default: m.CutSignalLightsPanel })),
+  "CutSignalLightsPanel",
+);
 
 interface ProductionEpisodeOperationsWorkspaceProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -464,8 +472,22 @@ export function ProductionEpisodeOperationsWorkspace({
   canEdit,
 }: ProductionEpisodeOperationsWorkspaceProps) {
   const [filter, setFilter] = useState<Filter>("active");
+  const [cutSignalsOpen, setCutSignalsOpen] = useState(false);
   const bt = useBilingual("ProductionEpisodeOperationsWorkspace.labels");
   const overview = useMemo(() => deriveProductionOperationsOverview(aggregate), [aggregate]);
+  const cutSignalInputs = useMemo<readonly CutSignalCutInput[]>(
+    () =>
+      aggregate.cutPlans.map((cut) => ({
+        cutId: cut.cutId,
+        label: `${cut.order}컷${cut.framing ? ` · ${cut.framing}` : ""}`,
+        layers: cut.layerRequirements.map((name, idx) => ({
+          id: `${cut.cutId}:layer:${idx}`,
+          name,
+          visible: true,
+        })),
+      })),
+    [aggregate.cutPlans],
+  );
   const rows = overview.rows.filter((row) => {
     if (filter === "all") return true;
     if (filter === "attention") return row.health === "critical" || row.health === "risk" || row.health === "unplanned";
@@ -554,6 +576,31 @@ export function ProductionEpisodeOperationsWorkspace({
             </div>
           ))}
         </div>
+      </details>
+
+      <details
+        data-testid="episode-operations-cut-signal-lights-disclosure"
+        className="rounded-2xl border border-line bg-card p-4"
+        onToggle={(event) => {
+          if (event.currentTarget.open) setCutSignalsOpen(true);
+        }}
+      >
+        <summary
+          onClick={() => setCutSignalsOpen(true)}
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span>{bt("미완성 컷 신호등 규칙 점검", "Incomplete cut signal lights check")}</span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">
+            {bt(`${cutSignalInputs.length}컷 대상`, `${cutSignalInputs.length} cuts`)}
+          </span>
+        </summary>
+        {cutSignalsOpen ? (
+          <div className="mt-4 border-t border-line pt-4">
+            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("컷 신호등 점검을 여는 중…", "Opening cut signal lights…")}</p>}>
+              <LazyCutSignalLightsPanel cuts={cutSignalInputs} />
+            </Suspense>
+          </div>
+        ) : null}
       </details>
 
       <ProductionJiraConfluenceWorkflowSuite />

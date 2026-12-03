@@ -242,6 +242,24 @@ export async function captureStudioSkiaDocumentForExport(
       context.save();
       try {
         context.globalCompositeOperation = "destination-over";
+        const scale = input.exportScale;
+        const groups = page.groups ?? [];
+        for (let index = elements.length - 1; index >= 0; index -= 1) {
+          const el = elements[index];
+          if (!el || el.type !== "frame" || isEffectivelyHidden(el, groups) || (el.opacity ?? 1) < 0.999) continue;
+          context.fillStyle = el.bgColor ?? "#ffffff";
+          if (el.points && el.points.length >= 6) {
+            context.beginPath();
+            context.moveTo((el.x + (el.points[0] ?? 0)) * scale, (el.y + (el.points[1] ?? 0)) * scale);
+            for (let p = 2; p + 1 < el.points.length; p += 2) {
+              context.lineTo((el.x + (el.points[p] ?? 0)) * scale, (el.y + (el.points[p + 1] ?? 0)) * scale);
+            }
+            context.closePath();
+            context.fill();
+          } else {
+            context.fillRect(el.x * scale, el.y * scale, el.width * scale, el.height * scale);
+          }
+        }
         context.fillStyle = page.bg;
         context.fillRect(0, 0, width, height);
       } finally {

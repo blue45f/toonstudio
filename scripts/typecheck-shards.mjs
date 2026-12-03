@@ -6,11 +6,41 @@ import { tmpdir, totalmem } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  buildScopedTsconfig,
+  collectChangedTypecheckTargets,
+  isScopedWebTypecheckPath,
+} from "./lib/typecheck-changed-scope.mjs";
+import {
+  clampHeapToFreeMemory,
+  DEFAULT_HEAP_MB,
+  DEFAULT_MAX_SOURCE_BYTES,
+  FREE_MEMORY_HEADROOM_RATIO,
+  MIB,
+  MIN_SAFE_HEAP_MB,
+  parseDarwinVmStatAvailableBytes,
+  readHostAvailableMemoryBytes,
+  resolveAdaptiveTypecheckLimits,
+  resolveRuntimeExecutionBudget,
+} from "./lib/typecheck-memory-budget.mjs";
+
+export {
+  buildScopedTsconfig,
+  clampHeapToFreeMemory,
+  collectChangedTypecheckTargets,
+  DEFAULT_HEAP_MB,
+  DEFAULT_MAX_SOURCE_BYTES,
+  FREE_MEMORY_HEADROOM_RATIO,
+  isScopedWebTypecheckPath,
+  MIN_SAFE_HEAP_MB,
+  parseDarwinVmStatAvailableBytes,
+  readHostAvailableMemoryBytes,
+  resolveAdaptiveTypecheckLimits,
+  resolveRuntimeExecutionBudget,
+};
+
 export const REPOSITORY_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const WORKER_PATH = fileURLToPath(new URL("./typecheck-shards-worker.mjs", import.meta.url));
-const GIB = 1024 ** 3;
-export const DEFAULT_HEAP_MB = 8192;
-export const DEFAULT_MAX_SOURCE_BYTES = 4 * 1024 * 1024;
 
 export function diagnosticKey(diagnostic) {
   return JSON.stringify(diagnostic);
@@ -19,50 +49,6 @@ export function diagnosticKey(diagnostic) {
 export function mergeDiagnostics(groups) {
   const records = new Map(groups.flat().map((record) => [diagnosticKey(record), record]));
   return [...records.values()].sort((left, right) => diagnosticKey(left).localeCompare(diagnosticKey(right), "en"));
-}
-
-/**
- * 호스트 물리 메모리와 CI 여부에 맞춰 안전한 기본 heap·샤드 크기를 산출한다.
- * CI(7~16GiB) 러너는 기존 안전 상한(8192MB)을 유지하고, 32GiB+ 로컬 머신은 불필요한 OOM 분할을 줄인다.
- */
-export function resolveAdaptiveTypecheckLimits({
-  totalMemoryBytes = totalmem(),
-  isCi = Boolean(process.env.CI || process.env.GITHUB_ACTIONS),
-} = {}) {
-  const totalGiB = Number.isFinite(totalMemoryBytes) && totalMemoryBytes > 0
-    ? totalMemoryBytes / GIB
-    : 0;
-  const totalMemoryGiB = Number(totalGiB.toFixed(1));
-  if (isCi || totalGiB < 22) {
-    return {
-      heapMb: DEFAULT_HEAP_MB,
-      maxBytes: DEFAULT_MAX_SOURCE_BYTES,
-      tier: isCi ? "ci-safe" : "standard",
-      totalMemoryGiB,
-    };
-  }
-  if (totalGiB < 30) {
-    return {
-      heapMb: 12288,
-      maxBytes: 16 * 1024 * 1024,
-      tier: "local-24g",
-      totalMemoryGiB,
-    };
-  }
-  if (totalGiB < 48) {
-    return {
-      heapMb: 16384,
-      maxBytes: 32 * 1024 * 1024,
-      tier: "local-32g",
-      totalMemoryGiB,
-    };
-  }
-  return {
-    heapMb: 24576,
-    maxBytes: 64 * 1024 * 1024,
-    tier: "local-48g+",
-    totalMemoryGiB,
-  };
 }
 
 /** 모든 Program SourceFile을 한 번씩 배정한다. skipLibCheck도 컴파일러가 직접 적용한다. */
@@ -107,7 +93,12 @@ export function parseArguments(args, runtimeOrEnv) {
   const isRuntimeConfig = Boolean(
     runtimeOrEnv
     && typeof runtimeOrEnv === "object"
-    && ("totalMemoryBytes" in runtimeOrEnv || "isCi" in runtimeOrEnv || "env" in runtimeOrEnv),
+    && (
+      "totalMemoryBytes" in runtimeOrEnv
+      || "freeMemoryBytes" in runtimeOrEnv
+      || "isCi" in runtimeOrEnv
+      || "env" in runtimeOrEnv
+    ),
   );
   const env = isRuntimeConfig
     ? (runtimeOrEnv.env ?? process.env)
@@ -118,8 +109,14 @@ export function parseArguments(args, runtimeOrEnv) {
   const totalMemoryBytes = isRuntimeConfig
     ? (runtimeOrEnv.totalMemoryBytes ?? totalmem())
     : totalmem();
+  const freeMemoryBytes = !hasExplicitSecondArg
+    ? readHostAvailableMemoryBytes()
+    : isRuntimeConfig && "freeMemoryBytes" in runtimeOrEnv
+      ? runtimeOrEnv.freeMemoryBytes
+      : undefined;
   let explicitHeapMb;
   let explicitMaxBytes;
+  let explicitReport = false;
   const options = {
     project: resolve(REPOSITORY_ROOT, "tsconfig.json"),
     report: resolve(REPOSITORY_ROOT, "node_modules/.cache/typecheck-shards/report.json"),
@@ -129,6 +126,11 @@ export function parseArguments(args, runtimeOrEnv) {
     printCacheKey: false,
     autoTune: env.TOONSTUDIO_TYPECHECK_AUTO_TUNE === "1",
     noCache: env.TOONSTUDIO_TYPECHECK_NO_CACHE === "1",
+    changedOnly: false,
+    staged: false,
+    base: env.HARNESS_BASE || "origin/main",
+    changedFiles: null,
+    explicitHeap: false,
     tuningTier: "explicit",
   };
   for (let index = 0; index < args.length; index += 1) {
@@ -137,24 +139,54 @@ export function parseArguments(args, runtimeOrEnv) {
     else if (arg === "--print-cache-key") options.printCacheKey = true;
     else if (arg === "--auto-tune") options.autoTune = true;
     else if (arg === "--no-cache" || arg === "--fresh") options.noCache = true;
-    else if (["--project", "--report", "--heap-mb", "--max-source-bytes"].includes(arg)) {
+    else if (arg === "--changed-only") options.changedOnly = true;
+    else if (arg === "--staged") options.staged = true;
+    else if (arg.startsWith("--base=")) {
+      const value = arg.slice("--base=".length);
+      if (!value) throw new Error("--base 값을 지정하세요.");
+      options.base = value;
+    } else if (arg.startsWith("--changed-files=")) {
+      const value = arg.slice("--changed-files=".length);
+      options.changedFiles = value.split(",").map((item) => item.trim()).filter(Boolean);
+    } else if (["--project", "--report", "--heap-mb", "--max-source-bytes", "--base", "--changed-files"].includes(arg)) {
       const value = args[++index];
       if (!value || value.startsWith("--")) throw new Error(`${arg} 값을 지정하세요.`);
       if (arg === "--project") options.project = resolve(REPOSITORY_ROOT, value);
-      else if (arg === "--report") options.report = resolve(REPOSITORY_ROOT, value);
-      else if (arg === "--heap-mb") explicitHeapMb = numericOption(value, arg, 1024);
-      else explicitMaxBytes = numericOption(value, arg, 1);
+      else if (arg === "--report") {
+        options.report = resolve(REPOSITORY_ROOT, value);
+        explicitReport = true;
+      } else if (arg === "--heap-mb") explicitHeapMb = numericOption(value, arg, MIN_SAFE_HEAP_MB);
+      else if (arg === "--max-source-bytes") explicitMaxBytes = numericOption(value, arg, 1);
+      else if (arg === "--base") options.base = value;
+      else options.changedFiles = value.split(",").map((item) => item.trim()).filter(Boolean);
     } else throw new Error(`알 수 없는 인자: ${arg}`);
   }
 
-  const adaptive = resolveAdaptiveTypecheckLimits({ totalMemoryBytes, isCi });
+  options.explicitHeap = explicitHeapMb !== undefined;
+  if (options.changedOnly && isCi) {
+    options.changedOnly = false;
+    options.changedOnlyBypassedForCi = true;
+  }
+  if (options.changedOnly && !explicitReport) {
+    options.report = resolve(REPOSITORY_ROOT, "node_modules/.cache/typecheck-shards/report.changed-only.json");
+  }
+
+  const adaptive = resolveAdaptiveTypecheckLimits({ totalMemoryBytes, freeMemoryBytes, isCi });
   if (options.autoTune) {
-    options.heapMb = isCi
-      ? (explicitHeapMb !== undefined ? Math.min(explicitHeapMb, DEFAULT_HEAP_MB) : adaptive.heapMb)
-      : (explicitHeapMb !== undefined ? Math.max(explicitHeapMb, adaptive.heapMb) : adaptive.heapMb);
-    options.maxBytes = isCi
-      ? (explicitMaxBytes ?? adaptive.maxBytes)
-      : (explicitMaxBytes !== undefined ? Math.max(explicitMaxBytes, adaptive.maxBytes) : adaptive.maxBytes);
+    if (isCi) {
+      options.heapMb = explicitHeapMb !== undefined ? Math.min(explicitHeapMb, DEFAULT_HEAP_MB) : adaptive.heapMb;
+      options.maxBytes = explicitMaxBytes ?? adaptive.maxBytes;
+    } else if (adaptive.memoryClamped) {
+      options.heapMb = adaptive.heapMb;
+      options.maxBytes = explicitMaxBytes !== undefined
+        ? (explicitHeapMb !== undefined && adaptive.heapMb >= explicitHeapMb
+          ? Math.max(explicitMaxBytes, adaptive.maxBytes)
+          : Math.min(explicitMaxBytes, adaptive.maxBytes))
+        : adaptive.maxBytes;
+    } else {
+      options.heapMb = explicitHeapMb !== undefined ? Math.max(explicitHeapMb, adaptive.heapMb) : adaptive.heapMb;
+      options.maxBytes = explicitMaxBytes !== undefined ? Math.max(explicitMaxBytes, adaptive.maxBytes) : adaptive.maxBytes;
+    }
     options.tuningTier = adaptive.tier;
   } else if (hasExplicitSecondArg && !isRuntimeConfig) {
     options.heapMb = explicitHeapMb ?? DEFAULT_HEAP_MB;
@@ -164,6 +196,15 @@ export function parseArguments(args, runtimeOrEnv) {
     options.heapMb = explicitHeapMb ?? adaptive.heapMb;
     options.maxBytes = explicitMaxBytes ?? adaptive.maxBytes;
     options.tuningTier = explicitHeapMb === undefined ? adaptive.tier : "explicit";
+  }
+  if (adaptive.memoryClamped && (explicitHeapMb === undefined || options.autoTune)) {
+    options.memoryGuard = {
+      clamped: true,
+      requestedHeapMb: explicitHeapMb ?? adaptive.unclampedHeapMb,
+      effectiveHeapMb: options.heapMb,
+      freeMemoryGiB: adaptive.freeMemoryGiB,
+      totalMemoryGiB: adaptive.totalMemoryGiB,
+    };
   }
   // CI는 pnpm의 기존 명령을 그대로 호출한다. 설정된 환경값만 CLI의 기본 예산을 덮어쓴다.
   const maxSourceBytes = env.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES;
@@ -230,6 +271,7 @@ export function extractReusableCheckpoint(existingReport, { project, identity, f
   if (!existingReport || typeof existingReport !== "object") return { mode: "none" };
   if (
     existingReport.schemaVersion !== 1
+    || existingReport.scope === "changed-only"
     || existingReport.project !== project
     || existingReport.typescriptVersion !== identity.version
     || existingReport.fingerprint !== fingerprint
@@ -312,47 +354,6 @@ function withoutHeapOption(value = "") {
   return value.replace(/(?:^|\s)--max[-_]old[-_]space[-_]size(?:=|\s+)\d+/gu, " ").trim();
 }
 
-function parseNodeOptionsHeapMb(value = "") {
-  let highest = null;
-  for (const match of String(value).matchAll(/(?:^|\s)--max[-_]old[-_]space[-_]size(?:=|\s+)(\d+)/gu)) {
-    const parsed = Number(match[1]);
-    if (Number.isSafeInteger(parsed) && parsed >= 1024) {
-      highest = highest === null ? parsed : Math.max(highest, parsed);
-    }
-  }
-  return highest;
-}
-
-/**
- * 호스트 물리 메모리(>= 14GiB)와 부모 프로세스의 NODE_OPTIONS(--max-old-space-size)를 고려해
- * 워커 힙과 초기 샤드 바이트 예산을 안전 범위(물리 메모리 72% 이하)로 상향한다.
- * 전체 프로그램·파일·진단 기준은 전혀 완화하지 않고 반복 OOM 분할·Program 재파싱만 줄인다.
- */
-export function resolveRuntimeExecutionBudget(
-  options,
-  { env = process.env, totalMemoryBytes = totalmem() } = {},
-) {
-  const totalGiB = Number.isFinite(totalMemoryBytes) && totalMemoryBytes > 0
-    ? totalMemoryBytes / GIB
-    : 0;
-  const nodeOptionsHeapMb = parseNodeOptionsHeapMb(env?.NODE_OPTIONS ?? "");
-  if (nodeOptionsHeapMb === null || nodeOptionsHeapMb <= options.heapMb || totalGiB < 14) {
-    return options;
-  }
-  const safeHostHeapMb = Math.floor((totalMemoryBytes / (1024 * 1024)) * 0.72);
-  const heapMb = Math.max(options.heapMb, Math.min(nodeOptionsHeapMb, safeHostHeapMb));
-  if (heapMb <= options.heapMb) return options;
-  const maxBytes = heapMb >= 11264
-    ? Math.max(options.maxBytes, 18 * 1024 * 1024)
-    : options.maxBytes;
-  return {
-    ...options,
-    heapMb,
-    maxBytes,
-    tuningTier: `${options.tuningTier ?? "explicit"}+host-heap`,
-  };
-}
-
 function describeWorkerFailure(result) {
   const detail = result.message?.trim();
   return `exit=${result.exit ?? "null"}, signal=${result.signal ?? "none"}${detail ? `: ${detail}` : "; worker stderr가 없습니다."}\n종료 원인을 해결한 뒤 pnpm typecheck를 다시 실행하세요.`;
@@ -385,12 +386,57 @@ function createWorkerRunner(options, scratch) {
 
 /** Worker 실패·중복·미검사·입력 변경을 통과로 취급하지 않는다. */
 export function verifyInShards(options, runWorker, onProgress = () => {}, onCheckpoint = () => {}) {
-  const inventory = runWorker({ phase: "inventory" });
-  if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
-  const { identity, fingerprint } = inventory;
-  const reuse = options.noCache
-    ? { mode: "none" }
-    : extractReusableCheckpoint(options.resumeCheckpoint, { project: options.project, identity, fingerprint });
+  const fastPhases = options.fastPhases === true;
+  let identity;
+  let fingerprint;
+  let combinedPreflight = null;
+  let reuse = { mode: "none" };
+
+  if (
+    fastPhases
+    && !options.noCache
+    && options.resumeCheckpoint?.identity
+    && typeof options.resumeCheckpoint.fingerprint === "string"
+  ) {
+    const snap = runWorker({
+      phase: "verify-snapshot",
+      identity: options.resumeCheckpoint.identity,
+      fingerprint: options.resumeCheckpoint.fingerprint,
+    });
+    if (!snap.failed && snap.matched === true && snap.fingerprint === options.resumeCheckpoint.fingerprint) {
+      identity = snap.identity;
+      fingerprint = snap.fingerprint;
+      reuse = extractReusableCheckpoint(options.resumeCheckpoint, {
+        project: options.project,
+        identity,
+        fingerprint,
+      });
+    }
+  }
+
+  if (!identity) {
+    if (fastPhases) {
+      const combined = runWorker({ phase: "inventory-preflight" });
+      if (combined.failed) throw new Error(`전체 프로그램·사전 검사 실패: ${describeWorkerFailure(combined)}`);
+      identity = combined.identity;
+      fingerprint = combined.fingerprint;
+      combinedPreflight = {
+        fingerprint: combined.fingerprint,
+        diagnostics: combined.diagnostics,
+        semanticAllowed: combined.semanticAllowed,
+        elapsedMs: combined.elapsedMs,
+        peakRssBytes: combined.peakRssBytes,
+      };
+    } else {
+      const inventory = runWorker({ phase: "inventory" });
+      if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
+      identity = inventory.identity;
+      fingerprint = inventory.fingerprint;
+    }
+    reuse = options.noCache
+      ? { mode: "none" }
+      : extractReusableCheckpoint(options.resumeCheckpoint, { project: options.project, identity, fingerprint });
+  }
 
   if (reuse.mode === "complete") {
     const reusedReport = {
@@ -462,8 +508,12 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
     };
     pending = partitionFiles(remainingIdentity, options.maxBytes);
   } else {
-    preflight = runWorker({ phase: "preflight", fingerprint });
-    if (preflight.failed) throw new Error(`전역·구문 검사 실패: ${describeWorkerFailure(preflight)}`);
+    if (combinedPreflight) {
+      preflight = combinedPreflight;
+    } else {
+      preflight = runWorker({ phase: "preflight", fingerprint });
+      if (preflight.failed) throw new Error(`전역·구문 검사 실패: ${describeWorkerFailure(preflight)}`);
+    }
     if (preflight.fingerprint !== fingerprint) throw new Error("Preflight 입력 fingerprint가 일치하지 않습니다.");
     report.phases.preflight = preflight;
     report.diagnostics = preflight.diagnostics;
@@ -519,13 +569,23 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
     onProgress(`샤드 완료: ${result.checked.length}개, ${(result.elapsedMs / 1000).toFixed(1)}초, peak RSS ${(result.peakRssBytes / 1024 ** 3).toFixed(2)}GiB, 진단 ${result.diagnostics.length}개`);
   }
   assertCompleteCoverage(identity.files.map((file) => file.path), checked);
-  const finalInventory = runWorker({ phase: "inventory", fingerprint });
-  if (finalInventory.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalInventory)}`);
-  if (finalInventory.fingerprint !== fingerprint) {
-    throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
+  if (fastPhases) {
+    const finalSnapshot = runWorker({ phase: "verify-snapshot", identity, fingerprint });
+    if (finalSnapshot.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalSnapshot)}`);
+    if (!finalSnapshot.matched || finalSnapshot.fingerprint !== fingerprint) {
+      throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
+    }
+    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
+    report.phases.finalSnapshot = { fingerprint: finalSnapshot.fingerprint, fastVerified: true };
+  } else {
+    const finalInventory = runWorker({ phase: "inventory", fingerprint });
+    if (finalInventory.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalInventory)}`);
+    if (finalInventory.fingerprint !== fingerprint) {
+      throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
+    }
+    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
+    report.phases.finalSnapshot = { fingerprint: finalInventory.fingerprint };
   }
-  report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
-  report.phases.finalSnapshot = { fingerprint: finalInventory.fingerprint };
   report.diagnostics = mergeDiagnostics(diagnostics);
   report.complete = true;
   return report;
@@ -538,35 +598,83 @@ export function main(args = process.argv.slice(2)) {
     return 0;
   }
   const options = parsedOptions.list ? parsedOptions : resolveRuntimeExecutionBudget(parsedOptions);
+  if (options.changedOnlyBypassedForCi) {
+    process.stdout.write("[typecheck-shards] CI 환경에서는 --changed-only를 비활성화하고 전체 샤드 타입 검사를 수행합니다.\n");
+  }
+  if (options.memoryGuard?.clamped) {
+    const guard = options.memoryGuard;
+    process.stdout.write(
+      `[typecheck-shards] 가용 메모리(${guard.freeMemoryGiB}GiB / 전체 ${guard.totalMemoryGiB}GiB)에 맞춰 `
+        + `워커 힙을 ${guard.requestedHeapMb}MB → ${guard.effectiveHeapMb}MB, 샤드 상한을 ${(options.maxBytes / MIB).toFixed(1)}MiB로 자동 조정했습니다.\n`,
+    );
+  }
+  if (options.memoryWarning) {
+    process.stderr.write(`[typecheck-shards] 경고: ${options.memoryWarning}\n`);
+  }
   const scratch = mkdtempSync(resolve(tmpdir(), "toonstudio-typecheck-shards-"));
   try {
-    const runWorker = createWorkerRunner(options, scratch);
-    if (options.list) {
+    let effectiveProject = options.project;
+    let scope = "full";
+    if (options.changedOnly) {
+      const targetPlan = collectChangedTypecheckTargets({
+        cwd: dirname(options.project),
+        base: options.base,
+        staged: options.staged,
+        explicitFiles: options.changedFiles,
+      });
+      if (targetPlan.mode === "empty") {
+        process.stdout.write(`[typecheck-shards] ${targetPlan.reason}\n`);
+        return 0;
+      }
+      if (targetPlan.mode === "fallback-full") {
+        process.stdout.write(`[typecheck-shards] ${targetPlan.reason}\n`);
+      } else {
+        effectiveProject = buildScopedTsconfig({
+          project: options.project,
+          files: targetPlan.files,
+          scratchDir: scratch,
+        });
+        scope = "changed-only";
+        process.stdout.write(
+          `[typecheck-shards] 로컬 변경 범위 고속 검사(--changed-only): 대상 ${targetPlan.files.length}개 파일 `
+            + `(워커 힙 ${options.heapMb}MB · tier=${options.tuningTier})\n`,
+        );
+      }
+    }
+    const runOptions = {
+      ...options,
+      project: effectiveProject,
+      noCache: scope === "changed-only" ? true : options.noCache,
+    };
+    const runWorker = createWorkerRunner(runOptions, scratch);
+    if (runOptions.list) {
       const inventory = runWorker({ phase: "inventory" });
       if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
-      partitionFiles(inventory.identity, options.maxBytes).forEach((files, index) => {
+      partitionFiles(inventory.identity, runOptions.maxBytes).forEach((files, index) => {
         process.stdout.write(`${index + 1}: ${files.length}개 파일\n`);
       });
       return 0;
     }
-    const existingCheckpoint = options.noCache ? null : readExistingCheckpoint(options.report);
-    mkdirSync(dirname(options.report), { recursive: true });
-    writeFileSync(options.report, `${JSON.stringify({ schemaVersion: 1, project: options.project, complete: false, status: "running" })}\n`);
+    const existingCheckpoint = runOptions.noCache ? null : readExistingCheckpoint(runOptions.report);
+    mkdirSync(dirname(runOptions.report), { recursive: true });
+    writeFileSync(runOptions.report, `${JSON.stringify({ schemaVersion: 1, scope, project: runOptions.project, complete: false, status: "running" })}\n`);
     const report = verifyInShards(
-      { ...options, resumeCheckpoint: existingCheckpoint },
+      { ...runOptions, fastPhases: true, resumeCheckpoint: existingCheckpoint },
       runWorker,
       (message) => process.stdout.write(`${message}\n`),
-      (checkpoint) => writeFileSync(options.report, `${JSON.stringify(checkpoint, null, 2)}\n`),
+      (checkpoint) => writeFileSync(runOptions.report, `${JSON.stringify({ ...checkpoint, scope }, null, 2)}\n`),
     );
-    mkdirSync(dirname(options.report), { recursive: true });
-    writeFileSync(options.report, `${JSON.stringify(report, null, 2)}\n`);
-    for (const diagnostic of report.diagnostics) {
+    const finalizedReport = { ...report, scope };
+    mkdirSync(dirname(runOptions.report), { recursive: true });
+    writeFileSync(runOptions.report, `${JSON.stringify(finalizedReport, null, 2)}\n`);
+    for (const diagnostic of finalizedReport.diagnostics) {
       const location = diagnostic.file ? `${relative(REPOSITORY_ROOT, diagnostic.file)}(${diagnostic.line ?? 1},${diagnostic.column ?? 1})` : "전역";
       process.stderr.write(`${location} TS${diagnostic.code}: ${diagnostic.message}\n`);
     }
-    const passed = report.complete && report.diagnostics.length === 0;
-    process.stdout.write(`전체 타입 검사 ${passed ? "통과" : "실패"}: ${report.phases.semantic?.checkedFiles ?? 0}/${report.identity.files.length}개, 진단 ${report.diagnostics.length}개. ${options.report}\n`);
-    if (report.failure) process.stderr.write(`${describeWorkerFailure(report.failure)}\n`);
+    const passed = finalizedReport.complete && finalizedReport.diagnostics.length === 0;
+    const scopeLabel = scope === "changed-only" ? "변경 범위 타입 검사" : "전체 타입 검사";
+    process.stdout.write(`${scopeLabel} ${passed ? "통과" : "실패"}: ${finalizedReport.phases.semantic?.checkedFiles ?? 0}/${finalizedReport.identity.files.length}개, 진단 ${finalizedReport.diagnostics.length}개. ${runOptions.report}\n`);
+    if (finalizedReport.failure) process.stderr.write(`${describeWorkerFailure(finalizedReport.failure)}\n`);
     return passed ? 0 : 1;
   } catch (error) {
     if (!options.list) {

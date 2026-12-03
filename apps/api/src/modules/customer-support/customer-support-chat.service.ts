@@ -10,6 +10,17 @@ import {
 } from "@nestjs/common";
 import { z } from "zod";
 
+import { ClaudeCreativeAssistBudgetGuard } from "../studio-ai/openai-assist/studio-claude-creative-assist";
+import {
+  STUDIO_AI_PREMIUM_API_VERSION,
+  STUDIO_AI_PREMIUM_MESSAGES_URL,
+} from "../studio-ai/studio-ai-messages-translate";
+import {
+  resolveStudioAiAnthropicApiKey,
+  resolveStudioAiClaudeChatModel,
+  resolveStudioAiPremiumConfig,
+} from "../studio-ai/studio-ai-premium-config";
+import { resolveStudioAiTimeoutMs } from "../studio-ai/studio-ai-provider";
 import { StudioFreeAiZeroBillRouter } from "../studio-ai/studio-free-ai-zero-bill-router";
 
 import {
@@ -92,6 +103,8 @@ export interface SupportChatReplyResponse {
   readonly suggestEscalation: boolean;
   readonly turnCount: number;
   readonly quickPrompts: readonly SupportChatQuickPrompt[];
+  readonly provider?: string;
+  readonly model?: string;
 }
 
 export interface SupportTicketAutofillResponse {
@@ -128,6 +141,7 @@ interface RateLimitBucket {
 export interface CustomerSupportChatServiceOptions {
   readonly env?: EnvLike;
   readonly nowMs?: () => number;
+  readonly fetchImpl?: typeof fetch;
   readonly guestMaxPerMinute?: number;
   readonly userMaxPerMinute?: number;
   readonly rateWindowMs?: number;
@@ -206,10 +220,12 @@ function normalizeCurrentPath(path?: string): string | null {
 @Injectable()
 export class CustomerSupportChatService {
   private readonly router: StudioFreeAiZeroBillRouter;
+  private readonly claudeBudgetGuard = new ClaudeCreativeAssistBudgetGuard();
   private readonly sessions = new Map<string, StoredChatSession>();
   private readonly rateBuckets = new Map<string, RateLimitBucket>();
   private readonly envOverride?: EnvLike;
   private readonly clock: () => number;
+  private readonly fetchImpl?: typeof fetch;
   private readonly guestMaxPerMinute: number;
   private readonly userMaxPerMinute: number;
   private readonly rateWindowMs: number;
@@ -221,9 +237,94 @@ export class CustomerSupportChatService {
     this.router = zeroBillRouter ?? new StudioFreeAiZeroBillRouter();
     this.envOverride = options?.env;
     this.clock = options?.nowMs ?? (() => Date.now());
+    this.fetchImpl = options?.fetchImpl;
     this.guestMaxPerMinute = options?.guestMaxPerMinute ?? DEFAULT_GUEST_MAX_PER_MIN;
     this.userMaxPerMinute = options?.userMaxPerMinute ?? DEFAULT_USER_MAX_PER_MIN;
     this.rateWindowMs = options?.rateWindowMs ?? DEFAULT_RATE_WINDOW_MS;
+  }
+
+  private async tryClaudeSupportReply(params: {
+    readonly actorKey: string;
+    readonly userPrompt: string;
+    readonly env: EnvLike;
+    readonly nowMs: number;
+  }): Promise<{ readonly text: string; readonly model: string } | null> {
+    const { actorKey, userPrompt, env, nowMs } = params;
+    const apiKey = resolveStudioAiAnthropicApiKey(env);
+    const premium = resolveStudioAiPremiumConfig(env);
+    if (!apiKey || !premium.configured || !premium.automatic) return null;
+    if (env.CUSTOMER_SUPPORT_AI_ENABLED?.trim().toLowerCase() === "false") return null;
+    if (!this.claudeBudgetGuard.allows(actorKey, premium.limits, nowMs)) return null;
+
+    const model = resolveStudioAiClaudeChatModel(env);
+    const timeoutMs = Math.min(30_000, resolveStudioAiTimeoutMs("anthropic", env));
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      if (!controller.signal.aborted) controller.abort();
+    }, timeoutMs);
+    const fetchFn = this.fetchImpl ?? globalThis.fetch;
+    if (!fetchFn) {
+      clearTimeout(timer);
+      return null;
+    }
+
+    try {
+      const response = await fetchFn(STUDIO_AI_PREMIUM_MESSAGES_URL, {
+        method: "POST",
+        redirect: "error",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "anthropic-version": STUDIO_AI_PREMIUM_API_VERSION,
+          "x-api-key": apiKey,
+          ...(premium.workspaceId ? { "anthropic-workspace-id": premium.workspaceId } : {}),
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 450,
+          system: FREE_AI_SYSTEM_PROMPT,
+          messages: [{ role: "user", content: userPrompt }],
+        }),
+      });
+      if (!response.ok) return null;
+
+      const payload = (await response.json()) as Record<string, unknown> | null;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return null;
+      if (payload.stop_reason !== "end_turn" || !Array.isArray(payload.content)) return null;
+
+      const text = payload.content
+        .flatMap((block) => {
+          if (!block || typeof block !== "object" || Array.isArray(block)) return [];
+          const rec = block as Record<string, unknown>;
+          return rec.type === "text" && typeof rec.text === "string" ? [rec.text] : [];
+        })
+        .join("\n")
+        .trim();
+      if (!isSafeFreeAiReply(text)) return null;
+
+      const usage =
+        payload.usage && typeof payload.usage === "object" && !Array.isArray(payload.usage)
+          ? (payload.usage as Record<string, unknown>)
+          : {};
+      const inputTokens = typeof usage.input_tokens === "number" && Number.isFinite(usage.input_tokens)
+        ? Math.max(0, Math.trunc(usage.input_tokens))
+        : 0;
+      const outputTokens = typeof usage.output_tokens === "number" && Number.isFinite(usage.output_tokens)
+        ? Math.max(0, Math.trunc(usage.output_tokens))
+        : 0;
+      const totalTokens = inputTokens + outputTokens > 0 ? inputTokens + outputTokens : 450;
+      this.claudeBudgetGuard.record(actorKey, totalTokens, nowMs);
+
+      const responseModel =
+        typeof payload.model === "string" && payload.model.trim()
+          ? payload.model.trim().slice(0, 120)
+          : model;
+      return { text, model: responseModel };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private env(): EnvLike {
@@ -407,9 +508,13 @@ export class CustomerSupportChatService {
 
     let replyText = deterministicReply;
     let mode: SupportChatDeliveryMode = "deterministic-kb";
+    let provider: string = "local-zero-cost-fallback";
+    let model: string | undefined;
 
-    const quota = this.router.getFreeQuotaStatus(this.env(), now);
-    if (data.useFreeAi !== false && quota.summary.activeCloudCount > 0) {
+    const env = this.env();
+    const quota = this.router.getFreeQuotaStatus(env, now);
+    const shouldAttemptAi = data.useFreeAi !== false;
+    if (shouldAttemptAi) {
       const recentContext = session.turns
         .slice(-4)
         .map((turn) => `${turn.role === "user" ? "사용자" : "상담사"}: ${turn.content}`)
@@ -426,26 +531,45 @@ export class CustomerSupportChatService {
         .filter((line): line is string => Boolean(line))
         .join("\n\n");
 
-      const cascade = await this.router.executeCascade(
-        {
-          systemInstruction: FREE_AI_SYSTEM_PROMPT,
-          userPrompt,
-          maxOutputTokens: 450,
-          temperature: 0.3,
-          allowLocalDeterministicFallback: true,
-          localDeterministicOutput: () => deterministicReply,
-        },
-        {
-          env: this.env(),
-          nowMs: now,
-          validateContent: isSafeFreeAiReply,
-        },
-      );
-
-      if (cascade.ok && cascade.providerTier === "cloud-free" && isSafeFreeAiReply(cascade.content)) {
-        const sanitizedAi = maskSensitiveSupportText(cascade.content.trim());
+      const callerActor = caller?.userId?.trim()
+        ? `user:${caller.userId.trim()}`
+        : `guest:${(caller?.forwardedFor?.split(",")[0]?.trim() || caller?.remoteAddress?.trim() || "local").slice(0, 64)}`;
+      const claudeReply = await this.tryClaudeSupportReply({
+        actorKey: callerActor,
+        userPrompt,
+        env,
+        nowMs: now,
+      });
+      if (claudeReply) {
+        const sanitizedAi = maskSensitiveSupportText(claudeReply.text);
         replyText = sanitizedAi.masked;
         mode = "zero-bill-free-ai";
+        provider = "anthropic";
+        model = claudeReply.model;
+      } else if (quota.summary.activeCloudCount > 0) {
+        const cascade = await this.router.executeCascade(
+          {
+            systemInstruction: FREE_AI_SYSTEM_PROMPT,
+            userPrompt,
+            maxOutputTokens: 450,
+            temperature: 0.3,
+            allowLocalDeterministicFallback: true,
+            localDeterministicOutput: () => deterministicReply,
+          },
+          {
+            env,
+            nowMs: now,
+            validateContent: isSafeFreeAiReply,
+          },
+        );
+
+        if (cascade.ok && cascade.providerTier === "cloud-free" && isSafeFreeAiReply(cascade.content)) {
+          const sanitizedAi = maskSensitiveSupportText(cascade.content.trim());
+          replyText = sanitizedAi.masked;
+          mode = "zero-bill-free-ai";
+          provider = cascade.providerId;
+          model = cascade.model;
+        }
       }
     }
 
@@ -496,6 +620,8 @@ export class CustomerSupportChatService {
       suggestEscalation,
       turnCount: session.turns.filter((turn) => turn.role === "user").length,
       quickPrompts: SUPPORT_CHAT_QUICK_PROMPTS,
+      provider,
+      ...(model ? { model } : {}),
     };
   }
 

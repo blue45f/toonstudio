@@ -71,12 +71,46 @@ export function useProductionProjectSession(projectId: string | undefined, actor
   const isDemo = !projectId || projectId === "sample-project";
   const authReady = isDemo || options.authReady !== false;
   const authRevision = useSyncExternalStore(subscribeToSession, getAuthSessionRevision, getAuthSessionRevision);
-  const scope = JSON.stringify([projectId, actorId, authRevision, authReady]);
+  // 데모(sample-project)는 authReady/authRevision과 무관하게 즉시 로드해 직접 진입 시 스켈레톤 정지를 방지한다.
+  const scope = isDemo
+    ? JSON.stringify(["demo", projectId ?? "sample-project"])
+    : JSON.stringify([projectId, actorId, authRevision, authReady]);
   const empty: Snapshot = { scope, record: null, loading: true, refreshing: false, error: null, notice: null, saveState: "idle", roleTransition: null };
-  const [snapshot, setSnapshot] = useState<Snapshot>(empty);
-  const state = snapshot.scope === scope ? snapshot : empty;
-  const authority = useRef<ProductionProjectRecord | null>(null);
-  const authorityScope = useRef<string | null>(null);
+  const [snapshot, setSnapshot] = useState<Snapshot>(() =>
+    isDemo
+      ? { scope, record: { aggregate: demo.create(), access: DEMO_ACCESS }, loading: false, refreshing: false, error: null, notice: null, saveState: "idle", roleTransition: null }
+      : empty,
+  );
+  const latestSnapshotRef = useRef<Snapshot>(snapshot);
+  useEffect(() => {
+    latestSnapshotRef.current = snapshot;
+  }, [snapshot]);
+  const demoFallbackRef = useRef<{ scope: string; snapshot: Snapshot } | null>(null);
+  let state: Snapshot;
+  if (snapshot.scope === scope) {
+    state = snapshot;
+  } else if (isDemo) {
+    if (demoFallbackRef.current?.scope !== scope) {
+      demoFallbackRef.current = {
+        scope,
+        snapshot: {
+          scope,
+          record: { aggregate: demo.create(), access: DEMO_ACCESS },
+          loading: false,
+          refreshing: false,
+          error: null,
+          notice: null,
+          saveState: "idle",
+          roleTransition: null,
+        },
+      };
+    }
+    state = demoFallbackRef.current.snapshot;
+  } else {
+    state = empty;
+  }
+  const authority = useRef<ProductionProjectRecord | null>(state.record);
+  const authorityScope = useRef<string | null>(state.record ? scope : null);
   const generation = useRef(0), reads = useRef(0), pendingWrites = useRef(0);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const queueEpoch = useRef(0);
@@ -102,11 +136,22 @@ export function useProductionProjectSession(projectId: string | undefined, actor
     let checkRestoredAccess = unconfirmedWrite.current !== null;
     pendingWrites.current = 0; queueEpoch.current += 1; queue.current = Promise.resolve();
     if (isDemo) {
-      const record = { aggregate: inputs.current.demo.create(), access: DEMO_ACCESS };
+      const currentSnapshot = latestSnapshotRef.current;
+      const fallbackSnapshot = demoFallbackRef.current;
+      const record =
+        currentSnapshot.scope === scope && currentSnapshot.record
+          ? currentSnapshot.record
+          : fallbackSnapshot?.scope === scope && fallbackSnapshot.snapshot.record
+            ? fallbackSnapshot.snapshot.record
+            : { aggregate: inputs.current.demo.create(), access: DEMO_ACCESS };
       authority.current = record;
-      setSnapshot({ scope, record, loading: false, refreshing: false, error: null, notice: null, saveState: "idle", roleTransition: null });
+      setSnapshot((prev) =>
+        prev.scope === scope && prev.record && !prev.loading
+          ? prev
+          : { scope, record, loading: false, refreshing: false, error: null, notice: null, saveState: "idle", roleTransition: null },
+      );
       const unsubscribeDemo = subscribeProductionDemoSession((incoming) => {
-        if (!current()) return;
+        if (generation.current !== epoch) return;
         if (authority.current && incoming.revision <= authority.current.aggregate.revision) return;
         const nextRecord = { aggregate: incoming, access: DEMO_ACCESS };
         authority.current = nextRecord;

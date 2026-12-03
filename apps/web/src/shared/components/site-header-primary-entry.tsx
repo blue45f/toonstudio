@@ -15,6 +15,13 @@ import {
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
 
+const resolveSpectrumDomainForNav = (k: string) =>
+  /3d|three-d|research|grow|reference/.test(k) ? "3d"
+  : /character|shaper|support|rest|personal/.test(k) ? "character"
+  : /market|discover/.test(k) ? "market"
+  : /collab|connect|social|destination|workspace/.test(k) ? "collab"
+  : "draw";
+
 /** One top-level header destination, with an optional hover/focus panel.
  * The panel opens on pointer hover and on keyboard focus-within, and open
  * state is mirrored in React state so the trigger exposes `aria-expanded`,
@@ -142,7 +149,15 @@ export function HeaderPrimaryNavigationEntry({
                         className={cx("site-header__panel-link", childActive && "is-current")}
                       >
                         <span className="site-header__panel-icon" aria-hidden="true">
-                          <ChildIcon size={16} strokeWidth={1.5} />
+                          <span
+                            data-spectrum-domain={resolveSpectrumDomainForNav(childRole.accentTone)}
+                            data-duotone-icon={resolveSpectrumDomainForNav(childRole.accentTone)}
+                            style={{ "--spectrum-duotone-box": "23px" } as CSSProperties}
+                            aria-hidden="true"
+                            className="spectrum-duotone-icon spectrum-duotone-icon--bare"
+                          >
+                            <ChildIcon size={16} strokeWidth={1.5} aria-hidden="true" />
+                          </span>
                         </span>
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5">

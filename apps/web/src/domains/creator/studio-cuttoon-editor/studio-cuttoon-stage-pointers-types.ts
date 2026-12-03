@@ -128,6 +128,7 @@ export type StudioCuttoonStagePointersHost = {
   finishPixelSelectionPointerSession: any;
   finishPolyLassoSession: any;
   flushPendingStrokeCommitsRef: any;
+  flushScrollViewportCommitRef?: { readonly current?: (() => void) | null } | null;
   freehandObjectSnapLatchRef: any;
   getClientPointFromKonvaEvent: any;
   gpuLiveInkPinnedRef: any;

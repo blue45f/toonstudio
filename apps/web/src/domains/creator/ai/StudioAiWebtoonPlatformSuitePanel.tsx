@@ -36,6 +36,7 @@ import {
   type TemplateToonLibraryTabId,
 } from "./ai-webtoon-platform-suite";
 import {
+  ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
   runAssistAmusementCoasterFerrisCampingSkiDirector,
   runAssistChemistryMicroscopeCentrifugeAstronomyDirector,
   runAssistDentalOphthalmologyXrayMarkerDirector,
@@ -103,13 +104,16 @@ export function StudioAiWebtoonPlatformSuitePanel({
     scriptInput.trim().split("\n")[0] ||
       "학교 교실에서 개인정보 보호 수칙을 꼭 주의해서 확인하세요!",
   );
+  const formatLiveOrTemplateBadge = (source: "claude-live" | "deterministic-fallback", model: string): string =>
+    source === "claude-live" ? model : ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO;
+
   const [wave18SummaryKo, setWave18SummaryKo] = useState<string>(() => {
     const init = buildDeterministicPropScreenUiHologramLockView(scriptInput);
-    return `[UI/홀로그램 연속성 · ${init.model}] ${init.uiDeviceType} — ${init.clockAndBatteryBadgeRuleKo}`;
+    return `[UI/홀로그램 연속성 · ${formatLiveOrTemplateBadge(init.source, init.model)}] ${init.uiDeviceType} — ${init.clockAndBatteryBadgeRuleKo}`;
   });
   const [wave18Loading, setWave18Loading] = useState<boolean>(false);
   const [wave42SummaryKo, setWave42SummaryKo] = useState<string>(
-    "Wave 42~44 (840개 플랫폼 REA · 148개 스마트 라우팅): 치과/X-ray, 다이얼/턴테이블, 화학현미경, 승마/시계기어, 촬영장/부조정실, 수능/TCG/마작, 유원지/캠핑, 모래시계/쿠키전환 감독 대기",
+    "의료·복고 소품·실험실·방송 현장 고증 가이드를 바로 확인할 수 있어요. 아래 항목을 눌러 선택하세요.",
   );
   const [wave42Loading, setWave42Loading] = useState<boolean>(false);
 
@@ -119,14 +123,14 @@ export function StudioAiWebtoonPlatformSuitePanel({
     setWave42Loading(true);
     const seed = { episodeTitle: "01화", genre: "현대 판타지", scriptSummary: scriptInput.trim() || tooningSentence };
     const map: Record<typeof kind, () => Promise<string>> = {
-      dental: async () => { const r = await runAssistDentalOphthalmologyXrayMarkerDirector(seed); return `[치과/X-ray/AED · ${r.model}] ${r.data.xrayLeadMarkerAndCastSlingKo} / ${r.data.ambulanceStretcherAndAedPaddleKo}`; },
-      retro: async () => { const r = await runAssistRotaryPhoneTurntableCameraInstantDirector(seed); return `[다이얼/턴테이블/카메라 · ${r.model}] ${r.data.vinylTurntableTonearmAndCassetteKo} / ${r.data.slrAdvanceLeverAndPolaroidBorderKo}`; },
-      lab: async () => { const r = await runAssistChemistryMicroscopeCentrifugeAstronomyDirector(seed); return `[화학/현미경/망원경 · ${r.model}] ${r.data.buretteMeniscusAndFumeHoodRuleKo} / ${r.data.microscopeObjectiveAndCentrifugeKo}`; },
-      horology: async () => { const r = await runAssistEquestrianFalconryHorologyGemstoneDirector(seed); return `[승마/시계기어/보석 · ${r.model}] ${r.data.stirrupBallOfFootAndFalconryKo} / ${r.data.watchGearMeshRotationRuleKo}`; },
-      filmset: async () => { const r = await runAssistFilmSetClapperboardBroadcastSwitchDirector(seed); return `[촬영슬레이트/부조정실 · ${r.model}] ${r.data.clapperboardSlateAndBoomMicRuleKo} / ${r.data.switcherPreviewProgramTallyKo}`; },
-      campus: async () => { const r = await runAssistSchoolCsatOmrTcgDiceMahjongDirector(seed); return `[수능OMR/TCG/마작 · ${r.model}] ${r.data.koreanCsatOmrAndMortarboardRuleKo} / ${r.data.tcgPlaymatTapAndDiceOppositeSumKo}`; },
-      coaster: async () => { const r = await runAssistAmusementCoasterFerrisCampingSkiDirector(seed); return `[롤러코스터/관람차/스키 · ${r.model}] ${r.data.rollercoasterUpstopAndFerrisGondolaKo} / ${r.data.skiSnowboardStanceAndBasketRuleKo}`; },
-      paywall: async () => { const r = await runAssistHourglassCandleScaleBookGutterPaywallDirector(seed); return `[모래시계/촛불/쿠키전환 · ${r.model}] ${r.data.hourglassReposeAndCandleVerticalFlameKo} / ${r.data.bookGutterCurveAndPaywallCliffhangerKo}`; },
+      dental: async () => { const r = await runAssistDentalOphthalmologyXrayMarkerDirector(seed); return `[치과/X-ray/AED · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.xrayLeadMarkerAndCastSlingKo} / ${r.data.ambulanceStretcherAndAedPaddleKo}`; },
+      retro: async () => { const r = await runAssistRotaryPhoneTurntableCameraInstantDirector(seed); return `[다이얼/턴테이블/카메라 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.vinylTurntableTonearmAndCassetteKo} / ${r.data.slrAdvanceLeverAndPolaroidBorderKo}`; },
+      lab: async () => { const r = await runAssistChemistryMicroscopeCentrifugeAstronomyDirector(seed); return `[화학/현미경/망원경 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.buretteMeniscusAndFumeHoodRuleKo} / ${r.data.microscopeObjectiveAndCentrifugeKo}`; },
+      horology: async () => { const r = await runAssistEquestrianFalconryHorologyGemstoneDirector(seed); return `[승마/시계기어/보석 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.stirrupBallOfFootAndFalconryKo} / ${r.data.watchGearMeshRotationRuleKo}`; },
+      filmset: async () => { const r = await runAssistFilmSetClapperboardBroadcastSwitchDirector(seed); return `[촬영슬레이트/부조정실 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.clapperboardSlateAndBoomMicRuleKo} / ${r.data.switcherPreviewProgramTallyKo}`; },
+      campus: async () => { const r = await runAssistSchoolCsatOmrTcgDiceMahjongDirector(seed); return `[수능OMR/TCG/마작 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.koreanCsatOmrAndMortarboardRuleKo} / ${r.data.tcgPlaymatTapAndDiceOppositeSumKo}`; },
+      coaster: async () => { const r = await runAssistAmusementCoasterFerrisCampingSkiDirector(seed); return `[롤러코스터/관람차/스키 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.rollercoasterUpstopAndFerrisGondolaKo} / ${r.data.skiSnowboardStanceAndBasketRuleKo}`; },
+      paywall: async () => { const r = await runAssistHourglassCandleScaleBookGutterPaywallDirector(seed); return `[모래시계/촛불/쿠키전환 · ${formatLiveOrTemplateBadge(r.source, r.model)}] ${r.data.hourglassReposeAndCandleVerticalFlameKo} / ${r.data.bookGutterCurveAndPaywallCliffhangerKo}`; },
     };
     try {
       setWave42SummaryKo(await map[kind]());
@@ -143,22 +147,22 @@ export function StudioAiWebtoonPlatformSuitePanel({
     try {
       if (kind === "screen") {
         const res = await runAssistPropScreenUiHologramLockDirector(seed);
-        setWave18SummaryKo(`[UI/홀로그램 · ${res.model}] ${res.uiDeviceType} · ${res.clockAndBatteryBadgeRuleKo}`);
+        setWave18SummaryKo(`[UI/홀로그램 · ${formatLiveOrTemplateBadge(res.source, res.model)}] ${res.uiDeviceType} · ${res.clockAndBatteryBadgeRuleKo}`);
       } else if (kind === "braid") {
         const res = await runAssistBraidPonytailAccessoryKnotLockDirector(seed);
-        setWave18SummaryKo(`[땋은머리/리본 · ${res.model}] ${res.braidSegmentCount}마디 · ${res.accessorySideRuleKo}`);
+        setWave18SummaryKo(`[땋은머리/리본 · ${formatLiveOrTemplateBadge(res.source, res.model)}] ${res.braidSegmentCount}마디 · ${res.accessorySideRuleKo}`);
       } else if (kind === "cape") {
         const res = await runAssistCapeCloakHemLiningFlutterLockDirector(seed);
-        setWave18SummaryKo(`[망토 겉/안감 · ${res.model}] 겉감 ${res.outerFabricHex} / 안감 ${res.innerLiningHex} · ${res.windFlutterPhaseRuleKo}`);
+        setWave18SummaryKo(`[망토 겉/안감 · ${formatLiveOrTemplateBadge(res.source, res.model)}] 겉감 ${res.outerFabricHex} / 안감 ${res.innerLiningHex} · ${res.windFlutterPhaseRuleKo}`);
       } else if (kind === "sword") {
         const res = await runAssistSwordHiltGuardScabbardLockDirector(seed);
-        setWave18SummaryKo(`[도검 코등이/칼집 · ${res.model}] ${res.weaponNameAndClassKo} · ${res.scabbardWearingSideRuleKo}`);
+        setWave18SummaryKo(`[도검 코등이/칼집 · ${formatLiveOrTemplateBadge(res.source, res.model)}] ${res.weaponNameAndClassKo} · ${res.scabbardWearingSideRuleKo}`);
       } else if (kind === "age") {
         const res = await runAssistCharacterAgeFlashbackProportionLockDirector(seed);
-        setWave18SummaryKo(`[연령대/회상 비례 · ${res.model}] ${res.childhoodHeadRatio} → ${res.adultCurrentHeadRatio} · ${res.scarAndMarkTimelineRuleKo}`);
+        setWave18SummaryKo(`[연령대/회상 비례 · ${formatLiveOrTemplateBadge(res.source, res.model)}] ${res.childhoodHeadRatio} → ${res.adultCurrentHeadRatio} · ${res.scarAndMarkTimelineRuleKo}`);
       } else {
         const res = await runAssistMultiPlaneParallaxBokehLockDirector(seed);
-        setWave18SummaryKo(`[3평면 DoF/보케 · ${res.model}] 전경 ${res.foregroundBlurRadiusPx}px / 원경 ${res.backgroundBokehRadiusPx}px · ${res.virtualLensMmAndFStop}`);
+        setWave18SummaryKo(`[3평면 DoF/보케 · ${formatLiveOrTemplateBadge(res.source, res.model)}] 전경 ${res.foregroundBlurRadiusPx}px / 원경 ${res.backgroundBokehRadiusPx}px · ${res.virtualLensMmAndFStop}`);
       }
     } catch {
       const fb =
@@ -287,20 +291,20 @@ export function StudioAiWebtoonPlatformSuitePanel({
       data-testid="studio-ai-webtoon-platform-suite-panel"
       className={cn(PANEL_CARD_CLASS, "mt-2 space-y-2.5")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-line pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles size={13} className="text-accent" aria-hidden="true" />
-          <h4 className="text-xs font-bold text-fg">
-            AI 만화·인스타툰 제작 도구 4종 (인스타툰, 릴스, 굿즈 · 템플릿 소재 · 세로 웹툰 레이아웃 · 문장 연출)
+          <Sparkles size={14} className="text-accent" aria-hidden="true" />
+          <h4 className="text-xs font-bold text-fg [word-break:keep-all]">
+            인스타툰·세로 웹툰·템플릿·문장 연출 작업실 (4종)
           </h4>
         </div>
-        <span className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[0.58rem] font-semibold text-accent">
-          REA Clean-Room Suite
+        <span className="rounded bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
+          제작 보조 도구 모음
         </span>
       </div>
 
       {/* 플랫폼 전환 탭 */}
-      <div className="flex flex-wrap gap-1" role="tablist" aria-label="AI 만화 플랫폼 선택">
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="AI 만화 플랫폼 선택">
         {(
           [
             { id: "gentoon", label: "인스타툰·릴스·굿즈" },
@@ -317,7 +321,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
             data-testid={`ai-platform-tab-${tab.id}`}
             onClick={() => setActiveTab(tab.id)}
             className={cn(
-              "rounded border px-2 py-1 text-[0.62rem] font-semibold transition-all",
+              "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
               activeTab === tab.id
                 ? "border-accent bg-accent text-on-accent"
                 : "border-line bg-raised text-fg-2 hover:text-fg",
@@ -464,7 +468,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                   type="button"
                   onClick={() => setMerchLayoutMode(mode.id)}
                   className={cn(
-                    "rounded border px-1.5 py-0.5 text-[0.58rem]",
+                    "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs transition-colors [word-break:keep-all]",
                     merchLayoutMode === mode.id
                       ? "border-accent bg-accent text-on-accent font-bold"
                       : "border-line bg-card text-fg-2",
@@ -480,15 +484,15 @@ export function StudioAiWebtoonPlatformSuitePanel({
 
       {/* 2. Mangotoon 탭 */}
       {activeTab === "mangotoon" ? (
-        <div data-testid="mangotoon-workbench-section" className="space-y-2 text-[0.64rem]">
-          <div className="flex flex-wrap gap-1">
+        <div data-testid="mangotoon-workbench-section" className="space-y-2 text-xs">
+          <div className="flex flex-wrap gap-1.5">
             {TEMPLATE_TOON_LIBRARY_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setMangotoonTab(tab.id)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.6rem]",
+                  "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs transition-colors [word-break:keep-all]",
                   mangotoonTab === tab.id
                     ? "border-accent bg-accent font-bold text-on-accent"
                     : "border-line bg-raised text-fg-2",
@@ -506,23 +510,23 @@ export function StudioAiWebtoonPlatformSuitePanel({
                 type="button"
                 onClick={() => setSelectedMgCharacterId(charPreset.id)}
                 className={cn(
-                  "flex flex-col items-start rounded border p-2 text-left",
+                  "flex min-h-11 flex-col items-start rounded-lg border p-2.5 text-left text-xs transition-colors [word-break:keep-all]",
                   selectedMgCharacterId === charPreset.id
                     ? "border-accent bg-accent/10 font-bold text-accent"
                     : "border-line bg-raised/40 text-fg-2",
                 )}
               >
-                <div className="flex w-full items-center justify-between">
+                <div className="flex w-full items-center justify-between gap-2">
                   <span>{charPreset.name}</span>
-                  <span className="rounded bg-card px-1 py-0.5 text-[0.56rem] text-fg-3">
+                  <span className="rounded bg-card px-1.5 py-0.5 text-xs text-fg-3">
                     {charPreset.gender} · {charPreset.ageGroup}
                   </span>
                 </div>
-                <span className="mt-0.5 font-mono text-[0.58rem] text-fg-2">
+                <span className="mt-0.5 font-mono text-xs text-fg-2">
                   표정 {charPreset.headCount}종 × 동작 {charPreset.bodyCount}종 ={" "}
                   {charPreset.headCount * charPreset.bodyCount} 조합
                 </span>
-                <span className="mt-0.5 text-[0.56rem] font-normal text-fg-3">
+                <span className="mt-0.5 text-xs font-normal text-fg-3">
                   {charPreset.recommendedUseCase}
                 </span>
               </button>
@@ -616,9 +620,9 @@ export function StudioAiWebtoonPlatformSuitePanel({
                       `${tooningRec.sentence} (${tooningRec.recommendedEmotion} / ${tooningRec.recommendedPose} / ${tooningRec.recommendedBackground})`,
                     )
                   }
-                  className="inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-1 text-[0.6rem] font-bold text-accent"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent transition-colors"
                 >
-                  <Wand2 size={11} />
+                  <Wand2 size={14} aria-hidden="true" />
                   대본에 반영
                 </button>
               ) : null}
@@ -647,16 +651,16 @@ export function StudioAiWebtoonPlatformSuitePanel({
         </div>
       ) : null}
 
-      {/* 5. Wave 18~20 웹툰 일관성 & 입체 연출 6대 엔진 퀵 실행 바 */}
+      {/* 작화 소품·배경 일관성 가이드 (6종) */}
       <div
         data-testid="wave18-20-domain-consistency-bar"
-        className="mt-2.5 space-y-1.5 rounded border border-accent/40 bg-raised/30 p-2 text-[0.62rem]"
+        className="mt-2.5 space-y-2 rounded-lg border border-accent/40 bg-raised/30 p-3 text-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="font-bold text-fg">
-            Wave 18~20 웹툰 작화 일관성 & 3평면 심도 6대 AI 디렉터 (360개 플랫폼 REA 내재화)
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-fg [word-break:keep-all]">
+            작화 소품·배경 일관성 가이드 (6종)
           </span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {(
               [
                 ["screen", "스마트폰·상태창 UI 고정"],
@@ -664,7 +668,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                 ["cape", "망토 겉/안감·바람 고정"],
                 ["sword", "도검 코등이·칼집 고정"],
                 ["age", "회상 연령대·두신비 고정"],
-                ["bokeh", "3평면 DoF·보케 감독"],
+                ["bokeh", "3평면 심도·보케 연출"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -673,28 +677,28 @@ export function StudioAiWebtoonPlatformSuitePanel({
                 disabled={wave18Loading}
                 data-testid={`wave18-run-${id}`}
                 onClick={() => void handleRunWave18Engine(id)}
-                className="rounded border border-line bg-raised px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-2 hover:border-accent hover:text-accent"
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-raised px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-accent [word-break:keep-all]"
               >
                 {label}
               </button>
             ))}
           </div>
         </div>
-        <div data-testid="wave18-summary-output" className="text-[0.6rem] text-fg-2">
-          {wave18Loading ? "Claude 멀티모델 추론 중..." : wave18SummaryKo}
+        <div data-testid="wave18-summary-output" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {wave18Loading ? "연출 가이드 확인 중..." : wave18SummaryKo}
         </div>
       </div>
 
-      {/* 6. Wave 42~44 치과/X-ray·레트로소품·화학현미경·승마시계·촬영장·수능TCG·유원지·모래시계/쿠키전환 8대 감독 */}
+      {/* 의료·복고 소품·실험실·방송 현장 고증 가이드 (8종) */}
       <div
         data-testid="wave42-44-domain-consistency-bar"
-        className="mt-2 space-y-1.5 rounded border border-accent/40 bg-raised/30 p-2 text-[0.62rem]"
+        className="mt-2 space-y-2 rounded-lg border border-accent/40 bg-raised/30 p-3 text-xs"
       >
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="font-bold text-fg">
-            Wave 42~44 치과X-ray, 턴테이블, 현미경, 승마기어, 촬영장탈리, 수능TCG, 롤러코스터, 모래시계쿠키 8대 감독 (840개 플랫폼 REA · 148개 스마트 라우팅)
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-fg [word-break:keep-all]">
+            의료·복고 소품·실험실·방송 현장 고증 가이드 (8종)
           </span>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {(
               [
                 ["dental", "치과, X-ray, AED"],
@@ -704,7 +708,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
                 ["filmset", "슬레이트·부조정실"],
                 ["campus", "수능OMR, TCG, 마작"],
                 ["coaster", "롤러코스터·관람차"],
-                ["paywall", "모래시계·쿠키전환"],
+                ["paywall", "모래시계·유료결제 컷"],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -713,15 +717,15 @@ export function StudioAiWebtoonPlatformSuitePanel({
                 disabled={wave42Loading}
                 data-testid={`wave42-run-${id}`}
                 onClick={() => void handleRunWave42Engine(id)}
-                className="rounded border border-line bg-raised px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-2 hover:border-accent hover:text-accent"
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-raised px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-accent [word-break:keep-all]"
               >
                 {label}
               </button>
             ))}
           </div>
         </div>
-        <div data-testid="wave42-summary-output" className="text-[0.6rem] text-fg-2">
-          {wave42Loading ? "Claude 멀티모델 추론 중..." : wave42SummaryKo}
+        <div data-testid="wave42-summary-output" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {wave42Loading ? "연출 가이드 확인 중..." : wave42SummaryKo}
         </div>
       </div>
     </div>

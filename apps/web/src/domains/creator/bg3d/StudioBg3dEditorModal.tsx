@@ -5,9 +5,11 @@ import "../studio-3d-ui/studio-3d-reference-workspace.css";
 import { SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { useCallback, useMemo, useReducer, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link, useInRouterContext } from "react-router-dom";
 
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
 import { useStudio3dVisualViewport } from "../studio-3d-ui/useStudio3dVisualViewport";
+import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import "./studio-bg3d-mobile-workspace.css";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 
@@ -90,6 +92,7 @@ interface StudioBg3dEditorModalProps {
 
 export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
   "use no memo";
+  const inRouter = useInRouterContext();
   const {
     open,
     webXrRendererLifetimeRetained,
@@ -302,7 +305,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
       data-studio-bg3d-experience={experienceMode}
       hidden={!open}
       inert={!open ? true : undefined}
-      className="fixed inset-0 z-[80] bg-[oklch(0.08_0.01_70/0.94)] p-2 text-fg sm:p-4"
+      className="fixed inset-0 z-[80] max-lg:overflow-y-auto max-lg:overscroll-contain bg-[oklch(0.08_0.01_70/0.94)] p-2 text-fg sm:p-4"
       role={open ? "dialog" : undefined}
       tabIndex={-1}
       style={{
@@ -312,7 +315,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
         paddingRight: "max(0.5rem, env(safe-area-inset-right))",
       }}
     >
-      <div className="mx-auto flex h-full max-h-full max-w-[1800px] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.05_0.01_70/0.55)]">
+      <div className="mx-auto flex h-full max-h-full max-w-[1800px] flex-col max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:overscroll-contain lg:overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.05_0.01_70/0.55)]">
         <header
           data-bg3d-workspace-header="true"
           data-bg3d-header-layout="compact-two-row"
@@ -356,14 +359,30 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               !h.readinessState && "sm:ml-auto",
             )}
           >
-            <a
-              href="/studio/3d/dcc/model"
-              data-testid="bg3d-open-hybrid-dcc-link"
-              className="hidden min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent md:inline-flex"
-            >
-              <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
-              정밀 모델러 (DCC)
-            </a>
+            {inRouter ? (
+              <Link
+                to="/studio/3d/dcc/model"
+                data-testid="bg3d-open-hybrid-dcc-link"
+                aria-label="정밀 모델러 (DCC)"
+                onClick={requestUserClose}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
+              >
+                <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
+                <span className="hidden md:inline">정밀 모델러 (DCC)</span>
+                <span className="md:hidden">DCC</span>
+              </Link>
+            ) : (
+              <a
+                href="/studio/3d/dcc/model"
+                data-testid="bg3d-open-hybrid-dcc-link"
+                aria-label="정밀 모델러 (DCC)"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
+              >
+                <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
+                <span className="hidden md:inline">정밀 모델러 (DCC)</span>
+                <span className="md:hidden">DCC</span>
+              </a>
+            )}
             <div
               className="flex shrink-0 items-center rounded-lg border border-line bg-card p-0 sm:p-0.5"
               role="group"
@@ -376,7 +395,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               <button
                 type="button"
                 aria-pressed={experienceMode === "simple"}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:min-h-9 sm:min-w-0 sm:px-3"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => setExperienceMode("simple")}
               >
                 <Sparkles size={12} className="mr-1 hidden sm:inline" aria-hidden />
@@ -386,7 +405,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               <button
                 type="button"
                 aria-pressed={experienceMode === "pro"}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:min-h-9 sm:min-w-0 sm:px-3"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-fg-2 hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-fg sm:px-3"
                 onClick={() => setExperienceMode("pro")}
               >
                 <SlidersHorizontal size={12} className="mr-1 hidden sm:inline" aria-hidden />
@@ -461,6 +480,50 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
             </button>
           </div>
         </header>
+        <details
+          data-testid="bg3d-motion-guide-disclosure"
+          className="border-b border-line bg-panel/75 px-2.5 py-0.5 sm:px-3 sm:py-1"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:text-fg">
+            <span className="truncate">
+              3D 배경 스테이지 4초 가이드
+              <span className="hidden sm:inline"> · 구도 잠금부터 선화 추출까지</span>
+            </span>
+          </summary>
+          <div className="pb-2 pt-1">
+            <PageMotionExplainerBanner
+              id="bg3d-staging-guide"
+              domain="3d"
+              kicker="4초 3D 배경 가이드"
+              heading="3D 공간을 돌려 구도와 투시를 고정한 뒤 선화를 굽습니다"
+              summary="장면 배치, 눈높이·소실점 잠금, 시간대 조명을 맞추고 2D 원고 레이어로 바로 추출하는 흐름입니다."
+              steps={[
+                {
+                  id: "bg3d-place",
+                  label: "공간·소품 배치",
+                  detail: "교실·실내·거리 프리셋과 캐릭터 3D 포즈를 배치해요.",
+                  previewTimeSec: 0,
+                },
+                {
+                  id: "bg3d-camera",
+                  label: "카메라·투시 잠금",
+                  detail: "렌즈 화각, 눈높이, 단면 컷어웨이를 고르게 맞춰요.",
+                  previewTimeSec: 1.4,
+                },
+                {
+                  id: "bg3d-bake",
+                  label: "2D 컷 선화 추출",
+                  detail: "LT 선·톤 분리 결과를 캔버스 원고 레이어로 내보내요.",
+                  previewTimeSec: 2.8,
+                },
+              ]}
+              cta={{ label: "정밀 모델러 (DCC) 열기", href: "/studio/3d/dcc/model" }}
+              videoSrc="/brand/page-guides/bg3d-staging.mp4"
+              posterSrc="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
+              posterAlt="3D 배경 배치에서 카메라 구도 고정, 2D 컷 선화 추출로 이어지는 안내 장면"
+            />
+          </div>
+        </details>
         <div
           aria-busy={isCapturing || undefined}
           inert={isCapturing}
@@ -495,6 +558,24 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               lastBakedLayer={lastBakedLayer}
               onBakeToManuscriptCut={handleBakeToManuscriptCut}
               onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
+              onInsertShelfAsset={(entry) => {
+                const addModel = h.addCustomModelToScene as ((modelId: string) => Promise<boolean> | boolean) | undefined;
+                void addModel?.(entry.id);
+              }}
+              onGroundSnap={() => {
+                const ground = h.groundSelectedEntity as (() => void) | undefined;
+                ground?.();
+              }}
+              onSelectReverseShot={(shot) => {
+                const applyCam = h.applyCameraPreset as ((presetId: string) => void) | undefined;
+                applyCam?.(shot.id === "reverse" ? "reverse" : "threeQuarter");
+              }}
+              onTransferTemplatePose={() => {
+                const updateLt = h.updateLtLineSettings as ((patch: Record<string, unknown>) => void) | undefined;
+                const updateLight = h.updateLightingSettings as ((patch: Record<string, unknown>) => void) | undefined;
+                updateLt?.({ edgeStrength: 1.05 });
+                updateLight?.({ presetId: "dramatic" });
+              }}
               outliner={<StudioBg3dSceneOutliner controller={h.outlinerController} variant="dock" />}
               viewport={viewportSlot}
               inspector={(

@@ -40,4 +40,22 @@ describe("CopyrightPage 읽기 도구", () => {
     expect(hrefs).toContain("/terms");
     expect(hrefs).toContain("/about/crawler");
   });
+
+  it("저작권법 제103조 복제·전송 중단 및 재개(Counter-Notice) 수령인 공지를 노출한다", () => {
+    render(
+      <MemoryRouter>
+        <CopyrightPage />
+      </MemoryRouter>,
+    );
+
+    const takedownSection = document.getElementById("copyright-section-takedown");
+    expect(takedownSection).toBeTruthy();
+    const text = takedownSection?.textContent ?? "";
+    expect(text).toContain("저작권법 제103조");
+    expect(text).toContain("김희준");
+    expect(text).toContain("blue45f@gmail.com");
+    expect(text).toContain("010-3873-4197");
+    expect(text).toContain("24~48시간");
+    expect(text).toContain("Counter-Notice");
+  });
 });

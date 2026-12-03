@@ -34,6 +34,7 @@ export interface StudioAiPremiumConfig {
 }
 
 export const DEFAULT_STUDIO_AI_PREMIUM_MODEL = "claude-opus-5-5";
+export const DEFAULT_STUDIO_AI_CLAUDE_CHAT_MODEL = "claude-sonnet-5-5";
 const DEFAULT_STUDIO_AI_PREMIUM_ALLOWED_MODELS = Object.freeze([
   "claude-opus-5-5",
   "claude-sonnet-5-5",
@@ -57,13 +58,42 @@ function boundedLimit(raw: string | undefined, fallback: number, maximum: number
   return Math.min(parsed, maximum);
 }
 
+/**
+ * 서버 전용 Anthropic / Claude API 키를 우선순위대로 읽는다.
+ * 브라우저·응답·로그로 내보내지 않으며, 값이 비어 있으면 미설정으로 본다.
+ */
+export function resolveStudioAiAnthropicApiKey(env: EnvLike = process.env): string {
+  return env.STUDIO_AI_ANTHROPIC_API_KEY?.trim()
+    || env.ANTHROPIC_API_KEY?.trim()
+    || env.CLAUDE_API_KEY?.trim()
+    || "";
+}
+
 export function isStudioAiPremiumModelId(model: string): boolean {
   return PREMIUM_MODEL_ID_PATTERN.test(model.trim());
 }
 
+/** 창작 보조·고객상담 등 빠른 응답이 필요한 기본 Claude 모델(`claude-sonnet-5-5` 또는 명시 설정 모델)을 고른다. */
+export function resolveStudioAiClaudeChatModel(env: EnvLike = process.env): string {
+  const requestedModel = (
+    env.STUDIO_AI_ANTHROPIC_MODEL?.trim()
+    || env.ANTHROPIC_MODEL?.trim()
+    || env.CLAUDE_MODEL?.trim()
+    || ""
+  ).toLowerCase();
+  return isStudioAiPremiumModelId(requestedModel)
+    ? requestedModel
+    : DEFAULT_STUDIO_AI_CLAUDE_CHAT_MODEL;
+}
+
 export function resolveStudioAiPremiumConfig(env: EnvLike = process.env): StudioAiPremiumConfig {
-  const configured = (env.STUDIO_AI_ANTHROPIC_API_KEY?.trim() ?? "").length > 0;
-  const requestedModel = env.STUDIO_AI_ANTHROPIC_MODEL?.trim().toLowerCase() ?? "";
+  const configured = resolveStudioAiAnthropicApiKey(env).length > 0;
+  const requestedModel = (
+    env.STUDIO_AI_ANTHROPIC_MODEL?.trim()
+    || env.ANTHROPIC_MODEL?.trim()
+    || env.CLAUDE_MODEL?.trim()
+    || ""
+  ).toLowerCase();
   const model = isStudioAiPremiumModelId(requestedModel)
     ? requestedModel
     : DEFAULT_STUDIO_AI_PREMIUM_MODEL;

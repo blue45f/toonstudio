@@ -410,16 +410,14 @@
   }
 }
 
-/* 카드 표지 호버 빛 스윕 — 비스듬한 반투명 띠가 표지를 좌→우로 한 번 스친다.
-   group-hover(+motion-safe)로만 발화 — Tailwind v4 hover 계열은 (hover: hover) 게이트라
-   터치 기기에선 붙지 않는다. 띠 폭 45% 기준 translateX(340%)면 컨테이너 오른쪽 밖까지 완주. */
+/* 카드 표지 호버 빛 스윕 — 순수 GPU translate3d로 표지를 좌→우로 한 번 스친다. */
 @keyframes card-sheen {
   from {
-    transform: translateX(0) skewX(-18deg);
+    transform: translate3d(-125%, 0, 0) skewX(-18deg);
     opacity: 1;
   }
   to {
-    transform: translateX(340%) skewX(-18deg);
+    transform: translate3d(125%, 0, 0) skewX(-18deg);
     opacity: 1;
   }
 }
@@ -641,6 +639,23 @@ select:not([multiple]):not([size]):not([data-select-native]) {
   }
 }
 
+:root[data-design-theme="contrast"] .skeleton::after {
+  animation: none !important;
+  opacity: 0;
+}
+
+@media (forced-colors: active) {
+  .skeleton::after {
+    animation: none !important;
+    opacity: 0;
+  }
+
+  .skeleton-group {
+    animation: none !important;
+    opacity: 1;
+  }
+}
+
 /* 텍스트 밸런스/클램프 */
 @utility text-balance {
   text-wrap: balance;
@@ -661,14 +676,14 @@ select:not([multiple]):not([size]):not([data-select-native]) {
          "영구 투명" 빈 화면을 방지한다. */
       animation: reveal-rise linear forwards;
       animation-timeline: view();
-      animation-range: entry 5% entry 60%;
+      animation-range: entry 0% entry 25%;
     }
   }
 }
 @keyframes reveal-rise {
   from {
-    opacity: 0.001;
-    transform: translateY(14px);
+    opacity: 1;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -854,30 +869,83 @@ select:not([multiple]):not([size]):not([data-select-native]) {
 
 
 
-/* 실험: View Transitions 루트 전환 — 링크가 명시적으로 켠 지점에서만 발동한다.
-   동작 줄이기 환경에서는 애니메이션 없이 즉시 전환한다. */
+/* View Transitions 루트·공유 요소 표지 모프 및 방향성 컷 전환 — 동작 줄이기·고대비 환경에서는 즉시 교체한다. */
 @media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(*) {
+    animation-duration: 340ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
   ::view-transition-old(root) {
-    animation: nextgen-vt-fade-out 160ms ease-out;
+    animation: nextgen-vt-stage-out 230ms cubic-bezier(0.32, 0, 0.67, 0) both;
+    transform-origin: center top;
   }
   ::view-transition-new(root) {
-    animation: nextgen-vt-fade-in 200ms ease-in;
+    animation: nextgen-vt-stage-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: center top;
+  }
+  :root[data-vt-direction="back"]::view-transition-old(root),
+  :root[data-vt-direction="pop"]::view-transition-old(root) {
+    animation: nextgen-vt-pop-out 220ms cubic-bezier(0.32, 0, 0.67, 0) both;
+  }
+  :root[data-vt-direction="back"]::view-transition-new(root),
+  :root[data-vt-direction="pop"]::view-transition-new(root) {
+    animation: nextgen-vt-pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none;
   }
 }
-@keyframes nextgen-vt-fade-out {
+:root[data-design-theme="contrast"]::view-transition-group(*),
+:root[data-design-theme="contrast"]::view-transition-old(root),
+:root[data-design-theme="contrast"]::view-transition-new(root) {
+  animation: none;
+}
+@keyframes nextgen-vt-stage-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
   to {
     opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.988);
+    filter: blur(1.5px);
   }
 }
-@keyframes nextgen-vt-fade-in {
+@keyframes nextgen-vt-stage-in {
   from {
     opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.992);
+    clip-path: inset(0 0 10px 0 round 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: inset(0 0 0 0 round 0);
+  }
+}
+@keyframes nextgen-vt-pop-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0) scale(0.992);
+  }
+}
+@keyframes nextgen-vt-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 

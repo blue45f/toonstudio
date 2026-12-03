@@ -23,17 +23,49 @@ export function resolveOrganizationSsoEncryptionKey(
 }
 
 export function encryptOrganizationSsoSecret(secret: string, key: Buffer): string {
+  return encryptSsoEnvelope({ clientSecret: secret }, key);
+}
+
+export function decryptOrganizationSsoSecret(ciphertext: string, key: Buffer): string {
+  const parsed = decryptSsoEnvelope(ciphertext, key);
+  if (!parsed || typeof parsed !== "object" || typeof (parsed as { clientSecret?: unknown }).clientSecret !== "string") {
+    throw new Error("invalid organization sso secret payload");
+  }
+  return (parsed as { clientSecret: string }).clientSecret;
+}
+
+/**
+ * SP 서명 개인키 봉투. client_secret과 같은 AES-256-GCM v1 봉투를 쓰되
+ * 페이로드 키를 달리해(`spSigningPrivateKey`) 두 종류의 봉투를 서로
+ * 바꿔 쓸 수 없게 한다. 개인키 원문은 로그·응답·fixture에 넣지 않는다.
+ */
+export function encryptSpSigningPrivateKey(privateKeyPem: string, key: Buffer): string {
+  return encryptSsoEnvelope({ spSigningPrivateKey: privateKeyPem }, key);
+}
+
+export function decryptSpSigningPrivateKey(ciphertext: string, key: Buffer): string {
+  const parsed = decryptSsoEnvelope(ciphertext, key);
+  if (
+    !parsed || typeof parsed !== "object"
+    || typeof (parsed as { spSigningPrivateKey?: unknown }).spSigningPrivateKey !== "string"
+  ) {
+    throw new Error("invalid organization sso secret payload");
+  }
+  return (parsed as { spSigningPrivateKey: string }).spSigningPrivateKey;
+}
+
+function encryptSsoEnvelope(payload: Record<string, string>, key: Buffer): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv, { authTagLength: AUTH_TAG_LENGTH });
   const ciphertext = Buffer.concat([
-    cipher.update(JSON.stringify({ clientSecret: secret }), "utf8"),
+    cipher.update(JSON.stringify(payload), "utf8"),
     cipher.final(),
   ]);
   const tag = cipher.getAuthTag();
   return ["v1", iv.toString("base64url"), tag.toString("base64url"), ciphertext.toString("base64url")].join(".");
 }
 
-export function decryptOrganizationSsoSecret(ciphertext: string, key: Buffer): string {
+function decryptSsoEnvelope(ciphertext: string, key: Buffer): unknown {
   const [version, ivRaw, tagRaw, bodyRaw, ...extra] = ciphertext.split(".");
   if (version !== "v1" || !ivRaw || !tagRaw || !bodyRaw || extra.length > 0) {
     throw new Error("invalid organization sso secret envelope");
@@ -53,14 +85,9 @@ export function decryptOrganizationSsoSecret(ciphertext: string, key: Buffer): s
     decipher.update(Buffer.from(bodyRaw, "base64url")),
     decipher.final(),
   ]).toString("utf8");
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(plaintext) as unknown;
+    return JSON.parse(plaintext) as unknown;
   } catch {
     throw new Error("invalid organization sso secret payload");
   }
-  if (!parsed || typeof parsed !== "object" || typeof (parsed as { clientSecret?: unknown }).clientSecret !== "string") {
-    throw new Error("invalid organization sso secret payload");
-  }
-  return (parsed as { clientSecret: string }).clientSecret;
 }

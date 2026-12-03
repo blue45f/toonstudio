@@ -176,10 +176,11 @@ describe("character PSD worker contract", () => {
     clean(worker);
   });
 
-  it("admits a real 2K pass and preserves the 16-pass, 256MiB input budget", () => {
+  // G09: the 18th pass is the garment-region index pass (17 → 18 passes at 2K).
+  it("admits a real 2K pass and preserves the 18-pass input budget", () => {
     const rgba = new Uint8ClampedArray(2048 * 2048 * 4);
     expect(() => validateCharacterPsdPasses([{ id: "beauty", width: 2048, height: 2048, rgba }], [], "2K")).not.toThrow();
-    expect(CHARACTER_PSD_MAX_INPUT_BYTES).toBe(285_212_672);
+    expect(CHARACTER_PSD_MAX_INPUT_BYTES).toBe(301_989_888);
     expect(CHARACTER_PSD_MAX_OUTPUT_BYTES).toBe(268_435_456);
   });
 

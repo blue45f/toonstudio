@@ -102,4 +102,70 @@ describe("Studio voice ICE policy contract", () => {
       expect(StudioVoiceIceUrlSchema.safeParse(url).success).toBe(false);
     }
   });
+
+  it("enforces zero-overage turnQuotaGuard invariants and rejects relay-forced transportPolicy", () => {
+    expect(StudioVoiceIcePolicyResponseSchema.safeParse({
+      version: 1,
+      mode: "stun",
+      transportPolicy: "relay",
+      iceServers: [{ urls: ["stun:stun.cloudflare.com:3478"] }],
+      issuedAt: ISSUED_AT,
+      expiresAt: null,
+      ttlSeconds: 0,
+    }).success).toBe(false);
+
+    expect(StudioVoiceIcePolicyResponseSchema.safeParse({
+      version: 1,
+      mode: "turn",
+      transportPolicy: "all",
+      iceServers: [{
+        urls: ["turns:turn.cloudflare.com:5349?transport=tcp"],
+        username: "1784362200:opaque",
+        credential: "ephemeral-credential",
+        credentialType: "password",
+      }],
+      issuedAt: ISSUED_AT,
+      expiresAt: "2026-07-18T08:30:00.000Z",
+      ttlSeconds: 1800,
+      turnQuotaGuard: {
+        freeTierOnly: true,
+        monthlyFreeTierLimitGb: 1000,
+        safetyCeilingGb: 800,
+        trackedMonthlyUsedGb: 100,
+        utilizationRatio: 0.1,
+        turnAllowed: true,
+        downgradedToStun: false,
+        ttlClampedSeconds: 900,
+        reason: "turn-within-free-tier",
+        guaranteedOverageUsd: 0,
+      },
+    }).success).toBe(false);
+
+    expect(StudioVoiceIcePolicyResponseSchema.safeParse({
+      version: 1,
+      mode: "turn",
+      transportPolicy: "all",
+      iceServers: [{
+        urls: ["turns:turn.cloudflare.com:5349?transport=tcp"],
+        username: "1784362200:opaque",
+        credential: "ephemeral-credential",
+        credentialType: "password",
+      }],
+      issuedAt: ISSUED_AT,
+      expiresAt: "2026-07-18T08:15:00.000Z",
+      ttlSeconds: 900,
+      turnQuotaGuard: {
+        freeTierOnly: true,
+        monthlyFreeTierLimitGb: 1000,
+        safetyCeilingGb: 800,
+        trackedMonthlyUsedGb: 820,
+        utilizationRatio: 0.82,
+        turnAllowed: false,
+        downgradedToStun: true,
+        ttlClampedSeconds: 0,
+        reason: "turn-downgraded-budget-ceiling",
+        guaranteedOverageUsd: 0,
+      },
+    }).success).toBe(false);
+  });
 });

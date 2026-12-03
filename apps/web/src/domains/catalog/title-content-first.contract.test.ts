@@ -66,3 +66,22 @@ it("리뷰 목적 구간과 오류·빈 상태를 관련 지표보다 먼저 독
   expect(reviewText).toContain("reviews.length === 0");
   expect(reviewText).toContain("<ReviewForm");
 });
+
+it("중첩 <details>가 0건이고 중복 창작 브리지 배너를 제거한다", () => {
+  const detailsElements = elements.filter((el) => el.openingElement.tagName.getText(source) === "details");
+  expect(detailsElements.length).toBeGreaterThanOrEqual(4);
+  for (const details of detailsElements) {
+    let parent: ts.Node | undefined = details.parent;
+    while (parent) {
+      if (ts.isJsxElement(parent)) {
+        expect(parent.openingElement.tagName.getText(source)).not.toBe("details");
+      }
+      parent = parent.parent;
+    }
+  }
+  const secondary = byAttribute("data-testid", "title-detail-secondary-tools");
+  const related = byAttribute("data-testid", "title-detail-related-tools");
+  expect(related.parent).toBe(secondary.parent);
+  expect(secondary.getText(source)).toContain("embedded");
+  expect(file).not.toContain('data-testid="title-creator-direct-bridge"');
+});

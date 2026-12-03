@@ -139,6 +139,8 @@ function createOutputQuad(
 ): QuadMesh {
   const material = new NodeMaterial();
   material.name = "Studio BG3D WebGPU straight-alpha output";
+  material.blending = THREE.NoBlending;
+  material.transparent = false;
   material.fragmentNode = Fn(() => {
     const sampled = texture(sceneTexture, screenUV);
     const alpha = sampled.a;
@@ -332,8 +334,9 @@ function submitColorCapture(input: {
     // one into the alpha channel.
     if (request.background.alpha === 0) scene.background = null;
     renderer.setRenderTarget(sceneTarget);
+    // 투명 캡처(alpha=0)에서 배경 RGB를 남기면 경계 픽셀이 배경색과 혼합된 뒤 unpremultiply로 흰 번짐이 생긴다.
     renderer.setClearColor(
-      new THREE.Color(request.background.color).getHex(),
+      request.background.alpha === 0 ? 0x000000 : new THREE.Color(request.background.color).getHex(),
       request.background.alpha,
     );
     renderer.render(scene, camera);

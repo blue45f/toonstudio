@@ -7,7 +7,7 @@ import {
   type ReviewLane,
 } from "@toonstudio/core/production";
 import { ArrowLeft, Layers3, PenLine, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
@@ -65,9 +65,15 @@ import { FlowProgress } from "@/shared/components/layout/FlowProgress";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { ProductionProjectSignIn } from "./ProductionProjectSignIn";
 import { cn } from "@/shared/lib/utils";
+
+const LazyTeamVotePanel = lazyRetry(
+  () => import("./TeamVotePanel").then((m) => ({ default: m.TeamVotePanel })),
+  "TeamVotePanel",
+);
 
 type RedlineLayerId = "anatomical-pose-fix" | "balloon-tail-lead" | "lighting-continuity";
 type HandoffGateId = "zero-blocking-threads" | "pd-art-dual-signoff" | "emergency-hotfix-lane";
@@ -122,6 +128,7 @@ export function ProductionEpisodeRoomPage() {
   const project = useProductionProjectSession(params.projectId, actorId, productionDemoAdapter, { authReady });
   const [roleLens, setRoleLens] = usePreferredRoleLens("art");
   const [planningOpen, setPlanningOpen] = useState(false);
+  const [teamVoteOpen, setTeamVoteOpen] = useState(false);
   const [redlineLayer, setRedlineLayer] = useState<RedlineLayerId>("anatomical-pose-fix");
   const [handoffGate, setHandoffGate] = useState<HandoffGateId>("zero-blocking-threads");
   const bt = useBilingual("ProductionEpisodeRoomPage");
@@ -323,11 +330,11 @@ export function ProductionEpisodeRoomPage() {
     <div data-creator-workflow="production-episode" data-route-ready="production-episode" className="min-h-dvh bg-canvas text-fg">
       <ProductionProjectHeader aggregate={aggregate} access={project.access} roleLens={roleLens} onRoleLensChange={setRoleLens} saveState={project.saveState} isDemo={project.isDemo} />
       <div className="border-b border-line bg-card px-4 py-4 sm:px-6">
-        <div className={cn("mx-auto", LAYOUT_TOKENS.width.app)}>
+        <div className={cn("mx-auto min-w-0 max-w-full", LAYOUT_TOKENS.width.app)}>
           {project.isDemo ? <ProductionSampleJourneyGuide location="episode-room" /> : null}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <Link className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-fg-3 hover:text-accent" to={productionSurfacePath(aggregate.projectId, "episodes")}>
+              <Link className="inline-flex min-h-11 min-w-11 items-center gap-1 text-xs font-semibold text-fg-3 hover:text-accent" to={productionSurfacePath(aggregate.projectId, "episodes")}>
                 <ArrowLeft className="size-3.5" aria-hidden="true" />
                 {bt("회차 목록", "Episodes")}
               </Link>
@@ -347,14 +354,16 @@ export function ProductionEpisodeRoomPage() {
               </Link>
             </div>
           </div>
-          <FlowProgress
-            ariaLabel={bt("회차 진행 단계", "Episode stages")}
-            steps={flowProgressSteps}
-            nextAction={nextFlowStep ? { label: nextFlowStep.label, href: nextFlowStep.href } : null}
-            nextPrefix={bt("다음 행동", "Next step")}
-            allDoneLabel={bt("모든 단계를 마쳤어요", "All stages are complete")}
-            className="mt-4"
-          />
+          <div className="mt-4 max-w-full overflow-x-auto snap-x snap-mandatory">
+            <FlowProgress
+              ariaLabel={bt("회차 진행 단계", "Episode stages")}
+              steps={flowProgressSteps}
+              nextAction={nextFlowStep ? { label: nextFlowStep.label, href: nextFlowStep.href } : null}
+              nextPrefix={bt("다음 행동", "Next step")}
+              allDoneLabel={bt("모든 단계를 마쳤어요", "All stages are complete")}
+              className="min-w-0 max-w-full [&_ol]:max-w-full [&_ol]:snap-x [&_ol]:snap-mandatory [&_ol>li]:shrink-0 [&_ol>li]:snap-start"
+            />
+          </div>
         </div>
       </div>
 
@@ -367,7 +376,7 @@ export function ProductionEpisodeRoomPage() {
 
         <section
           data-testid="episode-room-rea-redline-bar"
-          aria-label={pickLang("프레임별 레드라인과 인계 준비 작업대", "Frame-by-Frame Redline & Handoff Readiness Workbench")}
+          aria-label={pickLang("레드라인과 인계 기준 미리보기", "Redline and handoff criteria preview")}
           className="mt-4 rounded-2xl border border-line bg-card p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -377,12 +386,18 @@ export function ProductionEpisodeRoomPage() {
               </p>
               <h2 className="mt-1 text-sm font-bold text-fg">
                 {pickLang(
-                  "프레임별 레드라인과 인계 기준",
-                  "Frame-by-Frame Redline Layer & Handoff Readiness Gate",
+                  "레드라인과 인계 기준 미리보기",
+                  "Redline and handoff criteria preview",
                 )}
               </h2>
+              <p className="mt-1 text-xs leading-relaxed text-fg-2">
+                {pickLang(
+                  "아래 선택은 예시만 바꿔요. 실제 원고나 검수·인계 승인 기준은 바뀌지 않아요.",
+                  "These choices change the example only. They do not change the manuscript, review rules, or handoff approval criteria.",
+                )}
+              </p>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {REDLINE_LAYER_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
@@ -390,7 +405,7 @@ export function ProductionEpisodeRoomPage() {
                   data-testid={`episode-room-rea-layer-${opt.id}`}
                   aria-pressed={redlineLayer === opt.id}
                   onClick={() => setRedlineLayer(opt.id)}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] ${
                     redlineLayer === opt.id
                       ? "border-accent bg-accent/10 text-accent"
                       : "border-line bg-panel text-fg-2"
@@ -403,9 +418,9 @@ export function ProductionEpisodeRoomPage() {
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-fg-2">
-              {pickLang("인계 승인 기준", "Handoff Gate Policy")}
+              {pickLang("인계 기준 예시", "Example handoff criteria")}
             </span>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {HANDOFF_GATE_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
@@ -413,7 +428,7 @@ export function ProductionEpisodeRoomPage() {
                   data-testid={`episode-room-rea-gate-${opt.id}`}
                   aria-pressed={handoffGate === opt.id}
                   onClick={() => setHandoffGate(opt.id)}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] ${
                     handoffGate === opt.id
                       ? "border-accent bg-accent/10 text-accent"
                       : "border-line bg-panel text-fg-2"
@@ -430,8 +445,8 @@ export function ProductionEpisodeRoomPage() {
             className="mt-2 rounded-xl border border-line bg-panel p-2.5 font-mono text-xs text-fg-2"
           >
             {pickLang(
-              `활성 레이어: ${activeLayerOption.ko} (${activeLayerOption.slaKo}) · 게이트: ${activeGateOption.ko} · SLA 영향: ${activeGateOption.slaKo}`,
-              `Active layer: ${activeLayerOption.en} (${activeLayerOption.slaEn}) · Gate: ${activeGateOption.en} · SLA impact: ${activeGateOption.slaEn}`,
+              `레이어 예시: ${activeLayerOption.ko} (${activeLayerOption.slaKo}) · 인계 기준 예시: ${activeGateOption.ko} · 예상 영향: ${activeGateOption.slaKo}`,
+              `Example layer: ${activeLayerOption.en} (${activeLayerOption.slaEn}) · Example handoff criteria: ${activeGateOption.en} · Expected effect: ${activeGateOption.slaEn}`,
             )}
           </p>
         </section>
@@ -585,6 +600,34 @@ export function ProductionEpisodeRoomPage() {
             </ProductionSectionCard>
           </div>
         </div>
+
+        <details
+          data-testid="episode-room-team-vote-disclosure"
+          className="rounded-2xl border border-line bg-card"
+          onToggle={(event) => {
+            if (event.currentTarget.open) setTeamVoteOpen(true);
+          }}
+        >
+          <summary
+            onClick={() => setTeamVoteOpen(true)}
+            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2 text-sm font-bold text-fg outline-none transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden"
+          >
+            <span>{bt("팀 시안 투표 · 결정 기록", "Team option vote · Decision log")}</span>
+            <span className="text-xs font-normal text-fg-3">{bt("표지·콘티 시안 집계", "Poll & decision log")}</span>
+          </summary>
+          {teamVoteOpen ? (
+            <div className="border-t border-line p-4">
+              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("팀 투표 패널을 여는 중…", "Opening team vote panel…")}</p>}>
+                <LazyTeamVotePanel
+                  projectId={aggregate.projectId}
+                  episodeId={episode.episodeId}
+                  currentUserId={actorId ?? (project.isDemo ? "demo-viewer" : null)}
+                  canEdit={project.access.edit}
+                />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
 
         <details
           className="group rounded-2xl border border-line bg-card"

@@ -211,7 +211,7 @@ export function MarketCreatorStorefrontPage({
           </h1>
           <p className="mx-auto mt-2 max-w-md text-sm text-fg-2">
             {t(
-              "배급자 식별자(UUID) 형식이 올바르지 않아요. 전체 마켓 목록에서 작가나 배급자를 다시 선택해 주세요.",
+              "배급자 식별 번호 형식이 올바르지 않아요. 전체 마켓 목록에서 작가나 배급자를 다시 선택해 주세요.",
               "The publisher identifier format is invalid. Please select a creator from the main browse catalog.",
             )}
           </p>

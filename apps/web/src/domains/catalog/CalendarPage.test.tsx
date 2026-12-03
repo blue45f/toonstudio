@@ -281,3 +281,18 @@ it("모바일 로딩은 선택한 하루만 보여 주고 데스크톱 7일 보�
   expect(columns.filter((column) => !column.classList.contains("hidden")).map((column) => column.dataset.calendarLoadingDay)).toEqual(["월"]);
   expect(columns.filter((column) => column.classList.contains("xl:block"))).toHaveLength(6);
 });
+
+it("상단 중복 펄스·하이라이트 배너 없이 필터 바로 아래에 요일 탭과 연재 그리드를 배치한다", () => {
+  const { container } = renderPage();
+  expect(screen.queryByTestId("calendar-today-pulse-ribbon")).toBeNull();
+  expect(screen.queryByRole("region", { name: "오늘 연재 하이라이트" })).toBeNull();
+  const filterBar = screen.getByTestId("calendar-bm-filter-bar");
+  const tablist = screen.getByRole("tablist", { name: "요일 선택" });
+  expect(filterBar.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const savedOnlyButton = screen.getByRole("button", { name: /내 서재만/u });
+  expect(savedOnlyButton.getAttribute("aria-pressed")).toBe("false");
+  expect(savedOnlyButton.className).toContain("min-h-11");
+  fireEvent.click(savedOnlyButton);
+  expect(savedOnlyButton.getAttribute("aria-pressed")).toBe("true");
+  expect(container.querySelector("details[data-site-disclosure]")?.hasAttribute("open")).toBe(false);
+});

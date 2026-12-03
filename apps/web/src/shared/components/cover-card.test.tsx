@@ -81,4 +81,16 @@ describe("CoverCard 렌더링 계약 (S3-15)", () => {
     expect(container.querySelector(".ink-cover.ink-sheen")).not.toBeNull();
     expect(container.textContent).toContain("03");
   });
+
+  it("as=div·titleAs=div·hideOverlayText 조합으로 중첩 article·중복 heading 없이 실제 표지를 선명하게 표시한다", () => {
+    const withImage = { ...TITLE, coverImage: "/api/cover?url=https%3A%2F%2Fexample.test%2Fcover.jpg" } as Title;
+    const { container } = render(
+      <CoverCard title={withImage} as="div" titleAs="div" hideOverlayText priority />
+    );
+    expect(container.querySelector("article")).toBeNull();
+    expect(container.querySelector("h3")).toBeNull();
+    expect(container.querySelector("img")).not.toBeNull();
+    expect(screen.queryByText("웹툰")).toBeNull();
+    expect(screen.queryByText("김작가")).toBeNull();
+  });
 });

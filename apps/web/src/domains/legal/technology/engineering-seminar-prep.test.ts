@@ -164,19 +164,19 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "oss-pnpm-patches-no-unsafe-eval", needles: ["포크 2개", "30.0.1", "toon-fabric", "unsafe-eval", "braces", "깊이 100"],
+    atlasId: "oss-pnpm-patches-no-unsafe-eval", needles: ["wgpu 30.0.1 포크", "30.0.1", "toon-fabric", "unsafe-eval", "braces", "깊이 100"],
     check: () => {
       // 패치 개수는 하드코딩하지 않고 pnpm-workspace.yaml 의 patchedDependencies 에서 센다. 패치 파일 수와도 맞아야 한다.
       const count = patchedDependencyCount();
       expect(readdirSync(repo("patches")).filter((name) => name.endsWith(".patch"))).toHaveLength(count);
       const item = questions.find((candidate) => candidate.atlasId === "oss-pnpm-patches-no-unsafe-eval");
       expect(item?.answer.ko).toContain(`pnpm 패치 ${count}개`);
-      expect(item?.answer.en).toContain(`${["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][count]} pnpm patches`);
+      expect(item?.answer.en).toContain(`${count} pnpm patches`);
       const cargo = readText("crates", "vendor", "wgpu-toon", "Cargo.toml");
       expect(cargo).toMatch(/name = "wgpu"\s+version = "30\.0\.1"/u);
       expect(cargo).toContain("toon-fabric = []");
-      expect(flat("pnpm-workspace.yaml")).toContain("'braces@>=3.0.0 <3.0.4': 'file:patches/braces'");
-      expect(readText("patches", "braces", "lib", "constants.js")).toContain("MAX_DEPTH: 100,");
+      expect(flat("pnpm-workspace.yaml")).toContain("'braces@>=3.0.0 <3.0.4': 3.0.3");
+      expect(readText("patches", "braces@3.0.3.patch")).toContain("MAX_DEPTH: 100,");
       // 카드의 패치 개수 표기는 카드 담당이 갱신하므로 숫자는 묻지 않고 '3개는 new Function' 구조만 본다.
       expect(cardText("oss-pnpm-patches-no-unsafe-eval")).toMatch(/패치 \d+개 중 3개는 new Function/u);
     },
@@ -217,12 +217,12 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "onnx-runtime-web-inference", needles: ["176,890,703", "79MB", "123MB", "SHA-256", "512×512", "2026-10-03"],
+    atlasId: "onnx-runtime-web-inference", needles: ["88,918,036", "19.1MB", "123MB", "SHA-256", "512×512", "2026-10-03"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(11);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(176_890_703);
-      expect(Math.max(...files.map((file) => file.bytes))).toBe(79_269_994);
+      expect(files).toHaveLength(9);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(88_918_036);
+      expect(Math.max(...files.map((file) => file.bytes))).toBe(19_126_267);
       expect(readText("apps", "web", "src", "domains", "creator", "studio-onnx-tag2pix.ts")).toContain("STUDIO_TAG2PIX_INPUT_SIZE = 512");
       expect(cardText("transformers-js-translation")).toContain("123");
       expect(readText("onnx-poc", "README.md")).toContain("2,632ms");

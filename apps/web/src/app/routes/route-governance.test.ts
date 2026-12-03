@@ -58,6 +58,10 @@ describe("route governance contract", () => {
   it("resolves governance declarations by path", () => {
     expect(routeGovernanceFor("/pricing")?.tier).toBe("primary");
     expect(routeGovernanceFor("/pricing")?.stage).toBe("account");
+    expect(routeGovernanceFor("/character")).toMatchObject({ tier: "redirect", canonicalSurfaceId: "create", stage: "produce" });
+    expect(routeGovernanceFor("/manual")).toMatchObject({ tier: "redirect", canonicalSurfaceId: "support", stage: "support" });
+    expect(routeGovernanceFor("/manual/:articleId")).toMatchObject({ tier: "redirect", canonicalSurfaceId: "support", stage: "support" });
+    expect(routeGovernanceFor("/draw-app")).toMatchObject({ tier: "redirect", canonicalSurfaceId: "create", stage: "produce" });
     expect(routeGovernanceFor("/not-a-route")).toBeUndefined();
   });
 });

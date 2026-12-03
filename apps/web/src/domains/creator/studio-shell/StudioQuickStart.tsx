@@ -67,12 +67,16 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
 
   useEffect(() => {
     if (busyId === null || typeof window === "undefined") return;
-    const handlePopState = () => {
+    const resetBusy = () => {
       starting.current = false;
       setBusyId(null);
     };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    window.addEventListener("popstate", resetBusy);
+    window.addEventListener("pageshow", resetBusy);
+    return () => {
+      window.removeEventListener("popstate", resetBusy);
+      window.removeEventListener("pageshow", resetBusy);
+    };
   }, [busyId]);
 
   function start(item: QuickStart) {
@@ -156,7 +160,15 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
               {busyId ? copy("새 캔버스 여는 중…", "Opening a new canvas…") : copy("캔버스 열기", "Open canvas")}
               <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
             </button>
-            {error ? <p id={errorId} role="alert" className="create-start-choice-error">{error}</p> : null}
+            {error ? (
+              <p id={errorId} role="alert" className="create-start-choice-error">
+                <span>{error}</span>
+                <Link href="/studio/canvas" className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-accent underline underline-offset-4">
+                  {copy("저장 없이 빈 캔버스 열기", "Open blank canvas without saving")}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </p>
+            ) : null}
           </div>
         </div>
         <div data-tilt-stage="true" className="create-start-choice-media ink-cover ink-sheen ink-stage-tilt" aria-hidden="true">

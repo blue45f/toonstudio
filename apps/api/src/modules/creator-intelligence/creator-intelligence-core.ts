@@ -1,4 +1,5 @@
 import { Buffer } from "node:buffer";
+import { DEEPL_FREE_BLOCK_MESSAGE, DEEPL_FREE_OPT_IN_NOTICE, DEEPL_PRO_DEFAULT_BASE_URL, deepLFreeTrainingAllowed, isDeepLFreeConfiguration } from "./deepl-privacy-guard";
 
 export type CreatorIntelligenceProviderStatus = "ready" | "not_configured" | "disabled";
 export type CreatorIntelligenceReferenceProvider = "openverse" | "pexels" | "pixabay";
@@ -482,10 +483,8 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
       }
       const url = new URL("https://api.openverse.org/v1/images/");
       url.search = new URLSearchParams({
-        q: query,
-        page: String(page),
-        page_size: String(PAGE_SIZE),
-        mature: "false",
+        q: query, page: String(page), page_size: String(PAGE_SIZE),
+        license: "cc0,pdm", license_type: "commercial", mature: "false",
       }).toString();
       const payload = record(await readJson(await options.fetch(url.href, requestInit())));
       const totalPages = Math.max(1, Math.ceil((finite(payload.result_count) ?? 0) / PAGE_SIZE));
@@ -742,19 +741,19 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     if (provider === "deepl") {
       const apiKey = key(env, "DEEPL_API_KEY");
       if (!apiKey) return { provider, status: "not_configured" };
-      const base = configuredEndpoint(key(env, "DEEPL_API_BASE_URL") || "https://api.deepl.com");
+      const base = configuredEndpoint(key(env, "DEEPL_API_BASE_URL") || DEEPL_PRO_DEFAULT_BASE_URL);
       if (!base) throw new Error("provider_configuration");
+      const freeTier = isDeepLFreeConfiguration(apiKey, base);
+      if (freeTier && !deepLFreeTrainingAllowed(env, body)) throw new CreatorIntelligenceInputError(DEEPL_FREE_BLOCK_MESSAGE);
       const url = new URL("/v2/translate", base);
       const requestBody: JsonRecord = { text: [sourceText], target_lang: target };
-      const source = text(body.sourceLanguage, 20).toUpperCase();
+      const source = text(body.sourceLanguage, 20).toUpperCase(), glossaryId = text(body.glossaryId, 100);
       if (source) requestBody.source_lang = source;
-      const glossaryId = text(body.glossaryId, 100);
       if (glossaryId) requestBody.glossary_id = glossaryId;
       const payload = record(await readJson(await options.fetch(url.href, requestInit({ method: "POST", headers: { Authorization: `DeepL-Auth-Key ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify(requestBody) }))));
-      const first = record(rows(payload.translations)[0]);
-      const translated = text(first.text, 7000);
+      const first = record(rows(payload.translations)[0]), translated = text(first.text, 7000);
       if (!translated) throw new Error("upstream_schema");
-      return { provider, status: "ready", text: translated, detectedSourceLanguage: text(first.detected_source_language, 30) };
+      return { provider, status: "ready", text: translated, detectedSourceLanguage: text(first.detected_source_language, 30), ...(freeTier ? { privacyNotice: DEEPL_FREE_OPT_IN_NOTICE } : {}) };
     }
     const base = configuredEndpoint(key(env, "LIBRETRANSLATE_BASE_URL"));
     if (!base) return { provider, status: "not_configured" };

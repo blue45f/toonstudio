@@ -14,6 +14,7 @@ import {
   planStudioWetRibbonCarrier,
   STUDIO_WET_RIBBON_OPACITY_BUCKET_COUNT,
   STUDIO_WET_RIBBON_CARRIER_VERSION,
+  STUDIO_WET_RIBBON_ROUNDED_CAP_INTERIOR_POINTS,
   studioWetRibbonCarrierBatchPathData,
   traceStudioWetRibbonCarrierBatch,
   type StudioWetRibbonFootprint,
@@ -381,8 +382,38 @@ describe("studio wet ribbon carrier geometry", () => {
     expect(canvasPath).toEqual({
       closes: 1,
       moves: 1,
-      lines: coreBulkBatch.polygons.length * 2 + 1,
+      lines:
+        coreBulkBatch.polygons.length * 2
+        + 1
+        + STUDIO_WET_RIBBON_ROUNDED_CAP_INTERIOR_POINTS * 2,
     });
+  });
+
+  it("rounds flat start and end caps of a 52px watercolor strip without 90-degree square corners", () => {
+    const plan = planStudioWetRibbonCarrier([
+      { x: 60, y: 80, radius: 26, opacity: 0.6, role: "core" },
+      { x: 180, y: 80, radius: 26, opacity: 0.6, role: "core" },
+    ], { seed: 441 });
+    const coreBatch = plan.batches.find((batch) => batch.layer === "core")!;
+    const coords: number[] = [];
+    traceStudioWetRibbonCarrierBatch({
+      moveTo: (x, y) => coords.push(x, y),
+      lineTo: (x, y) => coords.push(x, y),
+      closePath: () => undefined,
+    }, coreBatch);
+    const contourBounds = bounds(coords);
+    // Start/end caps extend organically by the 26px radius along the stroke axis (no square cutoff at x=60/180)
+    expect(contourBounds.minX).toBeCloseTo(34, 1);
+    expect(contourBounds.maxX).toBeCloseTo(206, 1);
+    // Diagonal outer corners outside the rounded semicircle (e.g. (36, 56), (204, 56)) must NOT be inside the contour
+    expect(polygonContains(coords, 36, 56)).toBe(false);
+    expect(polygonContains(coords, 204, 56)).toBe(false);
+    // Centerline points inside the semicircular caps (e.g. (42, 80), (198, 80)) must be inside
+    expect(polygonContains(coords, 42, 80)).toBe(true);
+    expect(polygonContains(coords, 198, 80)).toBe(true);
+    // Same negative winding order and zero SVG arc commands
+    expect(polygonSignedArea(coords)).toBeLessThan(0);
+    expect(studioWetRibbonCarrierBatchPathData(coreBatch)).not.toContain("A");
   });
 
   it("preserves zero pigment opacity exactly and omits invisible render batches", () => {

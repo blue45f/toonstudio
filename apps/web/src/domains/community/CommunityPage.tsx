@@ -236,8 +236,8 @@ const COPY = {
   heroArtCaption: defineBilingualText(
     "communityPage",
     "heroArtCaption",
-    "브랜드 콘셉트 아트 · 실제 커뮤니티 화면이 아니에요",
-    "Brand concept art · not a live community screen",
+    "작품 감상·팬카페 커뮤니티 아틀리에 일러스트",
+    "Story discussions and fan cafe atelier illustration",
   ),
   tagline: defineBilingualText(
     "communityPage",
@@ -379,13 +379,6 @@ export function CommunityPage() {
           </Link>
         </div>
       </header>
-
-      <VibrantPageIdentityBanner
-        pageId="community"
-        compact
-        activeStep={sectionView === "promote" ? 2 : 1}
-        className="mt-4"
-      />
 
       <div className="mt-2">
         <p className="sr-only">{t(COPY.tagline)}</p>
@@ -688,6 +681,13 @@ export function CommunityPage() {
           </figure>
           <SiteArtSurfaceSpotlight cardId="nb-community-plaza" compact className="mt-6" />
         </CommunityDisclosure>
+
+        <VibrantPageIdentityBanner
+          pageId="community"
+          compact
+          activeStep={sectionView === "promote" ? 2 : 1}
+          className="mt-6"
+        />
       </div>
     </Container>
   );

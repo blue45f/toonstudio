@@ -143,8 +143,8 @@ describe("CreateGalleryPage", () => {
     const shortcuts = within(hero).getByRole("navigation", { name: "갤러리 바로가기" });
     expect(within(shortcuts).getByRole("link", { name: "창작 챌린지" }).getAttribute("href")).toBe("/showcase/challenges");
     expect(within(shortcuts).getByRole("link", { name: "승인본 전시" }).getAttribute("href")).toBe("/showcase/reviews");
-    // 예시 아트는 실제 게시 작품과 구분된다고 밝힌다.
-    expect(within(hero).getByText(/실제 게시 작품과 구분돼요/u)).toBeTruthy();
+    // 히어로 예시 일러스트 캡션이 함께 노출된다.
+    expect(within(hero).getByText(/창작 갤러리 예시 일러스트/u)).toBeTruthy();
   });
 
   it("작품 유형 필터는 이름 있는 묶음이고, 팔로잉 탭에서는 정렬·필터를 숨긴다", async () => {

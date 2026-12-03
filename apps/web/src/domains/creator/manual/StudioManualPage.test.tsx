@@ -134,6 +134,41 @@ describe("StudioManualPage", () => {
     );
   });
 
+  it("switches across all five creator role playbooks and peels the 4-layer X-Ray preview", () => {
+    renderManual("/studio/manual");
+
+    const rolesRegion = screen.getByRole("region", { name: "직군별 실전 활용 가이드" });
+    const tabs = within(rolesRegion).getAllByRole("tab");
+    expect(tabs).toHaveLength(5);
+    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
+
+    const artistTab = within(rolesRegion).getByRole("tab", { name: "3D 배경·포즈 아티스트" });
+    fireEvent.click(artistTab);
+    expect(artistTab.getAttribute("aria-selected")).toBe("true");
+    expect(within(rolesRegion).getByText(/toonstudio mcp --client cursor --print-config/u)).toBeTruthy();
+
+    const pdTab = within(rolesRegion).getByRole("tab", { name: "PD·편집자·스튜디오 팀장" });
+    fireEvent.click(pdTab);
+    expect(within(rolesRegion).getByText(/toonstudio rights-check/u)).toBeTruthy();
+
+    const xrayRegion = screen.getByRole("region", { name: "완성 1컷 4겹 벗겨보기" });
+    const slider = within(xrayRegion).getByRole("slider", { name: /겹 단계 슬라이더/u });
+    expect(slider).toHaveProperty("value", "4");
+
+    fireEvent.change(slider, { target: { value: "2" } });
+    expect(within(xrayRegion).getByText("2/4 겹 활성")).toBeTruthy();
+
+    const balloonToggle = within(xrayRegion).getByRole("button", { name: /4겹 · 말풍선·식자/u });
+    expect(balloonToggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(balloonToggle);
+    expect(balloonToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(within(xrayRegion).getByText("3/4 겹 활성")).toBeTruthy();
+
+    const shortcutsNav = within(xrayRegion).getByRole("navigation", { name: "연동·기기 바로가기" });
+    const shortcutHrefs = within(shortcutsNav).getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(shortcutHrefs).toEqual(["/integrations", "/devices", "/watch"]);
+  });
+
   it("explains unknown article addresses", () => {
     renderManual("/studio/manual/not-a-document");
     expect(screen.getByRole("heading", { level: 1, name: "문서를 찾을 수 없어요" })).toBeTruthy();

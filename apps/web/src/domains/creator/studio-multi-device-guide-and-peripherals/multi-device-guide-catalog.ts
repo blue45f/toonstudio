@@ -42,6 +42,15 @@ export const QR_PALETTE_OKLCH_SWATCHES: readonly {
   Object.freeze({ id: "dusk-blue", labelKo: "밤하늘 음영", l: 0.45, c: 0.09, h: 245, cssOklch: "oklch(0.45 0.09 245)" }),
 ]);
 
+export type DeviceFocusGroup = "all" | "draw" | "mobile" | "vrm";
+
+export function matchesDeviceFocusGroup(cardId: string, group: DeviceFocusGroup): boolean {
+  if (group === "all") return true;
+  if (group === "draw") return cardId === "foot-pedal-clutch" || cardId === "gamepad-webmidi-dial";
+  if (group === "mobile") return cardId === "qr-phone-palette" || cardId === "eink-redline-board" || cardId === "smartwatch-ble-bridge";
+  return cardId === "camera-vrm-lipsync-track";
+}
+
 export const MULTI_DEVICE_GUIDE_CARDS: readonly MultiDeviceGuideCardSpec[] = Object.freeze([
   Object.freeze({
     id: "qr-phone-palette",

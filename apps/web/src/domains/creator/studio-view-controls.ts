@@ -8,6 +8,7 @@ import {
   type StudioStageViewportClipBox,
   type StudioStageViewportClipViewport,
 } from "./canvas/studio-stage-viewport-clip";
+import { computeStudioViewRestorePlan } from "./studio-cuttoon-editor/studio-view-restore-plan";
 
 export const STUDIO_VIEW_ZOOM_MIN = 0.2;
 export const STUDIO_VIEW_ZOOM_MAX = 5;
@@ -808,15 +809,24 @@ export function stepStudioViewZoom(current: number, direction: -1 | 1): number {
   return clampStudioViewZoom(current + direction * STUDIO_VIEW_ZOOM_STEP);
 }
 
+/**
+ * Fit the document width inside the live canvas viewport. Like fitStudioViewToViewport,
+ * padding is reserved in CSS pixels on both sides for the pasteboard and focus outline:
+ * without it the page opens flush against the viewport edge at the 2.5x cap, its outline
+ * ring sits on the viewport boundary and the drop shadow is clipped into a hard dark strip.
+ */
 export function fitStudioViewToWidth(
   viewportWidth: number,
   canvasWidth: number,
-  maximumScale: number
+  maximumScale: number,
+  padding: number = 24
 ): number {
   const safeViewportWidth = finitePositive(viewportWidth, canvasWidth);
   const safeCanvasWidth = finitePositive(canvasWidth, 1);
   const safeMaximum = finitePositive(maximumScale, 1);
-  return Math.min(safeMaximum, Math.max(0.1, safeViewportWidth / safeCanvasWidth));
+  const safePadding = Number.isFinite(padding) ? Math.max(0, padding) : 0;
+  const availableWidth = Math.max(1, safeViewportWidth - safePadding * 2);
+  return Math.min(safeMaximum, Math.max(0.1, availableWidth / safeCanvasWidth));
 }
 
 /**
@@ -876,48 +886,13 @@ export function captureStudioView(input: CaptureStudioViewInput): StudioViewSnap
   };
 }
 
-/**
- * Recalculate scrolling from the saved document center after the restored scale has laid out.
- * Returning null for another page prevents a view from silently jumping to unrelated content.
- */
 export function planStudioViewRestore(
   input: RestoreStudioViewInput
 ): StudioViewRestorePlan | null {
-  if (input.snapshot.pageId !== input.pageId) return null;
-
-  const scale = finitePositive(input.snapshot.scale, 1);
-  const zoom = clampStudioViewZoom(input.snapshot.zoom);
-  const effectiveScale = scale * zoom;
-  const viewportWidth = finiteNonNegative(input.viewportWidth);
-  const viewportHeight = finiteNonNegative(input.viewportHeight);
-  const canvasWidth = finitePositive(input.canvasWidth, 1);
-  const canvasHeight = finitePositive(input.canvasHeight, 1);
-  const canvasRotation = normalizeStudioViewRotation(input.snapshot.canvasRotation);
-  const stageLayout = planStudioViewStageLayout({
-    documentWidth: canvasWidth,
-    documentHeight: canvasHeight,
-    scale: effectiveScale,
-    canvasFlipH: input.snapshot.canvasFlipH,
-    canvasRotation,
+  return computeStudioViewRestorePlan(input, {
+    clampZoom: clampStudioViewZoom,
+    normalizeRotation: normalizeStudioViewRotation,
+    planStageLayout: planStudioViewStageLayout,
+    planScrollToDocumentPoint: planStudioViewScrollToDocumentPoint,
   });
-  const scroll = planStudioViewScrollToDocumentPoint({
-    documentWidth: canvasWidth,
-    documentHeight: canvasHeight,
-    canvasFlipH: input.snapshot.canvasFlipH,
-    canvasRotation,
-    scale: effectiveScale,
-    viewportWidth,
-    viewportHeight,
-    x: input.snapshot.centerX,
-    y: input.snapshot.centerY,
-  });
-
-  return {
-    scale,
-    zoom,
-    scrollLeft: scroll.scrollLeft,
-    scrollTop: scroll.scrollTop,
-    canvasFlipH: input.snapshot.canvasFlipH,
-    canvasRotation: stageLayout.rotation,
-  };
 }

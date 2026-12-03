@@ -62,7 +62,7 @@ export function StudioHokusaiNaturalMediaInspectorMount({
     <Suspense
       fallback={(
         <div
-          className="h-14 animate-pulse rounded-xl bg-raised/35 motion-reduce:animate-none"
+          className="skeleton skeleton-group h-14 rounded-xl"
           aria-hidden
         />
       )}

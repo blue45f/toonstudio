@@ -110,4 +110,4 @@ export function highlightManualText(text: string, query: string): readonly Manua
 }
 
 /** 검색창 아래에 보여줄 추천 검색어. 모두 실제 문서에서 결과가 나오는 단어여야 한다. */
-export const MANUAL_SUGGESTED_QUERIES: readonly string[] = ["브러시", "레이어", "말풍선", "3D", "내보내기", "복구", "AI", "OST"];
+export const MANUAL_SUGGESTED_QUERIES: readonly string[] = ["브러시", "레이어", "말풍선", "3D", "내보내기", "복구", "AI", "OST", "CLI", "MCP", "권리 원장"];

@@ -1,0 +1,370 @@
+/* ============================================================================
+ * MCP · CLI · 플러그인 연동 안내 페이지 스타일 (/integrations)
+ * 100% OKLCH 시맨틱 토큰 + 5-Pigment 도메인 액센트 + 입체적 Calm Atelier 카드
+ * ============================================================================ */
+
+.ig-page {
+  --ig-surface: var(--color-canvas);
+  --ig-card: var(--color-card);
+  --ig-panel: var(--color-panel);
+  --ig-raised: var(--color-raised);
+  --ig-border: color-mix(in oklch, var(--color-line) 82%, transparent);
+  --ig-border-strong: var(--color-line-strong);
+  --ig-ink: var(--color-fg);
+  --ig-ink-muted: var(--color-fg-2);
+  --ig-ink-subtle: var(--color-fg-3);
+  --ig-accent: var(--color-accent);
+  --ig-accent-soft: var(--color-accent-soft);
+  --ig-on-accent: var(--color-on-accent);
+  --ig-shadow-sm:
+    0 1px 2px color-mix(in oklch, var(--color-fg) 6%, transparent),
+    0 4px 12px -4px color-mix(in oklch, var(--color-fg) 8%, transparent);
+  --ig-shadow-md:
+    0 2px 4px color-mix(in oklch, var(--color-fg) 6%, transparent),
+    0 14px 32px -12px color-mix(in oklch, var(--color-fg) 13%, transparent);
+  --ig-specular: inset 0 1px 0 color-mix(in oklch, var(--color-card) 72%, white);
+
+  color: var(--ig-ink);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.ig-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid var(--ig-border);
+  background:
+    radial-gradient(
+      92% 72% at 96% 0%,
+      color-mix(in oklch, var(--spectrum-pigment-3d, var(--ig-accent)) 11%, transparent) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      70% 60% at 4% 100%,
+      color-mix(in oklch, var(--spectrum-pigment-collab, var(--ig-accent)) 9%, transparent) 0%,
+      transparent 58%
+    ),
+    var(--ig-card);
+  box-shadow: var(--ig-shadow-md), var(--ig-specular);
+  padding: clamp(1.35rem, 3vw, 2.25rem);
+}
+
+.ig-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.24rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-panel);
+  color: var(--ig-ink-muted);
+}
+
+.ig-badge[data-maturity="current"] {
+  border-color: color-mix(in oklch, var(--color-good) 40%, transparent);
+  background: color-mix(in oklch, var(--color-good) 12%, var(--ig-card));
+  color: var(--color-good);
+}
+
+.ig-badge[data-maturity="beta"] {
+  border-color: color-mix(in oklch, var(--color-warn) 44%, transparent);
+  background: color-mix(in oklch, var(--color-warn) 13%, var(--ig-card));
+  color: var(--color-warn);
+}
+
+.ig-card {
+  position: relative;
+  border-radius: 1.15rem;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-card);
+  box-shadow: var(--ig-shadow-sm), var(--ig-specular);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.ig-card--lift:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklch, var(--ig-accent) 42%, var(--ig-border));
+  box-shadow: var(--ig-shadow-md), var(--ig-specular);
+}
+
+.ig-topology {
+  background:
+    radial-gradient(64% 60% at 6% 50%, color-mix(in oklch, var(--ig-accent) 8%, transparent), transparent 65%),
+    var(--ig-card);
+}
+
+.ig-topology-node-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  min-height: 44px;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-panel);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.ig-topology-node-btn:hover {
+  border-color: var(--ig-border-strong);
+  background: var(--ig-card);
+}
+
+.ig-topology-node-btn[aria-pressed="true"] {
+  border-color: var(--ig-accent);
+  background: var(--ig-accent-soft);
+}
+
+.ig-topology-node-btn:focus-visible {
+  outline: 2px solid var(--ig-accent);
+  outline-offset: 2px;
+}
+
+.ig-kpi {
+  padding: 1rem 1.1rem;
+  border-top: 3px solid var(--ig-kpi-accent, var(--ig-accent));
+}
+
+.ig-kpi[data-domain="3d"] {
+  --ig-kpi-accent: var(--spectrum-pigment-3d, var(--ig-accent));
+}
+
+.ig-kpi[data-domain="collab"] {
+  --ig-kpi-accent: var(--spectrum-pigment-collab, var(--ig-accent));
+}
+
+.ig-kpi[data-domain="character"] {
+  --ig-kpi-accent: var(--spectrum-pigment-character, var(--ig-accent));
+}
+
+.ig-kpi[data-domain="market"] {
+  --ig-kpi-accent: var(--spectrum-pigment-market, var(--ig-accent));
+}
+
+.ig-tablist {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding: 0.5rem;
+  border-radius: 1.2rem;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-panel);
+  box-shadow: var(--ig-shadow-sm), var(--ig-specular);
+}
+
+@media (max-width: 960px) {
+  .ig-tablist {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 580px) {
+  .ig-tablist {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ig-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  min-height: 44px;
+  border-radius: 0.85rem;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.7rem 0.95rem;
+  text-align: left;
+  color: var(--ig-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.ig-tab:hover {
+  background: color-mix(in oklch, var(--ig-card) 85%, transparent);
+  color: var(--ig-ink);
+}
+
+.ig-tab[aria-selected="true"] {
+  background: var(--ig-card);
+  border-color: color-mix(in oklch, var(--ig-accent) 44%, var(--ig-border));
+  color: var(--ig-ink);
+  box-shadow: var(--ig-shadow-sm), var(--ig-specular);
+}
+
+.ig-tab:active {
+  transform: scale(0.99);
+}
+
+.ig-tab:focus-visible,
+.ig-pill:focus-visible,
+.ig-copy-btn:focus-visible {
+  outline: 2px solid var(--ig-accent);
+  outline-offset: 2px;
+}
+
+.ig-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-panel);
+  padding: 0.45rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ig-ink-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.ig-pill[aria-pressed="true"] {
+  border-color: var(--ig-accent);
+  background: var(--ig-accent-soft);
+  color: var(--ig-accent);
+}
+
+.ig-code-box {
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-panel);
+}
+
+.ig-code-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--ig-border);
+  background: var(--ig-raised);
+  padding: 0.55rem 0.9rem;
+}
+
+.ig-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  border-radius: 0.7rem;
+  border: 1px solid var(--ig-border-strong);
+  background: var(--ig-card);
+  padding: 0.35rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ig-ink);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+}
+
+.ig-copy-btn:hover {
+  border-color: var(--ig-accent);
+  color: var(--ig-accent);
+}
+
+.ig-copy-btn[data-copied="true"] {
+  border-color: color-mix(in oklch, var(--color-good) 55%, transparent);
+  background: color-mix(in oklch, var(--color-good) 12%, var(--ig-card));
+  color: var(--color-good);
+}
+
+.ig-code-pre {
+  margin: 0;
+  overflow-x: auto;
+  padding: 0.95rem 1rem;
+  font-size: 0.78rem;
+  line-height: 1.62;
+  color: var(--ig-ink);
+  word-break: normal;
+}
+
+.ig-scroll-table {
+  position: relative;
+  overflow-x: auto;
+  border-radius: 1rem;
+  border: 1px solid var(--ig-border);
+  background: var(--ig-card);
+  box-shadow: var(--ig-shadow-sm);
+}
+
+.ig-table {
+  width: 100%;
+  min-width: 660px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.ig-table th,
+.ig-table td {
+  padding: 0.78rem 0.9rem;
+  border-bottom: 1px solid var(--ig-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ig-table th {
+  background: var(--ig-panel);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--ig-ink-subtle);
+}
+
+.ig-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ig-table tbody tr:hover td {
+  background: color-mix(in oklch, var(--ig-accent-soft) 40%, transparent);
+}
+
+:root[data-design-theme="contrast"] .ig-card,
+:root[data-design-theme="contrast"] .ig-hero,
+:root[data-design-theme="contrast"] .ig-tablist,
+:root[data-design-theme="contrast"] .ig-scroll-table {
+  box-shadow: none;
+  border-width: 2px;
+  border-color: var(--color-line-strong);
+}
+
+@media (forced-colors: active) {
+  .ig-card,
+  .ig-hero,
+  .ig-tab[aria-selected="true"],
+  .ig-pill[aria-pressed="true"],
+  .ig-copy-btn {
+    border: 2px solid ButtonText;
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ig-card,
+  .ig-tab,
+  .ig-pill,
+  .ig-copy-btn {
+    transition: none;
+  }
+
+  .ig-card--lift:hover,
+  .ig-tab:active {
+    transform: none;
+  }
+}

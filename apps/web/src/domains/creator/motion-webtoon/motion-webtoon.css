@@ -672,14 +672,9 @@
 }
 
 .mw-ray {
-  animation: mw-ray-pulse 4.5s ease-in-out infinite;
+  opacity: 0.78;
   transform-box: fill-box;
   transform-origin: center;
-}
-
-@keyframes mw-ray-pulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
 }
 
 .mw-dash-flow {
@@ -691,14 +686,9 @@
 }
 
 .mw-pulse-ring {
-  animation: mw-pulse-ring 2.2s ease-out infinite;
+  opacity: 0.45;
   transform-box: fill-box;
   transform-origin: center;
-}
-
-@keyframes mw-pulse-ring {
-  0% { opacity: 0.7; transform: scale(0.85); }
-  100% { opacity: 0; transform: scale(1.35); }
 }
 
 .mw-typing-dot {
@@ -752,12 +742,12 @@
 
 .mw-hero-badge {
   font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.28em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   padding: 0.35rem 0.9rem;
-  border: 1px solid color-mix(in oklch, var(--color-fg) 28%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-fg) 22%, transparent);
   border-radius: 9999px;
-  background: color-mix(in oklch, var(--color-fg) 7%, transparent);
+  background: color-mix(in oklch, var(--color-fg) 6%, transparent);
   color: var(--color-fg);
 }
 
@@ -766,12 +756,10 @@
   font-size: clamp(1.9rem, 5vw, 3rem);
   font-weight: 900;
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--color-fg);
-  background: linear-gradient(100deg, var(--color-fg) 18%, var(--color-accent) 58%, var(--color-accent-2) 96%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  word-break: keep-all;
+  text-wrap: balance;
 }
 
 .mw-hero-subtitle {
@@ -1134,8 +1122,8 @@
   border-radius: 9999px;
   border: none;
   cursor: pointer;
-  background: linear-gradient(135deg, #f472b6, #a78bfa);
-  box-shadow: 0 8px 32px rgba(244, 114, 182, 0.55);
+  background: var(--color-accent);
+  box-shadow: 0 8px 24px color-mix(in oklch, var(--color-accent) 40%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1143,7 +1131,7 @@
 }
 
 .mw-play-big:hover {
-  transform: scale(1.07);
+  transform: scale(1.06);
 }
 
 .mw-play-big svg {
@@ -1154,10 +1142,9 @@
 
 .mw-play-ring {
   position: absolute;
-  inset: -6px;
+  inset: -5px;
   border-radius: 9999px;
-  border: 2px solid rgba(244, 114, 182, 0.7);
-  animation: mw-pulse-ring 2s ease-out infinite;
+  border: 2px solid color-mix(in oklch, var(--color-accent) 55%, transparent);
   pointer-events: none;
 }
 
@@ -1223,8 +1210,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.7rem;
-  background: rgba(8, 6, 20, 0.82);
-  backdrop-filter: blur(4px);
+  background: rgba(11, 13, 18, 0.88);
   color: #f5f3ff;
   text-align: center;
   padding: 1.5rem;

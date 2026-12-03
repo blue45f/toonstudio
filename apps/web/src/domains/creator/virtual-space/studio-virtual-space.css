@@ -24,6 +24,11 @@
 .studio-vspace-engine-message{position:absolute;inset:0;z-index:5;display:grid;place-content:center;gap:1rem;padding:2rem;background:var(--color-canvas);color:var(--color-fg);text-align:center;font-size:.875rem}
 .studio-vspace-engine-message button{justify-self:center;min-height:44px;border:1px solid var(--color-accent);border-radius:.75rem;padding:.65rem 1.2rem;background:var(--color-accent);color:var(--color-on-accent);font-weight:700;cursor:pointer}
 .studio-vspace-engine-message p{margin:0}
+/* 부팅 중 스테이지 스켈레톤: 실제 스테이지 구조(16:10 무대 + 하단 칩)만 흉내 낸다. */
+.studio-vspace-stage-loading{display:grid;gap:.75rem;width:min(42rem,100%)}
+.studio-vspace-stage-loading__stage{display:block;aspect-ratio:16/10;width:100%}
+.studio-vspace-stage-loading__chips{display:flex;justify-content:center;gap:.5rem}
+.studio-vspace-stage-loading__chip{display:block;height:1.75rem;width:5.5rem;border-radius:999px}
 /* 로딩·실패 안내는 세계 배경이 밝은 화풍(스카이 아일랜드 등)에서도 읽히도록 어두운 카드 위에 둔다. */
 .studio-vspace-engine-card{display:grid;justify-items:center;gap:.75rem;max-width:min(26rem,100%);padding:1rem 1.25rem;border:1px solid var(--color-line-strong,var(--color-line));border-radius:1rem;background:color-mix(in srgb,var(--color-panel) 92%,transparent);color:var(--color-fg);box-shadow:0 12px 32px rgb(0 0 0 / .28)}
 .studio-vspace-engine-progress{width:min(18rem,70vw);height:.5rem;border:0;border-radius:999px;overflow:hidden;background:var(--color-line);accent-color:var(--color-accent)}
@@ -534,11 +539,11 @@
 .studio-vspace-character-picker__search input:focus{outline:0}
 .studio-vspace-character-picker__empty{display:flex;align-items:center;gap:10px;color:var(--color-fg-2)}
 .studio-vspace-character-picker__empty button{min-height:44px;color:var(--color-accent);text-decoration:underline}
-.studio-vspace-character-picker__filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.studio-vspace-character-picker__filters button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--color-line);border-radius:999px;background:var(--color-card);color:var(--color-fg-2);font-size:13px;font-weight:700;cursor:pointer}
+.studio-vspace-character-picker__filters{display:flex;flex-wrap:wrap;gap:6px;overflow-x:visible;padding-bottom:2px}
+.studio-vspace-character-picker__filters button{flex:0 0 auto;min-height:44px;padding:0 14px;border:1px solid var(--color-line);border-radius:999px;background:var(--color-card);color:var(--color-fg-2);font-size:13px;font-weight:700;word-break:keep-all;cursor:pointer}
 .studio-vspace-character-picker__filters button[aria-pressed=true]{border-color:var(--color-accent);background:var(--color-accent-soft);color:var(--color-accent)}
 .studio-vspace-character-picker__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.studio-vspace-character-picker__item{position:relative;display:grid;justify-items:center;align-content:end;gap:4px;min-width:0;min-height:140px;padding:8px 4px;border:1px solid var(--color-line);border-radius:14px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--color-accent) 16%,var(--color-card)),var(--color-card) 70%);color:var(--color-fg);cursor:pointer;transition:transform .15s,border-color .15s}
+.studio-vspace-character-picker__item{position:relative;display:grid;justify-items:center;align-content:end;gap:4px;min-width:0;min-height:168px;aspect-ratio:3/4;padding:8px 4px;border:1px solid var(--color-line);border-radius:14px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--color-accent) 16%,var(--color-card)),var(--color-card) 70%);color:var(--color-fg);cursor:pointer;transition:transform .15s,border-color .15s}
 .studio-vspace-character-picker__item:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--color-accent) 55%,var(--color-line))}
 .studio-vspace-character-picker__item[aria-pressed=true]{border-color:var(--color-accent);box-shadow:0 0 0 2px var(--color-accent-soft)}
 /* 자동 크기 행에서는 이미지의 height:100%가 이미지 자신의 크기를 따라 순환해 상자(100px)보다 커지고 카드 밖으로 삐져나와 이름표·발이 겹쳤다. 행·열을 상자 크기로 고정한다. */

@@ -23,7 +23,7 @@ fix15 tiles and returns **straight-alpha sRGB RGBA8**:
 
 Rust 1.88 or newer and the `wasm32-unknown-unknown` target are sufficient for
 local development. Commercial release artifacts are intentionally stricter:
-Rust/Cargo 1.97.1 and wasm-pack 0.15.0 must reproduce the checked-in package
+Rust/Cargo 1.98.0 and wasm-pack 0.15.0 must reproduce the checked-in package
 byte-for-byte.
 
 ```sh

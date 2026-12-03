@@ -12,16 +12,18 @@
  *   패널이 열릴 때 자동으로 적용한다. 알 수 없는 id는 무시하고 빈 포저를 연다.
  */
 
-import { ArrowLeft, Download, Layers } from "lucide-react";
-import { useCallback, useRef, useState, type ReactElement } from "react";
+import { ArrowLeft, Download, Layers, SlidersHorizontal } from "lucide-react";
+import { lazy, Suspense, useCallback, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { StudioPageIntro } from "../page-intro/StudioPageIntro";
+import { Studio3dModeSwitcher } from "../studio-shell/StudioSpecialistSuiteBar";
 
 import {
   StudioMannequinPoserPanel,
   type StudioMannequinCaptureResult, type StudioMannequinApplyBody,
 } from "./StudioMannequinPoserPanel";
+import { StudioPoserBootNotice } from "./StudioPoserBootNotice";
 import { StudioAsset3dInspectorWorkbench } from "./StudioAsset3dInspectorWorkbench";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
@@ -30,6 +32,40 @@ import { LEGACY_POSER_CUT_KEY, readLegacyPoserCut, stagePoserCut } from "../stud
 import { useStudioPoserCutDestination } from "./useStudioPoserCutDestination";
 import { useI18n } from "@/shared/lib/i18n";
 import { toast } from "@/shared/lib/toast-store";
+
+const LazyEmotionStagingBridge = lazy(async () => {
+  const [panelMod, posesMod] = await Promise.all([
+    import("./StudioEmotionStagingSuggestionPanel"),
+    import("./studio-3d-advanced-poses-library"),
+  ]);
+  const normalizeCategory = (category: string): "action" | "daily" | "dramatic" | "emotion" =>
+    category === "action" || category === "daily" || category === "dramatic" || category === "emotion"
+      ? category
+      : "dramatic";
+  const catalog = posesMod.ADVANCED_WEBTOON_POSES.map((preset) => ({
+    id: preset.id,
+    name: preset.name,
+    category: normalizeCategory(preset.category),
+    gender: preset.gender,
+    figures: preset.figures,
+    tags: preset.tags,
+    description: preset.description,
+  }));
+  return {
+    default: function EmotionStagingBridge(props: {
+      readonly onApplyExpression: (expressionId: string) => void;
+      readonly onApplyPose: (poseId: string) => void;
+    }) {
+      return (
+        <panelMod.StudioEmotionStagingSuggestionPanel
+          catalog={catalog}
+          onApplyExpression={props.onApplyExpression}
+          onApplyPose={props.onApplyPose}
+        />
+      );
+    },
+  };
+});
 
 const CAMERA_LENSES = [
   { id: "manga-18mm-foreshorten", shortKo: "18mm", shortEn: "18mm", ko: "만화 18mm 과장 투시", en: "Manga 18mm foreshortening", fovDeg: 64 },
@@ -69,7 +105,15 @@ export function StudioPoserPage(): ReactElement {
   const activeSolver = JOINT_SOLVERS.find((item) => item.id === jointSolver) ?? JOINT_SOLVERS[0];
   const starterPresetId = searchParams.get("starter")?.trim() || undefined;
   const [workbenchOpen, setWorkbenchOpen] = useState<boolean>(false);
+  const [perspectiveBarOpen, setPerspectiveBarOpen] = useState<boolean>(false);
+  const [emotionStagingOpen, setEmotionStagingOpen] = useState<boolean>(false);
   const applyBodyRef = useRef<StudioMannequinApplyBody>(null);
+  const panelWrapRef = useRef<HTMLDivElement | null>(null);
+  const [panelNonce, setPanelNonce] = useState(0);
+  // 부팅이 10초 넘게 멈추면 패널을 다시 마운트해 엔진 초기화를 처음부터 돌린다.
+  const handleRetryBoot = useCallback(() => {
+    setPanelNonce((prev) => prev + 1);
+  }, []);
 
   const destination = useStudioPoserCutDestination(searchParams, isKo);
   const preparedHref = useRef<string | null>(null);
@@ -114,6 +158,7 @@ export function StudioPoserPage(): ReactElement {
     <div className="flex min-h-dvh w-full flex-col bg-canvas text-fg">
       {/* 독립 페이지라 문서 제목(h1)이 필요하다 — 패널 제목은 섹션용 h2라 별도로 둔다. */}
       <h1 className="sr-only">포즈 스튜디오</h1>
+      <Studio3dModeSwitcher activeMode="poser-studio" />
       <div className="flex w-full flex-1 flex-col gap-1.5 px-2.5 py-2 sm:px-3">
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -184,9 +229,19 @@ export function StudioPoserPage(): ReactElement {
                   ? pickLang("체형·의상 정밀 워크벤치 닫기", "Close body & outfit workbench")
                   : pickLang("체형·의상 정밀 워크벤치", "Body & outfit workbench")}
               </span>
-              <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium leading-none tabular-nums text-accent">
+              <span className="hidden rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium leading-none tabular-nums text-accent lg:inline">
                 {pickLang("소재 140종 · 리깅 66종", "140 assets · 66 rigged")}
               </span>
+            </button>
+            <button
+              type="button"
+              aria-expanded={perspectiveBarOpen}
+              aria-controls="studio-poser-perspective-controls"
+              onClick={() => setPerspectiveBarOpen((prev) => !prev)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg [word-break:keep-all] lg:hidden"
+            >
+              <SlidersHorizontal size={14} aria-hidden />
+              <span>{pickLang("투시·관절 설정", "Lens & balance")}</span>
             </button>
           </div>
         </header>
@@ -223,8 +278,9 @@ export function StudioPoserPage(): ReactElement {
         ) : null}
 
         <div className="relative flex min-h-0 flex-1 flex-col gap-2">
-          <div className="min-h-0 flex-1">
+          <div ref={panelWrapRef} className="relative min-h-0 flex-1">
             <StudioMannequinPoserPanel
+              key={panelNonce}
               open
               presentation="page"
               onClose={handleClose}
@@ -235,12 +291,18 @@ export function StudioPoserPage(): ReactElement {
               externalCameraRequest={cameraRequest}
               externalSolverRequest={solverRequest}
             />
+            <StudioPoserBootNotice
+              panelRef={panelWrapRef}
+              onRetry={handleRetryBoot}
+              onReturnToStudio={handleClose}
+            />
           </div>
 
           <section
+            id="studio-poser-perspective-controls"
             data-testid="studio-poser-rea-foreshortening-bar"
             aria-label={pickLang("3D 포저 만화 투시 및 관절 균형 설정", "3D Poser manga foreshortening and joint balance")}
-            className="sticky bottom-2 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-[var(--atelier-radius-outer,14px)] border border-line-strong bg-panel/95 px-3 py-1.5 shadow-[var(--atelier-elevation-dock)]"
+            className={`${perspectiveBarOpen ? "flex" : "hidden lg:flex"} sticky bottom-2 z-20 mx-auto w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-[var(--atelier-radius-outer,14px)] border border-line-strong bg-panel/95 px-3 py-1.5 shadow-[var(--atelier-elevation-dock)]`}
           >
             <div className="flex items-center gap-1" role="group" aria-label={pickLang("카메라 렌즈", "Camera lens")}>
               {CAMERA_LENSES.map((item) => (
@@ -298,6 +360,36 @@ export function StudioPoserPage(): ReactElement {
               )}
             </p>
           </section>
+
+          <details
+            onToggle={(event) => setEmotionStagingOpen(event.currentTarget.open)}
+            className="rounded-xl border border-line bg-card"
+          >
+            <summary className="min-h-11 cursor-pointer px-3.5 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
+              {pickLang("대사 감정 기반 표정·포즈 추천", "Dialogue emotion expression & pose suggestions")}
+            </summary>
+            {emotionStagingOpen ? (
+              <div className="border-t border-line p-3">
+                <Suspense fallback={<p className="text-xs text-fg-3">{pickLang("표정·포즈 추천 도구를 준비하고 있어요.", "Preparing staging suggestions.")}</p>}>
+                  <LazyEmotionStagingBridge
+                    onApplyExpression={(expressionId) => {
+                      toast(pickLang(`표정 추천을 선택했어요: ${expressionId}`, `Selected expression: ${expressionId}`), {
+                        tone: "success",
+                        durationMs: 2_500,
+                      });
+                    }}
+                    onApplyPose={(poseId) => {
+                      void applyBodyRef.current?.({});
+                      toast(pickLang(`추천 포즈를 선택했어요: ${poseId}`, `Selected suggested pose: ${poseId}`), {
+                        tone: "success",
+                        durationMs: 2_500,
+                      });
+                    }}
+                  />
+                </Suspense>
+              </div>
+            ) : null}
+          </details>
         </div>
       </div>
     </div>
