@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, waitFor } from "@testing-library/react";
+import { useRef } from "react";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -34,7 +35,11 @@ describe("셰이퍼 얼굴·헤어 표면의 수명", () => {
     const original = { ...defaults.hair, style: "bob" as const };
     const cardSpec = { kind: "hair" as const, style: original.style, bangStyle: original.bangStyle, baseColor: original.baseColor,
       tipColor: original.tipColor, length: original.length, volume: original.volume };
-    function SelectedCard() { useCharacterHairThumbnail(cardSpec, true); return null; }
+    function SelectedCard() {
+      const ref = useRef<HTMLSpanElement>(null);
+      useCharacterHairThumbnail(cardSpec, true, ref);
+      return <span ref={ref} />;
+    }
     const draw = (fringe: number, committed: number, baseColor = original.baseColor) => <>
       <StudioVrmAvatarForge vrm={vrm} rigRevision={0} faceController={controller}
         state={{ ...defaults, hair: { ...original, fringe, baseColor } }} thumbnailHair={{ ...original, fringe: committed, baseColor }} />

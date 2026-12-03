@@ -5,7 +5,7 @@
  * 레시피(형태). 선택된 카드는 지금 헤어 그대로다. 두상은 셰이퍼가 마지막으로 잰 모델 두상이다.
  * three.js 렌더러(`character-shaper-hair-thumbnail.ts`)는 처음 필요할 때만 지연 로드한다.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 
 import {
   AVATAR_FORGE_VERSION,
@@ -18,6 +18,8 @@ import { useStudioVrmHairPreviewSource } from "../vrm/studio-vrm-hair-preview-so
 import { buildStudioVrmHairGeometryIdentity } from "../vrm/studio-vrm-hair-transition";
 
 import { CHARACTER_SLOT_CATALOG } from "./character-shaper-catalog";
+
+import { useCharacterElementVisible } from "./useCharacterElementVisible";
 
 import type { CharacterSlotPreviewSpec } from "./character-shaper-contract";
 import type { StudioVrmHeadFit } from "../vrm/studio-vrm-head-fit";
@@ -63,7 +65,9 @@ function webglAvailable(): boolean {
 }
 
 /** 헤어 카드(`spec`)의 렌더 URL. 헤어 카드가 아니거나(null) 렌더 전·불가면 null. */
-export function useCharacterHairThumbnail(spec: CharacterHairPreviewSpec | null, selected: boolean): string | null {
+export function useCharacterHairThumbnail(
+  spec: CharacterHairPreviewSpec | null, selected: boolean, targetRef: RefObject<Element | null>,
+): string | null {
   const source = useStudioVrmHairPreviewSource();
   const hair = useMemo(
     () => (spec ? resolveCharacterHairCardParams(spec, source.hair, selected) : null),
@@ -74,22 +78,22 @@ export function useCharacterHairThumbnail(spec: CharacterHairPreviewSpec | null,
   const head = source.head;
   const style = spec?.style ?? "none";
 
+  const visible = useCharacterElementVisible(targetRef, style !== "none", "0px");
+
   useEffect(() => {
-    if (!hair || !key || style === "none" || !webglAvailable()) return;
-    let cancelled = false;
+    if (!visible || !hair || !key || !webglAvailable()) return;
+    const controller = new AbortController();
     void import("./character-shaper-hair-thumbnail")
-      .then(({ renderCharacterHairThumbnail }) => renderCharacterHairThumbnail(hair, head))
+      .then(({ renderCharacterHairThumbnail }) => renderCharacterHairThumbnail(hair, head, controller.signal))
       .then((url) => {
-        if (!cancelled) setRendered({ key, url });
+        if (!controller.signal.aborted) setRendered({ key, url });
       })
       .catch((error: unknown) => {
         console.warn("[character-shaper] 헤어 카드 썸네일을 그리지 못해 도해를 유지해요.", error);
-        if (!cancelled) setRendered({ key, url: null });
+        if (!controller.signal.aborted) setRendered({ key, url: null });
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [key, style, hair, head]);
+    return () => controller.abort();
+  }, [visible, key, hair, head]);
 
   // 새 렌더가 오기 전까지는 직전 이미지를 유지해 깜빡이지 않는다.
   return spec ? rendered?.url ?? null : null;

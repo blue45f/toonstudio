@@ -49,6 +49,11 @@ const SHIRT = "#d9d6d0";
 const CACHE_LIMIT = 96;
 
 const cache = new CharacterShaperThumbnailCache(CACHE_LIMIT);
+const queued = new Map<string, {
+  readonly controller: AbortController;
+  readonly result: Promise<string | null>;
+  subscribers: number;
+}>();
 
 /** 얼굴이 −z 인 VRM0 두상도 카드에서는 같은 방향(+z)으로 돌려 찍는다. */
 function facingFront(head: StudioVrmHeadFit): StudioVrmHeadFit {
@@ -168,12 +173,35 @@ function renderNow(hair: AvatarForgeHairParams, headInput: StudioVrmHeadFit | nu
 export function renderCharacterHairThumbnail(
   hair: AvatarForgeHairParams,
   head: StudioVrmHeadFit | null,
+  signal?: AbortSignal,
 ): Promise<string | null> {
+  if (signal?.aborted) return Promise.resolve(null);
   const key = characterHairThumbnailKey(hair, head);
   const cached = cache.get(key);
   if (cached) return cached;
-  const job = enqueueCharacterShaperOffscreenJob(() => renderNow(hair, head))
-    .then((result) => (result === CHARACTER_SHAPER_OFFSCREEN_CANCELLED ? null : result));
-  cache.set(key, job);
-  return job;
+  let pending = queued.get(key);
+  if (!pending) {
+    const controller = new AbortController();
+    const result = enqueueCharacterShaperOffscreenJob(() => {
+      queued.delete(key);
+      const rendered = renderNow(hair, head);
+      cache.set(key, rendered);
+      return rendered;
+    }, { signal: controller.signal }).then((url) => url === CHARACTER_SHAPER_OFFSCREEN_CANCELLED ? null : url);
+    pending = { controller, result, subscribers: 0 };
+    queued.set(key, pending);
+  }
+  const job = pending;
+  job.subscribers++;
+  if (!signal) return job.result;
+  // 같은 헤어를 선반과 상세 카드가 함께 기다릴 수 있다. 마지막 카드가 떠날 때만 예약을 취소한다.
+  const release = () => {
+    job.subscribers--;
+    if (job.subscribers === 0 && queued.get(key) === job) {
+      queued.delete(key);
+      job.controller.abort();
+    }
+  };
+  signal.addEventListener("abort", release, { once: true });
+  return job.result.finally(() => signal.removeEventListener("abort", release));
 }

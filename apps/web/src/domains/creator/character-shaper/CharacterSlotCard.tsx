@@ -58,7 +58,7 @@ export function CharacterSlotCard({
   const previewRef = useRef<HTMLSpanElement>(null);
   const capturedThumbnail = useCharacterRuntimeThumbnail(entry.id);
   // 헤어 카드는 전신 합성 대신 실제 헤어 생성기로 머리만 크롭한 렌더를 쓴다(A-07).
-  const hairRender = useCharacterHairThumbnail(entry.preview.kind === "hair" ? entry.preview : null, selected);
+  const hairRender = useCharacterHairThumbnail(entry.preview.kind === "hair" ? entry.preview : null, selected, previewRef);
   // 얼굴 파츠 카드는 지금 모델 머리의 격리된 복제본에 그 카드만 적용한 렌더를 쓴다(G11). 화면에 보일 때만 요청한다.
   const faceRender = useCharacterFaceThumbnail(entry, previewRef);
   // The recorder captures the committed composite, not an isolated candidate. Only the selected
