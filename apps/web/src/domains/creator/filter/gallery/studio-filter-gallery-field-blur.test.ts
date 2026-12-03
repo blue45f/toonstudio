@@ -56,7 +56,7 @@ describe("필터 갤러리 · 필드 흐림 계약", () => {
     ]);
     const ids = STUDIO_FILTER_GALLERY_EFFECTS.map((candidate) => candidate.id);
     expect(ids.indexOf("blur.field")).toBe(ids.indexOf("blur.iris") + 1);
-    expect(ids.indexOf("blur.motion")).toBe(ids.indexOf("blur.field") + 1);
+    expect(ids.indexOf("blur.path")).toBe(ids.indexOf("blur.field") + 1);
   });
 });
 
