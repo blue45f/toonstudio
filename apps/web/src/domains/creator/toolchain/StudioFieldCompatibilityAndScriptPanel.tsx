@@ -389,10 +389,10 @@ export function StudioFieldCompatibilityAndScriptPanel({
           </p>
         )}
 
-        {/* Clip Studio Paint (.clip) -> 표준 .psd 어시스턴트 인계 체크리스트 */}
+        {/* .clip 원고를 레이어가 유지되는 파일로 넘기는 체크리스트 */}
         <details className="rounded-xl border border-line bg-panel/50 p-3">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg">
-            <span>Clip Studio Paint (.clip) → 표준 .psd 어시스턴트 1클릭 내보내기 체크리스트</span>
+            <span>.clip 원고를 .psd 또는 .psb로 인계하는 체크리스트</span>
             <span className="rounded bg-card px-2 py-0.5 text-[10px] tabular-nums text-fg-2">
               {psdValidation.clipToPsdChecklist.length}단계
             </span>
@@ -404,7 +404,9 @@ export function StudioFieldCompatibilityAndScriptPanel({
                   {step.stepNumber}. {step.titleKo}
                 </div>
                 <div className="mt-0.5 font-mono text-[10px] text-accent">
-                  {step.settingSummaryKo}
+                  {step.stepNumber === 1
+                    ? "원본 편집기에서 파일을 복제 저장하고, 레이어를 유지하는 .psd 또는 대형 문서용 .psb를 선택"
+                    : step.settingSummaryKo}
                 </div>
                 <p className="mt-0.5 text-fg-3">{step.whyKo}</p>
               </li>

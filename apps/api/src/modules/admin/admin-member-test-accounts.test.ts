@@ -4,18 +4,23 @@ import { parseTestAccountMutation, readMemberTestAccountFlags, setMemberTestAcco
 
 const doubles = vi.hoisted(() => ({
   actor: vi.fn(), select: vi.fn(), transaction: vi.fn(), insert: vi.fn(), values: vi.fn(), upsert: vi.fn(),
-  users: { id: "id", status: "status" }, flags: { userId: "userId", isTestAccount: "isTestAccount" }, audit: {},
-  target: [{ id: "member", status: "active" }], previous: [] as { isTestAccount: boolean }[],
+  users: { id: "id", role: "role", status: "status" }, flags: { userId: "userId", isTestAccount: "isTestAccount" }, audit: {},
+  target: [{ id: "member", role: "user", status: "active" }], previous: [] as { isTestAccount: boolean }[],
 }));
 vi.mock("../../platform/database", () => ({
   users: doubles.users, adminMemberTestAccounts: doubles.flags, adminAuditLogs: doubles.audit,
   db: { select: doubles.select, transaction: doubles.transaction },
 }));
-vi.mock("./admin-types", () => ({ requireAdminUser: doubles.actor, ensureAdminSchema: vi.fn() }));
+vi.mock("./admin-types", () => ({
+  ADMIN_ROLES: new Set(["admin", "operator"]),
+  normalizeRole: (role: string) => role.toLowerCase(),
+  requireAdminUser: doubles.actor,
+  ensureAdminSchema: vi.fn(),
+}));
 const input = { isTestAccount: true, expectedIsTestAccount: false, reason: "댓글 회귀 검증" };
 beforeEach(() => {
   vi.resetAllMocks();
-  doubles.target = [{ id: "member", status: "active" }];
+  doubles.target = [{ id: "member", role: "user", status: "active" }];
   doubles.previous = [];
   doubles.actor.mockResolvedValue({ id: "admin", role: "admin" });
   doubles.upsert.mockResolvedValue(undefined);
@@ -55,6 +60,19 @@ describe("관리자 테스트 계정 변경", () => {
     doubles.actor.mockResolvedValue({ id: "operator", role: "operator" });
     await expect(setMemberTestAccount("operator", "member", input)).rejects.toThrow(ForbiddenException);
     expect(doubles.transaction).not.toHaveBeenCalled();
+  });
+  it.each(["admin", "operator", "ADMIN"])("권한 계정(%s)의 테스트 표시를 켤 수 없다", async (role) => {
+    doubles.target = [{ id: "member", role, status: "active" }];
+    await expect(setMemberTestAccount("admin", "member", input)).rejects.toThrow(ForbiddenException);
+    expect(doubles.insert).not.toHaveBeenCalled();
+  });
+  it.each(["admin", "operator"])("권한 계정(%s)의 잘못된 표시를 감사 이력과 함께 끌 수 있다", async (role) => {
+    doubles.target = [{ id: "member", role, status: "active" }];
+    doubles.previous = [{ isTestAccount: true }];
+    await expect(setMemberTestAccount("admin", "member", { ...input, isTestAccount: false, expectedIsTestAccount: true }))
+      .resolves.toEqual({ ok: true, id: "member", isTestAccount: false });
+    expect(doubles.values).toHaveBeenCalledWith(expect.objectContaining({ action: "USER_TEST_ACCOUNT_CHANGE",
+      details: { previousIsTestAccount: true, isTestAccount: false, reason: input.reason } }));
   });
   it("이전 구분값이 다르면 변경과 감사 기록을 하지 않는다", async () => {
     doubles.previous = [{ isTestAccount: true }];

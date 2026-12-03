@@ -63,7 +63,7 @@ function projectSummary(overrides: Partial<ProductionProjectSummary>): Productio
 }
 
 const initialLanguage = useI18n.getState().lang;
-const HERO_NAME = "상상한 장면을,나의 작품으로.";
+const HERO_NAME = "웹툰의 첫 컷부터,내보내기까지.";
 const signedIn: SessionContextValue = { data: { user: { id: "user-1", name: "연우" } }, ready: true, status: "authenticated", update: async () => null };
 
 beforeEach(() => {
@@ -197,7 +197,7 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
 
   it("영어 선택 시 홈 전체 글자와 접근성 이름에 한글이 없다", async () => {
     const root = await dashboard("en");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Imagine a scene.Make it your story.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Make your webtoon,from sketch to export.");
     expect(screen.getByRole("region", { name: "How do you want to start?" })).toBeTruthy();
     expect(root?.textContent).not.toMatch(/[가-힣]/u);
     for (const element of root?.querySelectorAll("[aria-label], [alt]") ?? []) {

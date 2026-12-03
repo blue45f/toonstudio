@@ -1,10 +1,10 @@
-import { BadRequestException, ConflictException, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, ServiceUnavailableException } from "@nestjs/common";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { adminAuditLogs, adminMemberTestAccounts, db, users } from "../../platform/database";
 
 import { requireMemberMutationAdmin } from "./admin-member-policy";
-import { ensureAdminSchema, requireAdminUser } from "./admin-types";
+import { ADMIN_ROLES, ensureAdminSchema, normalizeRole, requireAdminUser } from "./admin-types";
 
 export interface TestAccountMutation {
   isTestAccount: boolean;
@@ -57,10 +57,14 @@ export async function setMemberTestAccount(actorId: string, targetUserId: string
   try {
     return await db.transaction(async (tx) => {
       // 구분 행이 아직 없어도 같은 회원의 변경을 직렬화한다.
-      const [target] = await tx.select({ id: users.id, status: users.status }).from(users)
+      const [target] = await tx.select({ id: users.id, role: users.role, status: users.status }).from(users)
         .where(eq(users.id, targetUserId)).for("update");
       if (!target || target.status === "deleted" || target.status === "merged") {
         throw new BadRequestException("변경 가능한 대상 회원을 찾을 수 없어요.");
+      }
+      // 권한 계정에 붙은 잘못된 표시는 해제할 수 있지만, 새로 지정할 수는 없다.
+      if (input.isTestAccount && ADMIN_ROLES.has(normalizeRole(target.role))) {
+        throw new ForbiddenException("관리자와 운영자는 테스트 계정으로 지정할 수 없어요.");
       }
       const [previous] = await tx.select({ isTestAccount: adminMemberTestAccounts.isTestAccount })
         .from(adminMemberTestAccounts).where(eq(adminMemberTestAccounts.userId, targetUserId));

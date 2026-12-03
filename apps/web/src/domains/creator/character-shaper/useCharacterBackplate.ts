@@ -99,47 +99,84 @@ export function useCharacterBackplate(h: CharacterBackplateHostView) {
     return true;
   };
   const captureRef = useRef<BackplateWindowCapture | null>(null);
+  const sourceIntent = useRef(0);
+  const manualChoice = useRef(false);
+  const autoLoadedRef = useRef(false);
+
+  // Invalidate slow decode/import results and stop every capture track when closing.
+  // Reset the auto-load latch so React StrictMode can replay a cancelled initial load.
+  useEffect(() => () => {
+    sourceIntent.current += 1;
+    autoLoadedRef.current = false;
+    const capture = captureRef.current;
+    captureRef.current = null;
+    capture?.stop();
+  }, []);
 
   const stopWindow = useCallback(() => { captureRef.current?.stop(); }, []);
 
-  const loadCut = useCallback(async () => {
+  const beginStaticSource = useCallback((isManual: boolean) => {
+    if (isManual) manualChoice.current = true;
+    const intent = ++sourceIntent.current;
+    // A picker is not a selected source. Cancel it immediately so a late
+    // stream cannot replace the newer choice while its decode is pending.
+    if (captureRef.current?.state().status === "requesting") stopWindow();
+    return intent;
+  }, [stopWindow]);
+
+  const loadCutSource = useCallback(async (isManual: boolean) => {
     if (!port) return false;
-    const { flattenCutBackplate } = await import("./backplate-cut-flatten");
-    const result = flattenCutBackplate(port);
-    if (!result.ok) {
-      setNotice({ tone: "bad", text: result.message });
+    const intent = beginStaticSource(isManual);
+    try {
+      const { flattenCutBackplate } = await import("./backplate-cut-flatten");
+      if (sourceIntent.current !== intent) return false;
+      const result = flattenCutBackplate(port);
+      if (!result.ok) {
+        setNotice({ tone: "bad", text: result.message });
+        return false;
+      }
+      stopWindow();
+      setSource({ kind: "cut", canvas: result.canvas, width: result.width, height: result.height });
+      setVisible(true);
+      setNotice(result.characterExcluded ? null : { tone: "info", text: "원고에서 캐릭터 레이어를 찾지 못해 컷 자리 전체를 깔았어요." });
+      return true;
+    } catch {
+      if (sourceIntent.current === intent) {
+        setNotice({ tone: "bad", text: "연결 컷 배경을 읽지 못했어요." });
+      }
       return false;
     }
-    stopWindow();
-    setSource({ kind: "cut", canvas: result.canvas, width: result.width, height: result.height });
-    setVisible(true);
-    setNotice(result.characterExcluded ? null : { tone: "info", text: "원고에서 캐릭터 레이어를 찾지 못해 컷 자리 전체를 깔았어요." });
-    return true;
-  }, [port, stopWindow]);
+  }, [beginStaticSource, port, stopWindow]);
+  const loadCut = useCallback(() => loadCutSource(true), [loadCutSource]);
 
-  // 컷에서 열었으면 한 번 자동으로 깐다. 스테이지가 셰이퍼 아래에서 그대로 살아 있으므로 바로 읽을 수 있다.
-  const autoLoadedRef = useRef(false);
+  // A late-hydrated cut may provide the default, but never override an explicit choice.
   useEffect(() => {
-    if (!cutAvailable || autoLoadedRef.current) return;
+    if (!cutAvailable || autoLoadedRef.current || manualChoice.current) return;
     autoLoadedRef.current = true;
-    void loadCut();
-  }, [cutAvailable, loadCut]);
+    void loadCutSource(false);
+  }, [cutAvailable, loadCutSource]);
 
   const loadImage = useCallback(async (file: Blob, name = "이미지") => {
+    const intent = beginStaticSource(true);
     try {
       const decoded = await decodeBackplateImage(file);
+      if (sourceIntent.current !== intent) return;
       stopWindow();
       setSource({ kind: "image", ...decoded, name });
       setVisible(true);
       setNotice(null);
     } catch (error) {
+      if (sourceIntent.current !== intent) return;
       setNotice({ tone: "bad", text: error instanceof Error ? error.message : "이미지를 읽지 못했어요." });
     }
-  }, [stopWindow]);
+  }, [beginStaticSource, stopWindow]);
 
   /** 사용자 클릭 처리기에서만 부른다. */
   const startWindow = useCallback(async () => {
+    manualChoice.current = true;
+    sourceIntent.current += 1;
     captureRef.current ??= createBackplateWindowCapture((state, stream) => {
+      if (!captureRef.current) return;
       setWindowStatus(state.status);
       if (state.status === "previewing" && stream) {
         setSource({ kind: "window", stream });
@@ -156,13 +193,12 @@ export function useCharacterBackplate(h: CharacterBackplateHostView) {
   }, []);
 
   const clear = useCallback(() => {
+    manualChoice.current = true;
+    sourceIntent.current += 1;
     stopWindow();
     setSource(null);
     setNotice(null);
   }, [stopWindow]);
-
-  // 셰이퍼를 닫으면 창 공유 트랙을 모두 멈춘다.
-  useEffect(() => () => { captureRef.current?.stop(); }, []);
 
   return {
     source, visible, setVisible, opacity, setOpacity, outline, setOutline, notice, setNotice,
