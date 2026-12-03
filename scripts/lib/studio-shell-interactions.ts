@@ -1,5 +1,7 @@
 import { errors, type Locator, type Page } from "playwright";
 
+import { studioStandardSevenMenuGroupFor } from "../../apps/web/src/domains/creator/studio-shell/studio-standard-seven-menu-projection";
+
 /** 숨은 이전 셸과 현재 셸이 함께 마운트되어도 실제 조작 대상은 하나여야 한다. */
 export async function visibleStudioControl(locator: Locator, description: string, timeoutMs?: number): Promise<Locator> {
   const visible = locator.filter({ visible: true });
@@ -99,6 +101,14 @@ export async function runStudioClarityAction(page: Page, actionId: string, timeo
     else await target.click({ timeout });
   };
   remaining();
+  if (actionId === "layers") {
+    const direct = page.locator('button[data-studio-clarity-layers-btn="true"]').filter({ visible: true });
+    if (await direct.count() > 0) {
+      await click(await visibleStudioControl(direct, "레이어", remaining()));
+      remaining();
+      return;
+    }
+  }
   const action = page.locator(`[data-studio-clarity-action="${actionId}"]`);
   if (await action.filter({ visible: true }).count() === 0) {
     const taskBrowser = page.locator('[data-studio-drawing-task-browser="true"]').filter({ visible: true });
@@ -132,24 +142,38 @@ export async function showStudioProjectWindowTools(page: Page): Promise<void> {
 }
 
 export async function openStudioMainMenu(page: Page, groupId: string): Promise<Locator> {
-  await showStudioProjectWindowTools(page);
   if (await page.locator('[data-studio-main-menu-panel="true"]').filter({ visible: true }).count() > 0) {
     await page.keyboard.press("Escape");
   }
-  // Clarity 빠른 메뉴와 프로젝트 전체 메뉴는 같은 그룹 ID를 가진다. 실제 도구 패널 안에서만 찾는다.
   const projectTools = page.locator('[data-studio-drawing-project-tools="true"]').filter({ visible: true });
-  const menuScope = await visibleStudioControl(await projectTools.count() > 0
-    ? projectTools : page.locator('[data-studio-editor="true"]'), "Studio 메뉴 영역");
-  const triggers = menuScope.locator('[data-studio-main-menu="true"] [data-studio-main-menu-trigger]').filter({ visible: true });
+  const compact = page.locator('button[data-studio-clarity-menu-trigger="true"]').filter({ visible: true });
+  const usePopover = await projectTools.count() === 0 && await compact.count() > 0;
+  let menuScope: Locator;
+  if (usePopover) {
+    const popover = page.locator('[data-studio-clarity-menu-popover="true"]');
+    if (await popover.filter({ visible: true }).count() === 0) {
+      await (await visibleStudioControl(compact, "메뉴")).click();
+    }
+    menuScope = await visibleStudioControl(popover, "표준 7대 메뉴");
+  } else {
+    await showStudioProjectWindowTools(page);
+    // Clarity 빠른 메뉴와 전체 메뉴의 그룹 ID가 겹치므로 실제 프로젝트 패널로 범위를 좁힌다.
+    menuScope = await visibleStudioControl(await projectTools.count() > 0
+      ? projectTools : page.locator('[data-studio-editor="true"]'), "Studio 메뉴 영역");
+  }
+  const triggers = menuScope.locator(usePopover
+    ? '[role="menubar"][data-studio-drawing-quick-menu="true"] [role="menuitem"][data-studio-main-menu-trigger]'
+    : '[data-studio-main-menu="true"] [data-studio-main-menu-trigger]').filter({ visible: true });
   await triggers.first().waitFor({ state: "visible" });
   const ids = await triggers.evaluateAll(buttons => buttons.map(button => button.getAttribute("data-studio-main-menu-trigger")));
-  const index = ids.indexOf(groupId);
-  if (index === -1 || ids.lastIndexOf(groupId) !== index) throw new Error(`등록된 Studio 메뉴가 하나여야 합니다: ${groupId}`);
+  const titleId = usePopover ? studioStandardSevenMenuGroupFor(groupId) ?? groupId : groupId;
+  const index = ids.indexOf(titleId);
+  if (index === -1 || ids.lastIndexOf(titleId) !== index) throw new Error(`등록된 Studio 메뉴가 하나여야 합니다: ${groupId}`);
   const trigger = triggers.nth(index);
   // 빈 캔버스에서 Escape를 누르면 활성 선택 영역이 해제된다. 메뉴가 열려 있을 때만 닫는다.
-  // focus + ArrowDown은 hover로 이미 열리는 메뉴를 click으로 다시 닫는 경쟁도 피한다.
+  // 세로 팝오버의 오른쪽과 가로 메뉴의 아래쪽 화살표가 각각 하위 메뉴를 연다.
   await trigger.focus();
-  await trigger.press("ArrowDown");
+  await trigger.press(usePopover ? "ArrowRight" : "ArrowDown");
   return visibleStudioControl(page.locator('[data-studio-main-menu-panel="true"] [role="menu"]'), `Studio ${groupId} 메뉴 항목`);
 }
 
