@@ -109,6 +109,12 @@ describe("AI 작업 바로가기 문구 사전", () => {
     expect(Object.keys(ko).filter((key) => !referenced.has(key)).sort(), "쓰이지 않는 키").toEqual([]);
   });
 
+  it("열기 요청을 보내는 청크가 사전을 등록하고, 인스펙터가 싣는 요청 모듈은 사전을 싣지 않는다", () => {
+    const sideEffect = 'import "./studio-ai-queue-route-i18n";';
+    for (const name of ["gateway", "panel", "shortcuts"] as const) expect(CONSUMERS[name], name).toContain(sideEffect);
+    expect(CONSUMERS.request).not.toContain(sideEffect);
+  });
+
   it("소스의 한국어 기본 문구는 사전의 ko 값과 같다", () => {
     const pairs = consumerFallbacks();
     for (const { key, fallback } of pairs) expect(fallback, key).toBe(ko[key]);

@@ -17,7 +17,8 @@ import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
 import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
 
-import "./studio-ai-queue-route-i18n";
+// 아래 문구 키(studio.aiQueue.*)의 사전은 요청을 보내는 바로가기 청크가 등록한다. 이 모듈은 인스펙터 청크에도 실리므로
+// 사전을 직접 불러오지 않는다(이벤트가 오기 전에 이미 등록돼 있고, 없더라도 t(key, ko)가 한국어로 돌아간다).
 
 export type StudioImageFillTool = "line-cleanup" | "auto-color";
 export type StudioImageFillToolOpenOutcome = "opened" | "no-image" | "unsupported" | "unhandled";
