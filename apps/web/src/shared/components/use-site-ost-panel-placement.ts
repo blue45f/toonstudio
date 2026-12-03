@@ -9,11 +9,15 @@ export function claimSiteOstPanelPlacement(panel: HTMLElement, dock: HTMLElement
   const document = panel.ownerDocument;
   const view = document.defaultView;
   if (!view) return () => undefined;
-  const originalTop = panel.style.top;
+  const topTarget =
+    dock && panel.parentElement?.hasAttribute("data-site-ost") && view.getComputedStyle(panel.parentElement).position === "fixed"
+      ? panel.parentElement
+      : panel;
+  const originalTop = topTarget.style.top;
   const originalMaxHeight = panel.style.maxHeight;
   const update = () => {
-    if (view.innerWidth >= 640) {
-      panel.style.top = originalTop;
+    if (view.innerWidth >= 768) {
+      topTarget.style.top = originalTop;
       panel.style.maxHeight = originalMaxHeight;
       return;
     }
@@ -40,7 +44,7 @@ export function claimSiteOstPanelPlacement(panel: HTMLElement, dock: HTMLElement
     if (panel.style.maxHeight !== maxHeight) panel.style.maxHeight = maxHeight;
     if (dock) {
       const nextTop = `${top}px`;
-      if (panel.style.top !== nextTop) panel.style.top = nextTop;
+      if (topTarget.style.top !== nextTop) topTarget.style.top = nextTop;
     }
   };
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
@@ -60,7 +64,7 @@ export function claimSiteOstPanelPlacement(panel: HTMLElement, dock: HTMLElement
     view.removeEventListener("scroll", update, true);
     view.visualViewport?.removeEventListener("resize", update);
     view.visualViewport?.removeEventListener("scroll", update);
-    panel.style.top = originalTop;
+    topTarget.style.top = originalTop;
     panel.style.maxHeight = originalMaxHeight;
   };
 }

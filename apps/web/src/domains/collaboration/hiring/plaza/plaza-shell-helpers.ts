@@ -89,7 +89,7 @@ export function injectedPeople(avatars: readonly PlazaAssistantAvatar[], nowMs: 
     name: avatar.nickname,
     roleCode: avatar.roleCode,
     zone: zoneOfRole(avatar.roleCode),
-    availability: STATUS_TO_AVAILABILITY[avatar.status],
+    availability: STATUS_TO_AVAILABILITY[avatar.status] ?? "with-notice",
     freshness: "fresh",
     updatedAtMs: nowMs,
     tools: avatar.tools,
