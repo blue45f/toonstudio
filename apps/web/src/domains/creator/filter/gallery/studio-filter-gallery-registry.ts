@@ -17,6 +17,7 @@ import { STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS } from "./studio-filter-
 import { STUDIO_FILTER_GALLERY_IRIS_BLUR_EFFECTS } from "./studio-filter-gallery-iris-blur";
 import { STUDIO_FILTER_GALLERY_FIELD_BLUR_EFFECTS } from "./studio-filter-gallery-field-blur";
 import { STUDIO_FILTER_GALLERY_DISTORT_EFFECTS } from "./studio-filter-gallery-distort";
+import { STUDIO_FILTER_GALLERY_GRADIENT_FILL_EFFECTS } from "./studio-filter-gallery-gradient-fill";
 import { STUDIO_FILTER_GALLERY_GLITCH_EFFECTS } from "./studio-filter-gallery-glitch";
 import { STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS } from "./studio-filter-gallery-ink-edges";
 import { STUDIO_FILTER_GALLERY_DECOR_EFFECTS, STUDIO_FILTER_GALLERY_LIGHT_EFFECTS } from "./studio-filter-gallery-light-decor";
@@ -92,6 +93,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS,
   STUDIO_FILTER_GALLERY_RENDER_EFFECTS,
   STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS,
+  STUDIO_FILTER_GALLERY_GRADIENT_FILL_EFFECTS,
   STUDIO_FILTER_GALLERY_WAVE_GRADATION_EFFECTS,
   STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS,
   STUDIO_FILTER_GALLERY_TWO_TONE_NOISE_EFFECTS,
