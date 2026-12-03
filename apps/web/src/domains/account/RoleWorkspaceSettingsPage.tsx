@@ -1,8 +1,10 @@
-import { Briefcase, Check, Loader2 } from "lucide-react";
+import { Briefcase, Check, Loader2, SlidersHorizontal } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
+import { SiteSectionTabs, SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
+import { useSiteTabs } from "@/domains/legal/public/site-tabs";
 
 import { CreatorRoleProfileEditor } from "./CreatorRoleProfileEditor";
 
@@ -15,7 +17,6 @@ import { useI18n } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
-import { cn } from "@/shared/lib/utils";
 
 /**
  * R-3 개인화 진입점 통합: 직군 프로필(층 A)과 작업환경 개인화를 설정의
@@ -37,27 +38,15 @@ const StudioLibraryPersonalizePanels = lazyRetry(
 
 type RoleSettingsTab = "profile" | "workspace";
 
-const ROLE_SETTINGS_TABS: readonly { key: RoleSettingsTab; label: readonly [string, string] }[] = [
-  { key: "profile", label: ["내 직군", "My role"] },
-  { key: "workspace", label: ["작업환경", "Workspace"] },
-];
+const ROLE_SETTINGS_TABS: readonly RoleSettingsTab[] = ["profile", "workspace"];
+const TAB_PREFIX = "role-settings";
 
 export function RoleWorkspaceSettingsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const lang = useI18n((state) => state.lang);
-  const tab: RoleSettingsTab = searchParams.get("tab") === "workspace" ? "workspace" : "profile";
-
-  const selectTab = (next: RoleSettingsTab) => {
-    setSearchParams(
-      (previous) => {
-        const params = new URLSearchParams(previous);
-        if (next === "profile") params.delete("tab");
-        else params.set("tab", next);
-        return params;
-      },
-      { replace: true },
-    );
-  };
+  const userId = useApp((state) => state.userId);
+  const { value: tab, select, isMounted } = useSiteTabs({
+    ids: ROLE_SETTINGS_TABS, fallback: "profile", param: "tab",
+  });
 
   return (
     <Container className="py-10">
@@ -125,66 +114,39 @@ export function RoleWorkspaceSettingsPage() {
           </Link>
         </div>
 
-        <div
-          role="tablist"
-          aria-label={bi("직군·작업환경 설정", "Role and workspace settings")}
-          data-own-control-size=""
-          className="mb-6 flex flex-wrap gap-2"
-        >
-          {ROLE_SETTINGS_TABS.map((item) => (
-            <button
-              key={item.key}
-              id={`role-settings-tab-${item.key}`}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.key}
-              aria-controls={`role-settings-panel-${item.key}`}
-              onClick={() => selectTab(item.key)}
-              className={cn(
-                "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                tab === item.key
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-raised text-fg-2 hover:border-accent/50 hover:text-fg",
-              )}
-            >
-              {bi(item.label[0], item.label[1])}
-            </button>
-          ))}
-        </div>
+        <SiteSectionTabs
+          tabs={[
+            { id: "profile", icon: Briefcase, label: bi("내 직군", "My role") },
+            { id: "workspace", icon: SlidersHorizontal, label: bi("작업환경", "Workspace") },
+          ]}
+          label={bi("직군·작업환경 설정", "Role and workspace settings")}
+          idPrefix={TAB_PREFIX}
+          value={tab}
+          onChange={select}
+          className="mb-6"
+        />
       </div>
 
-      {tab === "profile" ? (
-        <div
-          id="role-settings-panel-profile"
-          role="tabpanel"
-          aria-labelledby="role-settings-tab-profile"
+      <SiteTabPanel idPrefix={TAB_PREFIX} id="profile" active={tab === "profile"} mounted={isMounted("profile")}>
+        <RoleProfileSettingsSection key={userId ?? ""} userId={userId} />
+      </SiteTabPanel>
+      <SiteTabPanel idPrefix={TAB_PREFIX} id="workspace" active={tab === "workspace"} mounted={isMounted("workspace")}>
+        <Suspense
+          fallback={
+            <div role="status" className="rounded-2xl border border-line bg-panel/40 p-5 text-sm text-fg-2">
+              {bi("작업환경 설정을 불러오는 중…", "Loading workspace settings…")}
+            </div>
+          }
         >
-          <RoleProfileSettingsSection />
-        </div>
-      ) : (
-        <div
-          id="role-settings-panel-workspace"
-          role="tabpanel"
-          aria-labelledby="role-settings-tab-workspace"
-        >
-          <Suspense
-            fallback={
-              <div role="status" className="rounded-2xl border border-line bg-panel/40 p-5 text-sm text-fg-2">
-                {bi("작업환경 설정을 불러오는 중…", "Loading workspace settings…")}
-              </div>
-            }
-          >
-            <StudioLibraryPersonalizePanels locale={lang} />
-          </Suspense>
-        </div>
-      )}
+          <StudioLibraryPersonalizePanels key={userId ?? ""} locale={lang} />
+        </Suspense>
+      </SiteTabPanel>
     </Container>
   );
 }
 
 /** 직군 프로필 편집 — /me의 프로필 편집기와 같은 서버 프로필(creatorRoleProfile)을 저장한다. */
-function RoleProfileSettingsSection() {
-  const userId = useApp((state) => state.userId);
+function RoleProfileSettingsSection({ userId }: { readonly userId: string | null }) {
   const [value, setValue] = useState<CreatorRoleProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -281,6 +243,7 @@ function RoleProfileSettingsSection() {
   }
 
   const onSave = async () => {
+    if (saving || !dirty) return;
     setSaving(true);
     setError(null);
     setSaved(false);
