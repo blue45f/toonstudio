@@ -70,10 +70,9 @@ export interface BrushStudioRequestedRecipe {
   readonly program: BrushStudioV6Program;
 }
 
-export function resolveBrushStudioRequestedRecipe(
-  search: string,
-): BrushStudioRequestedRecipe | null {
-  const params = new URLSearchParams(search);
+export function resolveBrushStudioRecipeSelection(
+  params: URLSearchParams,
+): Pick<BrushStudioRequestedRecipe, "recipeId" | "productBrushId"> | null {
   if (params.get("applyRecipe") !== "1") return null;
 
   const recipeId = params.get("recipe");
@@ -89,11 +88,18 @@ export function resolveBrushStudioRequestedRecipe(
     return null;
   }
 
-  return Object.freeze({
-    recipeId,
-    productBrushId,
-    program: createBrushStudioV6Program(recipeId),
-  });
+  return { recipeId, productBrushId };
+}
+
+export function resolveBrushStudioRequestedRecipe(search: string): BrushStudioRequestedRecipe | null {
+  const selection = resolveBrushStudioRecipeSelection(new URLSearchParams(search));
+  return selection ? Object.freeze({
+    ...selection, program: createBrushStudioV6Program(selection.recipeId),
+  }) : null;
+}
+
+export function isStudioBrushWorkOrRemixScope(scope: string): boolean {
+  return scope.startsWith("work:") || scope.startsWith("remix:");
 }
 
 export function brushStudioV6StorageKey(scope: string): string {

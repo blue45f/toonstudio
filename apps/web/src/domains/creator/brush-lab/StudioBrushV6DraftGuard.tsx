@@ -28,7 +28,7 @@ function readDraft(scope: string): DraftState {
 export function StudioBrushV6DraftGuard({ scope, initialProgram, children }: {
   readonly scope: string;
   readonly initialProgram?: BrushStudioV6Program;
-  readonly children: (program: BrushStudioV6Program) => ReactNode;
+  readonly children: (program: BrushStudioV6Program, sourceAlreadyStored: boolean) => ReactNode;
 }) {
   const [draft, setDraft] = useState<DraftState>(() => initialProgram ? { program: initialProgram, raw: null, error: null, migration: null } : readDraft(scope));
   const [migrationError, setMigrationError] = useState("");
@@ -56,7 +56,7 @@ export function StudioBrushV6DraftGuard({ scope, initialProgram, children }: {
       setMigrationError(error instanceof Error ? error.message : "원본을 보존하지 못해 자체 안료로 전환하지 않았어요.");
     }
   };
-  if (draft.program) return children(draft.program);
+  if (draft.program) return children(draft.program, draft.raw !== null && draft.migration === null);
   return <section role="alert" className="space-y-3 rounded-2xl border border-warning p-4">
     <h2 className="font-bold">브러시 원본을 변경하지 않고 보존했어요</h2>
     <p className="text-sm">{draft.error}</p>

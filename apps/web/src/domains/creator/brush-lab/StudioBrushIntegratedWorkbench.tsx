@@ -3,25 +3,36 @@ import { serializeBrushStudioV6Authoring } from "./brush-studio-v6-authoring-doc
 import { downloadBrushStudioSource } from "./brush-studio-source-download";
 import type { BrushStudioV6Program } from "./brush-studio-v6-engine";
 import { LoaderCircle } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { useLocation, useNavigationType } from "react-router-dom";
+import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { translateNow, useT } from "@/shared/lib/i18n";
 
 import "../studio-brush-canvas-status-i18n";
 
 import { MarketplaceBrushStudioBridge } from "../MarketplaceBrushStudioBridge";
+import { StudioBrushRecipeDecision } from "./StudioBrushRecipeDecision";
 import { StudioBrushV6Workbench } from "./StudioBrushV6Workbench";
 import {
   brushStudioV6StorageKey,
+  isStudioBrushWorkOrRemixScope,
   resolveBrushStudioRequestedRecipe,
+  type BrushStudioRequestedRecipe,
 } from "./brush-studio-version-integration";
 
 const BRUSH_V6_PROGRAM_EVENT = "toonspectrum:brush-v6-program";
+
+type PendingRecipe = Readonly<{
+  requested: BrushStudioRequestedRecipe;
+  stored: string | null;
+  next: string;
+  issue: "changed" | "storage" | null;
+}>;
 
 /** Connects product brushes, V6 editing and marketplace publishing on one Brush Editor route. */
 export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: string }) {
   const t = useT();
   const location = useLocation();
+  const navigate = useNavigate();
   const navigation = useNavigationType();
   const params = new URLSearchParams(location.search);
   params.delete("brushTask");
@@ -40,6 +51,31 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
   const [loadError, setLoadError] = useState("");
   const [initialProgram, setInitialProgram] = useState<BrushStudioV6Program>();
   const [pendingMigration, setPendingMigration] = useState<Awaited<ReturnType<typeof loadBrushStudioSavedMaterial>> | null>(null);
+  const [pendingRecipe, setPendingRecipe] = useState<PendingRecipe | null>(null);
+  const scopedRecipe = isStudioBrushWorkOrRemixScope(scope);
+  const storageKey = brushStudioV6StorageKey(scope);
+
+  const consumeRecipe = (choice?: "keep" | "replace") => {
+    const query = new URLSearchParams(requestSearch);
+    query.delete("applyRecipe");
+    if (choice === "keep") {
+      query.delete("recipe");
+      query.delete("productBrush");
+    }
+    query.set("brushTask", "edit");
+    const previousState: unknown = location.state;
+    const state = choice ? {
+      ...(previousState && typeof previousState === "object" ? previousState : {}),
+      focusBrushEditor: true,
+    } : previousState;
+    void navigate({ pathname: location.pathname, search: query.toString(), hash: location.hash }, {
+      replace: true, preventScrollReset: true, state,
+    });
+  };
+  const consumeFirstRecipe = useEffectEvent(() => consumeRecipe());
+  const storeRecipe = (next: string) => window.localStorage.setItem(storageKey, next);
+  const storeFirstRecipe = useEffectEvent(storeRecipe);
+
   const [engineProbeBusy, setEngineProbeBusy] = useState(false);
   const [engineProbeSummary, setEngineProbeSummary] = useState<string | null>(null);
 
@@ -64,7 +100,7 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
 
   useLayoutEffect(() => {
     let cancelled = false;
-    setReady(false); setLoadError(""); setInitialProgram(undefined); setSnapshot(null); setPendingMigration(null);
+    setReady(false); setLoadError(""); setInitialProgram(undefined); setSnapshot(null); setPendingMigration(null); setPendingRecipe(null);
     const capture = (event: Event) => {
       if (!(event instanceof CustomEvent) || !event.detail || typeof event.detail !== "object") return;
       setSnapshot(event.detail);
@@ -72,19 +108,28 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
     window.addEventListener(BRUSH_V6_PROGRAM_EVENT, capture);
 
     const requested = resolveBrushStudioRequestedRecipe(requestSearch);
-    const storageKey = brushStudioV6StorageKey(scope);
     if (requested) {
       try {
-        window.localStorage.setItem(storageKey, serializeBrushStudioV6Authoring(requested.program));
-        setSnapshot(requested.program);
-        setGeneration((current) => current + 1);
-        setNotice(requested.productBrushId
-          ? `${requested.productBrushId} 제품 브러시의 특성을 참고한 새 레시피를 열었어요. 원본 엔진·설정을 그대로 편집하는 기능은 아니에요.`
-          : `${requested.program.name} 레시피를 열었어요.`);
+        const next = serializeBrushStudioV6Authoring(requested.program);
+        const stored = scopedRecipe ? window.localStorage.getItem(storageKey) : null;
+        if (stored !== null && stored !== next) {
+          setPendingRecipe({ requested, stored, next, issue: null });
+        } else {
+          if (stored !== next) storeFirstRecipe(next);
+          setSnapshot(requested.program);
+          setGeneration((current) => current + 1);
+          setNotice(requested.productBrushId
+            ? `${requested.productBrushId} 제품 브러시의 특성을 참고한 새 레시피를 열었어요. 원본 엔진·설정을 그대로 편집하는 기능은 아니에요.`
+            : `${requested.program.name} 레시피를 열었어요.`);
+          if (scopedRecipe) consumeFirstRecipe();
+        }
       } catch {
-        setInitialProgram(requested.program);
-        setSnapshot(requested.program);
-        setNotice("브라우저 저장소를 사용할 수 없어 이번 세션에서만 레시피를 열어요.");
+        if (scopedRecipe) setLoadError(translateNow("studio.brushCanvasStatus.brushLab.storageCheckFailed", "편집 저장소를 확인하지 못했어요. 원본은 변경하지 않았어요."));
+        else {
+          setInitialProgram(requested.program);
+          setSnapshot(requested.program);
+          setNotice("브라우저 저장소를 사용할 수 없어 이번 세션에서만 레시피를 열어요.");
+        }
       }
     } else {
       try {
@@ -121,7 +166,7 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
     }
     setReady(true);
     return () => { cancelled = true; window.removeEventListener(BRUSH_V6_PROGRAM_EVENT, capture); };
-  }, [requestKey, requestSearch, scope]);
+  }, [requestKey, requestSearch, scope, scopedRecipe, storageKey]);
 
   if (!ready) {
     return (
@@ -136,6 +181,29 @@ export function StudioBrushIntegratedWorkbench({ scope }: { readonly scope: stri
     <h2 className="font-bold">브러시 원본을 변경하지 않았어요</h2><p>{loadError}</p>
     <a href="/studio/assets/brushes" className="inline-flex min-h-11 items-center">브러시 목록으로</a>
   </section>;
+
+  if (pendingRecipe) {
+    const { requested, stored, next, issue } = pendingRecipe;
+    return <StudioBrushRecipeDecision
+      name={requested.program.name}
+      issue={issue}
+      onKeep={() => consumeRecipe("keep")}
+      onDownload={stored === null ? null : () => downloadBrushStudioSource(stored, "brush-draft.json")}
+      onReplace={() => {
+        try {
+          const current = window.localStorage.getItem(storageKey);
+          if (current !== stored) {
+            setPendingRecipe({ ...pendingRecipe, stored: current, issue: "changed" });
+            return;
+          }
+          storeRecipe(next);
+          consumeRecipe("replace");
+        } catch {
+          setPendingRecipe({ ...pendingRecipe, issue: "storage" });
+        }
+      }}
+    />;
+  }
 
   if (pendingMigration?.migration) {
     const source = pendingMigration.migration.sourceSavedBrush;
