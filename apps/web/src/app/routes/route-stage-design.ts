@@ -71,7 +71,6 @@ const NO_ART_STUDIO_ROUTES = new Set<StudioRouteId>([
 const FAMILY_DOMAINS: readonly [SiteDesignDomain, readonly string[]][] = [
   ["home", ["/home"]],
   // 드로잉 앱 실행 별칭은 /studio(작업 홈)로 넘어가므로 도착 화면과 같은 프로젝트 문맥을 쓴다.
-  ["projects", ["/draw-app"]],
   ["ai", ["/settings/ai"]],
   ["characters", ["/onboarding/character", "/character"]],
   ["backgrounds", ["/read/spatial", "/research/3d-assets", "/research/material-assets", "/research/space-assets", "/research/weather-light"]],

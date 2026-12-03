@@ -57,7 +57,6 @@ describe("전체 경로의 시각 분류 계약", () => {
     ["/privacy", "system", "hero"],
     // 리다이렉트만 하는 별칭은 도착 화면과 같은 시각 문맥을 쓴다.
     ["/character", "characters", "character-pink"],
-    ["/draw-app", "projects", "canvas-noir"],
     ["/manual", "learn", "background-city"],
     ["/manual/article-1", "learn", "background-city"],
   ])("%s에 의미에 맞는 %s 영역과 아트를 전달한다", (path, domain, artwork) => {
