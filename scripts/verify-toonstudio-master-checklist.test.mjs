@@ -4,6 +4,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -37,6 +38,26 @@ function createOverlayRepoRoot(customize) {
   }
   customize(tmpRoot);
   return tmpRoot;
+}
+
+/** 원본 디렉터리 링크는 읽기 전용으로 두고 대상 파일까지의 디렉터리만 얕게 복제한다. */
+function replaceOverlaySource(overlayRoot, file, change) {
+  const segments = file.split("/");
+  for (let count = 1; count < segments.length; count += 1) {
+    const sourceDirectory = path.join(REPO_ROOT, ...segments.slice(0, count));
+    const overlayDirectory = path.join(overlayRoot, ...segments.slice(0, count));
+    rmSync(overlayDirectory);
+    mkdirSync(overlayDirectory);
+    for (const entry of readdirSync(sourceDirectory, { withFileTypes: true })) {
+      symlinkSync(path.join(sourceDirectory, entry.name), path.join(overlayDirectory, entry.name), entry.isDirectory() ? "dir" : "file");
+    }
+  }
+  const target = path.join(overlayRoot, file);
+  const content = readFileSync(target, "utf8");
+  const modified = change(content);
+  assert.notEqual(modified, content, `변경 대상 누락: ${file}`);
+  rmSync(target);
+  writeFileSync(target, modified);
 }
 
 describe("verify-toonstudio-master-checklist CLI & scoring gate", () => {
@@ -126,27 +147,24 @@ describe("verify-toonstudio-master-checklist CLI & scoring gate", () => {
     }
   });
 
-  it("허브 배너 식별자·서재 목록·사이트맵의 기술 링크가 빠지면 각각 실패 사유를 남긴다", () => {
-    const root = mkdtempSync(path.join(os.tmpdir(), "toonstudio-hub-check-"));
-    const mutations = [
-      ["apps/web/src/domains/catalog/DiscoverHubPage.tsx", 'pageId="discover"', 'pageId="other"', "discover 배너 마운트"],
-      ["apps/web/src/domains/catalog/LibraryPage.tsx", "<LibraryView", "<OtherView", "서재 목록 마운트"],
-      ["apps/web/src/domains/legal/site-directory-data.ts", 'destination("/tech"', 'destination("/other"', "목록의 기술 쇼케이스 링크"],
+  it("허브 제목, 푸터 마운트 및 목적지 정본의 회귀를 각각 검출한다", () => {
+    const cases = [
+      ["apps/web/src/domains/catalog/LibraryPage.tsx", (src) => src.replace(/<\/?h1\b/g, (tag) => tag.replace("h1", "p")), /허브 제목/u],
+      ["apps/web/src/shared/components/site-footer.tsx", (src) => src.replace('<Link href="/accessibility"', '<Link href="/about"'), /접근성 링크/u],
+      ["apps/web/src/app/routes/groups/legal.routes.tsx", (src) => src.replace('path: "/about/technology"', 'path: "/obsolete-technology"'), /푸터 정본 라우트 \/about\/technology/u],
     ];
-    try {
-      for (const [file, before, after] of mutations) {
-        const source = readFileSync(path.join(REPO_ROOT, file), "utf8");
-        assert.ok(source.includes(before), file);
-        mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-        writeFileSync(path.join(root, file), source.replace(before, after));
+    for (const [file, change, reason] of cases) {
+      const overlayRoot = createOverlayRepoRoot(() => {});
+      try {
+        replaceOverlaySource(overlayRoot, file, change);
+        const report = runMasterChecklist({ repoRoot: overlayRoot, strictWave8: true });
+        assert.equal(report.passedCount, 22);
+        assert.equal(report.failedChecks.length, 1);
+        assert.equal(report.failedChecks[0].id, "sitewide-8hub-banners-and-footer-links");
+        assert.match(report.failedChecks[0].missingReasons.join("\n"), reason);
+      } finally {
+        rmSync(overlayRoot, { recursive: true, force: true });
       }
-      const hub = runMasterChecklist({ repoRoot: root }).checks.find((check) => check.index === 18);
-      assert.equal(hub.passed, false);
-      for (const [file, , , reason] of mutations) {
-        assert.ok(hub.missingReasons.some((message) => message.includes(file) && message.endsWith(reason)), reason);
-      }
-    } finally {
-      rmSync(root, { recursive: true, force: true });
     }
   });
 
@@ -204,6 +222,7 @@ describe("verify-toonstudio-master-checklist CLI & scoring gate", () => {
         "ai-teammate-and-search",
         "bg3d",
         "canvas-chrome",
+        "character-shaper",
         "csp-brush-atelier",
         "deadline-meter",
         "ergonomics",
@@ -233,6 +252,9 @@ describe("verify-toonstudio-master-checklist CLI & scoring gate", () => {
       mkdirSync(path.join(tmpRoot, "apps/web/src/domains/creator/studio-shell/beginner-quickstart"), {
         recursive: true,
       });
+      for (const file of ["StudioProjectLibraryPage.tsx", "StudioProjectLibraryManagementPage.tsx", "StudioProjectLibraryManagementHeader.tsx"]) {
+        symlinkSync(path.join(creatorDir, "studio-shell", file), path.join(tmpRoot, "apps/web/src/domains/creator/studio-shell", file), "file");
+      }
       writeFileSync(
         path.join(tmpRoot, "apps/web/src/domains/creator/studio-shell/beginner-quickstart/BeginnerInstantComicWizard.tsx"),
         "export function BeginnerInstantComicWizard() { return null; }\n",

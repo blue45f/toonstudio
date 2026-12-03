@@ -39,12 +39,18 @@ const CORE_REQUIRED_SPRITES = [
   "device-digitizer.webp",
 ];
 
-const HUB_IDENTITY_BANNERS = [
-  ["apps/web/src/domains/catalog/DiscoverHubPage.tsx", "discover"],
-  ["apps/web/src/domains/market/pages/MarketHomePage.tsx", "market"],
-  [`${CREATOR}/workspace/StudioWorkspaceLiveHome.tsx`, "studio"],
-  [`${CREATOR}/CharacterShaperLandingPage.tsx`, "character"],
+const SITEWIDE_HUB_HEADINGS = [
+  ["catalog/DiscoverHubPage.tsx", /<h1\b[^>]*\bid="discover-title"/, /<VibrantPageIdentityBanner\s+pageId="discover"/],
+  ["catalog/LibraryPage.tsx", /<header\b[^>]*>\s*<h1\b/],
+  ["community/CommunityPage.tsx", /<h1>\{t\(COPY\.heroTitle\)\}<\/h1>/],
+  ["market/pages/MarketHomePage.tsx", /<h1\b[^>]*>\s*\{t\(/, /<VibrantPageIdentityBanner\s+pageId="market"/],
+  ["marketing/PricingWorkstyleMatcher.tsx", /<h2\b[^>]*>\s*\{t\(/],
+  ["legal/SitemapPage.tsx", /<header className="sitemap-menu-header">\s*<h1>\{bt\(/],
+  ["creator/studio-shell/StudioProjectLibraryManagementHeader.tsx", /<h1\b[^>]*>\s*\{bi\(\(STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS/],
+  ["creator/character-shaper/landing/CharacterShaperLandingHero.tsx", /<h1\b/],
 ];
+const FOOTER_POLICY_PATHS = ["/terms", "/privacy", "/copyright"];
+const FOOTER_ROUTE_PATHS = ["/about/technology", "/help", "/sitemap", "/sitemap/:section", "/accessibility", ...FOOTER_POLICY_PATHS];
 
 const REQUIRED_9_LLM_CLIENTS = [
   "gemini-cli",
@@ -508,44 +514,33 @@ function createCoreCheckDefinitions() {
     specCheck({
       index: 18,
       id: "sitewide-8hub-banners-and-footer-links",
-      title: "8개 허브의 화면 안내와 푸터에서 도구 비교·기술 쇼케이스까지 이어지는 경로",
-      remediation: "허브별 배너 또는 주요 기능, 푸터에서 전체 기능 목록과 두 목적지로 이어지는 링크를 확인하세요.",
+      title: "8대 허브 진입 제목·페이지 정체성과 공통 푸터의 도움말·정책 연결",
+      remediation: "각 허브의 실제 제목·마운트와 공통 메뉴에서 푸터로 연결하는 정본 경로를 확인하세요.",
       files: [
         "apps/web/src/shared/ui/vibrant-identity/VibrantPageIdentityBanner.tsx",
         "apps/web/src/shared/ui/vibrant-identity/page-identity-catalog.ts",
+        "apps/web/src/shared/components/site-footer.tsx",
       ],
       patterns: [
-        ...HUB_IDENTITY_BANNERS.map(([file, pageId]) => [file, [
-          [`${pageId} 배너 마운트`, new RegExp(`<VibrantPageIdentityBanner\\b[^>]*?\\bpageId="${pageId}"`, "u")],
-        ]]),
-        ["apps/web/src/domains/catalog/LibraryPage.tsx", [
-          ["서재 제목", /<h1\b[^>]*>[\s\S]*?내 서재[\s\S]*?<\/h1>/u], ["서재 목록 마운트", "<LibraryView"],
+        ...SITEWIDE_HUB_HEADINGS.map(([file, heading, banner]) => [`apps/web/src/domains/${file}`, [["허브 제목", heading], ...(banner ? [["허브 배너 마운트", banner]] : [])]]),
+        ["apps/web/src/app/routes/groups/marketing.routes.tsx", [["요금제 라우트", /path: "\/pricing", element: <PricingPage\s*\/>/]]],
+        ["apps/web/src/app/routes/pricing-page.tsx", [["요금 제목 마운트", /<HeroBlock\b[^>]*\btitle=\{title\}/], ["등급 찾기 마운트", /<PricingWorkstyleMatcher\b/]]],
+        ["apps/web/src/shared/components/layout/HeroBlock.tsx", [["페이지 제목", /<h1\b[^>]*>\s*\{title\}/]]],
+        ["apps/web/src/app/routes/groups/creator.routes.tsx", [["내 작업 라우트", /path: studioRoutePath\("home"\), element: <StudioHomeEntryRoute home=\{<StudioHomePage\s*\/>\}/], ["캐릭터 라우트", /path: studioRoutePath\("asset-character-new"\), element: <CharacterShaperLandingPage\s*\/>/]]],
+        ["apps/web/src/app/routes/groups/creator-route-pages.ts", [["내 작업 페이지 로더", /StudioHomePage = lazyRetry\(\s*\(\) => import\("@\/domains\/creator\/studio-shell\/StudioProjectLibraryPage"\)/]]],
+        [`${CREATOR}/studio-shell/StudioProjectLibraryPage.tsx`, [["내 작업 기본 화면", /return <StudioProjectLibraryManagementPage\s*\/>/]]],
+        [`${CREATOR}/studio-shell/StudioProjectLibraryManagementPage.tsx`, [["내 작업 제목 마운트", /<StudioProjectLibraryManagementHeader\b/]]],
+        [`${CREATOR}/CharacterShaperLandingPage.tsx`, [["캐릭터 제목 마운트", /<CharacterShaperLandingHero\b/], ["캐릭터 배너 마운트", /<VibrantPageIdentityBanner\s+pageId="character"/]]],
+        ["apps/web/src/shared/components/site-footer.tsx", [
+          ["푸터 랜드마크", /<footer\b[^>]*data-site-chrome="footer"/], ["공통 지도 링크 마운트", /shown\.map\(\(item\) => \(\s*<li\b[^>]*>\s*<Link href=\{item\.href\}/],
+          ["기술 링크 고정", /FOOTER_PINNED_IDS[^=]*= new Set\(\["technology"\]\)/], ["도움말 링크", /<Link href=\{help\.href\}/], ["사이트맵 링크", /<Link href=\{sitemap\.href\}/],
+          ["사이트맵 그룹 링크", '<Link href={`/sitemap/${group.id}`}'], ["접근성 링크", '<Link href="/accessibility"'], ["정책 링크 마운트", /POLICY_LINKS\.map\(\(link\) => <Link\b[^>]*href=\{link\.href\}/],
+          ...FOOTER_POLICY_PATHS.map((href) => [`정책 목적지 ${href}`, `href: "${href}"`]),
         ]],
-        ["apps/web/src/domains/community/CommunityPage.tsx", [
-          ["커뮤니티 제목", /<h1>\{t\(COPY\.heroTitle\)\}<\/h1>/u], ["커뮤니티 피드 마운트", /<FanCafePanel\b[^>]*scope="all"/u],
-        ]],
-        ["apps/web/src/app/routes/pricing-page.tsx", [["요금제 맞춤 도구 마운트", "<PricingWorkstyleMatcher"]]],
-        ["apps/web/src/domains/marketing/PricingWorkstyleMatcher.tsx", [
-          ["작업 방식 선택", "onChangeInput(getDefaultInputForWorkstyle(preset.id))"], ["맞춤 요금제 결과", 'data-testid="pricing-matcher-result"'],
-        ]],
-        ["apps/web/src/domains/legal/SitemapPage.tsx", [
-          ["기능 검색", /<input\b[^>]*?type="search"/u], ["전체 기능 목록 링크", /<Link\b[^>]*?href="\/sitemap\/all"/u],
-        ]],
-        ["apps/web/src/shared/components/site-footer.tsx", [["푸터 사이트맵 링크", /<Link\b[^>]*?href=\{sitemap\.href\}/u]]],
-        ["apps/web/src/shared/components/site-navigation.ts", [["사이트맵 목적지", /allMenu:\s*item\(\s*"all-menu",\s*"\/sitemap"/u]]],
-        ["apps/web/src/app/routes/groups/legal.routes.tsx", [
-          ["사이트맵 화면 연결", /path: "\/sitemap", element: <SitemapPage/u],
-          ["전체 기능 목록 화면 연결", /path: "\/sitemap\/all", element: <SitemapDirectoryPage/u],
-        ]],
-        ["apps/web/src/domains/legal/SitemapDirectoryPage.tsx", [
-          ["목록 검색 마운트", /<SiteDirectorySearch\b[^>]*?entries=\{SITEMAP_DIRECTORY_ENTRIES\}/u],
-          ["전체 기능의 목적지 링크", /SITEMAP_EXTENDED_DESTINATION_GROUPS\.map[\s\S]*?group\.items\.map[\s\S]*?<Link\b[^>]*?href=\{item\.href\}/u],
-        ]],
-        ["apps/web/src/domains/legal/site-directory-data.ts", [
-          ["목록의 도구 비교 링크", /destination\(\s*"\/compare\/studio"/u], ["목록의 기술 쇼케이스 링크", /destination\(\s*"\/tech"/u],
-        ]],
+        ["apps/web/src/shared/components/site-navigation.ts", [["제작 기술 목적지", /technology: item\(\s*"technology",\s*"\/about\/technology",/], ["도움말 목적지", /help: item\(\s*"help",\s*"\/help",/], ["사이트맵 목적지", /allMenu: item\(\s*"all-menu",\s*"\/sitemap",/]]],
+        ["apps/web/src/app/routes/groups/legal.routes.tsx", FOOTER_ROUTE_PATHS.map((href) => [`푸터 정본 라우트 ${href}`, `path: "${href}"`])],
       ],
-      evidence: "시각 배너 4개·서재·커뮤니티·요금제·사이트맵의 기능과 푸터에서 두 쇼케이스로 이어지는 경로 확인",
+      evidence: "8대 허브의 제목과 실제 진입 마운트 + 공통 푸터 링크·정본 라우트 확인",
     }),
     specCheck({
       index: 19,
