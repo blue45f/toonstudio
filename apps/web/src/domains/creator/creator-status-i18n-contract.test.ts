@@ -69,6 +69,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * 표시 정본은 studio.shadingLineArt.* (shading/studio-shading-lineart-i18n 등록) 키(studio-shading-lineart-i18n 계약과 짝).
  * 14차 등록 (REA 11 AI 작업 바로가기, 2026-12-01): ai/StudioAiGenerationQueuePanel·StudioAiGenerationQueueGateway 2파일.
  * 표시 정본은 studio.aiQueue.* (ai/studio-ai-queue-route-i18n 등록) 키(studio-ai-queue-route-i18n 계약과 짝).
+ * 15차 등록 (REA 13 독자 배지 미리보기를 예시로 표시, 2026-12-03): export/StudioReaderTrustSealPreviewCard 1파일.
+ * 표시 정본은 studio.trustSealPreview.* (export/studio-reader-trust-seal-preview-i18n 등록) 키
+ * (studio-reader-trust-seal-preview-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -375,6 +378,7 @@ const GUARDED_FILES = [
   "export/StudioExportMenuPanel.tsx",
   "export/StudioPromoHandoffSection.tsx",
   "export/StudioPsdSourceDownloads.tsx",
+  "export/StudioReaderTrustSealPreviewCard.tsx",
   "filter/StudioFinishingEffectsPanel.tsx",
   "hybrid-dcc/StudioHybridDccMeshSelectionTools.tsx",
   "hybrid-dcc/StudioHybridDccPrecisionTools.tsx",
