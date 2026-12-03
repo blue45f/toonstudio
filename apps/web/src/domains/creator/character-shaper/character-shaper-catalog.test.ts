@@ -357,8 +357,17 @@ describe("character shaper catalog — runtime coverage", () => {
     expect(ids).not.toContain("elfEars");
     expect(ids.some((id) => id.startsWith("blender_"))).toBe(false);
     for (const item of accessories) {
-      const prop = VRM_PROPS.find((candidate) => candidate.id === item.id.slice("accessory:".length));
+      const prop = propDefById(item.id.slice("accessory:".length));
       expect(prop?.category === "head" || prop?.category === "body", item.id).toBe(true);
+    }
+    // 새 선택 카탈로그가 채색 개정으로 옮겨 간 소품도 항목 ID·미리보기·적용 소품 ID는 저장된 레시피와 같은 원본 ID로 남는다.
+    const revised = ids.filter((id) => !VRM_PROPS.some((candidate) => candidate.id === id));
+    expect(revised).toEqual(expect.arrayContaining(["crown", "surgicalCap", "faceMask", "wings", "guitar", "quiver"]));
+    for (const id of revised) expect(VRM_PROPS.some((candidate) => candidate.id === `${id}_painted_v1`), id).toBe(true);
+    for (const item of [...accessories, ...listCharacterSlotEntries("ears")]) {
+      expect(item.id).not.toContain("_painted_v1");
+      if (item.preview.kind === "prop") expect(item.preview.propId).not.toContain("_painted_v1");
+      if (item.apply.kind === "prop" || item.apply.kind === "ears") expect(item.apply.propId ?? "").not.toContain("_painted_v1");
     }
     expect(findCharacterSlotEntry("ears:elf")?.apply).toEqual({ kind: "ears", morphs: { earSize: 0 }, propId: "elfEars" });
     expect(findCharacterSlotEntry("ears:animal")?.apply).toEqual({ kind: "ears", morphs: { earSize: 0 }, propId: "catEars" });

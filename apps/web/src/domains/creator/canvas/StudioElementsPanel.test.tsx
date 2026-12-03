@@ -130,13 +130,15 @@ describe("StudioElementsPanel expanded catalog UX", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "3D 오브젝트 검색" }), {
       target: { value: "검" },
     });
-    const sword = screen.getByRole("button", { name: /검,/u });
+    // 격리된 절차형 원본 대신 채색 개정 카드만 노출된다.
+    expect(screen.queryByRole("button", { name: /^검,/u })).toBeNull();
+    const sword = screen.getByRole("button", { name: /^검 · 채색형,/u });
     expect(sword.getAttribute("data-studio-object-open-target")).toBe("vrm-poser");
     fireEvent.click(sword);
 
     expect(onOpenObjectInsert).toHaveBeenCalledOnce();
     const request = onOpenObjectInsert.mock.calls[0]?.[0];
-    expect(request?.item.sourceId).toBe("sword");
+    expect(request?.item.sourceId).toBe("sword_painted_v1");
     expect(request?.plan.openTarget).toBe("vrm-poser");
     expect(request?.plan.width).toBeGreaterThan(0);
 
@@ -185,7 +187,9 @@ describe("StudioElementsPanel expanded catalog UX", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "3D 오브젝트 검색" }), {
       target: { value: "검" },
     });
-    const sword = screen.getByRole("button", { name: /검,/u });
+    // 격리된 절차형 검 대신 채색 개정 타일만 나오고, 끌어다 놓으면 개정 ID로 포저를 연다.
+    expect(screen.queryByRole("button", { name: /^검,/u })).toBeNull();
+    const sword = screen.getByRole("button", { name: /^검 · 채색형,/u });
     const setData = vi.fn();
     fireEvent.dragStart(sword, { dataTransfer: { effectAllowed: "none", setData } });
 
@@ -194,8 +198,8 @@ describe("StudioElementsPanel expanded catalog UX", () => {
     expect(JSON.parse(setData.mock.calls[0]?.[1])).toMatchObject({
       kind: "studio-object-insert",
       openTarget: "vrm-poser",
-      sourceId: "sword",
-      itemId: "obj-prop-sword",
+      sourceId: "sword_painted_v1",
+      itemId: "obj-prop-sword_painted_v1",
     });
   });
 

@@ -508,6 +508,8 @@ describe("3D 커스터마이징 품질 회귀 검증 (헤어 · 의상 · 소품
       const activeMat = propMesh.material as unknown as MToonMaterial;
       expect(isStudioVrmMtoonMaterial(activeMat)).toBe(true);
       expect(activeMat.map).toBe(sourceTex);
+      // 텍스처 소품의 음영 쪽도 같은 텍스처를 곱해 칠한 색을 유지한다.
+      expect(activeMat.shadeMultiplyTexture).toBe(sourceTex);
       expect(activeMat.matcapTexture).toBeInstanceOf(THREE.DataTexture);
       expect(propMesh.castShadow).toBe(true);
       expect(propMesh.receiveShadow).toBe(true);

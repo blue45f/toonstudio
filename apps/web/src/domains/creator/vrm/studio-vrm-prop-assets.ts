@@ -3,10 +3,12 @@
  *
  * Blender로 제작해 public 번들에 포함한 소품의 안정적인 직렬화 ID → GLB 경로 매핑을
  * 들고, 소품 ID가 GLB 에셋을 가지면 gltf 소스를, 아니면 절차형 소스를 돌려준다.
+ * 채색 텍스처 소품 팩(assets/3d/meshy-painted-v1, 출처·권리는 같은 폴더의
+ * painted-prop-manifest.json)은 원본 ID의 지오메트리를 바꾸지 않고 새 개정 ID로만 내놓는다.
  * (2026-10-03 파일 크기 래칫 해소로 studio-vrm-props에서 추출 — 동작 변경 없음.)
  */
 
-import type { PropGeometrySource, PropGltfAssetUrl } from "./studio-vrm-props";
+import type { OriginalVrmPropId, PropDef, PropGeometrySource, PropGltfAssetUrl } from "./studio-vrm-props";
 
 /** Blender로 제작해 public 번들에 포함한 소품의 안정적인 직렬화 ID → GLB 경로 매핑. */
 export const BLENDER_PROP_GLTF_URLS = Object.freeze({
@@ -78,6 +80,85 @@ export const BLENDER_PROP_GLTF_URLS = Object.freeze({
   blender_tea_set: "/assets/3d/tea_set.glb",
   blender_hanging_sign: "/assets/3d/hanging_sign.glb",
 } as const satisfies Readonly<Record<string, PropGltfAssetUrl>>);
+
+/**
+ * 채색 텍스처 소품 팩: 원본 소품 ID → 채색 개정 GLB 경로. 원본의 앵커·그립 기준(+Y 위, +Z 앞, 미터)에
+ * 맞춘 완성 텍스처 모델이라 색상으로 틴트하지 않는다(toonspectrum_tintable: false). 절차형 원본과
+ * 형상·크기·원점이 달라, 저장된 문서의 원본 ID는 절차형 정의를 그대로 쓰고 새로 고를 때만
+ * `<원본 ID>_painted_v1` 개정 ID를 기록한다.
+ */
+export const PAINTED_PROP_GLTF_URLS = Object.freeze({
+  sword: "/assets/3d/meshy-painted-v1/painted_longsword.glb",
+  staff: "/assets/3d/meshy-painted-v1/painted_wizard_staff.glb",
+  fan: "/assets/3d/meshy-painted-v1/painted_folding_fan.glb",
+  bouquet: "/assets/3d/meshy-painted-v1/painted_rose_bouquet.glb",
+  flute: "/assets/3d/meshy-painted-v1/painted_flute.glb",
+  wand: "/assets/3d/meshy-painted-v1/painted_star_wand.glb",
+  laptop: "/assets/3d/meshy-painted-v1/painted_laptop.glb",
+  shield: "/assets/3d/meshy-painted-v1/painted_round_shield.glb",
+  torch: "/assets/3d/meshy-painted-v1/painted_torch.glb",
+  plate: "/assets/3d/meshy-painted-v1/painted_dinner_plate.glb",
+  gun: "/assets/3d/meshy-painted-v1/painted_pistol.glb",
+  crown: "/assets/3d/meshy-painted-v1/painted_crown.glb",
+  surgicalCap: "/assets/3d/meshy-painted-v1/painted_surgical_cap.glb",
+  faceMask: "/assets/3d/meshy-painted-v1/painted_face_mask.glb",
+  flowerCrown: "/assets/3d/meshy-painted-v1/painted_flower_crown.glb",
+  catEars: "/assets/3d/meshy-painted-v1/painted_cat_ear_headband.glb",
+  elfEars: "/assets/3d/meshy-painted-v1/painted_elf_ears.glb",
+  horns: "/assets/3d/meshy-painted-v1/painted_crescent_horns.glb",
+  eyepatch: "/assets/3d/meshy-painted-v1/painted_eyepatch.glb",
+  earmuffs: "/assets/3d/meshy-painted-v1/painted_earmuffs.glb",
+  hairpin: "/assets/3d/meshy-painted-v1/painted_flower_hairpin.glb",
+  goggles: "/assets/3d/meshy-painted-v1/painted_goggles.glb",
+  wings: "/assets/3d/meshy-painted-v1/painted_feather_wings.glb",
+  backwing: "/assets/3d/meshy-painted-v1/painted_membrane_wings.glb",
+  guitar: "/assets/3d/meshy-painted-v1/painted_acoustic_guitar.glb",
+  quiver: "/assets/3d/meshy-painted-v1/painted_arrow_quiver.glb",
+} as const satisfies Readonly<Partial<Record<OriginalVrmPropId, PropGltfAssetUrl>>>);
+
+type PaintedPropOriginalId = keyof typeof PAINTED_PROP_GLTF_URLS;
+export type PaintedPropRevisionId = `${PaintedPropOriginalId}_painted_v1`;
+
+const PAINTED_REVISION_SUFFIX = "_painted_v1";
+
+/** 원본 힌트가 색상 변경을 안내하는 소품만 채색 개정에 맞는 문구로 바꾼다. */
+const PAINTED_REVISION_HINTS: Readonly<Partial<Record<PaintedPropOriginalId, string>>> = Object.freeze({
+  bouquet: "고백·축하 컷. 포장 아래를 쥐고 다른 손으로 받쳐 들 수 있어요.",
+  crown: "공주·왕자 컷. 보석 장식 왕관을 머리 위에 얹어요.",
+});
+
+function isPaintedPropOriginalId(id: string): id is PaintedPropOriginalId {
+  return Object.prototype.hasOwnProperty.call(PAINTED_PROP_GLTF_URLS, id);
+}
+
+/**
+ * 채색 개정 ID면 원본 소품 ID를, 그 밖의 ID는 받은 그대로 돌려준다. 채색 개정은 원본의 저작 프로필을
+ * 물려받으므로 머리 표면 안착점·크라운 눌림처럼 소품 ID로 찾는 표와, 항목을 원본 ID로 저장하는
+ * 셰이퍼 카탈로그의 대조는 이 값으로 한다.
+ */
+export function paintedVrmPropOriginalId(id: string): string {
+  if (!id.endsWith(PAINTED_REVISION_SUFFIX)) return id;
+  const originalId = id.slice(0, -PAINTED_REVISION_SUFFIX.length);
+  return isPaintedPropOriginalId(originalId) ? originalId : id;
+}
+
+/** 원본 소품 ID에 채색 개정이 있으면 새로 고를 때 기록할 개정 ID를, 없으면 받은 그대로 돌려준다. */
+export function paintedVrmPropRevisionId(id: string): string {
+  return isPaintedPropOriginalId(id) ? `${id}${PAINTED_REVISION_SUFFIX}` : id;
+}
+
+/** 원본 정의의 부착 본·앵커·그립·맞춤 프로필을 물려받는 채색 개정 정의. 채색 개정이 없으면 undefined. */
+export function paintedPropRevision(def: PropDef): PropDef | undefined {
+  if (!isPaintedPropOriginalId(def.id)) return undefined;
+  return {
+    ...def,
+    id: `${def.id}${PAINTED_REVISION_SUFFIX}`,
+    label: `${def.label} · 채색형`,
+    defaultColor: null,
+    hint: PAINTED_REVISION_HINTS[def.id] ?? def.hint,
+    geometrySource: Object.freeze({ kind: "gltf" as const, url: PAINTED_PROP_GLTF_URLS[def.id] }),
+  };
+}
 
 const PROCEDURAL_PROP_GEOMETRY_SOURCE = Object.freeze({ kind: "procedural" } as const);
 

@@ -22,6 +22,7 @@
 | 브러시 엔진 | `studio-brush*.ts`, `brush/`, `brush-lab/` | 다수 | 프로젝트 원본 | 별도 브러시 팀 담당 |
 | 가상공간 캐릭터 | `virtual-space/studio-virtual-space-character-assets.ts` | 다수 | 프로젝트 원본 | 스프라이트 시스템 연동 |
 | Creator Bundle 3D 테마 팩 (2026-10-22 추가) | `apps/web/public/assets/3d/environments/bundle-v1/theme-packs.json` + R2 `bundle-v2` | 팩 42 · 배치 가능 13,597 (원장 이전 스냅샷) | 구매 라이선스(EmaceArt · RG Poly), 팩별 상이 — CC0가 아님 | 서비스 내 전용. 서빙 판정은 팩별 권리 원장(`config/creator-bundle-pack-rights.json`), 기본값 hold. §3 원칙과 충돌하는 현황이며 정책은 미결(§3.1·§3.2, 소유자 결정 대기) |
+| Meshy 채색 텍스처 소품 팩 (2026-12-10 추가) | `apps/web/public/assets/3d/meshy-painted-v1/` (GLB 26 + `painted-prop-manifest.json`) | GLB 26 · 5,642,516바이트 | 저장소 권리자가 유료 플랜으로 생성해 소유하는 생성 AI 산출물 — CC0가 아님 | VRM 부착 소품 26종의 채색 개정(`<원본 ID>_painted_v1`). 반입 조건은 §3.4, 파일별 출처는 매니페스트와 `apps/web/public/assets/3d/LICENSES.md` |
 
 **합계: 배경 61종(9+28+24+8신규), 소재 192종, FX 61종, 텍스처 8종(신규), 캐릭터/소품/가이드 38종+**
 
@@ -143,6 +144,20 @@ Volume 1」(EmaceArt · RG Poly)의 3D 에셋 배선이 이미 있다(`docs/stud
 저장소 쪽 재현(스파스 체크아웃에서도 동작):
 `git ls-files -s -- apps/web/public | awk '{c[$2]++; p[$2]=p[$2]" "$4} END{for(h in c) if(c[h]>1) print c[h], p[h]}' | grep -E '\.(glb|gltf|vrm|hdr)|assets/3d/'`
 (출력이 없으면 3D 관련 바이트 동일 사본이 없다.)
+
+### 3.4 생성 AI 산출물 조건부 반입 (2026-12-03 소유자 결정)
+저장소 권리자가 2026-12-03에 생성 AI 산출물의 조건부 반입을 정했다. §3 본문(외부 에셋은 CC0-1.0만)은 바꾸지 않는다. 이 절은 그 결정이
+더한 범주, 곧 권리자가 유료 플랜으로 직접 생성해 그 서비스 약관상 소유하는 산출물을 적는다. 조건의 정본은
+`docs/studio/3d-webtoon-diversity-program-20261023.md` 5절 1원칙이다.
+- 권리자 계정의 유료 플랜에서 만들어 약관상 결과물이 생성한 사용자에게 귀속된다.
+- 파일마다 출처 기록(서비스 · 작업 ID · 생성일 · 프롬프트 · 원본 SHA-256 · 바이트 수 · 후처리 내역 · 시각 QA 판정)을 manifest와 GLB
+  `asset.extras.provenance`에 남긴다.
+- `LICENSES.md`에 CC0가 아니고 제3자에게 재배포 권한을 주지 않는다고 적는다. AI 생성 식별 정보와 메타데이터는 지우지 않는다.
+
+이 조건으로 들인 팩은 Meshy 채색 텍스처 소품 26종이다(`apps/web/public/assets/3d/meshy-painted-v1/`, GLB 26개 5,642,516바이트,
+출처 기록 `painted-prop-manifest.json`, 권리 표기 `apps/web/public/assets/3d/LICENSES.md`). 무료 플랜 산출물과 Hyper3D 파생물,
+VARCO 산출물은 이 조건에 들지 않는다. 같은 Meshy 작업의 결과물을 쓰는 통합 3D 스테이지 소품 팩(`apps/web/public/models/meshy-mcp/`)은
+이 절의 범위가 아니며 이 원장에 아직 항목이 없다.
 
 ## 4. 남은 작업 (후속)
 - [ ] 로컬 3D 라이브러리 정리 후보(§3.3 마지막 항목) 소유자 결정

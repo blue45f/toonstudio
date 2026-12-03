@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   BLENDER_PROP_GLTF_URLS,
+  ORIGINAL_VRM_PROPS,
   PROP_ATTACH_BONES,
   VRM_PROPS_VERSION,
   VRM_PROPS,
@@ -103,8 +104,9 @@ describe("VRM 소품 카탈로그", () => {
     expect(propsByCategory("hand").map((prop) => prop.id)).toEqual(
       expect.arrayContaining(["clipboard", "syringe", "medicalBag"])
     );
+    // 수술 모자와 의료 마스크의 신규 선택 목록에는 채색 개정이 오르고, 원본 ID는 저장된 문서용으로 남는다.
     expect(propsByCategory("head").map((prop) => prop.id)).toEqual(
-      expect.arrayContaining(["surgicalCap", "faceMask"])
+      expect.arrayContaining(["surgicalCap_painted_v1", "faceMask_painted_v1"])
     );
     expect(propsByCategory("body").map((prop) => prop.id)).toEqual(
       expect.arrayContaining(["stethoscope", "idBadge"])
@@ -1114,9 +1116,20 @@ function makeThreeMock(): { three: ThreeLike; created: string[]; meshObjects: Th
   return { three, created, meshObjects };
 }
 
+// 신규 선택 목록에서 채색 개정으로 바뀐 원본 ID도 저장된 문서에서는 계속 절차형 빌더로 만들어진다.
+const PROCEDURAL_PROP_DEFS: readonly PropDef[] = ORIGINAL_VRM_PROPS.filter(
+  (definition) => definition.geometrySource.kind === "procedural",
+);
+
 describe("소품 메시 빌더", () => {
   it("모든 절차형 소품이 에러 없이 메시 그룹을 만든다", () => {
-    for (const def of VRM_PROPS.filter((definition) => definition.geometrySource.kind === "procedural") as readonly PropDef[]) {
+    expect(PROCEDURAL_PROP_DEFS).toEqual(expect.arrayContaining(
+      VRM_PROPS.filter((definition) => definition.geometrySource.kind === "procedural"),
+    ));
+    expect(PROCEDURAL_PROP_DEFS.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(["sword", "crown", "faceMask", "wings", "umbrella", "cape"]),
+    );
+    for (const def of PROCEDURAL_PROP_DEFS) {
       const { three } = makeThreeMock();
       const obj = buildPropObject(three, def, def.defaultColor);
       expect(obj.name).toBe(`prop:${def.id}`);
@@ -1131,7 +1144,7 @@ describe("소품 메시 빌더", () => {
   });
 
   it("모든 절차형 소품 표면이 캐릭터 장면의 그림자에 참여한다", () => {
-    for (const def of VRM_PROPS.filter((definition) => definition.geometrySource.kind === "procedural") as readonly PropDef[]) {
+    for (const def of PROCEDURAL_PROP_DEFS) {
       const { three, meshObjects } = makeThreeMock();
       buildPropObject(three, def, def.defaultColor);
       expect(meshObjects.length, def.id).toBeGreaterThan(0);

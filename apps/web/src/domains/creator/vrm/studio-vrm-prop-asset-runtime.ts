@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { applyStudioBg3dRuntimeAssetQuality } from "../bg3d/studio-bg3d-runtime-asset-quality";
 
+import { STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS } from "./studio-vrm-painted-prop-revisions";
 import { STUDIO_VRM_PROP_ASSET_REVISIONS } from "./studio-vrm-prop-asset-revisions";
 
 import type { PropGltfGeometrySource } from "./studio-vrm-props";
@@ -33,7 +34,8 @@ interface PropAssetCacheEntry {
   cleanupToken: object | null;
 }
 
-const FIRST_PARTY_PROP_GLTF_URL = /^\/assets\/3d\/(?:refined-v8\/)?[a-z0-9_-]+\.glb$/u;
+// 팩 폴더는 번들에 실제로 넣은 것만 이름으로 허용한다(임의 하위 경로·질의·외부 출처 거부).
+const FIRST_PARTY_PROP_GLTF_URL = /^\/assets\/3d\/(?:(?:refined-v8|meshy-painted-v1)\/)?[a-z0-9_-]+\.glb$/u;
 
 function assertFirstPartyPropUrl(url: string): void {
   if (!FIRST_PARTY_PROP_GLTF_URL.test(url)) {
@@ -43,7 +45,7 @@ function assertFirstPartyPropUrl(url: string): void {
 
 /** Canonical catalogue/cache keys stay stable; the browser request is content-addressed. */
 export function studioVrmPropAssetRequestUrl(url: string): string {
-  const revision = STUDIO_VRM_PROP_ASSET_REVISIONS[url];
+  const revision = STUDIO_VRM_PROP_ASSET_REVISIONS[url] ?? STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS[url];
   return revision ? `${url}?v=${revision}` : url;
 }
 
@@ -58,6 +60,22 @@ function preparePropClone(object: THREE.Object3D, propId: string): void {
   applyStudioBg3dRuntimeAssetQuality(object, {
     castShadow: true,
     receiveShadow: true,
+  });
+}
+
+/**
+ * 채색 팩 GLB의 노드·재질 이름(`painted_flower_hairpin` 등)은 파일을 가리키는 내보내기 이름이다. 소품은 캐릭터
+ * 장면(`vrm.scene`) 안의 본에 붙고, 사용자 색·헤어 교체·원본 의상 수집·눈 하이라이트는 그 장면의 메시를 이름으로
+ * 읽는다. 이름을 남기면 머리핀이 헤어로, 안대가 홍채로, 고양이 귀가 피부로 읽힌다. 캐시 원본에서 한 번 지워
+ * 절차형 원본과 같은 이름 없는 그래프로 만든다(구조 복제본은 노드 이름을 복사하고 재질을 공유한다).
+ */
+function clearPaintedPropExportNames(root: THREE.Object3D): void {
+  root.traverse((node) => {
+    node.name = "";
+    const material = (node as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const entry of Array.isArray(material) ? material : [material]) {
+      if (entry) entry.name = "";
+    }
   });
 }
 
@@ -141,6 +159,7 @@ export function createStudioVrmPropAssetRuntime(
       .then((root) => {
         if (root?.isObject3D !== true) throw new TypeError(`Invalid VRM prop GLTF root: ${url}`);
         root.removeFromParent();
+        if (Object.hasOwn(STUDIO_VRM_PAINTED_PROP_ASSET_REVISIONS, url)) clearPaintedPropExportNames(root);
         entry.root = root;
         return root;
       });

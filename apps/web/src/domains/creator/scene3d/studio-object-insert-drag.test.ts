@@ -14,7 +14,7 @@ import {
 
 describe("studio object insert drag", () => {
   it("round-trips openTarget and sourceId for prop and template picks", () => {
-    const sword = findStudioObjectInsertItem("obj-prop-sword");
+    const sword = findStudioObjectInsertItem("obj-prop-sword_painted_v1");
     const classroom = findStudioObjectInsertItem("obj-scene-classroom");
     expect(sword).not.toBeNull();
     expect(classroom).not.toBeNull();
@@ -29,13 +29,13 @@ describe("studio object insert drag", () => {
     );
     expect(swordPayload).toMatchObject({
       openTarget: "vrm-poser",
-      sourceId: "sword",
-      itemId: "obj-prop-sword",
+      sourceId: "sword_painted_v1",
+      itemId: "obj-prop-sword_painted_v1",
     });
     expect(resolveStudioObjectInsertOpenSeed(swordPayload!)).toEqual({
       bg3dSeedTemplateId: null,
       bg3dSeedPrimitiveKind: null,
-      poserSeedPropId: "sword",
+      poserSeedPropId: "sword_painted_v1",
     });
 
     const classPlan = planStudioObjectInsertPlacement({

@@ -12,7 +12,7 @@
 import { EXPRESSION_PRESETS, EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
-import { VRM_PROPS } from "../vrm/studio-vrm-props";
+import { ORIGINAL_VRM_PROPS } from "../vrm/studio-vrm-props";
 import { WARDROBE_ITEMS } from "../vrm/studio-vrm-wardrobe";
 
 import type { StudioExpressionPreset, StudioPosePreset } from "../studio-pose-presets";
@@ -606,8 +606,8 @@ const ACCESSORY_FLAVOR: Readonly<Record<string, { readonly hint: string; readonl
 };
 
 /**
- * Wearable head / body props. The `blender_*` catalog is scene furniture and full-head gear that
- * belongs to the prop panel, and the two ear props are owned by the ears slot.
+ * Wearable head / body props, listed by original prop ID: recipes persist these entry IDs, and the
+ * binding picks the current revision. `blender_*` is prop-panel gear; ear props belong to the ears slot.
  */
 function isAccessoryProp(prop: PropDef): boolean {
   return (prop.category === "head" || prop.category === "body")
@@ -616,7 +616,7 @@ function isAccessoryProp(prop: PropDef): boolean {
 }
 
 function buildAccessoryEntries(): CharacterSlotEntry[] {
-  return VRM_PROPS.filter(isAccessoryProp).map((prop, index) => {
+  return ORIGINAL_VRM_PROPS.filter(isAccessoryProp).map((prop, index) => {
     const flavor = ACCESSORY_FLAVOR[prop.id] ?? { hint: prop.hint.slice(0, 40), tags: ["modern"] as const, keywords: [prop.id] };
     return entry("accessory", index, {
       name: prop.id,

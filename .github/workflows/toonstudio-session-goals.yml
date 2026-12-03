@@ -44,6 +44,7 @@ jobs:
       # PR의 세 파생 팩은 인증이 유효한 최초 체크아웃에 포함하고 수동 검사는 manifest만 유지한다.
       # 캐릭터 셰이퍼 gen3d 브리지 시험은 셰이퍼 GLB 8종(assets/3d/shaper)의 바이트·SHA256 을 디스크에서 읽는다.
       # 소품 카탈로그 시험(studio-bg3d-essential-pose-prop-catalog)은 Meshy 히어로 소품 GLB 2종(assets/3d/meshy-hero-v1)의 머리글을 디스크에서 읽는다.
+      # 채색 소품 팩 시험(studio-vrm-painted-props·studio-mapped-props-pack-v3)은 팩 폴더(assets/3d/meshy-painted-v1)의 매니페스트와 GLB 26종을 디스크에서 읽는다.
       - name: Checkout focused ToonStudio source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -67,6 +68,7 @@ jobs:
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/kitbash-v10/*.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/kitbash-v10/thumbnails/*.png' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/meshy-hero-v1/*.glb' || '' }}
+            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/meshy-painted-v1/' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/authored-v1/*.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/authored-v1/thumbnails/*.png' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/refined-v6/*.glb' || '' }}
