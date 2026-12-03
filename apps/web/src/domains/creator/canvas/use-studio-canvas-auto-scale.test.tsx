@@ -163,6 +163,17 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
     expect(onScale).toHaveBeenCalledExactlyOnceWith(1);
   });
 
+  it("높이만 바뀐 resize에서는 사용자가 선택한 배율을 덮어쓰지 않는다", () => {
+    const onScale = vi.fn();
+    render(<Harness onScale={onScale} initialWidth={1440} maximumScale={1} />);
+    const node = viewport(), observer = observerFor(node);
+    expect(onScale).toHaveBeenCalledExactlyOnceWith(1);
+    onScale.mockClear();
+    node.style.height = "600px";
+    act(() => observer.deliver());
+    expect(onScale).not.toHaveBeenCalled();
+  });
+
   it("유효한 작은 양수폭에는 기존 최소 10% 배율을 적용한다", () => {
     const onScale = vi.fn();
     render(<Harness onScale={onScale} initialWidth={36} />);

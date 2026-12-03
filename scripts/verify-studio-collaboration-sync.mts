@@ -197,10 +197,10 @@ async function enableBrushTool(page: Page): Promise<void> {
     await page.locator('[data-studio-editor="true"][data-studio-drawing-clarity="true"]').waitFor({ state: "visible" });
   }
   await selectStudioCollaborationPen(page);
-  // 작은 초기·복원 배율도 정상 맞춤 버튼으로 준비하고 실제 Stage 너비가 반영된 뒤 기존 hit-test를 수행한다.
+  // 작은 초기·복원 배율도 화면 배치와 무관한 너비 맞춤 단축키로 준비하고 실제 Stage 너비가 반영된 뒤 기존 hit-test를 수행한다.
   // 너비 맞춤은 페이지 양쪽에 페이스트보드 여백을 남기므로, 맞춘 Stage는 뷰포트보다 그 두 배만큼 좁다.
   await page.waitForFunction(() => document.fonts.status === "loaded", undefined, { timeout: 20_000 });
-  await page.locator('[data-studio-status-bar="true"]:visible').getByRole("button", { name: "맞춤", exact: true }).click();
+  await page.locator('[data-studio-canvas-viewport="true"]').press("Home");
   const pasteboardPaddingPx = 24;
   await page.waitForFunction((pasteboardPadding) => {
     const viewport = document.querySelector<HTMLElement>('[data-studio-canvas-viewport="true"]');
@@ -566,7 +566,6 @@ try {
   await waitForCanvasSurface(pageA);
   await dismissOverlays(pageA);
   const roomUrl = await waitForRoomUrl(pageA);
-  const phaseA = await waitForDocumentLane(pageA, attachedA.diagnostics);
 
   const roomId = new URL(roomUrl).searchParams.get("room");
   assert.ok(roomId, `room id missing from ${roomUrl}`);
@@ -582,7 +581,11 @@ try {
   await pageB.waitForLoadState("domcontentloaded", { timeout: 30_000 });
   await waitForCanvasSurface(pageB);
   await dismissOverlays(pageB);
-  const phaseB = await waitForDocumentLane(pageB, attachedB.diagnostics);
+  // 혼자 있는 캔버스에는 프레즌스 독이 없으므로 두 번째 탭이 입장한 뒤 양쪽 상태를 확인한다.
+  const [phaseA, phaseB] = await Promise.all([
+    waitForDocumentLane(pageA, attachedA.diagnostics),
+    waitForDocumentLane(pageB, attachedB.diagnostics),
+  ]);
   const clientInstanceB = await clientInstanceId(pageB, roomId);
   const duplicatedOwnerReceipt = await ownerRoomReceipt(pageB);
   assert.notEqual(

@@ -25,7 +25,7 @@ async function viewportBounds(page: Page): Promise<DrawingCaptureRegion> {
   return viewport;
 }
 async function visibleZoom(page: Page): Promise<number> {
-  const text = await page.locator('[data-studio-status-bar="true"]:visible').first().innerText();
+  const text = await page.locator('[data-studio-zoom-menu-trigger="true"]:visible, [data-studio-status-bar="true"]:visible').first().innerText();
   const percent = /([0-9]+(?:\.[0-9]+)?)%/u.exec(text)?.[1];
   assert.ok(percent, `실제 보기 배율을 읽지 못했습니다: ${text}`);
   const zoom = Number(percent) / 100;

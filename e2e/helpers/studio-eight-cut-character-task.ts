@@ -5,7 +5,9 @@ import { expect, type Locator, type Page, type TestInfo } from "@playwright/test
 
 import { BLENDER_PROP_GLTF_URLS } from "../../apps/web/src/domains/creator/vrm/studio-vrm-prop-assets";
 import { openStudioAllTools } from "../../scripts/lib/studio-bg3d-ui-interactions";
-import { openStudioMainMenu, selectStudioLayerThroughNavigator } from "../../scripts/lib/studio-shell-interactions";
+import { selectStudioLayerThroughNavigator } from "../../scripts/lib/studio-shell-interactions";
+
+import { revealStudioClarityMenuTrigger } from "./studio-clarity-menu";
 
 import type { StudioVrmSceneDocument } from "../../apps/web/src/domains/creator/contracts/studio-vrm-scene-document-schema";
 
@@ -17,8 +19,14 @@ interface Manuscript {
   payload: { data: { title: string; pagesList: { elements: Cut[]; canvasH: number }[] } };
 }
 
+async function openManuscriptFileMenu(page: Page) {
+  const trigger = await revealStudioClarityMenuTrigger(page, "file");
+  await trigger.press("Enter");
+  return page.getByRole("menu", { name: "파일", exact: true });
+}
+
 async function exportManuscript(page: Page): Promise<Manuscript> {
-  const menu = await openStudioMainMenu(page, "file");
+  const menu = await openManuscriptFileMenu(page);
   const [download] = await Promise.all([
     page.waitForEvent("download"), menu.locator('[data-studio-menu-item-id="export-json"]').click(),
   ]);
@@ -93,7 +101,7 @@ async function seedManuscript(page: Page) {
       vrmScene: { ...source.vrmScene, characterDocumentId: index < 6 ? lead : control } };
   });
   data.pagesList[0].elements = cuts;
-  const file = await openStudioMainMenu(page, "file");
+  const file = await openManuscriptFileMenu(page);
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"), file.locator('[data-studio-menu-item-id="import-json"]').click(),
   ]);

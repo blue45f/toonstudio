@@ -212,7 +212,7 @@ describe("Wave 7 트랙 2 · 44종 아이콘 종류 키 & 전 기능 100% 도달
   it("도구·브러시·적응형 모드·방사형 휠·제작 모드 리졸버가 모두 유효한 스프라이트를 반환한다", () => {
     expect(resolveVibrantSpriteForRailTool("pen").spriteId).toBe("tool-gpen");
     expect(resolveVibrantSpriteForRailTool("bg3d").spriteId).toBe("tool-bg3d");
-    expect(resolveVibrantSpriteForRailTool("vrm3d").spriteId).toBe("tool-vrm");
+    expect(resolveVibrantSpriteForRailTool("vrm3d").spriteId).toBe("emblem-character");
     expect(resolveVibrantSpriteForBrush("watercolor").spriteId).toBe("brush-watercolor");
     expect(resolveVibrantSpriteForBrush("heart-stamp").spriteId).toBe("brush-fx-ribbon");
     expect(resolveVibrantSpriteForAdaptiveTool("g-pen", "lineart").spriteId).toBe("tool-gpen");

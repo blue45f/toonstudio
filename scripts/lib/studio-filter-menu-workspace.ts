@@ -1,3 +1,5 @@
+import { openStudioProjectToolsFromCompactMenu } from "./studio-shell-interactions";
+
 import type { Page } from "playwright";
 
 function invariant(condition: unknown, message: string): asserts condition {
@@ -19,21 +21,24 @@ export async function prepareFilterMenuWorkspace(page: Page, timeoutMs = 10_000)
   const originalUrl = page.url();
   const shell = page.locator("#studio-app-shell");
   const originalDensity = await shell.getAttribute("data-studio-ui-density", { timeout: remaining() });
-  const more = page.locator('summary[data-studio-clarity-more-trigger="true"]:visible');
-  invariant(await more.count() === 1, "필터 검증의 실제 더보기 진입점은 하나여야 합니다");
-  const tools = page.getByRole("dialog", { name: "원고 도구", exact: true });
-  if (!await tools.isVisible()) await more.click({ timeout: remaining() });
-  await tools.waitFor({ state: "visible", timeout: remaining() });
-  const workspace = tools.locator('[data-drawing-task-category="workspace"]');
-  if (await workspace.count() === 0) {
-    const back = tools.getByRole("button", { name: "원고 도구 분류로 돌아가기", exact: true });
-    invariant(await back.count() === 1, "필터 검증의 화면과 도움말 목적은 하나여야 합니다: 분류로 돌아가기 버튼을 확인하세요");
-    await back.click({ timeout: remaining() });
+  const openedFromMenu = originalDensity === "simple" && await openStudioProjectToolsFromCompactMenu(page, remaining);
+  if (!openedFromMenu) {
+    const more = page.locator('summary[data-studio-clarity-more-trigger="true"]:visible');
+    invariant(await more.count() === 1, "필터 검증의 실제 더보기 진입점은 하나여야 합니다");
+    const tools = page.getByRole("dialog", { name: "원고 도구", exact: true });
+    if (!await tools.isVisible()) await more.click({ timeout: remaining() });
+    await tools.waitFor({ state: "visible", timeout: remaining() });
+    const workspace = tools.locator('[data-drawing-task-category="workspace"]');
+    if (await workspace.count() === 0) {
+      const back = tools.getByRole("button", { name: "원고 도구 분류로 돌아가기", exact: true });
+      invariant(await back.count() === 1, "필터 검증의 화면과 도움말 목적은 하나여야 합니다: 분류로 돌아가기 버튼을 확인하세요");
+      await back.click({ timeout: remaining() });
+    }
+    invariant(await workspace.count() === 1, "필터 검증의 화면과 도움말 목적은 하나여야 합니다");
+    await workspace.click({ timeout: remaining() });
+    await tools.locator('[data-studio-clarity-action="windows"]').click({ timeout: remaining() });
+    await tools.waitFor({ state: "hidden", timeout: remaining() });
   }
-  invariant(await workspace.count() === 1, "필터 검증의 화면과 도움말 목적은 하나여야 합니다");
-  await workspace.click({ timeout: remaining() });
-  await tools.locator('[data-studio-clarity-action="windows"]').click({ timeout: remaining() });
-  await tools.waitFor({ state: "hidden", timeout: remaining() });
   // 현재 원고 셸은 계속 Clarity다. 패널 안의 전체 메뉴를 빠른 메뉴와 구분해 확인한다.
   await projectTools.locator('[data-studio-main-menu="true"]').waitFor({ state: "visible", timeout: remaining() });
   invariant(page.url() === originalUrl, "메뉴 배치 진입이 필터 대상 원고 URL을 바꿨습니다");
