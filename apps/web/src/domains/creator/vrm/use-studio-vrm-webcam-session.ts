@@ -3,7 +3,7 @@
  * `StudioVrmPoser.tsx`에서 그대로 옮겨온 effect 묶음이다(동작 동일). 호출부는 컨텍스트
  * 객체 하나만 넘기고, 내부에서 원래 지역 이름으로 구조 분해해 본문을 손대지 않는다.
  */
-import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { creatorStorageDetail, creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
 
 import { BlinkStabilizer } from "./studio-vrm-blink-stabilizer";
@@ -186,7 +186,8 @@ export function useStudioVrmWebcamSession({
   videoRef,
   webcamActive,
   webcamActiveRef,
-}: StudioVrmWebcamSessionContext): void {
+}: StudioVrmWebcamSessionContext): boolean {
+  const [handDetected, setHandDetected] = useState(false);
   // 아래 의존성 중 setter/ref 는 useState·useRef 산출물이라 참조가 고정이다 —
   // 배열에 넣어도 원본(StudioVrmPoser.tsx) 과 재실행 시점이 동일하다.
   // Synchronize options to a ref for the frame loop
@@ -250,6 +251,7 @@ export function useStudioVrmWebcamSession({
       frameIndexRef.current = 0;
       trackingDataRef.current = null;
       setFaceDetected(false);
+      setHandDetected(false);
       setFaceLostLong(false);
       setCalibrating(false);
       return;
@@ -257,6 +259,7 @@ export function useStudioVrmWebcamSession({
 
     let active = true;
     let lastVideoTime = -1;
+    let detectionExpiry: ReturnType<typeof setTimeout> | undefined;
     let requestId: number;
     let videoFrameCallbackId: number | null = null;
     // rVFC 를 등록한 비디오 엘리먼트 — cleanup 에서 ref 재조회 대신 이 변수를 사용.
@@ -486,7 +489,8 @@ export function useStudioVrmWebcamSession({
               // 경계(신뢰도·중복 측·좌표 검증)는 studio-vrm-video-hand 가 담당 — 손상
               // 프레임에도 예외 없이 빈 기여로 버려 루프가 멈추지 않는다.
               const handLm = handLandmarkerRef.current;
-              if (handLm) {
+              vrmData.faceDetected = Boolean(rawChannels);
+              if (handLm && options.fingerTracking && quality?.tier !== "minimal") {
                 if (!quality || quality.shouldRunHands(frameIndex, options.fingerTracking)) {
                   const handResult = handLm.detectForVideo(currentVideo, timestamp);
                   lastFingersRef.current = createStudioVrmVideoHandFrameResult(handResult, {
@@ -494,9 +498,23 @@ export function useStudioVrmWebcamSession({
                   }).fingers;
                 }
                 if (lastFingersRef.current) vrmData.fingers = lastFingersRef.current;
+              } else {
+                lastFingersRef.current = null;
               }
+              const handVisible = Boolean(vrmData.fingers && Object.keys(vrmData.fingers).length);
+              setHandDetected(handVisible);
 
               trackingDataRef.current = vrmData;
+              clearTimeout(detectionExpiry);
+              if (vrmData.faceDetected || handVisible) {
+                // 영상 자체가 끊겨 다음 미검출 프레임도 오지 않으면 이전 손을 고정하지 않는다.
+                detectionExpiry = setTimeout(() => {
+                  trackingDataRef.current = null;
+                  lastFingersRef.current = null;
+                  setFaceDetected(false);
+                  setHandDetected(false);
+                }, 1000);
+              }
               qualityRef.current?.recordFrame(performance.now() - timestamp, performance.now());
             }
           }
@@ -527,6 +545,7 @@ export function useStudioVrmWebcamSession({
 
     return () => {
       active = false;
+      clearTimeout(detectionExpiry);
       setWebcamLoading(false);
       if (requestId) cancelAnimationFrame(requestId);
       if (videoFrameCallbackId !== null && schedulingVideo && "cancelVideoFrameCallback" in schedulingVideo) {
@@ -582,4 +601,5 @@ export function useStudioVrmWebcamSession({
       disposeHandLandmarker();
     };
   }, []);
+  return handDetected;
 }

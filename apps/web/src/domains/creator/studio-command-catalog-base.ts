@@ -263,7 +263,8 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     // 2026-09-08: editable recent-stroke correction.
     // 2026-09-17: 독립 Canvas 메뉴의 규격 가이드 + 현재 캔버스 플랫폼 규격 4행 추가 (194 → 199).
     // 2026-10-15: 협업 ▸ 현재 페이지를 비교 검수로 보내기 추가 (199 → 200).
-    measuredCount: 200,
+    // 3D 캐릭터의 기본·고급 편집을 한 작업실 안에서 연다.
+    measuredCount: 199,
   },
   "edit-menu": {
     label: "편집 메뉴 명령 테이블",
@@ -502,7 +503,6 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   // 3d (5) — insert tools + 캐릭터 셰이퍼 + sculpt workbench (was creative-modes pill)
   "3d/bg3d",
   "3d/mannequin3d",
-  "3d/char",
   "3d/character",
   "3d/sculpt",
   // collaboration (5) — Wave E doors + ephemeral whiteboard + 비교 검수 보내기
@@ -1764,14 +1764,9 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "insert.character-3d",
-      labels: [ko("3D 캐릭터"), en("3D character")],
-      aliases: [csp("3D 소재"), ours("VRM 캐릭터")],
-      origins: [menu("3d/char")],
-    }),
-    defineCommand({
-      id: "insert.character-shaper",
-      labels: [ko("캐릭터 셰이퍼"), en("Character Shaper")],
-      aliases: [ours("3D 캐릭터 작업실"), ours("셰이퍼"), ours("프리셋 캐릭터")],
+      labels: [ko("3D 캐릭터 작업실"), en("3D Character Studio")],
+      aliases: [csp("3D 소재"), ours("VRM 캐릭터"), ours("3D 캐릭터"), ours("캐릭터 셰이퍼"), ours("Character Shaper"),
+        ours("셰이퍼"), ours("캐릭터 만들기"), ours("인물·포즈 편집"), ours("프리셋 캐릭터"), ours("헤어"), ours("의상")],
       origins: [menu("3d/character")],
     }),
     defineCommand({

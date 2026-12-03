@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "päävalikko",
+  "studio.mainMenu.item.3d.character": "3D-hahmostudio",
   "studio.mainMenu.itemUnavailableHint": "Selvitä, miksi tämä komento ei ole käytettävissä nykyisessä tilassaan.",
   "studio.mainMenu.unavailableReason": "Käytön edellytykset",
   "studio.mainMenu.group.file.label": "Tiedosto",

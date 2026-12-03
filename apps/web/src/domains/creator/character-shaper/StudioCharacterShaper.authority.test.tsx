@@ -47,7 +47,7 @@ describe("실제 StudioCharacterShaper의 authority 소유", () => {
     act(() => observed.binding?.commitColor("skin", "#123456"));
     await waitFor(() => expect(observed.binding?.history.length).toBe(1));
     fireEvent.click(screen.getByRole("button", { name: "고급 편집 열기" }));
-    fireEvent.click(await screen.findByRole("button", { name: "셰이퍼로 돌아가기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "기본 편집으로 돌아가기" }));
     expect(observed.workbench?.authoring.authority).toBe(authority);
     expect(observed.binding?.history.length).toBe(1);
     view.rerender(<StudioCharacterShaper {...props} open={false} />);

@@ -1,4 +1,4 @@
-import { Check, Plus, Search, UserRound } from "lucide-react";
+import { Check, Plus, Search, UserRound, UserRoundPlus } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { resolveVrmLibraryEntryDisplayName } from "../vrm/studio-vrm-display-name";
@@ -12,6 +12,7 @@ import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import type { VrmLibraryEntry } from "../vrm/vrm-library";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /** 등록된 모델의 썸네일만 쓴다. 실패한 이미지를 가상의 고품질 모델로 대체하지 않는다. */
 function CharacterPortrait({ entry }: { readonly entry: VrmLibraryEntry }) {
@@ -24,12 +25,14 @@ function CharacterPortrait({ entry }: { readonly entry: VrmLibraryEntry }) {
   </span>;
 }
 
-export function CharacterShaperLibrary({ h, binding, assets }: {
+export function CharacterShaperLibrary({ h, binding, assets, onCreate }: {
+  readonly onCreate: () => void;
   readonly assets?: CharacterAssetLibraryActions;
   readonly h: StudioVrmPoserHost;
-  readonly binding: CharacterShaperBinding;
+  readonly binding: Pick<CharacterShaperBinding, "busyReason" | "compareActive" | "previewEntryId" | "cancelPreview">;
 }) {
   const t = useT();
+  const bt = useBilingual("CharacterCreationDrawer");
   const locale = useI18n((state) => state.lang);
   const [query, setQuery] = useState("");
   const [collection, setCollection] = useState<CharacterLibraryCollection>("all");
@@ -82,6 +85,11 @@ export function CharacterShaperLibrary({ h, binding, assets }: {
         : t("studio.character.library.empty", "내 VRM 파일을 가져와 캐릭터를 추가하세요. 캐릭터 파일이 없다면 기본 캐릭터부터 시작해 보세요.")}</p>}
     </div>
     <footer className="character-library__footer">
+      <button type="button" className="character-library__import mb-2 font-semibold"
+        disabled={locked || Boolean(h.vrmCreativeReadOnly || h.broadcastPreviewActive || h.cutPaintSession || h.isUploading) || typeof h.handleGeneratedVrmFile !== "function"}
+        onClick={onCreate}>
+        <UserRoundPlus size={17} aria-hidden />{bt("캐릭터 만들기", "Create character")}
+      </button>
       <button type="button" className="character-library__import" disabled={locked} onClick={() => fileRef.current?.click()}>
         <Plus size={17} aria-hidden />{t("studio.character.library.import", "캐릭터 가져오기")}
       </button>

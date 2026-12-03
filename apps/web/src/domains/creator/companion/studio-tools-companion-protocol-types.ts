@@ -291,7 +291,7 @@ export const STUDIO_COMPANION_TOOL_LABELS: Record<StudioCompanionToolId, string>
   text: "텍스트",
   layers: "레이어",
   ai: "AI 어시스트",
-  "3d-character": "3D 캐릭터",
+  "3d-character": "3D 캐릭터 작업실",
   "3d-bg": "3D 배경",
 };
 
@@ -304,7 +304,7 @@ export const STUDIO_COMPANION_TOOL_LABEL_KEYS: Record<StudioCompanionToolId, str
   text: "studio.toolsCompanion.tool.text",
   layers: "studio.toolsCompanion.tool.layers",
   ai: "studio.toolsCompanion.tool.ai",
-  "3d-character": "studio.toolsCompanion.tool.threeDCharacter",
+  "3d-character": "studio.settings.tool.vrm3d",
   "3d-bg": "studio.toolsCompanion.tool.threeDBackground",
 };
 

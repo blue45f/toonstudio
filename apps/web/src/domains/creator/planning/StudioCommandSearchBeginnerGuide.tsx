@@ -39,7 +39,7 @@ const KOREAN_ALIAS_CHIPS = [
   { query: "교차점 지우기", ko: "교차점 지우기", en: "Vector eraser" },
   { query: "칸 나누기", ko: "칸 나누기", en: "Split panels" },
   { query: "레이어 마스크", ko: "레이어 마스크", en: "Layer mask" },
-  { query: "캐릭터 셰이퍼", ko: "캐릭터 셰이퍼", en: "Character Shaper" },
+  { query: "3D 캐릭터 작업실", ko: "3D 캐릭터 작업실", en: "3D Character Studio" },
   { query: "3D 배치", ko: "3D 배치", en: "3D placement" },
   { query: "협업 검수", ko: "협업 검수", en: "Review pins" },
 ] as const;

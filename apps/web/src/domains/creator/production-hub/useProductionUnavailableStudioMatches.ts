@@ -27,7 +27,7 @@ function inferRequiredMode(entryId: string): string {
     return "필요 모드: 원고 편집기(2D 캔버스) · 펜·브러시 그리기";
   }
   if (
-    entryId === "panel.character-shaper"
+    entryId === "insert.character-3d"
     || entryId === "property.bg3d-placement"
     || entryId.startsWith("3d.")
   ) {

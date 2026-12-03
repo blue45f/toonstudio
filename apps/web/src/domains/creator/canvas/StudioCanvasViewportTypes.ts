@@ -499,7 +499,7 @@ export interface StudioCanvasViewportProps {
   setMasterPanelOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setOnionSkin: import("react").Dispatch<import("react").SetStateAction<OnionSkinSettings>>;
   setPageSequenceOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;
-  setPoserVrmOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;
+  setCharacterShaperOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setPuppetWarpPins: import("react").Dispatch<import("react").SetStateAction<PuppetPin[]>>;
   setQuickShapeActive: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setQuickStartOpen: import("react").Dispatch<import("react").SetStateAction<boolean>>;

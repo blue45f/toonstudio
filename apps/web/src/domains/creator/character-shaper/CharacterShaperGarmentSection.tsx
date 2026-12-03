@@ -181,7 +181,7 @@ export function CharacterShaperGarmentSection({
         </div>
       </Section>
 
-      <Section title="입힌 옷" hint="셰이퍼가 입힌 옷의 색과 품을 조절해요.">
+      <Section title="입힌 옷" hint="입힌 옷의 색과 품을 조절해요.">
         {equipped.length === 0 ? (
           <Note>
             {frozenStatus3Text(

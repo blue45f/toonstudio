@@ -3,11 +3,6 @@
  * The caller passes one host object; this hook destructures the original local names.
  */
 import {
-  pickNaturalIdlePose,
-} from "../studio-pose-presets";
-import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
-
-import {
   disposeStudioVrmAsset as disposeVrm,
 } from "./studio-vrm-asset-runtime";
 import {
@@ -32,14 +27,13 @@ import {
   cloneStudioVrmPoseTranslations,
 } from "./studio-vrm-pose-translations";
 import {
-  extractStudioVrmFingerRotations,
+  buildStudioVrmSpawnPose,
 } from "./studio-vrm-poser-helpers";
 import {
   applyVrmCustomColors,
   applyVrmMaterialFx,
   repairVrmTexturedNearBlackLitFactors,
   serializeFullVrmState,
-  stripFingerBones,
   DEFAULT_VRM_MATERIAL_FX,
   type BodyScale,
 } from "./studio-vrm-poser-utils";
@@ -68,6 +62,7 @@ import {
   studioVrmProportionValuesRequireRuntime,
 } from "./StudioVrmViewportUtils";
 
+import { readStudioVrmCutPresetSelection } from "./studio-vrm-cut-preset-selection";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 import type {
   VRM,
@@ -96,7 +91,6 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
     setMannequinMode,
     setJointHandleInteracting,
     setJointHandleSessionGeneration,
-    viewportApiRef,
     setActiveModelId,
     setInstalledModelId,
     modelLoadTargetIdRef,
@@ -138,8 +132,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
     proportionHeadMeasurementRef,
     proportionPoseReapplyRef,
     wardrobeXpbdCaptureSyncRef,
-    pendingCameraRestoreRef,
-    pendingCameraRestoreFrameRef,
+    cutCameraRef,
     jointIkTransactionRef,
     jointIkRevisionRef,
     persistentIkReconcileRevisionRef,
@@ -264,10 +257,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
   }
 
   function clearCurrentVrm() {
-    if (pendingCameraRestoreFrameRef.current !== null) {
-      cancelAnimationFrame(pendingCameraRestoreFrameRef.current);
-      pendingCameraRestoreFrameRef.current = null;
-    }
+    cutCameraRef.current = null;
     setIsViewportHandIkDragging(false);
     jointIkRevisionRef.current += 1;
     jointIkTransactionRef.current = null;
@@ -303,7 +293,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
     setVrm(null);
   }
 
-  function installVrm(nextVrm: VRM, nextModelName: string, nextModelId: string) {
+  function installVrm(nextVrm: VRM, nextModelName: string, nextModelId: string, modelHash?: string) {
     let cameraToRestore: StudioVrmCameraSettings | null = null;
     try {
       resetFullStateHistory();
@@ -317,20 +307,20 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
       setInstalledModelId(nextModelId);
       modelLoadTargetIdRef.current = nextModelId;
       if (pending) {
-
+        const selection = pending.cutPresetSource ? readStudioVrmCutPresetSelection(pending.cutPresetSource, nextModelId) : pending;
         const bones = pending.bones || {};
         const yOffset = typeof pending.yOffset === "number" ? pending.yOffset : 0;
         const expressionWeights = pending.expressionWeights || {};
 
         const pendingFull = serializeFullVrmState({
           modelId: nextModelId,
-          poseId: pending.poseId,
+          poseId: selection?.poseId,
           bones: bones,
           yOffset,
           poseTranslations: pending.poseTranslations,
           ikConstraints: pending.ikConstraints,
           bodyRotation: pending.bodyRotation,
-          expressionId: pending.expressionId,
+          expressionId: selection?.expressionId,
           expressionWeights,
           bodyScale: pending.bodyScale,
           fingerOverrides: pending.fingerOverrides,
@@ -355,16 +345,17 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
           return false;
         }
         setMannequinMode(pending.mannequin ?? false);
-        cameraToRestore = pending.camera ?? pendingCameraRestoreRef.current;
+        const source = pending.cutPresetSource?.scene.model;
+        if (source?.source === "bundled" ? source.id === nextModelId : source?.source === "attachment" && source.hash === modelHash) {
+          cameraToRestore = pending.camera ?? null;
+        }
       } else {
         // 스폰 기본 포즈: T-포즈 대신 캐릭터 id로 결정되는 자연 아이들 포즈를 적용한다.
-        const spawnPose = pickNaturalIdlePose(nextModelId);
-        const strippedSpawn = retargetStudioVrmPresetTorso(nextVrm, stripFingerBones(spawnPose.bones));
-        const spawnFingers = extractStudioVrmFingerRotations(spawnPose.bones);
+        const spawnPose = buildStudioVrmSpawnPose(nextVrm, nextModelId);
         setActivePoseId(spawnPose.id);
-        setCustomBones(strippedSpawn);
-        setFingerEdits(spawnFingers);
-        setCustomYOffset(spawnPose.yOffset ?? 0);
+        setCustomBones(spawnPose.bones);
+        setFingerEdits(spawnPose.fingerEdits);
+        setCustomYOffset(spawnPose.yOffset);
         setPoseTranslations(cloneStudioVrmPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS));
         setActiveExpressionId("neutral");
         setExpressionWeights({});
@@ -379,10 +370,10 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
         const freshAvatarForge = createAvatarForgeState();
         setAvatarForgeState(freshAvatarForge);
         const proportionTransaction = createStudioVrmProportionPoseTransaction(nextVrm, {
-          bones: strippedSpawn,
-          yOffset: spawnPose.yOffset ?? 0,
+          bones: spawnPose.bones,
+          yOffset: spawnPose.yOffset,
           poseTranslations: EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
-          fingerEdits: spawnFingers,
+          fingerEdits: spawnPose.fingerEdits,
           bodyScale: freshBodyScale,
           bodyRotation: 0,
           expressionWeights: {},
@@ -434,21 +425,7 @@ export function useStudioVrmPoserInstall(h: StudioVrmPoserHost): void {
       // Final safety pass after any pending full-state restore path as well.
       repairVrmTexturedNearBlackLitFactors(nextVrm);
       if (pending) pendingPoseDataRef.current = null;
-      pendingCameraRestoreRef.current = null;
-      if (cameraToRestore) {
-        const committedCamera = cameraToRestore;
-        const committedVrmGeneration = vrmInstallGenerationRef.current;
-        const frame = requestAnimationFrame(() => {
-          if (pendingCameraRestoreFrameRef.current !== frame) return;
-          pendingCameraRestoreFrameRef.current = null;
-          if (
-            vrmRef.current !== nextVrm
-            || vrmInstallGenerationRef.current !== committedVrmGeneration
-          ) return;
-          viewportApiRef.current?.restoreCamera(committedCamera);
-        });
-        pendingCameraRestoreFrameRef.current = frame;
-      }
+      if (cameraToRestore) cutCameraRef.current = { vrm: nextVrm, settings: cameraToRestore };
       setStatus("ready");
       return true;
     } catch (installError: unknown) {

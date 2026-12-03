@@ -7,6 +7,7 @@ import {
   type AvatarForgeHairPart,
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
+import { FLOWING_BACK_SHELL_IDS } from "./studio-vrm-avatar-forge-hair-layers";
 import { carryAvatarForgeVrmAuthoring, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import { bakeStudioVrmBodyShape, createStudioVrmBakedColliderFactor } from "./studio-vrm-body-shape-bake";
 import { studioVrmExportError } from "./studio-vrm-export-error";
@@ -44,6 +45,7 @@ import {
   buildStudioVrmHumanoidHairRig,
   buildStudioVrmHumanoidMesh,
   STUDIO_VRM_HUMANOID_MATERIALS,
+  STUDIO_VRM_HUMANOID_MESH_VERSION,
   type StudioVrmHumanoidMesh,
 } from "./studio-vrm-humanoid-mesh";
 import {
@@ -66,7 +68,7 @@ import type {
 } from "./studio-vrm-export-vrm-extension";
 import type { StudioVrmThumbnailImage } from "./studio-vrm-generate-export-meta";
 
-export const STUDIO_VRM_GENERATE_RECIPE_VERSION = 1 as const;
+export const STUDIO_VRM_GENERATE_RECIPE_VERSION = STUDIO_VRM_HUMANOID_MESH_VERSION;
 export const STUDIO_VRM_GENERATE_GENERATOR = "ToonStudio Studio VRM Generate";
 
 /**
@@ -147,7 +149,7 @@ const BONE_COUNT = STUDIO_VRM_RIG_BONES.length;
 const FIRST_MESH_NODE = FIRST_BONE_NODE + BONE_COUNT;
 
 export type StudioVrmGenerateRecipe = {
-  readonly version: typeof STUDIO_VRM_GENERATE_RECIPE_VERSION;
+  readonly version: 1 | typeof STUDIO_VRM_GENERATE_RECIPE_VERSION;
   readonly presetId: string | null;
   readonly label: string;
   readonly state: AvatarForgeState;
@@ -259,18 +261,20 @@ function buildHairSpringBone(
   rig: StudioVrmRig,
   firstHairNode: number,
   hairPivotNode: number,
+  meshVersion: StudioVrmGenerateRecipe["version"],
   sway: {
     readonly authoring?: StudioVrmHairSwayAuthoring;
     readonly roleOf: ReadonlyMap<string, AvatarForgeHairPart["role"]>;
   },
-  colliderFactor?: StudioVrmColliderRadiusFactor,
+  collider: { readonly restHair: StudioVrmHairRig; readonly factor: StudioVrmColliderRadiusFactor },
 ): StudioVrmExportSpringBoneConfig {
   const { colliders, colliderGroups, groupsForChain, restSurfaceGap } = buildStudioVrmGeneratedHairColliders(
-    hairRig,
+    collider.restHair,
     rig,
     hairPivotNode,
     boneNodeOf,
-    colliderFactor,
+    meshVersion,
+    collider.factor,
   );
   return {
     colliders,
@@ -280,8 +284,10 @@ function buildHairSpringBone(
       // 작가 배율과 그 상한은 본 수 보정(D/2) 전의 자동 값에 건다. 보정한 값에 상한(8)을 걸면 '거의 고정'
       // 같은 단단한 설정에서 본 8 의 앞머리가 자동 배치보다 더 처진다.
       const stiffnessScale = studioVrmHairChainStiffnessScale(chain);
+      // 뒤머리는 이미 옷깃과 등을 따라 늘어뜨린 형상이다. 중력으로 같은 처짐을 두 번 주지 않는다.
+      const draped = meshVersion === 2 && FLOWING_BACK_SHELL_IDS.has(chain.id);
       const swayed = applyStudioVrmHairSway(
-        stiffnessScale === 1 ? chain : { ...chain, stiffness: chain.stiffness / stiffnessScale },
+        { stiffness: chain.stiffness / stiffnessScale, gravityPower: chain.gravityPower * (draped ? 0.02 : 1), dragForce: chain.dragForce },
         sway.authoring,
         group,
         chain.id,
@@ -376,9 +382,10 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
 ): StudioVrmExportSceneSnapshot {
   const { state, label } = recipe;
   // 관절 비율처럼 둘레도 여기서 굽는다. 다시 연 모델은 중립 조형 상태로 시작하므로 두 번 적용되지 않는다.
-  const humanoid = bakeStudioVrmBodyShape(buildStudioVrmHumanoidMesh(state), state.proportions.bodyShape);
+  const restMesh = buildStudioVrmHumanoidMesh(state, recipe.version);
+  const humanoid = bakeStudioVrmBodyShape(restMesh, state.proportions.bodyShape);
   const rig = humanoid.rig;
-  // 콜라이더 반경도 런타임 어댑터처럼 구운 둘레를 따른다(헤어 · 치마 맞춤은 늘어난 반경에서 다시 한다).
+  // v2부터는 런타임처럼 중립 헤어에 맞춘 콜라이더 반경에 체형 둘레를 적용한다.
   const colliderFactor = createStudioVrmBakedColliderFactor(rig, state.proportions.bodyShape);
 
   const meshNodeIndex = (partIndex: number): number => FIRST_MESH_NODE + partIndex;
@@ -509,7 +516,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
     : {
         name: label,
         authors: [STUDIO_VRM_GENERATE_GENERATOR],
-        version: `generate-${recipe.presetId ?? "custom"}-v${STUDIO_VRM_GENERATE_RECIPE_VERSION}`,
+        version: `generate-${recipe.presetId ?? "custom"}-v${recipe.version}`,
         copyrightInformation: "Generated in ToonStudio Studio",
         avatarPermission: "onlyAuthor",
         commercialUsage: "personalNonProfit",
@@ -547,10 +554,10 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
     lookAt: generatedLookAt(humanoid),
     ...withSpringBone(mergeStudioVrmSpringBoneConfigs(
       hairRig
-        ? buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, {
+        ? buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, recipe.version, {
           authoring: authoring?.hairSway,
           roleOf: hairSwayRoles(state),
-        }, colliderFactor)
+        }, { restHair: recipe.version === 1 ? hairRig : restMesh.hairRig ?? hairRig, factor: colliderFactor })
         : undefined,
       skirtRig ? buildStudioVrmSkirtSpringBone(skirtRig, rig, firstSkirtNode, boneNodeOf, colliderFactor) : undefined,
     )),

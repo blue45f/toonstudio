@@ -1,7 +1,8 @@
 /** 헤어 형태·그라데이션의 공통 범위 제어와 색상 견본. */
 import { AVATAR_FORGE_HAIR_LIMITS, DEFAULT_AVATAR_FORGE_STATE } from "../vrm/studio-vrm-avatar-forge";
 import { AVATAR_FORGE_HAIR_GRADIENT_LIMITS, resolveAvatarForgeHairGradient } from "../vrm/studio-vrm-avatar-forge-hair-color";
-import { CharacterRangeControl } from "./CharacterShaperControls";
+import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
+import type { CharacterShaperBinding } from "./character-shaper-ui-contract";
 
 import type { AvatarForgeHairLimitKey, AvatarForgeHairParams } from "../vrm/studio-vrm-avatar-forge";
 import type { AvatarForgeHairGradientKey } from "../vrm/studio-vrm-avatar-forge-hair-color";
@@ -18,11 +19,13 @@ const HAIR_SLIDER_HINTS: Partial<Record<HairSliderKey, string>> = {
 };
 
 export function HairRange({
+  binding,
   hair,
   limitKey,
   locked,
   onCommit,
 }: {
+  readonly binding: CharacterShaperBinding;
   readonly hair: AvatarForgeHairParams;
   readonly limitKey: HairSliderKey;
   readonly locked: boolean;
@@ -38,7 +41,11 @@ export function HairRange({
     : limitKey === "gradientSoftness" ? gradient.softness
       : hair[limitKey];
   return (
-    <CharacterRangeControl
+    <CharacterPrecisionRange
+      binding={binding}
+      live={hair.style !== "none"}
+      editLabel={`헤어: ${limit.label}`}
+      stepForValue={(value) => ({ kind: "forge-hair", hair: { [limitKey]: value } })}
       label={limit.label}
       hint={HAIR_SLIDER_HINTS[limitKey]}
       value={typeof value === "number" ? value : fallback}

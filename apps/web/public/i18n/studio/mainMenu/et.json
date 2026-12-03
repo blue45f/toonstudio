@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "peamenüü",
+  "studio.mainMenu.item.3d.character": "3D-tegelaste stuudio",
   "studio.mainMenu.itemUnavailableHint": "Uurige, miks see käsk pole praeguses olekus saadaval.",
   "studio.mainMenu.unavailableReason": "Kasutustingimused",
   "studio.mainMenu.group.file.label": "Fail",

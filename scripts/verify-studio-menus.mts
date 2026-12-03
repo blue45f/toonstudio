@@ -42,7 +42,7 @@ const QUICKSTART_KEY = "toonstudio-studio-quick-start-dismissed";
 /** 이름 변경 뒤에도 세 기능의 독립적인 명령 정체성을 유지한다. */
 export const THREE_D_MENU_ENTRIES = [
   { id: "mannequin3d", commandId: "insert.mannequin-3d", label: "기본 데생 인형" },
-  { id: "char", commandId: "insert.character-3d", label: "인물·포즈 편집" },
+  { id: "character", commandId: "insert.character-3d", label: "3D 캐릭터 작업실" },
   { id: "bg3d", commandId: "insert.background-3d", label: "장면 도우미" },
 ] as const;
 

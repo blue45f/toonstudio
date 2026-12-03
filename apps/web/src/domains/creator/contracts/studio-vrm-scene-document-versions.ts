@@ -39,6 +39,7 @@ import {
   SURFACE_PAINT_TEXTURE_KEYS,
   StudioVrmSceneDocumentBudgetError,
   VERSION_FIVE_ROOT_KEYS,
+  VERSION_ONE_POSE_KEYS,
   VERSION_ONE_ROOT_KEYS,
   VERSION_THREE_POSE_KEYS,
   VERSION_TWO_TO_FOUR_ROOT_KEYS,
@@ -105,12 +106,16 @@ export function strictDecodedCurrentDocument(value: unknown): StudioVrmSceneDocu
   }
 }
 
-function versionFiveProjection(document: StudioVrmSceneDocument): Record<string, unknown> {
-  const { lightingTone: _lightingTone, ...projection } = document;
-  return {
-    ...projection,
-    version: STUDIO_VRM_SCENE_DOCUMENT_PREVIOUS_VERSION,
-  };
+/** 승격 전후를 비교할 때 당시 스키마의 필드만 투영한다. 이후 버전의 선택 정보는 구문서에 추가하지 않는다. */
+function matchesHistoricalDocument(
+  source: Record<string, unknown>,
+  document: StudioVrmSceneDocument,
+  rootKeys: ReadonlySet<string>,
+  poseKeys: ReadonlySet<string>,
+): boolean {
+  const root = Object.fromEntries(Object.entries(document).filter(([key]) => rootKeys.has(key)));
+  const pose = Object.fromEntries(Object.entries(document.pose).filter(([key]) => poseKeys.has(key)));
+  return jsonStructuresEqual(source, { ...root, version: source.version, pose });
 }
 
 /**
@@ -135,7 +140,7 @@ export function migrateStrictDecodedVersionFiveDocument(
     version: STUDIO_VRM_SCENE_DOCUMENT_VERSION,
     lightingTone: DEFAULT_STUDIO_VRM_LIGHTING_TONE,
   });
-  if (!migrated || !jsonStructuresEqual(value, versionFiveProjection(migrated))) return null;
+  if (!migrated || !matchesHistoricalDocument(value, migrated, VERSION_FIVE_ROOT_KEYS, CURRENT_POSE_KEYS)) return null;
   try {
     return utf8ByteLength(JSON.stringify(value)) <= STUDIO_VRM_SCENE_DOCUMENT_V5_MAX_BYTES
       ? migrated
@@ -143,92 +148,6 @@ export function migrateStrictDecodedVersionFiveDocument(
   } catch {
     return null;
   }
-}
-
-function versionOneProjection(document: StudioVrmSceneDocument): Record<string, unknown> {
-  const {
-    translations: _translations,
-    ikConstraints: _ikConstraints,
-    ...legacyPose
-  } = document.pose;
-  return {
-    kind: document.kind,
-    version: STUDIO_VRM_SCENE_DOCUMENT_LEGACY_VERSION,
-    model: document.model,
-    pose: legacyPose,
-    expressions: document.expressions,
-    camera: document.camera,
-    appearance: document.appearance,
-    props: document.props,
-    sceneProps: document.sceneProps,
-    lighting: document.lighting,
-    physics: document.physics,
-    env: document.env,
-    render: document.render,
-  };
-}
-
-function versionTwoProjection(document: StudioVrmSceneDocument): Record<string, unknown> {
-  const {
-    translations: _translations,
-    ikConstraints: _ikConstraints,
-    ...versionTwoPose
-  } = document.pose;
-  return {
-    kind: document.kind,
-    version: STUDIO_VRM_SCENE_DOCUMENT_VERSION_TWO,
-    model: document.model,
-    pose: versionTwoPose,
-    expressions: document.expressions,
-    camera: document.camera,
-    appearance: document.appearance,
-    rig: document.rig,
-    props: document.props,
-    sceneProps: document.sceneProps,
-    lighting: document.lighting,
-    physics: document.physics,
-    env: document.env,
-    render: document.render,
-  };
-}
-
-function versionThreeProjection(document: StudioVrmSceneDocument): Record<string, unknown> {
-  const { ikConstraints: _ikConstraints, ...versionThreePose } = document.pose;
-  return {
-    kind: document.kind,
-    version: STUDIO_VRM_SCENE_DOCUMENT_VERSION_THREE,
-    model: document.model,
-    pose: versionThreePose,
-    expressions: document.expressions,
-    camera: document.camera,
-    appearance: document.appearance,
-    rig: document.rig,
-    props: document.props,
-    sceneProps: document.sceneProps,
-    lighting: document.lighting,
-    physics: document.physics,
-    env: document.env,
-    render: document.render,
-  };
-}
-
-function versionFourProjection(document: StudioVrmSceneDocument): Record<string, unknown> {
-  return {
-    kind: document.kind,
-    version: STUDIO_VRM_SCENE_DOCUMENT_VERSION_FOUR,
-    model: document.model,
-    pose: document.pose,
-    expressions: document.expressions,
-    camera: document.camera,
-    appearance: document.appearance,
-    rig: document.rig,
-    props: document.props,
-    sceneProps: document.sceneProps,
-    lighting: document.lighting,
-    physics: document.physics,
-    env: document.env,
-    render: document.render,
-  };
 }
 
 /** Strict v1 reader; all later-version fields are added with documented neutral defaults. */
@@ -255,7 +174,7 @@ export function migrateStrictDecodedVersionOneDocument(value: unknown): StudioVr
     rig: DEFAULT_RAW_DOCUMENT.rig,
     surfacePaint: DEFAULT_RAW_DOCUMENT.surfacePaint,
   }));
-  if (!jsonStructuresEqual(value, versionOneProjection(migrated))) return null;
+  if (!matchesHistoricalDocument(value, migrated, VERSION_ONE_ROOT_KEYS, VERSION_ONE_POSE_KEYS)) return null;
   try {
     const sourceBytes = utf8ByteLength(JSON.stringify(value));
     const migratedBytes = utf8ByteLength(JSON.stringify(migrated));
@@ -294,7 +213,7 @@ export function migrateStrictDecodedVersionTwoDocument(value: unknown): StudioVr
     },
     surfacePaint: DEFAULT_RAW_DOCUMENT.surfacePaint,
   }));
-  if (!jsonStructuresEqual(value, versionTwoProjection(migrated))) return null;
+  if (!matchesHistoricalDocument(value, migrated, VERSION_TWO_TO_FOUR_ROOT_KEYS, VERSION_ONE_POSE_KEYS)) return null;
   try {
     const sourceBytes = utf8ByteLength(JSON.stringify(value));
     const migratedBytes = utf8ByteLength(JSON.stringify(migrated));
@@ -336,7 +255,7 @@ export function migrateStrictDecodedVersionThreeDocument(value: unknown): Studio
     },
     surfacePaint: DEFAULT_RAW_DOCUMENT.surfacePaint,
   }));
-  if (!jsonStructuresEqual(value, versionThreeProjection(migrated))) return null;
+  if (!matchesHistoricalDocument(value, migrated, VERSION_TWO_TO_FOUR_ROOT_KEYS, VERSION_THREE_POSE_KEYS)) return null;
   try {
     const sourceBytes = utf8ByteLength(JSON.stringify(value));
     const migratedBytes = utf8ByteLength(JSON.stringify(migrated));
@@ -375,7 +294,7 @@ export function migrateStrictDecodedVersionFourDocument(value: unknown): StudioV
     ...value,
     surfacePaint: DEFAULT_RAW_DOCUMENT.surfacePaint,
   }));
-  if (!jsonStructuresEqual(value, versionFourProjection(migrated))) return null;
+  if (!matchesHistoricalDocument(value, migrated, VERSION_TWO_TO_FOUR_ROOT_KEYS, CURRENT_POSE_KEYS)) return null;
   try {
     const sourceBytes = utf8ByteLength(JSON.stringify(value));
     const migratedBytes = utf8ByteLength(JSON.stringify(migrated));

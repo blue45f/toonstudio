@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "მთავარი მენიუ",
+  "studio.mainMenu.item.3d.character": "3D პერსონაჟების სტუდია",
   "studio.mainMenu.itemUnavailableHint": "გაარკვიეთ, რატომ არ არის ეს ბრძანება ხელმისაწვდომი მიმდინარე მდგომარეობაში.",
   "studio.mainMenu.unavailableReason": "გამოყენების პირობები",
   "studio.mainMenu.group.file.label": "ფაილი",

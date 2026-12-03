@@ -365,7 +365,7 @@ describe("StudioMannequinPoserPanel", () => {
     renderPanel();
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(screen.getByText("3D 데생 인형")).toBeTruthy();
-    for (const label of ["셰이퍼", "체형", "포즈", "관절", "카메라"]) {
+    for (const label of ["인형 외형", "체형", "포즈", "관절", "카메라"]) {
       expect(screen.getByRole("button", { name: new RegExp(`^${label}`) })).toBeTruthy();
     }
     expect(createScene).toHaveBeenCalledTimes(1);
@@ -373,7 +373,7 @@ describe("StudioMannequinPoserPanel", () => {
 
   it("셰이퍼 탭은 독립 ToonStudio 레시피를 열고 지원되는 얼굴형을 씬에 반영한다", async () => {
     renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: /^셰이퍼/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^인형 외형/ }));
 
     expect(screen.getByRole("tab", { name: "얼굴 레시피" })).toBeTruthy();
     expect(screen.queryByText("SHAPER")).toBeNull();
@@ -657,7 +657,7 @@ describe("StudioMannequinPoserPanel", () => {
 
   it("셰이퍼 탭 체형 슬라이더가 인형에 실시간 반영되고 호스트 대기 안내가 사라진다", async () => {
     renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: /^셰이퍼/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^인형 외형/ }));
     // onBodyParamsChange가 연결되면 "저장만 됨" 안내가 표시되지 않는다.
     expect(screen.queryByText(/호스트 연결을 기다리고 있어요/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "체형" }));

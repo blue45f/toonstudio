@@ -16,12 +16,14 @@ import { ArrowLeft } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { characterDocumentHair } from "../character-platform/application/character-shaper-document-plan";
 import { CharacterRuntimeThumbnailRecorder } from "../character-platform/thumbnail/character-runtime-thumbnail-store";
 import { useCharacterAuthoringInputs } from "../character-platform/ui/use-character-authoring-inputs";
 import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-character-platform-workbench";
 import { CharacterPlatformWorkbench } from "../character-platform/ui/CharacterPlatformWorkbench";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioSurfaceErrorBoundary } from "../StudioSurfaceErrorBoundary";
+import { linkStudioVrmCapturedScene } from "../vrm/studio-vrm-captured-scene";
 import { preserveUneditedCutPose } from "../vrm/studio-vrm-linked-cut-frame";
 import { StudioVrmPoserViewport } from "../vrm/StudioVrmPoserViewport";
 import { StudioVrmPoserDialog } from "../vrm/StudioVrmPoserDialog";
@@ -78,10 +80,10 @@ export function StudioCharacterShaper({ recoverFromRenderFailure = true, ...prop
   if (!recoverFromRenderFailure) return <StudioCharacterShaperSurface {...props} />;
   return (
     <StudioSurfaceErrorBoundary
-      surfaceLabel={bt("캐릭터 셰이퍼", "Character Shaper")}
+      surfaceLabel={bt("3D 캐릭터 작업실", "3D Character Studio")}
       detail={bt(
-        "3D 화면을 그리는 중 문제가 생겨 캐릭터 셰이퍼만 닫았어요. 그래픽 가속(WebGL)이 꺼져 있거나 메모리가 부족하면 이렇게 될 수 있어요. 현재 원고와 편집 기록은 그대로 보존되어 있어요.",
-        "Something went wrong while drawing the 3D view, so only Character Shaper was closed. This can happen when graphics acceleration (WebGL) is off or memory is low. Your page and edit history are untouched.",
+        "3D 화면을 그리는 중 문제가 생겨 3D 캐릭터 작업실만 닫았어요. 그래픽 가속(WebGL)이 꺼져 있거나 메모리가 부족하면 이렇게 될 수 있어요. 현재 원고와 편집 기록은 그대로 보존되어 있어요.",
+        "Something went wrong while drawing the 3D view, so only 3D Character Studio was closed. This can happen when graphics acceleration (WebGL) is off or memory is low. Your page and edit history are untouched.",
       )}
       exitLabel={bt("원고로 돌아가기", "Back to the page")}
       retryLabel={bt("다시 시도", "Try again")}
@@ -145,6 +147,7 @@ function CharacterShaperMaterialSyncBridge({ h, interactive = true }: { readonly
 }
 
 function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
+  const bt = useBilingual("StudioCharacterShaper");
   const { open } = props;
   const [selection, setSelection] = useState<{
     origin: StudioVrmPoserProps["initialScene"]; asset: StudioCharacterAsset | null;
@@ -180,7 +183,8 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
         return assets.insert({ ...result, scene }, deliver);
       }
       if (!await admitOutput() || place.current?.scope !== captureScope) return false;
-      return deliver({ ...result, scene: { ...result.scene, characterDocumentId: linkedCutCapture.documentId } });
+      const scene = linkStudioVrmCapturedScene(result.scene, linkedCutCapture.documentId);
+      return scene ? deliver({ ...result, scene }) : false;
     } };
     return () => { place.current = null; };
   }, [admitOutput, assets, captureScope, deliver, documentId, linkedCutCapture, placement]);
@@ -197,8 +201,12 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
   const cutFingers = placement && documentId && placement.characterDocumentId === documentId
     ? placement.pose.fingerOverrides : undefined;
   const inputHost = useCharacterAuthoringInputs(h, controller.authoring, !advanced, cutFingers);
+  // 카드에는 확정된 헤어를 표시하고 드래그 중인 모양은 편집 뷰에만 반영한다.
+  const committedDocument = controller.authoring.snapshot.document;
+  const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
   const variantHost = {
     ...inputHost,
+    thumbnailHair: controller.authoring.hydrated ? thumbnailHair : undefined,
     loadModelFromLibraryEntry: (entry: VrmLibraryEntry) => {
       // 프로젝트 파일 작업이 쓰고 있는 모델을 바꾸지 않는다(복원·저장이 다른 캐릭터에 섞이지 않게).
       if (projectFile.busyReason) return false;
@@ -263,7 +271,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
                   className={RETURN_BUTTON_CLASS}
                 >
                   <ArrowLeft size={15} aria-hidden />
-                  셰이퍼로 돌아가기
+                  {bt("기본 편집으로 돌아가기", "Back to basic editing")}
                 </button>,
                 advancedRoot,
               )

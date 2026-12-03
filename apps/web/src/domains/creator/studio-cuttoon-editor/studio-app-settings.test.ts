@@ -69,6 +69,21 @@ describe("studio-app-settings", () => {
     expect(listStudioShortcutConflicts(defaults.shortcuts).size).toBe(0);
   });
 
+  it("이전 캐릭터 도구 고정과 프로필을 하나의 작업실로 복원한다", () => {
+    const toolbar = normalizeStudioAppSettings({
+      toolbar: {
+        visibleIds: ["pen", "character-shaper", "eraser", "vrm3d", "retired-tool"],
+        profiles: [{ id: "posing", name: "포즈", visibleIds: ["tool:character-shaper", "vrm3d", "image"] }],
+        activeProfileId: "posing",
+      },
+    }).toolbar;
+    expect(toolbar.visibleIds).toEqual(["pen", "vrm3d", "eraser"]);
+    expect(toolbar.profiles?.[0]?.visibleIds).toEqual(["vrm3d", "image"]);
+    expect(toolbar.archivedIds).toEqual(["retired-tool"]);
+    expect(toolbar.activeProfileId).toBe("posing");
+    expect(normalizeStudioRailVisibleIds(["character-shaper"])).toEqual(["vrm3d"]);
+  });
+
   it("migrates legacy settings to a visible stroke guide and preserves an explicit opt-out", () => {
     expect(normalizeStudioAppSettings({ general: {} }).general.showStrokeGuide).toBe(false);
     expect(

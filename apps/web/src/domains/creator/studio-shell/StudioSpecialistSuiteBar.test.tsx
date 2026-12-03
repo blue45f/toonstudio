@@ -21,7 +21,7 @@ describe("StudioSpecialistSuiteBar", () => {
       .toBe("/studio/3d/dcc/model?project=project-12");
     expect(within(nav).getByRole("link", { name: /배경 3D 스테이지/u }).getAttribute("href"))
       .toBe("/studio/bg3d?project=project-12");
-    expect(within(nav).getByRole("link", { name: /캐릭터 셰이퍼/u }).getAttribute("href"))
+    expect(within(nav).getByRole("link", { name: /3D 캐릭터 작업실/u }).getAttribute("href"))
       .toBe("/studio/character?project=project-12");
     expect(within(nav).getByRole("link", { name: /관절 포저/u }).getAttribute("href"))
       .toBe("/studio/poser?project=project-12");

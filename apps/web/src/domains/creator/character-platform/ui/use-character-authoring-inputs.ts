@@ -18,6 +18,7 @@ import type { StudioVrmPhotoPoseApplyPayload } from "../../vrm/StudioVrmPhotoPos
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { StudioVrmFingerName } from "../../vrm/studio-vrm-finger-curl";
 import type { FingerRotationMap } from "../../vrm/studio-vrm-poser-utils";
+import type { VrmTrackingData } from "../../vrm/studio-vrm-webcam-tracking";
 
 /** 손가락·사진·추적 확정은 호스트를 먼저 변경하지 않고 V3 명령으로 들어온다. */
 export function useCharacterAuthoringInputs(
@@ -115,22 +116,34 @@ export function useCharacterAuthoringInputs(
   const capture = (): boolean => {
     try {
       const current = context(true);
-      if (!current.host.webcamActive || !current.host.trackingDataRef?.current) throw new Error("확정할 웹캠 추적 결과가 없어요.");
-      const observed = captureCharacterPoseRuntimeV3({ source: current.source, includeFingers: true,
-        poseId: `webcam:${current.document.pose.generationId + 1}`, generationId: current.document.pose.generationId + 1 });
-      const data: unknown = current.host.trackingDataRef.current;
-      const raw: unknown = data && typeof data === "object" && "expressions" in data ? data.expressions : {};
-      const weights = raw && typeof raw === "object" ? Object.fromEntries(Object.entries(raw).filter(
-        (entry): entry is [string, number] => typeof entry[1] === "number" && Number.isFinite(entry[1]) && entry[1] >= 0 && entry[1] <= 1,
-      )) : {};
-      const pose: CharacterDocumentV3["pose"] = { ...current.document.pose, ...observed, source: "webcam",
-        contacts: current.document.pose.contacts, effectors: current.document.pose.effectors,
-        fixedControllers: current.document.pose.fixedControllers, regionWeights: current.document.pose.regionWeights,
-        stylization: current.document.pose.stylization };
-      assertCharacterPoseConstraintAdmission(current.source, current.document.pose, pose);
+      const frame: VrmTrackingData | null = current.host.trackingDataRef?.current ?? null;
+      if (!current.host.webcamActive || !frame) throw new Error("확정할 웹캠 추적 결과가 없어요.");
+      const previous = current.document.pose;
+      const generationId = previous.generationId + 1;
+      const live = frame.faceDetected ? captureCharacterPoseRuntimeV3({
+        source: current.source, generationId, poseId: `webcam:${generationId}`,
+      }) : null;
+      const locked = new Set([...(current.host.lockedPoseBones ?? []),
+        ...previous.fixedControllers.filter((controller) => controller.lockRotation).map((controller) => controller.bone)]);
+      const fingers = Object.fromEntries(Object.entries(frame.displayedFingers ?? frame.fingers ?? {}).filter(([name]) =>
+        isStudioHumanoidBoneName(name) && getStudioHumanoidBoneDescriptor(name).region === "finger"
+        && !locked.has(name) && current.source.humanoid.getNormalizedBoneNode(name)));
+      const hasFingers = Object.keys(fingers).length > 0;
+      if (!live && !hasFingers) throw new Error("얼굴이나 손이 보일 때 고정할 수 있습니다.");
+      let bones = live ? { ...previous.bones, ...live.bones } : previous.bones;
+      if (hasFingers) {
+        bones = planCharacterPoseAuthoringInput({ source: current.source, previous: { ...previous, bones },
+          kind: "manual", bones: {}, fingers, lockedBones: current.host.lockedPoseBones }).bones;
+      }
+      const pose: CharacterDocumentV3["pose"] = { ...previous, root: live?.root ?? previous.root, bones,
+        source: "webcam", poseId: `webcam:${generationId}`, generationId, solveReceipt: null };
+      assertCharacterPoseConstraintAdmission(current.source, previous, pose);
+      const expression = current.document.expression;
+      const weights = Object.fromEntries(Object.entries(frame.expressions ?? {}).filter(([, value]) =>
+        Number.isFinite(value) && value >= 0 && value <= 1));
       const accepted = commit(current.owner, { ...withCustomHands(current.document, pose),
-        expression: { ...current.document.expression, activeEntryId: null, weights: { ...current.document.expression.weights, ...weights } },
-      }, "웹캠 포즈와 표정");
+        expression: live ? { ...expression, activeEntryId: null, weights: { ...expression.weights, ...weights } } : expression,
+      }, live ? "웹캠 포즈와 표정" : "웹캠 손 포즈");
       if (accepted && typeof current.host.setWebcamActive === "function") current.host.setWebcamActive(false);
       return accepted;
     } catch (error) {

@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "Main menu",
+  "studio.mainMenu.item.3d.character": "3D Character Studio",
   "studio.mainMenu.itemUnavailableHint": "Check why this command is unavailable in the current state.",
   "studio.mainMenu.unavailableReason": "Required conditions",
   "studio.mainMenu.group.file.label": "File",

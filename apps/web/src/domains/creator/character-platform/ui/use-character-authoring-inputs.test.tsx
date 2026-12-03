@@ -2,11 +2,14 @@
 
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useState } from "react";
+import { Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n-core";
 
 import { createEmptyCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
 import { readStudioVrmFingerCurlDegrees } from "../../vrm/studio-vrm-finger-curl";
+import { VrmBoneSmoother } from "../../vrm/studio-vrm-bone-smoother";
+import { createStudioVrmWebcamHandPreview } from "../../vrm/studio-vrm-webcam-hand-preview";
 import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document-v2";
 import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-v3";
@@ -173,7 +176,7 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
   it("웹캠의 실제 뼈대와 표정을 함께 확정하고 중지한다", async () => {
     const f = fixture(); await ready(f);
     f.vrm.humanoid.getNormalizedBoneNode("rightUpperArm")?.rotation.set(0.1, 0.2, 0.3);
-    f.hook.rerender({ h: { ...f.host, webcamActive: true, trackingDataRef: { current: { expressions: { happy: 0.8 } } } } });
+    f.hook.rerender({ h: { ...f.host, webcamActive: true, trackingDataRef: { current: { faceDetected: true, expressions: { happy: 0.8 } } } } });
     act(() => { expect(f.hook.result.current.input.handleCapturePose()).toBe(true); });
     expect(f.hook.result.current.authoring.snapshot.document.pose.source).toBe("webcam");
     expect(f.hook.result.current.authoring.snapshot.document.expression.weights.happy).toBe(0.8);
@@ -181,6 +184,60 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     expect(f.hook.result.current.authoring.snapshot.historyLength).toBe(1);
     act(() => { f.hook.result.current.authoring.undo(); });
     expect(f.hook.result.current.authoring.snapshot.document.expression.weights.happy).toBeUndefined();
+  });
+  it("얼굴 없이 보이는 손만 한 번 고정하고 되돌리기·다시 실행·다시 열기로 복원한다", async () => {
+    const f = fixture(); await ready(f);
+    const before = f.hook.result.current.authoring.snapshot.document;
+    const preview = createStudioVrmWebcamHandPreview(f.vrm);
+    const smoother = new VrmBoneSmoother();
+    preview({ leftIndexProximal: [0, 0, 0] }, smoother, 1 / 30);
+    const fingers = { leftIndexProximal: [0, 0.12, -0.7] as const };
+    const frame = { faceDetected: false, bones: { head: [0.5, 0, 0] }, expressions: { happy: 1 },
+      fingers, displayedFingers: preview(fingers, smoother, 1 / 30) };
+    expect(frame.displayedFingers.leftIndexProximal).not.toEqual(fingers.leftIndexProximal);
+    const visible = f.vrm.humanoid.getNormalizedBoneNode("leftIndexProximal")?.quaternion.clone();
+    if (!visible) throw new Error("검지 본이 없습니다.");
+    f.vrm.humanoid.getNormalizedBoneNode("rightIndexProximal")?.rotation.set(0.5, 0.4, 0.3);
+    f.hook.rerender({ h: { ...f.host, webcamActive: true, trackingDataRef: { current: frame } } });
+    act(() => { expect(f.hook.result.current.input.handleCapturePose()).toBe(true); });
+    const saved = f.hook.result.current.authoring.snapshot.document;
+    const frozen = saved.pose.bones.leftIndexProximal;
+    if (!frozen) throw new Error("검지 본을 고정하지 못했습니다.");
+    expect(visible.angleTo(new Quaternion(...frozen))).toBeLessThan(1e-6);
+    expect(frozen).not.toEqual(before.pose.bones.leftIndexProximal);
+    expect(saved.pose.bones.rightIndexProximal).toEqual(before.pose.bones.rightIndexProximal);
+    expect(saved.pose.bones.head).toEqual(before.pose.bones.head);
+    expect(saved.pose.root).toEqual(before.pose.root);
+    expect(saved.expression).toEqual(before.expression);
+    expect(f.hook.result.current.authoring.snapshot.historyLength).toBe(1);
+    act(() => { f.hook.result.current.authoring.undo(); });
+    expect(f.hook.result.current.authoring.snapshot.document.pose).toEqual(before.pose);
+    act(() => { f.hook.result.current.authoring.redo(); });
+    expect(f.hook.result.current.authoring.snapshot.document.pose).toEqual(saved.pose);
+    await act(async () => { expect(await f.hook.result.current.authoring.saveNow()).toBe(true); });
+    f.hook.unmount();
+    const reopened = renderHook(() => useCharacterAuthoringAuthority(f.initial, "input-test", {
+      repository: f.repository, autosave: false, synchronizeProjection: false,
+    }));
+    await waitFor(() => expect(reopened.result.current.hydrated).toBe(true));
+    expect(JSON.stringify(reopened.result.current.snapshot.document.pose)).toBe(JSON.stringify(saved.pose));
+  });
+  it("얼굴과 양손을 고정하고, 다음 프레임에서 해제된 손은 오래된 버튼으로도 고정하지 않는다", async () => {
+    const f = fixture(); await ready(f);
+    const before = f.hook.result.current.authoring.snapshot.document;
+    const ref = { current: { faceDetected: true, bones: {}, expressions: { happy: 0.7 },
+      fingers: { leftIndexProximal: [0, 0, -0.5], rightIndexProximal: [0, 0, 0.5] } } };
+    f.hook.rerender({ h: { ...f.host, webcamActive: true, trackingDataRef: ref } });
+    const freeze = f.hook.result.current.input.handleCapturePose;
+    act(() => { expect(freeze()).toBe(true); });
+    const saved = f.hook.result.current.authoring.snapshot.document;
+    expect(saved.expression.weights.happy).toBe(0.7);
+    expect(saved.pose.bones.leftIndexProximal).not.toEqual(before.pose.bones.leftIndexProximal);
+    expect(saved.pose.bones.rightIndexProximal).not.toEqual(before.pose.bones.rightIndexProximal);
+    Object.assign(ref.current, { faceDetected: false, fingers: {} });
+    act(() => { expect(freeze()).toBe(false); });
+    expect(f.hook.result.current.authoring.snapshot.document).toBe(saved);
+    expect(f.host.setWebcamActive).toHaveBeenCalledTimes(1);
   });
   it.each([{ isCapturing: true }, { isSharingPose: true }, { persistentIkReconciling: true }, { activeModelId: "other" }])("사용할 수 없는 상태 %j에서는 문서를 변경하지 않는다", async (patch) => {
     const f = fixture(); await ready(f);

@@ -38,6 +38,7 @@ import { useCharacterDocumentHostRuntime } from "./use-character-document-host-r
 import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource, type CharacterPoseRuntimeSource } from "../pose-v3/character-pose-runtime-adapter";
 import { isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
+import { characterBodyLayer } from "../application/character-document-body";
 import { sanitizeAvatarForgeState, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { normalizeStudioVrmPoseTranslations } from "../../vrm/studio-vrm-pose-translations";
 
@@ -305,6 +306,7 @@ export function useCharacterPlatformWorkbench(
     return validateCharacterDocumentV3({
       ...migrated,
       look: { ...migrated.look, ...(garments ? { garments } : {}), ...(eyeHighlight ? { eyeHighlight } : {}) },
+      deformation: h.avatarForgeState ? { layers: [...migrated.deformation.layers, characterBodyLayer(sanitizeAvatarForgeState(h.avatarForgeState))] } : migrated.deformation,
       recipe: { ...migrated.recipe, slots: { ...migrated.recipe.slots,
         ...(migrated.recipe.slots.hair ? { hair: { ...migrated.recipe.slots.hair,
           overrides: Object.fromEntries(Object.entries(sanitizeAvatarForgeState(h.avatarForgeState ?? createAvatarForgeState()).hair)
@@ -607,6 +609,8 @@ export function useCharacterPlatformWorkbench(
     || ((documentV3.geometryStrokes.strokes.length > 0 || documentV3.look.materialOverrides.length > 0) && (renderExtras.status === "building" || renderExtras.status === "idle"));
   const visibleBinding = options.documentAuthority ? { ...uiBinding,
     busyReason: uiBinding.busyReason ?? renderProblem ?? (renderPending ? "캐릭터 원본을 화면에 적용하는 중이에요." : null),
+    precisionEditor: uiBinding.precisionEditor && { ...uiBinding.precisionEditor,
+      canContinue: uiBinding.precisionEditor.canContinue && !renderProblem },
     previewEntryId: uiBinding.previewEntryId ?? authoring.snapshot.previewCommandId,
   } : uiBinding;
   return Object.freeze({

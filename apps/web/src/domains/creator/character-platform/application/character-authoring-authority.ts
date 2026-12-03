@@ -154,7 +154,14 @@ export interface CharacterAuthoringJobToken {
   readonly startedAt: number;
 }
 
+/** 현재 편집 세션의 화면 설정만 동일한 사용자 명령과 함께 되돌린다. 원고에는 직렬화하지 않는다. */
+export interface CharacterAuthoringSessionEdit {
+  readonly apply: () => void;
+  readonly undo: () => void;
+}
+
 interface HistoryEntry {
+  readonly sessionEdit?: CharacterAuthoringSessionEdit;
   readonly command: CharacterAuthoringCommand;
   readonly before: CharacterDocumentV3;
   readonly after: CharacterDocumentV3;
@@ -231,18 +238,6 @@ function mergeRecordDelta<T>(
   return merged;
 }
 
-/** 의상 부위 색(G09)은 선택 필드다 — 값이 없으면 키를 남기지 않는다. */
-function withGarments(look: CharacterDocumentV3["look"], garments: CharacterDocumentV3["look"]["garments"]): CharacterDocumentV3["look"] {
-  const { garments: _previous, ...rest } = look;
-  return garments ? { ...rest, garments } : rest;
-}
-
-/** G10 눈 하이라이트도 바뀐 경우만 projection 값을 받는다(문서 권한 모드의 projection 에는 이 값이 없다). */
-function withEyeHighlight(look: CharacterDocumentV3["look"], eyeHighlight: CharacterDocumentV3["look"]["eyeHighlight"]): CharacterDocumentV3["look"] {
-  const { eyeHighlight: _previous, ...rest } = look;
-  return eyeHighlight ? { ...rest, eyeHighlight } : rest;
-}
-
 function mergeProjectionDelta(
   current: CharacterDocumentV3,
   previous: CharacterDocumentV3,
@@ -257,6 +252,10 @@ function mergeProjectionDelta(
   const deformation = Object.values(mergeRecordDelta(layerMap(current), layerMap(previous), layerMap(next)));
   const surfaceInk = changed(previous.surfaceInk, next.surfaceInk, current.surfaceInk);
   const poseChanged = previous.pose.poseId !== next.pose.poseId;
+  // 의상과 눈 하이라이트는 호환 화면에서 값이 바뀐 경우만 갱신하고 지운 필드는 생략한다.
+  const { garments: currentGarments, eyeHighlight: currentHighlight, ...look } = current.look;
+  const garments = changed(previous.look.garments, next.look.garments, currentGarments);
+  const eyeHighlight = changed(previous.look.eyeHighlight, next.look.eyeHighlight, currentHighlight);
   return {
     ...current,
     model: changed(previous.model, next.model, current.model),
@@ -269,9 +268,12 @@ function mergeProjectionDelta(
       handPose: mergeRecordDelta(current.recipe.handPose, previous.recipe.handPose, next.recipe.handPose),
     },
     deformation: { layers: deformation },
-    look: withEyeHighlight(withGarments({ ...current.look, colors: mergeRecordDelta(current.look.colors, previous.look.colors, next.look.colors) },
-      changed(previous.look.garments, next.look.garments, current.look.garments)),
-    changed(previous.look.eyeHighlight, next.look.eyeHighlight, current.look.eyeHighlight)),
+    look: {
+      ...look,
+      colors: mergeRecordDelta(look.colors, previous.look.colors, next.look.colors),
+      ...(garments ? { garments } : {}),
+      ...(eyeHighlight ? { eyeHighlight } : {}),
+    },
     expression: changed(previous.expression, next.expression, current.expression),
     pose: {
       ...(poseChanged ? next.pose : current.pose),
@@ -669,7 +671,7 @@ export class CharacterAuthoringAuthority {
     this.#emit();
   }
 
-  dispatch(command: CharacterAuthoringCommand): CharacterAuthoringReceipt {
+  dispatch(command: CharacterAuthoringCommand, sessionEdit?: CharacterAuthoringSessionEdit): CharacterAuthoringReceipt {
     if (this.#preview) {
       return receipt({
         command,
@@ -680,13 +682,15 @@ export class CharacterAuthoringAuthority {
       });
     }
     const result = dispatchCharacterAuthoringCommand(this.#document, command);
-    if (result.receipt.status !== "applied") return result.receipt;
+    if (result.receipt.status !== "applied" && !(sessionEdit && result.receipt.status === "noop")) return result.receipt;
     const entry: HistoryEntry = Object.freeze({
       command,
       before: this.#document,
       after: result.document,
+      sessionEdit,
       receipt: result.receipt,
     });
+    sessionEdit?.apply();
     this.#document = result.document;
     this.#undo.push(entry);
     if (this.#undo.length > this.#maxEntries) this.#undo.splice(0, this.#undo.length - this.#maxEntries);
@@ -695,8 +699,9 @@ export class CharacterAuthoringAuthority {
     return result.receipt;
   }
 
-  beginPreview(command: CharacterAuthoringCommand): CharacterAuthoringReceipt {
-    if (this.#preview) {
+  beginPreview(command: CharacterAuthoringCommand, updateOwn = false): CharacterAuthoringReceipt {
+    const updating = updateOwn && this.#preview?.command.commandId === command.commandId;
+    if (this.#preview && !updating) {
       return receipt({
         command,
         status: "invalid",
@@ -706,7 +711,7 @@ export class CharacterAuthoringAuthority {
       });
     }
     const staged = applyWithoutCommit(this.#document, command);
-    if (staged.receipt.status !== "applied") return staged.receipt;
+    if (staged.receipt.status !== "applied" && !(updating && staged.receipt.status === "noop")) return staged.receipt;
     this.#preview = Object.freeze({ command, base: this.#document, candidate: staged.document });
     this.#emit();
     return staged.receipt;
@@ -734,7 +739,9 @@ export class CharacterAuthoringAuthority {
       this.#emit();
       return stale;
     }
-    return this.dispatch({ ...preview.command, committedAt });
+    const result = this.dispatch({ ...preview.command, committedAt });
+    if (result.status !== "applied") this.#emit();
+    return result;
   }
 
   #restoreHistoricalSnapshot(snapshot: CharacterDocumentV3): void {
@@ -751,7 +758,8 @@ export class CharacterAuthoringAuthority {
     const entry = this.#undo.pop();
     if (!entry) return false;
     this.#redo.push(entry);
-    this.#restoreHistoricalSnapshot(entry.before);
+    entry.sessionEdit?.undo();
+    if (entry.after !== entry.before) this.#restoreHistoricalSnapshot(entry.before);
     this.#emit();
     return true;
   }
@@ -761,7 +769,8 @@ export class CharacterAuthoringAuthority {
     const entry = this.#redo.pop();
     if (!entry) return false;
     this.#undo.push(entry);
-    this.#restoreHistoricalSnapshot(entry.after);
+    entry.sessionEdit?.apply();
+    if (entry.after !== entry.before) this.#restoreHistoricalSnapshot(entry.after);
     this.#emit();
     return true;
   }

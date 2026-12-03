@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "glavni izbornik",
+  "studio.mainMenu.item.3d.character": "Studio za 3D likove",
   "studio.mainMenu.itemUnavailableHint": "Saznajte zašto ova naredba nije dostupna u trenutnom stanju.",
   "studio.mainMenu.unavailableReason": "Potrebni uvjeti",
   "studio.mainMenu.group.file.label": "Datoteka",

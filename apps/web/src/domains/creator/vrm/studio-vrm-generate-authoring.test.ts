@@ -215,6 +215,18 @@ describe("generate authoring: expressions", () => {
 describe("generate authoring: hair sway", () => {
   const base = createAvatarForgeState("hime-noble");
 
+  it.each([["romance-long", "back"], ["wave-diva", "wavy-back"], ["soft-bob", "back"]])(
+    "%s 뒤머리가 실제 스프링을 안정시킨 뒤에도 등을 따라 맞춘 위치를 유지한다", async (presetId, part) => {
+      const vrm = await loadVrmBytes(exportState(createAvatarForgeState(presetId)));
+      const tip = vrm.scene.getObjectByName(`HairJoint_${part}_3`);
+      if (!tip) throw new Error("뒤머리 끝 관절이 없습니다");
+      vrm.scene.updateMatrixWorld(true);
+      const rest = tip.getWorldPosition(new Vector3());
+      for (let frame = 0; frame < 200; frame++) vrm.update(1 / 60);
+      expect(tip.getWorldPosition(new Vector3()).distanceTo(rest)).toBeLessThan(0.006);
+    },
+  );
+
   it("multiplies every hair spring joint by the chosen preset", () => {
     const still = withAvatarForgeVrmAuthoring(base, { hairSway: applyStudioVrmHairSwayPreset(undefined, "still") });
     const before = gltfJson(exportState(base)).extensions.VRMC_springBone?.springs ?? [];

@@ -128,11 +128,13 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
       setRuntimeSyncPending("pose", true);
       setReceipt({ ...activeRequest, status: "pending", error: null });
       applyCharacterPoseRuntimeV3(runtime, resolvedPose);
+      // 임시 스폰 자세로 정착했던 옷과 머리카락을 원고의 실제 관절·충돌체에서 다시 계산한다.
+      if (!current.physicsPreview && !current.webcamActive && !current.idleAnimation) surface.resettlePhysics?.();
       pendingEcho.current = { request: activeRequest, bones: eulerBones, yOffset: resolvedPose.root.position[1], root: nextTranslations.root, bodyRotation };
       if (echoTimeout.current) clearTimeout(echoTimeout.current);
       echoTimeout.current = setTimeout(() => {
         if (!sameRequest(pendingEcho.current?.request ?? null, activeRequest) || !sameRequest(activeRequest, requestRef.current)) return;
-        pendingEcho.current = null;
+        // 지연을 표시한 뒤에도 같은 문서·모델의 정확한 화면 반영은 확인할 수 있다.
         echoTimeout.current = null;
         setRuntimeSyncPending("pose", false);
         fail("포즈 변경을 화면 상태에서 확인하지 못했어요. 포즈 연결을 다시 시도해 주세요.");

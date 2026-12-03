@@ -464,7 +464,7 @@ function commitWorkspaceActiveMesh(
   mesh: StudioEditableMesh,
 ): StudioHybridDccWorkspace {
   const session = hybridDccCommitGeometry(ws.session, assetId, mesh);
-  const bridge = mutateStudioSharedObjectGeometry(ws.bridge, assetId, hashStudioEditableMesh(mesh));
+  const bridge = mutateStudioSharedObjectGeometry(ws.bridge, assetId, session.state.geometry.records[assetId]!.meshHash);
   return { ...ws, session, bridge, activeAssetId: assetId };
 }
 

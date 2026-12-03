@@ -300,6 +300,7 @@ function validateOptionalLoopbackDatabaseUrl(rawDatabaseUrl, environment) {
   }
 }
 
+/** @param {{ environment?: NodeJS.ProcessEnv, envFileDatabaseUrl?: string }} [options] */
 export function resolveVitestDatabaseTarget({
   environment = process.env,
   envFileDatabaseUrl,

@@ -447,7 +447,7 @@ export function validateCharacterExportCompliance(
       labelKo: "수치 무결성 (NaN 0)",
       passed: finitePassed,
       detailKo: finitePassed
-        ? `전체 ${numericValues.length}개 셰이퍼 파라미터 유한 수치 통과`
+        ? `전체 ${numericValues.length}개 외형 조절값 유한 수치 통과`
         : `비정상 수치(NaN/Infinity) ${nanCount}건 발견`,
     },
     {

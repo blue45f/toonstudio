@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "תפריט ראשי",
+  "studio.mainMenu.item.3d.character": "סטודיו לדמויות תלת־ממד",
   "studio.mainMenu.itemUnavailableHint": "גלה מדוע פקודה זו אינה זמינה במצבה הנוכחי.",
   "studio.mainMenu.unavailableReason": "תנאים נדרשים",
   "studio.mainMenu.group.file.label": "קובץ",

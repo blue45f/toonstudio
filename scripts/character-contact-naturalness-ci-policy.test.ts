@@ -16,12 +16,15 @@ describe("Character contact naturalness CI bootstrap", () => {
     const paths = workflow.on.pull_request.paths;
     expect(workflow.on.push.paths).toEqual(paths);
     const reviewSources = [
+      "scripts/studio-vrm-grip-compiler.vitest.config.mts",
       "apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts",
       "apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-held-prop-contacts.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-idle-grip-body-clearance.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-grip-body-surface.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.ts",
+      "apps/web/src/domains/creator/vrm/use-studio-vrm-grip-intent.ts",
+      "apps/web/src/domains/creator/vrm/studio-vrm-grip-intent-handoff.test.tsx",
       "apps/web/src/domains/creator/vrm/studio-vrm-mug-collision-shape.ts",
     ];
     expect(paths).toEqual(expect.arrayContaining(reviewSources));

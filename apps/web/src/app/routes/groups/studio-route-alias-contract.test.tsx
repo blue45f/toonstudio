@@ -201,11 +201,31 @@ describe("/shaper registration", () => {
     const ko = readAppLocale("ko");
     const en = readAppLocale("en");
 
-    expect(ko["route.shaper"]).toBe("캐릭터 셰이퍼");
-    expect(en["route.shaper"]).toBe("Character Shaper");
+    expect(ko["route.shaper"]).toBe("3D 캐릭터 작업실");
+    expect(en["route.shaper"]).toBe("3D Character Studio");
     for (const key of ["nav.shaper", "footer.link.shaper", "footer.section.create", "footer.link.studio"]) {
       expect(typeof ko[key], key).toBe("string");
       expect(typeof en[key], key).toBe("string");
+    }
+  });
+
+  it("각 언어의 메뉴·도구 설정·내비게이션이 같은 3D 캐릭터 작업실 이름을 쓴다", () => {
+    const dictionaries = "apps/web/public/i18n";
+    const keys = [
+      ["app/nav", "nav.shaper"],
+      ["app/footer", "footer.link.shaper"],
+      ["studio/settings", "studio.settings.tool.characterShaper"],
+      ["studio/settings", "studio.settings.tool.vrm3d"],
+      ["studio/mainMenu", "studio.mainMenu.item.3d.character"],
+    ] as const;
+    for (const filename of readdirSync(path.resolve(process.cwd(), dictionaries, "app/route"))) {
+      const readLabel = (namespace: string, key: string): string =>
+        JSON.parse(readRepoFile(`${dictionaries}/${namespace}/${filename}`))[key];
+      const title = readLabel("app/route", "route.shaper");
+      expect(title, filename).toBeTruthy();
+      for (const [namespace, key] of keys) {
+        expect(readLabel(namespace, key), `${filename} · ${key}`).toBe(title);
+      }
     }
   });
 });

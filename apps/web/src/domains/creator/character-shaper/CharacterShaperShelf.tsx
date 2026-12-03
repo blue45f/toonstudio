@@ -439,7 +439,7 @@ function CharacterShaperShelfContent({
           </div>
         ) : null}
         {lockReason ? <p role="status" className="m-3 rounded-lg border border-warn/45 bg-warn/10 p-2 text-[0.7rem] text-warn">{lockReason}</p> : null}
-        {binding.previewEntryId ? (
+        {binding.previewEntryId && binding.catalog.entries.some(entry => entry.id === binding.previewEntryId) ? (
           <p role="status" className="mx-3 mt-2 rounded-xl border border-accent/45 bg-accent-soft px-3 py-2 text-[0.7rem] font-semibold text-accent">
             실제 3D 화면에서 후보를 미리 보는 중이에요. 클릭하면 한 번만 기록되고, Esc로 원래 상태로 돌아가요.
           </p>

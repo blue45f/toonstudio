@@ -1,3 +1,4 @@
+import { CHARACTER_BODY_LAYER, characterBodyLayer, readCharacterBodyLayer } from "../application/character-document-body";
 import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
 import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
 import { planCharacterSlotClear } from "../../character-shaper/character-shaper-apply-plan";
@@ -39,9 +40,17 @@ export function applyCharacterDocumentToHost(input: {
     const context = { snapshot: binding.snapshot, handSide: binding.handSide };
     const calls: (() => void)[] = [];
     const controls: Record<string, number> = {};
+    const bodyLayer = target.deformation.layers.find(layer => layer.enabled && layer.kind === "proportion" && layer.layerId === CHARACTER_BODY_LAYER);
     for (const layer of target.deformation.layers) {
       if (!layer.enabled) continue;
-      if (layer.kind === "semantic-morph") {
+      if (layer === bodyLayer && layer.kind === "proportion") {
+        const forge = sanitizeAvatarForgeState(h.avatarForgeState ?? createAvatarForgeState());
+        const next = readCharacterBodyLayer(layer, forge);
+        if (!same(characterBodyLayer(forge), characterBodyLayer(next))) {
+          if (!h.handleAvatarForgeChange) throw new Error("체형을 복원할 수 있는 관절 리그가 없습니다.");
+          calls.push(() => h.handleAvatarForgeChange(next));
+        }
+      } else if (layer.kind === "semantic-morph") {
         for (const [key, value] of Object.entries(layer.values)) controls[`morph.${key}`] = value;
       } else if (layer.kind === "control-cage" && layer.layerId === "deform:face-controls") {
         for (const [key, point] of Object.entries(layer.controlPoints)) controls[`face.${key}`] = point[0];
@@ -59,7 +68,8 @@ export function applyCharacterDocumentToHost(input: {
       }
     }
     const changedControls = Object.fromEntries(Object.entries(controls).filter(([key, value]) => current.customControls[key] !== value));
-    const displayedColors = deriveCharacterRecipe(characterDocumentSnapshot(target, binding.profile, binding.handSide)).colors;
+    const displayed = characterDocumentSnapshot(target, binding.profile, binding.handSide);
+    const displayedColors = deriveCharacterRecipe(displayed).colors;
     const colors = Object.fromEntries((Object.keys(displayedColors) as (keyof typeof displayedColors)[])
       .filter((key) => !same(displayedColors[key], current.colors[key]))
       .map((key) => [key, target.look.colors[key] ?? null]));
@@ -96,11 +106,14 @@ export function applyCharacterDocumentToHost(input: {
       // 표정 카드 선택은 가중치에서 파생된 표시다. 사용자 미소처럼 카드가 없는
       // 상태를 중립으로 초기화하면 아래의 정본 expression 적용에 영원히 도달하지 못한다.
       // 포즈와 마찬가지로 표정도 전용 문서 필드에서 한 번만 재생한다.
-      if (slot === "hair" || slot === "pose" || slot === "expression") continue;
+      if ((slot === "body" && bodyLayer) || slot === "hair" || slot === "pose" || slot === "expression") continue;
       if (controlPrefixes[slot]?.some((prefix) => Object.keys(controls).some((control) => control.startsWith(prefix)))) continue;
       const selection = target.recipe.slots[slot];
       if ((current.recipe.slots[slot]?.entryId ?? null) === (selection?.entryId ?? null)) continue;
       const selectedEntry = selection ? findCharacterSlotEntry(selection.entryId) : undefined;
+      // 눈동자 카드 표시는 크기와 색에서 파생된다. 크기가 맞으면 아래 팔레트가 사용자 색을 복원한다.
+      if (slot === "irises" && (!selection || selectedEntry?.apply.kind === "iris")
+        && (displayed.semanticMorphs.irisSize ?? 0) === (binding.snapshot.semanticMorphs.irisSize ?? 0)) continue;
       const restoringOriginal = selectedEntry?.apply.kind === "costume-original" || selectedEntry?.apply.kind === "none";
       if (selection && !restoringOriginal) schedulePreset({ slot, selections: [characterSelectionWithoutOverrides(selection)] });
       else {

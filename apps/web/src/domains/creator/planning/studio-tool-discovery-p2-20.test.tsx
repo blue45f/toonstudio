@@ -138,7 +138,7 @@ function stubNativeModal() {
 }
 
 describe("P2-20 도구 발견 — 한국어 별칭·초보 안내·기본 메뉴 진입로 점검", () => {
-  it("35종 전체 레일 도구가 한국어 작업 별칭을 보유하고 별칭 질의로 즉시 매칭된다", () => {
+  it("전체 레일 도구가 한국어 작업 별칭을 보유하고 별칭 질의로 즉시 매칭된다", () => {
     for (const tool of STUDIO_RAIL_TOOL_CATALOG) {
       const alias = STUDIO_RAIL_TOOL_ALIASES[tool.id];
       expect(alias, `${tool.id} 별칭 누락`).toBeTruthy();
@@ -156,7 +156,8 @@ describe("P2-20 도구 발견 — 한국어 별칭·초보 안내·기본 메뉴
       ["칸 나누기", "smart-shape"],
       ["식자", "text"],
       ["대사창", "bubble"],
-      ["셰이퍼", "character-shaper"],
+      ["셰이퍼", "vrm3d"],
+      ["3D 캐릭터 작업실", "vrm3d"],
       ["축 고정", "bg3d"],
       ["바닥 맞춤", "bg3d"],
       ["컷 댓글", "comment"],

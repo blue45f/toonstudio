@@ -41,6 +41,7 @@ import type {
 import type {
   TrackingOptions,
 } from "./studio-vrm-webcam-tracking";
+import { StudioVrmWebcamFreezeButton } from "./StudioVrmWebcamFreezeButton";
 import {
   CONTROL_BUTTON,
 } from "./StudioVrmPoserTypes";
@@ -413,17 +414,9 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                           </button>
 
                           {webcamActive && (
-                            <button
-                              type="button"
-                              className={cx(
-                                CONTROL_BUTTON,
-                                "flex-1 border-accent/50 bg-accent text-on-accent hover:bg-accent/90"
-                              )}
-                              onClick={handleCapturePose}
-                              disabled={!faceDetected}
-                            >
-                              포즈 · 표정 캡처
-                            </button>
+                            <StudioVrmWebcamFreezeButton face={Boolean(faceDetected)} hand={Boolean(h.handDetected)}
+                              className={cx(CONTROL_BUTTON, "flex-1 border-accent/50 bg-accent text-on-accent hover:bg-accent/90")}
+                              onClick={handleCapturePose} />
                           )}
                         </div>
 

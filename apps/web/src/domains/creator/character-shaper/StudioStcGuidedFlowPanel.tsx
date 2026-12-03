@@ -418,12 +418,12 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
           <p className="text-xs text-fg-3">얼굴형 항목: {draft.faceShapeEntryId}</p>
           {draft.needsReview.length > 0 ? (
             <p className="text-sm text-fg-2">
-              셰이퍼에서 다시 확인하면 좋은 항목: {draft.needsReview.join(", ")}
+              작업실에서 확인할 항목 {draft.needsReview.join(", ")}
             </p>
           ) : null}
           {flow.handedOff ? (
             <p role="status" className="text-sm font-bold text-fg">
-              셰이퍼로 초안을 보냈어요. 셰이퍼에서 다듬어 주세요.
+              초안을 작업실로 보냈어요.
             </p>
           ) : null}
         </div>
@@ -455,7 +455,7 @@ export function StudioStcGuidedFlowPanel(props: StudioStcGuidedFlowPanelProps) {
             onClick={handleHandOff}
             className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
           >
-            셰이퍼로 보내기
+            작업실로 보내기
           </button>
         )}
         {blockReason && flow.step !== "draft" ? <span className="text-xs text-fg-3">{blockReason}</span> : null}

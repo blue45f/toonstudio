@@ -712,14 +712,17 @@ describe("generate recipe → .vrm file reload", () => {
     }
   }, 60_000);
 
-  it("lets a larger head rest its side locks on the upper arms instead of throwing them off", async () => {
+  it.each([
+    { presetId: "wave-diva", version: 1 },
+    { presetId: "natural-short", version: 2 },
+  ] as const)("생성 v$version $presetId에서 머리를 키운 뒤 위팔에 닿은 가닥만 충돌을 풀고 되돌린다", async ({ presetId, version }) => {
     // 몸 캡슐 반경은 굵기(불변)를 따르고 `head` 아래 헤어는 머리와 함께 커진다. 그래서 포저에서
     // 머리 비율을 키우면 정지 옆머리가 내보낼 때는 비켜 가던 위팔 캡슐 안에 들어가, 첫 프레임부터
     // 수십 cm 밀려났다. 그런 그룹은 그 조인트에서만 잠시 빠지고, 슬라이더를 되돌리면 그대로 돌아온다.
-    const presetId = "wave-diva";
+    // 두 버전의 서로 다른 실루엣에서 실제 위팔에 닿는 가닥을 검사한다.
     const settle = async (stripBody: boolean) => {
       const vrm = await loadVrmBytes(
-        exportStudioVrmFromGenerateRecipe(createStudioVrmGenerateRecipe({ presetId })),
+        exportStudioVrmFromGenerateRecipe({ ...createStudioVrmGenerateRecipe({ presetId }), version }),
       );
       const joints = [...(vrm.springBoneManager?.joints ?? [])];
       const authored = joints.map((joint) => joint.colliderGroups.map((group) => group.name));

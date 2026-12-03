@@ -141,17 +141,30 @@ describe("generated VRM body-shape bake", () => {
     expect(bakeStudioVrmBodyShape(humanoid, {})).toBe(humanoid);
   });
 
-  it("bakes the girth into the body and garments and leaves the face's expression morphs alone", () => {
+  it.each([1, 2] as const)("bakes the girth into v%i body and garments and preserves the face's expression morphs", (version) => {
     const state = stateWith(SHAPE);
-    const neutral = buildStudioVrmHumanoidMesh(state);
+    const neutral = buildStudioVrmHumanoidMesh(state, version);
     const baked = bakeStudioVrmBodyShape(neutral, SHAPE);
     const body = baked.parts.find((part) => part.nodeName === "Body")!.primitives[0]!;
     const before = neutral.parts.find((part) => part.nodeName === "Body")!.primitives[0]!;
+    // 머리 메시 분할 수는 버전에 따라 다르다. 둘레가 바뀌어야 하는 몸 정점만 분모에 넣고 머리 정점은 고정을 검증한다.
+    const headJoint = neutral.rig.jointIndex.head;
+    let bodyCoordinates = 0;
     let moved = 0;
-    for (let index = 0; index < body.positions.length; index += 1) {
-      if (Math.abs(body.positions[index]! - before.positions[index]!) > 1e-6) moved += 1;
+    for (let vertex = 0; vertex < body.positions.length / 3; vertex += 1) {
+      const onHead = before.joints![vertex * 4] === headJoint && before.weights![vertex * 4] === 1;
+      for (let axis = 0; axis < 3; axis += 1) {
+        const index = vertex * 3 + axis;
+        const difference = Math.abs(body.positions[index]! - before.positions[index]!);
+        if (onHead) expect(difference).toBeLessThan(1e-6);
+        else {
+          bodyCoordinates += 1;
+          if (difference > 1e-6) moved += 1;
+        }
+      }
     }
-    expect(moved).toBeGreaterThan(body.positions.length / 6);
+    const sampledCoordinates = version === 1 ? body.positions.length : bodyCoordinates;
+    expect(moved).toBeGreaterThan(sampledCoordinates / 6);
     for (const name of ["Tops", "Bottoms"]) {
       const after = baked.parts.find((part) => part.nodeName === name)!.primitives[0]!;
       const original = neutral.parts.find((part) => part.nodeName === name)!.primitives[0]!;
@@ -173,7 +186,7 @@ describe("generated VRM body-shape bake", () => {
       { neckThickness: 1 }, { upperArmThickness: 1 }, { shoulderSlope: -1 }, { thighThickness: 1 }, { calfThickness: 1 }, pad,
     ];
     let resting = 0;
-    for (const hair of ["ponytail", "twintail", "hime"] as const) {
+    for (const hair of ["ponytail", "twintail", "hime", "long"] as const) {
       const neutral = buildStudioVrmHumanoidMesh(stateWith(undefined, { hair }));
       const neutralBody = createFaceClearance(neutral.parts.find((part) => part.nodeName === "Body")!.primitives[0]!);
       for (const shape of shapes) {
@@ -272,15 +285,15 @@ describe("generated VRM body-shape bake", () => {
     expect(baked.skirtRig!.joints.some((joint, index) => joint.worldRest !== neutral.skirtRig!.joints[index]!.worldRest)).toBe(true);
   });
 
-  it("exports spring colliders with the radii the runtime gives the neutral export for the same girth", async () => {
+  it.each(["long", "twintail", "ponytail"] as const)("exports %s spring colliders with the radii the runtime gives the neutral export for the same girth", async (hair) => {
     const shape: StudioVrmBodyShape = { thighThickness: 1, neckThickness: -1, upperArmThickness: -1, forearmThickness: 1, chestWidth: 1 };
     const radii = (vrm: VRM) => (vrm.springBoneManager?.colliders ?? []).map((collider) =>
       (collider.shape as unknown as { radius: number }).radius);
     const baked = await loadVrmBytes(exportStudioVrmFromGenerateRecipe(createStudioVrmGenerateRecipe({
-      state: stateWith(shape, { hair: "long", skirt: true }), allowDefaultPreset: false,
+      state: stateWith(shape, { hair, skirt: true }), allowDefaultPreset: false,
     })));
     const plain = await loadVrmBytes(exportStudioVrmFromGenerateRecipe(createStudioVrmGenerateRecipe({
-      state: stateWith(undefined, { hair: "long", skirt: true }), allowDefaultPreset: false,
+      state: stateWith(undefined, { hair, skirt: true }), allowDefaultPreset: false,
     })));
     const neutralRadii = radii(plain);
     const created = createStudioVrmProportionRigRuntime(

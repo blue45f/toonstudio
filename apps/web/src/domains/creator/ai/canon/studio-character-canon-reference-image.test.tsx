@@ -135,7 +135,7 @@ describe("sink 전달값 재조립", () => {
 
   it("3D 셰이퍼 스냅샷 입력은 제어 상태로 반영되며 위험 스킴은 미리보기에 렌더하지 않는다", () => {
     render(<StudioCharacterCanonEditor onSubmit={() => []} onCancel={() => undefined} />);
-    fireEvent.click(screen.getByRole("tab", { name: /3D 셰이퍼|3D Shaper/u }));
+    fireEvent.click(screen.getByRole("tab", { name: /3D 캐릭터 작업실|3D Character Studio/u }));
     const input = screen.getByPlaceholderText("https://…");
     const applyButton = screen.getByRole("button", { name: /적용|Apply/u });
 

@@ -211,8 +211,8 @@ export const ONBOARDING_DIORAMA_CHAPTERS: readonly DioramaChapterSpec[] = Object
     jewelImageSrc: "/assets/atelier/jewels/jewel-character-bust.webp",
     ambientPaperSrc: "/assets/atelier/papers/linen-canvas.webp",
     recommendedRoute: "/studio/assets/characters/new",
-    ctaLabelKo: "3D 캐릭터 셰이퍼 열기",
-    ctaLabelEn: "Open 3D Character Shaper",
+    ctaLabelKo: "3D 캐릭터 작업실 열기",
+    ctaLabelEn: "Open 3D Character Studio",
     capabilityChipsKo: ["cm 키 비율 동기화", "표정·포즈 프리셋", "배색 스와치 추출"],
     capabilityChipsEn: ["Metric cm Sync", "Pose & Face Presets", "Palette Extraction"],
     depthProfile: { perspectivePx: 980, tiltMaxDeg: 8, backgroundShiftPx: -13, midgroundShiftPx: 9, foregroundShiftPx: 19, jewelLiftPx: 26 },
@@ -640,7 +640,7 @@ function resolveWorkspaceRoute(
   if (goal === "character-turnaround") {
     return {
       chapterId: "character-sculpt",
-      route: { path: "/studio/assets/characters/new", fullHref: `/studio/assets/characters/new?genre=${genre}&preset=${medium}`, labelKo: "3D 캐릭터 셰이퍼", labelEn: "3D Character Shaper", ctaKo: "맞춤 3D 캐릭터 시트 시작", ctaEn: "Open 3D Character Shaper", queryParams: { genre, preset: medium } },
+      route: { path: "/studio/assets/characters/new", fullHref: `/studio/assets/characters/new?genre=${genre}&preset=${medium}`, labelKo: "3D 캐릭터 작업실", labelEn: "3D Character Studio", ctaKo: "맞춤 3D 캐릭터 시트 시작", ctaEn: "Open 3D Character Studio", queryParams: { genre, preset: medium } },
     };
   }
   if (goal === "team-collab-workflow") {

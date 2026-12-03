@@ -191,7 +191,7 @@ const ATELIER_PREBAKED_ASSET_GROUPS: readonly {
     items: [
       { src: "/assets/atelier/jewels/jewel-drawing-nib.webp", labelKo: "드로잉 잉크 닙", labelEn: "Drawing Ink Nib" },
       { src: "/assets/atelier/jewels/jewel-pigment-cup.webp", labelKo: "광학 안료 혼색", labelEn: "Optical Pigment" },
-      { src: "/assets/atelier/jewels/jewel-character-bust.webp", labelKo: "3D 캐릭터 셰이퍼", labelEn: "3D Character Shaper" },
+      { src: "/assets/atelier/jewels/jewel-character-bust.webp", labelKo: "3D 캐릭터 작업실", labelEn: "3D Character Studio" },
       { src: "/assets/atelier/jewels/jewel-studio-cube.webp", labelKo: "가상 스튜디오·배경", labelEn: "Virtual Studio" },
       { src: "/assets/atelier/jewels/jewel-acoustic-fork.webp", labelKo: "물리 음향·Foley", labelEn: "Physical Audio" },
       { src: "/assets/atelier/jewels/jewel-reels-slate.webp", labelKo: "영상 도구·출고", labelEn: "Video Tools & Export" },

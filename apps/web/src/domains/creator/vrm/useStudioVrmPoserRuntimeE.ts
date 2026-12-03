@@ -2,10 +2,12 @@
  * Studio VRM poser runtime slice extracted from `StudioVrmPoser.tsx` (behavior unchanged).
  * The caller passes one host object; this hook destructures the original local names.
  */
+import { studioVrmPresetSelection } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import { useEffect } from "react";
 
 import { createStudioVrmAuthoredFingerSnapshot } from "./studio-vrm-auto-grip-authority";
 import { serializeAvatarForgeState } from "./studio-vrm-avatar-forge";
+import { createStudioVrmCapturedScene } from "./studio-vrm-captured-scene";
 import { serializeCostume, type CostumeState, type CostumeSlot } from "./studio-vrm-costume";
 import { applyStudioVrmCostumeState } from "./studio-vrm-costume-runtime";
 import { pendingStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
@@ -46,9 +48,6 @@ import {
   STUDIO_VRM_HUMANOID_BONES,
   STUDIO_VRM_MODEL_MAX_BYTES,
   STUDIO_VRM_SCENE_DOCUMENT_VERSION,
-  normalizeStudioVrmSceneDocument,
-  parseStudioVrmSceneDocument,
-  serializeStudioVrmSceneDocument,
   type StudioVrmPoseBoneMap,
   type StudioVrmSceneDocument,
   type StudioVrmSceneModel,
@@ -409,8 +408,8 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     const authoredFingers = createStudioVrmAuthoredFingerSnapshot(fingerEdits);
     const jointProfile = createStudioVrmRigProfileSelection(rigJointProfile);
     if (!jointProfile) return null;
-
-    const normalized = normalizeStudioVrmSceneDocument({
+    const presetSelection = studioVrmPresetSelection(h.activePoseId, h.activeExpressionId);
+    return createStudioVrmCapturedScene({
       kind: "studio-vrm-scene",
       version: STUDIO_VRM_SCENE_DOCUMENT_VERSION,
       model,
@@ -453,9 +452,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
         backgroundColor: insertBackgroundColor,
       },
       surfacePaint,
-    });
-    const serialized = serializeStudioVrmSceneDocument(normalized);
-    return serialized ? parseStudioVrmSceneDocument(serialized) : null;
+    }, presetSelection);
   }
 
   function handleInsert() {

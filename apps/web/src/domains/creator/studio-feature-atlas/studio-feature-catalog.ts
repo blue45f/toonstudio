@@ -161,7 +161,7 @@ export const STUDIO_FEATURE_AXES: readonly StudioFeatureAxis[] = [
         id: "feat-character-shaper-3view",
         scope: "screen-guide",
         axisId: "character-3d-bg",
-        titleKo: "캐릭터 셰이퍼 · 3면 설정집 생성",
+        titleKo: "3D 캐릭터 작업실 · 3면 설정집 생성",
         summaryKo:
           "캐릭터 비율과 설정집 관련 화면 안내예요. 선택 모델과 화면에서 제공하는 출력 범위를 확인하세요.",
         route: "/studio/character",

@@ -40,6 +40,8 @@ export interface CharacterRangeControlProps {
   readonly defaultValue: number;
   readonly format?: (value: number) => string;
   /** Preview may update the controlled value; the pre-edit value is retained independently. */
+  /** 다른 캐릭터가 같은 슬롯을 열면 입력 중이던 숫자도 취소한다. */
+  readonly editOwner?: object;
   readonly onPreview?: (value: number) => void;
   /** Optional host transaction rollback. Otherwise onPreview receives the original value. */
   readonly onCancel?: () => void;
@@ -51,7 +53,7 @@ export interface CharacterRangeControlProps {
 
 export function CharacterRangeControl({
   label, value, min, max, step, unit, defaultValue, format, onPreview, onCancel, onCommit,
-  disabled = false, hint, id,
+  disabled = false, hint, id, editOwner,
 }: CharacterRangeControlProps) {
   const generatedId = useId();
   const rangeId = id ?? `${generatedId}-range`;
@@ -107,6 +109,13 @@ export function CharacterRangeControl({
   });
 
   useEffect(() => () => rollbackRef.current(), []);
+  const previousOwner = useRef(editOwner);
+  useEffect(() => {
+    if (previousOwner.current === editOwner) return;
+    previousOwner.current = editOwner;
+    pointerRef.current = null;
+    cancelRef.current();
+  }, [editOwner]);
 
   useEffect(() => {
     if (!disabled) return;

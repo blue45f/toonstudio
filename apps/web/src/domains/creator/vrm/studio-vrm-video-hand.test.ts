@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { planStudioVrmWebcamFreeze } from "./studio-vrm-webcam-freeze";
+import { serializeFullVrmState } from "./studio-vrm-poser-utils";
+import { commitStudioVrmFullStateHistoryTransaction, createStudioVrmFullStateHistory, stepStudioVrmFullStateHistory } from "./studio-vrm-state-history";
 import { createStudioVrmVideoHandFrameResult } from "./studio-vrm-video-hand";
 
 function hand(offset = 0): Array<{ x: number; y: number; z: number }> {
@@ -130,5 +133,33 @@ describe("studio VRM 실시간(VIDEO) 손 경계", () => {
       minimumHandednessConfidence: 7,
     });
     expect(frame.detectedSides).toEqual(["left"]);
+  });
+});
+
+
+describe("고급 포저의 웹캠 고정", () => {
+  const before = serializeFullVrmState({ modelId: "shion", expressionWeights: { happy: 0.5 }, bones: { head: { rotation: [0, 0.1, 0] } },
+    fingerOverrides: { rightIndexProximal: [0.1, 0, 0], leftIndexProximal: [0, 0, -0.1] } });
+  it("검출한 손만 저장하고 undo·redo와 직렬화 뒤 다시 같은 모양을 얻는다", () => {
+    const after = planStudioVrmWebcamFreeze(before, { faceDetected: false, bones: { head: [0, 0.6, 0] }, expressions: { happy: 0 },
+      fingers: { leftIndexProximal: [0, 0, -0.8] }, displayedFingers: { leftIndexProximal: [0, 0.2, -0.7] } }, [], () => true);
+    expect(after?.bones).toEqual(before.bones);
+    expect(after?.expressionWeights).toEqual(before.expressionWeights);
+    expect(after?.fingerOverrides).toEqual({ ...before.fingerOverrides, leftIndexProximal: [0, 0.2, -0.7] });
+    if (!after) throw new Error("손 포즈 고정 실패");
+    const history = commitStudioVrmFullStateHistoryTransaction(createStudioVrmFullStateHistory(), before, after, "shion");
+    expect(history.entries).toHaveLength(2);
+    const undone = stepStudioVrmFullStateHistory(history, -1, "shion");
+    expect(undone.snapshot).toEqual(before);
+    expect(stepStudioVrmFullStateHistory(undone.history, 1, "shion").snapshot).toEqual(after);
+    expect(serializeFullVrmState(JSON.parse(JSON.stringify(after)))).toEqual(after);
+  });
+  it("손이 사라지거나 검출된 관절이 잠겼으면 고정을 건너뛴다", () => {
+    const frame = { faceDetected: false, bones: {}, expressions: {} };
+    expect(planStudioVrmWebcamFreeze(before, { ...frame, fingers: {} }, [], () => true)).toBeNull();
+    expect(planStudioVrmWebcamFreeze(before, { ...frame, fingers: { leftIndexProximal: [0, 0, -0.8] } },
+      ["leftIndexProximal"], () => true)).toBeNull();
+    expect(planStudioVrmWebcamFreeze(before, { ...frame, faceDetected: true, expressions: { happy: 0.8 } }, [], () => true))
+      .toMatchObject({ expressionWeights: { happy: 0.8 }, fingerOverrides: before.fingerOverrides });
   });
 });

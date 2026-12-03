@@ -147,7 +147,7 @@ export const appRoutes: AppRouteMeta[] = [
   { path: "/studio/assets", label: "route.studioAssets", canonicalSurfaceId: "create", surfaceRole: "작품 재료 — 제작 소재를 관리하는 표면", tier: "contextual", stage: "produce" },
   { path: "/studio/analytics", label: "route.creatorAnalytics", canonicalSurfaceId: "create", surfaceRole: "창작자 분석 — 작품 성과 지표를 보는 표면", tier: "contextual", stage: "operate" },
   { path: "/production", label: "route.production", canonicalSurfaceId: "create", surfaceRole: "프로덕션 — 프로젝트 단위 제작 허브", tier: "primary", stage: "produce" },
-  { path: "/shaper", label: "route.shaper", canonicalSurfaceId: "create", surfaceRole: "셰이퍼 — 형상·3D 제작 도구 표면", tier: "contextual", stage: "produce" },
+  { path: "/shaper", label: "route.shaper", canonicalSurfaceId: "create", surfaceRole: "3D 캐릭터 작업실 소개와 제작 도구 안내", tier: "contextual", stage: "produce" },
   { path: "/character", label: "route.shaper", canonicalSurfaceId: "create", surfaceRole: "캐릭터 진입 별칭 — 정본 캐릭터 제작 화면으로 연결하는 호환 리다이렉트", tier: "redirect", stage: "produce" },
   { path: "/draw-app", label: "route.studio", canonicalSurfaceId: "create", surfaceRole: "드로잉 앱 실행 별칭 — 설치형 드로잉 캔버스 시작 경로로 연결하는 호환 리다이렉트", tier: "redirect", stage: "produce" },
   // 마켓

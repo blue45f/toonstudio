@@ -11,7 +11,9 @@
  * the runtime gates the catalogue load and the preview/apply calls on that surface being active —
  * and restores the previous tab when the drawer closes.
  */
-import { ImagePlus, Info, LoaderCircle, PersonStanding, Pipette, Snowflake, TriangleAlert, Video, VideoOff, X } from "lucide-react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioVrmWebcamFreezeButton } from "../vrm/StudioVrmWebcamFreezeButton";
+import { ImagePlus, Info, LoaderCircle, PersonStanding, Pipette, TriangleAlert, Video, VideoOff, X } from "lucide-react";
 import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -121,6 +123,7 @@ export function CharacterShaperReferenceDrawer({
   onClose,
 }: CharacterShaperReferenceDrawerProps) {
   const t = useT();
+  const bt = useBilingual("CharacterShaperReferenceDrawer");
   const tabsId = useId();
   const hostRef = useRef(h);
   const tabRefs = useRef(new Map<DrawerMode, HTMLButtonElement | null>());
@@ -705,6 +708,7 @@ export function CharacterShaperReferenceDrawer({
     ? t("studio.character.reference.webcamEngineRecovery", "추적 모델을 준비하지 못했어요. 연결을 확인한 뒤 다시 시도하거나 사진 포즈를 사용해 주세요.")
     : t("studio.character.reference.webcamCameraRecovery", "브라우저의 사이트 설정에서 카메라 권한을 확인하고, 카메라를 사용하는 다른 앱을 닫은 뒤 다시 시도해 주세요. 카메라 없이 사진 포즈도 사용할 수 있어요.");
   const faceDetected = Boolean(h.faceDetected);
+  const handDetected = Boolean(h.handDetected);
   const showConsent = Boolean(h.showConsent);
   const tracking = (h.trackingOptions ?? {}) as Partial<TrackingOptions>;
   const setTracking = (patch: Partial<TrackingOptions>) => {
@@ -724,13 +728,12 @@ export function CharacterShaperReferenceDrawer({
     <div className="space-y-3">
       {!h.vrm ? (
         <p className="rounded-xl border border-dashed border-line bg-card/50 px-3 py-3 text-[0.68rem] leading-relaxed text-fg-3">
-          모델을 먼저 불러오면 웹캠으로 표정과 머리 각도를 옮길 수 있어요.
+          {bt("모델을 불러오면 웹캠으로 포즈와 표정, 손 모양을 옮길 수 있습니다.", "Load a model to capture a pose, expression or hand shape with your camera.")}
         </p>
       ) : (
         <>
           <p className="text-[0.68rem] leading-relaxed text-fg-3">
-            카메라 영상은 기기 안에서만 분석되고 어디에도 보내지 않아요. 원하는 순간에 &ldquo;표정 굳히기&rdquo;를 누르면
-            현재 표정과 머리 각도가 모델에 남아요.
+            {bt("카메라 영상은 기기 안에서만 분석합니다. 손만 보이면 그 손의 모양만 고정할 수 있습니다.", "Camera video is processed on your device. Show just a hand to freeze its pose on its own.")}
           </p>
 
           {webcamActive ? (
@@ -749,9 +752,9 @@ export function CharacterShaperReferenceDrawer({
               >
                 <span
                   aria-hidden
-                  className={cn("size-1.5 rounded-full", faceDetected ? "bg-good" : "bg-warn")}
+                  className={cn("size-1.5 rounded-full", faceDetected || handDetected ? "bg-good" : "bg-warn")}
                 />
-                {faceDetected ? frozenStatus3Text("studio.frozenStatus3.refDrawer.faceDetected", "얼굴 감지됨") : frozenStatus3Text("studio.frozenStatus3.refDrawer.faceSearching", "얼굴을 찾는 중")}
+                {handDetected ? (faceDetected ? bt("얼굴과 손 감지됨", "Face and hands detected") : bt("손 감지됨", "Hand detected")) : faceDetected ? frozenStatus3Text("studio.frozenStatus3.refDrawer.faceDetected", "얼굴 감지됨") : frozenStatus3Text("studio.frozenStatus3.refDrawer.faceSearching", "얼굴을 찾는 중")}
               </p>
             </div>
           ) : null}
@@ -815,16 +818,8 @@ export function CharacterShaperReferenceDrawer({
                     : webcamError ? t("studio.character.reference.retryWebcam", "카메라 다시 시도") : "트래킹 시작"}
               </button>
               {webcamActive ? (
-                <button
-                  type="button"
-                  className={cn(PRIMARY_BUTTON, "flex-1")}
-                  disabled={!faceDetected}
-                  title={faceDetected ? "지금 표정과 머리 각도를 모델에 남겨요" : "얼굴이 보일 때 사용할 수 있어요"}
-                  onClick={() => h.handleCapturePose?.()}
-                >
-                  <Snowflake size={14} aria-hidden />
-                  표정 굳히기
-                </button>
+                <StudioVrmWebcamFreezeButton face={faceDetected} hand={handDetected}
+                  className={cn(PRIMARY_BUTTON, "flex-1")} onClick={() => h.handleCapturePose?.()} />
               ) : null}
             </div>
           ) : null}

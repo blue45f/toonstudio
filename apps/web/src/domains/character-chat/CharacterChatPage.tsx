@@ -342,7 +342,7 @@ export function CharacterChatPage() {
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
           >
             <Box size={14} aria-hidden />
-            {t("3D 캐릭터 셰이퍼 열기", "Open 3D Character Shaper")}
+            {t("3D 캐릭터 작업실 열기", "Open 3D Character Studio")}
           </Link>
           <Link
             href="/character-chat/manage"

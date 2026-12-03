@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_VRM_POSER_IMPLEMENTATION_FILES } from "./studio-vrm-poser-implementation-source";
@@ -113,10 +114,24 @@ describe("Studio VRM broadcast preview product boundary", () => {
     expect(poser).toContain("texturePaintMutationBlockedRef.current = mutationSnapshot.texturePaint");
     expect(poser).toContain("wardrobeMutationBlockedRef.current = mutationSnapshot.wardrobe");
     expect(poser).toContain("useLayoutEffect(() => {\n    return () => {");
-    expect(poser).not.toMatch(/render:\s*\{[\s\S]{0,300}broadcast/iu);
-    const canonicalSceneStart = poser.indexOf("const normalized = normalizeStudioVrmSceneDocument({");
+    // 출력 설정 객체 전체를 검사한다. 뒤따르는 캡처 함수의 방송 잠금은 별도 동작이다.
+    const renderSettings = (await Promise.all(POSER_PATHS.map(async path => {
+      const source = ts.createSourceFile(path, await readFile(path, "utf8"), ts.ScriptTarget.Latest);
+      const settings: string[] = [];
+      function visit(node: ts.Node): void {
+        if (ts.isPropertyAssignment(node) && node.name.getText(source) === "render") {
+          settings.push(node.initializer.getText(source));
+        }
+        ts.forEachChild(node, visit);
+      }
+      visit(source);
+      return settings;
+    }))).flat();
+    expect(renderSettings.length).toBeGreaterThan(0);
+    for (const setting of renderSettings) expect(setting).not.toMatch(/broadcast/iu);
+    const canonicalSceneStart = poser.indexOf("return createStudioVrmCapturedScene({");
     const canonicalSceneEnd = poser.indexOf(
-      "const serialized = serializeStudioVrmSceneDocument(normalized);",
+      "}, presetSelection);",
       canonicalSceneStart,
     );
     expect(canonicalSceneStart).toBeGreaterThan(-1);

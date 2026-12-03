@@ -56,7 +56,7 @@ describe("StudioCharacterShaper render-failure recovery", () => {
     const onClose = vi.fn();
     render(<StudioCharacterShaper {...props({ onClose })} />);
 
-    const recovery = screen.getByRole("alertdialog", { name: "캐릭터 셰이퍼를 계속 열 수 없어요." });
+    const recovery = screen.getByRole("alertdialog", { name: "3D 캐릭터 작업실을 계속 열 수 없어요." });
     expect(recovery.textContent).toContain("그래픽 가속(WebGL)");
     // 원고와 편집 기록은 그대로라는 점을 알린다.
     expect(recovery.textContent).toContain("현재 원고와 편집 기록은 그대로 보존되어 있어요");

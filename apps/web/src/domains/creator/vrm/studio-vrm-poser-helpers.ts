@@ -7,7 +7,9 @@ import * as THREE from "three";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import { planStudio3dInsertCaptureSize } from "../scene-3d/studio-3d-insert-capture-plan";
-import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES, POSER_FINGER_BONES } from "../studio-pose-presets";
+import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES, pickNaturalIdlePose, POSER_FINGER_BONES } from "../studio-pose-presets";
+import { isStudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
 import { createTwoBoneDefaultPoleTarget } from "../studio-rig-two-bone-ik";
 
 import { STUDIO_VRM_HTML_FALLBACK_ERROR as HTML_FALLBACK_VRM_ERROR } from "./studio-vrm-asset-runtime";
@@ -102,6 +104,21 @@ export function extractStudioVrmFingerRotations(
   return {
     ...createStudioVrmHandPose("left", leftPose),
     ...createStudioVrmHandPose("right", rightPose),
+  };
+}
+
+/** 새 모델에 적용하는 자동 포즈는 실제 정규화 뼈대에 있는 몸·손가락 관절만 소유한다. */
+export function buildStudioVrmSpawnPose(vrm: VRM, modelId: string) {
+  const preset = pickNaturalIdlePose(modelId);
+  function supported<T>(values: Partial<Record<VRMHumanBoneName, T>>): Partial<Record<VRMHumanBoneName, T>> {
+    return Object.fromEntries(Object.entries(values).filter(([name]) =>
+      isStudioHumanoidBoneName(name) && vrm.humanoid.getNormalizedBoneNode(name)));
+  }
+  return {
+    id: preset.id,
+    yOffset: preset.yOffset ?? 0,
+    bones: retargetStudioVrmPresetTorso(vrm, supported(stripFingerBones(preset.bones))),
+    fingerEdits: supported(extractStudioVrmFingerRotations(preset.bones)),
   };
 }
 

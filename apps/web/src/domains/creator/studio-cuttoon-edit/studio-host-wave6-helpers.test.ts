@@ -1096,19 +1096,21 @@ describe("Wave 6 StudioCuttoonEditorHost 추출 헬퍼 단위 검증", () => {
       expect(flushViewport).toHaveBeenCalledTimes(1);
 
       const setMenu = vi.fn();
-      runStudioCompanionPanelCommand({
-        command: "bubble",
+      const companionPanel = {
         setMenu,
         setTool: vi.fn(),
         companionPendingTextTimerRef: { current: null },
         setLeftPanelOpenWithOverride: vi.fn(),
         companionUiRef: { current: { uiDensityMode: "simple", canvasOnlyMode: false } },
         setStudioUiDensityFromCompanion: vi.fn(),
-        setPoserVrmOpen: vi.fn(),
+        setCharacterShaperOpen: vi.fn(),
         setBg3dOpen: vi.fn(),
         setCanvasOnlyMode: vi.fn(),
-      });
+      };
+      runStudioCompanionPanelCommand({ ...companionPanel, command: "bubble" });
       expect(setMenu).toHaveBeenCalledWith("bubble");
+      runStudioCompanionPanelCommand({ ...companionPanel, command: "3d-character" });
+      expect(companionPanel.setCharacterShaperOpen).toHaveBeenCalledWith(true);
 
       const navigate = vi.fn();
       runStudioLinked3dRecoveryNoticeCleanupEffect({

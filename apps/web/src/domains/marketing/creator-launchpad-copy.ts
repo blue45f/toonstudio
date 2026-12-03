@@ -83,7 +83,7 @@ export const CREATOR_LAUNCHPAD_COPY: Record<"ko" | "en", CreatorLaunchpadCopy> =
     goals: {
       draw: { label: "자유롭게 그리기", description: "스케치, 표지, 한 장면부터", result: "드로잉 캔버스", steps: ["캔버스 규격 선택", "브러시와 레이어 준비", "첫 선과 색 기록"] },
       comic: { label: "컷으로 이야기하기", description: "4컷부터 세로 웹툰까지", result: "컷툰 작업 공간", steps: ["컷 흐름 정하기", "장면과 대사 배치", "읽기 순서 점검"] },
-      character: { label: "캐릭터와 포즈", description: "비율과 표정, 구도를 빠르게", result: "캐릭터 셰이퍼", steps: ["체형과 실루엣 선택", "표정과 포즈 조정", "장면 구도로 내보내기"] },
+      character: { label: "캐릭터와 포즈", description: "비율과 표정, 구도를 빠르게", result: "3D 캐릭터 작업실", steps: ["체형과 실루엣 선택", "표정과 포즈 조정", "장면 구도로 내보내기"] },
       materials: { label: "자료와 재료 모으기", description: "배경, 소품, 레퍼런스부터", result: "소재와 리서치 데스크", steps: ["장면 목적 정리", "이용 조건과 출처 확인", "작업 보드에 연결"] },
     },
     paces: {
@@ -126,7 +126,7 @@ export const CREATOR_LAUNCHPAD_COPY: Record<"ko" | "en", CreatorLaunchpadCopy> =
     goals: {
       draw: { label: "Draw freely", description: "Sketches, covers and single scenes", result: "Drawing canvas", steps: ["Choose a canvas format", "Prepare brushes and layers", "Capture the first line and color"] },
       comic: { label: "Tell it in panels", description: "From four panels to vertical comics", result: "Comic workspace", steps: ["Set the panel rhythm", "Place scenes and dialogue", "Review the reading order"] },
-      character: { label: "Shape a character", description: "Proportion, expression and pose", result: "Character shaper", steps: ["Choose body and silhouette", "Adjust expression and pose", "Send the composition to a scene"] },
+      character: { label: "Shape a character", description: "Proportion, expression and pose", result: "3D Character Studio", steps: ["Choose body and silhouette", "Adjust expression and pose", "Send the composition to a scene"] },
       materials: { label: "Gather materials", description: "Backgrounds, props and references", result: "Asset and research desk", steps: ["Define the scene need", "Check rights and sources", "Connect it to the work board"] },
     },
     paces: {

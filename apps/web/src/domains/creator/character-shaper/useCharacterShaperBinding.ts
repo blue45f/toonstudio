@@ -742,13 +742,12 @@ export function useCharacterShaperBinding(
   }, [captureHostState, runSteps, pushHistory]);
 
   /** Precision edits share the commit path so one completed drag is one undo step, not many. */
-  const commitSteps = useCallback((label: string, steps: readonly CharacterApplyStep[]) => {
-    if (busyRef.current !== null || steps.length === 0) return;
+  const commitPrecision = useCallback((label: string, apply: () => boolean) => {
+    if (busyRef.current !== null) return;
     if (previewRef.current !== null) cancelPreview();
     const before = captureHostState();
-    runSteps(steps);
-    pushHistory(label, before);
-  }, [cancelPreview, captureHostState, runSteps, pushHistory]);
+    if (apply()) pushHistory(label, before);
+  }, [cancelPreview, captureHostState, pushHistory]);
 
   const planContext = useMemo<CharacterShaperPlanContext>(() => ({
     snapshot,
@@ -909,24 +908,18 @@ export function useCharacterShaperBinding(
     pushHistory("처음 상태로 되돌리기", before);
   }, [cancelPreview, captureHostState, restoreHostState, pushHistory]);
 
-  const commitFaceParams = useCallback((face: Partial<CharacterHostSnapshot["forgeFace"]>, label: string) => {
-    commitSteps(label, [{ kind: "forge-face", face }]);
-  }, [commitSteps]);
-
-  const commitSemanticMorphs = useCallback((morphs: CharacterSemanticMorphBundle, label: string) => {
-    commitSteps(label, [{ kind: "semantic-morph", morphs }]);
-  }, [commitSteps]);
-
-  const commitHairParams = useCallback((hair: Record<string, unknown>, label: string) => {
-    commitSteps(label, [{ kind: "forge-hair", hair: hair as Partial<AvatarForgeHairParams> }]);
-  }, [commitSteps]);
-
-  const commitColor = useCallback((target: keyof CharacterRecipe["colors"], color: string | null) => {
-    if (busyRef.current !== null) return;
-    if (previewRef.current !== null) cancelPreview();
-    const before = captureHostState();
-    if (runSteps([], { [target]: color })) pushHistory(`색: ${COLOR_LABELS[target]}`, before);
-  }, [cancelPreview, captureHostState, runSteps, pushHistory]);
+  const commitBodyShape = useCallback((forge: AvatarForgeState, label: string) => {
+    const host = hostRef.current;
+    if (host.handleAvatarForgeChange) commitPrecision(label, () => { host.handleAvatarForgeChange(forge); return true; });
+  }, [commitPrecision]);
+  const commitFaceParams = useCallback((face: Partial<CharacterHostSnapshot["forgeFace"]>, label: string) =>
+    commitPrecision(label, () => runSteps([{ kind: "forge-face", face }])), [commitPrecision, runSteps]);
+  const commitSemanticMorphs = useCallback((morphs: CharacterSemanticMorphBundle, label: string) =>
+    commitPrecision(label, () => runSteps([{ kind: "semantic-morph", morphs }])), [commitPrecision, runSteps]);
+  const commitHairParams = useCallback((hair: Record<string, unknown>, label: string) =>
+    commitPrecision(label, () => runSteps([{ kind: "forge-hair", hair: hair as Partial<AvatarForgeHairParams> }])), [commitPrecision, runSteps]);
+  const commitColor = useCallback((target: keyof CharacterRecipe["colors"], color: string | null) =>
+    commitPrecision(`색: ${COLOR_LABELS[target]}`, () => runSteps([], { [target]: color })), [commitPrecision, runSteps]);
 
   const commitPreset = useCallback<CharacterShaperBinding["commitPreset"]>((preset, document, options) => {
     const blocked = busyRef.current;
@@ -1074,7 +1067,7 @@ export function useCharacterShaperBinding(
     redo,
     setCompareActive,
     resetToBaseline,
-    commitFaceParams,
+    commitBodyShape, commitFaceParams,
     commitSemanticMorphs,
     commitHairParams,
     commitColor,
@@ -1111,7 +1104,7 @@ export function useCharacterShaperBinding(
     redo,
     setCompareActive,
     resetToBaseline,
-    commitFaceParams,
+    commitBodyShape, commitFaceParams,
     commitSemanticMorphs,
     commitHairParams,
     commitColor,

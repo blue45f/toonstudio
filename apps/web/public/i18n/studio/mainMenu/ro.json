@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "meniul principal",
+  "studio.mainMenu.item.3d.character": "Studio de personaje 3D",
   "studio.mainMenu.itemUnavailableHint": "Aflați de ce această comandă nu este disponibilă în starea curentă.",
   "studio.mainMenu.unavailableReason": "Condiții necesare",
   "studio.mainMenu.group.file.label": "Fișier",

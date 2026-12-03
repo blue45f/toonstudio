@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "menu utama",
+  "studio.mainMenu.item.3d.character": "Studio Karakter 3D",
   "studio.mainMenu.itemUnavailableHint": "Cari tahu mengapa perintah ini tidak tersedia dalam kondisi saat ini.",
   "studio.mainMenu.unavailableReason": "Syarat penggunaan",
   "studio.mainMenu.group.file.label": "File",

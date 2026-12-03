@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "κύριο μενού",
+  "studio.mainMenu.item.3d.character": "Στούντιο τρισδιάστατων χαρακτήρων",
   "studio.mainMenu.itemUnavailableHint": "Μάθετε γιατί αυτή η εντολή δεν είναι διαθέσιμη στην τρέχουσα κατάστασή της.",
   "studio.mainMenu.unavailableReason": "Προϋποθέσεις χρήσης",
   "studio.mainMenu.group.file.label": "Αρχείο",

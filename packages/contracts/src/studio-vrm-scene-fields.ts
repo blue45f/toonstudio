@@ -8,7 +8,33 @@ export function hasVrmSceneFields(value: unknown, keys: readonly string[]): valu
 const root = ["kind", "version", "model", "pose", "expressions", "camera", "appearance", "rig", "props", "sceneProps",
   "lighting", "lightingTone", "physics", "env", "render", "surfacePaint"];
 
-const linkedRoot = [...root, "characterDocumentId"];
+const optionalRoot = ["characterDocumentId", "presetSelection"];
+
+export interface StudioVrmPresetSelection {
+  readonly poseId?: string;
+  readonly expressionId?: string;
+}
+
+/** 사용자 포즈의 한글·공백과 원래 ID를 보존한다. */
+export function isStudioVrmPresetId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= 256
+    && value === value.trim() && !containsControlCharacter(value)
+    && !UNSAFE_REFERENCE_PATTERN.test(value) && !FORBIDDEN_KEYS.has(value.toLowerCase());
+}
+
+export function studioVrmPresetSelection(poseId: unknown, expressionId: unknown): StudioVrmPresetSelection | undefined {
+  const pose = isStudioVrmPresetId(poseId);
+  const expression = isStudioVrmPresetId(expressionId);
+  if (!pose && !expression) return undefined;
+  return { ...(pose ? { poseId } : {}), ...(expression ? { expressionId } : {}) };
+}
+
+function isStudioVrmPresetSelection(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const entries = Object.entries(value);
+  return entries.length > 0 && entries.every(([key, id]) =>
+    (key === "poseId" || key === "expressionId") && isStudioVrmPresetId(id));
+}
 
 /** 제작 문서의 네임스페이스를 허용하되 파일·원격 주소와 예약 키를 식별자로 사용하지 않는다. */
 export function isStudioVrmCharacterDocumentId(value: unknown): value is string {
@@ -18,8 +44,10 @@ export function isStudioVrmCharacterDocumentId(value: unknown): value is string 
 
 /** 개인 원고의 v6 정규 판독과 팀 컷 수신에서 같은 필수 필드를 검사한다. */
 export function hasStudioVrmV6Fields(v: unknown): v is Fields & { rig: Fields; pose: Fields & { translations: Fields } } {
-  if (!hasVrmSceneFields(v, root)
-    && !(hasVrmSceneFields(v, linkedRoot) && isStudioVrmCharacterDocumentId(v.characterDocumentId))) return false;
+  if (typeof v !== "object" || v === null
+    || !hasVrmSceneFields(v, root.concat(optionalRoot.filter(key => Object.hasOwn(v, key))))
+    || (Object.hasOwn(v, "characterDocumentId") && !isStudioVrmCharacterDocumentId(v.characterDocumentId))
+    || (Object.hasOwn(v, "presetSelection") && !isStudioVrmPresetSelection(v.presetSelection))) return false;
   return v.kind === "studio-vrm-scene" && v.version === 6
     && hasVrmSceneFields(v.rig, ["version", "jointProfile", "fullBodyIk", "footPlant", "floorHeight"])
     && hasVrmSceneFields(v.pose, ["bones", "yOffset", "bodyRotationY", "fingerOverrides", "translations", "ikConstraints"])

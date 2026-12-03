@@ -1,9 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- 카탈로그·본 오프셋과 그 카탈로그 전용 R3F 렌더러가 하나의 정적 소유 경계다. */
 import { createPortal } from "@react-three/fiber";
-import { Fragment, useLayoutEffect, useRef, type FC } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FC } from "react";
 import * as THREE from "three";
 
 import { harmonizeStudioVrmPropObject } from "./studio-vrm-custom-part-harmonizer";
+import { buildOpenUmbrella } from "./studio-vrm-open-umbrella";
 import { d, type Vec3 } from "./studio-vrm-poser-utils";
 
 import type { ScenePropAttachmentConfig as PropAttachmentConfig } from "./studio-vrm-scene-props";
@@ -647,18 +648,14 @@ function PropGuitar({ scale: s }: { scale: number }) {
 }
 
 function PropUmbrella({ scale: s }: { scale: number }) {
-  return (
-    <group scale={s}>
-      {/* canopy */}
-      <mesh position={[0, 3.0, 0]}><coneGeometry args={[1.5, 0.6, 8]} /><meshStandardMaterial color={0xec4899} side={2} /></mesh>
-      {/* shaft */}
-      <mesh position={[0, 1.5, 0]}><cylinderGeometry args={[0.04, 0.04, 3.0, 8]} /><meshStandardMaterial color={0x374151} /></mesh>
-      {/* handle */}
-      <mesh position={[0.15, 0, 0]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.15, 0.03, 8, 12, Math.PI]} /><meshStandardMaterial color={0x374151} /></mesh>
-      {/* tip */}
-      <mesh position={[0, 3.35, 0]}><sphereGeometry args={[0.06, 8, 8]} /><meshStandardMaterial color={0x374151} /></mesh>
-    </group>
-  );
+  const [parts] = useState(() => buildOpenUmbrella(THREE, "#386b6c"));
+  useEffect(() => () => { for (const part of parts) part.geometry.dispose(); }, [parts]);
+  // 장면 소품의 기존 지름(3.0)·높이(3.59)와 오른쪽으로 말린 손잡이 방향을 유지한다.
+  return <group scale={[-5 * s, 4.416 * s, 5 * s]} position-y={1.533 * s}>
+    {parts.map(part => <mesh key={part.name} name={`umbrella-${part.name}`} geometry={part.geometry} castShadow receiveShadow>
+      <meshStandardMaterial color={part.color} roughness={part.roughness} metalness={part.metalness} side={THREE.DoubleSide} />
+    </mesh>)}
+  </group>;
 }
 
 function PropHammer({ scale: s }: { scale: number }) {

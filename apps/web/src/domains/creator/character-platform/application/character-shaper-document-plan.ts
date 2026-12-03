@@ -1,3 +1,4 @@
+import { CHARACTER_BODY_LAYER } from "./character-document-body";
 import { mergeAvatarForgeHair } from "../../vrm/studio-vrm-hair-sections";
 import { Euler, Quaternion } from "three";
 
@@ -228,6 +229,7 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
   const replacedLayers = new Set<string>();
   if (steps.some((step) => step.kind === "forge-face")) replacedLayers.add("deform:face-controls");
   if (steps.some((step) => step.kind === "semantic-morph")) replacedLayers.add("deform:semantic-morphs");
+  if (steps.some(step => step.kind === "proportion")) replacedLayers.add(CHARACTER_BODY_LAYER);
   const nextColors = { ...document.look.colors };
   for (const key of Object.keys(recipe.colors) as (keyof typeof recipe.colors)[]) {
     if (recipe.colors[key] !== beforeRecipe.colors[key]) nextColors[key] = recipe.colors[key];

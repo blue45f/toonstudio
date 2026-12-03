@@ -327,7 +327,7 @@ export function StudioQuickStartPanel({
     },
     {
       id: "character",
-      label: localizeText(t, "캐릭터·포즈", "studio.quickStart.step.character.label"),
+      label: localizeText(t, "3D 캐릭터 작업실", "studio.settings.tool.vrm3d"),
       hint: localizeText(t, "2D·3D 인물 배치", "studio.quickStart.step.character.hint"),
       icon: Smile,
       onClick: onOpenCharacter,

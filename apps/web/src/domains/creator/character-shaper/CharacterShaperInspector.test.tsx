@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
 import {
@@ -437,12 +438,26 @@ describe("CharacterShaperInspector per slot", () => {
     // 모델 B 는 새 중립 상태로 열린다. 패드도 가운데에서 다시 시작하고, 둘레만 움직이면 관절 비율은 B 의 중립 그대로다.
     const second = makeHost({ vrm: {}, activeModelId: "model-b" });
     view.rerender(<CharacterShaperInspector h={second} binding={binding} slot="body" hoveredEntryId={null} />);
-    expect(matrix.getAttribute("aria-valuetext")).toBe(centre);
-    fireEvent.click(pad.getByRole("tab", { name: "하체" }));
-    expect((pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).value).toBe("0");
-    fireEvent.change(pad.getByRole("slider", { name: "허벅지 굵기" }), { target: { value: "0.3" } });
+    const secondPad = within(screen.getByTestId("studio-body-ratio-matrix-pad"));
+    expect(secondPad.getByRole("slider", { name: "2D 체형 비율 매트릭스 패드" }).getAttribute("aria-valuetext")).toBe(centre);
+    fireEvent.click(secondPad.getByRole("tab", { name: "하체" }));
+    expect((secondPad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement).value).toBe("0");
+    fireEvent.change(secondPad.getByRole("slider", { name: "허벅지 굵기" }), { target: { value: "0.3" } });
     const onB = (second.handleAvatarForgeChange as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
     expect(onB.proportions).toEqual({ ...(second.avatarForgeState as { proportions: object }).proportions, bodyShape: { thighThickness: 0.3 } });
+  });
+
+  it("체형 매트릭스에서 현재 모델의 키를 보존하고 목 길이와 굵기를 각각 조절한다", () => {
+    const forge = createAvatarForgeState();
+    const h = makeHost({ avatarForgeState: { ...forge, proportions: { ...forge.proportions, overallHeight: 1.25 } } });
+    renderInspector("body", { h });
+    fireEvent.click(screen.getByText("2D 체형 매트릭스 · 21슬라이더 · 3분할 헤어"));
+    expect((screen.getByRole("slider", { name: "목 굵기" }) as HTMLInputElement).disabled).toBe(false);
+    const panel = screen.getByLabelText("체형 매트릭스 및 3분할 헤어 편집기");
+    fireEvent.change(within(panel).getByRole("slider", { name: "목 길이" }), { target: { value: "0.05" } });
+    expect(h.handleAvatarForgeChange).toHaveBeenLastCalledWith(expect.objectContaining({
+      proportions: expect.objectContaining({ overallHeight: 1.25, neckLength: 1.012 }),
+    }));
   });
 
   it("body disables the proportion ranges while the rig is applying", () => {

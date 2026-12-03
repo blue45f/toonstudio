@@ -43,7 +43,6 @@ import {
   STUDIO_VRM_SCENE_DOCUMENT_KIND,
   STUDIO_VRM_SCENE_DOCUMENT_MAX_BYTES,
   migrateStudioVrmSceneDocument,
-  parseStudioVrmLegacyFragment,
   parseStudioVrmSceneDocument,
   serializeStudioVrmSceneDocument,
   type StudioVrmSurfacePaintTexture,
@@ -54,7 +53,7 @@ import {
   STUDIO_VRM_TEXTURE_PAINT_ARTIFACT_SCHEMA_VERSION,
   verifyStudioVrmTexturePaintArtifact,
 } from "./vrm/studio-vrm-texture-paint-artifact";
-import { SAMPLE_VRMS } from "./vrm/vrm-library";
+import { archiveStudioVrmImageFragment } from "./project/archive/studio-project-archive-vrm-fragment";
 
 import type {
   StudioBg3dGlbBudgetProfiles,
@@ -1247,7 +1246,6 @@ function migrateLegacyStudio3dImageFragments(project: Record<string, unknown>): 
       if (!/^data:image\/(?:png|jpeg|gif|webp);base64,/iu.test(baseDataUrl)) continue;
       if (
         element.bg3dScene !== undefined
-        || element.vrmScene !== undefined
         || encodedFragment.length === 0
         || textEncoder.encode(encodedFragment).byteLength
           > Math.max(
@@ -1269,30 +1267,12 @@ function migrateLegacyStudio3dImageFragments(project: Record<string, unknown>): 
         isRecord(decoded)
         && (decoded.tool === "vrm-poser" || (decoded.tool === undefined && decoded.modelId !== undefined))
       ) {
-        const migratedVrm = parseStudioVrmLegacyFragment(element.src, {
-          bundledModels: SAMPLE_VRMS.map(({ id, name }) => ({ id, name })),
-        });
-        if (!migratedVrm) {
-          fail("PROJECT_INVALID", "legacyFigureFragmentParseFailed", { pointer });
-        }
-        if (migratedVrm.status === "unresolved-model") {
-          fail("PROJECT_INVALID", "legacyVrmReopenRequired", { pointer });
-        }
-        const canonicalVrmSceneJson = serializeStudioVrmSceneDocument(migratedVrm.document);
-        if (!canonicalVrmSceneJson) {
-          fail("PROJECT_INVALID", "legacyFigureSceneNotCanonical", {
-            pointer,
-          });
-        }
-        value[index] = {
-          ...element,
-          src: migratedVrm.rasterSrc,
-          vrmScene: JSON.parse(canonicalVrmSceneJson) as unknown,
-        };
+        value[index] = { ...element, ...archiveStudioVrmImageFragment(element.src, element.vrmScene, decoded, pointer) };
         continue;
       }
       if (
-        !isRecord(decoded)
+        element.vrmScene !== undefined
+        || !isRecord(decoded)
         || decoded.tool !== "bg3d"
         || !Array.isArray(decoded.primitives)
       ) {

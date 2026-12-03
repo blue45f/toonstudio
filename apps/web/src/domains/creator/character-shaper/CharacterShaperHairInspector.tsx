@@ -112,7 +112,7 @@ export function CharacterShaperHairInspector({
           }))}
           onSelect={(id) => binding.commitHairParams({ bangStyle: id }, `헤어: 앞머리 ${id}`)}
         />
-        <HairRange hair={hair} limitKey="fringe" locked={locked} onCommit={commitNumber} />
+        <HairRange binding={binding} hair={hair} limitKey="fringe" locked={locked} onCommit={commitNumber} />
       </InspectorSection>
       <InspectorSection title="헤어 팔레트">
         <CharacterChipGroup
@@ -153,8 +153,8 @@ export function CharacterShaperHairInspector({
             binding.commitHairParams({ tipColor: color }, "헤어: 끝 색");
           }}
         />
-        <HairRange hair={hair} limitKey="gradientPosition" locked={locked} onCommit={commitNumber} />
-        <HairRange hair={hair} limitKey="gradientSoftness" locked={locked} onCommit={commitNumber} />
+        <HairRange binding={binding} hair={hair} limitKey="gradientPosition" locked={locked} onCommit={commitNumber} />
+        <HairRange binding={binding} hair={hair} limitKey="gradientSoftness" locked={locked} onCommit={commitNumber} />
       </InspectorSection>
       <InspectorSection
         title="하이라이트·브릿지"
@@ -247,10 +247,10 @@ export function CharacterShaperHairInspector({
           </button>
         </div>
         {HAIR_SHAPE_KEYS.map((key) => (
-          <HairRange key={key} hair={hair} limitKey={key} locked={locked} onCommit={commitNumber} />
+          <HairRange binding={binding} key={key} hair={hair} limitKey={key} locked={locked} onCommit={commitNumber} />
         ))}
         {tied ? (
-          <HairRange hair={hair} limitKey="tailHeight" locked={locked} onCommit={commitNumber} />
+          <HairRange binding={binding} hair={hair} limitKey="tailHeight" locked={locked} onCommit={commitNumber} />
         ) : (
           <InspectorNote>묶음 높이는 포니테일, 트윈테일, 번, 땋은 머리·반묶음에서 조절할 수 있어요.</InspectorNote>
         )}

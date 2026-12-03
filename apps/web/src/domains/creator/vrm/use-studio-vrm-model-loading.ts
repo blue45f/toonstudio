@@ -47,7 +47,7 @@ export type StudioVrmModelLoadingContext = {
   activeModelIdRef: MutableRef<string>;
   broadcastPreviewActive: boolean;
   clearCurrentVrm: () => void;
-  installVrm: (nextVrm: VRM, nextModelName: string, nextModelId: string) => void;
+  installVrm: (nextVrm: VRM, nextModelName: string, nextModelId: string, modelHash?: string) => void;
   libraryEntries: VrmLibraryEntry[];
   loadRequestRef: MutableRef<number>;
   memoryVrmModelsRef: MutableRef<Map<string, VrmStoredModelWithContentIdentity>>;
@@ -69,7 +69,7 @@ export type StudioVrmModelLoadingContext = {
 export type StudioVrmModelLoading = {
   handleDeleteEntry: (entry: VrmLibraryEntry) => Promise<void>;
   handleFileChange: (event: ChangeEvent<HTMLInputElement>) => Promise<void>;
-  handleGeneratedVrmFile: (file: File) => Promise<void>;
+  handleGeneratedVrmFile: (file: File, signal?: AbortSignal) => Promise<boolean>;
   handleSampleLoad: () => void;
   loadModelFromLibraryEntry: (entry: VrmLibraryEntry) => void;
 };
@@ -138,7 +138,7 @@ export function useStudioVrmModelLoading({
           return;
         }
         try {
-          installVrm(loadedVrm, nextModelName, nextModelId);
+          installVrm(loadedVrm, nextModelName, nextModelId, cutPaintSession?.entry.contentHash);
         } catch (installError: unknown) {
           handleLoadFailure(requestId, installError);
         }
@@ -200,7 +200,7 @@ export function useStudioVrmModelLoading({
             disposeVrm(loadedVrm);
             return;
           }
-          installVrm(loadedVrm, storedModel.name, storedModel.id);
+          installVrm(loadedVrm, storedModel.name, storedModel.id, storedModel.contentHash);
         } finally {
           if (requestId === loadRequestRef.current) {
             activeLoadAbortRef.current = null;
@@ -309,7 +309,9 @@ export function useStudioVrmModelLoading({
     loadModelFromLibraryEntry(SAMPLE_VRM_ENTRIES[0]);
   }
 
-  async function handleGeneratedVrmFile(file: File) {
+  async function handleGeneratedVrmFile(file: File, signal?: AbortSignal) {
+    if (signal?.aborted || broadcastPreviewActive || cutPaintSession) return false;
+    const sourceRequest = loadRequestRef.current;
     setIsUploading(true);
     setLibraryError("");
     try {
@@ -328,10 +330,14 @@ export function useStudioVrmModelLoading({
         entry,
         ...current.filter((candidate) => candidate.id !== entry.id),
       ]);
+      // 파일을 저장하는 사이 창을 닫거나 다른 모델을 열었다면 그 편집 대상을 유지한다.
+      if (signal?.aborted || sourceRequest !== loadRequestRef.current) return false;
       loadModelFromLibraryEntry(entry);
+      return true;
     } catch (caughtError: unknown) {
       setLibraryStatus("error");
       setLibraryError(libraryErrorMessage(caughtError, "생성한 VRM을 라이브러리에 넣지 못했어요."));
+      return false;
     } finally {
       setIsUploading(false);
     }

@@ -158,7 +158,7 @@ export function StudioCharacterCanonEditor({
   const tabs: readonly { readonly id: ReferenceTab; readonly label: string; readonly icon: typeof ImagePlus }[] = [
     { id: "upload", label: bt("업로드", "Upload"), icon: ImagePlus },
     { id: "avatar", label: bt("기본 아바타", "Sample avatars"), icon: UserRound },
-    { id: "shaper", label: bt("3D 셰이퍼", "3D Shaper"), icon: Shapes },
+    { id: "shaper", label: bt("3D 캐릭터 작업실", "3D Character Studio"), icon: Shapes },
   ];
 
   return (
@@ -332,8 +332,8 @@ export function StudioCharacterCanonEditor({
           <div className="mt-2 rounded-lg border border-line bg-card p-3 text-xs leading-relaxed text-fg-2">
             <p>
               {bt(
-                "3D 캐릭터 셰이퍼에서 만든 캐릭터의 스냅샷을 레퍼런스로 쓸 수 있어요. 셰이퍼에서 스냅샷을 저장한 뒤 아래에 붙여넣거나 파일로 올리세요.",
-                "Use a snapshot from the 3D Character Shaper as reference. Save a snapshot in the Shaper, then paste it below or upload the file.",
+                "3D 캐릭터 작업실에서 만든 캐릭터의 스냅샷을 레퍼런스로 쓸 수 있어요. 작업실에서 스냅샷을 저장한 뒤 아래에 붙여넣거나 파일로 올리세요.",
+                "Use a snapshot from the 3D Character Studio as reference. Save a snapshot in the character studio, then paste it below or upload the file.",
               )}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -344,7 +344,7 @@ export function StudioCharacterCanonEditor({
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold hover:bg-raised"
               >
                 <Shapes size={14} aria-hidden />
-                {bt("3D 셰이퍼 열기", "Open 3D Shaper")}
+                {bt("3D 캐릭터 작업실 열기", "Open 3D Character Studio")}
               </a>
             </div>
             <label className="mt-2 block text-[0.68rem] font-semibold text-fg-3">
@@ -363,7 +363,7 @@ export function StudioCharacterCanonEditor({
                     if (event.key !== "Enter") return;
                     const trimmed = shaperUrl.trim();
                     if (trimmed) {
-                      pickReference(trimmed, "shaper", bt("3D 셰이퍼 스냅샷", "3D Shaper snapshot"));
+                      pickReference(trimmed, "shaper", bt("3D 캐릭터 작업실 스냅샷", "3D Character Studio snapshot"));
                     }
                   }}
                 />
@@ -373,7 +373,7 @@ export function StudioCharacterCanonEditor({
                   onClick={() => {
                     const trimmed = shaperUrl.trim();
                     if (trimmed) {
-                      pickReference(trimmed, "shaper", bt("3D 셰이퍼 스냅샷", "3D Shaper snapshot"));
+                      pickReference(trimmed, "shaper", bt("3D 캐릭터 작업실 스냅샷", "3D Character Studio snapshot"));
                     }
                   }}
                   className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-semibold hover:bg-raised disabled:opacity-60"

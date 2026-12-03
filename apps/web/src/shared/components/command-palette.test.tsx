@@ -195,7 +195,10 @@ describe("CommandPalette", () => {
     });
   });
 
-  it("스튜디오 편집 화면(/studio/work/demo)에서 경쟁 앱 용어 검색 후 Enter 시 라이브 명령 브리지로 즉시 실행되고 화면을 이탈하지 않는다", async () => {
+  it.each([
+    ["컬러드롭", "페인트 버킷 (채우기)", "tool.fill"],
+    ["/쉐이퍼", "3D 캐릭터 작업실", "insert.character-3d"],
+  ])("열린 원고에서 %s 검색 후 Enter를 누르면 %s을 즉시 실행한다", async (query, name, commandId) => {
     const onOpenChange = vi.fn();
     const executedCommands: string[] = [];
     resetStudioCommandSearchBridgeForTests();
@@ -211,12 +214,12 @@ describe("CommandPalette", () => {
       render(<CommandPalette open={true} onOpenChange={onOpenChange} />);
       const input = screen.getByRole("combobox");
       await act(async () => {
-        fireEvent.input(input, { target: { value: "컬러드롭" } });
-        fireEvent.change(input, { target: { value: "컬러드롭" } });
+        fireEvent.input(input, { target: { value: query } });
+        fireEvent.change(input, { target: { value: query } });
       });
 
       await waitFor(() => {
-        expect(screen.getAllByText("페인트 버킷 (채우기)").length).toBeGreaterThan(0);
+        expect(screen.getAllByText(name).length).toBeGreaterThan(0);
       });
 
       await act(async () => {
@@ -224,7 +227,7 @@ describe("CommandPalette", () => {
       });
 
       await waitFor(() => {
-        expect(executedCommands).toEqual(["tool.fill"]);
+        expect(executedCommands).toEqual([commandId]);
         expect(onOpenChange).toHaveBeenCalledWith(false);
       });
       expect(mockPush).not.toHaveBeenCalled();

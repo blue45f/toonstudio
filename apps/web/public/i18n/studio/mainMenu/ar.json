@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "القائمة الرئيسية",
+  "studio.mainMenu.item.3d.character": "استوديو الشخصيات ثلاثية الأبعاد",
   "studio.mainMenu.itemUnavailableHint": "اكتشف سبب عدم توفر هذا الأمر في حالته الحالية.",
   "studio.mainMenu.unavailableReason": "الشروط المطلوبة",
   "studio.mainMenu.group.file.label": "ملف",

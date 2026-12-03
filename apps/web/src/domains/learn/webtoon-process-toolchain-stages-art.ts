@@ -186,10 +186,10 @@ export const TOOLCHAIN_STAGES_ART: readonly ProcessToolchainStage[] = [
         pricing: "freemium",
       },
       {
-        name: { ko: "캐릭터 셰이퍼", en: "Character Shaper" },
+        name: { ko: "3D 캐릭터 작업실", en: "3D Character Studio" },
         role: {
-          ko: "3D 캐릭터의 체형과 포즈를 빚는 셰이퍼",
-          en: "Shaper for sculpting 3D character bodies and poses",
+          ko: "3D 캐릭터의 체형을 조절하고 포즈를 잡는 도구",
+          en: "Adjust 3D body proportions and pose characters",
         },
         kind: "builtin",
         href: "/studio/assets/characters/new",

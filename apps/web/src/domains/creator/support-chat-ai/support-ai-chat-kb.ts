@@ -197,7 +197,7 @@ export const SUPPORT_LOCAL_KB: Readonly<Record<SupportAiTopicId, SupportLocalKbE
       "캐릭터가 바닥에서 뜨거나 선화가 깨진다면 VRM 발 접지 기준점과 카메라 Near 클리핑 값을 확인해 주세요. 특정 파일만 불러오기가 실패하면 파일 포맷(VRM/GLB)과 용량을 담아 담당자 연결로 보내 주세요.",
     steps: [
       "3D 배경 작업실(/studio/bg3d)에서 컷 구도에 맞는 화각(FOV)과 광원 방향을 먼저 고정하세요.",
-      "포즈 스튜디오(/studio/poser) 또는 캐릭터 셰이퍼에서 VRM 포즈를 맞춘 뒤 같은 화각으로 합성하세요.",
+      "3D 캐릭터 작업실에서 VRM 포즈를 맞춘 뒤 같은 화각으로 합성하세요.",
       "NPR 선화와 음영 레이어를 분리해 2D 캔버스에서 채색·말풍선으로 마무리하세요.",
     ],
     followUpSteps: [
@@ -208,7 +208,7 @@ export const SUPPORT_LOCAL_KB: Readonly<Record<SupportAiTopicId, SupportLocalKbE
     actionLinks: [
       { id: "act-bg3d", label: "3D 배경 작업실", to: "/studio/bg3d", kind: "primary" },
       { id: "act-poser", label: "포즈 스튜디오 열기", to: "/studio/poser", kind: "secondary" },
-      { id: "act-shaper", label: "캐릭터 셰이퍼", to: "/studio/assets/characters/new", kind: "secondary" },
+      { id: "act-shaper", label: "3D 캐릭터 작업실", to: "/studio/assets/characters/new", kind: "secondary" },
     ],
     followUpPrompts: [
       "VRM 모델이 불러와지지 않아요",

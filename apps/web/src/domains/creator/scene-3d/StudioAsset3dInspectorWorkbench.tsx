@@ -30,7 +30,7 @@ const WORKBENCH_MODES: ReadonlyArray<{
   readonly id: StudioAsset3dWorkbenchMode;
   readonly labelKo: string;
 }> = Object.freeze([
-  { id: "Normal", labelKo: "일반 / 셰이퍼 (Normal)" },
+  { id: "Normal", labelKo: "일반 (Normal)" },
   { id: "TextureEdit", labelKo: "PBR 브러시 (TextureEdit)" },
   { id: "Rigging", labelKo: "리깅 / 웨이트 (Rigging)" },
   { id: "Part", labelKo: "서브메시 분리 (Part)" },
@@ -351,7 +351,7 @@ export function StudioAsset3dInspectorWorkbench({
         >
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold text-fg">
-              웹툰 세계관 3D 셰이퍼 (25축 연속 커스터마이징)
+              웹툰 인물 외형 조절 (25개 축)
             </h3>
             <label
               htmlFor={`${baseId}-primary-universe`}
@@ -428,7 +428,7 @@ export function StudioAsset3dInspectorWorkbench({
           <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card/90 p-2.5 text-[0.72rem] text-fg-2 backdrop-blur-[10px]">
             <div>
               <div className="flex items-center justify-between gap-2 font-semibold text-fg">
-                <span>실시간 셰이퍼 & 턴테이블 메트릭</span>
+                <span>인물 외형과 회전 보기 측정값</span>
                 <span className="rounded bg-[rgba(84,231,250,0.1)] px-1.5 py-0.5 font-mono text-[0.62rem] font-semibold text-[#54e7fa]">
                   25-AXIS SHAPER
                 </span>

@@ -306,6 +306,13 @@ export function restorePerspectiveCamera(
   invalidate();
 }
 
+/** 같은 VRM의 셰이퍼·고급 편집 화면이 공유하는 재편집 시점. */
+export interface StudioVrmCutCamera {
+  readonly vrm: VRM;
+  settings: StudioVrmCameraSettings;
+  read?: ViewportApi["readCamera"];
+}
+
 export type ViewportApi = {
   pauseOrbit?: () => () => void;
   zoomBy: (factor: number) => void;

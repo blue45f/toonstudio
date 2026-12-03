@@ -7,6 +7,7 @@ import { acquireStudioVrmPropAsset, type StudioVrmPropAssetLease } from "./studi
 import { propDefById, type PropInstance } from "./studio-vrm-props";
 
 import type { VrmPropRigMetrics } from "./studio-vrm-prop-rig";
+import type { StudioVrmGripFrameIntent } from "./use-studio-vrm-grip-intent";
 import type { VRM } from "@pixiv/three-vrm";
 
 const FRAME_BUDGET_MS = 8;
@@ -16,17 +17,18 @@ type ClearancePass = NonNullable<ReturnType<typeof createIdleGripBodyClearance>>
 /** 본체 프레임(-3) 이후, 소품 추종(-2) 이전에 팔과 손목을 같은 위치로 옮긴다. */
 export function useStudioVrmIdleGripClearance(
   vrm: VRM, items: readonly PropInstance[], metrics: VrmPropRigMetrics, locked: readonly string[],
-  poseId: string | undefined, rigRevision: number | undefined, capturePaused: boolean,
+  poseId: string | undefined, rigRevision: number | undefined, capturePaused: boolean, intent?: StudioVrmGripFrameIntent,
 ) {
   const invalidate = useThree(state => state.invalidate);
   const active = useRef<ClearancePass[]>([]);
   const status = useRef<{ ticket: ReturnType<typeof createStudioVrmGripSettlement>; loads: number; arms: boolean; fingers: boolean; deadline: number } | null>(null);
   useLayoutEffect(() => {
-    const eligible = idleGripClearanceItems(items, metrics, poseId);
+    const eligible = intent?.eligible ?? idleGripClearanceItems(items, metrics, poseId);
     if (!eligible.length) return;
     const leases: StudioVrmPropAssetLease[] = [];
     let disposed = false;
-    const generation = { ticket: createStudioVrmGripSettlement(vrm, invalidate), loads: 0, arms: false, fingers: false, deadline: 0 };
+    const ticket = intent?.attach(invalidate) ?? createStudioVrmGripSettlement(vrm, invalidate);
+    const generation = { ticket, loads: 0, arms: false, fingers: false, deadline: 0 };
     status.current = generation;
     for (const id of new Set(eligible.map(item => item.propId))) {
       const geometry = propDefById(id)?.geometrySource;
@@ -55,7 +57,7 @@ export function useStudioVrmIdleGripClearance(
       leases.forEach(lease => lease.release());
       invalidate();
     };
-  }, [invalidate, items, locked, metrics, poseId, rigRevision, vrm]);
+  }, [intent, invalidate, items, locked, metrics, poseId, rigRevision, vrm]);
   function advanceArms() {
     const generation = status.current;
     if (capturePaused || !generation) return;

@@ -746,10 +746,10 @@ export const STUDIO_ASSET3D_LOCAL_GLB_ASSETS: readonly StudioAsset3dLocalGlbAsse
   { id: "murim-sword-rack", labelKo: "무림 연무장 검가대", publicUrl: "/models/varco3d/murim-sword-rack.glb", source: "varco3d-worldbuild", modelId: "murim-sword-rack", category: "worldbuild_diorama", stage: "pbr_ready" },
   { id: "noir-neon-streetlamp", labelKo: "느와르 뒷골목 네온 가로등", publicUrl: "/models/varco3d/noir-neon-streetlamp.glb", source: "varco3d-worldbuild", modelId: "noir-neon-streetlamp", category: "worldbuild_diorama", stage: "pbr_ready" },
   { id: "rofan-golden-throne", labelKo: "로판 황금 알현실 왕좌", publicUrl: "/models/varco3d/rofan-golden-throne.glb", source: "varco3d-worldbuild", modelId: "rofan-golden-throne", category: "worldbuild_diorama", stage: "pbr_ready" },
-  { id: "shaper-cyber-visor", labelKo: "캐릭터 셰이퍼: 사이버 바이저", publicUrl: "/models/varco3d/shaper-cyber-visor.glb", source: "varco3d-worldbuild", modelId: "shaper-cyber-visor", category: "character_shaper", stage: "pbr_ready" },
-  { id: "shaper-hunter-mana-gauntlet", labelKo: "캐릭터 셰이퍼: 마나 건틀릿", publicUrl: "/models/varco3d/shaper-hunter-mana-gauntlet.glb", source: "varco3d-worldbuild", modelId: "shaper-hunter-mana-gauntlet", category: "character_shaper", stage: "pbr_ready" },
-  { id: "shaper-murim-jade-sword", labelKo: "캐릭터 셰이퍼: 비취 보검", publicUrl: "/models/varco3d/shaper-murim-jade-sword.glb", source: "varco3d-worldbuild", modelId: "shaper-murim-jade-sword", category: "character_shaper", stage: "pbr_ready" },
-  { id: "shaper-rofan-tiara", labelKo: "캐릭터 셰이퍼: 황실 티아라", publicUrl: "/models/varco3d/shaper-rofan-tiara.glb", source: "varco3d-worldbuild", modelId: "shaper-rofan-tiara", category: "character_shaper", stage: "pbr_ready" },
+  { id: "shaper-cyber-visor", labelKo: "사이버 바이저", publicUrl: "/models/varco3d/shaper-cyber-visor.glb", source: "varco3d-worldbuild", modelId: "shaper-cyber-visor", category: "character_shaper", stage: "pbr_ready" },
+  { id: "shaper-hunter-mana-gauntlet", labelKo: "마나 건틀릿", publicUrl: "/models/varco3d/shaper-hunter-mana-gauntlet.glb", source: "varco3d-worldbuild", modelId: "shaper-hunter-mana-gauntlet", category: "character_shaper", stage: "pbr_ready" },
+  { id: "shaper-murim-jade-sword", labelKo: "비취 보검", publicUrl: "/models/varco3d/shaper-murim-jade-sword.glb", source: "varco3d-worldbuild", modelId: "shaper-murim-jade-sword", category: "character_shaper", stage: "pbr_ready" },
+  { id: "shaper-rofan-tiara", labelKo: "황실 티아라", publicUrl: "/models/varco3d/shaper-rofan-tiara.glb", source: "varco3d-worldbuild", modelId: "shaper-rofan-tiara", category: "character_shaper", stage: "pbr_ready" },
 ] as const;
 
 export function resolveAsset3dLocalGlbAsset(

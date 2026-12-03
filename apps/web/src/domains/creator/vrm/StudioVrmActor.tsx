@@ -6,9 +6,10 @@ import {
   useThree,
   type ThreeEvent,
 } from "@react-three/fiber";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
+import { createStudioVrmWebcamHandPreview } from "./studio-vrm-webcam-hand-preview";
 import {
   HEAD_BONE_SMOOTHER,
   VrmBoneSmoother,
@@ -509,6 +510,7 @@ export function VrmActor({
   }, [materialFx, invalidate, vrm]);
 
   // 팔/다리 본 시간축 스무딩(프레임 간 상태 유지). 웹캠 토글마다 리셋해 stale 보간 방지.
+  const previewHands = useMemo(() => createStudioVrmWebcamHandPreview(vrm), [vrm]);
   const boneSmootherRef = useRef<VrmBoneSmoother>(new VrmBoneSmoother());
   // head/neck 전용 스무더 — 시선이 머무는 비주얼 채널이라 지터 억제를 우선한 프리셋.
   const headSmootherRef = useRef<VrmBoneSmoother>(new VrmBoneSmoother(HEAD_BONE_SMOOTHER));
@@ -559,10 +561,7 @@ export function VrmActor({
 
         // 손가락 추적 결과 적용 — 팔다리와 같은 One-Euro quaternion 스무딩으로 떨림 제거.
         if (data.fingers) {
-          for (const [boneName, rot] of Object.entries(data.fingers)) {
-            const bone = humanoid.getNormalizedBoneNode(boneName as VRMHumanBoneName);
-            if (bone) bone.quaternion.copy(smoother.smooth(boneName, rot, dVal));
-          }
+          data.displayedFingers = previewHands(data.fingers, smoother, dVal);
         }
       }
 

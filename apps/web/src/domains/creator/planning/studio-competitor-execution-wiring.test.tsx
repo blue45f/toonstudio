@@ -139,7 +139,6 @@ function createTrackedMocks() {
     openAssetMenu: track(),
     requestImageInsert: track(),
     openMannequinPoser: track(),
-    openVrmPoser: track(),
     openCharacterShaper: track(),
     openBackground3d: track(),
     openReferencePanel: track(),

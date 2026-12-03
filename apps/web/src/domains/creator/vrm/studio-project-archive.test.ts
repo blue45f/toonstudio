@@ -1316,6 +1316,49 @@ describe("studio-project-archive", () => {
     }), "PROJECT_INVALID");
   });
 
+  it("삽입한 포저 원고의 PNG와 편집 장면을 ZIP으로 왕복하고 서로 다른 컷은 거부한다", async () => {
+    const raster = dataUrl("image/png", pngBytes(43));
+    const base = createStudioVrmSceneDocument({ source: "bundled", id: SAMPLE_VRM_ID, name: "루미" });
+    const scene = { ...base, render: { ...base.render, width: 768, height: 1024 } };
+    const selection = { poseId: "ni_weight_left", expressionId: "neutral" };
+    const metadata = buildVrmPoseDataUrlMetadata({
+      modelId: SAMPLE_VRM_ID, ...selection, bones: scene.pose.bones, yOffset: scene.pose.yOffset,
+    }, scene.model.name);
+    const build = (vrmScene: typeof scene, payload: typeof metadata) => buildStudioProjectArchive({
+      project: projectWith([{ id: "actor", type: "image", vrmScene,
+        src: raster + "#" + encodeURIComponent(JSON.stringify(payload)) }]),
+    });
+    for (const vrmScene of [scene, { ...scene, presetSelection: selection }]) {
+      const archive = await build(vrmScene, metadata);
+      const loaded = await importStudioProjectArchive(archive.blob);
+      expect(loaded.project.pagesList[0]?.elements[0]).toMatchObject({
+        src: raster, vrmScene: { ...scene, presetSelection: selection },
+      });
+    }
+    await expectArchiveError(build(scene, { ...metadata, yOffset: 0.25 }), "PROJECT_INVALID");
+    await expectArchiveError(build(scene, { ...metadata, modelId: "another-model" }), "PROJECT_INVALID");
+  });
+
+  it("업로드한 배우의 PNG 조각은 이름과 연기를 대조하고, 모델은 정규 원고의 첨부 해시로 복원한다", async () => {
+    const modelBytes = glbBytes(11);
+    const model = { source: "attachment" as const, hash: `sha256:${await sha256(modelBytes)}`,
+      byteSize: modelBytes.byteLength, mime: "model/gltf-binary" as const, name: "내 배우" };
+    const vrmScene = { ...createStudioVrmSceneDocument(model), presetSelection: { poseId: "custom-1" } };
+    const raster = dataUrl("image/png", pngBytes(7));
+    const build = (name: string) => {
+      const metadata = buildVrmPoseDataUrlMetadata({ modelId: "local-library-id", poseId: "custom-1" }, name);
+      return buildStudioProjectArchive({
+        project: projectWith([{ id: "actor", type: "image", vrmScene,
+          src: raster + "#" + encodeURIComponent(JSON.stringify(metadata)) }]),
+        attachments: [{ kind: "vrm", data: modelBytes, mimeType: model.mime,
+          documentReferences: [{ pointer: "/pagesList/0/elements/0/vrmScene/model/hash", usage: "vrm", mode: "sha256-prefixed" }] }],
+      });
+    };
+    const loaded = await importStudioProjectArchive((await build(model.name)).blob);
+    expect(loaded.project.pagesList[0]?.elements[0]).toMatchObject({ src: raster, vrmScene });
+    await expectArchiveError(build("다른 배우"), "PROJECT_INVALID");
+  });
+
   it("레거시 VRM 포저 PNG fragment를 정식 장면으로 변환하고 로컬·권리 차단 모델 의존성은 거부한다", async () => {
     const raster = pngBytes(43);
     // 번들 모델은 현재 레지스트리에 실린 기본 샘플로 검증한다. 구 AvatarSample(avatar-a)는

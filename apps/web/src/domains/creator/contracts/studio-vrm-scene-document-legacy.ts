@@ -1,7 +1,7 @@
 /**
  * Studio VRM 씬 문서의 구버전 PNG 프래그먼트·FullVrmState 메타데이터 마이그레이션.
  */
-import { normalizedDataOrNull } from "@toonstudio/contracts/studio-vrm-scene-fields";
+import { normalizedDataOrNull, studioVrmPresetSelection } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import {
   decodeBoundedDataGraph,
   deepFreeze,
@@ -37,8 +37,7 @@ import {
 } from "./studio-vrm-scene-document-schema";
 import {
   hasStrictIkConstraints,
-  parseStudioVrmSceneDocument,
-  serializeStudioVrmSceneDocument,
+  strictDecodedCurrentDocument,
 } from "./studio-vrm-scene-document-versions";
 
 const LEGACY_ROOT_KEYS = new Set([
@@ -222,9 +221,7 @@ export function migrateDecodedFullStateMetadata(
     physics: normalizePhysics(value.physics),
     env: isStudioVrmEnvironment(value.env) ? value.env : "none",
   };
-  const serialized = serializeStudioVrmSceneDocument(candidate);
-  const document = serialized ? parseStudioVrmSceneDocument(serialized) : null;
-  return document ? deepFreeze({ status: "resolved", document }) : null;
+  return resolveLegacyDocument(candidate, value);
 }
 
 export function migrateDecodedLegacyMetadata(
@@ -282,8 +279,14 @@ export function migrateDecodedLegacyMetadata(
       backgroundColor: "#ffffff",
     }),
   };
-  const serialized = serializeStudioVrmSceneDocument(candidate);
-  const document = serialized ? parseStudioVrmSceneDocument(serialized) : null;
+  return resolveLegacyDocument(candidate, value);
+}
+
+function resolveLegacyDocument(candidate: StudioVrmSceneDocument, metadata: Record<string, unknown>): StudioVrmLegacyMetadataMigration | null {
+  const presetSelection = studioVrmPresetSelection(metadata.poseId, metadata.expressionId);
+  const selected = presetSelection && strictDecodedCurrentDocument(decodeBoundedDataGraph({ ...candidate, presetSelection }));
+  // 이전에 읽을 수 있던 원고가 선택 이름을 추가하면서 용량 한도를 넘어도 실제 자세와 모델을 복원한다.
+  const document = selected || strictDecodedCurrentDocument(decodeBoundedDataGraph(candidate));
   return document ? deepFreeze({ status: "resolved", document }) : null;
 }
 

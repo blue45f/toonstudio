@@ -5,7 +5,6 @@ import {
   Image as ImageIcon,
   PersonStanding,
   Search,
-  Sparkles,
   UsersRound,
   X,
 } from "lucide-react";
@@ -61,7 +60,6 @@ export function StudioSceneToolPopoverBody({
     setMagicResizeStrategy,
     setMannequinPoserOpen,
     setMenu,
-    setPoserVrmOpen,
     setToneSearchQuery,
     studioBgSceneAssetsError,
     studioBgSceneAssetsLoaded,
@@ -118,16 +116,11 @@ export function StudioSceneToolPopoverBody({
         </button>
 
         <p className="mb-1.5 mt-3 px-0.5 text-[0.59rem] font-semibold text-fg-3">빠른 전문 편집</p>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
           <button type="button" className={QUICK_CARD} onClick={() => closeAnd(() => setCharacterShaperOpen(true))}>
-            <Sparkles size={14} aria-hidden className="text-accent" />
-            <span className="mt-1.5 block text-[0.61rem] font-bold text-fg">캐릭터 제작</span>
-            <span className="mt-0.5 block text-[0.54rem] leading-snug text-fg-3">얼굴·헤어·체형·의상</span>
-          </button>
-          <button type="button" className={QUICK_CARD} onClick={() => closeAnd(() => setPoserVrmOpen(true))}>
             <UsersRound size={14} aria-hidden className="text-accent" />
-            <span className="mt-1.5 block text-[0.61rem] font-bold text-fg">포즈·손</span>
-            <span className="mt-0.5 block text-[0.54rem] leading-snug text-fg-3">표정·그립·소품 접촉</span>
+            <span className="mt-1.5 block text-[0.61rem] font-bold text-fg">{t("studio.settings.tool.vrm3d", "3D 캐릭터 작업실")}</span>
+            <span className="mt-0.5 block text-[0.54rem] leading-snug text-fg-3">얼굴·헤어·체형·의상·포즈·손</span>
           </button>
           <button type="button" className={QUICK_CARD} onClick={() => closeAnd(() => setMannequinPoserOpen(true))}>
             <PersonStanding size={14} aria-hidden className="text-accent" />

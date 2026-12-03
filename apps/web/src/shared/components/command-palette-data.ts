@@ -369,13 +369,13 @@ const BASE_PALETTE_STUDIO_TOOLS: PaletteStudioTool[] = [
   },
   {
     id: "tool-character-shaper",
-    name: "캐릭터 셰이퍼",
+    name: "3D 캐릭터 작업실",
     shortcutKey: "",
     category: "panel",
     icon: Layers,
-    actionPath: "/studio/character",
+    actionPath: "/studio/assets/characters/new?editor=open",
     tip: "프리셋 카드로 3D 캐릭터를 만들고 포즈를 잡아 투명 PNG나 레이어 PSD로 내보내요.",
-    keywords: ["셰이퍼", "shaper", "캐릭터", "프리셋", "3d", "vrm", "포즈", "의상", "character"],
+    keywords: ["셰이퍼", "쉐이퍼", "shaper", "캐릭터", "프리셋", "3d", "vrm", "포즈", "의상", "character"],
   },
   {
     id: "tool-layers",
@@ -529,11 +529,11 @@ const CURATED_PALETTE_PAGES: PalettePage[] = [
   {
     id: "page-shaper",
     href: "/shaper",
-    title: "캐릭터 셰이퍼 소개",
+    title: "3D 캐릭터 작업실 소개",
     subtitle: "프리셋, AI 추천, 표면 드로잉, PSD 내보내기 사용 안내",
     icon: Layers,
     category: "creator",
-    keywords: ["셰이퍼", "shaper", "캐릭터", "프리셋", "3d", "가이드", "character"],
+    keywords: ["셰이퍼", "쉐이퍼", "shaper", "캐릭터", "프리셋", "3d", "가이드", "character"],
   },
   {
     id: "page-market",

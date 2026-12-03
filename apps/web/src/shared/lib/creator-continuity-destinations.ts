@@ -22,7 +22,7 @@ export const CREATOR_DESTINATIONS: readonly CreatorDestinationDefinition[] = [
   { id: "opportunities", pathname: "/opportunities", label: { ko: "작가 기회센터", en: "Creator opportunities" }, description: { ko: "공모전과 지원사업 이어보기", en: "Continue reviewing contests and support programs" } },
   { id: "research", pathname: "/research", label: { ko: "리서치 데스크", en: "Research desk" }, description: { ko: "출처와 판단 노트 이어서 정리하기", en: "Continue organizing sources and decision notes" } },
   { id: "studio", pathname: "/studio", label: { ko: "창작 스튜디오", en: "Creative studio" }, description: { ko: "마지막 창작 흐름으로 돌아가기", en: "Return to your creative workspace" } },
-  { id: "shaper", pathname: "/shaper", label: { ko: "캐릭터 셰이퍼", en: "Character shaper" }, description: { ko: "캐릭터와 포즈 구상 이어가기", en: "Continue shaping characters and poses" } },
+  { id: "shaper", pathname: "/shaper", label: { ko: "3D 캐릭터 작업실", en: "3D Character Studio" }, description: { ko: "캐릭터와 포즈 구상 이어가기", en: "Continue shaping characters and poses" } },
   { id: "market", pathname: "/market", label: { ko: "소재 마켓", en: "Asset market" }, description: { ko: "브러시·배경·소품 다시 살펴보기", en: "Return to brushes, backgrounds and props" } },
   { id: "daily", pathname: "/now", label: { ko: "오늘의 영감", en: "Daily inspiration" }, description: { ko: "오늘의 소재와 5컷 미션 이어보기", en: "Continue today's prompt and five-panel mission" } },
   { id: "gallery", pathname: "/showcase", label: { ko: "창작 갤러리", en: "Creator gallery" }, description: { ko: "다른 창작자의 작품과 흐름 보기", en: "Continue discovering other creators" } },

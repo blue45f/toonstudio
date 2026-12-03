@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "ana menü",
+  "studio.mainMenu.item.3d.character": "3B Karakter Stüdyosu",
   "studio.mainMenu.itemUnavailableHint": "Bu komutun mevcut durumda neden kullanılamadığını öğrenin.",
   "studio.mainMenu.unavailableReason": "Gerekli koşullar",
   "studio.mainMenu.group.file.label": "Dosya",

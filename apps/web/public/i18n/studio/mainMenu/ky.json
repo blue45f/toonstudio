@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "негизги меню",
+  "studio.mainMenu.item.3d.character": "3D каармандар студиясы",
   "studio.mainMenu.itemUnavailableHint": "Эмне үчүн бул буйрук азыркы абалында жеткиликтүү эмес экенин билип алыңыз.",
   "studio.mainMenu.unavailableReason": "Колдонуу шарттары",
   "studio.mainMenu.group.file.label": "Файл",

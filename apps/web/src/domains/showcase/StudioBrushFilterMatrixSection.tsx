@@ -328,12 +328,12 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
       >
         <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
           <Box size={14} aria-hidden="true" />
-          <span>3D CHARACTER SHAPER — CANDID GAP & BREAKTHROUGH PLAN</span>
+          <span>3D CHARACTER STUDIO — CANDID GAP & BREAKTHROUGH PLAN</span>
         </p>
         <h2 id="shaper-3d-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
           {locale === "ko"
-            ? "3D 셰이퍼 모델링 품질 진단 및 VRoid · CC4 추월 4대 핵심 방안"
-            : "3D Shaper Quality Diagnosis & 4-Pillar Plan to Outpace VRoid & CC4"}
+            ? "3D 캐릭터 작업실 모델링 품질 진단 및 VRoid · CC4 추월 4대 핵심 방안"
+            : "3D Character Studio Quality Diagnosis & 4-Pillar Plan to Outpace VRoid & CC4"}
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
           {locale === "ko"

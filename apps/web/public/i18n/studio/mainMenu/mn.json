@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "үндсэн цэс",
+  "studio.mainMenu.item.3d.character": "3D дүрийн студи",
   "studio.mainMenu.itemUnavailableHint": "Энэ тушаалыг одоогийн төлөвт яагаад ашиглах боломжгүйг шалгаарай.",
   "studio.mainMenu.unavailableReason": "Хэрэглэх нөхцөл",
   "studio.mainMenu.group.file.label": "Файл",

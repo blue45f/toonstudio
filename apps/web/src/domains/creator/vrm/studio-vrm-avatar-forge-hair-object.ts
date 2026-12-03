@@ -23,6 +23,7 @@ import {
   createStudioVrmHairMToonMaterials,
   createStudioVrmSmoothOutlineGeometry,
   type StudioVrmBodyMtoonProfile,
+  type StudioVrmHairMaterialBundle,
 } from "./studio-vrm-custom-part-material";
 import { cropPixieHairPart, FLOWING_BACK_SHELL_IDS, refineBasePartForRender, UNIT_CAP_RADIUS } from "./studio-vrm-avatar-forge-hair-layers";
 import { fitStudioVrmHairLockSpine, fitStudioVrmTwinTailSpine } from "./studio-vrm-hair-lock-spine";
@@ -703,21 +704,20 @@ export function expandAvatarForgeHairPartsForRender(
  */
 export function addAvatarForgeHairParts(
   group: THREE.Group,
-  state: AvatarForgeState,
+  stateOrHair: AvatarForgeState | AvatarForgeHairParams,
   fit: StudioVrmHeadFit,
   profile?: StudioVrmBodyMtoonProfile,
+  sharedMaterials?: StudioVrmHairMaterialBundle,
 ): void {
-  const parts = buildAvatarForgeHairParts(state, expandAvatarForgeHairPartsForRender);
+  const hair = "hair" in stateOrHair ? stateOrHair.hair : stateOrHair;
+  const parts = buildAvatarForgeHairParts(stateOrHair, expandAvatarForgeHairPartsForRender);
   const merged = mergeStudioVrmAuthoredHairGeometry(
     fitAvatarForgeHairParts(parts, fit),
     { minScalpMargin: 0.004, crownCompression: 0.24, crownLatitudeMin: 0.36, earArchRelief: 0.25 },
   );
   if (!merged) return;
 
-  const { main, outline: outlineMaterial, ownedTextures } = createStudioVrmHairMToonMaterials(
-    state.hair,
-    profile,
-  );
+  const { main, outline: outlineMaterial, ownedTextures } = sharedMaterials ?? createStudioVrmHairMToonMaterials(hair, profile);
   const mesh = new THREE.Mesh(merged, main);
   mesh.name = "ToonStudioAvatarForgeHair_AuthoredMerged";
   mesh.castShadow = true;
@@ -734,15 +734,17 @@ export function addAvatarForgeHairParts(
   outline.castShadow = false;
   outline.receiveShadow = false;
 
-  const existing = Array.isArray(group.userData[AVATAR_FORGE_OWNED_TEXTURES])
-    ? (group.userData[AVATAR_FORGE_OWNED_TEXTURES] as THREE.Texture[])
-    : [];
-  group.userData[AVATAR_FORGE_OWNED_TEXTURES] = [...existing, ...ownedTextures];
+  if (!sharedMaterials) {
+    const existing = Array.isArray(group.userData[AVATAR_FORGE_OWNED_TEXTURES])
+      ? (group.userData[AVATAR_FORGE_OWNED_TEXTURES] as THREE.Texture[])
+      : [];
+    group.userData[AVATAR_FORGE_OWNED_TEXTURES] = [...existing, ...ownedTextures];
+  }
   group.add(outline, mesh);
 }
 
-/** 그룹이 소유한 지오메트리·재질·텍스처를 정확히 한 번씩 버린다. */
-export function disposeAvatarForgeObject(object: THREE.Object3D): void {
+/** 그룹의 지오메트리·재질·텍스처를 정리한다. 공유 재질은 별도 소유자가 정리한다. */
+export function disposeAvatarForgeObject(object: THREE.Object3D, retained?: StudioVrmHairMaterialBundle | null): void {
   const geometries = new Set<THREE.BufferGeometry>();
   const materials = new Set<THREE.Material>();
   object.traverse((child) => {
@@ -753,7 +755,9 @@ export function disposeAvatarForgeObject(object: THREE.Object3D): void {
     childMaterials.forEach((material) => materials.add(material));
   });
   geometries.forEach((geometry) => geometry.dispose());
-  materials.forEach((material) => material.dispose());
+  for (const material of materials) {
+    if (material !== retained?.main && material !== retained?.outline) material.dispose();
+  }
   const textures = object.userData[AVATAR_FORGE_OWNED_TEXTURES];
   if (Array.isArray(textures)) {
     for (const texture of textures) {

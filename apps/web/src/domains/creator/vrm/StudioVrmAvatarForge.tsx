@@ -18,11 +18,11 @@ import {
 import { classifyMeshName } from "./studio-vrm-costume";
 import {
   createStudioVrmFeatheredDiscAlphaTexture,
+  createStudioVrmHairMToonMaterials,
   sampleStudioVrmBodyMtoonProfile,
   syncStudioVrmCustomPartToActiveVrm,
-  type StudioVrmBodyMtoonProfile,
 } from "./studio-vrm-custom-part-material";
-import { planStudioVrmHairTransition } from "./studio-vrm-hair-transition";
+import { buildStudioVrmHairGeometryIdentity, planStudioVrmHairTransition } from "./studio-vrm-hair-transition";
 import { measureStudioVrmHeadFit } from "./studio-vrm-head-measure";
 import { publishStudioVrmHairPreviewHair, publishStudioVrmHairPreviewHead } from "./studio-vrm-hair-preview-source";
 import { applyStudioVrmSemanticFaceMorphs } from "./studio-vrm-semantic-face-morph";
@@ -230,7 +230,9 @@ function addFaceDisc(
   group.add(mesh);
 }
 
-function addFaceAccents(group: THREE.Group, state: AvatarForgeState, fit: StudioVrmHeadFit) {
+type FaceDecoration = Pick<AvatarForgeState, "face" | "faceAccents">;
+
+function addFaceAccents(group: THREE.Group, state: FaceDecoration, fit: StudioVrmHeadFit) {
   // 얼굴이 −z 인 VRM0 은 캐릭터 기준 좌우가 x 부호와 반대다. 비대칭 장식(매력점)의 위치를 맞춘다.
   const side = fit.frontSign;
   const activeAccents = (state.faceAccents ?? []).filter((accent) => accent.enabled && accent.intensity > 0);
@@ -312,20 +314,6 @@ function addFaceAccents(group: THREE.Group, state: AvatarForgeState, fit: Studio
   }
 }
 
-function buildAvatarForgeObject(
-  state: AvatarForgeState,
-  fit: StudioVrmHeadFit,
-  profile?: StudioVrmBodyMtoonProfile,
-) {
-  const group = new THREE.Group();
-  group.name = "ToonStudioAvatarForge";
-  group.userData[AVATAR_FORGE_MARKER] = true;
-  group.userData[AVATAR_FORGE_HEAD_FIT] = fit;
-  addAvatarForgeHairParts(group, state, fit, profile);
-  addFaceAccents(group, state, fit);
-  return group;
-}
-
 function useStudioVrmStableSnapshot<T>(value: T, identity: string): T {
   const snapshotRef = useRef({ identity, value });
   if (snapshotRef.current.identity !== identity) {
@@ -338,6 +326,7 @@ export type StudioVrmAvatarForgeProps = {
   vrm: VRM;
   state: AvatarForgeState;
   rigRevision: number;
+  thumbnailHair?: AvatarForgeHairParams;
   faceController: StudioVrmAvatarForgeFaceController;
 };
 
@@ -360,6 +349,7 @@ export function StudioVrmAvatarForge({
   vrm,
   state,
   rigRevision,
+  thumbnailHair,
   faceController,
 }: StudioVrmAvatarForgeProps) {
   const safeState = useMemo(() => sanitizeAvatarForgeState(state), [state]);
@@ -381,9 +371,7 @@ export function StudioVrmAvatarForge({
     return publishStudioVrmHairPreviewHead(fit);
   }, [fit]);
 
-  // Generated surface ownership is independent from the original-hair visibility lease. A pure
-  // visibility toggle keeps the current buffers, while any style/shape/material change gets a fresh
-  // object so stale clumps, textures and future dynamic state cannot survive the transition.
+  // 원래 머리를 숨기거나 다시 표시할 때는 현재 생성 헤어의 기하와 재질을 유지한다.
   const committedHairRef = useRef<AvatarForgeHairParams | null>(null);
   const hairTransition = planStudioVrmHairTransition(
     committedHairRef.current,
@@ -393,12 +381,11 @@ export function StudioVrmAvatarForge({
   useLayoutEffect(() => {
     committedHairRef.current = { ...safeState.hair };
   }, [safeState.hair]);
-  const faceDecorationIdentity = JSON.stringify({
-    face: safeState.face,
-    faceAccents: safeState.faceAccents ?? [],
-  });
-  const objectIdentity = `${hairGeometryIdentity}:${faceDecorationIdentity}`;
-  const stableObjectState = useStudioVrmStableSnapshot(safeState, objectIdentity);
+  const stableHair = useStudioVrmStableSnapshot(safeState.hair, hairGeometryIdentity);
+  const thumbnailIdentity = useMemo(() => thumbnailHair && buildStudioVrmHairGeometryIdentity(thumbnailHair), [thumbnailHair]);
+  const cardHair = useStudioVrmStableSnapshot(thumbnailHair ?? stableHair, thumbnailIdentity ?? hairGeometryIdentity);
+  const decoration = { face: safeState.face, faceAccents: safeState.faceAccents };
+  const faceDecoration = useStudioVrmStableSnapshot(decoration, JSON.stringify(decoration));
   const stableFace = useStudioVrmStableSnapshot(
     safeState.face,
     JSON.stringify(safeState.face),
@@ -407,25 +394,46 @@ export function StudioVrmAvatarForge({
     safeState.semanticFaceMorphs,
     JSON.stringify(safeState.semanticFaceMorphs ?? {}),
   );
-  const object = useMemo(() => {
+  const profile = useMemo(() => fit && stableHair.style !== "none" ? sampleStudioVrmBodyMtoonProfile(vrm) : null,
+    [fit, stableHair, vrm]);
+  const stableProfile = useStudioVrmStableSnapshot(profile, JSON.stringify(profile));
+  const { baseColor, shadowColor, tipColor, shine } = stableHair;
+  // 앞머리·길이·볼륨은 정점만 바뀐다. 현재 모델의 음영과 모발 재질이 같으면 GPU 자원을 유지한다.
+  const hairMaterials = useMemo(() => {
+    if (!stableProfile) return null;
+    const materials = createStudioVrmHairMToonMaterials({ baseColor, shadowColor, tipColor, shine }, stableProfile);
+    syncStudioVrmCustomPartToActiveVrm([materials.main, materials.outline], vrm);
+    return materials;
+  }, [baseColor, shadowColor, tipColor, shine, stableProfile, vrm]);
+  const hairObject = useMemo(() => {
     if (!fit) return null;
-    const profile = sampleStudioVrmBodyMtoonProfile(vrm);
-    const next = buildAvatarForgeObject(stableObjectState, fit, profile);
-    next.userData[AVATAR_FORGE_HAIR_IDENTITY] = hairGeometryIdentity;
-    syncStudioVrmCustomPartToActiveVrm(next, vrm);
-    return next;
-  }, [fit, hairGeometryIdentity, stableObjectState, vrm]);
-  // 헤어 카드 썸네일이 선택된 카드를 지금 헤어 그대로 그리도록 알린다.
+    const group = new THREE.Group();
+    addAvatarForgeHairParts(group, stableHair, fit, undefined, hairMaterials ?? undefined);
+    return group;
+  }, [fit, stableHair, hairMaterials]);
+  const faceObject = useMemo(() => {
+    if (!fit || !faceDecoration.faceAccents?.some(accent => accent.enabled && accent.intensity > 0)) return null;
+    const group = new THREE.Group();
+    addFaceAccents(group, faceDecoration, fit);
+    return group;
+  }, [faceDecoration, fit]);
   useLayoutEffect(() => {
-    publishStudioVrmHairPreviewHair(stableObjectState.hair);
-  }, [hairGeometryIdentity, stableObjectState.hair]);
-
-  // Dispose in the same layout phase that swaps the primitive. The old and new hairstyles are never
-  // painted together, and every geometry/material/owned texture is released exactly once.
+    publishStudioVrmHairPreviewHair(cardHair);
+  }, [cardHair]);
   useLayoutEffect(() => {
-    if (!object) return;
-    return () => disposeAvatarForgeObject(object);
-  }, [object]);
+    if (hairObject) return () => disposeAvatarForgeObject(hairObject, hairMaterials);
+  }, [hairObject, hairMaterials]);
+  useLayoutEffect(() => {
+    if (!hairMaterials) return;
+    return () => {
+      hairMaterials.main.dispose();
+      hairMaterials.outline.dispose();
+      for (const texture of hairMaterials.ownedTextures) texture.dispose();
+    };
+  }, [hairMaterials]);
+  useLayoutEffect(() => {
+    if (faceObject) return () => disposeAvatarForgeObject(faceObject);
+  }, [faceObject]);
 
   useLayoutEffect(() => {
     faceController.replace({
@@ -450,13 +458,21 @@ export function StudioVrmAvatarForge({
     return acquireHiddenHair(detectReplaceableHairMeshes(vrm));
   }, [hideAuthoredHair, rigRevision, vrm]);
 
-  if (!normalizedHead || !object) return null;
-  // 비율 리그는 적용할 때마다 정규화 휴머노이드를 새로 만든다(새 `Normalized_*` 본, 옛 루트는 장면에서 떨어짐).
-  // R3F v9 `createPortal` 은 컨테이너가 바뀐 첫 커밋에서 이전 렌더의 콜백으로 포털 저장소를 채워 자식을 **옛**
-  // 컨테이너에 붙이므로, 헤어가 떨어진 옛 머리 본에 남아 보이지 않았다. 머리 본이 바뀌면 포털을 새로 마운트한다.
+  if (!normalizedHead || !hairObject) return null;
+  // 정규화 리그를 다시 만들면 포털도 새 머리 본에 마운트한다.
   return (
     <Fragment key={normalizedHead.uuid}>
-      {createPortal(<primitive key={objectIdentity} object={object} />, normalizedHead)}
+      {createPortal(
+        <group name="ToonStudioAvatarForge" dispose={null} userData={{
+          [AVATAR_FORGE_MARKER]: true,
+          [AVATAR_FORGE_HEAD_FIT]: fit,
+          [AVATAR_FORGE_HAIR_IDENTITY]: hairGeometryIdentity,
+        }}>
+          <primitive object={hairObject} />
+          {faceObject && <primitive object={faceObject} />}
+        </group>,
+        normalizedHead,
+      )}
     </Fragment>
   );
 }

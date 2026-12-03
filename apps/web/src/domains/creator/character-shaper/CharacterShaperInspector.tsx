@@ -11,8 +11,9 @@
  * wardrobe, costume, props, expression, pose and hands write to the poser host directly, which
  * already owns their undo.
  */
+import { CharacterPrecisionRange } from "./CharacterPrecisionRange";
 import { Trash2, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
@@ -52,6 +53,7 @@ import { CharacterShaperPoseSection } from "./CharacterShaperPoseSection";
 import { CharacterShaperSkinSection } from "./CharacterShaperSkinSection";
 import { CharacterShaperStcSection } from "./CharacterShaperStcSection";
 import { Studio3dHeadMixerPanel } from "./Studio3dHeadMixerPanel";
+import { useCharacterBodyPreview } from "./useCharacterBodyPreview";
 import { StudioBodyRatioMatrixPad } from "./StudioBodyRatioMatrixPad";
 import { StudioVroidShaperProPanel } from "./StudioVroidShaperProPanel";
 import {
@@ -63,10 +65,10 @@ import {
 import {
   WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON,
   WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
-  applyBodyMatrixChangeToForge,
   createDefaultBodyAndHairState,
-  reseedBodyAndHairState,
   syncBodyAndHairStateToBodyShape,
+  applyBodyMatrixEdit,
+  currentBodyMatrix,
   type StudioWebtoonBodyAndHairState,
 } from "./studio-webtoon-21-body-and-3part-hair";
 
@@ -120,21 +122,6 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const [headMixerState, setHeadMixerState] = useState<Studio3dHeadMixerState>(() =>
     createDefaultHeadMixerState("modern-drama"),
   );
-  // 패드의 둘레 12개는 저장된 `proportions.bodyShape` 에서 시작하고, 밖(프리셋 · 고급 편집)에서 둘레가 바뀌면 다시
-  // 맞춘다. 패드 자신의 커밋은 같은 값이라 그대로 둔다. 다른 모델이 열리면 2D 점까지 처음으로 돌린다.
-  const persistedBodyShapeKey = JSON.stringify(
-    ((h.avatarForgeState ?? null) as AvatarForgeState | null)?.proportions.bodyShape ?? null,
-  );
-  const [bodyMatrixState, setBodyMatrixState] = useState<StudioWebtoonBodyAndHairState>(() =>
-    syncBodyAndHairStateToBodyShape(createDefaultBodyAndHairState(), JSON.parse(persistedBodyShapeKey)),
-  );
-  const padModel = useRef<readonly unknown[]>([h.activeModelId, h.vrm]);
-  useEffect(() => {
-    const switched = padModel.current[0] !== h.activeModelId || padModel.current[1] !== h.vrm;
-    padModel.current = [h.activeModelId, h.vrm];
-    const persisted = JSON.parse(persistedBodyShapeKey);
-    setBodyMatrixState((current) => (switched ? reseedBodyAndHairState : syncBodyAndHairStateToBodyShape)(current, persisted));
-  }, [persistedBodyShapeKey, h.activeModelId, h.vrm]);
   const [showAllExpressions, setShowAllExpressions] = useState(false);
   const meta = binding.catalog.slots.find((item) => item.id === slot) ?? characterSlotMeta(slot);
   const slotEntries = binding.catalog.entries.filter((entry) => entry.slot === slot);
@@ -153,6 +140,15 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const locked = busyReason !== null || !modelReady;
   const forgeState = (h.avatarForgeState ?? null) as AvatarForgeState | null;
   const effectiveForgeState = forgeState ?? DEFAULT_AVATAR_FORGE_STATE;
+  const bodyPreview = useCharacterBodyPreview(h, binding);
+  const effectiveBody = forgeState?.proportions.presetId && h.proportionRigReceipt?.authoredProportions?.presetId === forgeState.proportions.presetId
+    ? h.proportionRigReceipt.runtimeProportions as StudioVrmProportions : forgeState?.proportions;
+  const savedMatrix = forgeState ? currentBodyMatrix(forgeState) : undefined;
+  const bodyMatrixState = createDefaultBodyAndHairState();
+  const matrixDraft = syncBodyAndHairStateToBodyShape(
+    savedMatrix ? { ...bodyMatrixState, matrix: savedMatrix.matrix, sliderOffsets: savedMatrix.sliderOffsets } : bodyMatrixState,
+    forgeState?.proportions.bodyShape,
+  );
   const proportionStatus: string = typeof h.proportionRigStatus === "string" ? h.proportionRigStatus : "idle";
   const proportionBusy = proportionStatus === "applying" || proportionStatus === "reload-required";
   const proportionMessage: string = typeof h.proportionRigMessage === "string" ? h.proportionRigMessage : "";
@@ -160,16 +156,14 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   // 못한다)이거나, 스킨 메시가 없어 리그 영수증이 둘레 단계를 "unavailable" 로 남긴 모델.
   const proportionReceipt = (h.proportionRigReceipt ?? null) as StudioVrmProportionRigReceipt | null;
   const girthLockReason = proportionStatus === "unavailable" ? WEBTOON_BODY_GIRTH_RIG_UNAVAILABLE_REASON
-    : proportionReceipt?.stages.includes("body-shape-unavailable") === true ? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON : null;
+    : proportionReceipt?.stages?.includes("body-shape-unavailable") === true ? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON : null;
 
   const face = binding.snapshot.forgeFace ?? DEFAULT_AVATAR_FORGE_STATE.face;
   const morphs = binding.snapshot.semanticMorphs ?? {};
 
   const commitForge = (next: AvatarForgeState, feedbackLabel?: string) => {
-    binding.cancelPreview?.();
-    h.handleAvatarForgeChange(next);
-    if (typeof h.invalidateViewport === "function") h.invalidateViewport();
-    if (feedbackLabel) setLastInspectorChange(feedbackLabel);
+    const applied = bodyPreview.commit(next);
+    if (applied && feedbackLabel) setLastInspectorChange(feedbackLabel);
   };
 
   const handleHeadMixerChange = (next: Studio3dHeadMixerState) => {
@@ -192,11 +186,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     }
   };
 
-  // 둘레만 움직인 편집은 저장된 관절 비율 · 프리셋을 그대로 두고, 관절 값이 바뀐 편집만 관절 9개를 다시 쓴다.
-  const handleBodyMatrixChange = (next: StudioWebtoonBodyAndHairState) => {
-    setBodyMatrixState(next);
-    commitForge(applyBodyMatrixChangeToForge(effectiveForgeState, bodyMatrixState, next), "체형 매트릭스 적용됨");
-  };
+  const matrixEdit = (next: StudioWebtoonBodyAndHairState) => applyBodyMatrixEdit(
+    effectiveForgeState,
+    girthLockReason ? syncBodyAndHairStateToBodyShape(next, forgeState?.proportions.bodyShape) : next,
+    effectiveBody,
+  );
 
   /* ---------------------------------------------------------------------- */
   /* Per-slot sections                                                       */
@@ -209,8 +203,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         {FACE_KEYS.map((key) => {
           const limit = AVATAR_FORGE_FACE_LIMITS[key];
           return (
-            <CharacterRangeControl
+            <CharacterPrecisionRange
               key={key}
+              binding={binding}
+              editLabel={`얼굴형: ${limit.label}`}
+              stepForValue={(value) => ({ kind: "forge-face", face: { [key]: value } })}
               label={limit.label}
               value={face[key]}
               min={limit.min}
@@ -252,8 +249,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           );
         }
         return (
-          <CharacterRangeControl
+          <CharacterPrecisionRange
             key={id}
+            binding={binding}
+            editLabel={`${meta.label}: ${CHARACTER_SEMANTIC_MORPH_LABELS[id]}`}
+            stepForValue={(value) => ({ kind: "semantic-morph", morphs: { [id]: value } })}
             label={CHARACTER_SEMANTIC_MORPH_LABELS[id]}
             hint={MORPH_HINTS[id]}
             value={morphs[id] ?? 0}
@@ -300,7 +300,9 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const renderBody = () => {
     const proportions: StudioVrmProportions =
       forgeState?.proportions ?? createStudioVrmProportions(binding.snapshot.proportionPresetId ?? undefined);
-    const disabled = locked || proportionBusy;
+    const sourceBodyOnly = proportionStatus === "unavailable" || h.proportionRigRuntimeRef?.current?.sourceProportionsOnly === true;
+    const disabled = locked || proportionBusy || sourceBodyOnly;
+    const controlDisabled = (key: string) => proportionBusy || sourceBodyOnly || !forgeState || (locked && bodyPreview.activeControl !== key);
     return (
       <>
         <Section title="실루엣 프리셋" hint="두신 비율은 그대로 두고 어깨, 몸통, 팔, 다리만 바꿔요.">
@@ -324,12 +326,13 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           />
         </Section>
         <Section title="비율 정밀 조절" hint="관절 간격을 직접 옮겨요. 두신 수는 머리 크기 배수로 정해져요.">
+          {sourceBodyOnly ? <Note>이 모델은 원본 관절 비율을 사용해요.</Note> : null}
           {proportionBusy ? <Note tone="warn">{proportionMessage || "체형 리그를 적용하는 중이에요."}</Note> : null}
           {STUDIO_VRM_PROPORTION_KEYS.map((key: StudioVrmProportionKey) => {
             const limit = STUDIO_VRM_PROPORTION_LIMITS[key];
             return (
               <CharacterRangeControl
-                key={key}
+                key={`${h.activeModelId}/${key}`}
                 label={limit.label}
                 hint={limit.hint}
                 value={proportions[key]}
@@ -338,16 +341,16 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
                 step={limit.step}
                 unit={limit.unit}
                 defaultValue={1}
-                disabled={disabled}
+                disabled={controlDisabled(key)}
+                onPreview={value => { if (forgeState && effectiveBody) bodyPreview.preview({ ...forgeState, presetId: undefined, bodyMatrix: undefined, proportions: { ...effectiveBody, presetId: undefined, [key]: value } }, key); }}
+                onCancel={bodyPreview.clear}
                 onCommit={(value) => {
-                  commitForge(
-                    {
-                      ...effectiveForgeState,
-                      presetId: undefined,
-                      proportions: { ...proportions, presetId: undefined, [key]: value },
-                    },
-                    `${limit.label} · ${value.toFixed(2)}${limit.unit} 적용됨`,
-                  );
+                  if (!forgeState) return;
+                  commitForge({
+                    ...forgeState,
+                    presetId: undefined,
+                    bodyMatrix: undefined, proportions: { ...(effectiveBody ?? proportions), presetId: undefined, [key]: value },
+                  }, `${limit.label} · ${value.toFixed(2)}${limit.unit} 적용됨`);
                 }}
               />
             );
@@ -355,16 +358,24 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         </Section>
         <Section
           title="2D 체형 매트릭스 · 21슬라이더 · 3분할 헤어"
-          hint="마름과 근육, 슬림과 볼륨을 오가는 2D 패드와 21개 슬라이더를 체형에 바로 반영해요. 길이·크기 9개는 관절을 옮기고, 굵기·볼륨·어깨 기울기·허리선 높이 12개는 몸 메시의 둘레를 바꿔요. 이 값은 셰이퍼의 실행 취소·처음 상태로 되돌리기·비교·변형 불러오기로는 되돌아가지 않아요."
+          hint="현재 체형을 기준으로 관절 비율 9개와 굵기·볼륨 등 몸 메시 12곳을 조절해요. 편집한 값은 캐릭터 원고에 저장해요."
           collapsible
           defaultOpen={false}
         >
-          <StudioBodyRatioMatrixPad state={bodyMatrixState} disabled={disabled} onChange={handleBodyMatrixChange}
+          <StudioBodyRatioMatrixPad
+            key={h.activeModelId}
+            state={matrixDraft}
             girthLockReason={girthLockReason}
-            hairEditor={<CharacterShaperHairInspector h={h} binding={binding} locked={locked} />} />
+            jointsLocked={sourceBodyOnly}
+            disabled={proportionBusy || !forgeState || (locked && bodyPreview.activeControl !== "matrix")}
+            onCancel={bodyPreview.clear}
+            onPreview={next => bodyPreview.preview(matrixEdit(next), "matrix")}
+            onChange={next => commitForge(matrixEdit(next), "체형 매트릭스 적용됨")}
+            hairEditor={<CharacterShaperHairInspector h={h} binding={binding} locked={locked} />}
+          />
         </Section>
         <CharacterShaperSkinSection h={h} binding={binding} locked={locked} />
-        <Section title="정밀 제작" hint="Blender 파이프라인으로 만든 캐릭터 패키지를 이 셰이퍼로 가져와요.">
+        <Section title="정밀 제작" hint="Blender 파이프라인으로 만든 캐릭터 패키지를 작업실로 가져와요.">
           <CharacterShaperBlenderPackage h={h} disabled={locked} />
         </Section>
       </>

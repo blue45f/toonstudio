@@ -547,8 +547,8 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
     document.getElementById(`vrm-character-subtab-${nextSection.id}`)?.focus();
   };
 
-  const handleViewportReady = useCallback((api: ViewportApi | null) => {
-    viewportApiRef.current = api;
+  const handleViewportReady = useCallback((api: ViewportApi | null, previous?: ViewportApi) => {
+    if (api || viewportApiRef.current === previous) viewportApiRef.current = api;
   }, []);
 
   const handleTexturePaintInvalidateReady = useCallback(

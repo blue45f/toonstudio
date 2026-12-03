@@ -1110,14 +1110,14 @@ export function StudioShaperPanel({
         "space-y-3 rounded-2xl border border-accent/25 bg-[linear-gradient(145deg,var(--color-card),color-mix(in_oklch,var(--color-accent)_6%,var(--color-panel)))] p-3 text-xs shadow-sm",
         className,
       )}
-      aria-label={ko ? "웹툰 캐릭터 셰이퍼" : "Webtoon character shaper"}
+      aria-label={ko ? "데생 인형 외형" : "Drawing figure appearance"}
     >
       <header className="space-y-2 border-b border-line/70 pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-fg">
               <Wand2 size={15} className="text-accent" aria-hidden />
-              {ko ? "웹툰 캐릭터 셰이퍼" : "Webtoon Character Shaper"}
+              {ko ? "데생 인형 외형" : "Drawing figure appearance"}
             </h3>
             <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
               {ko
@@ -1141,7 +1141,7 @@ export function StudioShaperPanel({
 
       {guideOpen ? <GuideBanner ko={ko} onClose={closeGuide} /> : null}
 
-      <div role="tablist" aria-label={ko ? "캐릭터 셰이퍼 작업" : "Character shaper tasks"} className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-panel/65 p-1">
+      <div role="tablist" aria-label={ko ? "인형 외형 편집" : "Drawing figure controls"} className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-panel/65 p-1">
         {SECTION_TABS.map((tab) => {
           const TabIcon = tab.icon;
           return (

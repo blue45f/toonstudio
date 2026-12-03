@@ -19,7 +19,9 @@ describe("Studio unified 3D entry", () => {
     expect(toolbarSource).not.toContain(">3D 데생 인형<");
     expect(toolbarSource).not.toContain(">3D 배경<");
     expect(popoverSource).toContain("3D 장면 만들기");
-    expect(popoverSource).toContain("캐릭터 제작");
+    expect(popoverSource).toContain("3D 캐릭터 작업실");
+    expect(popoverSource).toContain("setCharacterShaperOpen(true)");
+    expect(popoverSource).not.toContain("setPoserVrmOpen");
     expect(popoverSource).toContain("포즈·손");
     expect(popoverSource).toContain("인체 참고");
   });

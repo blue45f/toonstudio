@@ -696,6 +696,10 @@ export interface CharacterGenreStarterPreset {
   readonly material: Partial<ShaperMtoonMaterialSettings>;
 }
 
+export function matchesCharacterShaperPatch<T extends object>(value: T, patch: Partial<T>): boolean {
+  return (Object.keys(patch) as (keyof T)[]).every((key) => value[key] === patch[key]);
+}
+
 export const CHARACTER_GENRE_STARTERS: readonly CharacterGenreStarterPreset[] = Object.freeze([
   {
     id: "rofan-noble",

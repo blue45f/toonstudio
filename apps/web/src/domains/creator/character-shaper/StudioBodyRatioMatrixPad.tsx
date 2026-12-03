@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { RotateCcw } from "lucide-react";
 
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
@@ -27,6 +27,9 @@ import { cn } from "@/shared/lib/utils";
 export interface StudioBodyRatioMatrixPadProps {
   readonly state: StudioWebtoonBodyAndHairState;
   readonly disabled?: boolean;
+  readonly jointsLocked?: boolean;
+  readonly onPreview?: (next: StudioWebtoonBodyAndHairState) => void;
+  readonly onCancel?: () => void;
   readonly hairEditor?: ReactNode;
   readonly className?: string;
   /** 둘레를 바꿀 스킨 메시가 없는 모델이면 그 이유. 둘레 슬라이더 12개를 잠그고 이 문구를 보여 준다. */
@@ -50,8 +53,11 @@ function clampSigned(value: number): number {
  * CSP 2D 체형 매트릭스 패드 + Tooning Plus 21체형 슬라이더 + 3분할 헤어(앞·옆·뒤 + 메인 색 고정) 컨트롤러.
  */
 export function StudioBodyRatioMatrixPad({
-  state,
+  state: committed,
+  onPreview,
+  onCancel,
   disabled = false,
+  jointsLocked = false,
   className,
   hairEditor,
   girthLockReason = null,
@@ -61,11 +67,57 @@ export function StudioBodyRatioMatrixPad({
   const [bodyGroup, setBodyGroup] = useState<BodySliderGroupId>("overall");
   const padRef = useRef<HTMLDivElement | null>(null);
   const pendingReasonId = useId();
+  const [draft, setDraft] = useState<StudioWebtoonBodyAndHairState | null>(null);
+  const gesture = useRef<{ pointer: number; next?: StudioWebtoonBodyAndHairState } | null>(null);
+  const state = draft ?? committed;
+  const start = (event: PointerEvent<HTMLElement>) => {
+    if (!onPreview || disabled || event.button !== 0 || gesture.current) return;
+    gesture.current = { pointer: event.pointerId };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const change = (next: StudioWebtoonBodyAndHairState) => {
+    if (!gesture.current) { onChange(next); return; }
+    gesture.current.next = next;
+    setDraft(next);
+    onPreview?.(next);
+  };
+  const finish = (event: PointerEvent<HTMLElement>) => {
+    const edit = gesture.current;
+    if (!edit || edit.pointer !== event.pointerId) return;
+    gesture.current = null;
+    setDraft(null);
+    if (edit.next) onChange(edit.next);
+  };
+  const cancel = useCallback(() => {
+    if (!gesture.current) return;
+    gesture.current = null;
+    setDraft(null);
+    onCancel?.();
+  }, [onCancel]);
+  const cancelRef = useRef(onCancel);
+  useEffect(() => { cancelRef.current = onCancel; }, [onCancel]);
+  useEffect(() => () => {
+    if (gesture.current) cancelRef.current?.();
+    gesture.current = null;
+  }, []);
+  const dragging = draft !== null;
+  useEffect(() => {
+    if (!dragging) return;
+    const key = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") cancel(); };
+    const hide = () => { if (document.hidden) cancel(); };
+    window.addEventListener("keydown", key);
+    window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange", hide);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("blur", cancel); document.removeEventListener("visibilitychange", hide); };
+  }, [dragging, cancel]);
+  useEffect(() => { if (disabled) cancel(); }, [disabled, cancel]);
+
 
   const resolved21 = useMemo(
     () => resolveBodyMatrixTo21Sliders(state.matrix, state.sliderOffsets),
     [state.matrix, state.sliderOffsets],
   );
+  const matrixBase = useMemo(() => resolveBodyMatrixTo21Sliders(state.matrix), [state.matrix]);
   const resolvedHairColors = useMemo(
     () => resolveThreePartHairColors(state.hair),
     [state.hair],
@@ -75,11 +127,12 @@ export function StudioBodyRatioMatrixPad({
     [bodyGroup],
   );
   const isLocked = (id: WebtoonBodySliderId) =>
-    !WEBTOON_BODY_RIG_SLIDER_IDS.has(id) || (girthLockReason !== null && WEBTOON_BODY_GIRTH_SLIDER_IDS.has(id));
+    !WEBTOON_BODY_RIG_SLIDER_IDS.has(id) || (WEBTOON_BODY_GIRTH_SLIDER_IDS.has(id) ? girthLockReason !== null : jointsLocked);
+
 
   const commitMatrix = (muscularityX: number, fullnessY: number) => {
-    if (disabled) return;
-    onChange({
+    if (disabled || jointsLocked) return;
+    change({
       ...state,
       matrix: {
         muscularityX: clampSigned(muscularityX),
@@ -89,17 +142,18 @@ export function StudioBodyRatioMatrixPad({
   };
 
   const handlePointer = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled || !padRef.current) return;
+    if (disabled || jointsLocked || !padRef.current) return;
+    if (gesture.current && gesture.current.pointer !== event.pointerId) return;
     if (event.type === "pointermove" && (event.buttons & 1) === 0) return;
     const rect = padRef.current.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+    const nx = ((event.clientX - rect.left) / rect.width - 0.5) / 0.44;
+    const ny = ((event.clientY - rect.top) / rect.height - 0.5) / 0.44;
     commitMatrix(nx, ny);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (disabled) return;
+    if (disabled || jointsLocked) return;
     const step = event.shiftKey ? 0.15 : 0.05;
     if (event.key === "ArrowLeft") {
       event.preventDefault();
@@ -131,7 +185,7 @@ export function StudioBodyRatioMatrixPad({
         </div>
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || jointsLocked}
           onClick={() => onChange(createDefaultBodyAndHairState())}
           hidden={activeTab === "hair" && Boolean(hairEditor)}
           className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
@@ -179,7 +233,7 @@ export function StudioBodyRatioMatrixPad({
               <button
                 key={preset.id}
                 type="button"
-                disabled={disabled}
+                disabled={disabled || jointsLocked}
                 onClick={() => onChange({
                   ...state,
                   matrix: preset.matrix,
@@ -195,16 +249,18 @@ export function StudioBodyRatioMatrixPad({
           <div
             ref={padRef}
             role="slider"
-            tabIndex={disabled ? -1 : 0}
+            tabIndex={disabled || jointsLocked ? -1 : 0}
+            aria-disabled={disabled || jointsLocked}
             aria-label="2D 체형 비율 매트릭스 패드"
             aria-valuemin={-100}
             aria-valuemax={100}
             aria-valuenow={Math.round(state.matrix.muscularityX * 100)}
             aria-valuetext={`근육 ${Math.round(state.matrix.muscularityX * 100)}%, 볼륨 ${Math.round(state.matrix.fullnessY * 100)}%`}
-            onPointerDown={handlePointer}
+            onPointerDown={event => { if (!jointsLocked && event.button === 0) { start(event); handlePointer(event); } }}
+            onPointerUp={finish} onLostPointerCapture={finish} onPointerCancel={cancel}
             onPointerMove={handlePointer}
             onKeyDown={handleKeyDown}
-            className="relative mt-2.5 aspect-square w-full cursor-crosshair select-none rounded-lg border border-line bg-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="relative mt-2.5 aspect-square w-full touch-none cursor-crosshair select-none rounded-lg border border-line bg-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <svg viewBox="0 0 100 100" className="size-full" aria-hidden="true">
               <line x1={50} y1={6} x2={50} y2={94} className="stroke-line-strong" strokeWidth={1} />
@@ -255,7 +311,7 @@ export function StudioBodyRatioMatrixPad({
           <div className="mt-2 space-y-1.5">
             {visibleSliders.some((spec) => isLocked(spec.id)) ? (
               <p id={pendingReasonId} className="rounded-lg border border-line/80 bg-panel px-2.5 py-1.5 text-[0.6875rem] text-fg-3">
-                {girthLockReason ?? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON}
+                {girthLockReason ?? (jointsLocked ? "이 모델은 원본 관절 비율을 사용해요." : WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON)}
               </p>
             ) : null}
             {visibleSliders.map((spec) => {
@@ -275,13 +331,14 @@ export function StudioBodyRatioMatrixPad({
                   min={spec.min}
                   max={spec.max}
                   step={spec.step}
-                  value={state.sliderOffsets[spec.id] ?? 0}
+                  value={resolved21[spec.id]}
                   disabled={disabled || !applied}
-                  onChange={(event) => onChange({
+                  onPointerDown={start} onPointerUp={finish} onLostPointerCapture={finish} onPointerCancel={cancel}
+                  onChange={(event) => change({
                     ...state,
                     sliderOffsets: {
                       ...state.sliderOffsets,
-                      [spec.id]: event.currentTarget.valueAsNumber,
+                      [spec.id]: event.currentTarget.valueAsNumber - matrixBase[spec.id],
                     },
                   })}
                   className="mt-1 h-7 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"

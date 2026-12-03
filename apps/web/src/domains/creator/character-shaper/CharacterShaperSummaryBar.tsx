@@ -19,7 +19,7 @@ import type { CharacterShaperSummaryBarProps } from "./character-shaper-ui-contr
 import type { VrmLibraryEntry } from "../vrm/vrm-library";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
-import { useI18n } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { cn } from "@/shared/lib/utils";
@@ -89,6 +89,7 @@ export function CharacterShaperSummaryBar({
   descriptionId,
 }: CharacterShaperSummaryBarProps) {
   const locale = useI18n((state) => state.lang);
+  const t = useT();
   const wide = useMediaQuery(CHARACTER_SHAPER_TABLET_QUERY);
   const touchLandscape = useMediaQuery(CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY);
   const touchPortrait = useMediaQuery(CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY);
@@ -404,9 +405,8 @@ export function CharacterShaperSummaryBar({
         {!compact && <StudioToolArtwork tool="character" className="[--studio-tool-art-size:34px]" />}
         <div className="min-w-0">
           {/* 좁은 화면은 머리말 대신 지금 모델 이름을 제목 아래에 두어 제목이 잘리지 않게 한다. */}
-          {compact ? null : <p className="truncate text-[0.75rem] font-semibold tracking-wide text-accent">캐릭터 워크숍</p>}
           <h2 id={titleId} className="truncate text-[0.95rem] font-bold tracking-tight text-fg sm:text-base">
-            캐릭터 셰이퍼
+            {t("studio.settings.tool.characterShaper", "3D 캐릭터 작업실")}
           </h2>
           {compact ? (
             <p data-character-shaper-model-name="true" className="flex min-w-0 items-center gap-1 text-[0.75rem] leading-tight text-fg-3" title={modelName ?? "모델 없음"}>

@@ -13,7 +13,7 @@ describe("StudioBg3dShaperCharacterStudioPanel", () => {
       <StudioBg3dShaperCharacterStudioPanel onExportPsd={vi.fn()} />,
     );
 
-    expect(markup).toContain("셰이퍼 캐릭터");
+    expect(markup).toContain("장면 캐릭터");
     expect(markup).toContain("투닝 표정 &amp; SFX");
     expect(markup).toContain("세로 연출 &amp; PSD");
 

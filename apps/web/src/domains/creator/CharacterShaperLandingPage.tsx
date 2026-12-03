@@ -59,12 +59,12 @@ export function CharacterShaperLandingPage() {
     editor.close();
   };
 
-  const shaperTitle = bt("캐릭터 셰이퍼", "Character Shaper");
+  const shaperTitle = bt("3D 캐릭터 작업실", "3D Character Studio");
   const shaperDescription = bt(
     "프리셋으로 3D 웹툰 캐릭터를 만들고, 사진이나 웹캠으로 포즈를 잡은 뒤, 모델 위에 직접 그려 투명 PNG와 레이어 PSD로 컷에 넣는 브라우저 도구예요. 설치하지 않고 스튜디오에서 바로 열 수 있어요.",
     "Create 3D webtoon characters from presets, pose them with photos or a webcam, draw directly on the model, and drop them into your panels as transparent PNGs and layered PSDs — right in the studio, no installation.",
   );
-  const socialTitle = bt("캐릭터 셰이퍼 · 툰스튜디오", "Character Shaper · ToonStudio");
+  const socialTitle = bt("3D 캐릭터 작업실 · 툰스튜디오", "3D Character Studio · ToonStudio");
 
   useDocumentTitle(shaperTitle);
   useMetaDescription(shaperDescription);

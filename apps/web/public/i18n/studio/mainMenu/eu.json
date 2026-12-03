@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "menu nagusia",
+  "studio.mainMenu.item.3d.character": "3D pertsonaien estudioa",
   "studio.mainMenu.itemUnavailableHint": "Jakin zergatik ez dagoen komando hau uneko egoeran erabilgarri.",
   "studio.mainMenu.unavailableReason": "Erabilera-baldintzak",
   "studio.mainMenu.group.file.label": "Fitxategia",

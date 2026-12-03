@@ -59,8 +59,8 @@ export const STUDIO_EXPANDED_TOOL_CATEGORIES: readonly StudioExpandedToolCategor
   }),
   Object.freeze({
     id: "character-3d",
-    labelKo: "3D 캐릭터·포즈",
-    aliasChipKo: "3D 캐릭터, SHAPER, VRoid",
+    labelKo: "3D 캐릭터 작업실",
+    aliasChipKo: "캐릭터·헤어·포즈",
     descriptionKo: "두상 믹서, 체형, 손 포즈, Swing-Twist IK, 턴테이블, 의상",
     searchAliases: Object.freeze(["shaper", "vroid", "designdoll", "cascadeur", "clo 3d", "셰이퍼", "브이로이드", "디자인돌", "캐릭터"]),
   }),

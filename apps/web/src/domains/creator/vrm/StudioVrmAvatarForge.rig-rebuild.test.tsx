@@ -54,6 +54,12 @@ function attachedForgeGroups(vrm: VRM): THREE.Object3D[] {
   return found;
 }
 
+function expectHairMesh(group: THREE.Object3D | undefined): void {
+  const hair = group?.getObjectByName("ToonStudioAvatarForgeHair_AuthoredMerged");
+  expect(hair).toBeInstanceOf(THREE.Mesh);
+  expect((hair as THREE.Mesh).geometry.getAttribute("position").count).toBeGreaterThan(0);
+}
+
 const cleanups: (() => void)[] = [];
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -97,7 +103,7 @@ describe("StudioVrmAvatarForge after the proportion rig rebuilds the normalized 
     const firstHead = vrm.humanoid.getNormalizedBoneNode("head");
     const [first] = attachedForgeGroups(vrm);
     expect(first?.parent).toBe(firstHead);
-    expect(first?.children.some((child) => (child as THREE.Mesh).isMesh)).toBe(true);
+    expectHairMesh(first);
 
     // 비율 리그가 관절을 옮긴 뒤 하는 일과 같다: 새 정규화 리그로 바꾸고 리그 리비전을 올린다.
     expect(rebuildStudioVrmNormalizedHumanoid(vrm)).toBe(true);
@@ -108,7 +114,7 @@ describe("StudioVrmAvatarForge after the proportion rig rebuilds the normalized 
     const attached = attachedForgeGroups(vrm);
     expect(attached).toHaveLength(1);
     expect(attached[0]?.parent).toBe(nextHead);
-    expect(attached[0]?.children.some((child) => (child as THREE.Mesh).isMesh)).toBe(true);
+    expectHairMesh(attached[0]);
     expect(firstHead?.children.some((child) => child.name === "ToonStudioAvatarForge")).toBe(false);
 
     // 두 번째 변경에서도(리비전이 계속 오를 때) 같은 규칙이 지켜진다.

@@ -597,7 +597,7 @@ export function syncStudioVrmGarmentOutlineColor(host: THREE.Object3D, baseMater
  * 활성 VRM의 `materialFx` 및 `MToonControls` 상태를 새로 장착된 커스텀 파츠에 즉시 반영한다.
  */
 export function syncStudioVrmCustomPartToActiveVrm(
-  object: THREE.Object3D,
+  object: THREE.Object3D | readonly MToonMaterial[],
   vrm: VRM | null | undefined,
 ): void {
   if (!vrm?.scene?.userData) return;
@@ -606,14 +606,18 @@ export function syncStudioVrmCustomPartToActiveVrm(
   if (!activeFx && !activeControls) return;
 
   const materials: THREE.Material[] = [];
-  object.traverse((node) => {
-    const mesh = node as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.material) return;
-    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const mat of list) {
-      if (isStudioVrmMtoonMaterial(mat as MToonReadableMaterial)) materials.push(mat);
-    }
-  });
+  if ("traverse" in object) {
+    object.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of list) {
+        if (isStudioVrmMtoonMaterial(mat as MToonReadableMaterial)) materials.push(mat);
+      }
+    });
+  } else {
+    materials.push(...object);
+  }
 
   if (activeFx) {
     for (const raw of materials) {

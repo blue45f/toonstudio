@@ -7,6 +7,7 @@
 //  - 직렬화는 옵셔널·버전 필드 → 기존 스튜디오 문서 하위호환.
 
 import { anchor, handAnchor, primaryPropAnchor } from "./studio-vrm-prop-anchors";
+import { buildOpenUmbrella, type UmbrellaGeometryFactory } from "./studio-vrm-open-umbrella";
 import { geometrySourceForPropId } from "./studio-vrm-prop-assets";
 
 export { BLENDER_PROP_GLTF_URLS } from "./studio-vrm-prop-assets";
@@ -1537,7 +1538,7 @@ export function inspectVrmPropsDocumentForProjection(raw: unknown): VrmPropsProj
  * StudioVrmPoser가 three를 주입해 호출한다. three에 의존하지 않도록 최소 팩토리 인터페이스만 받는다.
  */
 
-export interface ThreeLike {
+export interface ThreeLike extends UmbrellaGeometryFactory {
   Group: new () => ThreeObject;
   Mesh: new (geometry: unknown, material: unknown) => ThreeObject;
   MeshStandardMaterial: new (params: { color?: unknown; roughness?: number; metalness?: number; side?: unknown }) => unknown;
@@ -1867,15 +1868,11 @@ export function buildPropObject(
       break;
     }
     case "umbrella": {
-      const canopy = mesh(new three.CylinderGeometry(0.3, 0.02, 0.15, 12, 1, false), mat(0.4, 0.1));
-      canopy.position.set(0, 0.35, 0);
-      group.add(canopy);
-      const shaft = mesh(new three.CylinderGeometry(0.008, 0.008, 0.7, 8), mat(0.3, 0.8, "#64748b"));
-      group.add(shaft);
-      const handle = mesh(new three.TorusGeometry(0.03, 0.008, 8, 12, Math.PI), mat(0.4, 0.8, "#1e293b"));
-      handle.position.set(-0.03, -0.35, 0);
-      handle.rotation.set(0, 0, Math.PI);
-      group.add(handle);
+      for (const part of buildOpenUmbrella(three, hex)) {
+        const object = mesh(part.geometry, mat(part.roughness, part.metalness, part.color));
+        object.name = `umbrella-${part.name}`;
+        group.add(object);
+      }
       break;
     }
     case "flute": {

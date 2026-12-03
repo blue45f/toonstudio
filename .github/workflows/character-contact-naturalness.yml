@@ -7,6 +7,7 @@ on:
     paths:
       - .github/workflows/character-contact-naturalness.yml
       - scripts/character-contact-naturalness-ci-policy.test.ts
+      - scripts/studio-vrm-grip-compiler.vitest.config.mts
       - scripts/verify-character-contact-naturalness.mjs
       - scripts/verify-vrm-hand-visual-audit.mts
       - apps/web/tools/browser-harnesses/hand-compare.html
@@ -21,6 +22,11 @@ on:
       - apps/web/src/domains/creator/vrm/studio-vrm-hand-palm-orientation.test.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-grip-body-surface.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.ts
+      - apps/web/src/domains/creator/vrm/use-studio-vrm-grip-intent.ts
+      - apps/web/src/domains/creator/vrm/useStudioVrmPoserState.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.test.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-grip-intent-handoff.test.tsx
+      - apps/web/src/domains/creator/vrm/studio-vrm-poser-grip-metrics.test.tsx
       - apps/web/src/domains/creator/vrm/studio-vrm-held-prop-contacts.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-idle-grip-body-clearance.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-mug-collision-shape.ts
@@ -38,6 +44,7 @@ on:
     paths:
       - .github/workflows/character-contact-naturalness.yml
       - scripts/character-contact-naturalness-ci-policy.test.ts
+      - scripts/studio-vrm-grip-compiler.vitest.config.mts
       - scripts/verify-character-contact-naturalness.mjs
       - scripts/verify-vrm-hand-visual-audit.mts
       - apps/web/tools/browser-harnesses/hand-compare.html
@@ -52,6 +59,11 @@ on:
       - apps/web/src/domains/creator/vrm/studio-vrm-hand-palm-orientation.test.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-grip-body-surface.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.ts
+      - apps/web/src/domains/creator/vrm/use-studio-vrm-grip-intent.ts
+      - apps/web/src/domains/creator/vrm/useStudioVrmPoserState.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.test.ts
+      - apps/web/src/domains/creator/vrm/studio-vrm-grip-intent-handoff.test.tsx
+      - apps/web/src/domains/creator/vrm/studio-vrm-poser-grip-metrics.test.tsx
       - apps/web/src/domains/creator/vrm/studio-vrm-held-prop-contacts.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-idle-grip-body-clearance.ts
       - apps/web/src/domains/creator/vrm/studio-vrm-mug-collision-shape.ts
@@ -109,9 +121,12 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
       - name: Verify real bundled hand geometry before screenshot review
         run: >-
-          pnpm exec vitest run
+          pnpm exec vitest run --config scripts/studio-vrm-grip-compiler.vitest.config.mts
           apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.test.ts
           apps/web/src/domains/creator/vrm/studio-vrm-hand-palm-orientation.test.ts
+          apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.test.ts
+          apps/web/src/domains/creator/vrm/studio-vrm-grip-intent-handoff.test.tsx
+          apps/web/src/domains/creator/vrm/studio-vrm-poser-grip-metrics.test.tsx
       - name: Install Chromium runtime
         run: pnpm exec playwright install --with-deps chromium
       - name: Render enlarged idle-hand and prop-contact evidence

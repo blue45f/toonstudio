@@ -207,7 +207,6 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       changeStudioSymmetryType,
       openHybridDccWorkspace: vi.fn(),
       announceDrawingShortcut,
-      openVrmPoserFromMenu: vi.fn(),
       openCharacterShaperFromMenu: vi.fn(),
       openBackground3dFromMenu: vi.fn(),
     });

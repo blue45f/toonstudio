@@ -346,7 +346,7 @@ export const CORE_SLIDES = [
     points: [
       t("WebGPU와 WebGL2 중 사용자가 고르고, 막히면 상태와 사유만 바꾸며 자동 전환은 없음", "The user picks WebGPU or WebGL2; if blocked, only the status and reason change — there is no automatic switch"),
       t("같은 VRM 캐릭터도 두 엔진에서 색이 최대 169/255 달랐음(번들 VRM 1개 실측)", "The same VRM character differed by up to 169/255 in color between engines (one bundled VRM, measured)"),
-      t("VRM 표준 뼈대 하나를 셰이퍼·포즈 도구·웹캠 추적(MediaPipe)이 공유", "One VRM standard skeleton is shared by the shaper, posing tools and webcam tracking (MediaPipe)"),
+      t("VRM 표준 뼈대 하나를 3D 캐릭터 작업실·포즈 도구·웹캠 추적(MediaPipe)이 공유", "One VRM standard skeleton is shared by the 3D Character Studio, posing tools and webcam tracking (MediaPipe)"),
       t("좌표계, 단위, 재질 변환은 왕복 검증이 필요한 실험 영역", "Coordinate, unit and material conversion is experimental and still needs round-trip validation"),
     ],
     atlas: { id: "webgpu-explicit-engine", view: "diagram" },

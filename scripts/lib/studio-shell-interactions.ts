@@ -9,6 +9,17 @@ export async function visibleStudioControl(locator: Locator, description: string
   return visible;
 }
 
+/** 작업실 요약 막대가 압축된 화면에서는 더 보기를 거쳐 같은 고급 편집기를 연다. */
+export async function enterStudioCharacterAdvancedEditing(page: Page, timeout = 60_000): Promise<Locator> {
+  const studio = await visibleStudioControl(page.locator('[data-character-shaper="true"]'), "3D 캐릭터 작업실", timeout);
+  const advanced = page.getByRole("button", { name: "고급 편집", exact: true }).filter({ visible: true });
+  if (!(await advanced.isVisible())) {
+    await studio.getByRole("button", { name: "더 보기", exact: true }).click({ timeout });
+  }
+  await advanced.click({ timeout });
+  return visibleStudioControl(page.locator('[data-studio-vrm-dialog="true"]'), "고급 캐릭터 편집기", timeout);
+}
+
 /** 실제로 마운트된 셸의 사용자 조작 진입점을 기다린다. 로딩 표지만으로 준비를 선언하지 않는다. */
 export async function waitForStudioShellHydration(page: Page, timeoutMs = 60_000): Promise<void> {
   const editor = '[data-studio-editor="true"]:visible';

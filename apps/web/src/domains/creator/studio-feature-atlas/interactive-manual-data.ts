@@ -193,13 +193,13 @@ export const CREATOR_ROLE_MANUALS: readonly CreatorRoleManual[] = [
     totalMinutes: 10,
     targetRoute: "/studio/character",
     previewImageSrc: "/assets/atelier/onboarding/character-sculpt.webp",
-    previewImageAltKo: "3D 캐릭터 셰이퍼와 포즈·조명 세팅 안내 이미지",
+    previewImageAltKo: "3D 캐릭터 작업실과 포즈·조명 세팅 안내 이미지",
     steps: [
       {
         id: "dir-1-shaper-3view",
         order: 1,
-        titleKo: "캐릭터 셰이퍼 비율 조정 및 3면 설정집 뽑기",
-        actionGuideKo: "캐릭터 셰이퍼에서 등신·얼굴 윤곽·체형을 맞추고 정면·측면·후면 3면 설정집을 생성해요.",
+        titleKo: "3D 캐릭터 작업실 비율 조정 및 3면 설정집 뽑기",
+        actionGuideKo: "3D 캐릭터 작업실에서 등신·얼굴 윤곽·체형을 맞추고 정면·측면·후면 3면 설정집을 생성해요.",
         expectedResultKo: "팀 전체가 같은 비율 기준으로 작화를 맞출 수 있는 기준 시트가 완성돼요.",
         durationMinutes: 2,
         axisId: "character-3d-bg",

@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "Menu chính",
+  "studio.mainMenu.item.3d.character": "Studio nhân vật 3D",
   "studio.mainMenu.itemUnavailableHint": "Tìm hiểu lý do tại sao lệnh này không khả dụng ở trạng thái hiện tại.",
   "studio.mainMenu.unavailableReason": "Điều kiện sử dụng",
   "studio.mainMenu.group.file.label": "Tệp",

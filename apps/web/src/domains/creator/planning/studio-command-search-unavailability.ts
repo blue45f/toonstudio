@@ -216,6 +216,7 @@ const SELECTION_INSPECTOR_IDS = new Set([
 ]);
 
 function inferCommandRequiredMode(commandId: string): string {
+  if (commandId === "insert.character-3d") return "필요 모드: 3D 캐릭터 작업실";
   if (commandId.startsWith("filter.")) {
     return "필요 모드: 이미지·드로잉 레이어 선택";
   }
@@ -497,11 +498,7 @@ export function resolveStudioSearchEntryUnavailability(
     };
   }
 
-  // `panel` (예: 자동 액션, 캐릭터 셰이퍼) 또는 `help` 타깃
-  const isCharacterShaper = entry.id === "panel.character-shaper";
-  const shaperTutorialId = available.tutorial
-    ? findTutorialIdByCategoryOrTry(["character-shaper", "character"], "threed")
-    : null;
+  // 전용 패널 또는 도움말 타깃.
   const fallbackTutorialId = available.tutorial ? findTutorialIdByCategoryOrTry(["layers"]) : null;
 
   return {
@@ -509,19 +506,9 @@ export function resolveStudioSearchEntryUnavailability(
     entryLabel: entry.label,
     badge: "열 수 없음",
     footerHint: "이 항목은 아직 검색에서 열 수 없어요",
-    reason: isCharacterShaper
-      ? "캐릭터 셰이퍼는 검색창 직접 열기 대신 3D 전용 작업실이나 상단 3D 메뉴에서 열어요."
-      : "이 전용 패널은 현재 검색창에서 바로 열리지 않고 전용 메뉴·인스펙터에서 진입해요.",
-    requiredMode: isCharacterShaper
-      ? "필요 모드: 3D 캐릭터 셰이퍼 작업실 또는 3D 메뉴"
-      : "필요 모드: 원고 편집기 상단 메뉴 · 인스펙터 전용 패널",
+    reason: "이 전용 패널은 현재 검색창에서 바로 열리지 않고 전용 메뉴·인스펙터에서 진입해요.",
+    requiredMode: "필요 모드: 원고 편집기 상단 메뉴 · 인스펙터 전용 패널",
     alternatives: buildAlternatives([
-      isCharacterShaper && shaperTutorialId
-        ? { type: "open-tutorial", tutorialId: shaperTutorialId, label: "캐릭터 셰이퍼 사용법 보기" }
-        : null,
-      isCharacterShaper && options.allowNavigationHrefFallback
-        ? { type: "navigate-href", href: "/studio/assets/characters/new", label: "캐릭터 셰이퍼 열기" }
-        : null,
       available.inspector ? { type: "navigate-inspector", route: { primary: "properties" }, label: "인스펙터 작업 패널 열기" } : null,
       fallbackTutorialId ? { type: "open-tutorial", tutorialId: fallbackTutorialId, label: "관련 튜토리얼 보기" } : null,
     ]),
@@ -581,7 +568,7 @@ function inferCanvasFeatureRequiredMode(entryId: string): string {
     return "필요 모드: 원고 편집기(2D 캔버스) · 펜·브러시 그리기 모드";
   }
   if (
-    entryId === "panel.character-shaper"
+    entryId === "insert.character-3d"
     || entryId === "property.bg3d-placement"
     || entryId.startsWith("3d.")
   ) {
@@ -620,14 +607,14 @@ export function searchUnavailableStudioFeaturesForDocument(
       : "현재 화면에는 열린 원고 캔버스가 없어 이 스튜디오 편집 기능을 바로 사용할 수 없어요.";
 
   return rows.map(({ entry }) => {
-    const isShaper = entry.id === "panel.character-shaper";
+    const isShaper = entry.id === "insert.character-3d";
     const primaryHref = isShaper
       ? "/studio/assets/characters/new"
       : projectId
         ? `/studio/work/${encodeURIComponent(projectId)}/canvas`
         : "/studio/canvas";
     const primaryActionLabel = isShaper
-      ? "캐릭터 셰이퍼 열기"
+      ? "3D 캐릭터 작업실 열기"
       : projectId
         ? "이 작품 원고 편집기 열기"
         : "스튜디오 원고 편집기 열기";

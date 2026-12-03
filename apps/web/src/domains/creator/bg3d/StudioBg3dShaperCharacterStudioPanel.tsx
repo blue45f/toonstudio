@@ -155,7 +155,7 @@ export function StudioBg3dShaperCharacterStudioPanel({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[0.72rem] font-bold tracking-tight text-fg [word-break:keep-all]">
-              3D 캐릭터랩 &amp; 셰이퍼 스튜디오
+              장면 캐릭터 편집
             </span>
             <span className="rounded-md bg-accent/15 px-2 py-0.5 text-[0.6rem] font-semibold tabular-nums text-accent">
               11 아키타입
@@ -199,7 +199,7 @@ export function StudioBg3dShaperCharacterStudioPanel({
           }`}
         >
           <User className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-          <span>셰이퍼 캐릭터</span>
+          <span>장면 캐릭터</span>
         </button>
 
         <button

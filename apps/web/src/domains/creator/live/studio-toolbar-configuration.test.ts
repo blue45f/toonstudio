@@ -9,7 +9,7 @@ function userToolbar(count: number) {
 }
 
 describe("explicit toolbar configuration", () => {
-  it.each([1, 27, 35])("preserves %i user pins through reload, workspace, and density changes", (count) => {
+  it.each([1, 27, 34])("preserves %i user pins through reload, workspace, and density changes", (count) => {
     const settings = userToolbar(count);
     const restored = normalizeStudioAppSettings(JSON.parse(JSON.stringify(settings)));
     expect(restored.toolbar.visibleIds).toHaveLength(count);

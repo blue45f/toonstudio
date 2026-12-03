@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "প্রধান মেনু",
+  "studio.mainMenu.item.3d.character": "থ্রিডি চরিত্র স্টুডিও",
   "studio.mainMenu.itemUnavailableHint": "কেন এই কমান্ডটি বর্তমান অবস্থায় উপলব্ধ নয় তা খুঁজে বের করুন।",
   "studio.mainMenu.unavailableReason": "ব্যবহারের শর্তাবলী",
   "studio.mainMenu.group.file.label": "ফাইল",

@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "Главно мени",
+  "studio.mainMenu.item.3d.character": "Студио за 3D ликови",
   "studio.mainMenu.itemUnavailableHint": "Дознајте зошто оваа команда не е достапна во моменталната состојба.",
   "studio.mainMenu.unavailableReason": "Потребни услови",
   "studio.mainMenu.group.file.label": "Датотека",

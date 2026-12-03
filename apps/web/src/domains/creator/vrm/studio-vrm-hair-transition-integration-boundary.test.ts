@@ -10,15 +10,16 @@ describe("studio VRM hair transition integration boundary", () => {
   it("separates generated-surface identity from original-hair visibility", () => {
     expect(source).toContain("planStudioVrmHairTransition(");
     expect(source).toContain("const hairGeometryIdentity = hairTransition.identity");
-    expect(source).toContain("const objectIdentity = `${hairGeometryIdentity}:${faceDecorationIdentity}`");
+    expect(source).toContain("useStudioVrmStableSnapshot(safeState.hair, hairGeometryIdentity)");
     expect(source).toContain("const hideAuthoredHair = shouldHideAuthoredVrmHair(safeState.hair)");
-    expect(source).not.toContain("replaceOriginal}:${faceDecorationIdentity}");
+    expect(source).toContain("useStudioVrmStableSnapshot(decoration, JSON.stringify(decoration))");
   });
 
   it("commits transition state after layout and disposes replaced GPU resources", () => {
     expect(source).toContain("committedHairRef.current = { ...safeState.hair }");
-    expect(source).toContain("return () => disposeAvatarForgeObject(object)");
-    expect(source).toContain("<primitive key={objectIdentity} object={object} />");
+    expect(source).toContain("return () => disposeAvatarForgeObject(hairObject, hairMaterials)");
+    expect(source).toContain("return () => disposeAvatarForgeObject(faceObject)");
+    expect(source).toContain("<primitive object={hairObject} />");
     expect(source).toContain("return acquireHiddenHair(detectReplaceableHairMeshes(vrm))");
   });
 });

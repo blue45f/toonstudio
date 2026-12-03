@@ -113,14 +113,14 @@ export const DIFFERENTIATOR_SHOWCASE_CARDS: readonly DifferentiatorShowcaseCard[
     scope: "standalone-example",
     order: 3,
     badgeKo: "차별화 03 · 3D 인물 제작",
-    titleKo: "크로스 VRM 실물 헤어 이식 & 72포즈 캐릭터 셰이퍼",
+    titleKo: "크로스 VRM 실물 헤어 이식 & 72포즈 3D 캐릭터 작업실",
     headlineKo: "헤어 정렬 계획과 포즈 계산 예제를 구분해 살펴봐요",
     summaryKo:
       "기본 헤어 패널은 계획 예제이며 별도로 실제 VRM을 전달해야 장면 이식을 실행해요. 포즈·설정집의 현재 캐릭터 연결과 물리 업데이트도 별도 확인이 필요해요.",
     creatorBenefitKo: "헤어 계획과 포즈 구성을 비교해요. 현재 캐릭터에 적용됐다는 뜻은 아니에요.",
     axisId: "character-3d-bg",
     route: "/studio/character",
-    ctaLabelKo: "캐릭터 셰이퍼·포즈실 열기",
+    ctaLabelKo: "3D 캐릭터 작업실 열기",
     imageSrc: "/assets/atelier/onboarding/character-sculpt.webp",
     imageAltKo: "3D 캐릭터 헤어 이식과 포즈 조형 썸네일",
     specHighlightsKo: [

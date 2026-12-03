@@ -69,6 +69,22 @@ function fixture() {
 }
 
 describe("Pose V3 화면 적용 영수증", () => {
+  it.each([
+    { playback: "", settles: 1 },
+    { playback: "physicsPreview", settles: 0 },
+    { playback: "webcamActive", settles: 0 },
+    { playback: "idleAnimation", settles: 0 },
+  ])("V3 포즈의 뼈대 반영 후 정지 상태에서만 치맛단을 정착시킨다 ($playback)", ({ playback, settles }) => {
+    const f = fixture();
+    if (playback) f.h[playback] = true;
+    const resettlePhysics = vi.fn(() => expect(f.vrm.humanoid.update).toHaveBeenCalled());
+    f.h.resettlePhysics = resettlePhysics;
+    const hook = renderHook(() => f.useRuntime());
+    f.echo();
+    hook.rerender();
+    expect(resettlePhysics).toHaveBeenCalledTimes(settles);
+  });
+
   it("첫 render부터 pending을 표시하고 모든 호스트 echo를 확인한 뒤에만 ready가 된다", () => {
     const f = fixture(); const hook = renderHook(() => f.useRuntime());
     expect(f.seen[0]).toBe("true:false:null");
@@ -115,6 +131,26 @@ describe("Pose V3 화면 적용 영수증", () => {
     expect(f.nodes.get("leftUpperArm")?.quaternion.angleTo(f.rest)).toBeLessThan(1e-7);
     f.echo(); hook.rerender(); expect(hook.result.current.ready).toBe(true);
     expect(f.authority.getSnapshot().document.pose.bones).toEqual({});
+  });
+
+  it("5초 뒤 같은 포즈의 화면 반영이 도착하면 재시도나 추가 쓰기 없이 편집을 다시 연다", () => {
+    vi.useFakeTimers();
+    const f = fixture();
+    const hook = renderHook(() => f.useRuntime());
+    const baseline = f.authority.getSnapshot().document;
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(hook.result.current.runtimeError).toContain("확인");
+    f.echo();
+    f.h.customYOffset = 0.7;
+    hook.rerender();
+    expect(hook.result.current.ready).toBe(false);
+    f.echo();
+    hook.rerender();
+    expect(hook.result.current.ready).toBe(true);
+    expect(hook.result.current.runtimeError).toBeNull();
+    expect(f.setCustomBones).toHaveBeenCalledOnce();
+    expect(f.authority.getSnapshot().document).toBe(baseline);
+    expect(f.authority.getSnapshot().historyLength).toBe(0);
   });
 
   it("모델·authority가 바뀌면 이전 영수증을 무효화하고 timeout 뒤 재시도로 복구한다", () => {

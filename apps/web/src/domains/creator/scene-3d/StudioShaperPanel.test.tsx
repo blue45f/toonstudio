@@ -14,7 +14,7 @@ describe("StudioShaperPanel", () => {
   it("6개 작업 탭과 헤더, 첫 진입 가이드를 보여준다", () => {
     render(<StudioShaperPanel />);
 
-    expect(screen.getByText("웹툰 캐릭터 셰이퍼")).toBeTruthy();
+    expect(screen.getByText("데생 인형 외형")).toBeTruthy();
     expect(screen.getByText("TOONSTUDIO")).toBeTruthy();
     for (const name of ["얼굴 레시피", "외형 코디", "체형", "표정", "추천·포즈", "출력"]) {
       expect(screen.getByRole("tab", { name })).toBeTruthy();

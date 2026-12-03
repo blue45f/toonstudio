@@ -236,11 +236,7 @@ describe("Avatar Forge v4 product integration boundary", () => {
     expect(urlLoad).not.toContain(
       "catch (installError: unknown) {\n          disposeVrm(loadedVrm);",
     );
-    expect(install).toContain("const committedVrmGeneration = vrmInstallGenerationRef.current;");
-    expect(install).toContain("pendingCameraRestoreFrameRef.current !== frame");
-    expect(install).toContain("vrmRef.current !== nextVrm");
-    expect(install).toContain(
-      "vrmInstallGenerationRef.current !== committedVrmGeneration",
-    );
+    expect(install.indexOf("cutCameraRef.current = { vrm: nextVrm")).toBeGreaterThan(finalRepair);
+    expect(poser).toContain("cutCameraRef.current = null;");
   });
 });

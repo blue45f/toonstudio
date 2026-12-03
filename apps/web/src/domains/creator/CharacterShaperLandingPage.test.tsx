@@ -316,8 +316,8 @@ describe("CharacterShaperLandingPage", () => {
   });
 
   it.each([
-    ["en", "ToonStudio", "Character Shaper", "transparent PNGs and layered PSDs"],
-    ["ko", "툰스튜디오", "캐릭터 셰이퍼", "투명 PNG와 레이어 PSD"],
+    ["en", "ToonStudio", "3D Character Studio", "transparent PNGs and layered PSDs"],
+    ["ko", "툰스튜디오", "3D 캐릭터 작업실", "투명 PNG와 레이어 PSD"],
   ] as const)("owns the %s title, description, canonical URL and JSON-LD for /shaper", (lang, brand, pageTitle, descriptionSnippet) => {
     useI18n.setState({ lang });
     renderPage();

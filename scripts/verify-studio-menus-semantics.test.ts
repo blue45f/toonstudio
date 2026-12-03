@@ -23,12 +23,6 @@ import {
   THREE_D_MENU_ENTRIES,
 } from "./verify-studio-menus.mts";
 
-import type {
-  StudioMainMenuBuilderState,
-  StudioMainMenuEditorActions,
-  StudioMainMenuUiActions,
-} from "../apps/web/src/domains/creator/studio-main-menu-contract";
-
 const translations = vi.hoisted(() => ({ dictionary: {} as Record<string, string> }));
 
 vi.mock("@/shared/lib/i18n", async (importOriginal) => ({
@@ -147,26 +141,22 @@ describe("메뉴 브라우저 검증의 3D 명령 의미", () => {
   it("현재 한국어 이름과 세 명령의 식별자 및 실행 대상을 각각 보존한다", () => {
     const expectedEntries = [
       { id: "mannequin3d", commandId: "insert.mannequin-3d", label: "기본 데생 인형" },
-      { id: "char", commandId: "insert.character-3d", label: "인물·포즈 편집" },
+      { id: "character", commandId: "insert.character-3d", label: "3D 캐릭터 작업실" },
       { id: "bg3d", commandId: "insert.background-3d", label: "장면 도우미" },
     ];
     expect(THREE_D_MENU_ENTRIES).toEqual(expectedEntries);
 
     const callbacks = {
       openMannequinPoser: vi.fn(),
-      openVrmPoser: vi.fn(),
       openBackground3d: vi.fn(),
       openCharacterShaper: vi.fn(),
       openSculptWorkbench: vi.fn(),
     };
-    const items = buildStudio3dMenuItems({
-      state: {} as StudioMainMenuBuilderState,
-      editor: {} as StudioMainMenuEditorActions,
-      ui: callbacks as StudioMainMenuUiActions,
-    });
+    const items = buildStudio3dMenuItems({ ui: callbacks });
+    expect(items.some(item => item.id === "char")).toBe(false);
     const callbackForId = {
       mannequin3d: "openMannequinPoser",
-      char: "openVrmPoser",
+      character: "openCharacterShaper",
       bg3d: "openBackground3d",
     } as const;
     const dictionary: Readonly<Record<string, string>> = mainMenuKo;
@@ -177,7 +167,8 @@ describe("메뉴 브라우저 검증의 3D 명령 의미", () => {
       if (!item) throw new Error(`3D 메뉴 명령 누락: ${expected.id}`);
       expect(item.commandId).toBe(expected.commandId);
       expect(item.label).toBe(expected.label);
-      expect(dictionary[`studio.mainMenu.item.insert.${expected.id}`]).toBe(expected.label);
+      const path = item.legacyPath ?? `3d/${item.id}`;
+      expect(dictionary[`studio.mainMenu.item.${path.replace("/", ".")}`]).toBe(expected.label);
       expect(item.disabled).not.toBe(true);
 
       for (const callback of Object.values(callbacks)) callback.mockClear();

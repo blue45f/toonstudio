@@ -438,7 +438,7 @@ describe("StudioCharacterShaperUnifiedPanel interactions", () => {
   it("navigates to the page consolidation map tab via keyboard when internalAudit is enabled and filters the 4 groups", () => {
     render(<StudioCharacterShaperUnifiedPanel showInternalAudit />);
 
-    const shaperTab = screen.getByRole("tab", { name: "통합 3D 캐릭터 셰이퍼" });
+    const shaperTab = screen.getByRole("tab", { name: "통합 3D 캐릭터 작업실" });
     fireEvent.keyDown(shaperTab, { key: "ArrowRight" });
 
     const auditPanel = screen.getByTestId("csu-audit-tabpanel");

@@ -149,7 +149,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
     id: "character",
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-character.webp",
     emblemAlt: bi("캐릭터 흉상과 표정·의상 시트가 놓인 3D 캐릭터 엠블럼", "Isometric character bust emblem with expressions and outfits"),
-    roleBadge: bi("캐릭터 셰이퍼", "Character Shaper"),
+    roleBadge: bi("3D 캐릭터 작업실", "3D Character Studio"),
     headline: bi("주인공 비율·표정·의상을 3D 시트로 고정하세요", "Lock hero proportions, faces, and outfits in 3D"),
     summary: bi("회차가 거듭돼도 흔들리지 않는 캐릭터 레퍼런스와 포즈를 만들어요.", "Keep character anatomy and poses consistent across every episode."),
     steps: [
@@ -157,7 +157,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
       flowStep(2, "포즈 잡기", "Set pose", "관절 핀·시선·손동작", "Joints, gaze & hands", "/studio/poser"),
       flowStep(3, "컷에 배치", "Send to panel", "선화 가이드로 바로 투영", "Project line guide to cut", "/studio/comic"),
     ],
-    primaryCta: { label: bi("캐릭터 셰이퍼 열기", "Open Character Shaper"), href: "/studio/assets/characters/new" },
+    primaryCta: { label: bi("3D 캐릭터 작업실 열기", "Open 3D Character Studio"), href: "/studio/assets/characters/new" },
     mood: moodSpec("character", 24, 336, "코랄 로즈", "Coral Rose"),
   },
 

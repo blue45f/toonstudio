@@ -257,7 +257,7 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
           className="studio-drawing-clarity-button studio-drawing-clarity-all-tools-btn"
           aria-haspopup="dialog"
           onClick={(event) => v4Actions.onOpenAllTools(event.currentTarget)}
-          title={bt("전체 도구 35종 모두 보기", "Open all 35 tools")}
+          title={bt("전체 도구 보기", "Open all tools")}
         >
           <StudioToolArtwork tool="tools" />
           <span className="studio-drawing-rail-label">{bt("전체 도구", "All tools")}</span>

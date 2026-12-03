@@ -68,13 +68,7 @@ export const TOOL_BELT_HINTS = {
     "선택한 이미지에 프레임을 쌓아 셀 애니메이션을 만들어요."
   ),
   character3d: studioToolHintFromLabel(
-    "3D 캐릭터",
-    "기본 캐릭터를 고른 뒤 포즈, 표정, 의상, 색을 맞춰 투명 배경 이미지로 넣어요.",
-    undefined,
-    "character-3d"
-  ),
-  characterShaper: studioToolHintFromLabel(
-    "캐릭터 만들기",
+    "3D 캐릭터 작업실",
     "프리셋 카드로 얼굴, 헤어, 체형, 의상을 고르고, 사진이나 웹캠으로 포즈를 잡아 투명 PNG나 레이어 PSD로 내보내요.",
     undefined,
     "character-3d"

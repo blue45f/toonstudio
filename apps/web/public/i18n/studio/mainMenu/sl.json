@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "glavni meni",
+  "studio.mainMenu.item.3d.character": "Studio za 3D-like",
   "studio.mainMenu.itemUnavailableHint": "Ugotovite, zakaj ta ukaz ni na voljo v trenutnem stanju.",
   "studio.mainMenu.unavailableReason": "Pogoji uporabe",
   "studio.mainMenu.group.file.label": "Datoteka",

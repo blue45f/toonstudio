@@ -5,6 +5,7 @@ import { STUDIO_VRM_FINGER_BONES, STUDIO_VRM_HUMANOID_BONES } from "@toonstudio/
 
 import { readPngDimensions } from "@/platform/creator-asset-response-validation";
 import { STUDIO_BG3D_SHOT_BATCH_MAX_DIMENSION } from "../bg3d/studio-bg3d-shot-batch-limits";
+import { normalizePose } from "../contracts/studio-vrm-scene-document-normalize";
 import { STUDIO_VRM_PNG_MAX_PIXELS } from "./studio-vrm-png-worker-protocol";
 
 export interface LinkedCutFrame {
@@ -43,7 +44,19 @@ const cutContextFields = {
 type CutContextField = keyof typeof cutContextFields;
 const cutContextKeys = Object.keys(cutContextFields) as CutContextField[];
 
-function firstCutDifference(saved: unknown, live: unknown, tolerance = 1e-5): CutDifference | null {
+/** 캡처 PNG와 정규 문서에 기록한 연기가 동일한지 허용 부동소수 오차까지 비교한다. */
+export function matchesStudioVrmCutPerformance(scene: StudioVrmSceneDocument, metadata: Partial<Record<
+  "bones" | "yOffset" | "poseTranslations" | "bodyRotation" | "fingerOverrides" | "ikConstraints" | "expressionWeights", unknown
+>>) {
+  const pose = normalizePose({
+    bones: metadata.bones, yOffset: metadata.yOffset, translations: metadata.poseTranslations,
+    bodyRotationY: metadata.bodyRotation, fingerOverrides: metadata.fingerOverrides, ikConstraints: metadata.ikConstraints,
+  });
+  return firstCutDifference(scene.pose, pose, 1e-12) === null
+    && firstCutDifference(scene.expressions, metadata.expressionWeights ?? {}, 1e-12) === null;
+}
+
+export function firstCutDifference(saved: unknown, live: unknown, tolerance = 1e-5): CutDifference | null {
   if (saved === live) return null;
   if (typeof saved === "number" && typeof live === "number" &&
       Math.abs(saved - live) <= tolerance * Math.max(1, Math.abs(saved), Math.abs(live))) return null;

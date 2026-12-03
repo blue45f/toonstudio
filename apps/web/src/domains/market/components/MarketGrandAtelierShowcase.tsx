@@ -30,8 +30,8 @@ const ATELIER_RIBBON_ITEMS = [
     id: "character-shaper",
     href: "/studio/assets/characters/new",
     iconSrc: "/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp",
-    ko: "3D 캐릭터 셰이퍼",
-    en: "3D Character Shaper",
+    ko: "3D 캐릭터 작업실",
+    en: "3D Character Studio",
   },
   {
     id: "seller-license",
@@ -77,16 +77,16 @@ const BUILTIN_ATELIER_PACKS = [
     id: "webtoon-protagonist-shaper",
     href: "/studio/assets/characters/new",
     artSrc: "/brand/luminous-atelier-20261114/scene-character-lab-shaper-showcase.webp",
-    badgeKo: "캐릭터 셰이퍼 · 16종 아키타입",
-    badgeEn: "Character Shaper · 16 Archetypes",
+    badgeKo: "3D 캐릭터 작업실 · 16종 아키타입",
+    badgeEn: "3D Character Studio · 16 Archetypes",
     licenseKo: "상업 연재 가능 · 포즈 20종",
     licenseEn: "Commercial OK · 20 Poses",
     titleKo: "웹툰 주인공 등신대 · 로판/액션 포즈 팩",
     titleEn: "Webtoon Hero Proportions & Action Poses",
     bodyKo: "8.5등신 실루엣부터 시선·손발 IK 포징 즉시 투입",
     bodyEn: "8.5-head silhouettes with hand, foot, and gaze IK controls",
-    ctaKo: "셰이퍼로 열기",
-    ctaEn: "Open in Shaper",
+    ctaKo: "작업실에서 열기",
+    ctaEn: "Open in 3D Character Studio",
   },
   {
     id: "balloon-sfx-vector",
@@ -118,7 +118,7 @@ export function MarketGrandAtelierShowcase() {
           <span className="min-w-0 [word-break:keep-all]">
             {t("스튜디오 기본 추천 소재 · 작업실 바로가기", "Built-in Studio starter packs & tools")}
             <span className="ml-2 text-xs font-normal text-fg-3">
-              {t("브러시 · 3D 배경 · 캐릭터 셰이퍼 · 원고 시험", "Brushes · 3D stages · Character Shaper · Fit Lab")}
+              {t("브러시 · 3D 배경 · 3D 캐릭터 작업실 · 원고 시험", "Brushes · 3D stages · 3D Character Studio · Fit Lab")}
             </span>
           </span>
           <ChevronDown

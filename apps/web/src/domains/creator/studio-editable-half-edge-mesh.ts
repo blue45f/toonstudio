@@ -1521,10 +1521,10 @@ export function insetStudioEditableMeshFaces(
 
   const positions: StudioMeshVec3[] = mesh.vertices.map((v) => v.position);
   const idMap = new Map(mesh.vertices.map((v, i) => [v.id, i] as const));
+  const selectedFaces = new Set(faceIds);
   const polygons: number[][] = [];
-
   for (const face of mesh.faces) {
-    if (faceIds.includes(face.id)) continue;
+    if (selectedFaces.has(face.id)) continue;
     polygons.push(faceLoopVertexIds(mesh, face.id).map((id) => idMap.get(id)!));
   }
 
@@ -1535,7 +1535,7 @@ export function insetStudioEditableMeshFaces(
     let cy = 0;
     let cz = 0;
     for (const vid of loop) {
-      const p = mesh.vertices.find((v) => v.id === vid)!.position;
+      const p = positions[idMap.get(vid)!]!;
       cx += p.x;
       cy += p.y;
       cz += p.z;
@@ -1544,7 +1544,7 @@ export function insetStudioEditableMeshFaces(
     const center = vec(cx / n, cy / n, cz / n);
     const inner: number[] = [];
     for (const vid of loop) {
-      const p = mesh.vertices.find((v) => v.id === vid)!.position;
+      const p = positions[idMap.get(vid)!]!;
       const q = add(p, scale(sub(center, p), factor));
       inner.push(positions.length);
       positions.push(q);

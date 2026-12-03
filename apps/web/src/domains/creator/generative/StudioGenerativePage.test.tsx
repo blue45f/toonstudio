@@ -72,7 +72,7 @@ describe("StudioGenerativePage", () => {
     const modes = screen.getByRole("group", { name: "변환 방식" });
     fireEvent.click(within(modes).getByRole("button", { name: /2D → 3D 모델/u }));
     expect(within(modes).getByRole("button", { name: /2D → 3D 모델/u }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("link", { name: /캐릭터 3D 셰이퍼로 직접 만들기/u }).getAttribute("href")).toBe("/studio/assets/characters/new");
+    expect(screen.getByRole("link", { name: /3D 캐릭터 작업실에서 직접 만들기/u }).getAttribute("href")).toBe("/studio/assets/characters/new");
     expect(mocks.create).not.toHaveBeenCalled();
   });
 

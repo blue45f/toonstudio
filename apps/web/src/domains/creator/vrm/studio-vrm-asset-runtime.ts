@@ -182,6 +182,8 @@ function prepareVrmScene(vrm: VRM): void {
     qualityBudget: 1,
   });
   vrm.scene.position.set(0, 0, 0);
+  // V3 쿼터니언 복원 후에도 턴테이블의 Y 회전이 루트 기울기와 독립적인 월드 축으로 유지되어야 한다.
+  vrm.scene.rotation.reorder("YXZ");
   vrm.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = vrm.scene.rotation.y;
 }
 

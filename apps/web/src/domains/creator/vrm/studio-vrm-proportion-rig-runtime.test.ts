@@ -953,6 +953,23 @@ describe("studio-vrm-proportion-rig-runtime", () => {
     expectRig(manualMatrix.nodes, manualMatrixBefore);
   });
 
+  it("둘레 미리보기는 정점만 바꾸고 커밋·관절·모델 교체 경계를 보존한다", () => {
+    const fixture = createRigFixture();
+    const raw = snapshotRig(fixture.nodes);
+    const changes: unknown[] = [];
+    const runtime = runtimeFor({ ...fixture, adapter: {
+      ...fixture.adapter, applyBodyShape: shape => { changes.push(shape); },
+    } });
+    expect(runtime.previewBodyShape?.({ chestDepth: 0.25 })).toBe(true);
+    expect(runtime.previewBodyShape?.(undefined)).toBe(true);
+    expect(changes).toEqual([{ chestDepth: 0.25 }, undefined]);
+    expect(fixture.events).toEqual([]);
+    expectRig(fixture.nodes, raw);
+    fixture.setGeneration(2);
+    expect(runtime.previewBodyShape?.({ chestDepth: 0.6 })).toBe(false);
+    expect(changes).toHaveLength(2);
+  });
+
   it("fences stale generations before callbacks and cannot mutate old or replacement bones", () => {
     const fixture = createRigFixture();
     const runtime = runtimeFor(fixture);

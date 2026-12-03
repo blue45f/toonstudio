@@ -1,5 +1,6 @@
 {
   "studio.mainMenu.aria": "ಮುಖ್ಯ ಮೆನು",
+  "studio.mainMenu.item.3d.character": "3D ಪಾತ್ರಗಳ ಸ್ಟುಡಿಯೊ",
   "studio.mainMenu.itemUnavailableHint": "ಈ ಆಜ್ಞೆಯು ಅದರ ಪ್ರಸ್ತುತ ಸ್ಥಿತಿಯಲ್ಲಿ ಏಕೆ ಲಭ್ಯವಿಲ್ಲ ಎಂಬುದನ್ನು ಕಂಡುಹಿಡಿಯಿರಿ.",
   "studio.mainMenu.unavailableReason": "ಅಗತ್ಯ ಷರತ್ತುಗಳು",
   "studio.mainMenu.group.file.label": "ಕಡತ",

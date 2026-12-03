@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
-import { openStudioLayerNavigator, runStudioClarityAction } from "../scripts/lib/studio-shell-interactions";
+import { enterStudioCharacterAdvancedEditing, openStudioLayerNavigator, runStudioClarityAction } from "../scripts/lib/studio-shell-interactions";
 
 import { runStudioEightCutTask } from "./helpers/studio-eight-cut-character-task";
 
@@ -32,9 +32,10 @@ for (const width of [1440, 390]) {
       await page.keyboard.press("Enter");
       const menu = page.getByRole("menu").filter({ visible: true }).last();
       await expect(menu.getByText("기본 데생 인형", { exact: true })).toBeVisible();
-      await menu.getByText("인물·포즈 편집", { exact: true }).click();
+      await menu.getByText("3D 캐릭터 작업실", { exact: true }).click();
     }
 
+    await enterStudioCharacterAdvancedEditing(page, 120_000);
     const search = dialog.getByPlaceholder("캐릭터 이름 검색...");
     await expect(search).toBeVisible({ timeout: 120_000 });
     await search.fill("해당하는캐릭터없음");
@@ -49,6 +50,7 @@ for (const width of [1440, 390]) {
     await expect(page).toHaveURL(manuscriptUrl);
     expect(await historyPosition()).toBe(manuscriptPosition);
     await page.goForward();
+    await enterStudioCharacterAdvancedEditing(page, 90_000);
     await expect(search).toBeVisible({ timeout: 90_000 });
     await page.goBack();
     await expect(dialog).toBeHidden();
@@ -63,6 +65,7 @@ for (const width of [1440, 390]) {
 
     const catalog = await openStudioAllTools(page);
     await catalog.locator('button[data-studio-catalog-tool-id="vrm3d"]').click();
+    await enterStudioCharacterAdvancedEditing(page, 120_000);
     await expect(search).toBeVisible({ timeout: 120_000 });
     await search.fill("농민");
     const model = dialog.getByRole("button", { name: "쿼터니어스 농민 (여성) 선택", exact: true });
@@ -90,22 +93,21 @@ for (const width of [1440, 390]) {
   });
 }
 
-test("WebGL 준비 직후 포저를 닫고 다시 열 때 이전 캔버스에 이벤트를 연결하지 않는다", async ({ page }) => {
+test("WebGL 준비 직후 작업실을 닫고 다시 열 때 이전 캔버스에 이벤트를 연결하지 않는다", async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => {
-    const getContext = HTMLCanvasElement.prototype.getContext;
+    const getContext: (contextId: string, options?: unknown) => RenderingContext | null = HTMLCanvasElement.prototype.getContext;
     // 실제 WebGL 컨텍스트가 생긴 프레임에서 사용자가 닫기를 누르는 순서를 재현한다.
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
       configurable: true, writable: true,
       value(this: HTMLCanvasElement, ...args: Parameters<typeof getContext>) {
         const context: RenderingContext | null = Reflect.apply(getContext, this, args);
-        const dialog = this.closest('[data-studio-vrm-dialog="true"]');
+        const dialog = this.closest('[data-character-shaper="true"]');
         if (context && dialog && (args[0] === "webgl" || args[0] === "webgl2")) {
           queueMicrotask(() => {
-            const close = Array.from(dialog.querySelectorAll<HTMLButtonElement>("footer button"))
-              .find(button => button.textContent?.trim() === "닫기");
+            const close = dialog.querySelector<HTMLButtonElement>('[data-character-shaper-summary] button[aria-label="닫기"]');
             if (!close?.isConnected || close.disabled) return;
             document.documentElement.dataset.qaPoserClosedOnGpu = String(
               Number(document.documentElement.dataset.qaPoserClosedOnGpu ?? 0) + 1,
@@ -122,11 +124,11 @@ test("WebGL 준비 직후 포저를 닫고 다시 열 때 이전 캔버스에 �
   const trigger = header.locator('[data-studio-main-menu-trigger="3d"]');
   await trigger.focus({ timeout: 90_000 });
   await trigger.press("Enter");
-  await page.getByRole("menu").filter({ visible: true }).last().getByText("인물·포즈 편집", { exact: true }).click();
+  await page.getByRole("menu").filter({ visible: true }).last().getByText("3D 캐릭터 작업실", { exact: true }).click();
   for (const count of [1, 2]) {
     if (count === 2) await page.goForward();
     await expect(page.locator("html")).toHaveAttribute("data-qa-poser-closed-on-gpu", String(count), { timeout: 60_000 });
-    await expect(page.locator('[data-studio-vrm-dialog="true"]')).toBeHidden();
+    await expect(page.locator('[data-character-shaper="true"]')).toBeHidden();
     await expect(page).toHaveURL(url => url.searchParams.get("workspace") === "draw");
     await expect(header).toBeVisible();
   }

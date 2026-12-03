@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { Box3, Vector3 } from "three";
+import { Box3, BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
 
@@ -1109,7 +1109,7 @@ function makeThreeMock(): { three: ThreeLike; created: string[]; meshObjects: Th
     ConeGeometry: class {} as unknown as ThreeLike["ConeGeometry"],
     TorusGeometry: class {} as unknown as ThreeLike["TorusGeometry"],
     Color: class {} as unknown as ThreeLike["Color"],
-    DoubleSide: 2,
+    BufferGeometry, Float32BufferAttribute, Vector3, DoubleSide: 2,
   };
   return { three, created, meshObjects };
 }

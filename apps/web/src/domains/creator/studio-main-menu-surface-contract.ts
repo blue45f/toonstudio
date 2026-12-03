@@ -132,7 +132,6 @@ export interface StudioMainMenuSurfaceActions {
   /** 협업 ▸ 빠른 화이트보드 — 휘발 보드 세션. */
   startEphemeralWhiteboard: () => unknown;
   /** 3D ▸ 캐릭터 — VRM poser 표면. URL `surface=poser`. */
-  openVrmPoser: () => unknown;
   /** 3D ▸ 캐릭터 셰이퍼 — 프리셋 우선 캐릭터 작업실. URL `surface=character`. */
   openCharacterShaper: () => unknown;
   /** 3D ▸ 배경 — 3D 배경 표면. URL `surface=bg3d`. */

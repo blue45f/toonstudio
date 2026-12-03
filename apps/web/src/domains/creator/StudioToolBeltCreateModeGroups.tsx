@@ -44,7 +44,6 @@ import {
 } from "./studio-toolbar-disclosure";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioToolBeltCreateModeInsertTools } from "./StudioToolBeltCreateModeInsertTools";
-import { StudioToolBeltCreateModeUtilityButtons } from "./StudioToolBeltCreateModeUtilityButtons";
 import { StudioToolHintTarget } from "./StudioToolHint";
 import { StudioWorkflowAccess } from "./StudioWorkflowAccess";
 import { StudioUnifiedAssetWorkspaceSessionProvider } from "./asset-workspace/StudioUnifiedAssetWorkspaceSessionProvider";
@@ -55,6 +54,12 @@ import type { StudioToolBeltContentProps, StudioToolBeltHintMap } from "./Studio
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const StudioToolBeltCreateModeUtilityButtons = lazyRetry(
+  () => import("./StudioToolBeltCreateModeUtilityButtons").then(module => ({ default: module.StudioToolBeltCreateModeUtilityButtons })),
+  "StudioToolBeltCreateModeUtilityButtons",
+);
 
 type StudioToolBeltHintTargetProps = Omit<
   ComponentProps<typeof StudioToolHintTarget>,
@@ -648,10 +653,9 @@ export const StudioToolBeltCreateModeGroups = memo(function StudioToolBeltCreate
       ) : null}
 
       {showAdvanced ? (
-        <StudioToolBeltCreateModeUtilityButtons
-          hints={hints}
-          toolBelt={toolBelt}
-        />
+        <Suspense fallback={<span role="status" className="sr-only">{t("studio.canvas.shell.loadingPanel", "패널을 여는 중...")}</span>}>
+          <StudioToolBeltCreateModeUtilityButtons hints={hints} toolBelt={toolBelt} />
+        </Suspense>
       ) : null}
       </div>
     </StudioUnifiedAssetWorkspaceSessionProvider>

@@ -1,10 +1,42 @@
 # Studio 3D MCP·CLI 운영 가이드
 
-## 연결 상태
+## Codex에서 Tripo Studio와 Meshy 연결하기
+
+상태는 `current`이며 2026-12-03 Linux 작업 환경에서 확인했다.
+
+### Tripo Studio
+
+Codex를 실행할 환경의 터미널에서 공식 원격 MCP를 등록한 뒤 브라우저에서 본인의 Studio 계정으로 승인한다. API 키와 고정 콜백 포트는 필요하지 않다.
+
+```sh
+codex mcp add tripo --url https://msapi.tripo3d.ai/mcp
+codex mcp login tripo
+```
+
+이미 같은 주소가 등록돼 있으면 로그인부터 진행한다. 원격 터미널에서는 `codex mcp login tripo --no-browser`가 표시하는 안내를 따른다. 승인이 끝나면 같은 환경에서 Studio의 도구 목록을 조회해 연결을 확인한다. 모델 생성에는 Studio 계정의 크레딧이 적용된다. [공식 Codex 설치 안내](https://github.com/Tripo-Developer/Tripo-Studio-MCP/blob/main/INSTALL.md) · [Tripo Studio MCP 가이드](https://www.tripo3d.ai/help/mcp/getting-started-with-tripo-studio-mcp)
+
+별도로 설치한 개발자용 stdio 서버 `tripo-api`(tripo-cli 0.11.4)에서는 26개 도구와 `tripo_plan`, 생성 요청의 `dry_run`까지 확인했다. 이 개발자 서버에서 실제 지갑 조회에는 별도 인증이 필요했다.
+
+### Meshy
+
+공식 stdio 서버에 기존 `MESHY_API_KEY`를 로컬 비밀 설정에서 주입한다. Codex 사용자 설정의 예시는 아래와 같다.
+
+```toml
+[mcp_servers.meshy]
+command = "npx"
+args = ["--yes", "@meshy-ai/meshy-mcp-server@0.6.13"]
+env_vars = ["MESHY_API_KEY"]
+```
+
+2026-12-03 공식 MCP 도구 28개를 조회하고 계정 잔액 및 소품 콘셉트 이미지 1건 생성을 확인했다. 이 호출은 3크레딧을 사용했다. 콘셉트 이미지를 3D 배포 자산으로 채택하지 않았다. [Meshy 공식 MCP](https://github.com/meshy-dev/meshy-mcp-server)
+
+## 2026-10-26 로컬 제작 환경 기록
+
+상태는 `legacy exception`이다. 표의 잔액과 도구 수는 당시 환경에서 관찰한 값이다.
 
 | 공급자 | 공식 자동화 경로 | 로컬 연결 | 무료 생성 판단 | ToonStudio 반영 |
 |---|---|---|---|---|
-| Tripo | 공식 `tripo-cli` (`tripo` / `tripo mcp`), 공식 Blender MCP (`tripo-mcp`), 공식 Blender add-on, Python SDK/API | `tripo-cli` v0.7.3 + `tripo3d`/`tripo-cli` MCP (Codex·Claude·Gemini·Cursor) + Blender 5.2 add-on 연결 | 결제수단 없는 600-credit API wallet에서 가능 (2026-10-26 기준 잔액 0 확인) | v3 detailed/PBR 환경 에셋 10종 생성·검수·번들링 |
+| Tripo | 공식 `tripo-cli` (`tripo` / `tripo mcp`), 공식 Blender MCP (`tripo-mcp`), 공식 Blender add-on, Python SDK/API | `tripo-cli` v0.7.3 + `tripo3d`/`tripo-cli` MCP (Codex·Claude·Gemini·Cursor) + Blender 5.2 add-on 연결 | 결제수단 없는 600-credit API wallet에서 가능 (2026-10-26 기준 잔액 0 확인) | 당시 환경 에셋 10종을 검수했다. 해당 팩은 이후 공개 번들에서 퇴역했다. |
 | Meshy | 공식 `meshy-cli`, 공식 MCP/API | CLI OAuth + 잔액 180 확인, MCP launcher·서버 등록(키 대기) | free plan API task 거부가 보고된 바 있음. 생성 전 balance/cost 확인 | MCP 키 등록 후 도구 목록으로 연결 확인 예정 |
 | Hyper3D/Rodin | API + Blender 내장 연동 | CLI 생성·self-test 통과, MCP는 Blender 내장 경로(키 대기) | 공개 API는 유료 Business 경로라 zero-cost 보장 불가 | 키 등록 전까지 생성 없음. `--confirm` 없이 전송 불가 |
 | Sloyd | API | 연결하지 않음 | 결제수단과 선불 크레딧이 필요하고 auto-recharge 경로가 있음 | 제외 |
@@ -67,9 +99,9 @@ MCP Free Environment Pack v1은 다음 프로필을 사용했다.
 
 생성 결과는 원격 만료 URL에 의존하지 않도록 즉시 로컬 GLB로 내려받는다. 배포 전에 Blender 5.2에서 실제 미터 스케일, 원점, 바닥, 텍스처 크기, 카메라 프리뷰를 정규화하고 glTF-Transform으로 Meshopt와 WebP를 적용한다.
 
-## 배포 자산
+## 퇴역한 배경 팩의 구성
 
-경로: `apps/web/public/assets/3d/environments/mcp-free-v1/`
+과거 경로는 다음과 같다. `apps/web/public/assets/3d/environments/mcp-free-v1/`
 
 - 동네 버스 정류장
 - 한국 학교 정문
@@ -86,7 +118,7 @@ MCP Free Environment Pack v1은 다음 프로필을 사용했다.
 
 ## 권리 경계
 
-이 팩은 CC0가 아니다. 생성 시점의 Tripo Terms of Service에 따른 free-user output이며 상업 이용 가능, 비독점, 공급자 권리 보유 조건을 manifest와 GLB root extras에 보존한다. 기존 ToonStudio 원본 CC0 팩의 권리를 생성형 공급자 출력에 확장하지 않는다.
+무료 지갑으로 생성한 배경 팩은 비상업용 출력의 권리 제한 때문에 공개 번들에서 제거했다. 기존 원고의 배경 참조는 자체 제작한 CC0 팩 `authored-v1`로 해석한다. 현재 회귀 검사는 구형 바이너리의 부재와 대체 에셋의 출처를 확인한다. [현재 배경 팩 검증](../apps/web/src/domains/creator/bg3d/studio-bg3d-environment-mcp-free-v1.test.ts)
 
 - Terms: https://www.tripo3d.ai/terms
 - Official MCP: https://github.com/VAST-AI-Research/tripo-mcp

@@ -451,6 +451,8 @@ apps/web/src/domains/creator/catalog/studio-illustration-pack.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-template-insertion.test.ts
 apps/web/src/domains/creator/character-platform/thumbnail/character-runtime-thumbnail-store.test.tsx
 apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.drawing.test.tsx
+apps/web/src/domains/creator/character-platform/ui/character-document-binding.integration.test.tsx
+apps/web/src/domains/creator/character-platform/ui/use-character-authoring-inputs.test.tsx
 apps/web/src/domains/creator/character-shaper/CharacterShaperArtStyleSection.test.tsx
 apps/web/src/domains/creator/character-shaper/CharacterShaperOutputDock.progress.test.tsx
 apps/web/src/domains/creator/character-shaper/CharacterShaperOutputDock.test.tsx
@@ -814,6 +816,7 @@ apps/web/src/domains/creator/vibrant-studio-fx/studio-vibrant-studio-fx.test.tsx
 apps/web/src/domains/creator/virtual-space
 apps/web/src/domains/creator/virtual-space/StudioReviewPolicyHistory.test.tsx
 apps/web/src/domains/creator/virtual-space/studio-virtual-space-bundle-decor.test.ts
+apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.editing.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.test.ts
 apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts

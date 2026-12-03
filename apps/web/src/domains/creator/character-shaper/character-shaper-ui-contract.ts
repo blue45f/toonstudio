@@ -1,6 +1,8 @@
 import type { CharacterEyeHighlightLookV3 } from "../contracts/character-document-v3/character-eye-highlight";
 import type { CharacterGarmentLookV3 } from "../contracts/character-document-v3/character-garment-look";
 import type { CharacterSurfaceInkDocument } from "../contracts/character-document-v3/character-surface-ink";
+import type { CharacterAuthoringSessionEdit } from "../character-platform/application/character-authoring-authority";
+import type { CharacterGenreStarterPreset } from "./character-shaper-custom-quality";
 import type { StudioLtInsertLayers } from "../lt-convert/studio-lt-raster-output";
 /**
  * Character Shaper — UI/binding contract shared by the shell, the panels, and the host binding.
@@ -11,6 +13,7 @@ import type { StudioLtInsertLayers } from "../lt-convert/studio-lt-raster-output
 
 import type {
   CharacterApplyPlan,
+  CharacterApplyStep,
   CharacterCapabilityProfile,
   CharacterHandSide,
   CharacterHostSnapshot,
@@ -68,7 +71,20 @@ export interface CharacterPresetCommitOptions {
   readonly ink?: CharacterPresetCommitInk;
 }
 
+export interface CharacterShaperPrecisionGesture<T = CharacterApplyStep> {
+  readonly id: string;
+  valid(): boolean;
+  preview(step: T): boolean;
+  commit(step?: T): void;
+  cancel(): void;
+}
+
 export interface CharacterShaperBinding {
+  readonly precisionEditor?: {
+    readonly owner: object;
+    readonly canContinue: boolean;
+    start(label: string): CharacterShaperPrecisionGesture | null;
+  };
   readonly catalog: CharacterSlotCatalog;
   readonly profile: CharacterCapabilityProfile;
   readonly snapshot: CharacterHostSnapshot;
@@ -115,6 +131,13 @@ export interface CharacterShaperBinding {
   setCompareActive(active: boolean): void;
   resetToBaseline(): void;
   /** Precision edits from the inspector; each call is one history step. */
+  /** 장르의 외형과 화면 음영을 문서 권한자가 한 번에 실행한다. */
+  readonly genreStarter?: {
+    matches(starter: CharacterGenreStarterPreset): boolean;
+    apply(starter: CharacterGenreStarterPreset, materialEdit?: CharacterAuthoringSessionEdit): void;
+  };
+  startBodyGesture?(): CharacterShaperPrecisionGesture<import("../vrm/studio-vrm-avatar-forge").AvatarForgeState> | null;
+  commitBodyShape?(forge: import("../vrm/studio-vrm-avatar-forge").AvatarForgeState, label: string): void;
   commitFaceParams(face: Partial<CharacterHostSnapshot["forgeFace"]>, label: string): void;
   commitSemanticMorphs(morphs: CharacterHostSnapshot["semanticMorphs"], label: string): void;
   commitHairParams(hair: Record<string, unknown>, label: string): void;
@@ -155,7 +178,8 @@ export interface CharacterShaperBinding {
 /* Shell state                                                                  */
 /* -------------------------------------------------------------------------- */
 
-export type CharacterShaperDrawerMode = "reference" | "photo" | "webcam" | null;
+type CharacterShaperReferenceMode = "reference" | "photo" | "webcam";
+export type CharacterShaperDrawerMode = CharacterShaperReferenceMode | "generate" | null;
 
 export interface CharacterShaperUiState {
   readonly activeSlot: CharacterSlotKind;
@@ -248,8 +272,8 @@ export interface CharacterShaperInspectorProps {
 export interface CharacterShaperReferenceDrawerProps {
   readonly h: StudioVrmPoserHost;
   readonly binding: CharacterShaperBinding;
-  readonly mode: Exclude<CharacterShaperDrawerMode, null>;
-  readonly onModeChange: (mode: Exclude<CharacterShaperDrawerMode, null>) => void;
+  readonly mode: CharacterShaperReferenceMode;
+  readonly onModeChange: (mode: CharacterShaperReferenceMode) => void;
   readonly onClose: () => void;
 }
 

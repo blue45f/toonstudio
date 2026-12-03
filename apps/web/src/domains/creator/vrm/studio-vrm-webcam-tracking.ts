@@ -95,16 +95,15 @@ export interface TrackingOptions {
 
 /** VRM 캐릭터에 적용할 뼈 회전 + 표정 가중치. */
 export interface VrmTrackingData {
-  /** VRM 뼈 이름 → [pitch, yaw, roll] Euler radians. */
   bones: Record<string, readonly [number, number, number]>;
   /** VRM 표정 이름 → 0-1 가중치. */
   expressions: Record<string, number>;
-  /** 손가락 본 이름 → Euler radians (손가락 추적 시). */
+  /** 현재 프레임의 얼굴 검출 여부. 얼굴을 잃고 중립으로 감쇠하는 프레임은 false다. */
+  faceDetected?: boolean;
+  /** 검출 손가락의 저작 축 Euler와 화면에 스무딩을 적용한 실제 값. */
   fingers?: Record<string, readonly [number, number, number]>;
-  /**
-   * VRM lookAt 직접 구동용(단위: 도(degree), mirror 반영 완료).
-   * vrm.lookAt 이 없는 모델은 look* 표정 폴백을 사용한다.
-   */
+  displayedFingers?: VrmTrackingData["fingers"];
+  /** 미러가 반영된 도 단위 시선. lookAt 미지원 모델은 look* 표정을 사용한다. */
   lookAt?: { yawDeg: number; pitchDeg: number };
 }
 

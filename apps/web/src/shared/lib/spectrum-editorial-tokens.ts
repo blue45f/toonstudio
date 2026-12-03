@@ -101,7 +101,7 @@ function definePigment(
 export const SPECTRUM_DOMAIN_PIGMENTS: Readonly<Record<SpectrumDomainId, SpectrumDomainPigment>> = {
   draw: definePigment("draw", 28, "버밀리온 인주", "Vermilion Seal", "2D 드로잉 · 펜 · 브러시 · 작화", [0.715, 0.165], [0.495, 0.175]),
   "3d": definePigment("3d", 245, "코발트 울트라마린", "Cobalt Ultramarine", "3D 배경 · 스테이지 · 공간 · 카메라", [0.74, 0.135], [0.465, 0.115]),
-  character: definePigment("character", 72, "마리골드 앰버", "Marigold Amber", "캐릭터 · 셰이퍼 · 포즈 · 표정", [0.79, 0.158], [0.475, 0.098]),
+  character: definePigment("character", 72, "마리골드 앰버", "Marigold Amber", "캐릭터 · 체형 · 포즈 · 표정", [0.79, 0.158], [0.475, 0.098]),
   market: definePigment("market", 158, "비리디안 에메랄드", "Viridian Emerald", "소재 마켓 · 라이선스 · 수익 · 정산", [0.765, 0.155], [0.46, 0.106]),
   collab: definePigment("collab", 198, "세룰리안 티얼", "Cerulean Teal", "협업 · 프로덕션 · 리뷰 · 스토리보드", [0.78, 0.125], [0.465, 0.078]),
 };
