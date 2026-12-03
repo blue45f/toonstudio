@@ -52,7 +52,9 @@ export function StudioOnnxAnimeStylePanel({
   cloudConfigured: boolean;
   onResult: (dataUrl: string) => void;
 }) {
-  const [kind, setKind] = useState<StudioAnimeganStyleKind>("paprika");
+  // 기본 번들에 가중치가 남은 인물 화풍을 기본으로 고른다. paprika 기본 가중치는 권리 문제로 번들에서 빠져, 직접 준비한
+  // 가중치(BYO)를 등록하지 않으면 기기 변환이 실패한다(studio-onnx-runtime-assets).
+  const [kind, setKind] = useState<StudioAnimeganStyleKind>("face-paint");
   const [purpose, setPurpose] = useState<WebtoonStylePurposeId>("episode");
   const [busy, setBusy] = useState<BusyRoute>(null);
   const [error, setError] = useState<string | null>(null);
