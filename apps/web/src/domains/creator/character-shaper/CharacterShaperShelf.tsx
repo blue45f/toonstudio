@@ -270,7 +270,7 @@ function CharacterShaperShelfContent({
         <CharacterShaperGenreStarters binding={binding} disabled={lockReason !== null} compact={compact} />
         <div
           data-testid="shaper-tripo-visual-studio"
-          className="mt-2 rounded-xl border border-line bg-card p-2 text-[0.66rem]"
+          className="character-shader-options mt-2 rounded-xl border border-line bg-card p-2 text-[0.66rem]"
         >
           <div className="flex items-center justify-between gap-1.5">
             <span className="font-semibold text-fg">3D 툰 셰이더</span>
@@ -389,7 +389,7 @@ function CharacterShaperShelfContent({
                       download
                       data-testid="shaper-tripo-active-glb-download"
                       className={cn(
-                        "shrink-0 rounded border border-line bg-card px-1.5 py-0.5 font-semibold text-fg-2 hover:bg-raised",
+                        "inline-flex shrink-0 items-center justify-center rounded border border-line bg-card px-1.5 py-0.5 font-semibold text-fg-2 hover:bg-raised",
                         STUDIO_FOCUS_RING,
                       )}
                     >
@@ -426,8 +426,8 @@ function CharacterShaperShelfContent({
         </div>
         {tags.length > 0 ? (
           <div role="group" aria-label="장르 필터" className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button type="button" aria-pressed={tag === null} onClick={() => onTagChange(null)} className={cn(studioSegmentChipClass(tag === null), "shrink-0")}>전체</button>
-            {tags.map((genre) => <button key={genre} type="button" aria-pressed={tag === genre} onClick={() => onTagChange(tag === genre ? null : genre)} className={cn(studioSegmentChipClass(tag === genre), "shrink-0")}>{tagLabel(genre)}</button>)}
+            <button type="button" aria-pressed={tag === null} onClick={() => onTagChange(null)} className={cn(studioSegmentChipClass(tag === null), "min-h-11 min-w-11 shrink-0")}>전체</button>
+            {tags.map((genre) => <button key={genre} type="button" aria-pressed={tag === genre} onClick={() => onTagChange(tag === genre ? null : genre)} className={cn(studioSegmentChipClass(tag === genre), "min-h-11 min-w-11 shrink-0")}>{tagLabel(genre)}</button>)}
           </div>
         ) : null}
         </div>
@@ -512,12 +512,12 @@ function CharacterShaperShelfContent({
                       favorites.setFavorite(entry.id, enabled);
                     }}
                     className={cn(
-                      "absolute right-1.5 top-1.5 z-10 grid size-9 min-h-9 min-w-9 place-items-center rounded-full border border-line/80 bg-panel/90 shadow-sm backdrop-blur",
+                      "absolute right-0.5 top-0.5 z-10 grid size-11 place-items-center rounded-full border border-line/80 bg-panel/90 shadow-sm backdrop-blur",
                       "transition-opacity duration-150 hover:bg-raised motion-reduce:transition-none",
                       STUDIO_FOCUS_RING,
                       isFavorite
                         ? "border-accent/60 text-accent opacity-100"
-                        : "text-fg-3 opacity-0 group-hover/card:opacity-100 group-focus-within/card:opacity-100 focus-visible:opacity-100",
+                        : "pointer-events-none text-fg-3 opacity-0 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100",
                     )}
                   >
                     <Star size={14} aria-hidden fill={isFavorite ? "currentColor" : "none"} />

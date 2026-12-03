@@ -272,7 +272,10 @@ describe("CharacterShaperShelf discovery integration", () => {
   });
   it("bookmarks without committing a scene change and reuses those bookmarks", () => {
     const p = props(); render(<CharacterShaperShelf {...p} />);
-    fireEvent.click(screen.getByRole("button", { name: "모자 즐겨찾기 추가" }));
+    const favorite = screen.getByRole("button", { name: "모자 즐겨찾기 추가" });
+    expect(favorite.classList.contains("size-11")).toBe(true);
+    expect(favorite.classList.contains("pointer-coarse:opacity-100")).toBe(true);
+    fireEvent.click(favorite);
     expect(p.onCommitEntry).not.toHaveBeenCalled(); expect(p.binding.commit).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "즐겨찾기" }));
     expect(cardIds()).toEqual(["accessory:hat"]);
