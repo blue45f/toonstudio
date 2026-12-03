@@ -30,6 +30,7 @@ import {
   apiReadyUrl,
   bootstrapFreshDatabase,
   buildDisposableApiEnv,
+  buildDisposableWebLaunch,
   buildIsolatedLocalEnv,
   findAvailablePort,
   isRemoteDatabaseUrl,
@@ -645,17 +646,12 @@ export async function runLocalFullStackSmoke(options) {
     if (!options.skipWeb) {
       await runStep(steps, "web_startup", async () => {
         log(`[web] 로컬 Vite Web 기동 중 (${webOrigin})…`);
-        const webEnv = buildIsolatedLocalEnv(process.env, {
-          NEST_API_URL: apiBase,
-          TOONSTUDIO_VITE_DISABLE_WATCH: "1",
-          TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS: "1",
-          TOONSPECTRUM_VITE_CACHE_DIR: viteCacheDir,
-        }, { postgresBinDir });
-        webChild = spawn(
-          "pnpm",
-          ["exec", "vite", "--config", "apps/web/vite.config.ts", "--host", "127.0.0.1", "--port", String(ports.webPort), "--strictPort"],
-          { env: webEnv, cwd: process.cwd(), detached: true, stdio: ["ignore", "pipe", "pipe"] },
-        );
+        const launch = buildDisposableWebLaunch({
+          apiPort: ports.apiPort, webPort: ports.webPort, cacheDir: viteCacheDir, postgresBinDir,
+        });
+        webChild = spawn(process.execPath, launch.args, {
+          env: launch.env, cwd: process.cwd(), detached: true, stdio: ["ignore", "pipe", "pipe"],
+        });
         const getWebTail = attachTailCollector(webChild);
         let webExitedCode = null;
         webChild.once("exit", (code) => { webExitedCode = code ?? -1; });
