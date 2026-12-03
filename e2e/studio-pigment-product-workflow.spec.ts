@@ -21,7 +21,6 @@ import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-histor
 
 import { expect, test } from "./fixtures/non-studio-test";
 import { waitForStudioCaptureDownload } from "./helpers/studio-capture-download";
-import { revealStudioClarityMenuTrigger } from "./helpers/studio-clarity-menu";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 import { restoreIfPrompted, waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { clickPigmentBlockedPngExport } from "./helpers/studio-pigment-blocked-export";
@@ -79,20 +78,9 @@ async function fileBytes(download: Download, testInfo: TestInfo, name: string): 
   await download.saveAs(path);
   return readFile(path);
 }
-async function clickJsonBackup(page: Page): Promise<void> {
-  const backupSelector = '[data-studio-menu-item-id="export-json"]';
-  const editor = page.locator('[data-studio-editor="true"]').filter({ visible: true });
-  if (await editor.getAttribute("data-studio-drawing-clarity") !== "true") {
-    await (await openStudioMainMenu(page, "file")).locator(backupSelector).click();
-    return;
-  }
-  const file = await revealStudioClarityMenuTrigger(page, "file");
-  if (await file.getAttribute("aria-expanded") !== "true") {
-    const folded = await file.evaluate((button) => Boolean(button.closest('[data-studio-clarity-menu-popover="true"]')));
-    await file.press(folded ? "ArrowRight" : "ArrowDown");
-  }
-  const panel = page.locator('[data-studio-main-menu-panel="true"]').filter({ visible: true });
-  await panel.locator(backupSelector).click();
+async function menu(page: Page, itemId: string): Promise<void> {
+  const file = await openStudioMainMenu(page, "file");
+  await file.locator(`[data-studio-menu-item-id="${itemId}"]`).click();
 }
 async function downloadPng(page: Page, testInfo: TestInfo, name: string): Promise<Buffer> {
   return withStudioCaptureNativeTrace(process.env.TOONSTUDIO_TRACE_CAPTURE_FRAMES === "1" && name === "v2-converted.png", {
@@ -236,7 +224,7 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
 }
 async function downloadBackup(page: Page, testInfo: TestInfo, name: string): Promise<Record<string, unknown>> {
   const pending = page.waitForEvent("download");
-  await clickJsonBackup(page);
+  await menu(page, "export-json");
   const envelope = record(JSON.parse((await fileBytes(await pending, testInfo, name)).toString("utf8")));
   // 현재 실제 파일 메뉴는 canonical document envelope를 내려준다. 느슨한 다른 모양으로 우회하지 않는다.
   expect(record(envelope.format).id).toBe("toonstudio.studio-project");
@@ -355,12 +343,13 @@ test("기본 권리 차단과 자체 안료 선택·SQLite 저장·재열기·�
   await expect(page.locator("[data-studio-brush-active-pill]")).toContainText("QA 자체 안료 기능 보존");
   const originalUrl = page.url();
   const key = currentKey(page);
-  const viewport = page.locator("[data-studio-canvas-viewport]:visible");
-  await expect(viewport).toHaveCount(1);
-  // Home uses the editor's fit-width action with the canvas focused in either desktop shell.
-  await viewport.press("Home");
+  // 현재 셸의 보기 메뉴로 맞춘다. 캔버스가 보여도 주변 도구에 가려질 수 있다.
+  const viewMenu = await openStudioMainMenu(page, "view");
+  await viewMenu.locator('[data-studio-menu-item-id="fit"]').click();
   await page.locator('[data-studio-rail-tool-id="pen"]').click();
   const emptyPng = await downloadPng(page, testInfo, "before-drawing.png");
+  const viewport = page.locator("[data-studio-canvas-viewport]:visible");
+  await expect(viewport).toHaveCount(1);
   const stage = viewport.locator(".konvajs-content:visible");
   await expect(stage).toHaveCount(1);
   const stroke = await stage.evaluate((element) => {

@@ -45,14 +45,20 @@ async function openManuscriptHeader(page: Page, expectInitialSummaryVisible: boo
       await expect(inlineStage).toBeEnabled();
       await expect(inlineStage).toHaveAttribute("aria-pressed", "true");
     } else {
-      const docTrigger = header.locator('[data-studio-document-popover-trigger="true"]');
+      const docTrigger = header.locator('button[data-studio-document-popover-trigger="true"]');
       await docTrigger.click();
-      const popover = page.locator('[data-studio-document-popover="true"]');
+      await expect(docTrigger).toHaveAttribute("aria-expanded", "true");
+      const panelId = await docTrigger.getAttribute("aria-controls");
+      if (!panelId) throw new Error("문서 버튼에 연결된 팝오버가 없습니다.");
+      const popover = page.locator(`[data-studio-document-popover="true"][id=${JSON.stringify(panelId)}]`);
+      await expect(popover).toBeVisible();
       const stage = popover.locator('[data-studio-workflow-stage="draw"]');
       await expect(stage).toBeEnabled();
       await expect(stage).toHaveAttribute("aria-pressed", "true");
       await page.keyboard.press("Escape");
       await expect(popover).toHaveCount(0);
+      await expect(docTrigger).toHaveAttribute("aria-expanded", "false");
+      await expect(docTrigger).toBeFocused();
     }
   }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -135,14 +141,18 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
       await page.setViewportSize(size);
       const { header, canvas, summary, notice } = await openManuscriptHeader(page, true);
       const title = header.locator(".studio-drawing-clarity-title");
+      const titleButton = header.locator('button[data-studio-document-popover-trigger="true"]');
+      await expect(titleButton).toBeVisible();
       const retry = summary.locator("[data-studio-draft-save-attention]");
       await expect(retry).toHaveText(retryMessage);
       await offlinePhase(page, "ready");
       await expect(summary).toHaveAccessibleDescription(retryMessage);
       const origin = await canvas.boundingBox();
       const titleBox = await title.boundingBox();
+      const titleButtonBox = await titleButton.boundingBox();
       expect(origin).not.toBeNull();
       expect(titleBox).not.toBeNull();
+      expect(titleButtonBox).not.toBeNull();
 
       await offlinePhase(page, "partial");
       await expect(summary).toHaveAccessibleDescription(`${retryMessage} ${message}`);
@@ -166,11 +176,13 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
         expect(await label.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       }
       expect(await title.boundingBox()).toEqual(titleBox);
+      expect(await titleButton.boundingBox()).toEqual(titleButtonBox);
       expect(await canvas.boundingBox()).toEqual(origin);
       await offlinePhase(page, "ready");
       await expect(notice).toHaveCount(0);
       await expect(summary).toHaveAccessibleDescription(retryMessage);
       expect(await title.boundingBox()).toEqual(titleBox);
+      expect(await titleButton.boundingBox()).toEqual(titleButtonBox);
       expect(await canvas.boundingBox()).toEqual(origin);
     });
   }

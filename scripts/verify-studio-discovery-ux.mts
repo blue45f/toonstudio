@@ -148,36 +148,23 @@ try {
   await selectStudioCollaborationPen(page, 15_000);
   const clarity = page.locator('[data-studio-editor="true"][data-studio-drawing-clarity="true"]').first();
   if (await clarity.isVisible()) {
-    // 기본 '간단히' 화면은 보조 더보기를 문서 팝오버 안의 '전체' 밀도로 전환했을 때 노출한다.
-    const more = page.locator('summary[data-studio-clarity-more-trigger="true"]:visible');
-    if (await more.count() === 0) {
-      await page.locator('[data-studio-document-popover-trigger="true"]:visible').click();
-      await page.locator('[data-studio-density-option="full"]').click();
-      await more.waitFor({ state: "visible" });
-    }
-    assert.equal(await more.count(), 1, "실제 더보기 진입점은 하나여야 합니다");
-    await more.click();
-    const tools = page.getByRole("dialog", { name: "원고 도구", exact: true });
-    await tools.waitFor({ state: "visible" });
+    const header = clarity.locator('[data-studio-drawing-clarity-header="true"]');
+    const menu = header.getByRole("button", { name: "메뉴", exact: true });
+    await menu.click();
+    const menuPanel = page.locator('[data-studio-clarity-menu-popover="true"]');
+    await menuPanel.waitFor({ state: "visible" });
+    assert.equal(await menuPanel.locator("[data-studio-main-menu-trigger]").count(), 7);
     await page.keyboard.press("Escape");
-    await tools.waitFor({ state: "hidden" });
-    assert(await more.evaluate(element => element === document.activeElement), "더보기 Escape 후 원래 트리거 초점 복귀");
-    await more.click();
-    await tools.waitFor({ state: "visible" });
-    const documentTask = tools.locator('[data-drawing-task-category="document"]');
-    if (await documentTask.count() === 0) {
-      const back = tools.getByRole("button", { name: "원고 도구 분류로 돌아가기", exact: true });
-      assert.equal(await back.count(), 1, "원고 도구 분류로 돌아가기 버튼은 하나여야 합니다");
-      await back.click();
-    }
-    assert.equal(await documentTask.count(), 1, "원고와 레이어 목적은 하나여야 합니다");
-    await documentTask.click();
-    await tools.getByRole("button", { name: "레이어·속성 보기", exact: true }).click();
-    await tools.waitFor({ state: "hidden" });
+    await menuPanel.waitFor({ state: "hidden" });
+    assert(await menu.evaluate(element => element === document.activeElement), "메뉴를 닫으면 원래 단추로 초점이 돌아옵니다");
+
+    const layers = header.getByRole("button", { name: "레이어", exact: true });
+    await layers.click();
     const inspectorPane = page.locator("#studio-drawing-clarity-panel-layers");
     await inspectorPane.waitFor({ state: "visible" });
     await page.waitForFunction(() => document.activeElement?.matches("#studio-drawing-clarity-panel-layers [data-clarity-pane-heading]") === true);
     assert.equal(await clarity.getAttribute("data-studio-drawing-clarity"), "true", "목적 패널을 열 때 기본 그리기를 유지합니다");
+    receipt.checks.push("production build: seven menu groups, Escape restores trigger focus, Layers opens and focuses its panel");
   }
   const properties = page.locator('[data-studio-inspector-primary-tab="properties"]');
   const trigger = page.locator('[data-studio-drawing-palette-icon-trigger="sub-tools"]');

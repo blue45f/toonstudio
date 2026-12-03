@@ -84,7 +84,7 @@ test("원고의 지우개 다섯 종은 선택·PNG·실행 취소·다시 열�
   expect(affected.get("precision-eraser")!).toBeLessThan(affected.get("standard-eraser")!);
   expect(affected.get("broad-eraser")!).toBeGreaterThan(affected.get("standard-eraser")!);
   const restored = await output(page, info.outputPath("undo.png"));
-  expect(Buffer.compare(Buffer.from(original.data), Buffer.from(restored.data))).toBe(0);
+  expect(Buffer.compare(Buffer.from(original.getRawImage().data), Buffer.from(restored.getRawImage().data))).toBe(0);
   await pen.click();
   const last = '[data-studio-eraser-quick-option="lift-eraser"]';
   await expect((await openErasers(page)).locator(last)).toHaveAttribute("aria-pressed", "true");

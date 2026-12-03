@@ -1,5 +1,3 @@
-/// <reference types="node" />
-
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -240,41 +238,42 @@ test.describe("mobile shell accessibility", () => {
     await page.goto("/about/technology", { waitUntil: "domcontentloaded" });
     await expect(page.locator('.route-stage[data-route-state="ready"]')).toBeVisible();
     await expect(page.locator("[data-route-loading-fallback]")).toHaveCount(0);
-    // 모바일은 하단 더보기의 메뉴 검색을 사용한다. 화면에 없는 헤더 단추에 의존하지 않는다.
-    const more = page.getByRole("button", { name: "더보기", exact: true });
-    const menu = page.getByRole("dialog", { name: "전체 메뉴" });
-    await more.press("Enter");
-    const search = menu.getByRole("searchbox", { name: "어떤 작업을 찾으세요?" });
-    await expect(search).toBeVisible();
-    await search.fill("배우기");
-    const menuResult = menu.getByRole("link", { name: "배우기", exact: true });
-    await expect(menuResult).toHaveAttribute("href", "/learn");
-    await expect.poll(() => menuResult.evaluate((element) => {
-      const { width, height } = element.getBoundingClientRect();
-      return Math.min(width, height);
-    })).toBeGreaterThanOrEqual(44);
-    await menuResult.tap();
-    await expect(page).toHaveURL(/\/learn$/u);
-    await expect(menu).toHaveCount(0);
-
-    // 연결된 키보드에서는 페이지 검색 팔레트도 같은 목적지로 이어진다.
-    await page.goBack({ waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(/\/about\/technology$/u);
-    await expect(page.locator('.route-stage[data-route-state="ready"]')).toBeVisible();
-    await page.keyboard.press("Control+k");
-    const dialog = page.getByRole("dialog").filter({ has: page.locator("#command-palette-mode-pages") });
+    await page.getByRole("navigation", { name: "빠른 이동", exact: true })
+      .getByRole("button", { name: "더보기", exact: true }).click();
+    const dialog = page.locator('[role="dialog"][data-site-menu-panel="true"]');
     await expect(dialog).toBeVisible();
-    await dialog.locator("#command-palette-mode-pages").click();
-    await dialog.getByRole("combobox").fill("배우기");
-    const result = dialog.locator('[cmdk-item][data-value="page-nav-learn"]');
+    await dialog.getByRole("searchbox", { name: "어떤 작업을 찾으세요?", exact: true }).fill("배우기");
+    const result = dialog.locator('.site-menu-results a[href="/learn"]');
     await expect(result).toBeVisible();
+    await expect(result).toHaveAttribute("href", "/learn");
     const target = await result.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
       return { width: bounds.width, height: bounds.height };
     });
     expect(target.width).toBeGreaterThanOrEqual(44);
     expect(target.height).toBeGreaterThanOrEqual(44);
-    await result.click();
+    await result.tap();
+    await expect(page).toHaveURL(/\/learn$/u);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // 연결된 키보드에서는 페이지 검색 팔레트도 같은 목적지로 이어진다.
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/about\/technology$/u);
+    await expect(page.locator('.route-stage[data-route-state="ready"]')).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog").filter({ has: page.locator("#command-palette-mode-pages") });
+    await expect(palette).toBeVisible();
+    await palette.locator("#command-palette-mode-pages").click();
+    await palette.getByRole("combobox").fill("배우기");
+    const paletteResult = palette.locator('[cmdk-item][data-value="page-nav-learn"]');
+    await expect(paletteResult).toBeVisible();
+    const paletteTarget = await paletteResult.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return { width: bounds.width, height: bounds.height };
+    });
+    expect(paletteTarget.width).toBeGreaterThanOrEqual(44);
+    expect(paletteTarget.height).toBeGreaterThanOrEqual(44);
+    await paletteResult.click();
     await expect(page).toHaveURL(/\/learn$/u);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -282,7 +281,7 @@ test.describe("mobile shell accessibility", () => {
   const readServiceOstGeometry = (page: Page) => page.evaluate(() => {
     const notice = document.querySelector<HTMLElement>("[data-service-degraded-banner]");
     const ost = document.querySelector<HTMLElement>('[data-testid="site-background-music-player"]');
-    const settings = ost?.querySelector<HTMLElement>("[data-site-ost-panel]");
+    const settings = ost?.querySelector<HTMLElement>('[data-site-ost-panel="true"]');
     if (!notice) return { bannerPresent: false };
     const rect = (element: Element) => {
       const r = element.getBoundingClientRect();
@@ -293,7 +292,7 @@ test.describe("mobile shell accessibility", () => {
     const hits = (element: Element, r: ReturnType<typeof rect>) => inViewport(r)
       && [0.2, 0.5, 0.8].every((x) => [0.2, 0.5, 0.8].every((y) =>
         element.contains(document.elementFromPoint(r.x + r.width * x, r.y + r.height * y))));
-    const controls = (surface: Element, selector: string) => [...surface.querySelectorAll<HTMLElement>(selector)]
+    const controls = (surface: Element | null | undefined, selector: string) => [...(surface?.querySelectorAll<HTMLElement>(selector) ?? [])]
       .filter((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden")
       .map((element) => {
         const r = rect(element);
@@ -301,20 +300,34 @@ test.describe("mobile shell accessibility", () => {
           touchAndHit: r.width >= 44 && r.height >= 44 && hits(element, r) };
       });
     const bannerRect = rect(notice), panelRect = settings ? rect(settings) : null, position = getComputedStyle(notice).position;
-    const bannerControls = controls(notice, "button, a");
+    const pill = controls(ost, "[data-site-ost-pill] button"), bannerControls = controls(notice, "button, a");
     const expanded = ost?.getAttribute("data-site-ost-expanded") === "true";
+    const panelButtons = controls(settings, "button");
     const settingsVisible = Boolean(settings && settings.querySelector('button[aria-label="OST 플레이어 접기"]')
       && settings.getClientRects().length > 0 && getComputedStyle(settings).visibility !== "hidden");
-    return { bannerPresent: true, playerPresent: Boolean(ost), expanded, settingsVisible, position, floating: position === "fixed", bannerRect, panelRect, bannerControls,
-      bannerControlCount: bannerControls.length,
+    return { bannerPresent: true, ostMounted: Boolean(ost), expanded, settingsVisible, position, floating: position === "fixed", bannerRect, panelRect, pill, bannerControls,
+      ostVisible: Boolean(ost && rect(ost).width > 0 && rect(ost).height > 0 && getComputedStyle(ost).visibility !== "hidden"),
+      pillCount: pill.length, panelButtonCount: panelButtons.length, bannerControlCount: bannerControls.length,
       bannerInViewport: inViewport(bannerRect), bannerOnTop: hits(notice, bannerRect),
       bannerTouchAndHit: bannerControls.length === 4 && bannerControls.every((control) => control.touchAndHit),
       panelInViewport: panelRect !== null && inViewport(panelRect),
-      noOverlap: panelRect !== null && (panelRect.right <= bannerRect.left || bannerRect.right <= panelRect.left || panelRect.bottom <= bannerRect.top || bannerRect.bottom <= panelRect.top) };
+      noOverlap: panelRect !== null && (panelRect.right <= bannerRect.left || bannerRect.right <= panelRect.left || panelRect.bottom <= bannerRect.top || bannerRect.bottom <= panelRect.top),
+      floatingOrder: position !== "fixed" || (panelRect !== null && panelRect.bottom < bannerRect.top),
+      panelTouchAndHit: panelButtons.length === 3 && [...panelButtons, ...bannerControls].every((control) => control.touchAndHit) };
   });
 
+  async function assertDockedOstExpanded(page: Page) {
+    const player = page.locator("#workspace-audio-dock").getByTestId("site-background-music-player");
+    await expect(player).toHaveCount(1);
+    // 모바일 도크는 닫기 전까지 고정 패널만 표시한다. 크기가 0인 도크 wrapper 대신 실제 조작면을 검사한다.
+    await expect(player.locator('[data-site-ost-panel="true"]')).toBeVisible();
+    await expect(player).toHaveAttribute("data-site-ost-expanded", "true");
+    await expect(player.getByRole("button", { name: "OST 플레이어 접기", exact: true })).toBeFocused();
+    await expect(player.locator("[data-site-ost-pill]")).toHaveCount(0);
+  }
+
   async function assertAllOstButtonsReachable(page: Page) {
-    const controls = page.locator("[data-site-ost-panel]").getByRole("button");
+    const controls = page.getByTestId("site-background-music-player").getByRole("button");
     expect(await controls.count()).toBeGreaterThan(0);
     for (const control of await controls.all()) {
       await control.scrollIntoViewIfNeeded();
@@ -333,12 +346,10 @@ test.describe("mobile shell accessibility", () => {
     await assertNoBlockingViolations(page, "/studio");
     const banner = page.locator('[data-service-degraded-banner="warming"][data-service-status-placement="page-inline"]');
     const player = page.getByTestId("site-background-music-player");
-    const panel = player.locator("[data-site-ost-panel]");
-    const close = panel.getByRole("button", { name: "OST 플레이어 접기", exact: true });
+    const panel = player.locator('[data-site-ost-panel="true"]');
     await expect(banner).toBeVisible();
     await expect(banner.locator("button, a")).toHaveCount(0);
     await expect(player).toHaveCount(1);
-    await expect(player.locator("[data-site-ost-pill]")).toHaveCount(0);
     await expect(player).toBeHidden();
     const scrollBeforeMenu = await page.evaluate(() => ({ body: document.body.style.overflow, root: document.documentElement.style.overflow }));
     const menuTrigger = page.locator('button[data-site-mobile-menu-trigger="true"]:visible');
@@ -353,27 +364,24 @@ test.describe("mobile shell accessibility", () => {
       await expect(menu).toBeVisible();
       await menu.locator('button[data-site-menu-ost="true"]').click();
       await expect(menu).toHaveCount(0);
-      // 모바일 도크 단추는 숨겨지고 펼친 설정 패널만 화면에 표시된다.
-      await expect(player).toHaveAttribute("data-site-ost-expanded", "true");
-      await expect(panel).toBeVisible();
-      await expect(close).toBeFocused();
+      await assertDockedOstExpanded(page);
       await expect.poll(async () => player.evaluate((element) => element.closest("[inert]") === null)).toBe(true);
       await expect.poll(async () => page.evaluate(() => ({ body: document.body.style.overflow, root: document.documentElement.style.overflow }))).toEqual(scrollBeforeMenu);
       // main의 실제 배너/뷰포트 패널 배치를 함께 검증한다. 스크롤되는 설정 버튼은 정상
       // 스크롤로 노출한 뒤 모두 검사하고, 고정 배너의 실제 별도 상태 검증도 아래에서 유지한다.
       await assertAllOstButtonsReachable(page);
       await expect.poll(() => readServiceOstGeometry(page), { message: `본문 연결 안내·OST ${width}px` }).toMatchObject({
-        bannerPresent: true, playerPresent: true, expanded: true, settingsVisible: true, floating: false, bannerControlCount: 0,
-        panelInViewport: true, noOverlap: true,
+        bannerPresent: true, ostMounted: true, expanded: true, settingsVisible: true, floating: false, pillCount: 0, panelButtonCount: 3, bannerControlCount: 0,
+        panelInViewport: true, panelTouchAndHit: true, noOverlap: true,
       });
-      await close.click();
+      await player.getByRole("button", { name: "OST 플레이어 접기", exact: true }).click();
       await expect(player).not.toHaveAttribute("data-site-ost-expanded", "true");
       await expect(panel).toHaveCount(0);
       await expect(player).toBeHidden();
       await expect(menuTrigger).toBeFocused();
       await expect(banner).toBeVisible();
       await expect.poll(() => readServiceOstGeometry(page), { message: `OST 닫은 뒤 본문 안내 복원 ${width}px` }).toMatchObject({
-        bannerPresent: true, playerPresent: true, expanded: false, settingsVisible: false,
+        bannerPresent: true, ostMounted: true, expanded: false, settingsVisible: false, ostVisible: false,
         floating: false, bannerControlCount: 0, bannerInViewport: true, bannerOnTop: true,
       });
     }
@@ -390,8 +398,8 @@ test.describe("mobile shell accessibility", () => {
         studioCloudSave: "unavailable", realtimeCollaboration: "unavailable", publishing: "unavailable", serverAi: "unavailable",
       },
     } }));
-    // 비로그인 캐릭터 선택은 보호 화면이라 재생하지 않는 OST를 마운트하지 않는다.
-    // 해당 상태에서 고정 알림의 실제 조작과 화면 경계를 검증한다.
+    // 현재 캐릭터 진입 화면은 OST를 렌더하지 않는다. 고정 알림과 OST를 강제로
+    // 합성하지 않고, 기존 여섯 상태의 실제 알림 조작·화면 경계와 OST 미마운트를 함께 검증한다.
     // 캐릭터 선택·입장·저장은 실행하지 않는다.
     await page.goto("/onboarding/character", { waitUntil: "domcontentloaded" });
     await expect(page.locator("main").first()).toBeVisible();
@@ -408,8 +416,8 @@ test.describe("mobile shell accessibility", () => {
         await expect(banner.getByRole("button", { name: expanded ? "서비스 상태 알림 접기" : "서비스 상태 알림 펼치기", exact: true })).toHaveAttribute("aria-expanded", String(expanded));
         await expect(player).toHaveCount(0);
         await expect.poll(() => readServiceOstGeometry(page), { message: `고정 서비스 알림·OST 비노출 ${width}px / ${expanded ? "펼침" : "접힘"}` }).toMatchObject({
-          bannerPresent: true, playerPresent: false, expanded: false, settingsVisible: false, floating: true,
-          bannerControlCount: 4, bannerInViewport: true, bannerTouchAndHit: true,
+          bannerPresent: true, ostMounted: false, expanded: false, settingsVisible: false, ostVisible: false, floating: true,
+          pillCount: 0, bannerControlCount: 4, bannerInViewport: true, bannerTouchAndHit: true,
         });
         if (expanded) await banner.getByRole("button", { name: "서비스 상태 알림 접기", exact: true }).click();
       }

@@ -7,159 +7,157 @@ import { studioHistoryControlSelector } from "./studio-verify-history-controls.m
 
 import type { Locator, Page } from "@playwright/test";
 
-function fixture({ mode = "header", clarityVisible = mode !== "legacy", entryError, exportError, downloadError, noBlocked = false }: {
-  mode?: "header" | "more" | "legacy"; clarityVisible?: boolean; entryError?: Error; exportError?: Error; downloadError?: Error; noBlocked?: boolean;
+function fixture({ mode = "clarity", entryError, categoryError, exportError, downloadError, noPanel = false, noBlocked = false }: {
+  mode?: "clarity" | "menu" | "direct"; entryError?: Error; categoryError?: Error; exportError?: Error; downloadError?: Error;
+  noPanel?: boolean; noBlocked?: boolean;
 } = {}) {
-  const state = {
-    mode,
-    task: false,
-    category: null as "output" | null,
-    panel: false,
-    blocked: false,
-  };
+  const state = { task: false, category: null as "output" | null, panel: false, blocked: false, menu: false };
   const calls: string[] = [];
-  const blockedError = new Error("차단 안내가 나타나지 않았습니다.");
-  const makeControl = (
-    countFn: () => number,
-    clickFn?: () => Promise<void>,
-    extra: Record<string, unknown> = {},
-  ): Locator => {
-    const control = {
-      filter: ({ visible }: { visible: boolean }) => makeControl(() => (visible ? countFn() : 0), clickFn, extra),
-      or: () => control,
-      first: () => control,
-      count: async () => countFn(),
-      isVisible: async () => countFn() > 0,
-      waitFor: vi.fn(async ({ state: target }: { state: string }) => {
-        if (target === "visible" && countFn() === 0) throw new Error("대상이 보이지 않습니다.");
-        if (target === "detached" && state.task) throw new Error("도구 창이 닫히지 않았습니다.");
-        if (target === "hidden" && countFn() > 0) throw new Error("패널이 닫히지 않았습니다.");
-      }),
-      click: vi.fn(async () => {
-        if (!clickFn) throw new Error("클릭 핸들러가 없습니다.");
-        await clickFn();
-      }),
-      ...extra,
+  const outcomeError = new Error("실제 출력 설정 또는 안료 차단 결과에 도착하지 않았습니다.");
+  function control(visible: () => boolean, click?: () => Promise<void>, onWait?: (expected: string) => void): Locator {
+    const locator = {
+      filter(options: unknown) { expect(options).toEqual({ visible: true }); return locator; },
+      count: async () => visible() ? 1 : 0,
+      first: () => locator,
+      waitFor: async ({ state: expected }: { state: string }) => {
+        if (visible() !== (expected === "visible")) throw outcomeError;
+        onWait?.(expected);
+      },
+      click: async () => {
+        if (!click) throw new Error("클릭할 수 없는 검증 대상입니다.");
+        await click();
+      },
     };
-    return control as unknown as Locator;
+    return locator as unknown as Locator;
+  }
+  const enter = async () => {
+    calls.push("entry-" + mode);
+    if (entryError) throw entryError;
+    if (mode === "clarity") state.task = true;
+    else if (mode === "direct") state.panel = !noPanel;
+    else state.menu = true;
   };
-  const clarityEditor = makeControl(() => (clarityVisible ? 1 : 0));
-  const headerExport = makeControl(() => (state.mode === "header" ? 1 : 0), async () => {
-    calls.push("entry-header");
-    if (entryError) throw entryError;
-    state.panel = true;
-  });
-  const moreTrigger = makeControl(() => (state.mode === "more" ? 1 : 0), async () => {
-    calls.push("entry-more");
-    if (entryError) throw entryError;
-    state.task = true;
-  });
-  const taskBrowserOrAction = makeControl(() => (state.task ? 1 : 0));
-  const taskBrowser = makeControl(() => (state.task ? 1 : 0));
-  const taskCategory = makeControl(() => (state.task ? 1 : 0), async () => {
-    calls.push("choose-output");
+  const chooseOutput = vi.fn(async () => {
+    calls.push("choose-output"); expect(state.task).toBe(true);
+    if (categoryError) throw categoryError;
     state.category = "output";
   });
-  const taskExport = makeControl(() => (state.task && state.category === "output" ? 1 : 0), async () => {
-    calls.push("choose-export");
-    if (exportError) throw exportError;
-    state.task = false;
-    state.panel = true;
+  const exportAction = vi.fn(async () => {
+    if (mode === "clarity") expect(state.category).toBe("output");
+    else expect(state.menu).toBe(true);
+    calls.push("choose-export"); if (exportError) throw exportError;
+    state.task = false; state.menu = false; state.panel = !noPanel;
   });
-  const pngButton = makeControl(() => (state.panel ? 1 : 0), async () => {
-    calls.push("request-current-png");
-    if (downloadError) throw downloadError;
-    state.panel = false;
-    state.blocked = !noBlocked;
+  const download = vi.fn(async () => {
+    calls.push("request-current-png"); if (downloadError) throw downloadError;
+    expect(state.panel).toBe(true); state.panel = false; state.blocked = !noBlocked;
   });
-  const exportPanel = makeControl(() => (state.panel ? 1 : 0), undefined, {
-    waitFor: vi.fn(async ({ state: expected }: { state: string }) => {
-      expect(state.panel).toBe(expected === "visible");
-      calls.push("panel-" + expected);
-    }),
+  const panel = Object.assign(control(() => state.panel, undefined, expected => calls.push("panel-" + expected)), {
     getByRole: (role: string, options: unknown) => {
-      expect(role).toBe("button");
-      expect(options).toEqual({ name: "현재 페이지 PNG 다운로드", exact: true });
-      return pngButton;
+      expect(role).toBe("button"); expect(options).toEqual({ name: "현재 페이지 PNG 다운로드", exact: true });
+      return control(() => state.panel, download);
     },
   });
-  const directExport = makeControl(() => (clarityVisible ? 0 : 1), async () => {
-    calls.push("entry-legacy");
-    if (entryError) throw entryError;
-    state.blocked = !noBlocked;
+  const blocked = control(() => state.blocked, undefined, expected => calls.push("blocked-" + expected));
+  const menu = Object.assign(control(() => state.menu), {
+    getByRole: (role: string, options: unknown) => {
+      expect(role).toBe("menuitem"); expect(options).toEqual({ name: /^내보내기/u });
+      return control(() => state.menu, exportAction);
+    },
   });
-  const blocked = makeControl(() => (state.blocked ? 1 : 0), undefined, {
-    waitFor: vi.fn(async ({ state: expected }: { state: string }) => {
-      expect(expected).toBe("visible");
-      calls.push("wait-blocked");
-      if (!state.blocked) throw blockedError;
-    }),
+  const menuTriggers = Object.assign(control(() => mode === "menu"), {
+    evaluateAll: async () => ["file"],
+    nth: (index: number) => {
+      expect(index).toBe(0);
+      return { focus: async () => undefined, press: async (key: string) => {
+        expect(key).toBe("ArrowDown"); await enter();
+      } };
+    },
   });
-  const page = {
+  const editor = Object.assign(control(() => true), {
+    getAttribute: async (name: string) => {
+      expect(name).toBe("data-studio-drawing-clarity"); return "false";
+    },
     locator: (selector: string) => {
-      if (selector === '[data-studio-editor="true"][data-studio-drawing-clarity="true"]:visible') return clarityEditor;
-      if (selector === '[data-studio-editor="true"]') return clarityEditor;
-      if (selector === '[data-studio-export-menu-panel="true"]') return exportPanel;
-      if (selector === '[data-studio-clarity-export-btn="true"]') return headerExport;
-      if (selector === '[data-studio-clarity-more-trigger="true"]') return moreTrigger;
-      if (selector === '[data-studio-clarity-action="export"]') return taskExport;
-      if (selector === '[data-studio-drawing-task-browser="true"]') return taskBrowser;
-      if (selector === '[data-studio-drawing-task-browser="true"], [data-studio-clarity-action]') return taskBrowserOrAction;
-      if (selector === '[data-drawing-task-category="output"]') return taskCategory;
-      if (selector === 'button[data-studio-primary-action="export"]') return directExport;
-      throw new Error("허용하지 않은 우회 조작: " + selector);
+      expect(selector).toBe('[data-studio-main-menu="true"] [data-studio-main-menu-trigger]');
+      return menuTriggers;
     },
-  } as unknown as Page;
-  return { page, blocked, state, calls, blockedError };
+  });
+  const page = { locator: (selector: string) => {
+    if (selector === '[data-studio-export-menu-panel="true"]') return panel;
+    if (selector === '[data-studio-clarity-export-btn="true"]') return control(() => mode === "direct", enter);
+    if (selector === '[data-studio-clarity-more-trigger="true"]') return control(() => mode === "clarity", enter);
+    if (selector === '[data-studio-clarity-action="export"]') return control(() => state.task && state.category === "output", exportAction);
+    if (selector === '[data-studio-drawing-task-browser="true"]'
+      || selector === '[data-studio-drawing-task-browser="true"], [data-studio-clarity-action]') return control(() => state.task);
+    if (selector === '[data-drawing-task-category="output"]') return control(() => state.task && state.category === null, chooseOutput);
+    if (selector === '[data-studio-editor="true"]') return editor;
+    if (selector === '[data-studio-drawing-project-tools="true"]') return control(() => false);
+    if (selector === '[data-studio-main-menu-panel="true"]' || selector === '[data-studio-main-menu-panel="true"] [role="menu"]') return menu;
+    throw new Error("허용하지 않은 우회 조작: " + selector);
+  } } as unknown as Page;
+  return { page, blocked, state, calls, chooseOutput, exportAction, download, outcomeError };
 }
 
 describe("이전 안료 원고의 실제 내보내기 차단 진입", () => {
-  it("헤더 내보내기 버튼에서 출력 패널을 열고 현재 PNG 요청 직후 차단을 확인한다", async () => {
-    const f = fixture({ mode: "header" });
-    await clickPigmentBlockedPngExport(f.page, f.blocked);
-    expect(f.calls).toEqual(["entry-header", "panel-visible", "request-current-png", "panel-hidden", "wait-blocked"]);
-    expect(f.state.blocked).toBe(true);
+  it("단순 화면에서 더보기·출력 분류·원고 내보내기를 거쳐 PNG 차단을 확인한다", async () => {
+    const f = fixture(); await clickPigmentBlockedPngExport(f.page, f.blocked);
+    expect(f.calls).toEqual(["entry-clarity", "choose-output", "choose-export", "panel-visible", "request-current-png", "panel-hidden", "blocked-visible"]);
+    expect(f.chooseOutput).toHaveBeenCalledOnce(); expect(f.exportAction).toHaveBeenCalledOnce();
+    expect(f.download).toHaveBeenCalledOnce(); expect(f.state.blocked).toBe(true);
   });
 
-  it("헤더 내보내기가 없으면 더보기에서 출력 도구와 현재 PNG 요청으로 차단 결과를 받는다", async () => {
-    const f = fixture({ mode: "more" });
-    await clickPigmentBlockedPngExport(f.page, f.blocked);
-    expect(f.calls).toEqual(["entry-more", "choose-output", "choose-export", "panel-visible", "request-current-png", "panel-hidden", "wait-blocked"]);
-    expect(f.state.blocked).toBe(true);
+  it("구 primary 버튼과 더보기가 없는 셸도 실제 파일 메뉴에서 PNG 차단까지 진행한다", async () => {
+    const f = fixture({ mode: "menu" }); await clickPigmentBlockedPngExport(f.page, f.blocked);
+    expect(f.calls).toEqual(["entry-menu", "choose-export", "panel-visible", "request-current-png", "panel-hidden", "blocked-visible"]);
+    expect(f.chooseOutput).not.toHaveBeenCalled();
+    expect(f.exportAction).toHaveBeenCalledOnce(); expect(f.download).toHaveBeenCalledOnce(); expect(f.state.blocked).toBe(true);
   });
 
-  it("구형 셸에서는 직접 내보내기 버튼으로 차단 결과를 받는다", async () => {
-    const f = fixture({ mode: "legacy" });
-    await clickPigmentBlockedPngExport(f.page, f.blocked);
-    expect(f.calls).toEqual(["entry-legacy", "wait-blocked"]);
-    expect(f.state.blocked).toBe(true);
+  it("출고 버튼이 보이면 그 버튼의 출력 설정에서 같은 PNG 요청을 실행한다", async () => {
+    const f = fixture({ mode: "direct" }); await clickPigmentBlockedPngExport(f.page, f.blocked);
+    expect(f.calls).toEqual(["entry-direct", "panel-visible", "request-current-png", "panel-hidden", "blocked-visible"]);
+    expect(f.chooseOutput).not.toHaveBeenCalled(); expect(f.exportAction).not.toHaveBeenCalled();
+    expect(f.download).toHaveBeenCalledOnce(); expect(f.state.blocked).toBe(true);
   });
 
   it("진입 클릭 실패를 숨기거나 다른 기능으로 우회하지 않는다", async () => {
-    const error = new Error("실제 진입 클릭 실패");
-    const f = fixture({ mode: "header", entryError: error });
+    const error = new Error("실제 진입 클릭 실패"), f = fixture({ entryError: error });
     await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(error);
-    expect(f.calls).toEqual(["entry-header"]);
+    expect(f.chooseOutput).not.toHaveBeenCalled();
+    expect(f.exportAction).not.toHaveBeenCalled(); expect(f.download).not.toHaveBeenCalled();
   });
 
-  it("더보기 출력 동작 실패를 유지한다", async () => {
-    const error = new Error("실제 원고 내보내기 실패");
-    const f = fixture({ mode: "more", exportError: error });
+  it("출력 목적 선택 실패를 그대로 전하고 원고·PNG 내보내기를 실행하지 않는다", async () => {
+    const error = new Error("실제 출력 목적 선택 실패"), f = fixture({ categoryError: error });
     await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(error);
-    expect(f.calls).toEqual(["entry-more", "choose-output", "choose-export"]);
+    expect(f.calls).toEqual(["entry-clarity", "choose-output"]);
+    expect(f.exportAction).not.toHaveBeenCalled(); expect(f.download).not.toHaveBeenCalled();
+    expect(f.state).toMatchObject({ task: true, category: null, panel: false, blocked: false });
+  });
+
+  it("원고 내보내기 선택 실패를 유지한다", async () => {
+    const error = new Error("실제 원고 내보내기 실패"), f = fixture({ exportError: error });
+    await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(error);
+    expect(f.download).not.toHaveBeenCalled();
   });
 
   it("실제 PNG 요청 실패를 성공으로 바꾸지 않는다", async () => {
-    const error = new Error("실제 PNG 클릭 실패");
-    const f = fixture({ mode: "header", downloadError: error });
+    const error = new Error("실제 PNG 클릭 실패"), f = fixture({ downloadError: error });
     await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(error);
     expect(f.state.panel).toBe(true);
   });
 
-  it("내보내기 후 차단 안내가 나타나지 않으면 실패로 보고한다", async () => {
-    const f = fixture({ mode: "header", noBlocked: true });
-    await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(f.blockedError);
-    expect(f.state.blocked).toBe(false);
+  it("출력 설정이 나타나지 않으면 PNG를 요청하지 않는다", async () => {
+    const f = fixture({ noPanel: true });
+    await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(f.outcomeError);
+    expect(f.download).not.toHaveBeenCalled();
+  });
+
+  it("패널이 닫혀도 실제 안료 차단 결과가 없으면 완료로 처리하지 않는다", async () => {
+    const f = fixture({ noBlocked: true });
+    await expect(clickPigmentBlockedPngExport(f.page, f.blocked)).rejects.toBe(f.outcomeError);
+    expect(f.download).toHaveBeenCalledOnce(); expect(f.state).toMatchObject({ panel: false, blocked: false });
   });
 });
 
