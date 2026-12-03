@@ -106,6 +106,27 @@ function textureModel(value: unknown, legacyModel: MeshyAiModel = "latest"): str
   throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Unsupported Meshy texture_model option." });
 }
 
+function textureOptions(value: unknown, request: Studio3dGenerationRequest, legacyModel: MeshyAiModel = "latest") {
+  const model = textureModel(value, legacyModel);
+  const material = request.options?.material;
+  const imageGeneration = request.mode === "image-to-3d" || request.mode === "multiview-to-3d";
+  if (request.mode === "multiview-to-3d" && model === "meshy-6-lite") {
+    throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy multi-image textures require meshy-7 or meshy-n1." });
+  }
+  if (model === "meshy-n1") {
+    if (material === "PBR" || material === "Hybrid" || material === "All") {
+      throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy N1 does not support PBR materials." });
+    }
+    if (request.mode !== "texture-only" && request.options?.meshMode === "Quad") {
+      throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy N1 textures require triangle geometry." });
+    }
+  }
+  return {
+    texture_model: model,
+    enable_pbr: model !== "meshy-n1" && material !== "Shaded" && (!imageGeneration || material !== "None"),
+  };
+}
+
 export class Meshy3dProvider implements Studio3dGenerationProvider {
   readonly providerId = MESHY_3D_PROVIDER_ID;
   readonly #apiKey: string;
@@ -291,11 +312,24 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy shouldTexture must be a boolean." });
     }
 
+    const isRefine = request.mode === "text-to-3d" && (ext.meshyTextMode === "refine" || typeof ext.previewTaskId === "string");
+    const shouldTexture = request.mode === "texture-only" || isRefine ||
+      (request.mode === "text-to-3d" ? ext.shouldTexture === true : ext.shouldTexture !== false);
+    const texture = shouldTexture
+      ? textureOptions(ext.textureModel, request, request.mode === "texture-only" ? aiModel : "latest")
+      : undefined;
+    if (texture?.texture_model === "meshy-n1" && request.mode === "text-to-3d" &&
+      (isRefine || aiModel === "meshy-6")) {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-request", message: "Meshy N1 needs image-guided texture-only input for refine or legacy text geometry models.",
+      });
+    }
+
     let endpoint = "/openapi/v2/text-to-3d";
     let body: Record<string, unknown> = {};
 
     if (request.mode === "text-to-3d") {
-      if (ext.meshyTextMode === "refine" || typeof ext.previewTaskId === "string") {
+      if (isRefine) {
         const previewTaskId = typeof ext.previewTaskId === "string" ? ext.previewTaskId.trim() : null;
         if (!previewTaskId || !MESHY_TASK_ID_REGEX.test(previewTaskId)) {
           throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy refine requires a valid previewTaskId." });
@@ -319,10 +353,9 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
         body = {
           input_task_id: previewTaskId,
           texture_prompt: prompt,
-          texture_model: textureModel(ext.textureModel),
+          ...texture,
           uv_mode: "auto",
           target_formats: MODEL_FORMATS,
-          enable_pbr: request.options?.material !== "Shaded",
           remove_lighting: removeLighting,
         };
       } else {
@@ -331,11 +364,10 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy text-to-3d preview requires a prompt." });
         }
         // 기존 텍스트 미리보기는 메시만 생성한다. 텍스처 생성은 명시적으로 선택한다.
-        const shouldTexture = ext.shouldTexture === true;
         body = {
           prompt,
           should_texture: shouldTexture,
-          ...(shouldTexture ? { texture_model: textureModel(ext.textureModel), enable_pbr: request.options?.material !== "Shaded" } : {}),
+          ...texture,
           target_formats: MODEL_FORMATS,
           ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
           ...(poseMode ? { pose_mode: poseMode } : {}),
@@ -353,12 +385,11 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       }
       body = {
         image_url: imageUrl,
-        should_texture: ext.shouldTexture ?? true,
-        ...(ext.shouldTexture === false ? {} : { texture_model: textureModel(ext.textureModel) }),
+        should_texture: shouldTexture,
+        ...texture,
         target_formats: MODEL_FORMATS,
         ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
         remove_lighting: removeLighting,
-        enable_pbr: request.options?.material !== "Shaded" && request.options?.material !== "None",
         ...(poseMode ? { pose_mode: poseMode } : {}),
       };
     } else if (request.mode === "multiview-to-3d") {
@@ -371,12 +402,11 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       }
       body = {
         image_urls: images.map(toMeshyDataUri),
-        should_texture: ext.shouldTexture ?? true,
-        ...(ext.shouldTexture === false ? {} : { texture_model: textureModel(ext.textureModel) }),
+        should_texture: shouldTexture,
+        ...texture,
         target_formats: MODEL_FORMATS,
         ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: undefined, multiview: true }),
         remove_lighting: removeLighting,
-        enable_pbr: request.options?.material !== "Shaded" && request.options?.material !== "None",
         ...(poseMode ? { pose_mode: poseMode } : {}),
       };
     } else if (request.mode === "texture-only") {
@@ -424,6 +454,12 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       if (multiviewUrls && (multiviewUrls.length < 1 || multiviewUrls.length > 4)) {
         throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy retexture multiview_image_urls supports 1..4 images." });
       }
+      if (texture?.texture_model === "meshy-n1" && textStylePrompt) {
+        throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy N1 retexture requires image input, not a texture prompt." });
+      }
+      if (texture?.texture_model === "meshy-6-lite" && multiviewUrls) {
+        throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy multi-view retexture requires meshy-7 or meshy-n1." });
+      }
       body = {
         ...(inputTaskId ? { input_task_id: inputTaskId } : { model_url: modelUrl }),
         ...(textStylePrompt ? { texture_prompt: textStylePrompt } : {}),
@@ -431,8 +467,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
         ...(multiviewUrls ? { multiview_image_urls: multiviewUrls } : {}),
         remove_lighting: removeLighting,
         uv_mode: ext.enableOriginalUv === false ? "regenerate" : "preserve",
-        enable_pbr: request.options?.material !== "Shaded",
-        texture_model: textureModel(ext.textureModel, aiModel),
+        ...texture,
         target_formats: MODEL_FORMATS,
       };
     }

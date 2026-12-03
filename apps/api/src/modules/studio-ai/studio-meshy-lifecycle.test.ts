@@ -138,6 +138,101 @@ describe("Meshy 생성 요청과 기존 키", () => {
   });
 });
 
+describe("Meshy 텍스처 모델별 재질 계약", () => {
+  const image = { filename: "prop.png", mimeType: "image/png", bytes: new Uint8Array([137, 80, 78, 71]) };
+  const cases: Array<{ name: string; input: Partial<MeshyRequest> }> = [
+    { name: "텍스트 단일 생성", input: { options: { shouldTexture: true } } },
+    { name: "이미지 생성", input: { mode: "image-to-3d", images: [image] } },
+    { name: "다중 이미지 생성", input: { mode: "multiview-to-3d", images: [image, image] } },
+    { name: "이미지 재텍스처", input: { mode: "texture-only", prompt: undefined, images: [image], options: { inputTaskId: taskId } } },
+    { name: "다중 이미지 재텍스처", input: { mode: "texture-only", prompt: undefined, images: [image, image], options: { inputTaskId: taskId } } },
+  ];
+
+  it.each(cases)("N1 $name의 기본·Shaded·None 재질은 PBR 없이 한 번만 제출한다", async ({ input }) => {
+    const fetcher = vi.fn<Meshy3dFetch>().mockImplementation(async () => Response.json(task(), { status: 202 }));
+    const provider = createMeshy3dProvider({ apiKey, fetchImpl: fetcher });
+    for (const material of [undefined, "Shaded", "None"] as const) {
+      await provider.submit(request({ ...input, options: { ...input.options, textureModel: "meshy-n1", material } }), signal());
+    }
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    for (let index = 0; index < 3; index += 1) {
+      expect(body(fetcher, index)).toMatchObject({ texture_model: "meshy-n1", enable_pbr: false });
+    }
+  });
+
+  it.each(cases)("N1 $name에서 명시한 PBR·Hybrid·All 재질은 전송 전에 거부한다", async ({ input }) => {
+    const fetcher = vi.fn<Meshy3dFetch>();
+    const provider = createMeshy3dProvider({ apiKey, fetchImpl: fetcher });
+    for (const material of ["PBR", "Hybrid", "All"] as const) {
+      await expect(provider.submit(request({
+        ...input, options: { ...input.options, textureModel: "meshy-n1", material },
+      }), signal())).rejects.toMatchObject({ code: "invalid-request", message: expect.stringContaining("PBR") });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { name: "텍스트 재텍스처", input: { mode: "texture-only", options: { inputTaskId: taskId } } },
+    { name: "명시적 refine", input: { options: { previewTaskId: taskId, meshyTextMode: "refine" } } },
+    { name: "원본 prompt 조회 refine", input: { prompt: undefined, options: { previewTaskId: taskId } } },
+    { name: "Meshy 6 텍스트 생성", input: { options: { aiModel: "meshy-6", shouldTexture: true } } },
+  ] satisfies Array<{ name: string; input: Partial<MeshyRequest> }>)("N1 $name은 이미지 입력이 필요하므로 조회·제출하지 않는다", async ({ input }) => {
+    const fetcher = vi.fn<Meshy3dFetch>();
+    const provider = createMeshy3dProvider({ apiKey, fetchImpl: fetcher });
+    await expect(provider.submit(request({
+      ...input, options: { ...input.options, textureModel: "meshy-n1" },
+    }), signal())).rejects.toMatchObject({ code: "invalid-request", message: expect.stringContaining("image") });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each(cases.slice(0, 3))("N1 $name에서 Quad 요청을 자동 변경하지 않는다", async ({ input }) => {
+    const fetcher = vi.fn<Meshy3dFetch>();
+    const provider = createMeshy3dProvider({ apiKey, fetchImpl: fetcher });
+    await expect(provider.submit(request({
+      ...input, options: { ...input.options, textureModel: "meshy-n1", meshMode: "Quad" },
+    }), signal())).rejects.toMatchObject({ code: "invalid-request", message: expect.stringContaining("triangle") });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each(cases.filter(({ name }) => name.startsWith("다중")))("Meshy 6 Lite $name은 다중 시점 텍스처를 전송하지 않는다", async ({ input }) => {
+    const fetcher = vi.fn<Meshy3dFetch>();
+    const provider = createMeshy3dProvider({ apiKey, fetchImpl: fetcher });
+    await expect(provider.submit(request({
+      ...input, options: { ...input.options, textureModel: "meshy-6-lite" },
+    }), signal())).rejects.toMatchObject({ code: "invalid-request" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each(cases.slice(0, 3))("$name의 메시 전용 요청은 텍스처 모델·PBR 선택을 무시한다", async ({ input }) => {
+    const fetcher = vi.fn<Meshy3dFetch>().mockImplementation(async () => Response.json(task(), { status: 202 }));
+    const provider = createMeshy3dProvider({ apiKey, fetchImpl: fetcher });
+    for (const textureModel of ["meshy-n1", "meshy-6-lite", "unsupported-texture"]) {
+      await provider.submit(request({
+        ...input, options: { ...input.options, textureModel, material: "PBR", meshMode: "Quad", shouldTexture: false },
+      }), signal());
+    }
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    for (let index = 0; index < 3; index += 1) {
+      expect(body(fetcher, index)).toMatchObject({ should_texture: false });
+      expect(body(fetcher, index)).not.toHaveProperty("texture_model");
+      expect(body(fetcher, index)).not.toHaveProperty("enable_pbr");
+    }
+  });
+
+  it.each(["meshy-7", "meshy-6-lite"])("%s의 기존 재질 기본값과 명시적 PBR을 유지한다", async (textureModel) => {
+    const fetcher = vi.fn<Meshy3dFetch>().mockImplementation(async () => Response.json(task(), { status: 202 }));
+    const provider = createMeshy3dProvider({ apiKey, fetchImpl: fetcher });
+    for (const input of [cases[0]!.input, cases[1]!.input, cases[3]!.input]) {
+      for (const material of [undefined, "PBR", "Shaded", "None"] as const) {
+        await provider.submit(request({ ...input, options: { ...input.options, textureModel, material } }), signal());
+      }
+    }
+    expect(fetcher).toHaveBeenCalledTimes(12);
+    expect(fetcher.mock.calls.map((_, index) => body(fetcher, index).enable_pbr))
+      .toEqual([true, true, false, true, true, true, false, false, true, true, false, true]);
+  });
+});
+
 describe("Meshy 작업 조회와 취소", () => {
   it.each([
     "/openapi/v2/text-to-3d", "/openapi/v1/image-to-3d", "/openapi/v1/multi-image-to-3d",
