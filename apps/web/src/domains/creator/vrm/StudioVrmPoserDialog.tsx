@@ -118,11 +118,11 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
         <header
           hidden={broadcastPreviewActive}
           className={cx(
-            "flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3 sm:px-5",
+            "flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-line px-4 py-3 sm:px-5",
             broadcastPreviewActive && "!hidden",
           )}
         >
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-[11rem] flex-1 items-center gap-2.5">
             <StudioToolArtwork tool="character" className="[--studio-tool-art-size:32px] sm:[--studio-tool-art-size:38px]" />
             <div className="min-w-0">
               <p className="eyebrow text-fg-2">VRM 캐릭터 빌더</p>
@@ -134,27 +134,30 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
               </p>
             </div>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            aria-label="닫기"
-            title={
-              isCapturing
-                ? "캡처가 끝난 뒤 닫을 수 있어요."
-                : texturePaintStrokeActive
-                  ? "닫기 · 진행 중인 표면 페인트 작업은 취소돼요. (Esc)"
-                : "닫기 (Esc)"
-            }
-            className={ICON_BUTTON}
-            disabled={isCapturing}
-            onClick={() => {
-              cancelActiveTexturePaintStroke();
-              cancelPendingPoseShare();
-              onClose();
-            }}
-          >
-            <X size={17} aria-hidden />
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <div data-studio-vrm-return-slot="true" className="contents" />
+            <button
+              ref={closeButtonRef}
+              type="button"
+              aria-label="닫기"
+              title={
+                isCapturing
+                  ? "캡처가 끝난 뒤 닫을 수 있어요."
+                  : texturePaintStrokeActive
+                    ? "닫기 · 진행 중인 표면 페인트 작업은 취소돼요. (Esc)"
+                  : "닫기 (Esc)"
+              }
+              className={ICON_BUTTON}
+              disabled={isCapturing}
+              onClick={() => {
+                cancelActiveTexturePaintStroke();
+                cancelPendingPoseShare();
+                onClose();
+              }}
+            >
+              <X size={17} aria-hidden />
+            </button>
+          </div>
         </header>
         <StudioVrmWebglRecoveryBanner h={h} />
 

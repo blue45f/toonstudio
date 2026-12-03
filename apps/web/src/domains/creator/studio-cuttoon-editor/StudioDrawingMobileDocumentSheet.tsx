@@ -20,7 +20,7 @@ export function StudioDrawingMobileDocumentSheet({ session: s, pageLabel, onOpen
   readonly session: StudioDrawingMobileDocumentSheetSession;
   readonly pageLabel: string;
   readonly onOpenPages: () => void;
-  readonly onTroubleshoot: () => void;
+  readonly onTroubleshoot: (trigger: HTMLElement) => void;
 }) {
   const bt = useBilingual("studio.drawingClarity");
   const { dot, dotLabel } = useStudioDrawingSaveDot(s);

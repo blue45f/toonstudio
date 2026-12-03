@@ -11,6 +11,16 @@ import { cn } from "@/shared/lib/utils";
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioProjectLibraryFastStartStrip", ko, en);
 
+interface FastStartItem {
+  readonly id: string;
+  readonly href: string;
+  readonly icon: LucideIcon;
+  readonly labelKo: string;
+  readonly labelEn: string;
+  readonly hintKo: string;
+  readonly hintEn: string;
+}
+
 const FAST_START_ITEMS = [
   {
     id: "webtoon-vertical",
@@ -50,7 +60,7 @@ const FAST_START_ITEMS = [
     hintKo: "PSD·이미지 파일 가져오기",
     hintEn: "Bring in a PSD or image file",
   },
-] as const satisfies readonly { readonly icon: LucideIcon }[];
+] as const satisfies readonly FastStartItem[];
 
 export function StudioProjectLibraryFastStartStrip({
   className,
