@@ -23,7 +23,7 @@ import {
   type CharacterDocumentV3,
 } from "../document/character-document-v3";
 import { validateCharacterGroomDocument, type CharacterGroomDocument } from "../groom/character-groom-document";
-import { parseCharacterPartPresetV1, type CharacterPartPresetV1 } from "../presets/character-part-preset";
+import { parseCharacterPartPresetV1, type CharacterPartPreset } from "../presets/character-part-preset";
 import { validateCharacterSurfaceInkDocument, type CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
 import { parseCharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink-storage";
 
@@ -65,7 +65,7 @@ export interface CharacterProjectOpenPlan {
   readonly surfaceInk: CharacterSurfaceInkDocument | null;
   readonly groom: CharacterGroomDocument | null;
   readonly surfacePaint: CharacterProjectSurfacePaintPlan | null;
-  readonly presets: readonly CharacterPartPresetV1[] | null;
+  readonly presets: readonly CharacterPartPreset[] | null;
   readonly thumbnail: Uint8Array | null;
   readonly issues: readonly CharacterProjectIssue[];
 }
@@ -102,7 +102,7 @@ function decodeSurfaceInk(text: string): CharacterSurfaceInkDocument {
   return validateCharacterSurfaceInkDocument(parseCharacterSurfaceInkDocument(text));
 }
 
-function decodePresets(text: string): readonly CharacterPartPresetV1[] {
+function decodePresets(text: string): readonly CharacterPartPreset[] {
   const value: unknown = JSON.parse(text);
   if (!Array.isArray(value) || value.length > MAX_PRESETS) throw new Error("프리셋 목록 형식이 아니에요.");
   return Object.freeze(value.map(parseCharacterPartPresetV1));

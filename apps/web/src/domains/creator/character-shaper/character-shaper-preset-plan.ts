@@ -1,4 +1,9 @@
-import { applyCharacterPartPreset } from "../character-platform/presets/character-part-preset";
+import {
+  applyCharacterPartPreset,
+  characterPartPresetHasInk,
+  characterPartPresetHasRecipe,
+  characterPartPresetSlotGroups,
+} from "../character-platform/presets/character-part-preset";
 import { AVATAR_FORGE_SEMANTIC_FACE_MORPH_IDS, sanitizeAvatarForgeState, createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { selectableWardrobeSetById } from "../vrm/studio-vrm-wardrobe";
 
@@ -9,7 +14,7 @@ import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import type { CharacterSlotPlanContext } from "./character-shaper-apply-plan";
 import type { CharacterApplyStep, CharacterCapabilityProfile, CharacterHostSnapshot, CharacterRecipe, CharacterSemanticMorphBundle } from "./character-shaper-contract";
 import type { CharacterDocumentV2 } from "../character-platform/document/character-document-v2";
-import type { CharacterPartPresetV1 } from "../character-platform/presets/character-part-preset";
+import type { CharacterPartPreset } from "../character-platform/presets/character-part-preset";
 import type { WardrobeSlot } from "../vrm/studio-vrm-wardrobe";
 
 export interface CharacterPresetPlan {
@@ -22,7 +27,7 @@ export interface CharacterPresetPlan {
 /** Resolve every field before the binding writes anything. Presets never accept a partial plan. */
 export function planCharacterPresetApplication(
   document: CharacterDocumentV2,
-  preset: CharacterPartPresetV1,
+  preset: CharacterPartPreset,
   profile: CharacterCapabilityProfile,
   context: CharacterSlotPlanContext,
 ): CharacterPresetPlan {
@@ -31,48 +36,22 @@ export function planCharacterPresetApplication(
     || payload.pose !== undefined || payload.cameraShotId !== undefined) {
     throw new Error("전체 포즈·손 관절·카메라 프리셋은 현재 편집기에서 지원하지 않아요.");
   }
+  // 펜선만 담은 묶음(눈썹 · 눈가 주름 …)은 레시피를 바꾸지 않는다. 펜선은 호출자가 같은 커밋에 싣는다.
+  if (!characterPartPresetHasRecipe(preset) && characterPartPresetHasInk(preset)) {
+    return { steps: [], colors: {}, requiredHostMethods: [] };
+  }
   const projected = applyCharacterPartPreset(document, preset);
   if (!projected.ok || projected.skipped.length > 0) {
     throw new Error(projected.skipped.map((item) => item.reason).join(" · ") || "적용할 수 있는 값이 없어요.");
   }
   const next = projected.document;
   const steps: CharacterApplyStep[] = [];
-  const slot = payload.slot;
-  const rawSelections = payload.selections ?? [];
-  const selections = slot === "hand-pose" && rawSelections.length === 2
-    && JSON.stringify(rawSelections[0]) === JSON.stringify(rawSelections[1])
-    ? rawSelections.slice(0, 1) : rawSelections;
-  if ((slot && !CHARACTER_SLOT_KINDS.includes(slot)) || (!slot && selections.length > 0)
-    || (slot !== "accessory" && selections.length > 1)
-    || new Set(selections.map((selection) => selection.entryId)).size !== selections.length) {
+  const groups = characterPartPresetSlotGroups(payload);
+  if ((!payload.slot && !payload.slots && (payload.selections?.length ?? 0) > 0)
+    || new Set(groups.map((group) => group.slot)).size !== groups.length) {
     throw new Error("프리셋의 파츠 슬롯 구성을 지원하지 않아요.");
   }
-  const savedHands = payload.handPose;
-  const selectedTargets = savedHands
-    ? (["left", "right"] as const).flatMap((side) => {
-      const selection = savedHands[side];
-      return selection ? [{ selection, handSide: side }] : [];
-    })
-    : selections.map((selection) => ({ selection, handSide: "both" as const }));
-  const targets = selectedTargets.map(({ selection, handSide }) => {
-    const entry = CHARACTER_SLOT_CATALOG.entries.find((candidate) => candidate.id === selection.entryId);
-    if (!entry || entry.slot !== slot || (selection.overrides && Object.keys(selection.overrides).length > 0)) {
-      throw new Error(`프리셋 항목 ${selection.entryId}을 현재 카탈로그에서 적용할 수 없어요.`);
-    }
-    const plan = planCharacterSlotApply(entry, profile, slot === "hand-pose" ? { ...context, handSide } : context);
-    if (plan.availability.status !== "available") {
-      throw new Error(plan.availability.reason ?? "프리셋의 모든 파츠를 지원하는 모델이 필요해요.");
-    }
-    return { entry, plan };
-  });
-  if (slot === "accessory") {
-    const targetIds = new Set(targets.flatMap(({ entry }) => entry.apply.kind === "prop" ? [entry.apply.propId] : []));
-    const accessoryIds = new Set(CHARACTER_SLOT_CATALOG.entries.flatMap((entry) => entry.slot === "accessory" && entry.apply.kind === "prop" ? [entry.apply.propId] : []));
-    for (const propId of context.snapshot.propIds) {
-      if (accessoryIds.has(propId) && !targetIds.has(propId)) steps.push({ kind: "prop-remove", propId });
-    }
-  }
-  for (const { plan } of targets) steps.push(...plan.steps);
+  for (const group of groups) steps.push(...planPresetSlotGroup(group.slot, group.selections, payload.handPose, profile, context));
   const face: Partial<CharacterHostSnapshot["forgeFace"]> = {};
   const morphs: CharacterSemanticMorphBundle = {};
   for (const key of Object.keys(payload.controls ?? {})) {
@@ -148,6 +127,52 @@ export function planCharacterPresetApplication(
     }
   }
   return { steps, colors, expression, requiredHostMethods: [...required] };
+}
+
+/** 슬롯 하나(단일 슬롯 프리셋 또는 묶음의 한 슬롯)의 적용 단계. 지원하지 않는 항목은 전체를 거부한다. */
+function planPresetSlotGroup(
+  slot: CharacterPartPreset["payload"]["slot"],
+  rawSelections: NonNullable<CharacterPartPreset["payload"]["selections"]>,
+  savedHands: CharacterPartPreset["payload"]["handPose"],
+  profile: CharacterCapabilityProfile,
+  context: CharacterSlotPlanContext,
+): CharacterApplyStep[] {
+  const steps: CharacterApplyStep[] = [];
+  const selections = slot === "hand-pose" && rawSelections.length === 2
+    && JSON.stringify(rawSelections[0]) === JSON.stringify(rawSelections[1])
+    ? rawSelections.slice(0, 1) : rawSelections;
+  if ((slot && !CHARACTER_SLOT_KINDS.includes(slot)) || (!slot && selections.length > 0)
+    || (slot !== "accessory" && selections.length > 1)
+    || new Set(selections.map((selection) => selection.entryId)).size !== selections.length) {
+    throw new Error("프리셋의 파츠 슬롯 구성을 지원하지 않아요.");
+  }
+  const hands = slot === "hand-pose" ? savedHands : undefined;
+  const selectedTargets = hands
+    ? (["left", "right"] as const).flatMap((side) => {
+      const selection = hands[side];
+      return selection ? [{ selection, handSide: side }] : [];
+    })
+    : selections.map((selection) => ({ selection, handSide: "both" as const }));
+  const targets = selectedTargets.map(({ selection, handSide }) => {
+    const entry = CHARACTER_SLOT_CATALOG.entries.find((candidate) => candidate.id === selection.entryId);
+    if (!entry || entry.slot !== slot || (selection.overrides && Object.keys(selection.overrides).length > 0)) {
+      throw new Error(`프리셋 항목 ${selection.entryId}을 현재 카탈로그에서 적용할 수 없어요.`);
+    }
+    const plan = planCharacterSlotApply(entry, profile, slot === "hand-pose" ? { ...context, handSide } : context);
+    if (plan.availability.status !== "available") {
+      throw new Error(plan.availability.reason ?? "프리셋의 모든 파츠를 지원하는 모델이 필요해요.");
+    }
+    return { entry, plan };
+  });
+  if (slot === "accessory") {
+    const targetIds = new Set(targets.flatMap(({ entry }) => entry.apply.kind === "prop" ? [entry.apply.propId] : []));
+    const accessoryIds = new Set(CHARACTER_SLOT_CATALOG.entries.flatMap((entry) => entry.slot === "accessory" && entry.apply.kind === "prop" ? [entry.apply.propId] : []));
+    for (const propId of context.snapshot.propIds) {
+      if (accessoryIds.has(propId) && !targetIds.has(propId)) steps.push({ kind: "prop-remove", propId });
+    }
+  }
+  for (const { plan } of targets) steps.push(...plan.steps);
+  return steps;
 }
 
 /** Slot membership after queued wardrobe changes, before React has rendered the new host. */

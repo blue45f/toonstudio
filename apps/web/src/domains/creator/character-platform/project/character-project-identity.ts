@@ -12,7 +12,7 @@
  */
 import { validateCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-v3";
 import { markCharacterGroomTopology, validateCharacterGroomDocument, type CharacterGroomDocument } from "../groom/character-groom-document";
-import { parseCharacterPartPresetV1, type CharacterPartPresetV1 } from "../presets/character-part-preset";
+import { parseCharacterPartPresetV1, type CharacterPartPreset } from "../presets/character-part-preset";
 import { validateCharacterSurfaceInkDocument, type CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
 
 export interface CharacterProjectIdentity {
@@ -94,10 +94,10 @@ export function rebaseCharacterGroomIdentity(
 }
 
 export function rebaseCharacterProjectPresets(
-  presets: readonly CharacterPartPresetV1[],
+  presets: readonly CharacterPartPreset[],
   from: CharacterProjectIdentity,
   to: CharacterProjectIdentity,
-): readonly CharacterPartPresetV1[] {
+): readonly CharacterPartPreset[] {
   if (same(from, to)) return presets;
   return Object.freeze(presets.map((preset) => parseCharacterPartPresetV1(
     preset.sourceModel.assetId === from.modelId
@@ -111,10 +111,10 @@ export function rebaseCharacterProjectPresets(
  * 다른 캐릭터용 프리셋까지 옮기지 않는다.
  */
 export function pickCharacterProjectPresets(
-  presets: readonly CharacterPartPresetV1[],
+  presets: readonly CharacterPartPreset[],
   document: Pick<CharacterDocumentV3, "recipe">,
   modelId: string,
-): readonly CharacterPartPresetV1[] {
+): readonly CharacterPartPreset[] {
   const used = new Set<string>();
   for (const selection of Object.values(document.recipe.slots)) if (selection) used.add(selection.entryId);
   for (const selection of document.recipe.accessories) used.add(selection.entryId);
