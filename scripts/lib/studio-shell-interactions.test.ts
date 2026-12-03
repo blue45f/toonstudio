@@ -94,6 +94,51 @@ function fixture({ clarity = true, duplicate = false }: { clarity?: boolean; dup
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren(); document.onkeydown = null; });
 
 describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
+  it("간단히 헤더의 메뉴에서 파일 백업과 레이어 그룹을 열고 현재 캔버스 선택을 보존한다", async () => {
+    const { page, state } = fixture();
+    document.querySelector<HTMLElement>('[data-studio-clarity-more-trigger]')!.hidden = true;
+    document.body.insertAdjacentHTML("beforeend", `
+      <button data-studio-clarity-menu-trigger="true">메뉴</button>
+      <section data-studio-clarity-menu-popover="true" hidden>
+        <div role="menubar" aria-label="표준 7대 메뉴" data-studio-drawing-quick-menu="true">
+          <button role="menuitem" data-studio-main-menu-trigger="file">파일</button>
+          <button role="menuitem" data-studio-main-menu-trigger="canvas-layer">캔버스/레이어</button>
+        </div>
+      </section>`);
+    const popover = document.querySelector<HTMLElement>('[data-studio-clarity-menu-popover]')!;
+    const menuButton = document.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger]')!;
+    menuButton.onclick = () => { popover.hidden = !popover.hidden; };
+    for (const trigger of popover.querySelectorAll<HTMLButtonElement>("button")) {
+      trigger.onkeydown = event => {
+        if (event.key !== "ArrowRight") return;
+        document.body.insertAdjacentHTML("beforeend", `<section data-studio-main-menu-panel="true">
+          <div role="menu" data-opened-group="${trigger.dataset.studioMainMenuTrigger}">
+            <button role="menuitem">적용</button>
+          </div></section>`);
+        const panel = document.querySelector<HTMLElement>('[data-studio-main-menu-panel]')!;
+        panel.querySelector<HTMLElement>("button")!.onclick = () => { panel.remove(); popover.hidden = true; };
+      };
+    }
+    for (const [source, standard] of [["file", "file"], ["layer", "canvas-layer"]] as const) {
+      const menu = await openStudioMainMenu(page, source);
+      expect(await menu.getAttribute("data-opened-group")).toBe(standard);
+      await menu.locator('[role="menuitem"]').click();
+    }
+    expect(state.projectOpens).toBe(0);
+    expect(state.selectedImage).toBe(true);
+  });
+
+  it("간단히 헤더의 레이어 버튼으로 목록을 열고 숨은 더보기는 건드리지 않는다", async () => {
+    const { page, state } = fixture();
+    document.querySelector<HTMLElement>('[data-studio-clarity-more-trigger]')!.hidden = true;
+    document.body.insertAdjacentHTML("beforeend", '<button data-studio-clarity-layers-btn="true" aria-expanded="false">레이어</button>');
+    const trigger = document.querySelector<HTMLElement>('[data-studio-clarity-layers-btn]')!;
+    trigger.onclick = () => trigger.setAttribute("aria-expanded", "true");
+    await runStudioClarityAction(page, "layers");
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(state.projectOpens).toBe(0);
+  });
+
   it("빠른 메뉴와 같은 그룹이 있어도 프로젝트 메뉴를 열고 닫힌 패널을 다음 명령에서 다시 준비한다", async () => {
     const { page, state } = fixture();
     for (const group of ["filter", "layer", "filter"]) {
