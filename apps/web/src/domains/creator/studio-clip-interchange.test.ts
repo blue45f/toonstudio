@@ -93,6 +93,7 @@ function stubDocument(layers: readonly ClipLayer[]): ClipDocumentImportResult {
     unsupported: [{ code: "clip-layer-effect-not-applied", message: "레이어 효과를 적용하지 않았어요.", scope: "semantic" }],
     diagnosticCounts: { warnings: { "clip-canvas-resolution-default": 1 }, unsupported: { "clip-layer-effect-not-applied": 1 } },
     source: { byteLength: 100, sha256: "00".repeat(32) },
+    brushStyles: null,
   };
 }
 
