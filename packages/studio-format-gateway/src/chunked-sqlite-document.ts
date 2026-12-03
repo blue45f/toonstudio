@@ -38,6 +38,7 @@
  */
 
 import { readClipLayerAdjustments } from "./chunked-sqlite-adjustment";
+import { readClipBrushStyles } from "./chunked-sqlite-brush";
 import { parseClipContainer, type ClipExternalBlock } from "./chunked-sqlite-container";
 import {
   createClipOffscreenReader,
@@ -58,6 +59,7 @@ import {
   type ClipLayer,
   type ClipLayerKind,
   type ClipSqliteDatabase,
+  type ClipVectorContent,
 } from "./chunked-sqlite-document-types";
 import { readClipLayerEffects } from "./chunked-sqlite-effects";
 import { readClipLayerGradients } from "./chunked-sqlite-gradient";
@@ -88,6 +90,22 @@ import { openRasterSha256Hex } from "./openraster";
 export type * from "./chunked-sqlite-document-types";
 export { CLIP_DOCUMENT_LIMITS, CLIP_SQLITE_MAX_IN_VALUES, CLIP_STREAMING_MAX_WORK_BYTES, CLIP_VECTOR_POINT_VALUE, ClipDocumentError } from "./chunked-sqlite-document-types";
 export { clipCompositeModeId } from "./chunked-sqlite-layer-model";
+export {
+  CLIP_BRUSH_DEFAULT_GRAPH_POINTS,
+  CLIP_BRUSH_EFFECTOR_COLUMNS,
+  CLIP_BRUSH_EFFECTOR_FLAG,
+  CLIP_BRUSH_INTEGER_COLUMNS,
+  CLIP_BRUSH_VALUE_COLUMNS,
+  applyClipBrushEffector,
+  clipBrushFlow,
+  clipBrushSize,
+  clipBrushThickness,
+  createClipBrushDefaultGraphs,
+  evaluateClipBrushGraph,
+  parseClipBrushEffector,
+  parseClipBrushGraph,
+  type ClipBrushDefaultGraphs,
+} from "./chunked-sqlite-brush";
 
 /**
  * 의도적으로 읽지 않거나 해석하지 않는 레이어 종류·형식을 알리는 `unsupported` 진단 코드. 이것 말고 `unsupported`에 남는 항목은 가정이
@@ -310,6 +328,8 @@ export async function importChunkedSqliteDocument(
       },
       { pace, pointDetails: options.vectorPointDetails === true },
     );
+    // 28차 개정(R1·R0): 요청하면 벡터 객체가 가리키는 브러시 설정을 CSP처럼 관리자 사슬에서 찾아 싣는다.
+    const brushStyles = options.vectorBrushStyles === true ? await readClipBrushStyles(ctx, unsupported, canvas.id, vectorBrushStyleIds(vectors.values()), { pace }) : null;
     // 22차 개정(R1·R0): 텍스트 레이어 묶음의 글자 이미지 자리를 CSP처럼 정한다. 자리는 늘 싣고, 놓지 못한 까닭은 픽셀을 풀 때만 알린다.
     const glyphTargets: ClipTextLayerTarget[] = [];
     for (const [index, content] of texts) {
@@ -384,6 +404,7 @@ export async function importChunkedSqliteDocument(
       unsupported: unsupported.toArray(),
       diagnosticCounts: { warnings: warnings.totals(), unsupported: unsupported.totals() },
       source: { byteLength: bytes.byteLength, sha256 },
+      brushStyles,
     };
   } finally {
     try {
@@ -392,6 +413,20 @@ export async function importChunkedSqliteDocument(
       // 닫기 실패는 결과에 영향이 없다.
     }
   }
+}
+
+/** 벡터 객체가 가리키는 브러시 설정 번호(머리 88의 하나, 머리 96의 둘). */
+function vectorBrushStyleIds(contents: Iterable<ClipVectorContent>): Set<number> {
+  const ids = new Set<number>();
+  for (const content of contents) {
+    for (const list of content.lists) {
+      for (const object of list.objects) {
+        if (object.brushStyleId !== null) ids.add(object.brushStyleId);
+        if (object.shapeBrushStyleIds !== null) for (const id of object.shapeBrushStyleIds) ids.add(id);
+      }
+    }
+  }
+  return ids;
 }
 
 function layerPath(entry: ClipFlatLayer, index: number): string {

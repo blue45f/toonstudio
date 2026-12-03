@@ -91,10 +91,13 @@ export interface ClipVectorObject {
   readonly subColor: { readonly r: number; readonly g: number; readonly b: number };
   /** 머리 +64의 불투명도(f64, 보통 1). 27차 개정 R1: CSP의 객체 불투명도와 획 불투명도가 모두 이 칸이다. R0의 객체 77,581개는 모두 1이었다. */
   readonly opacity: number;
-  /** 머리 88: 브러시 설정(`BrushStyle.MainId`)과 브러시 크기(반지름, px). 다른 머리에서는 null. */
+  /**
+   * 머리 88: 브러시 설정(`BrushStyle.MainId`)과 브러시 크기(반지름, px). 다른 머리에서는 null. 설정은 가져오기의 `vectorBrushStyles`가 참이면 결과의
+   * `brushStyles`에서 찾는다(28차 개정. 0은 설정 없음).
+   */
   readonly brushStyleId: number | null;
   readonly brushSize: number | null;
-  /** 머리 96: 도형 종류(0x130 말풍선, 0x111·0x311 꼬리, 0x410 컷 틀), 브러시 설정 둘, 선 크기. 다른 머리에서는 null. */
+  /** 머리 96: 도형 종류(0x130 말풍선, 0x111·0x311 꼬리, 0x410 컷 틀), 브러시 설정 둘(`brushStyles`에서 찾는다), 선 크기. 다른 머리에서는 null. */
   readonly shapeType: number | null;
   readonly shapeBrushStyleIds: readonly [number, number] | null;
   readonly lineSize: number | null;

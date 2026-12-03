@@ -7,6 +7,7 @@
  * 가정인지 필드 설명에 적었다.
  */
 
+import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { ClipVectorContent } from "./chunked-sqlite-vector-types";
 import type { FormatIssue } from "./format-common";
@@ -200,6 +201,11 @@ export interface ClipDocumentImportOptions {
    * 객체마다 타입 배열 셋이 생긴다(설계 문서 5.3절).
    */
   readonly vectorPointDetails?: boolean;
+  /**
+   * 참이면 벡터 객체가 가리키는 브러시 설정(`brushStyleId`·`shapeBrushStyleIds`)을 읽어 결과의 `brushStyles`에 싣는다(28차 개정, 설계 문서
+   * 3.13절). 기본은 false(null).
+   */
+  readonly vectorBrushStyles?: boolean;
 }
 
 /** 레이어를 하나씩 넘겨받을 때 `maxWorkBytes`의 기본값(16 GiB). 호출자는 이보다 낮게만 정할 수 있다. */
@@ -631,6 +637,8 @@ export interface ClipLayerGradient {
 
 // 글자 묶음 타입은 `chunked-sqlite-text-types.ts`에 있다(22차 개정에서 옮김).
 export type { ClipTextBounds, ClipTextContent, ClipTextGroup, ClipTextLayout, ClipTextRecord } from "./chunked-sqlite-text-types";
+// 브러시 설정 타입은 `chunked-sqlite-brush-types.ts`에 있다(28차 개정).
+export type { ClipBrushEffector, ClipBrushEffectorColumn, ClipBrushGraph, ClipBrushInput, ClipBrushStyle } from "./chunked-sqlite-brush-types";
 
 // 벡터 목록 타입은 `chunked-sqlite-vector-types.ts`에 있다(28차 개정에서 옮김).
 export type { ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorPointDetails, ClipVectorPoints } from "./chunked-sqlite-vector-types";
@@ -682,4 +690,9 @@ export interface ClipDocumentImportResult {
   /** 접히기 전의 진단 코드별 총 건수(목록은 코드당 50건에서 접히고 `clip-issues-collapsed`로 요약한다). */
   readonly diagnosticCounts: ClipDiagnosticCounts;
   readonly source: { readonly byteLength: number; readonly sha256: string };
+  /**
+   * 벡터 객체가 가리키는 브러시 설정(`BrushStyle.MainId` → 설정, 28차 개정). 가져오기의 `vectorBrushStyles`가 참일 때만 만들고 아니면 null이다.
+   * CSP처럼 `BrushStyleManager`의 사슬에 든 설정만 싣는다(찾지 못한 번호는 `clip-brush-style-unresolved`).
+   */
+  readonly brushStyles: ReadonlyMap<number, ClipBrushStyle> | null;
 }

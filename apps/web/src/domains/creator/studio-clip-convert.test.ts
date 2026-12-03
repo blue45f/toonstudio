@@ -93,6 +93,7 @@ function clipDocument(layers: readonly ClipLayer[]): ClipDocumentImportResult {
     unsupported: [],
     diagnosticCounts: { warnings: {}, unsupported: {} },
     source: { byteLength: 1234, sha256: "00".repeat(32) },
+    brushStyles: null,
   };
 }
 
