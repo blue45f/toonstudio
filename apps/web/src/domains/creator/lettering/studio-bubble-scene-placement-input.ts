@@ -25,8 +25,8 @@ export interface BubbleScenePlacementFrame {
   readonly height: number;
 }
 
-/** 패널에 그대로 보이는 요청 이름이라 사용자가 읽을 수 있는 말로 둔다. */
-export const BUBBLE_SCENE_PLACEMENT_REQUEST_ID = "새 말풍선";
+/** 제안을 요청에 짝짓는 내부 식별자. 패널에 보이는 이름은 화면 언어에 맞춘 label로 따로 넘긴다. */
+export const BUBBLE_SCENE_PLACEMENT_REQUEST_ID = "new-bubble";
 /** 컷 넓이에서 이 비율 이상을 덮는 그림은 배경으로 본다. */
 export const BUBBLE_SCENE_PLACEMENT_BACKGROUND_COVER_RATIO = 0.6;
 
@@ -86,13 +86,16 @@ export function buildBubbleScenePlacementScene(
 export function buildBubbleScenePlacementRequest(
   size: StudioBubbleSpawnSize,
   sampleText: string,
+  label?: string,
 ): BalloonScenePlacementRequest {
   const text = sampleText.trim();
+  const shownLabel = label?.trim();
   return {
     id: BUBBLE_SCENE_PLACEMENT_REQUEST_ID,
     kind: "balloon",
     width: size.width,
     height: size.height,
+    ...(shownLabel ? { label: shownLabel } : {}),
     ...(text ? { text } : {}),
   };
 }
