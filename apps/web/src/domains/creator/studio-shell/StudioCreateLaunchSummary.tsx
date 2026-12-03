@@ -13,6 +13,7 @@ const BUTTON_ID = "studio-create-primary-action";
 const ERROR_ID = "studio-create-failure";
 
 interface StudioCreateLaunchSummaryProps {
+  readonly projectTitle: string;
   readonly targetTitle: string;
   readonly width: number;
   readonly height: number;
@@ -48,7 +49,7 @@ export function StudioCreateReturnToStart() {
 
 /** 주 행동·다음 화면·기기 저장 범위와 오류 복구를 한 구역에 모은다. */
 export function StudioCreateLaunchSummary({
-  targetTitle, width, height, dpi, titleReady, sizeReady, structuredWebtoon,
+  projectTitle, targetTitle, width, height, dpi, titleReady, sizeReady, structuredWebtoon,
   creating, startLabel, nextStepLabel, error, onFixName, onFixSize,
 }: StudioCreateLaunchSummaryProps) {
   const bt = useBilingual("StudioCreateLaunchSummary");
@@ -60,6 +61,7 @@ export function StudioCreateLaunchSummary({
       aria-labelledby="studio-create-summary-title"
       className="mt-4 rounded-3xl border border-accent/35 bg-accent-soft/20 p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:p-5">
       <h2 id="studio-create-summary-title" className="text-base font-bold text-fg">{bt("이 설정으로 시작해요", "Start with these settings")}</h2>
+      {titleReady ? <p className="mt-2 break-words text-sm font-bold text-fg">{projectTitle}</p> : null}
       <p className="mb-3 mt-1 break-words text-sm text-fg-2">
         {targetTitle} · {sizeReady ? `${width} × ${height} px · ${dpi} DPI` : bt("크기 확인 필요", "Check the size")}
         {structuredWebtoon ? bt(" · 제작 계획 포함", " · Production plan included") : null}

@@ -468,7 +468,7 @@ export function StudioTemplatesPage() {
                       {bt("구조가 정해진 템플릿 없이, 하얀 페이지에서 바로 그려 나가요.", "Skip the preset structure and draw on a blank page right away.")}
                     </p>
                     <Link
-                      href="/studio/new"
+                      href="/studio/new?lane=blank"
                       style={{ minHeight: "44px" }}
                       className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-black text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >

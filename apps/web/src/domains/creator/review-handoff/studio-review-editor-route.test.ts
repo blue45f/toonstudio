@@ -3,11 +3,18 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import { describe, expect, it } from "vitest";
 
 import { studioReviewEditorHref, studioReviewEditorRequestFromLocation } from "./studio-review-editor-route";
+import { parseStudioReviewEditorRequest } from "./studio-review-editor-request";
 import { reviewEditorFixture } from "./studio-review-editor-test-fixture";
 
 const digestForTest = (value: Record<string, unknown>) => createHash("sha256").update(canonicalJson(value)).digest("hex");
 
 describe("review editor identity-only navigation", () => {
+  it("rejects missing and non-object requests before reading their fields", () => {
+    for (const invalid of [undefined, null, "review", [], {}]) {
+      expect(parseStudioReviewEditorRequest(invalid)).toBeNull();
+    }
+  });
+
   it("roundtrips exact subject/comment IDs on the existing editor route", () => {
     const { request } = reviewEditorFixture(digestForTest), href = studioReviewEditorHref(request);
     expect(href.startsWith("/studio/work/work/canvas?")).toBe(true);

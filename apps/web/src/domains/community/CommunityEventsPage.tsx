@@ -1,5 +1,5 @@
 import { communityStatusText } from "./community-status-i18n";
-import { BadgeCheck, CalendarDays, Megaphone, ShieldCheck, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, Megaphone, PenLine, ShieldCheck, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -12,6 +12,8 @@ import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useApp } from "@/shared/lib/store";
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 
 const EVENT_GUIDE = [
   {
@@ -90,34 +92,60 @@ function EventChannelCard({
 export function CommunityEventsPage() {
   useDocumentTitle("이벤트 게시판 · 창작자와 팬이 만나는 일정");
   const t = useBilingual("domains.community.CommunityEventsPage");
+  const userId = useApp((state) => state.userId);
+  const composerHref = "#fan-cafe-composer";
+  const officialLabel = t("운영팀 공식 이벤트", "Official ToonStudio events");
+  const writeLabel = userId ? t("행사 글 쓰기", "Write an event post") : t("로그인하고 행사 글 쓰기", "Sign in to write an event post");
+  const composerLinkLabel = userId ? writeLabel : t("글쓰기 조건 보기", "See posting requirements");
 
   return (
     <Container size="wide" className="relative py-6 sm:py-8 lg:py-10">
-      <SiteContextualSubNav pathnameOverride="/community/events" className="mb-5" />
-      <header className="mb-4 border-b border-line pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{t("이벤트 게시판", "Event board")}</h1>
-        <p className="mt-1 text-sm text-fg-2">{t("전시·공모전·팬 행사 소식을 나눠요", "Share exhibitions, contests and fan events")}</p>
+      <header className="mb-4 border-b border-line pb-3">
+        <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{t("커뮤니티 이벤트 게시판", "Community events board")}</h1>
+        <p className="mt-1 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
+          {t("창작자·팬·주최자가 공유한 행사 소식이에요. 일정과 신청은 주최자 안내에서 확인하세요.", "Events shared by creators, fans, and organizers. Check the organizer’s notice for dates and registration.")}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {userId ? (
+            <a href={composerHref} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <PenLine size={16} aria-hidden="true" />{writeLabel}
+            </a>
+          ) : (
+            <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              onClick={(event) => requestAuthModalOpen({ reason: "protected-action", source: "community-events", mode: "login", invoker: event.currentTarget })}>
+              <PenLine size={16} aria-hidden="true" />{writeLabel}
+            </button>
+          )}
+          <Link to="/events" data-route-return-focus="community-events:official" className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            {officialLabel}
+          </Link>
+        </div>
       </header>
 
-      <CommunityEventsBoard />
-
-      <section className="mt-6">
+      <section aria-labelledby="community-events-feed-title">
+        <h2 id="community-events-feed-title" className="text-lg font-semibold text-fg">{t("커뮤니티 행사 글", "Community event posts")}</h2>
+        <p className="mb-2 mt-1 text-xs text-fg-2">{t("글에 표시된 날짜는 게시일이에요.", "The date shown on a post is its publication date.")}</p>
         <FanCafePanel
           scope="pencafe"
           targetId="community-events"
           targetLabel="이벤트 게시판"
           initialKind="event"
+          feedFirst
           emptyGuide={{
             icon: CalendarDays,
             title: communityStatusText("community.status.events.emptyTitle", "아직 올라온 이벤트 소식이 없어요"),
             description:
-              "전시, 공모전, 팬 행사, 창작 모임 소식을 가장 먼저 나눠 보세요. 날짜와 장소, 신청 방법을 함께 적으면 참여하기 쉬워져요.",
-            primary: { href: "#fan-cafe-composer", label: "첫 이벤트 글 쓰기" },
-            secondary: { href: "/events", label: "공식 이벤트 보기" },
+              t("날짜와 장소, 신청 방법을 적어 행사 소식을 공유해 보세요.", "Share an event with its date, location, and how to register."),
+            primary: { href: composerHref, label: composerLinkLabel },
+            secondary: { href: "/events", label: officialLabel },
           }}
         />
       </section>
-      <SiteDisclosure title={t("게시판 이용 안내 · 다른 행사 찾기", "Board guide and other events")} className="mt-6">
+      <SiteDisclosure title={t("운영팀 공식 일정 보기", "See the official schedule")} icon={CalendarDays} className="mt-5">
+        <CommunityEventsBoard />
+      </SiteDisclosure>
+      <SiteDisclosure title={t("게시판 이용 안내 · 다른 행사 찾기", "Board guide and other events")} className="mt-5">
+        <SiteContextualSubNav pathnameOverride="/community/events" className="mb-4" />
         <Link to="/ecosystem/fandom" className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-medium text-fg-2 hover:text-fg">{t("팬덤 · 코스프레 허브", "Fandom and cosplay hub")}</Link>
       <section aria-label={t("공식 이벤트와 커뮤니티 게시판 비교", "Comparing official events and the community board")} className="mt-8">
         <h2 className="text-lg font-semibold tracking-tight text-fg">{t("두 채널은 이렇게 달라요", "The two channels at a glance")}</h2>
@@ -138,7 +166,7 @@ export function CommunityEventsPage() {
             title={t("이벤트 게시판", "Event board")}
             who={t("창작자·팬·행사 주최자가 자유롭게 공유", "Shared freely by creators, fans, and organizers")}
             what={t("전시·팬 행사·창작 모임 소식", "Exhibitions, fan events, and creator meetups")}
-            cta={{ href: "#fan-cafe-composer", label: t("첫 이벤트 글 쓰기", "Write the first event post") }}
+            cta={{ href: composerHref, label: composerLinkLabel }}
           />
         </div>
       </section>

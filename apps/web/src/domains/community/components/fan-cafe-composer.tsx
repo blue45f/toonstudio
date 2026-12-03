@@ -88,7 +88,7 @@ export function FanCafeComposerColumn({
   const attachInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <div className="rounded-xl border border-line bg-card/70 p-4">
+    <div id="fan-cafe-composer" tabIndex={-1} className="scroll-mt-[var(--site-header-sticky-offset,5rem)] rounded-xl border border-line bg-card/70 p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       {composeLock ? (
         <div className="rounded-lg border border-dashed border-line bg-canvas/45 px-4 py-8 text-center">
           <UsersRound className="mx-auto mb-2 text-fg-3" size={18} />
@@ -107,7 +107,7 @@ export function FanCafeComposerColumn({
           ) : null}
         </div>
       ) : userId ? (
-        <div className="flex flex-col gap-3" id="fan-cafe-composer">
+        <div className="flex flex-col gap-3">
           {pendingDraft ? (
             <div role="status" className="rounded-lg border border-accent/35 bg-accent-soft p-3">
               <p className="text-xs font-semibold text-accent">

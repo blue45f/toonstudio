@@ -4,7 +4,7 @@ import {
   parseReviewEditorSubject,
   parseStudioReviewEditorRequest,
   type StudioReviewEditorRequest,
-} from "./studio-review-editor-handoff";
+} from "./studio-review-editor-request";
 
 /** Stable identities only. No anchor, document body, private preview URL or auth material travels. */
 export function studioReviewEditorHref(raw: StudioReviewEditorRequest): string {

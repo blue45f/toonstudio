@@ -152,6 +152,10 @@ test("네이티브 동기화가 두 플랫폼에 네트워크 의존이 없는 �
       const html = readFileSync(join(native, "public", page), "utf8");
       assert.doesNotMatch(html, /www\.toonstudio\.cloud|<script src=|<link rel="stylesheet"/);
       assert.match(html, /navigate-to https:\/\/staging\.example\.test/);
+      assert.match(html, /base-uri 'none'/);
+      assert.match(html, /object-src 'none'/);
+      assert.match(html, /<button id="retry"[^>]* aria-describedby="status">/);
+      assert.match(html, /<noscript><p>[^<]*앱을 다시 실행해 주세요[.]<\/p><\/noscript>/u);
       assert.match(html, /src="data:image\/png;base64,/);
       for (const tag of ["script", "style"]) {
         const content = html.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))[1];

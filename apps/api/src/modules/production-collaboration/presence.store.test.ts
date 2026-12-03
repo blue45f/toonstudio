@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { PresenceSyncSchema } from "./presence.dto";
+
 import {
   PresenceStore,
   sessionWins,
@@ -81,6 +83,31 @@ describe("PresenceStore — 기기 간 프레즌스·잠금", () => {
     expect(earlier.session?.id).toBe("s-2");
     expect(sessionWins(session("s-2", 1000, 3), session("s-2", 1000, 1))).toBe(true);
     expect(sessionWins(session("s-2", 1000, 0, "ended"), session("s-2", 1000, 5))).toBe(true);
+  });
+
+  it("웹의 공정이 포함된 하트비트를 검증하고 같은 프로젝트와 페이지에만 공정을 보낸다", () => {
+    const store = new PresenceStore();
+    const row = entry("a-1", "editing", 0);
+    const liveView = {
+      actorId: row.actorId, pageId: row.pageId, displayName: row.displayName,
+      cursor: null, scrollX: 0, scrollY: 0, zoom: 1, updatedAt: iso(0), interactedAt: iso(0),
+    };
+    const fields = { episodeId: "ep-1", pageId: row.pageId, session: null, leaving: false };
+    const legacy = { ...fields, presence: [row], liveView };
+    expect(PresenceSyncSchema.parse(legacy).presence[0]).not.toHaveProperty("stageId");
+
+    const first = PresenceSyncSchema.parse({ ...fields, presence: [{ ...row, stageId: null }], liveView: null });
+    expect(store.sync("p-1", first.episodeId, first.pageId, "user-a", first, at(0)).presence[0]?.stageId).toBeNull();
+
+    const current = { ...fields, presence: [{ ...row, stageId: "storyboard" }], liveView: { ...liveView, stageId: "review" } };
+    const parsed = PresenceSyncSchema.parse(current);
+    const snapshot = store.sync("p-1", parsed.episodeId, parsed.pageId, "user-a", parsed, at(0));
+    expect(snapshot).toMatchObject({ presence: [{ stageId: "storyboard" }], liveViews: [{ stageId: "review" }] });
+    expect(store.snapshot("p-2", parsed.episodeId, parsed.pageId, at(0))).toMatchObject({ presence: [], liveViews: [] });
+    expect(store.snapshot("p-1", parsed.episodeId, "page-2", at(0))).toMatchObject({ presence: [], liveViews: [] });
+
+    expect(PresenceSyncSchema.safeParse({ ...current, liveView: { ...liveView, stageId: "invalid stage" } }).success).toBe(false);
+    expect(PresenceSyncSchema.safeParse({ ...legacy, presence: [{ ...row, unknown: true }] }).success).toBe(false);
   });
 
   it("프로젝트·페이지 범위가 다르면 섞이지 않는다", () => {
