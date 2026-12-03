@@ -81,3 +81,19 @@ it("강제 색상에서 캐릭터 저장·삽입과 선택한 카메라 버튼�
   expect(buttons).toContain("background: Highlight;");
   expect(buttons).toContain("color: HighlightText;");
 });
+
+it("포인터 종류와 관계없이 캐릭터 작업실의 탭과 셰이더 선택에 44px 조작면을 둔다", () => {
+  const selector = [
+    ".character-library__collections button",
+    ".character-subslot-tabs button",
+    ".character-performance-strip__tabs button",
+    ".character-performance-strip__filters button",
+    ".character-shader-options :is(button, a[download])",
+  ].join(",\n");
+  const targets = block(selector);
+  expect(targets).toContain("min-width: 44px;");
+  expect(targets).toContain("min-height: 44px;");
+  // 기본 규칙이어야 마우스와 터치에서 같은 크기로 선택할 수 있다.
+  const prefix = css.slice(0, css.indexOf(selector));
+  expect(prefix.split("{").length).toBe(prefix.split("}").length);
+});
