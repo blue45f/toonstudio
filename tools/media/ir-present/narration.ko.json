@@ -59,7 +59,7 @@
     {
       "scene": 10,
       "title": "파편화 지도",
-      "markupSha256": "f646514571d33e54d70e1912b79bfaa770fb1370e7bd696bf13cbf750edd9b22"
+      "markupSha256": "b5d53a126e5f118d030df8cc750624443846113e4c2157ca8a1e4c5d7c23175f"
     },
     {
       "scene": 11,
@@ -94,7 +94,7 @@
     {
       "scene": 17,
       "title": "제품 심층 ② 3D와 협업",
-      "markupSha256": "837ac51c02f99cfe207795b8fa00a321984a0b99cc6fb64ebbe04a88de7c7b08"
+      "markupSha256": "061de30e98c514092def3b690bb9d62e62332215600f9066b5ccc489b3d68926"
     },
     {
       "scene": 18,
@@ -139,11 +139,11 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-a.tsx",
-      "sha256": "edc16f3fdf566287d6dee0ebaa8331f4aa681f280f036b8d6493ce40ef44f8ef"
+      "sha256": "9c3ad52c0e3503e2a0a3897c4e4c8cf44744b126f106dfb811b50ce64c7b5436"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-b.tsx",
-      "sha256": "468b454c24745cb2e585b5b21115b248c78e4de8b7c45c401898c3dae3a4da34"
+      "sha256": "8120afaba2d49e13a178c637b4e9dec66d06bfce50caddd32a264283cb352026"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-pipeline-widget.tsx",
@@ -162,7 +162,7 @@
       "sha256": "a52a3ac18c5b6af7a5f76099a071a57188eec5d9577c2420c945ffdafc4db980"
     }
   ],
-  "sourceSha256": "07b83f17197cd20be93773e1bbcd4b5d0cf37f2183b1b06a44068fa23094064f",
+  "sourceSha256": "665f7da2758ae919883bd519eee5ddaa2f9ea2f38727667416f1b89b1a8e7371",
   "scenes": [
     {
       "scene": 1,
