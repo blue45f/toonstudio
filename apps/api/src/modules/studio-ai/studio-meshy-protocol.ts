@@ -12,7 +12,7 @@ export const MESHY_3D_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 export const MESHY_3D_RIGGING_MAX_FACES = 300_000;
 export const MESHY_3D_UV_UNWRAP_MAX_FACES = 40_000;
 
-export const MESHY_AI_MODELS = ["meshy-t2", "meshy-6", "meshy-7", "latest"] as const;
+export const MESHY_AI_MODELS = ["meshy-t2", "meshy-t2.5", "meshy-6", "meshy-7", "meshy-7.1", "latest"] as const;
 export type MeshyAiModel = (typeof MESHY_AI_MODELS)[number];
 
 export const MESHY_CREATIVE_LAB_TYPES = [
@@ -260,6 +260,39 @@ export function parseMeshyAiModel(value: unknown): MeshyAiModel {
     return value as MeshyAiModel;
   }
   throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Unsupported Meshy ai_model option." });
+}
+
+export function resolveMeshyGeometryOptions(input: {
+  aiModel: MeshyAiModel;
+  modelType: unknown;
+  topology: "quad" | "triangle";
+  targetFaceCount: number | undefined;
+  multiview?: boolean;
+}) {
+  const smartModel = input.aiModel === "meshy-t2" || input.aiModel === "meshy-t2.5";
+  const smart = smartModel || input.modelType === "smart-topology" || input.modelType === "lowpoly";
+  if (smart && (input.multiview || input.topology === "quad" || (!smartModel && input.aiModel !== "latest"))) {
+    throw new Studio3dGenerationProviderError({
+      code: "invalid-request",
+      message: "Meshy Smart Topology requires text or single-image generation, triangle output, and a Smart Topology model.",
+    });
+  }
+  const model = smart
+    ? (smartModel ? input.aiModel : "meshy-t2.5")
+    : (input.aiModel === "meshy-7" ? "meshy-7.1" : input.aiModel);
+  const target = input.targetFaceCount;
+  const max = model === "meshy-t2" ? 15_000 : model === "meshy-t2.5" ? 30_000 : 300_000;
+  if (smart && typeof target === "number" && target < 100) {
+    throw new Studio3dGenerationProviderError({
+      code: "invalid-request", message: "Meshy Smart Topology requires at least 100 faces.",
+    });
+  }
+  return {
+    ai_model: model,
+    topology: input.topology,
+    ...(smart ? { model_type: "smart-topology" } : {}),
+    ...(typeof target === "number" ? { target_polycount: assertPositiveFiniteInt(target, "targetFaceCount", max) } : {}),
+  };
 }
 
 export function assertPositiveFiniteInt(value: unknown, label: string, max?: number): number {

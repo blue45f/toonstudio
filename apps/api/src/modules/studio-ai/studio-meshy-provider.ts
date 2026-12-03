@@ -23,7 +23,6 @@ import {
   MESHY_CREATIVE_LAB_TYPES,
   MESHY_POST_PROCESS_ENDPOINTS,
   MESHY_TASK_ID_REGEX,
-  assertPositiveFiniteInt,
   assertSafeMeshyUrl,
   assertValidGlbV2Bytes,
   boundedString,
@@ -36,6 +35,7 @@ import {
   parseMeshyAiModel,
   recordOf,
   redactSensitiveMessage,
+  resolveMeshyGeometryOptions,
   sanitizeMeshyBaseUrl,
   toMeshyDataUri,
   validateMeshyInputBinary,
@@ -295,12 +295,8 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
         body = {
           mode: "preview",
           prompt,
-          ai_model: aiModel,
-          topology,
+          ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
           ...(poseMode ? { pose_mode: poseMode } : {}),
-          ...(typeof request.options?.targetFaceCount === "number"
-            ? { target_polycount: assertPositiveFiniteInt(request.options.targetFaceCount, "targetFaceCount", 300_000) }
-            : {}),
         };
       }
     } else if (request.mode === "image-to-3d") {
@@ -313,18 +309,13 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       if (!imageUrl) {
         throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy image-to-3d requires a reference image." });
       }
-      const modelType = ext.modelType === "smart-topology" ? "smart-topology" : ext.modelType === "lowpoly" ? "lowpoly" : "standard";
       body = {
         image_url: imageUrl,
-        ai_model: aiModel,
-        model_type: modelType,
-        topology,
+        model_type: "standard",
+        ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
         remove_lighting: removeLighting,
         enable_pbr: request.options?.material !== "Shaded" && request.options?.material !== "None",
         ...(poseMode ? { pose_mode: poseMode } : {}),
-        ...(typeof request.options?.targetFaceCount === "number"
-          ? { target_polycount: assertPositiveFiniteInt(request.options.targetFaceCount, "targetFaceCount", 300_000) }
-          : {}),
       };
     } else if (request.mode === "multiview-to-3d") {
       endpoint = "/openapi/v1/multi-image-to-3d";
@@ -336,14 +327,16 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       }
       body = {
         image_urls: images.map(toMeshyDataUri),
-        ai_model: aiModel,
-        topology,
+        ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: undefined, multiview: true }),
         remove_lighting: removeLighting,
         enable_pbr: request.options?.material !== "Shaded" && request.options?.material !== "None",
         ...(poseMode ? { pose_mode: poseMode } : {}),
       };
     } else if (request.mode === "texture-only") {
       endpoint = "/openapi/v1/retexture";
+      if (aiModel === "meshy-7.1" || aiModel === "meshy-t2.5") {
+        throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy Retexture does not use geometry models." });
+      }
       const inputTaskId = boundedString(ext.inputTaskId ?? ext.originalModelTaskId, 128);
       const modelUrl = request.model
         ? toMeshyDataUri(request.model)

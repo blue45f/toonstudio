@@ -122,14 +122,14 @@ describe("Meshy3dProvider", () => {
         requestId: "req-img-smart",
         mode: "image-to-3d",
         images: [{ filename: "prop.png", mimeType: "image/png", bytes: new Uint8Array([137, 80, 78, 71]) }],
-        options: { modelType: "smart-topology", aiModel: "meshy-6", taPose: true } as never,
+        options: { modelType: "smart-topology", aiModel: "meshy-t2.5", taPose: true } as never,
       },
       signal,
     );
     expect(imgSub.taskUuid).toBe("task-img-2");
     expect(requests[2]?.body).toMatchObject({
       model_type: "smart-topology",
-      ai_model: "meshy-6",
+      ai_model: "meshy-t2.5",
       pose_mode: "t-pose",
       remove_lighting: true,
     });
@@ -161,6 +161,49 @@ describe("Meshy3dProvider", () => {
 
     await provider.cancel(imgSub, signal);
     expect(requests.at(-1)?.method).toBe("DELETE");
+  });
+
+  it("migrates explicit geometry model 7 without changing Retexture model 7", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const provider = createMeshy3dProvider({
+      apiKey: "meshy:compatibility-fixture",
+      fetchImpl: async (_input, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json({ result: "task-model-compat" });
+      },
+    });
+    const signal = new AbortController().signal;
+    const schemaVersion = STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION;
+    const image = { filename: "prop.png", mimeType: "image/png", bytes: new Uint8Array([137, 80, 78, 71]) };
+    await provider.submit({ schemaVersion, requestId: "legacy-text", mode: "text-to-3d", prompt: "prop", options: { aiModel: "meshy-7" } } as never, signal);
+    await provider.submit({ schemaVersion, requestId: "legacy-img", mode: "image-to-3d", images: [image], options: { aiModel: "meshy-7" } } as never, signal);
+    await provider.submit({ schemaVersion, requestId: "legacy-views", mode: "multiview-to-3d", images: [image, image], options: { aiModel: "meshy-7" } } as never, signal);
+    await provider.submit({ schemaVersion, requestId: "current-geometry", mode: "text-to-3d", prompt: "prop", options: { aiModel: "meshy-7.1" } } as never, signal);
+    await provider.submit({ schemaVersion, requestId: "texture", mode: "texture-only", prompt: "ceramic", options: { inputTaskId: "task-1", aiModel: "meshy-7" } } as never, signal);
+    expect(bodies.map(body => body.ai_model)).toEqual(["meshy-7.1", "meshy-7.1", "meshy-7.1", "meshy-7.1", "meshy-7"]);
+  });
+
+  it("migrates legacy lowpoly without silently changing quads or accepting invalid face counts", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const provider = createMeshy3dProvider({
+      apiKey: "meshy:topology-fixture",
+      fetchImpl: async (_input, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return Response.json({ result: "task-smart-compat" });
+      },
+    });
+    const signal = new AbortController().signal;
+    const base = { schemaVersion: STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION, requestId: "topology", mode: "image-to-3d", images: [{ filename: "prop.png", mimeType: "image/png", bytes: new Uint8Array([137, 80, 78, 71]) }] };
+    await provider.submit({ ...base, options: { modelType: "lowpoly", targetFaceCount: 500 } } as never, signal);
+    await provider.submit({ ...base, mode: "text-to-3d", prompt: "prop", options: { aiModel: "meshy-t2.5", targetFaceCount: 30_000 } } as never, signal);
+    await expect(provider.submit({ ...base, options: { modelType: "lowpoly", meshMode: "Quad" } } as never, signal)).rejects.toMatchObject({ code: "invalid-request" });
+    await expect(provider.submit({ ...base, options: { modelType: "smart-topology", aiModel: "meshy-t2", targetFaceCount: 15_001 } } as never, signal)).rejects.toMatchObject({ code: "invalid-request" });
+    await expect(provider.submit({ ...base, options: { modelType: "lowpoly", targetFaceCount: 99 } } as never, signal)).rejects.toMatchObject({ code: "invalid-request" });
+    await expect(provider.submit({ ...base, mode: "multiview-to-3d", options: { aiModel: "meshy-t2.5" } } as never, signal)).rejects.toMatchObject({ code: "invalid-request" });
+    expect(bodies).toEqual([
+      expect.objectContaining({ model_type: "smart-topology", ai_model: "meshy-t2.5", topology: "triangle", target_polycount: 500 }),
+      expect.objectContaining({ model_type: "smart-topology", ai_model: "meshy-t2.5", topology: "triangle", target_polycount: 30_000 }),
+    ]);
   });
 
   it("enforces strict mutual exclusion on texture-only retexture style inputs", async () => {
