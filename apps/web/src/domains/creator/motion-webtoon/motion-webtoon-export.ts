@@ -232,6 +232,13 @@ export interface MotionExportOutcome {
   readonly fileName: string;
 }
 
+export class MotionExportImageError extends Error {
+  constructor(readonly cutNumber: number) {
+    super(`Could not load the image for cut ${cutNumber}.`);
+    this.name = "MotionExportImageError";
+  }
+}
+
 interface CodecProbeSet {
   readonly avc: Avc1ProbeResult | null;
   readonly vp: StudioCodecProbeResult | null;
@@ -246,7 +253,7 @@ async function probeMotionExportCodecs(width: number, height: number, fps: numbe
 }
 
 function loadCutImage(url: string): Promise<HTMLImageElement | null> {
-  if (!url) return Promise.resolve(null);
+  if (!url?.trim()) return Promise.resolve(null);
   const attempt = (crossOrigin: boolean): Promise<HTMLImageElement> =>
     new Promise((resolve, reject) => {
       const image = new Image();
@@ -302,9 +309,11 @@ export async function exportMotionEpisode(
   const width = options.width ?? (plan.format === "gif" ? 480 : 720);
   const height = options.height ?? (plan.format === "gif" ? 640 : 960);
 
-  const images = new Map<string, HTMLImageElement | null>();
-  for (const cut of episode.cuts) {
-    images.set(cut.id, await loadCutImage(cut.imageUrl));
+  const images = new Map<string, HTMLImageElement>();
+  for (const [index, cut] of episode.cuts.entries()) {
+    const image = await loadCutImage(cut.imageUrl);
+    if (!image || !image.naturalWidth || !image.naturalHeight) throw new MotionExportImageError(index + 1);
+    images.set(cut.id, image);
   }
 
   // MP4는 인코더 설정의 짝수 정규화 크기로 그린다(설정이 곧 출력 크기).
