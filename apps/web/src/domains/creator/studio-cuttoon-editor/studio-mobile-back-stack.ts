@@ -49,9 +49,9 @@ function queryVisibleForeignModals(root: ParentNode, routedSurface?: string, rou
     if (node.hasAttribute("data-studio-mobile-sheet")) continue;
     // 첫 진입 웰컴 오버레이는 편집 패널 스택 대상이 아니다.
     if (node.closest("[data-studio-cinematic-canvas-welcome]")) continue;
-    // 주소가 소유한 3D 편집기는 실제 라우터 히스토리가 닫는다. 안쪽 시트·보조 포저는 별도 층이다.
+    // 주소가 소유한 3D 편집기는 실제 라우터 히스토리가 닫는다. 캐릭터 작업실의 고급 편집(StudioVrmPoserDialog)도 같은 경로를 소유한다.
     if ((routedSurface === "bg3d" && node.hasAttribute("data-studio-bg3d-experience"))
-      || (routedSurface === "character" && node.hasAttribute("data-character-shaper"))
+      || (routedSurface === "character" && (node.hasAttribute("data-character-shaper") || node.hasAttribute("data-studio-vrm-dialog")))
       || (routedSurface === "poser" && node.hasAttribute("data-studio-vrm-dialog") && !node.hasAttribute("data-character-shaper"))) {
       routedModalOwners?.add(node);
       continue;

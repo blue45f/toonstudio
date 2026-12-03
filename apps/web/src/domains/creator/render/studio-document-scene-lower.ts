@@ -271,9 +271,17 @@ export function isStudioVelloDocumentVectorFreehandElement(
   // 이 획의 표시를 소유한다. 브러시를 없애거나 굵기를 올리지 않고 전문 렌더러를 유지한다.
   const nominalDiameter = Math.max(1, element.strokeWidth) * contract.contract.profile.diameterScale;
   if (nominalDiameter < 2) return false;
+  const plan = velloPerfectFreehandPlan(element);
   // Sparse/compact strokes can deliberately resolve to the legacy round-Line plan. Do not
   // claim their pixels unless this adapter actually has the outline it knows how to paint.
-  return velloPerfectFreehandPlan(element).kind === "outline";
+  if (plan.kind !== "outline") return false;
+  // 두 점의 획은 perfect-freehand가 네 구간으로 나눈다. 끝을 좁히는 첫·끝 구간이
+  // 붓 지름보다 길면 그 중간 폭은 지름의 절반에 불과해 같은 2px 피복 한계에 걸린다.
+  const profile = contract.contract.profile;
+  const sparseTaper = plan.metrics.pointCount === 2
+    && (profile.taperStartFactor > 0 || profile.taperEndFactor > 0)
+    && plan.metrics.sparseSpacing / 4 > nominalDiameter;
+  return !sparseTaper || nominalDiameter / 2 >= 2;
 }
 
 function velloPerfectFreehandPlan(element: DrawEl) {

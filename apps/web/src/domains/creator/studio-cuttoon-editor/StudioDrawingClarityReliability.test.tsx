@@ -2,13 +2,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
-import { StudioDrawingDocumentPopover } from "./StudioDrawingDocumentPopover";
-import { StudioDrawingMobileDocumentSheet, type StudioDrawingMobileDocumentSheetSession } from "./StudioDrawingMobileDocumentSheet";
 import { StudioReliabilityStatusRail } from "../StudioReliabilityStatusRail";
 import { enterStudioSafeMode, reportStudioReliabilitySignal, resetStudioReliabilityStatus } from "../studio-reliability-status-store";
 import { disposeStudioSafeModeRuntime } from "../studio-safe-mode-runtime";
+import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
 import { DrawingClarityContext, type DrawingClarityState } from "./StudioDrawingClarityContext";
+import { StudioDrawingDocumentPopover } from "./StudioDrawingDocumentPopover";
+import { StudioDrawingMobileDocumentSheet, type StudioDrawingMobileDocumentSheetSession } from "./StudioDrawingMobileDocumentSheet";
 import { requestStudioDrawingReliability } from "./studio-drawing-assistance-channel";
 
 const state: DrawingClarityState = { active: true, available: true, panel: null, open: vi.fn(), reveal: vi.fn(), close: vi.fn(), chooseSimple: vi.fn(), showSavedLayout: vi.fn() };

@@ -132,12 +132,29 @@ export async function runStudioClarityAction(page: Page, actionId: string, timeo
   remaining();
 }
 
+/** 간단히 화면의 파일 → 프로젝트 센터는 같은 원고의 프로젝트 도구 패널도 연다. */
+export async function openStudioProjectToolsFromCompactMenu(page: Page, remaining?: () => number): Promise<boolean> {
+  const menu = page.locator('[data-studio-clarity-menu-trigger="true"]').filter({ visible: true });
+  if (await menu.count() === 0) return false;
+  if (await menu.getAttribute("aria-expanded", { timeout: remaining?.() }) !== "true") {
+    await menu.click({ timeout: remaining?.() });
+  }
+  const file = page.locator('[data-studio-clarity-menu-popover="true"] [data-studio-main-menu-trigger="file"]');
+  await file.press("ArrowRight", { timeout: remaining?.() });
+  await page.locator('[data-studio-main-menu-panel="true"] [data-studio-menu-item-id="project"]').click({ timeout: remaining?.() });
+  await page.getByRole("button", { name: /^(프로젝트 센터 닫기|Close project center)$/iu }).click({ timeout: remaining?.() });
+  return true;
+}
+
 /** 원고 위의 프로젝트 도구를 열고, 이미 열린 패널과 독립 작업 화면은 그대로 둔다. */
 export async function showStudioProjectWindowTools(page: Page): Promise<void> {
   const editor = await visibleStudioControl(page.locator('[data-studio-editor="true"]'), "Studio 편집기");
   if (await editor.getAttribute("data-studio-drawing-clarity") !== "true") return;
   const panel = page.locator('[data-studio-drawing-project-tools="true"]').filter({ visible: true });
-  if (await panel.count() === 0) await runStudioClarityAction(page, "windows");
+  if (await panel.count() === 0) {
+    const openedFromMenu = await editor.getAttribute("data-studio-ui-density") === "simple" && await openStudioProjectToolsFromCompactMenu(page);
+    if (!openedFromMenu) await runStudioClarityAction(page, "windows");
+  }
   await visibleStudioControl(panel, "프로젝트 도구 패널");
 }
 
@@ -215,7 +232,9 @@ export async function openStudioLayerNavigator(page: Page, timeoutMs?: number): 
   if (await splitPane.count() === 0 && await layers.count() === 0) {
     const mobileLayers = page.locator('[data-studio-mobile-editing-dock="true"]')
       .getByRole("button", { name: /^(레이어 열기|Open layers)$/u }).filter({ visible: true });
+    const headerLayers = page.locator('[data-studio-clarity-layers-btn="true"]').filter({ visible: true });
     if (await mobileLayers.count() > 0) await (await visibleStudioControl(mobileLayers, "모바일 레이어", remaining())).click({ timeout: remaining() });
+    else if (await headerLayers.count() > 0) await (await visibleStudioControl(headerLayers, "레이어", remaining())).click({ timeout: remaining() });
     // 명시한 기한만 명령의 각 단계까지 전달하고 기존 기본 대기 동작은 보존한다.
     else await runStudioClarityAction(page, "layers", timeoutMs === undefined ? undefined : remaining());
   }

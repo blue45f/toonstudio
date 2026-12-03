@@ -41,10 +41,10 @@ for (const width of [1440, 390]) {
     await expect(search).toBeVisible({ timeout: 120_000 });
     await search.fill("해당하는캐릭터없음");
     await expect(dialog.getByText(/일치하는 캐릭터가 없어요/u)).toBeVisible();
-    await search.fill("레인저");
-    const ranger = dialog.getByRole("button", { name: "쿼터니어스 레인저 (여성) 선택", exact: true });
-    await ranger.click();
-    await expect(ranger).toHaveAttribute("aria-pressed", "true");
+    await search.fill("서연");
+    const heroSelection = dialog.getByRole("button", { name: "서연 (로맨스 여성 주연) 선택", exact: true });
+    await heroSelection.click();
+    await expect(heroSelection).toHaveAttribute("aria-pressed", "true");
     await expect.poll(historyPosition).toBe(manuscriptPosition + 1);
     await dialog.locator("footer").getByRole("button", { name: "닫기", exact: true }).click();
     await expect(dialog).toBeHidden({ timeout: 60_000 });
@@ -68,11 +68,11 @@ for (const width of [1440, 390]) {
     await catalog.locator('button[data-studio-catalog-tool-id="vrm3d"]').click();
     await enterStudioCharacterAdvancedEditing(page, 120_000);
     await expect(search).toBeVisible({ timeout: 120_000 });
-    await search.fill("농민");
-    const model = dialog.getByRole("button", { name: "쿼터니어스 농민 (여성) 선택", exact: true });
+    await search.fill("도윤");
+    const model = dialog.getByRole("button", { name: "도윤 (오피스 로맨스 남주) 선택", exact: true });
     await model.click();
     await expect(model).toHaveAttribute("aria-pressed", "true");
-    await expect(dialog.locator("header").first()).toContainText("Quaternius Peasant (Female)", { timeout: 120_000 });
+    await expect(dialog.locator("header").first()).toContainText("도윤 (오피스 로맨스 남주)", { timeout: 120_000 });
     const insert = dialog.getByRole("button", { name: "이 포즈로 추가", exact: true });
     await expect(insert).toBeEnabled({ timeout: 90_000 });
     await test.info().attach(`선택한 캐릭터 ${width}px`, { body: await dialog.screenshot(), contentType: "image/png" });
@@ -80,7 +80,7 @@ for (const width of [1440, 390]) {
     await expect(dialog).toBeHidden({ timeout: 90_000 });
     await expect(page).toHaveURL((url) => url.pathname === draftPath && url.searchParams.get("workspace") === "draw");
     await openStudioLayerNavigator(page, 30_000);
-    const actor = rows.filter({ hasText: "Quaternius Peasant (Female)" });
+    const actor = rows.filter({ hasText: "도윤 (오피스 로맨스 남주)" });
     await expect(actor).toHaveCount(1);
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(header).toBeVisible({ timeout: 120_000 });

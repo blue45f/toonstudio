@@ -211,6 +211,25 @@ describe("lowerStudioElementsToRenderScene", () => {
     expect(isStudioVelloDocumentVectorFreehandElement({ ...hairline, strokeWidth: 12 } as El)).toBe(true);
   });
 
+  it("두 점 사이의 가늘고 긴 테이퍼가 정착 때 끊기지 않도록 같은 Canvas에 남긴다", () => {
+    const element = {
+      id: "taper", type: "draw", kind: "freehand", mode: "pen", brush: "school-pen",
+      points: [118.1, 362, 622.1, 366], pressures: [0.5, 0.512], stroke: "#7c5cfc",
+      strokeWidth: 4.2, sampleSpacing: 0.5,
+      outlineStroke: captureStudioOutlineStrokeContractV1({ brushId: "school-pen", pressureSource: "recorded" }),
+    } as El;
+    expect(isStudioVelloDocumentVectorFreehandElement(element)).toBe(false);
+    expect(isStudioVelloDocumentVectorFreehandElement({ ...element, strokeWidth: 10 } as El)).toBe(true);
+    expect(isStudioVelloDocumentVectorFreehandElement({
+      ...element, points: Array.from({ length: 127 }, (_, i) => [118.1 + i * 4, 362 + i / 32]).flat(),
+      pressures: Array<number>(127).fill(0.5),
+    } as El)).toBe(true);
+    expect(isStudioVelloDocumentVectorFreehandElement({
+      ...element, brush: "perfect-marker", strokeWidth: 3,
+      outlineStroke: captureStudioOutlineStrokeContractV1({ brushId: "perfect-marker", pressureSource: "recorded" }),
+    } as El)).toBe(true);
+  });
+
   it("never claims sparse Line-plan ink or missing-pressure ink as Vello-owned", () => {
     const element = {
       id: "sparse", type: "draw", kind: "freehand", mode: "pen", brush: "gpen",
