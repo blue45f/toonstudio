@@ -56,6 +56,21 @@ describe("studio VRM virtual fingertip", () => {
     expect(tip?.distanceTo(joint)).toBeCloseTo(probe!.estimatedWorldLength, 6);
   });
 
+  it("구부린 정규화 본에서도 현재 자세를 보존하며 같은 중립 손끝을 구한다", () => {
+    const { root, previous, distal } = fixture();
+    root.scale.set(2, 0.7, 1.5);
+    previous.rotation.set(0.2, 0.3, 0.4);
+    distal.scale.set(1, 1.2, 0.8);
+    const input = { distal, previousJoint: previous, handSize: 0.08, distalFrame: "normalizedRest" } as const;
+    const rest = createStudioVrmVirtualFingertipProbe(input);
+    distal.rotation.set(0.2, -0.1, 0.9);
+    const rotation = distal.quaternion.clone();
+    const bent = createStudioVrmVirtualFingertipProbe(input);
+    if (!rest || !bent) throw new Error("정규화 손끝을 측정할 수 없습니다.");
+    expect(distal.quaternion.equals(rotation)).toBe(true);
+    expect(new THREE.Vector3(...rest.localTip).distanceTo(new THREE.Vector3(...bent.localTip))).toBeLessThan(1e-12);
+  });
+
   it("fails closed for invalid metrics and degenerate transforms", () => {
     const { root, previous, distal } = fixture();
     expect(createStudioVrmVirtualFingertipProbe({

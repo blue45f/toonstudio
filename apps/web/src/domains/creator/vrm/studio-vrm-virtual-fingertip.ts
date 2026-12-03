@@ -8,6 +8,8 @@ export interface StudioVrmVirtualFingertipProbeInput {
   readonly distal: THREE.Object3D;
   /** Joint immediately before `distal`, used to infer the finger's authored forward axis. */
   readonly previousJoint: THREE.Object3D;
+  /** 정규화 본의 중립축을 쓰면 장착 전 원위마디의 굽힘이 손끝 측정에 섞이지 않는다. */
+  readonly distalFrame?: "current" | "normalizedRest";
   /** Current measured hand size in world metres. */
   readonly handSize: number;
   /** Distal-tip length relative to the preceding phalanx. */
@@ -70,18 +72,11 @@ export function createStudioVrmVirtualFingertipProbe(
     if (!Number.isFinite(sourceSegmentWorldLength) || sourceSegmentWorldLength <= VECTOR_EPSILON) {
       return null;
     }
-    const worldAxis = segment.multiplyScalar(1 / sourceSegmentWorldLength);
-
-    const localOrigin = distal.worldToLocal(distalWorld.clone());
-    const localAxis = distal.worldToLocal(distalWorld.clone().add(worldAxis)).sub(localOrigin);
-    if (!finiteVector(localAxis) || localAxis.lengthSq() <= VECTOR_EPSILON) return null;
-    localAxis.normalize();
-
-    const worldOrigin = distal.localToWorld(new THREE.Vector3());
-    const worldUnit = distal.localToWorld(localAxis.clone());
-    const worldUnitsPerLocalUnit = worldUnit.distanceTo(worldOrigin);
-    if (!Number.isFinite(worldUnitsPerLocalUnit) || worldUnitsPerLocalUnit <= VECTOR_EPSILON) {
-      return null;
+    let frame = distal.matrixWorld;
+    if (input.distalFrame === "normalizedRest") {
+      // three-vrm 정규화 본의 중립 회전은 단위 쿼터니언이다. 현재 리그를 움직이지 않고 축척과 상위 변환을 보존한다.
+      frame = new THREE.Matrix4().makeScale(distal.scale.x, distal.scale.y, distal.scale.z);
+      if (distal.parent) frame.premultiply(distal.parent.matrixWorld);
     }
 
     const estimatedWorldLength = THREE.MathUtils.clamp(
@@ -89,7 +84,8 @@ export function createStudioVrmVirtualFingertipProbe(
       handSize * 0.1,
       handSize * 0.38,
     );
-    const localTip = localAxis.multiplyScalar(estimatedWorldLength / worldUnitsPerLocalUnit);
+    const localTip = segment.multiplyScalar(estimatedWorldLength / sourceSegmentWorldLength)
+      .applyMatrix3(new THREE.Matrix3().setFromMatrix4(frame).invert());
     if (!finiteVector(localTip) || localTip.lengthSq() <= VECTOR_EPSILON) return null;
 
     return Object.freeze({

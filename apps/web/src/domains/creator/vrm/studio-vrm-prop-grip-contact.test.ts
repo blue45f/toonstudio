@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
 import { createStudioVrmGripContactPasses } from "./StudioVrmGripContactRefine";
+import { extractStudioVrmFingerRotations } from "./studio-vrm-poser-helpers";
 import { applyFingerRotations, applyPoseToVrm, correctVrmHangingHandPalmTwist, stripFingerBones } from "./studio-vrm-poser-utils";
 import { createAutoGripFingerOverrides, measureVrmPropRigMetrics, resolvePropAttachment } from "./studio-vrm-prop-rig";
 import { createPropInstance, propDefById } from "./studio-vrm-props";
@@ -33,6 +34,40 @@ async function load(file: string) {
 }
 
 describe("VRM prop grip contact", () => {
+  it("머그를 장착한 원고와 재개방한 원고에서 손가락 접촉을 동일하게 계산한다", async () => {
+    const vrm = await load("apps/web/public/vrm/AliciaSolid.vrm");
+    const metrics = measureVrmPropRigMetrics(vrm);
+    const pose = pickNaturalIdlePose("alicia");
+    const mug = createPropInstance("mug", "capture-mug");
+    const book = createPropInstance("book", "capture-book");
+    if (!book || !mug) throw new Error("책과 머그 장착값을 찾을 수 없습니다.");
+    const items = [book, mug];
+    const grip = createAutoGripFingerOverrides(items, propDefById, metrics);
+    const bookGrip = createAutoGripFingerOverrides([book], propDefById, metrics);
+    const authored = extractStudioVrmFingerRotations(pose.bones, pose.id);
+    function captureGrip(mountPose: typeof grip) {
+      vrm.humanoid.resetNormalizedPose();
+      applyPoseToVrm(vrm, stripFingerBones(pose.bones), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+      applyFingerRotations(vrm, { ...authored, ...mountPose });
+      const passes = createStudioVrmGripContactPasses(vrm, items, metrics, []);
+      applyFingerRotations(vrm, { ...authored, ...grip });
+      correctVrmHangingHandPalmTwist(vrm);
+      for (const pass of passes) pass.run();
+      return POSER_FINGER_BONES.map(name => {
+        const joint = vrm.humanoid.getNormalizedBoneNode(name);
+        if (!joint) throw new Error(`아리시아 모델에서 ${name} 마디를 찾을 수 없습니다.`);
+        return joint.quaternion.clone();
+      });
+    }
+
+    // 편집 중에는 책만 든 손에 머그를 추가하고, 원고를 다시 열면 두 소품을 함께 복원한다.
+    const first = captureGrip(bookGrip);
+    const reopened = captureGrip(grip);
+    first.forEach((rotation, index) => {
+      expect(rotation.angleTo(reopened[index]), POSER_FINGER_BONES[index]).toBeLessThan(1e-6);
+    });
+  });
+
   it.each([
     ["sample-vrm", "apps/web/public/vrm/sample.vrm", 6],
     ["shino", MODEL.file, 6],

@@ -109,6 +109,7 @@ export function createStudioVrmGripContactPasses(
         const probe = createStudioVrmVirtualFingertipProbe({
           distal: chain[2]!,
           previousJoint: chain[1]!,
+          distalFrame: "normalizedRest",
           handSize,
           lengthRatio: digit.tipRatio,
         });
