@@ -64,7 +64,7 @@ describe("자동 명암 선화 참조 — 매핑과 키", () => {
     });
   });
 
-  it("대상은 변형·자연 크기·기울임만, 선화는 src·변형·기울임·불투명도를 키에 담는다(대상 src는 담지 않는다)", () => {
+  it("대상은 변형·자연 크기·기울임만, 선화는 src·변형·기울임을 키에 담는다(대상 src·선화 불투명도는 담지 않는다)", () => {
     const natural = { width: 400, height: 400 };
     const key = studioShadingLineArtKey(TARGET, natural, LINE_NEAR);
     expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...TARGET }, { ...natural }, { ...LINE_NEAR }))).toBe(true);
@@ -72,6 +72,8 @@ describe("자동 명암 선화 참조 — 매핑과 키", () => {
     expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...TARGET, src: "data:stroked" }, natural, LINE_NEAR))).toBe(true);
     expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, { width: 800, height: 800 }, LINE_NEAR))).toBe(false);
     expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, natural, { ...LINE_NEAR, src: "data:new" }))).toBe(false);
+    // 불투명도는 합성에 굽지 않으므로 바꿔도 다시 합성하지 않는다.
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, natural, { ...LINE_NEAR, opacity: 0.4 }))).toBe(true);
     expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, natural, { ...LINE_NEAR, rotation: 5 }))).toBe(false);
     expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, natural, { ...LINE_NEAR, skewY: 4 }))).toBe(false);
     expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...TARGET, flipped: true }, natural, LINE_NEAR))).toBe(false);

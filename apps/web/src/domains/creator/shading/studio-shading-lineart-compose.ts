@@ -7,6 +7,8 @@
  * 해상도 배율을 앞에 곱해 width×height 캔버스에 선화 레이어 하나만 그리고 getImageData로 바로 읽는다.
  * - 대상 픽셀은 그리지 않는다(고급 채우기 "참조" 범위도 대상을 빼고 합성한다). 대상의 자연 크기와 변형만 쓴다.
  * - 기울임(skew)은 옮기지 않는다. 기울인 레이어는 후보 단계에서 이미 뺐다(studio-shading-lineart-reference).
+ * - 레이어 불투명도는 굽지 않는다. 선이 어디 있는지는 화면 불투명도와 상관없고, 굽으면 불투명도를 낮춘 스캔 선화의 흰
+ *   바탕이 반투명이 되어 종이로 읽히지 않고 전부 벽이 된다(먹선 판정: studio-shading-lineart-barrier).
  * - 네트워크 요청은 없다(문서가 가진 data URL·blob만 그림 로더로 디코드한다). 취소 신호를 따른다.
  */
 import {
@@ -77,7 +79,7 @@ export async function composeStudioShadingLineArtReference(
     const toWork = { a: width / targetNatural.width, b: 0, c: 0, d: height / targetNatural.height, e: 0, f: 0 };
     const matrix = multiplyStudioFillAffine(toWork, studioFillLayerToTargetMatrix(layer, natural, target, targetNatural));
     context.clearRect(0, 0, width, height);
-    context.globalAlpha = Math.max(0, Math.min(1, typeof layer.opacity === "number" && Number.isFinite(layer.opacity) ? layer.opacity : 1));
+    context.globalAlpha = 1;
     context.imageSmoothingEnabled = !studioFillAffineIsPixelAligned(matrix);
     if (context.imageSmoothingEnabled) context.imageSmoothingQuality = "high";
     context.setTransform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);

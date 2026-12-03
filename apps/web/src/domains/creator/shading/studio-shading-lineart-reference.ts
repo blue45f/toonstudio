@@ -130,7 +130,7 @@ export function pickDefaultStudioShadingLineArt(candidates: readonly StudioShadi
 /** 참조 합성을 다시 해야 하는지 가르는 필드 튜플. */
 export type StudioShadingLineArtKey = readonly (string | number | boolean | null)[];
 
-/** 대상(변형·자연 크기, src는 빼고)과 선화 레이어(src·변형·불투명도)의 합성 키. */
+/** 대상(변형·자연 크기, src는 빼고)과 선화 레이어(src·변형)의 합성 키. 불투명도는 합성에 굽지 않으므로 넣지 않는다. */
 export function studioShadingLineArtKey(
   target: StudioShadingImageElement,
   targetNatural: { readonly width: number; readonly height: number },
@@ -148,7 +148,7 @@ export function studioShadingLineArtKey(
     entry.skewX ?? 0,
     entry.skewY ?? 0,
   ];
-  return [...placement(target), targetNatural.width, targetNatural.height, ...placement(layer), layer.src, layer.opacity ?? 1];
+  return [...placement(target), targetNatural.width, targetNatural.height, ...placement(layer), layer.src];
 }
 
 export function sameStudioShadingLineArtKey(a: StudioShadingLineArtKey | null, b: StudioShadingLineArtKey | null): boolean {
