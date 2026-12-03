@@ -75,10 +75,22 @@ describe("검색 페이지 결과 우선 배치", () => {
     const unified = screen.getByTestId("unified-search");
     expect(field.closest("details")).toBeNull();
     expect(tools.open).toBe(false);
+    expect(screen.getByTestId("search-smart-intent-ribbon").closest("details")).toBe(tools);
     expect(field.compareDocumentPosition(unified) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(unified.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("빠른 검색을 적용하면 실제 검색 영역으로 초점과 주소를 돌려준다", () => {
+    page();
+    fireEvent.click(screen.getByText("탐색 안내와 빠른 검색", { selector: "summary > span" }));
+    fireEvent.click(screen.getByRole("button", { name: /^긴장감 넘치는 회귀·액션/u }));
+    expect(document.activeElement).toBe(screen.getByRole("region", { name: "작품 검색과 결과" }));
+    const params = new URL(screen.getByLabelText("현재 주소").textContent ?? "", "https://local.invalid").searchParams;
+    expect(params.get("q")).toBe("회귀");
+    expect(params.get("genres")).toBe("액션");
+    expect(child.mounts).toHaveBeenCalledTimes(1);
   });
 
   it("네 가지 전용 검색 링크에 지원되는 검색어 계약을 적용한다", () => {

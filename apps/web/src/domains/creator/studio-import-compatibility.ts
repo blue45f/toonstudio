@@ -72,6 +72,8 @@ export interface StudioImportPlan {
   readonly items: readonly StudioImportPlanItem[];
 }
 
+export const STUDIO_CLIP_IMPORT_CONVERSION_NOTICE = "CLIP 레이어를 편집 가능한 Studio 요소로 바꾸되, 손실은 가져오기 전에 확인해 주세요. 원본 .clip 파일은 프로젝트에 보관되지 않으니 따로 보관하세요.";
+
 const MAX_IMPORT_BYTES = 8 * 1024 * 1024 * 1024;
 const DANGEROUS_EXTENSIONS = new Set([
   "app",
@@ -138,7 +140,7 @@ const PROFILE_BY_FORMAT: Readonly<Record<StudioImportFormat, StudioImportFormatP
     wav: importProfile("wav", "preserved", "media", ["audio", "sample rate", "bit depth"]),
     mp3: importProfile("mp3", "preserved", "media", ["audio", "timing", "metadata"]),
     clip: importProfile("clip", "converted", "document", ["layers", "vector strokes", "editable text", "adjustments", "masks"], ["layer effects", "some blend modes", "3D/material/keyframe editing", "original file retention"], [
-      "CLIP 레이어를 편집 가능한 Studio 요소로 바꾸되, 손실은 가져오기 전에 확인해 주세요. 원본 .clip 파일은 프로젝트에 보관되지 않으니 따로 보관하세요.",
+      STUDIO_CLIP_IMPORT_CONVERSION_NOTICE,
     ]),
     unknown: importProfile("unknown", "unsupported", "none", [], ["format is not supported"]),
   });

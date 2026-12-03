@@ -195,6 +195,12 @@ function formatDate(value: string | null, locale: string, noneLabel: string): st
 }
 
 export function CafeManagePage() {
+  const { slug = "" } = useParams();
+  const userId = useApp((state) => state.userId);
+  return <CafeManagement key={JSON.stringify([slug, userId])} slug={slug} userId={userId} />;
+}
+
+function CafeManagement({ slug, userId }: { slug: string; userId: string | null }) {
   useBilingualI18nRevision();
   const t = useT();
   const language = useI18n((state) => state.lang);
@@ -202,10 +208,7 @@ export function CafeManagePage() {
   const pageLang = isEnglish ? "en" : "ko";
   const dateLocale = isEnglish ? "en-US" : "ko-KR";
 
-  const { slug: rawSlug } = useParams();
-  const slug = rawSlug ?? "";
   const navigate = useNavigate();
-  const userId = useApp((state) => state.userId);
   const sessionToken = useApp((state) => state.sessionToken);
   const authHeaders = useMemo(
     () => (sessionToken ? { "x-user-id": sessionToken } : undefined),
@@ -250,6 +253,7 @@ export function CafeManagePage() {
     }
     let cancelled = false;
     setLoading(true);
+    setCafe(null);
     setError(null);
     api
       .get<CommunityCafe>(`/community/cafes/${encodeURIComponent(slug)}`, { headers: authHeaders })
@@ -292,7 +296,8 @@ export function CafeManagePage() {
         }
       })
       .catch(async (caught) => {
-        if (!cancelled) setError(await getApiErrorMessage(caught, t(COPY.loadError)));
+        const nextError = await getApiErrorMessage(caught, t(COPY.loadError));
+        if (!cancelled) setError(nextError);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

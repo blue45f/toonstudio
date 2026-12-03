@@ -10,10 +10,9 @@ import type { LaunchParamsLike } from "@/shared/lib/pwa-file-launch-queue";
 
 import { studioAutosaveKey } from "../studio-autosave";
 import { STUDIO_IMPORT_FORMATS } from "../studio-import-compatibility";
-import { studioImportHandoffTargetForFormat } from "../studio-import-handoff";
 import { StudioImportHandoffHost } from "../studio-cuttoon-editor/StudioImportHandoffHost";
 import { studioDocumentPersistenceWorkId } from "../studio-document-persistence-scope";
-import { consumeStudioImportHandoff, STUDIO_IMPORT_HANDOFF_QUERY_KEY } from "../studio-import-handoff";
+import { consumeStudioImportHandoff, STUDIO_IMPORT_HANDOFF_QUERY_KEY, studioImportHandoffTargetForFormat } from "../studio-import-handoff";
 import { resolveStudioRoute } from "../studio-router/studio-route-manifest";
 import { resolveStudioRouterCanonicalHref } from "../studio-router/studio-router-canonical-href";
 import { createStudioProject, readStudioProjectLibrary } from "../studio-project-library-store";
@@ -179,9 +178,19 @@ describe("편집기로 넘길 길이 없는 형식은 막다른 길 대신 차�
     }
   });
 
+  it("영어 화면에서 .clip은 변환 가능 여부와 원본 보관 안내를 영어로 표시한다", () => {
+    useI18n.getState().setLang("en");
+    const { view } = chooseOnPhone("episode.clip");
+    const summary = view.container.querySelector("article");
+    expect(summary?.textContent).toContain("Review conversion");
+    expect(summary?.textContent).toContain("Keep the original .clip file separately");
+    expect(summary?.textContent).not.toMatch(/[ㄱ-ㆎ가-힣]/u);
+    expect(view.getByRole("button", { name: "Import in editor" }).hasAttribute("disabled")).toBe(false);
+  });
+
   it("영어 화면에서는 차단 안내에 한글이 남지 않는다", () => {
     useI18n.getState().setLang("en");
-    for (const fileName of ["episode.psb", "book.pdf", "set.glb", "clip.mp4", "episode.clip"]) {
+    for (const fileName of ["episode.psb", "book.pdf", "set.glb", "clip.mp4"]) {
       const { view } = chooseOnPhone(fileName);
       const summary = view.container.querySelector("article");
       expect(summary?.textContent, fileName).toContain("Import blocked");

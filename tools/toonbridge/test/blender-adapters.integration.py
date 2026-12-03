@@ -111,6 +111,8 @@ def main() -> None:
         scene.render.engine = "CYCLES"
         scene.cycles.device = "CPU"
         scene.cycles.samples = 1
+        # 선택 빌드의 OpenImageDenoise 없이도 원본 합성 픽셀을 비교한다.
+        scene.cycles.use_denoising = False
         scene.render.resolution_x = 96
         scene.render.resolution_y = 80
         scene.render.resolution_percentage = 100

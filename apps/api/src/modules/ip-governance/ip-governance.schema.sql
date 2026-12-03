@@ -1,4 +1,4 @@
--- ToonStudio IP Governance PostgreSQL Schema
+-- 이전 수동 스키마. 새 환경은 정본 0154 migration을 사용한다.
 -- Stores Reader Trust Seals, active revocation entries, and creator settlement hold/restore alerts.
 
 CREATE TABLE IF NOT EXISTS ip_governance_trust_seals (

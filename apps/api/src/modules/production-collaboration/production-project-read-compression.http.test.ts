@@ -2,7 +2,7 @@
 import "reflect-metadata";
 import {
   Controller, ForbiddenException, Get, InternalServerErrorException,
-  Logger, Module, Param, Post, Res, StreamableFile, UseInterceptors,
+  Logger, Module, Param, Post, Req, Res,
 } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { request as httpRequest, type IncomingHttpHeaders, type Server } from "node:http";
@@ -14,7 +14,7 @@ import { AUTH_SESSION_COOKIE_NAME } from "../../session-cookie";
 import { sessionAuth } from "../../session-middleware";
 import { ProductionCollaborationController } from "./production-collaboration.controller";
 import { ProductionCollaborationService } from "./production-collaboration.service";
-import { ProductionProjectReadCompressionInterceptor } from "./production-project-read-compression.interceptor";
+import { sendProductionProjectReadResponse } from "./production-project-read-response";
 
 import type { INestApplication } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
@@ -55,19 +55,18 @@ const service = {
 
 // 제외 조건도 실제 Nest 응답 파이프라인을 통과시킨다. 제품에 시험용 옵션은 추가하지 않는다.
 @Controller("/compression-probe")
-@UseInterceptors(ProductionProjectReadCompressionInterceptor)
 class ProbeController {
   @Get("/:kind")
-  get(@Param("kind") kind: string, @Res({ passthrough: true }) response: Response) {
-    if (kind === "small") return { ok: true };
-    if (kind === "binary") return new StreamableFile(Buffer.alloc(2_048, 7), { type: "application/octet-stream" });
+  get(@Param("kind") kind: string, @Req() request: Request, @Res() response: Response) {
+    if (kind === "small") return sendProductionProjectReadResponse(request, response, { ok: true });
+    if (kind === "binary") { response.type("application/octet-stream").send(Buffer.alloc(2_048, 7)); return; }
     if (kind === "sse") {
-      response.type("text/event-stream");
-      return `data: ${"fixture".repeat(256)}\n\n`;
+      response.type("text/event-stream").send(`data: ${"fixture".repeat(256)}\n\n`);
+      return;
     }
     if (kind === "encoded") response.setHeader("Content-Encoding", "identity");
     if (kind === "status") response.status(202);
-    return payload;
+    return sendProductionProjectReadResponse(request, response, payload);
   }
 
   @Get("/sent/already")
@@ -229,7 +228,7 @@ it("작은 본문·기존 encoding·비200·POST·이미 전송한 응답을 압
   expect(sent.body).toEqual(plainBytes);
 });
 
-it("SSE와 StreamableFile binary bytes는 그대로 보낸다", async () => {
+it("SSE와 별도 바이너리 응답은 제작 프로젝트 압축의 영향을 받지 않는다", async () => {
   const sse = await wire("/compression-probe/sse", { encoding: "gzip" });
   expect(sse.headers["content-type"]).toContain("text/event-stream");
   expect(sse.headers["content-encoding"]).toBeUndefined();

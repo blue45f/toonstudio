@@ -9,7 +9,7 @@ import {
   rm,
   stat,
 } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { DesktopSyncPathError, resolveSyncPath } from "./path-policy.js";
 import { scanSyncFolder, sha256File } from "./scanner.js";
@@ -20,6 +20,7 @@ import type { ScanSyncFolderOptions } from "./scanner.js";
 
 export interface FileSystemDesktopSyncRemoteOptions extends ScanSyncFolderOptions {
   readonly createRoot?: boolean;
+  readonly distinctFrom?: string;
 }
 
 export type FileSystemDesktopSyncRemoteErrorCode =
@@ -59,6 +60,31 @@ function isSameOrNested(parent: string, candidate: string): boolean {
     && value !== ".."
     && !value.startsWith(`..${sep}`)
   );
+}
+
+function assertDistinctRoots(local: string, remote: string): void {
+  if (relative(local, remote) === "") {
+    throw new FileSystemDesktopSyncRemoteError(
+      "same-root", "local and remote desktop sync roots must be different",
+    );
+  }
+  if (isSameOrNested(local, remote) || isSameOrNested(remote, local)) {
+    throw new FileSystemDesktopSyncRemoteError(
+      "nested-root", "local and remote desktop sync roots must not contain one another",
+    );
+  }
+}
+
+/** 생성 전에도 이미 존재하는 부모의 실제 경로를 기준으로 충돌을 확인한다. */
+async function prospectiveRealPath(path: string): Promise<string> {
+  try {
+    return await realpath(path);
+  } catch (error) {
+    const parent = dirname(path);
+    if (parent === path || typeof error !== "object" || error === null
+      || !("code" in error) || error.code !== "ENOENT") throw error;
+    return join(await prospectiveRealPath(parent), basename(path));
+  }
 }
 
 async function ensureDirectoryChain(root: string, targetDirectory: string): Promise<void> {
@@ -135,10 +161,13 @@ export class FileSystemDesktopSyncRemote implements DesktopSyncRemote {
     options: FileSystemDesktopSyncRemoteOptions = {},
   ): Promise<FileSystemDesktopSyncRemote> {
     const requested = resolve(root);
+    const local = options.distinctFrom ? await realpath(resolve(options.distinctFrom)) : null;
+    if (local !== null) assertDistinctRoots(local, await prospectiveRealPath(requested));
     if (options.createRoot !== false) {
       await mkdir(requested, { recursive: true, mode: 0o700 });
     }
     const canonical = await realpath(requested);
+    if (local !== null) assertDistinctRoots(local, canonical);
     const metadata = await stat(canonical);
     if (!metadata.isDirectory()) {
       throw new TypeError("desktop sync remote root must be a directory");
@@ -150,22 +179,7 @@ export class FileSystemDesktopSyncRemote implements DesktopSyncRemote {
   }
 
   async assertDistinctFrom(localRoot: string): Promise<void> {
-    const canonicalLocal = await realpath(resolve(localRoot));
-    if (canonicalLocal === this.root) {
-      throw new FileSystemDesktopSyncRemoteError(
-        "same-root",
-        "local and remote desktop sync roots must be different",
-      );
-    }
-    if (
-      isSameOrNested(canonicalLocal, this.root)
-      || isSameOrNested(this.root, canonicalLocal)
-    ) {
-      throw new FileSystemDesktopSyncRemoteError(
-        "nested-root",
-        "local and remote desktop sync roots must not contain one another",
-      );
-    }
+    assertDistinctRoots(await realpath(resolve(localRoot)), this.root);
   }
 
   async listRemoteFiles(signal?: AbortSignal): Promise<readonly RemoteFileSnapshot[]> {

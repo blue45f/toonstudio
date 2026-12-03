@@ -1,5 +1,7 @@
-import { RotateCcw, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { RotateCcw, Search, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { StudioUnifiedAssetPreviewSurface } from "../StudioUnifiedAssetPreviewSurface";
 import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
@@ -30,6 +32,32 @@ import { cn } from "@/shared/lib/utils";
 const ASSET_CATEGORIES = ["all", "scene", "element", "3d", "mine"] as const satisfies readonly StudioUnifiedAssetCategory[];
 
 const EMPTY_LOCAL_ASSETS: readonly StudioAsset[] = Object.freeze([]);
+const ASSET_VIEW_STATE_KEY = "studioWorkAssetsView";
+const MAX_ASSET_QUERY_LENGTH = 160;
+
+interface AssetBrowserView {
+  readonly category: StudioUnifiedAssetCategory;
+  readonly query: string;
+  readonly selectedId: string | null;
+  readonly previewEntry: boolean;
+}
+
+const INITIAL_ASSET_VIEW: AssetBrowserView = { category: "all", query: "", selectedId: null, previewEntry: false };
+
+function historyRecord(state: unknown): Record<string, unknown> {
+  return typeof state === "object" && state !== null && !Array.isArray(state) ? state as Record<string, unknown> : {};
+}
+
+function restoreAssetBrowserView(state: unknown, editorHref: string): AssetBrowserView {
+  const previous = historyRecord(historyRecord(state)[ASSET_VIEW_STATE_KEY]);
+  if (previous.editorHref !== editorHref) return INITIAL_ASSET_VIEW;
+  return {
+    category: ASSET_CATEGORIES.find((category) => category === previous.category) ?? "all",
+    query: typeof previous.query === "string" ? previous.query.slice(0, MAX_ASSET_QUERY_LENGTH) : "",
+    selectedId: typeof previous.selectedId === "string" && previous.selectedId.length <= 256 ? previous.selectedId : null,
+    previewEntry: previous.previewEntry === true,
+  };
+}
 
 type LibraryLoadState =
   | { readonly status: "loading" }
@@ -45,8 +73,8 @@ const SECONDARY_ACTION_CLASS =
 
 /**
  * 작품 스코프 에셋 화면. 플레이스홀더 안내를 대체하는 실제 타일 그리드로, 편집기 에셋
- * 워크스페이스와 같은 통합 카탈로그(번들 소재 + 내 에셋 라이브러리)를 이 작품의 편집기
- * 동선에 연결한다. 작품 문서가 참조 중인 에셋 목록은 서버·로컬 어디에도 열람 API가 없어
+ * 워크스페이스와 같은 통합 카탈로그(번들 소재 + 내 소재 라이브러리)를 이 작품의 편집기
+ * 동선에 연결한다. 작품 문서가 참조 중인 소재 목록은 서버·로컬 어디에도 열람 API가 없어
  * "사용 중"으로 꾸미지 않고, 작품에서 사용할 에셋을 고르는 화면으로 정직하게 둔다.
  */
 export function StudioWorkAssetsPage({
@@ -60,10 +88,26 @@ export function StudioWorkAssetsPage({
 }) {
   useBilingualI18nRevision();
   const bt = useBilingual("StudioWorkAssetsPage");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const searchFieldRef = useRef<HTMLInputElement>(null);
+  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const previewHeadingRef = useRef<HTMLHeadingElement>(null);
   const [libraryState, setLibraryState] = useState<LibraryLoadState>({ status: "loading" });
   const [reloadToken, setReloadToken] = useState(0);
-  const [category, setCategory] = useState<StudioUnifiedAssetCategory>("all");
-  const [query, setQuery] = useState("");
+  const view = useMemo(() => restoreAssetBrowserView(location.state, editorHref), [location.state, editorHref]);
+  const pendingView = useRef(view);
+  useLayoutEffect(() => { pendingView.current = view; }, [view]);
+  const { category, query, selectedId } = view;
+  const setView = (update: (current: AssetBrowserView) => AssetBrowserView, replace = true) => {
+    const next = update(pendingView.current);
+    pendingView.current = next;
+    void navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
+      replace,
+      preventScrollReset: true,
+      state: { ...historyRecord(location.state), [ASSET_VIEW_STATE_KEY]: { ...next, editorHref } },
+    });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -134,6 +178,13 @@ export function StudioWorkAssetsPage({
   );
 
   const mineEmpty = category === "mine" && localAssets.length === 0 && !query.trim();
+  const selectedItem = selectedId ? catalog.find((item) => item.id === selectedId) : undefined;
+  const selectedPreview = selectedItem ? previewById.get(selectedItem.id) ?? resolveStudioUnifiedAssetRichPreview(selectedItem) : null;
+  const openEditorLabel = remixSourceWorkId ? bt("리믹스 원고 열기", "Open remix manuscript") : bt("작품 원고 열기", "Open work manuscript");
+  const closePreview = () => {
+    if (view.previewEntry) void navigate(-1);
+    else setView((current) => ({ ...current, selectedId: null }));
+  };
 
   return (
     <div data-route-ready="studio-work-assets" className="bg-bg text-fg">
@@ -141,15 +192,15 @@ export function StudioWorkAssetsPage({
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 max-w-2xl">
             <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
-              {bt("작품 소재", "Work assets")}
+              {remixSourceWorkId ? bt("리믹스 소재", "Remix assets") : bt("작품 소재", "Work assets")}
             </p>
             <h1 className="mt-1 truncate text-2xl font-black tracking-tight sm:text-3xl" title={workLabel}>
               {workLabel}
             </h1>
             <p className="mt-2 text-sm leading-6 text-fg-2">
               {bt(
-                "이 작품에서 쓸 소재를 골라 편집기에서 원고에 넣어요. 타일을 열면 이 작품의 편집기로 이동해요.",
-                "Pick assets to use in this work and insert them into the manuscript from the editor. Opening a tile takes you to this work's editor.",
+                "소재를 골라 미리보세요. 원고에 배치할 소재는 편집기에서 선택해요.",
+                "Choose an asset to preview it. Select an asset in the editor to place it in the manuscript.",
               )}
             </p>
           </div>
@@ -175,7 +226,7 @@ export function StudioWorkAssetsPage({
                   key={candidate}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setCategory(candidate)}
+                  onClick={() => setView((current) => ({ ...current, category: candidate }))}
                   className={cn(
                     "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
@@ -194,9 +245,14 @@ export function StudioWorkAssetsPage({
             <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
             <span className="sr-only">{bt("소재 검색", "Search assets")}</span>
             <input
+              ref={searchFieldRef}
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              maxLength={MAX_ASSET_QUERY_LENGTH}
+              onChange={(event) => {
+                const query = event.currentTarget.value;
+                setView((current) => ({ ...current, query }));
+              }}
               placeholder={bt("소재 이름이나 키워드로 찾기", "Search by name or keyword")}
               className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             />
@@ -250,10 +306,15 @@ export function StudioWorkAssetsPage({
               const preview = previewById.get(item.id);
               return (
               <li key={item.id}>
-                <Link
-                  href={editorHref}
-                  aria-label={`${item.title} — ${item.useLabel}`}
-                  className="group block overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={bt(`${item.title} 미리보기`, `Preview ${item.title}`)}
+                  onClick={(event) => {
+                    previewTriggerRef.current = event.currentTarget;
+                    setView((current) => ({ ...current, selectedId: item.id, previewEntry: true }), false);
+                  }}
+                  className="group block w-full overflow-hidden rounded-2xl border border-line bg-card text-left transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden bg-raised">
                     {preview ? (
@@ -277,7 +338,7 @@ export function StudioWorkAssetsPage({
                       {item.categoryLabel} · {item.useLabel}
                     </p>
                   </div>
-                </Link>
+                </button>
               </li>
               );
             })}
@@ -310,22 +371,65 @@ export function StudioWorkAssetsPage({
               ) : (
                 <button
                   type="button"
-                  onClick={() => {
-                    setCategory("all");
-                    setQuery("");
-                  }}
+                  onClick={() => setView(() => INITIAL_ASSET_VIEW)}
                   className={PRIMARY_ACTION_CLASS}
                 >
                   {bt("필터 초기화", "Reset filters")}
                 </button>
               )}
               <Link href={editorHref} className={SECONDARY_ACTION_CLASS}>
-                {bt("작품 편집기 열기", "Open work editor")}
+                {openEditorLabel}
               </Link>
             </div>
           </section>
         ) : null}
       </Container>
+      <Dialog.Root open={libraryState.status === "ready" && selectedId !== null} onOpenChange={(open) => { if (!open) closePreview(); }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[180] bg-[oklch(0.12_0.012_70/0.72)]" />
+          <Dialog.Content data-studio-scoped-asset-preview={selectedItem?.id ?? "unavailable"}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              previewHeadingRef.current?.focus({ preventScroll: true });
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const trigger = previewTriggerRef.current;
+              (trigger?.isConnected ? trigger : searchFieldRef.current)?.focus({ preventScroll: true });
+            }}
+            className="fixed left-1/2 top-1/2 z-[181] grid max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[37rem] -translate-x-1/2 -translate-y-1/2 gap-3 overflow-y-auto rounded-2xl border border-line bg-card p-4 text-fg shadow-2xl sm:p-5">
+            <header className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="break-words text-xs font-bold text-accent">{workLabel}</p>
+                <Dialog.Title ref={previewHeadingRef} tabIndex={-1} className="mt-1 break-words text-xl font-black outline-none">
+                  {selectedItem?.title ?? bt("선택한 소재를 확인할 수 없어요", "This asset is unavailable")}
+                </Dialog.Title>
+              </div>
+              <Dialog.Close aria-label={bt("소재 미리보기 닫기", "Close asset preview")}
+                className="grid size-11 shrink-0 place-items-center rounded-xl border border-line hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                <X size={18} aria-hidden="true" />
+              </Dialog.Close>
+            </header>
+            {selectedItem ? <>
+              {selectedPreview ? <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-line bg-raised">
+                <StudioUnifiedAssetPreviewSurface preview={selectedPreview} mode="thumbnail" />
+              </div> : null}
+              <Dialog.Description className="text-sm leading-6 text-fg-2">
+                {selectedItem.description || selectedItem.categoryLabel}
+              </Dialog.Description>
+              <div className="flex flex-wrap gap-2">
+                <Link href={editorHref} data-studio-asset-preview-editor="true" className={PRIMARY_ACTION_CLASS}>{openEditorLabel}</Link>
+                <Dialog.Close className={SECONDARY_ACTION_CLASS}>{bt("목록으로", "Back to results")}</Dialog.Close>
+              </div>
+            </> : <>
+              <Dialog.Description className="text-sm leading-6 text-fg-2">
+                {bt("현재 목록에서 이 소재를 찾지 못했어요. 목록으로 돌아가 다시 골라 주세요.", "This asset could not be found. Return to the catalog and choose again.")}
+              </Dialog.Description>
+              <Dialog.Close className={SECONDARY_ACTION_CLASS}>{bt("목록으로", "Back to results")}</Dialog.Close>
+            </>}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

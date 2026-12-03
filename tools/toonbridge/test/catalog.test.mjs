@@ -48,3 +48,17 @@ test("lookups fail closed for unknown tools and operations", () => {
   assert.equal(operationById("tesseract", "unknown"), null);
   assert.equal(operationById("tesseract", "ocr-text")?.executable, true);
 });
+
+test("a failed or empty version check does not mark the tool executable", () => {
+  const tool = toolById("tesseract");
+  assert.ok(tool);
+  for (const code of ["console.error('probe failed'); process.exitCode = 23", ""]) {
+    const probe = probeTool({ ...tool, probeArgs: ["-e", code] }, {
+      PATH: process.env.PATH,
+      TOONBRIDGE_TOOL_TESSERACT_BIN: process.execPath,
+    });
+    assert.equal(probe.state, "missing");
+    assert.equal(probe.executable, false);
+    assert.equal(probe.version, null);
+  }
+});

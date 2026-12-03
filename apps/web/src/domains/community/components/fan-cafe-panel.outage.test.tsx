@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, useNavigate, useSearchParams } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FanCafePanel } from "./fan-cafe-panel";
@@ -23,7 +23,11 @@ vi.mock("@/shared/components/spatial-campus/CampusObjectSource", () => ({
   CampusObjectSource: () => null,
 }));
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.state.userId = null;
+  mocks.state.sessionToken = null;
+});
 afterEach(cleanup);
 
 function renderPanel() {
@@ -95,4 +99,107 @@ it("바뀐 필터 요청이 실패하면 이전 조건의 글을 결과처럼 �
   fireEvent.click(tag);
   await screen.findByRole("alert");
   expect(screen.queryByText(cachedPost.title)).toBeNull();
+});
+
+function RoutedSearchPanel() {
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  return <>
+    <FanCafePanel scope="all" targetLabel="통합" compact hideSpaceGuide routeSearch={{
+      query: params.get("q") ?? "",
+      onChange: (query) => {
+        const next = new URLSearchParams(params);
+        if (query) next.set("q", query);
+        else next.delete("q");
+        setParams(next, { replace: true });
+      },
+    }} />
+    <output data-testid="route-query">{params.get("q") ?? ""}</output>
+    <button type="button" onClick={() => navigate(-1)}>검색 기록 뒤로</button>
+  </>;
+}
+
+function renderRoutedSearch() {
+  return render(<MemoryRouter initialEntries={["/community?q=이전", "/community?q=Alpha"]}><RoutedSearchPanel /></MemoryRouter>);
+}
+
+function requestQuery(href: unknown) {
+  return new URL(String(href), "https://local.invalid").searchParams;
+}
+
+describe("통합 커뮤니티 주소 검색", () => {
+  it("공유 주소 첫 조회에 검색어를 넣고 조합 중에는 변경하지 않으며 지우면 입력으로 돌아간다", async () => {
+    mocks.get.mockResolvedValue({ items: [], hasMore: false, nextCursor: null });
+    renderRoutedSearch();
+    const field = screen.getByRole("textbox", { name: /팬카페 글 검색/u });
+    expect(field).toHaveProperty("value", "Alpha");
+    expect(requestQuery(mocks.get.mock.calls[0]?.[0]).get("q")).toBe("alpha");
+    expect(requestQuery(mocks.get.mock.calls[0]?.[0]).get("scope")).toBe("all");
+
+    fireEvent.compositionStart(field);
+    fireEvent.change(field, { target: { value: "별" } });
+    await act(async () => { await new Promise<void>((resolve) => setTimeout(resolve, 230)); });
+    expect(screen.getByTestId("route-query").textContent).toBe("Alpha");
+    expect(mocks.get).toHaveBeenCalledOnce();
+
+    fireEvent.change(field, { target: { value: "별무리" } });
+    fireEvent.compositionEnd(field);
+    await waitFor(() => expect(screen.getByTestId("route-query").textContent).toBe("별무리"));
+    expect(requestQuery(mocks.get.mock.lastCall?.[0]).get("q")).toBe("별무리");
+
+    fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
+    expect(document.activeElement).toBe(field);
+    expect(screen.getByTestId("route-query").textContent).toBe("");
+    expect(requestQuery(mocks.get.mock.lastCall?.[0]).has("q")).toBe(false);
+  });
+
+  it("뒤로 가면 새 입력이 이전 주소를 덮지 않고 예전 커서 응답은 결과에 섞이지 않는다", async () => {
+    const stalePost = { ...cachedPost, id: "stale", title: "이전 커서의 글" };
+    const restoredPost = { ...cachedPost, id: "restored", title: "복귀 검색 결과" };
+    let resolveStale = (_value: { items: unknown[]; nextCursor: null; hasMore: boolean }) => {};
+    const stale = new Promise<{ items: unknown[]; nextCursor: null; hasMore: boolean }>((resolve) => { resolveStale = resolve; });
+    mocks.get.mockImplementation((href) => {
+      const query = requestQuery(href);
+      if (query.get("cursor")) return stale;
+      if (query.get("q") === "이전") return Promise.resolve({ items: [restoredPost], hasMore: false, nextCursor: null });
+      return Promise.resolve({ items: [cachedPost], hasMore: true, nextCursor: "next-alpha" });
+    });
+    renderRoutedSearch();
+    await screen.findByText(cachedPost.title);
+    fireEvent.click(screen.getByRole("button", { name: /더 보기/u }));
+    const cursorSignal: AbortSignal | undefined = mocks.get.mock.lastCall?.[1]?.signal;
+    expect(requestQuery(mocks.get.mock.lastCall?.[0]).get("cursor")).toBe("next-alpha");
+
+    const field = screen.getByRole("textbox", { name: /팬카페 글 검색/u });
+    fireEvent.change(field, { target: { value: "아직 적용하지 않은 입력" } });
+    fireEvent.click(screen.getByRole("button", { name: "검색 기록 뒤로" }));
+    await screen.findByText(restoredPost.title);
+    expect(field).toHaveProperty("value", "이전");
+    expect(cursorSignal?.aborted).toBe(true);
+    await act(async () => {
+      resolveStale({ items: [stalePost], hasMore: false, nextCursor: null });
+      await new Promise<void>((resolve) => setTimeout(resolve, 230));
+    });
+    expect(screen.queryByText(stalePost.title)).toBeNull();
+    expect(screen.queryByText(cachedPost.title)).toBeNull();
+    expect(screen.getByTestId("route-query").textContent).toBe("이전");
+    expect(mocks.get.mock.calls.every(([href]) => requestQuery(href).get("q") !== "아직 적용하지 않은 입력")).toBe(true);
+  });
+  it("주소와 필터가 같아도 계정 전환 후 이전 응답을 최근 글로 합치지 않는다", async () => {
+    const accountBPost = { ...cachedPost, id: "second", title: "새 계정 응답" };
+    mocks.state.userId = "fixture-a";
+    mocks.state.sessionToken = "fixture-a";
+    mocks.get.mockResolvedValueOnce({ items: [cachedPost], hasMore: false, nextCursor: null });
+    const tree = <MemoryRouter initialEntries={["/community?q=Alpha"]}><RoutedSearchPanel /></MemoryRouter>;
+    const { rerender } = render(tree);
+    await screen.findByText(cachedPost.title);
+
+    mocks.state.userId = "fixture-b";
+    mocks.state.sessionToken = "fixture-b";
+    mocks.get.mockResolvedValueOnce({ items: [accountBPost], hasMore: false, nextCursor: null });
+    rerender(<MemoryRouter initialEntries={["/community?q=Alpha"]}><RoutedSearchPanel /></MemoryRouter>);
+    await screen.findByText(accountBPost.title);
+    expect(screen.queryByText(cachedPost.title)).toBeNull();
+  });
+
 });

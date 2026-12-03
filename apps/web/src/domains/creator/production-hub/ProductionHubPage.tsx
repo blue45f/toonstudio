@@ -135,7 +135,8 @@ function SurfaceContent({
     case "production": return <BoardSurface {...props} />;
     case "schedule": return <ProductionScheduleWorkspace aggregate={aggregate} execute={execute} canEdit={access.edit} />;
     case "control": return <ControlSurfaceWithRiskWorkspace aggregate={aggregate} executeStrict={executeStrict} canEdit={access.edit} canManage={access.manage} />;
-    case "handoff": return <ProductionHandoffSurface aggregate={aggregate} roleLens={roleLens} execute={executeStrict} canEdit={access.edit} isDemo={isDemo} />;
+    case "handoff": return <ProductionHandoffSurface aggregate={aggregate} roleLens={roleLens} execute={executeStrict} canEdit={access.edit}
+      isDemo={isDemo} refresh={isDemo ? undefined : props.refresh} hasUnconfirmedCommand={props.hasUnconfirmedCommand} />;
     case "review": return <ProductionReviewSurface aggregate={aggregate} execute={executeStrict} canEdit={access.edit} canReview={access.comment || access.edit} canManage={access.manage} refresh={props.refresh} roleLens={roleLens} isDemo={isDemo} roleTransition={roleTransition} onDismissRoleTransition={onDismissRoleTransition} />;
     case "activity": return <ProductionActivityWorkspace aggregate={aggregate} viewerUserId={props.viewerUserId} viewerAssignmentIds={props.viewerAssignmentIds} versionActivityEnabled={!isDemo} />;
     case "procurement": return <ProductionProcurementSurface aggregate={aggregate} />;

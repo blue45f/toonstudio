@@ -5,7 +5,7 @@
  */
 
 import { Send } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
@@ -13,6 +13,7 @@ import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
 import { usePlazaCopy } from "./plaza-copy";
 import { plazaPrimaryProps } from "./plaza-primary-action";
 import { usePlazaStore } from "./plaza-store";
+import type { PlazaTalkDraft } from "./plaza-store";
 import type { PlazaActor, PlazaLiveness, PlazaPrimaryId } from "./plaza-types";
 
 export const PLAZA_MESSAGE_MAX = 280;
@@ -80,15 +81,16 @@ export function PlazaTalkComposer({ scope, actor, liveness, primaryId, onSend }:
     }
   };
 
-  useEffect(() => {
-    if (!talkDraft) return;
-    const draftTarget: DraftTarget = { id: talkDraft.targetId, provenance: talkDraft.targetProvenance };
+  const receiveDraft = useEffectEvent((draft: PlazaTalkDraft) => {
+    if (usePlazaStore.getState().talkDraft?.nonce !== draft.nonce) return;
+    const draftTarget: DraftTarget = { id: draft.targetId, provenance: draft.targetProvenance };
     clearTalkDraft();
-    if (text.trim().length === 0) placeDraft(talkDraft.text, draftTarget);
-    else setWaiting({ text: talkDraft.text, target: draftTarget });
-    // 초안은 nonce가 바뀔 때만 한 번 받는다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [talkDraft?.nonce]);
+    if (text.trim().length === 0) placeDraft(draft.text, draftTarget);
+    else setWaiting({ text: draft.text, target: draftTarget });
+  });
+  useEffect(() => {
+    if (talkDraft) receiveDraft(talkDraft);
+  }, [talkDraft]);
 
   const hasText = text.trim().length > 0;
   useEffect(() => {

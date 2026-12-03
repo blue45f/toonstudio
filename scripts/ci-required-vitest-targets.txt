@@ -701,6 +701,7 @@ apps/web/src/domains/creator/studio-collab/studio-scoped-save-pending.test.ts
 apps/web/src/domains/creator/studio-collab/studio-scoped-shared-document-client.test.ts
 apps/web/src/domains/creator/studio-collab/studio-scoped-write-authority.test.ts
 apps/web/src/domains/creator/studio-collab/studio-scoped-write-client.test.ts
+apps/web/src/domains/creator/studio-color-range
 apps/web/src/domains/creator/studio-color-range-worker-client.test.ts
 apps/web/src/domains/creator/studio-comment-editor-selection.test.ts
 apps/web/src/domains/creator/studio-companion-browser-harness-boundary.test.ts
@@ -745,6 +746,8 @@ apps/web/src/domains/creator/studio-production/StudioProductionHubPage.scope.tes
 apps/web/src/domains/creator/studio-production/creator-role-production-bridge.test.ts
 apps/web/src/domains/creator/studio-production/studio-production-scope.test.ts
 apps/web/src/domains/creator/studio-project-creation.test.ts
+apps/web/src/domains/creator/studio-project-document
+apps/web/src/domains/creator/studio-project-library
 apps/web/src/domains/creator/studio-psd-import.test.ts
 apps/web/src/domains/creator/studio-quick-task-workspaces.test.ts
 apps/web/src/domains/creator/studio-rejected-stroke-recovery-boundary.test.ts
@@ -761,6 +764,7 @@ apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts
 apps/web/src/domains/creator/studio-saved-selections.test.ts
 apps/web/src/domains/creator/studio-scene-template-asset-recommendations.test.ts
 apps/web/src/domains/creator/studio-scene-templates.test.ts
+apps/web/src/domains/creator/studio-selection
 apps/web/src/domains/creator/studio-selection-border.test.ts
 apps/web/src/domains/creator/studio-shared-document-client.test.ts
 apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx

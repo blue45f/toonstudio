@@ -11,7 +11,7 @@ import {
   UserRound,
   WifiOff,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 // extreview.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
@@ -34,12 +34,13 @@ import {
   type ConnectionInfoLike,
   type ReviewConnectionKind,
 } from "./external-review-entry";
+import { useProductionReviewClock } from "./use-production-review-clock";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { EmptyTeach } from "@/shared/components/library-view-empty";
-import { getApiErrorMessage } from "@/platform/api";
+import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { cn } from "@/shared/lib/utils";
 import { getLang, useT } from "@/shared/lib/i18n";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
@@ -48,6 +49,15 @@ import { useMetaRobots } from "@/shared/seo/use-document-title";
 type T = ReturnType<typeof useT>;
 
 type Decision = "comment" | "approve" | "request-changes";
+
+const EXPIRY_WARNING_MS = 3 * 24 * 60 * 60 * 1000;
+
+function hasCurrentReviewAccess(view: ProductionExternalReviewView, projectId: string, reviewId: string): boolean {
+  return view.projectId === projectId
+    && view.review.id === reviewId
+    && view.review.permissions.includes("view")
+    && Date.parse(view.review.expiresAt) > Date.now();
+}
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -167,17 +177,34 @@ function useReviewConnection(): ReviewConnectionKind {
 }
 
 export function ProductionExternalReviewPage() {
-  const t = useT();
   // 토큰 공유 검수 링크: 미공개 창작물·검수 의견이 검색에 노출되지 않도록 noindex.
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
-  const params = useParams<{ projectId: string; reviewId: string }>();
+  const { projectId = "", reviewId = "" } = useParams<{ projectId: string; reviewId: string }>();
   const [searchParams] = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+  const tokens = searchParams.getAll("token");
+  const token = tokens.length === 1 ? tokens[0] ?? "" : "";
+
+  return (
+    <ExternalReviewSession
+      key={JSON.stringify([projectId, reviewId, token])}
+      projectId={projectId}
+      reviewId={reviewId}
+      token={token}
+    />
+  );
+}
+
+function ExternalReviewSession({ projectId, reviewId, token }: {
+  readonly projectId: string;
+  readonly reviewId: string;
+  readonly token: string;
+}) {
+  const t = useT();
   const [view, setView] = useState<ProductionExternalReviewView | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
   // 링크 자체가 잘못된 경우는 재시도해도 결과가 같다 — 오류 화면에서 재시도를 빼는 기준.
-  const linkInvalid = !params.projectId || !params.reviewId || !token;
+  const linkInvalid = !projectId || !reviewId || !token;
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -187,14 +214,24 @@ export function ProductionExternalReviewPage() {
   const connectionKind = useReviewConnection();
   const [responseQuery, setResponseQuery] = useState("");
   const [draftRestored, setDraftRestored] = useState(false);
+  const draftLoaded = useRef(false);
+  const mayEditDraft = Boolean(view?.review.permissions.some((permission) => permission === "comment" || permission === "approve"));
+  const mounted = useRef(false);
+  const readGeneration = useRef(0);
+
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   // 오프라인·저속에서도 작성 중인 의견이 사라지지 않게 이 기기에 임시 저장하고, 다시 열면 복원한다.
   // 저장소 접근이 막힌 환경(사생활 모드 등)에서는 초안만 포기하고 진입 자체는 계속한다.
   useEffect(() => {
-    if (!params.reviewId) return;
+    if (!reviewId || !mayEditDraft || draftLoaded.current) return;
+    draftLoaded.current = true;
     let raw: string | null;
     try {
-      raw = window.localStorage.getItem(externalReviewDraftKey(params.reviewId));
+      raw = window.localStorage.getItem(externalReviewDraftKey(reviewId));
     } catch {
       raw = null;
     }
@@ -208,45 +245,59 @@ export function ProductionExternalReviewPage() {
       setDraftRestored(true);
     }
     // 검수 건이 바뀔 때만 복원한다 — 입력 중 재실행으로 값을 되돌리지 않는다.
-  }, [params.reviewId]);
+  }, [reviewId, mayEditDraft]);
 
   useEffect(() => {
-    if (!params.reviewId) return;
+    if (!reviewId || !mayEditDraft) return;
     const draft = { reviewerName, decision, note };
     if (!isDraftWorthSaving(draft)) return;
     try {
       window.localStorage.setItem(
-        externalReviewDraftKey(params.reviewId),
+        externalReviewDraftKey(reviewId),
         serializeExternalReviewDraft({ ...draft, savedAt: new Date().toISOString() }),
       );
     } catch {
       // 저장 실패는 조용히 무시한다 — 제출 동선이 본 경로다.
     }
-  }, [params.reviewId, reviewerName, decision, note]);
+  }, [reviewId, mayEditDraft, reviewerName, decision, note]);
+
+  const refreshReview = () => {
+    readGeneration.current += 1;
+    setLoading(true);
+    setView(null);
+    setSuccess(null);
+    setResponseQuery("");
+    setReloadTick((tick) => tick + 1);
+  };
 
   useEffect(() => {
-    if (!params.projectId || !params.reviewId || !token) {
+    if (linkInvalid) {
       setError(t("extreview.error.invalidLink"));
       setLoading(false);
       return;
     }
-    let active = true;
+    const generation = ++readGeneration.current;
+    const current = () => mounted.current && generation === readGeneration.current;
     setLoading(true);
+    setView(null);
     setError(null);
-    void getProductionExternalReview(params.projectId, params.reviewId, token)
+    void getProductionExternalReview(projectId, reviewId, token)
       .then((result) => {
-        if (active) setView(result);
+        if (!current()) return;
+        if (hasCurrentReviewAccess(result, projectId, reviewId)) setView(result);
+        else setError(t("extreview.error.linkGone"));
       })
       .catch(async (cause: unknown) => {
-        if (active) setError(await getApiErrorMessage(cause, t("extreview.error.expiredFallback")));
+        const message = await getApiErrorMessage(cause, t("extreview.error.expiredFallback"));
+        if (current()) setError(message);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (current()) setLoading(false);
       });
     return () => {
-      active = false;
+      readGeneration.current += 1;
     };
-  }, [params.projectId, params.reviewId, token, reloadTick, t]);
+  }, [linkInvalid, projectId, reviewId, token, reloadTick, t]);
 
   const allowedDecisions = useMemo<readonly Decision[]>(() => {
     if (!view) return [];
@@ -262,12 +313,22 @@ export function ProductionExternalReviewPage() {
     }
   }, [allowedDecisions, decision]);
 
-  // 열어 둔 채 만료를 넘겨도 경고가 정지하지 않게 현재 시각을 주기적으로 갱신한다.
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const expiresAtMs = view ? Date.parse(view.review.expiresAt) : Number.NaN;
+  const nowMs = Date.parse(useProductionReviewClock(view && Number.isFinite(expiresAtMs) ? [{
+    startsAt: new Date(expiresAtMs - EXPIRY_WARNING_MS).toISOString(),
+    endsAt: view.review.expiresAt,
+  }] : []));
+  const expired = Number.isFinite(expiresAtMs) && expiresAtMs <= nowMs;
   useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
+    if (!expired) return;
+    // 만료한 응답을 화면 상태에서 제거한다. 새 서버 확인을 거쳐야 다시 표시한다.
+    readGeneration.current += 1;
+    setView(null);
+    setLoading(false);
+    setError(t("extreview.error.linkGone"));
+    setSuccess(null);
+    setResponseQuery("");
+  }, [expired, t]);
   // 이전 응답은 검색 자산이다 — 이름·본문·결정·#태그로 다시 찾을 수 있게 한다.
   const responseTags = useMemo(
     () => extractReviewTags((view?.review.responses ?? []).map((response) => response.note)),
@@ -281,15 +342,11 @@ export function ProductionExternalReviewPage() {
     [view, responseQuery, t],
   );
 
-  const expiresAtMs = view ? Date.parse(view.review.expiresAt) : Number.NaN;
-  // 임박 경고도 만료 판정과 같은 현재 시각 기준이어야 한다 — 연 순간의 값으로 고정하면
-  // 열어 둔 채 경계(3일)를 넘어도 경고가 켜지지 않는다.
-  const expiringSoon = Number.isFinite(expiresAtMs) && expiresAtMs - nowMs < 3 * 24 * 60 * 60 * 1000;
-  const expired = Number.isFinite(expiresAtMs) && expiresAtMs <= nowMs;
+  const expiringSoon = Number.isFinite(expiresAtMs) && expiresAtMs - nowMs <= EXPIRY_WARNING_MS;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!params.projectId || !params.reviewId || !view || submitting) return;
+    if (linkInvalid || !view || submitting || !hasCurrentReviewAccess(view, projectId, reviewId) || !allowedDecisions.includes(decision)) return;
     if (!reviewerName.trim()) {
       setError(t("extreview.error.nameRequired"));
       return;
@@ -301,29 +358,47 @@ export function ProductionExternalReviewPage() {
     setSubmitting(true);
     setError(null);
     setSuccess(null);
+    const generation = readGeneration.current;
+    const current = () => mounted.current && generation === readGeneration.current;
     try {
-      const result = await submitProductionExternalReview(params.projectId, params.reviewId, {
+      const result = await submitProductionExternalReview(projectId, reviewId, {
         token,
         reviewerName: reviewerName.trim(),
         decision,
         note: note.trim(),
       });
+      if (!current()) return;
+      if (Date.now() >= expiresAtMs || !hasCurrentReviewAccess(result, projectId, reviewId)) {
+        setView(null);
+        setError(t("extreview.error.linkGone"));
+        return;
+      }
       setView(result);
       setNote("");
+      setReviewerName("");
       // 기록이 끝난 초안은 지운다 — 다음 방문에서 이미 보낸 의견이 다시 복원되지 않게.
-      if (params.reviewId) {
-        try {
-          window.localStorage.removeItem(externalReviewDraftKey(params.reviewId));
-        } catch {
-          // 초안 삭제 실패는 제출 성공 처리를 막지 않는다.
-        }
+      try {
+        window.localStorage.removeItem(externalReviewDraftKey(reviewId));
+      } catch {
+        // 초안 삭제 실패는 제출 성공 처리를 막지 않는다.
       }
       setDraftRestored(false);
       setSuccess(t("extreview.success.recorded", { decision: decisionLabel(t, decision) }));
     } catch (cause) {
-      setError(await getApiErrorMessage(cause, t("extreview.error.saveFailedFallback")));
+      if (!current()) return;
+      const status = httpStatus(cause);
+      if (status === 404 || status === 410) {
+        setView(null);
+        setResponseQuery("");
+        setError(t("extreview.error.linkGone"));
+      } else if (status === 401 || status === 403) {
+        refreshReview();
+      } else {
+        const message = await getApiErrorMessage(cause, t("extreview.error.saveFailedFallback"));
+        if (current()) setError(message);
+      }
     } finally {
-      setSubmitting(false);
+      if (mounted.current) setSubmitting(false);
     }
   };
 
@@ -338,7 +413,7 @@ export function ProductionExternalReviewPage() {
     );
   }
 
-  if (!view) {
+  if (!view || expired) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-canvas p-6 text-fg">
         <div className="w-full max-w-lg">
@@ -346,7 +421,7 @@ export function ProductionExternalReviewPage() {
           <ErrorState
             title={t("extreview.error.title")}
             message={error ?? t("extreview.error.linkGone")}
-            onRetry={linkInvalid ? undefined : () => setReloadTick((tick) => tick + 1)}
+            onRetry={linkInvalid ? undefined : refreshReview}
           />
           {connectionKind === "offline" ? (
             <p role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-5 text-fg">

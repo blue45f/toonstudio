@@ -1,3 +1,10 @@
+import type { StudioVirtualStageKind } from "./office2d/studio-virtual-space-stage-mode";
+
+const READY_CANVAS = {
+  office2d: '[data-office2d-stage="ready"] > canvas.studio-office2d__canvas',
+  legacy: '.studio-vspace-phaser-canvas[data-studio-engine-status="ready"] canvas',
+} satisfies Record<StudioVirtualStageKind, string>;
+
 export interface StudioVirtualPhotoCapture {
   readonly filename: string;
   readonly bytes: number;
@@ -22,23 +29,31 @@ function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 export async function captureStudioVirtualPhoto(
-  root: ParentNode = document,
+  stage: HTMLElement,
+  kind: StudioVirtualStageKind,
+  isCurrent: () => boolean,
   now = Date.now(),
 ): Promise<StudioVirtualPhotoCapture> {
-  const canvas = root.querySelector<HTMLCanvasElement>(".studio-vspace-phaser-canvas canvas");
-  if (!canvas || canvas.width < 1 || canvas.height < 1) throw new Error("photo-canvas-unavailable");
+  const selector = READY_CANVAS[kind];
+  const canvas = stage.querySelector<HTMLCanvasElement>(selector);
+  if (!stage.isConnected || !isCurrent() || !canvas || canvas.width < 1 || canvas.height < 1) {
+    throw new Error("photo-canvas-unavailable");
+  }
   const blob = await canvasBlob(canvas);
+  if (!stage.isConnected || !isCurrent() || stage.querySelector(selector) !== canvas) {
+    throw new Error("photo-stage-changed");
+  }
   const filename = photoFilename(now);
   const url = URL.createObjectURL(blob);
   try {
-    const anchor = document.createElement("a");
+    const anchor = stage.ownerDocument.createElement("a");
     anchor.href = url;
     anchor.download = filename;
     anchor.rel = "noopener";
     anchor.style.display = "none";
-    document.body.append(anchor);
-    anchor.click();
-    anchor.remove();
+    stage.ownerDocument.body.append(anchor);
+    try { anchor.click(); }
+    finally { anchor.remove(); }
   } finally {
     URL.revokeObjectURL(url);
   }

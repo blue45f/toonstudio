@@ -70,7 +70,11 @@
 .search-page-tools[open] > .search-page-tools-summary .search-page-tools-chevron { transform: rotate(180deg); }
 
 /* 공유 탐색기 크롬의 과도한 알약 반경과 무지개 패싯 칩을 차분한 책상 표면으로 다듬는다. */
-.search-page-results { min-width: 0; }
+.search-page-results {
+  min-width: 0;
+  --catalog-platform-tag-fg: var(--color-fg);
+}
+.search-page-results:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 .search-page-results [data-search-query-field] > div {
   border-radius: .625rem;
 }

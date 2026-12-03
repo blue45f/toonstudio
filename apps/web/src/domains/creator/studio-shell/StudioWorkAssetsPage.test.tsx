@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -86,6 +86,11 @@ function renderWorkPage() {
   );
 }
 
+function TestManuscript() {
+  const navigate = useNavigate();
+  return <button type="button" onClick={() => { void navigate(-1); }}>소재 화면으로 돌아가기</button>;
+}
+
 beforeEach(() => {
   useI18n.getState().setLang("ko");
   window.localStorage.clear();
@@ -111,16 +116,25 @@ describe("StudioWorkAssetsPage", () => {
     expect(await screen.findByRole("list", { name: "소재 목록" })).toBeTruthy();
   });
 
-  it("renders saved library assets as tiles with their real thumbnails under 내 소재", async () => {
+  it("previews the selected library asset before showing the exact work destination", async () => {
     installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([LOCAL_ASSET])));
     renderWorkPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /내 소재/u }));
     const grid = await screen.findByRole("list", { name: "소재 목록" });
-    const tile = within(grid).getByRole("link", { name: /주인공 기본 표정/u });
-    expect(tile.getAttribute("href")).toBe("/studio/work/work-1/canvas");
-    expect(within(grid).getAllByRole("link")).toHaveLength(1);
+    const tile = within(grid).getByRole("button", { name: "주인공 기본 표정 미리보기" });
+    expect(tile.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(within(grid).getAllByRole("button")).toHaveLength(1);
     expect(grid.querySelector(`img[src="${LOCAL_ASSET.dataUrl}"]`)).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "주인공" } });
+    fireEvent.click(tile);
+    const preview = await screen.findByRole("dialog", { name: "주인공 기본 표정" });
+    expect(within(preview).getByRole("link", { name: "작품 원고 열기" }).getAttribute("href")).toBe("/studio/work/work-1/canvas");
+    expect(preview.querySelector(`img[src="${LOCAL_ASSET.dataUrl}"]`)).toBeTruthy();
+    fireEvent.click(within(preview).getByRole("button", { name: "목록으로" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect((screen.getByRole<HTMLInputElement>("searchbox")).value).toBe("주인공");
+    expect(screen.getByRole("button", { name: /내 소재/u }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("shows the mockup empty state with a hub link when the work scope has no saved assets", async () => {
@@ -160,8 +174,8 @@ describe("StudioWorkAssetsPage", () => {
     expect(await screen.findByRole("list", { name: "소재 목록" })).toBeTruthy();
   });
 
-  it("labels remix scopes and targets the remix editor", async () => {
-    installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([])));
+  it("labels remix scope and keeps the selected asset's separate remix destination", async () => {
+    installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([LOCAL_ASSET])));
     render(
       <MemoryRouter>
         <StudioWorkAssetsPage
@@ -175,6 +189,65 @@ describe("StudioWorkAssetsPage", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("리믹스 source-9");
     expect(document.querySelector('[data-studio-route-exit="editor"]')?.getAttribute("href"))
       .toBe("/studio/remix/source-9/canvas");
+    fireEvent.click(await screen.findByRole("button", { name: /내 소재/u }));
+    fireEvent.click(await screen.findByRole("button", { name: "주인공 기본 표정 미리보기" }));
+    const preview = await screen.findByRole("dialog", { name: "주인공 기본 표정" });
+    expect(within(preview).getByRole("link", { name: "리믹스 원고 열기" }).getAttribute("href")).toBe("/studio/remix/source-9/canvas");
+    expect(within(preview).queryByRole("link", { name: "작품 원고 열기" })).toBeNull();
+  });
+
+  it("never substitutes a different tile for a missing asset in the same history entry", async () => {
+    installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([LOCAL_ASSET])));
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/studio/work/work-1/assets", state: {
+        studioWorkAssetsView: { editorHref: "/studio/work/work-1/canvas", query: "", category: "mine", selectedId: "local:expired-asset" },
+      } }]}>
+        <StudioWorkAssetsPage editorHref="/studio/work/work-1/canvas" remixSourceWorkId={null} workId="work-1" />
+      </MemoryRouter>,
+    );
+    const preview = await screen.findByRole("dialog", { name: "선택한 소재를 확인할 수 없어요" });
+    expect(within(preview).queryByRole("link")).toBeNull();
+    fireEvent.click(within(preview).getByRole("button", { name: "목록으로" }));
+    expect(await screen.findByRole("button", { name: "주인공 기본 표정 미리보기" })).toBeTruthy();
+  });
+
+  it("원고에서 돌아오면 같은 소재 미리보기와 검색 조건을 복구한다", async () => {
+    installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([LOCAL_ASSET])));
+    render(
+      <MemoryRouter initialEntries={["/studio/work/work-1/assets"]}>
+        <Routes>
+          <Route path="/studio/work/work-1/assets" element={(
+            <StudioWorkAssetsPage editorHref="/studio/work/work-1/canvas" remixSourceWorkId={null} workId="work-1" />
+          )} />
+          <Route path="/studio/work/work-1/canvas" element={<TestManuscript />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /내 소재/u }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "주인공" } });
+    fireEvent.click(await screen.findByRole("button", { name: "주인공 기본 표정 미리보기" }));
+    const original = await screen.findByRole("dialog", { name: "주인공 기본 표정" });
+    fireEvent.click(within(original).getByRole("link", { name: "작품 원고 열기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "소재 화면으로 돌아가기" }));
+
+    const restored = await screen.findByRole("dialog", { name: "주인공 기본 표정" });
+    fireEvent.click(within(restored).getByRole("button", { name: "목록으로" }));
+    expect(await screen.findByRole("button", { name: "주인공 기본 표정 미리보기" })).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("주인공");
+    expect(screen.getByRole("button", { name: /내 소재/u }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("does not reuse a work's selection or search state on a remix", async () => {
+    installStudioAssetLibraryPortForTest(fakePort(() => Promise.resolve([LOCAL_ASSET])));
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/studio/remix/source-9/assets", state: {
+        studioWorkAssetsView: { editorHref: "/studio/work/source-9/canvas", query: "주인공", category: "mine", selectedId: "local:asset-1" },
+      } }]}>
+        <StudioWorkAssetsPage editorHref="/studio/remix/source-9/canvas" remixSourceWorkId="source-9" workId={null} />
+      </MemoryRouter>,
+    );
     expect(await screen.findByRole("list", { name: "소재 목록" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
   });
 });

@@ -37,9 +37,7 @@ const StudioCrossOriginIsolationGate = lazyRetry(
 );
 
 /** Render the registered application routes inside their loading and error boundaries. */
-function AppRouteTree({
-  pathname, search, title,
-}: Readonly<{ pathname: string; search: string; title: string }>) {
+function AppRouteTree({ pathname, search, title }: Readonly<{ pathname: string; search: string; title: string }>) {
   return (
     <RouteStage pathname={pathname} search={search} accessibleTitle={title}>
       <ErrorBoundary resetKey={`${pathname}${search}`}>
@@ -75,13 +73,14 @@ export function AppRouter() {
   const documentWasStudioEditor = isStudioWorkspaceRoutePathname(
     INITIAL_DOCUMENT_PATHNAME ?? pathname,
   );
+  const currentIsStudioEditor = isStudioWorkspaceLocation({ pathname, search });
   const routeTree = (
     <SiteRouteExperienceBoundary routeTitle={routeTitle} notFound={notFound}>
       <AppRouteTree pathname={pathname} search={search} title={routeTitle} />
     </SiteRouteExperienceBoundary>
   );
-  const needsIsolationGate = isStudioWorkspaceLocation({ pathname, search })
-    || documentWasStudioEditor || globalThis.crossOriginIsolated === true;
+  const needsIsolationGate = currentIsStudioEditor || documentWasStudioEditor
+    || globalThis.crossOriginIsolated === true;
 
   if (!needsIsolationGate) return routeTree;
 

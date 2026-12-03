@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { marketKindMeta } from "../models/market-kind";
 import {
   brushPreviewData,
@@ -11,6 +13,32 @@ import {
 import { MarketVerifiedAssetPreview } from "./MarketVerifiedAssetPreview";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+
+function MarketCoverThumbnail({ src, className }: {
+  readonly src: string;
+  readonly className: string;
+}) {
+  const [useOriginal, setUseOriginal] = useState(false);
+  const base = src.slice(0, -4);
+
+  return (
+    <picture className="contents">
+      {!useOriginal ? <source
+        type="image/webp"
+        srcSet={`${base}-320.webp 320w, ${base}-720.webp 720w`}
+        sizes="auto, (max-width: 639px) calc(100vw - 44px), 420px"
+      /> : null}
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className={className}
+        onError={useOriginal ? undefined : () => setUseOriginal(true)}
+      />
+    </picture>
+  );
+}
 
 function compactFilterCss(values: Record<string, number | string | boolean>): string {
   const filters: string[] = [];
@@ -138,7 +166,7 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
         const referenceImage = marketSceneReferenceImage(recipe.recipeId);
         return referenceImage ? (
           <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-            <img src={referenceImage} alt="" loading="lazy" decoding="async" className="size-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-[1.035]" />
+            <MarketCoverThumbnail key={referenceImage} src={referenceImage} className="size-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-[1.035]" />
             <span className="absolute bottom-2 right-2 rounded bg-canvas/85 px-2 py-1 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur-sm">씬 참고</span>
           </div>
         ) : null;

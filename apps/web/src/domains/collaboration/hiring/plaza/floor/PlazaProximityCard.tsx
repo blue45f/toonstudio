@@ -4,8 +4,8 @@
  * 가로형은 토큰에 붙는 떠 있는 카드(그림자 하나), 세로형은 무대 아랫단 띠(그림자 없음).
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { PlazaFitMeter } from "../PlazaFitMeter";
 import { PlazaPersonGlyph } from "../PlazaPersonGlyph";
@@ -17,7 +17,7 @@ const SLOW_MS = 12_000;
 const WRITE_ERRORS: readonly PlazaWriteError[] = ["slot-full", "not-found", "rejected", "server", "offline", "timeout"];
 
 /** onAssign이 던진 값에서 사유 코드를 꺼낸다(문자열 또는 { error | code } 객체). 모르면 server. */
-export function writeErrorOf(err: unknown): PlazaWriteError {
+function writeErrorOf(err: unknown): PlazaWriteError {
   const pick = (v: unknown) => (typeof v === "string" && (WRITE_ERRORS as readonly string[]).includes(v) ? (v as PlazaWriteError) : null);
   if (pick(err)) return pick(err) as PlazaWriteError;
   if (typeof err === "object" && err !== null) {
@@ -47,11 +47,18 @@ function CardFrame({ variant, x, y, animate, label, onEscape, children }: Frame)
     if (!animate || !el || typeof el.animate !== "function") return;
     el.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 140, easing: "cubic-bezier(0.2, 0, 0, 1)" });
   }, [animate]);
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Escape") return;
-    e.stopPropagation();
+  const closeOnEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.stopPropagation();
     onEscape();
-  };
+  });
+  useEffect(() => {
+    const card = inner.current;
+    if (!card) return;
+    const onKeyDown = (event: KeyboardEvent) => closeOnEscape(event);
+    card.addEventListener("keydown", onKeyDown);
+    return () => card.removeEventListener("keydown", onKeyDown);
+  }, []);
   const float = variant === "float";
   return (
     <div
@@ -63,7 +70,6 @@ function CardFrame({ variant, x, y, animate, label, onEscape, children }: Frame)
         role="group"
         aria-label={label}
         data-plaza-card={variant}
-        onKeyDown={onKeyDown}
         className={
           float
             ? "flex flex-col gap-2 rounded-xl border border-line bg-raised p-3 shadow-[var(--elevation-2)] [word-break:keep-all]"

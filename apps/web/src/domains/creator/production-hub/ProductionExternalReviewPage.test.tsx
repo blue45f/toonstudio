@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ProductionExternalReviewPage } from "./ProductionExternalReviewPage";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { AppApiError } from "@/platform/api";
 
 import type { ProductionExternalReviewView } from "./production-api";
 
@@ -53,13 +54,21 @@ const reviewView: ProductionExternalReviewView = {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   getProductionExternalReview.mockReset();
   submitProductionExternalReview.mockReset();
+  window.localStorage.clear();
 });
 
-function renderPage() {
+function ReviewLinkNavigator({ next }: { readonly next: string }) {
+  const navigate = useNavigate();
+  return <button type="button" onClick={() => navigate(next)}>다른 검수 링크 열기</button>;
+}
+
+function renderPage(next?: string) {
   render(
     <MemoryRouter initialEntries={["/production/review/project-1/review-1?token=" + "a".repeat(64)]}>
+      {next ? <ReviewLinkNavigator next={next} /> : null}
       <Routes>
         <Route path="/production/review/:projectId/:reviewId" element={<ProductionExternalReviewPage />} />
       </Routes>
@@ -134,6 +143,89 @@ describe("ProductionExternalReviewPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "재시도" }));
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
     expect(getProductionExternalReview).toHaveBeenCalledTimes(2);
+  });
+
+  it("다른 검수 링크 확인에 실패하면 이전 링크의 제목·자료·초안을 표시하거나 옮기지 않는다", async () => {
+    getProductionExternalReview.mockResolvedValueOnce(reviewView).mockRejectedValueOnce(new Error("검수 링크 없음"));
+    renderPage("/production/review/project-2/review-2?token=" + "b".repeat(64));
+    expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "첫 검수자" } });
+    fireEvent.change(screen.getByLabelText("의견"), { target: { value: "첫 검수 내용" } });
+    fireEvent.click(screen.getByRole("button", { name: "다른 검수 링크 열기" }));
+
+    expect(await screen.findByRole("heading", { name: "검수 링크를 열 수 없어요" })).toBeTruthy();
+    expect(screen.queryByText("밤의 우편배달부")).toBeNull();
+    expect(screen.queryByAltText("검수 자료 이미지 1")).toBeNull();
+    expect(screen.queryByDisplayValue("첫 검수 내용")).toBeNull();
+    expect(window.localStorage.getItem("toonstudio.external-review-draft.review-2")).toBeNull();
+    expect(window.localStorage.getItem("toonstudio.external-review-draft.review-1")).toContain("첫 검수 내용");
+  });
+
+  it("의견 저장 때 이미 회수된 링크라면 자료를 닫고 보낸 것으로 표시하지 않는다", async () => {
+    getProductionExternalReview.mockResolvedValue(reviewView);
+    submitProductionExternalReview.mockRejectedValue(new AppApiError("검수 링크 회수", { kind: "not_found", status: 404 }));
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "검수자" } });
+    fireEvent.change(screen.getByLabelText("의견"), { target: { value: "아직 저장되지 않은 의견" } });
+    fireEvent.click(screen.getByRole("button", { name: "댓글 기록" }));
+
+    expect(await screen.findByRole("heading", { name: "검수 링크를 열 수 없어요" })).toBeTruthy();
+    expect(screen.queryByText("밤의 우편배달부")).toBeNull();
+    expect(window.localStorage.getItem("toonstudio.external-review-draft.review-1")).toContain("아직 저장되지 않은 의견");
+    expect(submitProductionExternalReview).toHaveBeenCalledTimes(1);
+  });
+
+  it("열린 링크가 만료되는 즉시 자료·응답·의견 폼을 내리고 늦은 기록 응답으로 다시 열지 않는다", async () => {
+    vi.useFakeTimers();
+    const expiresAt = Date.parse("2027-09-17T00:00:00.000Z");
+    vi.setSystemTime(expiresAt - 1000);
+    const response = { id: "review-response-1", reviewerName: "이전 검수자", decision: "comment" as const,
+      note: "비공개 검수 의견", createdAt: "2027-09-16T00:00:00.000Z" };
+    getProductionExternalReview.mockResolvedValue({ ...reviewView, review: { ...reviewView.review, responses: [response] } });
+    let completeSave: ((result: ProductionExternalReviewView) => void) | undefined;
+    submitProductionExternalReview.mockImplementation(() => new Promise<ProductionExternalReviewView>((resolve) => {
+      completeSave = resolve;
+    }));
+    await act(async () => { renderPage(); });
+    expect(screen.getByText("비공개 검수 의견")).toBeTruthy();
+    expect(screen.getByAltText("검수 자료 이미지 1")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "검수자" } });
+    fireEvent.change(screen.getByLabelText("의견"), { target: { value: "저장 확인 전 의견" } });
+    fireEvent.click(screen.getByRole("button", { name: "댓글 기록" }));
+    expect(submitProductionExternalReview).toHaveBeenCalledTimes(1);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(999); });
+    expect(screen.getByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(screen.getByRole("heading", { name: "검수 링크를 열 수 없어요" })).toBeTruthy();
+    expect(screen.queryByText("밤의 우편배달부")).toBeNull();
+    expect(screen.queryByText("비공개 검수 의견")).toBeNull();
+    expect(screen.queryByAltText("검수 자료 이미지 1")).toBeNull();
+    expect(screen.queryByLabelText("의견")).toBeNull();
+
+    await act(async () => {
+      completeSave?.({ ...reviewView, review: { ...reviewView.review, expiresAt: "2027-09-18T00:00:00.000Z",
+        responses: [{ ...response, note: "늦게 도착한 기록" }] } });
+    });
+    expect(screen.queryByText("늦게 도착한 기록")).toBeNull();
+    expect(screen.queryByText(/안전하게 기록했습니다/u)).toBeNull();
+    expect(window.localStorage.getItem("toonstudio.external-review-draft.review-1")).toContain("저장 확인 전 의견");
+    expect(submitProductionExternalReview).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["다른 프로젝트", { projectId: "different", review: reviewView.review }],
+    ["다른 검수", { projectId: reviewView.projectId, review: { ...reviewView.review, id: "different" } }],
+    ["보기 권한 없음", { projectId: reviewView.projectId, review: { ...reviewView.review, permissions: ["comment"] } }],
+    ["만료 확인 불가", { projectId: reviewView.projectId, review: { ...reviewView.review, expiresAt: "unknown" } }],
+  ] satisfies [string, Partial<ProductionExternalReviewView>][] )("확인 응답이 %s이면 제목과 자료를 표시하지 않는다", async (_label, result) => {
+    getProductionExternalReview.mockResolvedValue({ ...reviewView, ...result });
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "검수 링크를 열 수 없어요" })).toBeTruthy();
+    expect(screen.queryByText("밤의 우편배달부")).toBeNull();
+    expect(screen.queryByAltText("검수 자료 이미지 1")).toBeNull();
+    expect(screen.queryByLabelText("의견")).toBeNull();
   });
 
   it("does not expose original evidence links without download permission", async () => {

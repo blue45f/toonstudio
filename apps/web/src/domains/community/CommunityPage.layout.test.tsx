@@ -21,9 +21,10 @@ vi.mock("@/shared/lib/i18n", async (importOriginal) => ({
   useT: () => (key:string) => {
   const entry = i18n.copies.get(key); return entry ? (i18n.locale === "en" ? entry.en : entry.ko) : key;
 }}));
-vi.mock("./components/fan-cafe-panel", () => ({FanCafePanel: ({scope,targetLabel,compact,hideSpaceGuide}: {scope:string;targetLabel:string;compact?:boolean;hideSpaceGuide?:boolean}) =>
-  <div data-testid="fan-cafe-boundary" data-scope={scope} data-compact={String(compact)} data-hide-guide={String(hideSpaceGuide)}>
+vi.mock("./components/fan-cafe-panel", () => ({FanCafePanel: ({scope,targetLabel,compact,hideSpaceGuide,routeSearch}: {scope:string;targetLabel:string;compact?:boolean;hideSpaceGuide?:boolean;routeSearch?:{query:string;onChange:(query:string)=>void}}) =>
+  <div data-testid="fan-cafe-boundary" data-scope={scope} data-compact={String(compact)} data-hide-guide={String(hideSpaceGuide)} data-search={routeSearch?.query}>
     <h2>{targetLabel}</h2><div role="alert">테스트 전용 API 오류</div><button type="button">다시 시도</button>
+    {routeSearch ? <button type="button" onClick={() => routeSearch.onChange("별무리")}>테스트 글 검색</button> : null}
   </div>}));
 vi.mock("./components/community-activity-preview", () => ({CommunityActivityPreview: () => <div data-testid="activity-boundary">활동</div>}));
 vi.mock("@/shared/components/site-contextual-subnav", () => ({SiteContextualSubNav: () => <nav aria-label="문맥 안내" />}));
@@ -107,6 +108,22 @@ describe("CommunityPage 대화 우선 배치", () => {
     expect(screen.getByRole("button", { name: "작품 홍보 · 예고편" }).getAttribute("aria-pressed")).toBe("true");
     expect(disclosure("작품 홍보 · 예고편").open).toBe(true);
   });
+  it("공개 검색과 구역, 기존 매개변수, fragment를 함께 보존하고 뒤로 가면 이전 구역으로 돌아간다", () => {
+    page("/community?view=all&utm_source=reading&q=%EC%84%A0%ED%96%89%EA%B2%80%EC%83%89#conversation");
+    expect(screen.getByTestId("fan-cafe-boundary").getAttribute("data-search")).toBe("선행검색");
+    fireEvent.click(screen.getByRole("button", { name: "테스트 글 검색" }));
+    const readUrl = () => new URL(screen.getByTestId("community-view-url").textContent ?? "", "https://local.invalid");
+    expect(readUrl().searchParams.get("q")).toBe("별무리");
+    expect(readUrl().searchParams.get("view")).toBe("all");
+    expect(readUrl().searchParams.get("utm_source")).toBe("reading");
+    expect(readUrl().hash).toBe("#conversation");
+    fireEvent.click(screen.getByRole("button", { name: "승격 리그 · 활동" }));
+    expect(screen.queryByTestId("fan-cafe-boundary")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "테스트 뒤로" }));
+    expect(screen.getByTestId("fan-cafe-boundary").getAttribute("data-search")).toBe("별무리");
+    expect(readUrl().searchParams.get("view")).toBe("all");
+  });
+
   it("네이티브 summary 클릭과 Escape 닫기·초점 복귀를 지원한다", () => {
     page(); const details = disclosure("커뮤니티 빠른 길잡이");
     const summary = details.querySelector("summary"); if (!summary) throw new Error("summary 누락");

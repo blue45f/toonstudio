@@ -1,13 +1,13 @@
 import { Suspense, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { evaluateHandoffReadiness, type CreativeInstructionPriority, type HandoffStatus, type ProductionProjectAggregate } from "@toonstudio/core/production";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
 import { ProductionDivisionHandoffTriageSuite } from "./ProductionDivisionHandoffTriageSuite";
-import type { ProductionClientCommand } from "./production-api";
-import { handoffBoardHref, handoffDirections, handoffNextProcess } from "./handoff-next-process-model";
+import type { ProductionCommandExecutor } from "./production-command-execution";
+import { currentEpisodeHandoff, handoffBoardHref, handoffDirections, handoffNextProcess, readHandoffEpisodeScope } from "./handoff-next-process-model";
 import {
   clarificationCategoryLabel,
   clarificationStatusLabel,
@@ -16,6 +16,7 @@ import {
   productionProcessLabel,
   type BilingualLabel,
 } from "./production-labels";
+import { productionSurfacePath } from "./production-project-surfaces";
 import { ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -67,26 +68,47 @@ export function ProductionHandoffSurface({
   roleLens,
   canEdit,
   isDemo,
+  refresh,
+  hasUnconfirmedCommand,
 }: {
   readonly aggregate: ProductionProjectAggregate;
-  readonly execute: (command: ProductionClientCommand, message: string) => Promise<void>;
+  readonly execute: ProductionCommandExecutor;
   readonly roleLens: CreatorRoleLens;
   readonly canEdit: boolean;
   readonly isDemo: boolean;
+  readonly refresh?: () => Promise<void>;
+  readonly hasUnconfirmedCommand?: boolean;
 }) {
   const bt = useBilingual("ProductionHandoffSurface");
   const [mergeGateOpen, setMergeGateOpen] = useState(false);
   const userId = useApp((state) => state.userId);
-  const activeHandoffs = aggregate.handoffs.filter((entry) => !["superseded", "cancelled"].includes(entry.status));
-  const [selectedHandoffId, setSelectedHandoffId] = useState<string | null>(null);
-  const handoff = activeHandoffs.find((entry) => entry.id === selectedHandoffId) ?? activeHandoffs[0];
+  const [params, setParams] = useSearchParams();
+  const { targeted, episode: requestedEpisode } = readHandoffEpisodeScope(aggregate, params);
+  const allHandoffsLink = <Link className={buttonClass({ variant: "outline", className: "min-h-11" })}
+    to={productionSurfacePath(aggregate.projectId, "handoff")}>{bt("전체 회차 인계 보기", "Browse all episode handoffs")}</Link>;
+  if (targeted && !requestedEpisode) {
+    return <ProductionEmptyState title={bt("주소에 지정된 회차를 열 수 없어요", "Can't open the episode in this link")}
+      description={bt("회차 주소를 확인하거나 전체 회차 목록에서 다시 선택하세요.", "Check the link or choose an episode from the handoff list.")}
+      action={allHandoffsLink} />;
+  }
+  const episodeNameFor = (episodeId: string) => {
+    const plan = aggregate.episodePlans.filter((entry) => entry.episodeId === episodeId).sort((left, right) => right.revision - left.revision)[0];
+    return plan ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`) : episodeId;
+  };
+  const activeHandoffs = aggregate.episodes.map((episode) => currentEpisodeHandoff(aggregate, episode)).filter((entry) => entry !== null);
+  const handoff = requestedEpisode ? activeHandoffs.find((entry) => entry.episodeId === requestedEpisode.episodeId) : activeHandoffs[0];
   if (!handoff) {
     return (
       <div className="space-y-4">
-        <ProductionDivisionHandoffTriageSuite aggregate={aggregate} episodeId={null} episodeLabel={bt("전체 회차", "All episodes")} canEdit={canEdit} execute={execute} />
+        <ProductionDivisionHandoffTriageSuite aggregate={aggregate} episodeId={requestedEpisode?.episodeId ?? null}
+          episodeLabel={requestedEpisode ? episodeNameFor(requestedEpisode.episodeId) : bt("전체 회차", "All episodes")} canEdit={canEdit}
+          execute={execute} refresh={refresh} hasUnconfirmedCommand={hasUnconfirmedCommand} />
         <ProductionEmptyState
-          title={bt("스토리 인계 패키지가 없어요", "No story handoff package")}
-          description={bt("스토리 확정 후 회차 의도와 참고 파일을 묶어 다음 작업자에게 전달하세요.", "After locking the story, bundle the episode intent and references for the next artist.")}
+          title={requestedEpisode ? bt("이 회차의 현재 인계 패키지를 확인하지 못했어요", "No current handoff package could be verified for this episode") : bt("스토리 인계 패키지가 없어요", "No story handoff package")}
+          description={requestedEpisode
+            ? bt("이 회차의 분업 작업은 확인할 수 있어요. 스토리 인계는 회차의 현재 패키지 지정을 확인해 주세요.", "This episode's queue is available. Check the episode's current story handoff assignment before proceeding.")
+            : bt("스토리 확정 후 회차 의도와 참고 파일을 묶어 다음 작업자에게 전달하세요.", "After locking the story, bundle the episode intent and references for the next artist.")}
+          action={requestedEpisode ? allHandoffsLink : undefined}
         />
       </div>
     );
@@ -95,11 +117,7 @@ export function ProductionHandoffSurface({
   const readiness = evaluateHandoffReadiness({ package: handoff, clarifications });
   const viewerAssignmentId = aggregate.assignments.find((assignment) =>
     aggregate.parties.find((party) => party.id === assignment.partyId)?.accountUserId === userId)?.id ?? null;
-  const episodeNameFor = (entry: (typeof activeHandoffs)[number]) => {
-    const entryPlan = aggregate.episodePlans.filter((planEntry) => planEntry.episodeId === entry.episodeId).sort((left, right) => right.revision - left.revision)[0];
-    return entryPlan ? bt(`${entryPlan.episodeNumber}화 · ${entryPlan.title}`, `Ep. ${entryPlan.episodeNumber} · ${entryPlan.title}`) : entry.episodeId;
-  };
-  const episodeName = episodeNameFor(handoff);
+  const episodeName = episodeNameFor(handoff.episodeId);
   const statusLabel = HANDOFF_STATUS_LABELS[handoff.status];
   const nextProcess = handoffNextProcess(aggregate, handoff.episodeId);
   const nextProcessLabel = nextProcess ? productionProcessLabel(aggregate, nextProcess.key, bt) : null;
@@ -124,7 +142,11 @@ export function ProductionHandoffSurface({
                     key={entry.id}
                     type="button"
                     aria-pressed={selected}
-                    onClick={() => setSelectedHandoffId(entry.id)}
+                    onClick={() => setParams((previous) => {
+                      const next = new URLSearchParams(previous);
+                      next.set("episode", entry.episodeId);
+                      return next;
+                    })}
                     className={cn(
                       "flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors",
                       selected
@@ -132,7 +154,7 @@ export function ProductionHandoffSurface({
                         : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    <span>{episodeNameFor(entry)}</span>
+                    <span>{episodeNameFor(entry.episodeId)}</span>
                     {entryNext ? (
                       <span className="text-fg-3">→ {productionProcessLabel(aggregate, entryNext.key, bt)}</span>
                     ) : null}
@@ -145,7 +167,8 @@ export function ProductionHandoffSurface({
         </div>
       ) : null}
       <div className="xl:col-span-2">
-        <ProductionDivisionHandoffTriageSuite aggregate={aggregate} episodeId={handoff.episodeId} episodeLabel={episodeName} canEdit={canEdit} execute={execute} />
+        <ProductionDivisionHandoffTriageSuite aggregate={aggregate} episodeId={handoff.episodeId} episodeLabel={episodeName}
+          canEdit={canEdit} execute={execute} refresh={refresh} hasUnconfirmedCommand={hasUnconfirmedCommand} />
       </div>
       <ProductionSectionCard
         title={bt("인계 준비도", "Handoff readiness")}

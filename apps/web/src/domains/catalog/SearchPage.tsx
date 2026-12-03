@@ -1,5 +1,5 @@
 import { BookmarkCheck, ChevronDown, Compass, Search, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { SearchOtherTypes } from "./SearchOtherTypes";
@@ -41,6 +41,7 @@ export function SearchPage() {
   const bt = useBilingual("SearchPage");
   const art = sitePageHeaderArtFor("/search");
   const [artFailed, setArtFailed] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   return (
     <PageEntrance variant="pop">
@@ -79,19 +80,14 @@ export function SearchPage() {
           </header>
         </div>
 
-        <SearchSmartIntentRibbon
-          searchParams={searchParams}
-          state={state}
-          onApplyParams={(next) =>
-            setSearchParams(next, { replace: false, preventScrollReset: true })
-          }
-        />
-
         {/* key를 바꾸거나 안내 접힘에 따라 재마운트하지 않아 입력 초안·시트·paging을 보존한다. */}
         <div
+          ref={resultsRef}
           id="toonstudio-search-explorer-top"
+          role="region"
+          aria-label={bt("작품 검색과 결과", "Story search and results")}
           tabIndex={-1}
-          className="search-page-results [scroll-margin-top:var(--site-header-sticky-offset)] outline-none"
+          className="search-page-results [scroll-margin-top:var(--site-header-sticky-offset)]"
         >
           <SearchExplorer
             fullWidthQuery
@@ -109,6 +105,14 @@ export function SearchPage() {
             <ChevronDown size={18} aria-hidden="true" className="search-page-tools-chevron" />
           </summary>
           <div className="space-y-5 border-t border-line p-4 sm:p-5">
+            <SearchSmartIntentRibbon
+              searchParams={searchParams}
+              state={state}
+              onApplyParams={(next) => {
+                setSearchParams(next, { replace: false, preventScrollReset: true });
+                resultsRef.current?.focus();
+              }}
+            />
             <div className="flex items-start gap-4">
               {art ? (
                 <>

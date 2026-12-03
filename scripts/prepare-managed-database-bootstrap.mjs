@@ -19,6 +19,7 @@ import { buildHiringAutomationRuntimeAclSql } from "./creator-hiring-automation-
 import { buildFortuneSnapshotRuntimeAclSql } from "./fortune-snapshot-database-contract.mjs";
 import { buildCareerConfirmationRuntimeAclSql } from "./creator-career-confirmation-database-contract.mjs";
 import { buildCustomerSupportRuntimeAclSql } from "./customer-support-database-contract.mjs";
+import { buildIpGovernanceRuntimeAclSql } from "./ip-governance-database-contract.mjs";
 import { buildProductionOperationsRuntimeAclSql } from "./production-operations-database-contract.mjs";
 
 export const MANAGED_BOOTSTRAP_VERSION = "toonstudio.managed-bootstrap-preparation.v1";
@@ -208,6 +209,7 @@ export function buildManagedRuntimeAclSql(role) {
     migrations.buildCommunityCommentRuntimeAclSql, migrations.buildMessagingRuntimeAclSql,
     buildCustomerSupportRuntimeAclSql, buildAiOperationsRuntimeAclSql, buildAdminRuntimeAclSql, buildAdminCloudWorkboardRuntimeAclSql, buildAdminWorkspaceRuntimeAclSql, buildAdminNestjsQualityRuntimeAclSql, buildFeedbackRuntimeAclSql, buildCommunityCafeRuntimeAclSql,
     buildFinalSubmissionRuntimeAclSql,
+    buildIpGovernanceRuntimeAclSql,
     migrations.buildRuntimeCutoverLedgerAclSql, migrations.buildMembershipRuntimeAclSql,
     buildHiringRuntimeAclSql, buildHiringAutomationRuntimeAclSql, buildFortuneSnapshotRuntimeAclSql,
     buildCareerConfirmationRuntimeAclSql, buildProductionOperationsRuntimeAclSql,

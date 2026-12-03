@@ -14,6 +14,7 @@ import { StudioAudiencePolicyPanel } from "./StudioAudiencePolicyPanel";
 import { StudioExportPanel } from "./StudioExportPanel";
 import { StudioIpOpportunityPanel } from "./StudioIpOpportunityPanel";
 import { StudioLocalizationPanel } from "./StudioLocalizationPanel";
+import { StudioProjectArchiveSettingsPanel } from "./StudioProjectArchiveSettingsPanel";
 import { StudioProjectAssistantPanel } from "./StudioProjectAssistantPanel";
 import { StudioProjectMediaGuide } from "./StudioProjectMediaGuide";
 import { StudioProjectDeliveryPanel } from "./StudioProjectDeliveryPanel";
@@ -367,7 +368,7 @@ function SectionWorkflow({
     [projectId, location.search],
   );
   const hasReviewPin = new URLSearchParams(location.search).has("sharedReview");
-  const showDelivery = section === "export" || (section === "settings" && view === "archive");
+  const showDelivery = section === "export";
 
   if (section === "review" && hasReviewPin) {
     return (
@@ -601,6 +602,15 @@ export function StudioProjectIntegratedPage({
       return studioProjectDefaultView(section);
     }
   })();
+
+  if (section === "settings" && view === "archive") {
+    return (
+      <StudioProjectShellPage
+        section={section}
+        focusedWorkflow={decodedProjectId ? <StudioProjectArchiveSettingsPanel key={decodedProjectId} projectId={decodedProjectId} /> : undefined}
+      />
+    );
+  }
 
   const focusedStory =
     section === "story" &&

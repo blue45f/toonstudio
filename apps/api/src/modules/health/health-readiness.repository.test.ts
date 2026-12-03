@@ -524,6 +524,7 @@ describe("PostgresHealthReadinessRepository", () => {
       "../../platform/database/migrations/0077_membership_operations.sql",
       "../../platform/database/migrations/0118_customer_support.sql",
       "../../platform/database/migrations/0134_admin_final_submission.sql",
+      "../../platform/database/migrations/0154_ip_governance_persistence.sql",
     ].flatMap((path) => [
       ...readFileSync(new URL(path, import.meta.url), "utf8").matchAll(
         /\bCREATE TABLE(?: IF NOT EXISTS)? public\.([a-z_]+)/gu,
@@ -552,6 +553,8 @@ describe("PostgresHealthReadinessRepository", () => {
       "customer_support_ai_attempt",
       "customer_support_conversation",
       "customer_support_message",
+      "ip_governance_issued_trust_seals",
+      "ip_governance_title_revocations",
       "membership_notice",
       "membership_policy_change",
       "membership_resource_state",

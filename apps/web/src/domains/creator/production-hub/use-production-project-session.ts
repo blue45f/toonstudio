@@ -46,6 +46,9 @@ const roleRecoveryBlockedKey = defineBilingualText("productionHub.session", "rol
 const roleRevisionChangedKey = defineBilingualText("productionHub.session", "roleRevisionChanged",
   "참여 역할을 불러온 뒤 프로젝트가 바뀌어서 보내지 않았어요. 지금 내용을 확인한 뒤 다시 저장하세요.",
   "The role request was not sent because the project changed after it was read. Review its current state before saving again.");
+const handoffRevisionChangedKey = defineBilingualText("productionHub.session", "handoffRevisionChanged",
+  "인계 작업을 읽은 뒤 프로젝트가 갱신되어 요청을 보내지 않았어요. 현재 입력과 작업 상태를 확인한 뒤 다시 선택하세요.",
+  "The project changed after this handoff was read, so the request was not sent. Review the current inputs and task before choosing again.");
 const roleManageDeniedKey = defineBilingualText("productionHub.session", "roleManageDenied",
   "참여 계정과 공정 역할을 관리할 권한이 없어요.",
   "You do not have permission to manage participant accounts and production roles.");
@@ -330,6 +333,10 @@ export function useProductionProjectSession(projectId: string | undefined, actor
       if (!isDemo && capturedCommand.type === "configure-collaboration"
         && (!Number.isSafeInteger(requestedRevision) || requestedRevision !== record.aggregate.revision)) {
         throw new ProductionCommandRevisionChangedError(t(roleRevisionChangedKey));
+      }
+      if (!isDemo && capturedCommand.type === "transition-task-batch" && options
+        && (!Number.isSafeInteger(requestedRevision) || requestedRevision !== record.aggregate.revision)) {
+        throw new ProductionCommandRevisionChangedError(t(handoffRevisionChangedKey));
       }
       if (!isDemo && taskOutputSaveExpectation && requestedRevision !== record.aggregate.revision) {
         throw new ProductionCommandRevisionChangedError(t(taskOutputRevisionChangedKey));

@@ -6,7 +6,7 @@ import {
   MessageCircle,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import "./community-page-layout.css";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -23,6 +23,7 @@ import { CommunityFanPulseStrip } from "./components/community-fan-pulse-strip";
 import { CommunityScopeDirectory } from "./components/community-scope-directory";
 import { CommunityUnderlineTabs } from "./components/community-underline-tabs";
 import { FanCafePanel } from "./components/fan-cafe-panel";
+import { normalizeFanCafeSearch } from "./components/use-fan-cafe-search";
 
 import type { FanCafeScopeFilter } from "@/shared/lib/types";
 
@@ -328,6 +329,14 @@ export function CommunityPage() {
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const feedQuery = normalizeFanCafeSearch(searchParams.get("q") ?? "");
+  const updateFeedQuery = useCallback((query: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (query) next.set("q", query);
+    else next.delete("q");
+    if (next.toString() === searchParams.toString()) return;
+    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true });
+  }, [location.hash, location.pathname, navigate, searchParams]);
   const requestedView = searchParams.get("view");
   const sectionView: SectionViewId =
     requestedView === "all" || requestedView === "league" || requestedView === "promote"
@@ -429,7 +438,7 @@ export function CommunityPage() {
         {showFeed ? (
           <>
             <section aria-label={t(COPY.unifiedFeedRegion)}>
-              <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide />
+              <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide routeSearch={{ query: feedQuery, onChange: updateFeedQuery }} />
             </section>
             <CommunityFanPulseStrip />
             <CommunityDisclosure title={t(COPY.guideSection)}>

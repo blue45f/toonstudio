@@ -7,6 +7,13 @@ export const ProductionLandingPage = lazyRetry(
   "ProductionLandingPage",
 );
 
+export const ProductionProjectDirectory = lazyRetry(
+  () => import("@/domains/creator/production-hub/ProductionProjectDirectory").then((module) => ({
+    default: module.ProductionProjectDirectory,
+  })),
+  "ProductionProjectDirectory",
+);
+
 export const ProductionProjectPage = lazyRetry(
   () => import("@/domains/creator/production-hub/ProductionHubPage").then((module) => ({
     default: module.ProductionProjectPage,

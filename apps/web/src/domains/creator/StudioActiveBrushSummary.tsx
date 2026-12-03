@@ -12,11 +12,14 @@ import { describeStudioBrushRuntimeSemantics } from "./brush/studio-brush-semant
 import { STUDIO_STABILIZER_MODES } from "./brush/studio-stroke-stabilizer";
 import { isStudioV6BrushCatalogId } from "./brush/studio-brush-v6-id";
 import { StudioBrushPresetIcon } from "./brush/StudioBrushPresetIcon";
+import { StudioBrushReferenceInspection } from "./brush/StudioBrushReferenceSample";
+import { studioBrushReferenceSample } from "./brush/studio-brush-reference-sample";
 
 import type { StudioBrushCatalogItem } from "./brush/studio-brush-catalog-core";
 import type { StudioStabilizerMode } from "./brush/studio-stroke-stabilizer";
 import type { StudioBrushTrayItem } from "./studio-creative-ux";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 function studioBrushTipLabel(item: StudioBrushTrayItem | null): string {
@@ -102,6 +105,7 @@ export function StudioActiveBrushSummary({
   className,
   label = "현재 브러시",
 }: StudioActiveBrushSummaryProps): ReactElement {
+  const bt = useBilingual("StudioActiveBrushSummary");
   const [deferredMetadata, setDeferredMetadata] = useState<{
     brushId: string;
     item: StudioBrushCatalogItem | null;
@@ -144,8 +148,9 @@ export function StudioActiveBrushSummary({
         : studioBrushTipLabel(null));
   const behavior = resolveStudioBrushBehaviorPresentation(brushId);
   const calligraphy = catalogItem?.previewStyle === "calligraphy";
+  const referenceSample = studioBrushReferenceSample(brushId);
   const summaryTitle = runtimeSemantics
-    ? `${behavior.hintKo} 실제 엔진: ${runtimeSemantics.summaryKo}.`
+    ? `${behavior.hintKo} ${bt("프리셋의 렌더 방식", "Preset rendering behavior")} · ${runtimeSemantics.summaryKo}.`
     : behavior.hintKo;
 
   useEffect(() => {
@@ -185,16 +190,16 @@ export function StudioActiveBrushSummary({
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-line/70 bg-raised text-fg shadow-inner"
-      >
-        <StudioBrushPresetIcon brushId={brushId} size={19} strokeWidth={1.85} />
+      {referenceSample ? (
+        <StudioBrushReferenceInspection key={referenceSample} source={referenceSample} brushName={displayBrushName} />
+      ) : (
         <span
-          className="absolute bottom-1 right-1 size-2.5 rounded-full border border-panel shadow-sm"
-          style={{ backgroundColor: color }}
-        />
-      </span>
+          aria-hidden
+          className="grid size-11 shrink-0 place-items-center rounded-xl border border-line/70 bg-raised text-fg shadow-inner"
+        >
+          <StudioBrushPresetIcon brushId={brushId} size={19} strokeWidth={1.85} />
+        </span>
+      )}
 
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-baseline gap-1.5">
@@ -206,6 +211,13 @@ export function StudioActiveBrushSummary({
           </span>
         </span>
         <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1 text-[0.6rem] leading-none text-fg-3">
+          <span aria-hidden className="size-2.5 shrink-0 rounded-full border border-line-strong" style={{ backgroundColor: color }} />
+          <span className="rounded-md bg-raised px-1.5 py-1 font-semibold tabular-nums text-fg">
+            {Math.round(strokeWidth * 10) / 10}px
+          </span>
+          <span className="rounded-md bg-raised px-1.5 py-1 font-semibold tabular-nums text-fg">
+            농도 {Math.round(opacity * 100)}%
+          </span>
           <span
             className={cn(
               "rounded-md px-1.5 py-1 font-semibold",
@@ -228,12 +240,6 @@ export function StudioActiveBrushSummary({
               {runtimeSemantics.textureLabelKo} · {runtimeSemantics.dynamicsLabelKo}
             </span>
           ) : null}
-          <span className="rounded-md bg-raised px-1.5 py-1 tabular-nums">
-            {Math.round(strokeWidth * 10) / 10}px
-          </span>
-          <span className="rounded-md bg-raised px-1.5 py-1 tabular-nums">
-            농도 {Math.round(opacity * 100)}%
-          </span>
           <span className="rounded-md bg-raised px-1.5 py-1">
             {studioStabilizerSummary(stabilizerMode, stabilizer)}
           </span>
