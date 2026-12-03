@@ -978,7 +978,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 #studio-app-shell .studio-drawing-ergonomics-bar[data-studio-context-aux="popover"] :is([data-studio-options-trigger="popover"],[data-studio-zoom-menu-trigger="true"],[data-studio-brush-active-pill]):focus-visible{outline-offset:-2px}
 @media (prefers-reduced-motion:reduce){.studio-drawing-row-popover-item{transition:none}}
 /* 행1 `제목·저장 점 ⌄`: 제목을 누르면 문서 팝오버. 저장 상태 칩은 문제나 연결 알림이 있을 때만 옆에 드러낸다(평소에는 점과 팝오버 한 줄). */
-.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]){display:flex;flex:0 1 auto;align-items:center;gap:4px;overflow:visible}
+.studio-drawing-clarity-title:has(>[data-studio-document-popover-trigger]){display:flex;flex:1 1 0%;min-width:0;align-items:center;gap:4px;overflow:visible}
 /* 집중처럼 보조 묶음이 비면 빈 테두리 상자와 구분선을 남기지 않는다. */
 .studio-drawing-clarity-header .studio-drawing-header-utility-cluster:not(:has(button)){display:none}
 .studio-drawing-clarity-header:not(:has(.studio-drawing-header-utility-cluster button)) .studio-drawing-header-divider{display:none}

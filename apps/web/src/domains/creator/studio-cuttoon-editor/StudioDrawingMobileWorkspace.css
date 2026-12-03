@@ -742,9 +742,19 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 /* 폰 상단 제목 단추: 한 줄 말줄임 제목과 저장 점 하나. 누르면 원고 정보 시트가 열린다. */
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  min-width: 0;
   align-items: center;
   gap: 4px;
+}
+/* 제목 단추와 상태 칩이 한 줄에 놓이므로 예전 2줄 쌓기 여백을 걷고 세로 가운데에 맞춘다. */
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true] {
+  display: flex;
+  align-items: center;
+  padding-block: 0;
+}
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true] > svg {
+  position: static;
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-mobile-document-trigger {
   flex: 0 1 auto;
