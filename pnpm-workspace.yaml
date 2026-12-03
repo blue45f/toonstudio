@@ -162,9 +162,13 @@ overrides:
   'tmp@<0.2.6': 0.2.7
   # 2026-11-13: @lhci/cli·puppeteer-core 개발 경로의 MLSD 파서 DoS(GHSA-5pm8-86m8-9m6r)를 수정한다.
   'basic-ftp@<6.2.4': 6.2.4
-  # sprintf-js(GHSA-hp3w-g68c-fv3c)는 수정 릴리스가 아직 없다. 유일한 소비자는 js-yaml 3 의 CLI 전용 argparse 1 이고
+  # sprintf-js(GHSA-hp3w-g68c-fv3c)는 수정 릴리스가 아직 없다. 소비자는 js-yaml 3 의 CLI 전용 argparse 1 과
+  # electron-builder(@electron/get 3)의 선택적 프록시 모듈 global-agent 3 이 끌어오는 roarr 2 다.
   # js-yaml 라이브러리 코드는 argparse 를 쓰지 않으므로, argparse 2(sprintf-js 비의존)로 수렴시켜 트리에서 제거한다.
   'argparse@<2': 2.0.1
+  # global-agent 4 는 같은 bootstrap() 을 내보내고 roarr 를 쓰지 않는다. 트리에 이미 있는 4.1.6 으로 수렴시킨다.
+  # @electron/get 은 프록시를 쓸 때(ELECTRON_GET_USE_PROXY·initializeProxy())만 이 모듈의 bootstrap() 을 부른다.
+  'global-agent@<4': 4.1.6
   # extract-zip(GHSA-jmr9-qjv8-65gv, GHSA-7pqw-9j4j-h8q3)도 수정 릴리스가 없다. 유일한 소비자는 @puppeteer/browsers 2.x 의
   # 브라우저 설치 경로이고 Lighthouse CI 는 설치된 Chrome 을 쓴다. 취약 코드를 호출 즉시 실패하는 대체본으로 바꾼다.
   # 업스트림이 수정 릴리스를 내면 이 줄과 patches/extract-zip-disabled 를 지우고 레지스트리 버전으로 되돌린다.
