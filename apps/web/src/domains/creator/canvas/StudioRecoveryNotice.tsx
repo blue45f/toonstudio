@@ -123,8 +123,12 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
     setBusy(action);
     setError(null);
     try {
-      if (action === "restore") await onRestore();
-      else if (action === "delete") await onDelete();
+      if (action === "restore") {
+        // 다른 탭을 닫은 뒤 눌렀을 때 실패로 캐시된 기기 DB 연결만 다시 시도할 수 있게 한다.
+        const { resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+        await resetFailedStudioLocalDatabaseOwnership();
+        await onRestore();
+      } else if (action === "delete") await onDelete();
       else onBackup();
     } catch {
       setError(t("studio.brushCanvasStatus.canvas.recoveryRequestFailed", "요청을 마치지 못했어요. 다시 시도하거나 백업 파일을 받아 주세요."));
