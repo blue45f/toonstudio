@@ -76,7 +76,24 @@ describe("linked placement recapture", () => {
     expect(rendered.position.toArray()).toEqual([1, 2, 3]);
     expect(viewport.aspect).toBe(3);
     expect(() => resolveVrmCaptureCameraForFrame(viewport, edited, frame)).toThrow();
-    expect(resolveVrmCaptureCameraForFrame(viewport, edited, undefined)).toBe(viewport);
+    expect((resolveVrmCaptureCameraForFrame(viewport, edited, undefined) as PerspectiveCamera).aspect).toBe(edited.render.width / edited.render.height);
+  });
+  it("소수점 미리보기에서도 신규 원고와 재편집 원고의 정수 출력 프레임에 같은 픽셀 좌표를 투영한다", () => {
+    const viewport = new PerspectiveCamera(34, 0.6913710585585585, 0.017, 20);
+    const saved = { ...scene, render: { ...scene.render, width: 359, height: 520 } };
+    const frame = { source: saved, pixels: { width: 718, height: 1040 } };
+    const sourceProjection = viewport.projectionMatrix.clone();
+    const inserted = resolveVrmCaptureCameraForFrame(viewport, saved, undefined);
+    const edited = resolveVrmCaptureCameraForFrame(viewport, saved, undefined, frame);
+    const refreshed = resolveVrmCaptureCameraForFrame(viewport, saved, frame);
+    const props = [new Vector3(-0.24, 0.85, -3), new Vector3(0.2, 0.74, -3)];
+    for (const prop of props) {
+      const px = (camera: typeof inserted) => (1 + prop.clone().project(camera).x) * frame.pixels.width / 2;
+      expect(px(inserted)).toBeCloseTo(px(edited), 12);
+      expect(px(inserted)).toBeCloseTo(px(refreshed), 12);
+    }
+    expect(viewport.projectionMatrix.equals(sourceProjection)).toBe(true);
+    expect(viewport.aspect).toBe(0.6913710585585585);
   });
   it("captures with the stored shot aspect even when the current window is landscape", () => {
     const camera = new PerspectiveCamera(35, 2, .01, 100);
