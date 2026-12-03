@@ -7,6 +7,7 @@ import type { CharacterSemanticPass } from "./character-shaper-contract";
 import type { CharacterSemanticPsdResult, CharacterSemanticSkip } from "./character-shaper-psd-assembly";
 import type { CharacterPsdWorkerRequest } from "./character-shaper-psd-worker-protocol";
 import type { CharacterGarmentRegionLegendEntry } from "./character-psd-garment-regions";
+import type { CharacterPsdCroppedLayer } from "./character-psd-eye-highlight";
 
 interface Message { readonly data: unknown }
 interface Failure { preventDefault?(): void }
@@ -25,6 +26,8 @@ export interface CharacterPsdWorkerOptions {
   readonly extractedLines?: boolean;
   /** G09 garment-region legend for the `garment-regions` pass. */
   readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
+  /** G10 눈 하이라이트(잘린 레이어). */
+  readonly eyeHighlight?: CharacterPsdCroppedLayer;
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly startupTimeoutMs?: number;
@@ -57,7 +60,7 @@ export function assembleCharacterPsdInWorker(
   if (options.signal?.aborted) return Promise.reject(new CharacterPsdWorkerError("aborted"));
   let request: CharacterPsdWorkerRequest;
   try {
-    validateCharacterPsdPasses(passes, skipped, options.title);
+    validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight);
     if (options.ownership !== undefined && options.ownership !== "copy" && options.ownership !== "transfer") throw new TypeError("ownership");
     const requestId = nextId;
     nextId = nextId === Number.MAX_SAFE_INTEGER ? 1 : nextId + 1;
@@ -66,6 +69,8 @@ export function assembleCharacterPsdInWorker(
       ...(options.createHairLayer !== undefined ? { createHairLayer: options.createHairLayer } : {}),
       ...(options.extractedLines !== undefined ? { extractedLines: options.extractedLines } : {}),
       ...(options.garmentRegions && options.garmentRegions.length > 0 ? { garmentRegions: options.garmentRegions.map((entry) => ({ ...entry })) } : {}),
+      ...(options.eyeHighlight ? { eyeHighlight: { ...options.eyeHighlight,
+        rgba: options.ownership === "transfer" ? options.eyeHighlight.rgba as Uint8ClampedArray<ArrayBuffer> : new Uint8ClampedArray(options.eyeHighlight.rgba) } } : {}),
       skipped: skipped.map(({ pass, reason }) => ({ pass, reason })),
       passes: passes.map(({ id, width, height, rgba }) => ({
         id, width, height,
@@ -113,7 +118,7 @@ export function assembleCharacterPsdInWorker(
         ready = true;
         clearTimeout(timer);
         timer = setTimeout(() => fail("timeout"), boundedTimeout(options.timeoutMs, 60_000, 120_000));
-        try { worker.postMessage(request, request.passes.map((pass) => pass.rgba.buffer)); }
+        try { worker.postMessage(request, [...request.passes.map((pass) => pass.rgba.buffer), ...(request.eyeHighlight ? [request.eyeHighlight.rgba.buffer] : [])]); }
         catch { fail("worker-failed"); }
         return;
       }

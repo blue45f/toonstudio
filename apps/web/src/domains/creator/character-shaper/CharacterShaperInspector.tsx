@@ -36,18 +36,13 @@ import { frozenStatus3Text } from "../studio-frozen3-status-i18n";
 
 import { CHARACTER_SEMANTIC_MORPH_LABELS } from "./character-shaper-capability";
 import { characterSlotMeta } from "./character-shaper-catalog";
-import {
-  applyEyeballHighlightSettingsToVrm,
-  DEFAULT_SHAPER_EYEBALL_HIGHLIGHT,
-  SHAPER_EYEBALL_HIGHLIGHT_MODE_OPTIONS,
-  type ShaperEyeballHighlightSettings,
-} from "./character-shaper-custom-quality";
 import { CharacterSlotPreview } from "./character-shaper-preview";
 import {
   CHARACTER_HAND_SIDE_OPTIONS,
   characterSlotSelection,
   describeAvailabilityBadge,
 } from "./character-shaper-ui-model";
+import { CharacterEyeHighlightSection } from "./CharacterEyeHighlightSection";
 import { CharacterShaperBlenderPackage } from "./CharacterShaperBlenderPackage";
 import { CharacterChipGroup, CharacterColorControl, CharacterRangeControl } from "./CharacterShaperControls";
 import { CharacterShaperGarmentSection } from "./CharacterShaperGarmentSection";
@@ -140,7 +135,6 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     const persisted = JSON.parse(persistedBodyShapeKey);
     setBodyMatrixState((current) => (switched ? reseedBodyAndHairState : syncBodyAndHairStateToBodyShape)(current, persisted));
   }, [persistedBodyShapeKey, h.activeModelId, h.vrm]);
-  const [eyeHighlight, setEyeHighlight] = useState<ShaperEyeballHighlightSettings>(DEFAULT_SHAPER_EYEBALL_HIGHLIGHT);
   const [showAllExpressions, setShowAllExpressions] = useState(false);
   const meta = binding.catalog.slots.find((item) => item.id === slot) ?? characterSlotMeta(slot);
   const slotEntries = binding.catalog.entries.filter((entry) => entry.slot === slot);
@@ -276,13 +270,6 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     </Section>
   );
 
-  const commitEyeHighlight = (patch: Partial<ShaperEyeballHighlightSettings>) => {
-    const next = { ...eyeHighlight, ...patch };
-    setEyeHighlight(next);
-    applyEyeballHighlightSettingsToVrm(h.vrm, next);
-    if (typeof h.invalidateViewport === "function") h.invalidateViewport();
-  };
-
   const renderIrisColor = () => {
     const swatches = slotEntries
       .filter((entry) => entry.apply.kind === "iris" && typeof entry.apply.color === "string")
@@ -302,33 +289,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             onCommit={(color) => binding.commitColor("iris", color)}
           />
         </Section>
-        <Section
-          title="눈동자 하이라이트 (4모드)"
-          hint="눈빛이 카메라, 광원, 정면 중 어디를 따라갈지 정하고 밝기와 위치를 미세 조절해요."
-          collapsible
-          defaultOpen={false}
-        >
-          <div data-testid="shaper-eyeball-highlight-controls" className="space-y-2">
-            <CharacterChipGroup
-              label="하이라이트 추적 방식"
-              value={eyeHighlight.mode}
-              disabled={locked}
-              columns={2}
-              options={SHAPER_EYEBALL_HIGHLIGHT_MODE_OPTIONS.map((opt) => ({ id: opt.id, label: opt.labelKo, hint: opt.hintKo }))}
-              onSelect={(id) => commitEyeHighlight({ mode: id as ShaperEyeballHighlightSettings["mode"] })}
-            />
-            <CharacterRangeControl
-              label="하이라이트 밝기"
-              value={eyeHighlight.alpha}
-              min={0}
-              max={1}
-              step={0.05}
-              defaultValue={0.9}
-              disabled={locked}
-              onCommit={(alpha) => commitEyeHighlight({ alpha })}
-            />
-          </div>
-        </Section>
+        <CharacterEyeHighlightSection h={h} binding={binding} locked={locked} />
       </>
     );
   };

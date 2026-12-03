@@ -1,6 +1,7 @@
 import type { CharacterPsdExportReceipt, CharacterSemanticPass, CharacterSemanticPassId } from "./character-shaper-contract";
 import type { CharacterSemanticSkip } from "./character-shaper-psd-assembly";
 import { isCharacterGarmentRegionLegend, type CharacterGarmentRegionLegendEntry } from "./character-psd-garment-regions";
+import { isCharacterPsdCroppedLayer, type CharacterPsdCroppedLayer } from "./character-psd-eye-highlight";
 
 export const CHARACTER_PSD_WORKER_VERSION = 3;
 // ag-psd's composite RLE scratch allocation truncates width-1 RGB and width-1/2 RGBA.
@@ -35,6 +36,8 @@ export interface CharacterPsdWorkerRequest {
   readonly createHairLayer?: boolean;
   readonly extractedLines?: boolean;
   readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
+  /** G10 눈 하이라이트(잘린 레이어). 패스 수에 넣지 않고 바이트는 같은 입력 예산에서 센다. */
+  readonly eyeHighlight?: CharacterPsdCroppedLayer & { readonly rgba: Uint8ClampedArray<ArrayBuffer> };
 }
 export type CharacterPsdWorkerResponse =
   | { readonly version: typeof CHARACTER_PSD_WORKER_VERSION; readonly kind: "ready" }
@@ -68,6 +71,7 @@ function validSkipped(value: unknown): value is readonly CharacterSemanticSkip[]
 /** Validate before allocating/copying/transferring. No pixel scan and no renderer imports. */
 export function validateCharacterPsdPasses(
   passes: readonly CharacterSemanticPass[], skipped: readonly CharacterSemanticSkip[], title: string,
+  eyeHighlight?: CharacterPsdCroppedLayer,
 ): void {
   if (!Array.isArray(passes) || passes.length < 1 || passes.length > CHARACTER_PSD_MAX_PASSES
     || typeof title !== "string" || title.length > 512 || !validSkipped(skipped)) {
@@ -91,25 +95,31 @@ export function validateCharacterPsdPasses(
     bytes += raw.rgba.byteLength;
     if (bytes > CHARACTER_PSD_MAX_INPUT_BYTES) throw new RangeError("PSD 패스 바이트 예산을 초과했어요.");
   }
+  if (eyeHighlight === undefined) return;
+  if (!isCharacterPsdCroppedLayer(eyeHighlight, width, height)) throw new TypeError("눈 하이라이트 레이어가 올바르지 않아요.");
+  if (bytes + eyeHighlight.rgba.byteLength > CHARACTER_PSD_MAX_INPUT_BYTES) throw new RangeError("PSD 패스 바이트 예산을 초과했어요.");
 }
 
 export function isCharacterPsdWorkerRequest(value: unknown): value is CharacterPsdWorkerRequest {
   try {
     if (!object(value)) return false;
     const required = ["version", "kind", "requestId", "title", "passes", "skipped"] as const;
-    const allowed = new Set<string>([...required, "createHairLayer", "extractedLines", "garmentRegions"]);
+    const allowed = new Set<string>([...required, "createHairLayer", "extractedLines", "garmentRegions", "eyeHighlight"]);
     if (!required.every((key) => Object.hasOwn(value, key))
       || Object.keys(value).some((key) => !allowed.has(key))
       || (value.createHairLayer !== undefined && typeof value.createHairLayer !== "boolean")
       || (value.extractedLines !== undefined && typeof value.extractedLines !== "boolean")
       || (value.garmentRegions !== undefined && !isCharacterGarmentRegionLegend(value.garmentRegions))
       || value.version !== CHARACTER_PSD_WORKER_VERSION || value.kind !== "assemble" || !requestId(value.requestId)) return false;
-    validateCharacterPsdPasses(value.passes as readonly CharacterSemanticPass[], value.skipped as readonly CharacterSemanticSkip[], value.title as string);
-    const buffers = new Set<ArrayBuffer>();
-    for (const pass of value.passes as readonly CharacterPsdWorkerPass[]) {
+    validateCharacterPsdPasses(value.passes as readonly CharacterSemanticPass[], value.skipped as readonly CharacterSemanticSkip[], value.title as string,
+      value.eyeHighlight as CharacterPsdCroppedLayer | undefined);
+    const buffers = new Set<ArrayBufferLike>();
+    const storages = [...(value.passes as readonly CharacterPsdWorkerPass[]).map((pass) => pass.rgba),
+      ...(value.eyeHighlight ? [(value.eyeHighlight as CharacterPsdCroppedLayer).rgba] : [])];
+    for (const rgba of storages) {
       // Wire storage is exact and exclusive: reject aliasing or oversized backing allocations.
-      if (pass.rgba.byteOffset !== 0 || pass.rgba.byteLength !== pass.rgba.buffer.byteLength || buffers.has(pass.rgba.buffer)) return false;
-      buffers.add(pass.rgba.buffer);
+      if (rgba.byteOffset !== 0 || rgba.byteLength !== rgba.buffer.byteLength || buffers.has(rgba.buffer)) return false;
+      buffers.add(rgba.buffer);
     }
     return true;
   } catch { return false; }

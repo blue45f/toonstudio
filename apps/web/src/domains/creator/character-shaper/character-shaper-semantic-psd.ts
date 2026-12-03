@@ -61,6 +61,10 @@ import {
 import type { CharacterLineSources } from "./character-shaper-line-scope";
 
 import { CHARACTER_SEMANTIC_MASK_LABELS, CHARACTER_SEMANTIC_MASK_ORDER } from "./character-shaper-psd-assembly";
+import { holdOutCharacterDrawsExcept } from "./character-shaper-holdout";
+import { cropCharacterPsdLayer, type CharacterPsdCroppedLayer } from "./character-psd-eye-highlight";
+import { collectCharacterEyeHighlightOverlays, hideCharacterEyeHighlightOverlays } from "../character-platform/runtime/character-eye-highlight-runtime";
+import { isCharacterEyeHighlightOverlay } from "../character-platform/runtime/character-eye-highlight-surfaces";
 import { assembleCharacterPsdInWorker } from "./character-shaper-psd-worker-client";
 import { validateCharacterPsdPasses } from "./character-shaper-psd-worker-protocol";
 
@@ -96,7 +100,8 @@ export interface CharacterSemanticCaptureState {
 export type CharacterPaintTextureProvider = () => Map<THREE.Material, THREE.Texture> | null;
 
 export interface CharacterSemanticCaptureProgress {
-  readonly pass: CharacterSemanticPassId | "shading";
+  /** `eye-highlight` 은 G10 눈 하이라이트 렌더다. 전체 패스가 아니라 잘린 레이어(`eyeHighlight`)로 조립기에 간다. */
+  readonly pass: CharacterSemanticPassId | "shading" | "eye-highlight";
   readonly phase: "render" | "derive";
   readonly completed: number;
   readonly total: number;
@@ -135,6 +140,8 @@ export interface CharacterSemanticCaptureResult {
   readonly lineSource: "outline" | "extracted";
   /** G09: legend of the `garment-regions` pass (absent when no flat splits into garment regions). */
   readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
+  /** G10: the eye highlight overlay alone, cropped to its pixels (absent when the overlay is off or hidden). */
+  readonly eyeHighlight?: CharacterPsdCroppedLayer;
 }
 
 export interface ExportCharacterSemanticPsdInput
@@ -345,7 +352,8 @@ function indexCharacterMeshes(
 
   const visit = (root: THREE.Object3D, forced: CharacterSemanticMaskId | null) => {
     root.traverse((object) => {
-      if (!isMesh(object) || seen.has(object)) return;
+      // G10 눈 하이라이트 오버레이는 캐릭터 부위가 아니다. 패스마다 따로 숨기거나 따로 그린다.
+      if (!isMesh(object) || seen.has(object) || isCharacterEyeHighlightOverlay(object)) return;
       seen.add(object);
       meshes.push(object);
       const mask = forced ?? maskFromAncestry(object);
@@ -587,7 +595,11 @@ export async function captureCharacterSemanticPasses(
     signal, assertCurrent: input.assertCurrent,
     onProgress: (completed: number, total: number) => progress(pass, "derive", completed, total),
   });
-  const render = async (pass: CharacterSemanticCaptureProgress["pass"], prepareTile?: () => (() => void)) => {
+  const overlays = collectCharacterEyeHighlightOverlays(vrm.scene);
+  const render = async (pass: CharacterSemanticCaptureProgress["pass"], prepareScope?: () => (() => void)) => {
+    // 눈 하이라이트 오버레이는 미리보기(beauty)와 자기 패스에만 보인다. 밑색 · 음영 · 선 · 마스크에는 들어가지 않는다.
+    const prepareTile = pass === "beauty" || pass === "eye-highlight" || overlays.length === 0 ? prepareScope
+      : () => stackRestores(() => hideCharacterEyeHighlightOverlays(overlays), prepareScope ?? (() => () => undefined));
     assertCurrent();
     progress(pass, "render", 0, 1);
     const rgba = dependencies.captureRgbaCooperatively
@@ -733,9 +745,20 @@ export async function captureCharacterSemanticPasses(
   });
   if (regions) passes.push({ id: "garment-regions", width, height, rgba: regions.rgba });
 
+  // G10: 오버레이만 그린다. 캐릭터의 다른 그리기는 모두 홀드아웃이라 눈꺼풀 · 앞머리가 화면처럼 가리고, 선은 숨긴다
+  // (선화 레이어가 그 위에 있다). 잘린 레이어로 보내 패스 수를 늘리지 않는다.
+  let eyeHighlight: CharacterPsdCroppedLayer | null = null;
+  if (overlays.some((overlay) => overlay.visible)) {
+    await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
+    const drawn = await render("eye-highlight", () => stackRestores(() => hideCharacterLines(lines),
+      () => holdOutCharacterDrawsExcept(index.meshes, () => false)));
+    // 이 시점에서 보이지 않으면(뒤 모습 등) 레이어를 만들지 않는다.
+    eyeHighlight = cropCharacterPsdLayer(drawn, width, height);
+  }
+
   assertCurrent();
   return { passes, skipped, lineSource: lines.outlines.length > 0 ? "outline" : "extracted",
-    ...(regions ? { garmentRegions: regions.legend } : {}) };
+    ...(regions ? { garmentRegions: regions.legend } : {}), ...(eyeHighlight ? { eyeHighlight } : {}) };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -747,10 +770,10 @@ export async function exportCharacterSemanticPsd(
   input: ExportCharacterSemanticPsdInput,
   dependencies: CharacterSemanticCaptureDependencies & { readonly assemblePsd?: typeof assembleCharacterPsdInWorker } = DEFAULT_DEPENDENCIES,
 ): Promise<CharacterSemanticPsdResult> {
-  const { passes, skipped, lineSource, garmentRegions } = await captureCharacterSemanticPasses(input, dependencies);
+  const { passes, skipped, lineSource, garmentRegions, eyeHighlight } = await captureCharacterSemanticPasses(input, dependencies);
   if (input.signal?.aborted) throw abortError();
   input.assertCurrent?.();
-  validateCharacterPsdPasses(passes, skipped, input.title);
+  validateCharacterPsdPasses(passes, skipped, input.title, eyeHighlight);
   input.onCaptured?.();
   if (input.signal?.aborted) throw abortError();
   input.assertCurrent?.();
@@ -759,6 +782,7 @@ export async function exportCharacterSemanticPsd(
     ...(input.createHairLayer !== undefined ? { createHairLayer: input.createHairLayer } : {}),
     extractedLines: lineSource === "extracted",
     ...(garmentRegions ? { garmentRegions } : {}),
+    ...(eyeHighlight ? { eyeHighlight } : {}),
     // Only the native capture dependency creates storage owned exclusively by this export.
     ownership: dependencies === DEFAULT_DEPENDENCIES ? "transfer" : "copy",
   });

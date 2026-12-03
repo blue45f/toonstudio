@@ -124,6 +124,13 @@ export function useCharacterDocumentBinding(runtime: CharacterShaperBinding, aut
       const receipt = dispatchTarget({ ...current, look: garments ? { ...look, garments } : look }, label);
       return { ok: receipt.status === "applied" || receipt.status === "noop", reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
     },
+    // G10: 눈 하이라이트는 호스트를 거치지 않는다(오버레이가 문서를 읽는다). 문서 명령 한 단계로 확정한다.
+    commitEyeHighlight: (eyeHighlight, label) => {
+      if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
+      const current = authoring.authority.getSnapshot().document;
+      const receipt = dispatchTarget({ ...current, look: { ...current.look, eyeHighlight } }, label);
+      return { ok: receipt.status === "applied" || receipt.status === "noop", reason: receipt.status === "applied" || receipt.status === "noop" ? null : receipt.reason };
+    },
     applyGradeRecommend: (image) => {
       if (busyReason || authoring.authority.getSnapshot().previewDocument) return { ok: false, reason: busyReason ?? "미리보기를 적용하거나 취소해 주세요." };
       const current = authoring.authority.getSnapshot().document;

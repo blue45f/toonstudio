@@ -237,6 +237,12 @@ function withGarments(look: CharacterDocumentV3["look"], garments: CharacterDocu
   return garments ? { ...rest, garments } : rest;
 }
 
+/** G10 눈 하이라이트도 바뀐 경우만 projection 값을 받는다(문서 권한 모드의 projection 에는 이 값이 없다). */
+function withEyeHighlight(look: CharacterDocumentV3["look"], eyeHighlight: CharacterDocumentV3["look"]["eyeHighlight"]): CharacterDocumentV3["look"] {
+  const { eyeHighlight: _previous, ...rest } = look;
+  return eyeHighlight ? { ...rest, eyeHighlight } : rest;
+}
+
 function mergeProjectionDelta(
   current: CharacterDocumentV3,
   previous: CharacterDocumentV3,
@@ -263,8 +269,9 @@ function mergeProjectionDelta(
       handPose: mergeRecordDelta(current.recipe.handPose, previous.recipe.handPose, next.recipe.handPose),
     },
     deformation: { layers: deformation },
-    look: withGarments({ ...current.look, colors: mergeRecordDelta(current.look.colors, previous.look.colors, next.look.colors) },
+    look: withEyeHighlight(withGarments({ ...current.look, colors: mergeRecordDelta(current.look.colors, previous.look.colors, next.look.colors) },
       changed(previous.look.garments, next.look.garments, current.look.garments)),
+    changed(previous.look.eyeHighlight, next.look.eyeHighlight, current.look.eyeHighlight)),
     expression: changed(previous.expression, next.expression, current.expression),
     pose: {
       ...(poseChanged ? next.pose : current.pose),
@@ -344,6 +351,7 @@ function mergeCompatibilityProjection(
       colors: projection.look.colors,
       materialOverrides: document.look.materialOverrides,
       ...(projection.look.garments ? { garments: projection.look.garments } : {}),
+      ...(projection.look.eyeHighlight ?? document.look.eyeHighlight ? { eyeHighlight: projection.look.eyeHighlight ?? document.look.eyeHighlight } : {}),
     },
     expression: projection.expression,
     pose: projection.pose,

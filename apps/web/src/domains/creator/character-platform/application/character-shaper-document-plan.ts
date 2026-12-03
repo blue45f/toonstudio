@@ -124,6 +124,7 @@ export function characterDocumentSnapshot(document: CharacterDocumentV3, profile
   }
   return { ...snapshot, wardrobe, hairStyle: hair.style, hairBangStyle: hair.bangStyle, hairReplaceOriginal: hair.replaceOriginal,
     hairBaseColor: hair.baseColor, hairTipColor: hair.tipColor, irisColor: colors.iris ?? null,
+    ...(document.look.eyeHighlight ? { eyeHighlight: document.look.eyeHighlight } : {}),
     activePoseId: document.pose.source === "preset" ? document.pose.poseId : null,
     expressionWeights: document.expression.weights, activeExpressionId: document.expression.activeEntryId,
     customColors: Object.fromEntries([["body", colors.skin], ["hair", colors.hairBase], ["tops", colors.top], ["bottoms", colors.bottom]].filter((pair): pair is [string, string] => typeof pair[1] === "string")) };
