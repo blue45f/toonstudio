@@ -19,13 +19,16 @@ it("저장 브러시의 같은 필압·기울기 획을 밝고 어두운 바탕�
     clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), translate: vi.fn(),
     beginPath: vi.fn(), rect: vi.fn(), clip: vi.fn(), fillRect: vi.fn(), fillStyle: "",
   };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  type SwatchContext = Pick<CanvasRenderingContext2D, keyof typeof context>;
+  const canvas: { getContext(kind: "2d"): SwatchContext | null } = HTMLCanvasElement.prototype;
+  const getContext = vi.spyOn(canvas, "getContext").mockReturnValue(context);
   vi.spyOn(materialEngine, "renderBrushStudioV6MaterialMarks").mockImplementation(() => undefined);
   const plan = vi.spyOn(runtime, "planStudioMaterialBrush");
   const paint = vi.spyOn(runtime, "renderStudioMaterialBrushMarks").mockImplementation(() => undefined);
   const brush = { ...createBrushStudioV6ProductBrush(createBrushStudioV6Program("velvet-graphite")), color: "#573a23", brushOpacity: 0.65 };
   const { container } = render(<StudioMaterialBrushThumbnail brush={brush} className="h-9 w-24" />);
 
+  expect(getContext).toHaveBeenCalledExactlyOnceWith("2d");
   expect(container.querySelector("canvas")?.getAttribute("aria-hidden")).toBe("true");
   expect(plan).toHaveBeenCalledTimes(1);
   const sample = plan.mock.calls[0]?.[0];
