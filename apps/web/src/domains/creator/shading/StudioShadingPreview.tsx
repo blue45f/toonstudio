@@ -4,12 +4,13 @@
  * 긴 변 320px 표본에 엔진 초안을 돌린 결과를 레이어와 같은 식(그림자 곱하기·선형 번·일반 → 빛 스크린,
  * composeStudioShadingBake)으로 그린다. "깊이 보기"를 켜면 형태 필드의 높이를, [누르고 있으면 원본]을 누르는 동안은
  * 원본을 그린다. 캔버스 아래에 화면 낭독용 한 줄 요약을 둔다. 캔버스가 없는 환경에서는 그리지 않고 요약만 남는다.
- * (REA 10회차) "선 벽 보기"를 켜면 선화 참조의 선 벽을 가장 가까운 표본으로 겹쳐 그린다.
+ * (REA 10회차) "선 벽 보기"를 켜면 선화 참조의 선 벽을 엔진과 같은 표본(줄이면 최대 풀링)으로 겹쳐 그린다.
  */
 import { Eye, Layers } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { sampleStudioShadingLineWalls } from "../studio-shading-assist";
 
 import { encodeStudioShadingDepthPreview, type StudioShadingGeometryField } from "./studio-shading-depth-geometry";
 import { composeStudioShadingBake } from "./studio-shading-layer-commit-plan";
@@ -41,16 +42,12 @@ export interface StudioShadingPreviewProps {
   readonly walls?: StudioShadingLineWalls | null;
 }
 
-/** 선 벽 픽셀을 강조색으로 겹친다(가장 가까운 표본, 원본 픽셀은 바꾸지 않는다). */
+/** 선 벽 픽셀을 강조색으로 겹친다(엔진과 같은 표본: 줄이면 최대 풀링이라 1~2px 선도 끊기지 않는다. 원본 픽셀은 바꾸지 않는다). */
 function overlayStudioShadingWalls(pixels: StudioImageDataLike, walls: StudioShadingLineWalls): StudioImageDataLike {
+  const sampled = sampleStudioShadingLineWalls(walls, pixels.width, pixels.height);
+  if (!sampled) return pixels;
   const data = new Uint8ClampedArray(pixels.data);
-  for (let y = 0; y < pixels.height; y += 1) {
-    const row = Math.min(walls.height - 1, Math.floor(((y + 0.5) * walls.height) / pixels.height)) * walls.width;
-    for (let x = 0; x < pixels.width; x += 1) {
-      if (!walls.data[row + Math.min(walls.width - 1, Math.floor(((x + 0.5) * walls.width) / pixels.width))]) continue;
-      data.set([236, 72, 153, 255], (y * pixels.width + x) * 4);
-    }
-  }
+  for (let index = 0; index < sampled.length; index += 1) if (sampled[index]) data.set([236, 72, 153, 255], index * 4);
   return { data, width: pixels.width, height: pixels.height };
 }
 

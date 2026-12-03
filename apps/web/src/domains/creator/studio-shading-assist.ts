@@ -23,8 +23,8 @@
  *  - (REA 9회차) lightLayer: 림·하이라이트를 미리보기 대신 빛 버퍼(light, 스크린 레이어용)에 쓴다. 알파는 원본
  *    알파로 미리 잘려 있다. 끄면 예전처럼 미리보기에 림을 섞는다(호환).
  *  - (REA 10회차) 선 벽(lineWalls): 실루엣 모델에서 참조 선화의 선을 투명처럼 다뤄 선으로 나뉜 부위마다 거리 필드를
- *    따로 만들고, 바깥 실루엣 들어올림과 세기 β로 섞는다. 림도 부위 테두리에 생긴다. 선 벽이 없거나 β = 0이면 예전과
- *    바이트까지 같다. 입력 data는 바꾸지 않는다.
+ *    따로 만들고, 바깥 실루엣 들어올림과 세기 β로 섞는다. 림도 바깥 테두리 림과 부위 테두리 림을 β로 섞어 β가 0에서
+ *    조금 움직여도 결과가 뛰지 않는다. 선 벽이 없거나 β = 0이면 예전과 바이트까지 같다. 입력 data는 바꾸지 않는다.
  *
  * 광원 방위각 규약(화면 공간): 0°=위쪽 광원, 시계 방향 증가(90°=오른쪽,
  * 180°=아래쪽, 270°=왼쪽). 3D용 studio-light-shadow-gizmo의 구면 규약과
@@ -194,7 +194,7 @@ export function normalizeShadingAssistOptions(
 }
 
 /**
- * 참조 선화에서 읽은 선 벽(작업 해상도, 1 = 선). 엔진은 원본 좌표를 비율로 옮겨 가장 가까운 벽 픽셀을 읽는다.
+ * 참조 선화에서 읽은 선 벽(작업 해상도, 1 = 선). 엔진은 원본 크기로 옮겨 읽는다(줄이면 최대 풀링, 키우면 가장 가까운 표본).
  * strength β 0..1(기본 0.5)은 부위별 들어올림과 바깥 실루엣 들어올림의 섞기 비율이다.
  */
 export interface StudioShadingLineWalls {
@@ -211,15 +211,40 @@ export function studioShadingLineWallStrength(walls: StudioShadingLineWalls | nu
   return typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5;
 }
 
-/** 선 벽을 width×height 픽셀에 가장 가까운 표본으로 옮긴다(크기가 맞지 않는 벽은 null). */
+/**
+ * 선 벽 한 축의 표본 구간 [start, end)(원본 칸). 줄일 때는 출력 칸이 덮는 원본 칸 전체(최대 풀링: 하나라도 벽이면 벽)라
+ * 1~2px 선이 끊기지 않고, 키우거나 같을 때는 가장 가까운 한 칸이다.
+ */
+function wallSampleSpan(index: number, from: number, to: number): readonly [number, number] {
+  if (from > to) {
+    const start = Math.floor((index * from) / to);
+    return [start, Math.max(start + 1, Math.min(from, Math.ceil(((index + 1) * from) / to)))];
+  }
+  const nearest = Math.min(from - 1, Math.floor(((index + 0.5) * from) / to));
+  return [nearest, nearest + 1];
+}
+
+/** 선 벽을 width×height 픽셀로 옮긴다(줄이면 최대 풀링, 키우면 가장 가까운 표본). 크기가 맞지 않는 벽은 null. */
 export function sampleStudioShadingLineWalls(walls: StudioShadingLineWalls, width: number, height: number): Uint8Array | null {
   if (walls.width < 1 || walls.height < 1 || walls.data.length < walls.width * walls.height) return null;
   const out = new Uint8Array(width * height);
-  const columns = new Int32Array(width);
-  for (let x = 0; x < width; x += 1) columns[x] = Math.min(walls.width - 1, Math.floor(((x + 0.5) * walls.width) / width));
+  const columns = Array.from({ length: width }, (_, x) => wallSampleSpan(x, walls.width, width));
   for (let y = 0; y < height; y += 1) {
-    const row = Math.min(walls.height - 1, Math.floor(((y + 0.5) * walls.height) / height)) * walls.width;
-    for (let x = 0; x < width; x += 1) out[y * width + x] = walls.data[row + columns[x]] ? 1 : 0;
+    const [rowStart, rowEnd] = wallSampleSpan(y, walls.height, height);
+    for (let x = 0; x < width; x += 1) {
+      const [columnStart, columnEnd] = columns[x]!;
+      let hit = 0;
+      for (let row = rowStart; row < rowEnd && !hit; row += 1) {
+        const offset = row * walls.width;
+        for (let column = columnStart; column < columnEnd; column += 1) {
+          if (walls.data[offset + column]) {
+            hit = 1;
+            break;
+          }
+        }
+      }
+      out[y * width + x] = hit;
+    }
   }
   return out;
 }
@@ -461,13 +486,17 @@ export function buildStudioShadingAssistDraft(
       }
     }
   }
-  // 선 벽(실루엣 모델만): 부위별 거리 필드. 림도 이 거리로 부위 테두리에 생긴다.
+  // 선 벽(실루엣 모델만): 부위별 거리 필드. 림은 바깥 테두리 림과 부위 테두리 림을 β로 섞는다(β에 연속).
   const partBeta = shadingModel === "spherical-volume" ? studioShadingLineWallStrength(lineWalls) : 0;
   const blocked = partBeta > 0 && lineWalls ? sampleStudioShadingLineWalls(lineWalls, width, height) : null;
   const partDist = blocked ? computeOpaqueSilhouetteDistanceField(data, width, height, blocked) : null;
   let maxPartDist = 1;
   if (partDist) for (let i = 0; i < partDist.length; i += 1) if (partDist[i] > maxPartDist) maxPartDist = partDist[i];
-  const rimDist = partDist ?? silhouetteDist;
+  /** 거리 d인 픽셀의 림 알파(림 띠 밖이거나 광원 반대쪽이면 0). */
+  const rimAlphaAt = (d: number, t: number): number => {
+    if (!(d > 0 && d <= rimWidthPx && t >= 0.55)) return 0;
+    return Math.min(1, (1 - (d - 1) / Math.max(1, rimWidthPx)) * rimStrength01 * ((t - 0.5) * 2));
+  };
 
   const maskData = new Uint8ClampedArray(width * height * 4);
   const previewData = new Uint8ClampedArray(data); // 원본 복사 — 입력 불변 보장
@@ -534,20 +563,17 @@ export function buildStudioShadingAssistDraft(
       }
 
       // 광원을 향한 실루엣 외곽 림라이트(평면·실루엣 모델)
-      if (shadingModel !== "depth" && rimStrength01 > 0 && rimDist) {
-        const d = rimDist[pixelIndex];
-        if (d > 0 && d <= rimWidthPx && t >= 0.55) {
-          const rimFalloff = 1 - (d - 1) / Math.max(1, rimWidthPx);
-          const rimAlpha = Math.min(1, rimFalloff * rimStrength01 * ((t - 0.5) * 2));
-          if (rimAlpha > 0.01) {
-            if (lightData) {
-              lightAmount = rimAlpha;
-            } else {
-              rimLightPixelCount += 1;
-              previewData[idx] = Math.round(previewData[idx] + (rr - previewData[idx]) * rimAlpha);
-              previewData[idx + 1] = Math.round(previewData[idx + 1] + (rg - previewData[idx + 1]) * rimAlpha);
-              previewData[idx + 2] = Math.round(previewData[idx + 2] + (rb - previewData[idx + 2]) * rimAlpha);
-            }
+      if (shadingModel !== "depth" && rimStrength01 > 0 && silhouetteDist) {
+        const outerRim = rimAlphaAt(silhouetteDist[pixelIndex], t);
+        const rimAlpha = partDist ? (1 - partBeta) * outerRim + partBeta * rimAlphaAt(partDist[pixelIndex], t) : outerRim;
+        if (rimAlpha > 0.01) {
+          if (lightData) {
+            lightAmount = rimAlpha;
+          } else {
+            rimLightPixelCount += 1;
+            previewData[idx] = Math.round(previewData[idx] + (rr - previewData[idx]) * rimAlpha);
+            previewData[idx + 1] = Math.round(previewData[idx + 1] + (rg - previewData[idx + 1]) * rimAlpha);
+            previewData[idx + 2] = Math.round(previewData[idx + 2] + (rb - previewData[idx + 2]) * rimAlpha);
           }
         }
       }

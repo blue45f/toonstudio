@@ -117,14 +117,16 @@ describe("소비 파일 계약", () => {
     }
   });
 
-  it("리졸버 호출 횟수가 이관 전 상수 사용 횟수와 같다", () => {
+  it("리졸버 호출 횟수가 이관 전 상수 사용 횟수(이후 추가된 소비처 포함)와 같다", () => {
     const count = (source: string, name: string) =>
       source.split(`${name}()`).length - 1;
     // 정의 3건 포함 27회 등장하던 상수 중 사용 24회 = 검토 17·이미지 6·리터치 1.
     expect(count(rail, "reviewLockReason")).toBe(17);
     expect(count(rail, "imageEditLockReason")).toBe(6);
     expect(count(rail, "rasterRetouchAutoTargetUnavailableReason")).toBe(1);
-    expect(count(shaper, "shaperPreviewLockReason")).toBe(4);
+    // 셰이퍼는 이관 당시 4회였고, ba8b7362e(2026-12-02, 얼굴 파츠 추천 G05)가 여러 항목을 한 번에
+    // 적용하는 commitEntries에서 같은 리졸버를 1회 더 쓴다.
+    expect(count(shaper, "shaperPreviewLockReason")).toBe(5);
   });
 
   it("GUIDANCE 별칭은 설계 방침대로 StudioLeftToolRail에 유지된다", () => {

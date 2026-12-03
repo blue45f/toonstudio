@@ -271,4 +271,16 @@ describe("형태 필드 — 선 벽(REA 10회차)", () => {
     // 벽 이쪽은 실제로 매끄러워진다.
     expect(Math.abs((b[2 * width + 5] ?? 0) - (b[2 * width + 6] ?? 0))).toBeLessThan(0.5);
   });
+
+  it("부위 나누기 세기 β가 0에서 첫 칸(0.01)으로 움직여도 높이·법선이 뛰지 않는다(β에 연속)", () => {
+    const { image, barrier } = sameColorScene(96);
+    const at = (beta: number) => buildStudioShadingGeometry(image, null, { ...STUDIO_SHADING_SHAPE_DEFAULTS, partStrength: beta }, barrier);
+    const [zero, first, second, full] = [at(0), at(0.01), at(0.02), at(1)];
+    const maxDiff = (a: Float32Array, b: Float32Array) => a.reduce((max, value, index) => Math.max(max, Math.abs(value - (b[index] ?? 0))), 0);
+    // 첫 칸의 변화가 다음 칸의 변화와 같은 크기다(예전에는 가우스 → 벽 매끄럽게로 통째로 바뀌어 첫 칸만 약 18배 컸다).
+    expect(maxDiff(first.heights, zero.heights)).toBeLessThan(0.02);
+    expect(maxDiff(first.heights, zero.heights)).toBeLessThanOrEqual(1.5 * maxDiff(second.heights, first.heights));
+    expect(maxDiff(first.normals, zero.normals)).toBeLessThanOrEqual(1.5 * maxDiff(second.normals, first.normals));
+    expect(maxDiff(full.heights, zero.heights)).toBeGreaterThan(0.05);
+  });
 });

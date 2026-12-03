@@ -57,6 +57,9 @@ const STORYWORLD_STATUS_KEYS = [
   "studio.storyworldStatus.issues.severityWarning",
   "studio.storyworldStatus.issues.severityInfo",
   "studio.storyworldStatus.settings.noSelectableItems",
+  "studio.storyworldStatus.settings.loadingCrosslink",
+  "studio.storyworldStatus.settings.loadingChangeImpact",
+  "studio.storyworldStatus.overview.loadingBibleDocs",
   "studio.storyworldStatus.universe.loadFailed",
   "studio.storyworldStatus.universe.loadFailedTitle",
   "studio.storyworldStatus.universe.saveFailed",
@@ -99,6 +102,8 @@ const STORYWORLD_STATUS_KEYS = [
 ] as const;
 
 const STORYWORLD_CONSUMERS = [
+  // 2026-12-03: 개요 탭의 바이블 문서 펼침 상자를 실험실 탭 파일에서 분리했다(로딩 문구 키 1개).
+  "storyworld/StudioStoryworldBibleDocumentsDisclosure.tsx",
   "storyworld/StudioStoryworldBoard.tsx",
   "storyworld/StudioStoryworldIssues.tsx",
   "storyworld/StudioStoryworldSettings.tsx",

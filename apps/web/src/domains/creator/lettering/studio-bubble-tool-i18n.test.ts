@@ -8,8 +8,8 @@ import { resolveI18nValue } from "@/shared/lib/i18n";
 
 import "./studio-bubble-tool-i18n";
 
-// 말풍선 라이브러리·도구 팝오버 문구 사전의 계약(ai/studio-free-image-layer-edit-i18n.test.ts와 같은 방식): ko/en 키가 짝을
-// 이루고(en에 한글 없음, 자리표시 같음), 두 화면이 이 사전을 불러오며, 화면이 쓰는 키는 모두 등록돼 있고 등록한 키는
+// 말풍선 라이브러리·도구 팝오버·컷 안 자리 추천 문구 사전의 계약(ai/studio-free-image-layer-edit-i18n.test.ts와 같은 방식): ko/en 키가 짝을
+// 이루고(en에 한글 없음, 자리표시 같음), 세 화면이 이 사전을 불러오며, 화면이 쓰는 키는 모두 등록돼 있고 등록한 키는
 // 모두 쓰이고, 소스의 한국어 기본 문구(조건부 키는 두 갈래 모두)는 사전의 ko 값과 같다.
 
 const HANGUL = /[가-힣]/u;
@@ -18,10 +18,11 @@ const DICTIONARY = read("./studio-bubble-tool-i18n.ts");
 const CONSUMERS = {
   library: read("./StudioBubbleLibraryPanel.tsx"),
   popover: read("./StudioBubbleToolPopoverBody.tsx"),
+  placement: read("./StudioBubbleScenePlacementDisclosure.tsx"),
 } as const;
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
-const OWNED_KEY = /^studio\.bubble\.(?:library\.[A-Za-z]+|recommendation\.[A-Za-z]+|livePreview|livePreviewHeading)$/u;
-const OWNED_KEY_LITERAL = /"(studio\.bubble\.(?:library\.[A-Za-z]+|recommendation\.[A-Za-z]+|livePreview|livePreviewHeading))"/gu;
+const OWNED_KEY = /^studio\.bubble\.(?:library\.[A-Za-z]+|recommendation\.[A-Za-z]+|scenePlacement\.[A-Za-z]+|livePreview|livePreviewHeading)$/u;
+const OWNED_KEY_LITERAL = /"(studio\.bubble\.(?:library\.[A-Za-z]+|recommendation\.[A-Za-z]+|scenePlacement\.[A-Za-z]+|livePreview|livePreviewHeading))"/gu;
 
 interface Pair {
   readonly key: string;
@@ -106,7 +107,7 @@ describe("말풍선 라이브러리·도구 팝오버 문구 사전", () => {
     }
   });
 
-  it("문구를 그리는 두 화면은 모두 이 사전을 불러온다", () => {
+  it("문구를 그리는 세 화면은 모두 이 사전을 불러온다", () => {
     for (const [name, source] of Object.entries(CONSUMERS)) {
       expect(source, name).toContain('import "./studio-bubble-tool-i18n";');
     }

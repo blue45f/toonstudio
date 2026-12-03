@@ -18,6 +18,11 @@ import {
   createStudioAiGenerationQueueStore,
   resetStudioAiGenerationQueueStoresForTest,
 } from "./studio-ai-generation-queue-store";
+import {
+  isStudioImageFillToolOpenDetail,
+  STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT,
+  takeStudioImageFillToolRequest,
+} from "./studio-image-fill-tools-open-request";
 import { StudioAiGenerationQueueGateway } from "./StudioAiGenerationQueueGateway";
 import { StudioAiGenerationQueuePanel } from "./StudioAiGenerationQueuePanel";
 
@@ -34,149 +39,102 @@ function createMemoryStorage() {
   };
 }
 
-describe("StudioAiGenerationQueuePanel (AC-001)", () => {
+describe("StudioAiGenerationQueuePanel (AI 작업 바로가기)", () => {
   afterEach(() => {
     cleanup();
     resetStudioAiGenerationQueueStoresForTest();
   });
 
-  it("enforces external transfer confirmation, shows progress, approves preview, and inserts a non-destructive draft layer", async () => {
-    const storage = createMemoryStorage();
-    const store = createStudioAiGenerationQueueStore({
-      documentId: "doc-ac001",
-      storage,
-    });
-    const onInsertDraftLayer = vi.fn().mockResolvedValue({
-      mode: "copy" as const,
-      targetDocumentId: "doc-ac001",
-      createdObjectIds: ["inserted-draft-layer-1"],
-    });
-    const onAnnounce = vi.fn();
-
-    render(
-      <StudioAiGenerationQueuePanel
-        documentId="doc-ac001"
-        selectionId="sel-cut-1"
-        store={store}
-        stepDelayMs={0}
-        onInsertDraftLayer={onInsertDraftLayer}
-        onAnnounce={onAnnounce}
-      />,
-    );
-
-    // Choose external transfer route and submit request
-    fireEvent.click(screen.getByRole("radio", { name: "외부 전송" }));
-    fireEvent.change(screen.getByLabelText("요청 내용"), {
-      target: { value: "옥상 장면 석양 림라이트 추가" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "생성 요청" }));
-
-    // External transfer confirmation gate is visible
-    const confirmBtn = await screen.findByRole("button", { name: "외부 전송 동의 후 시작" });
-    expect(confirmBtn).toBeTruthy();
-
-    // Confirm -> runs -> preview-ready
-    fireEvent.click(confirmBtn);
-
-    const approveBtn = await screen.findByRole("button", { name: "결과 승인" });
-    expect(screen.getByAltText(/비파괴 미리보기/)).toBeTruthy();
-
-    // Approve -> enables apply button
-    fireEvent.click(approveBtn);
-    const applyBtn = await screen.findByRole("button", { name: "비파괴 초안 레이어 삽입" });
-    expect(screen.getByRole("button", { name: "선택 영역에 적용" })).toBeTruthy();
-
-    // Apply inserts real draft layer and renders celebratory applied burst badge
-    fireEvent.click(applyBtn);
-    await waitFor(() => {
-      expect(onInsertDraftLayer).toHaveBeenCalledTimes(1);
-    });
-    expect(await screen.findByText(/새 사본 레이어에/)).toBeTruthy();
-    expect(document.querySelector('[data-studio-ai-applied-burst="true"]')).not.toBeNull();
-    expect(onAnnounce).toHaveBeenCalled();
+  it("작성 폼·거짓 전송·크레딧 문구·추천 시작 단추 없이 일곱 줄 바로가기만 보인다", async () => {
+    useI18n.setState({ lang: "ko" });
+    const store = createStudioAiGenerationQueueStore({ documentId: "doc-shortcuts", storage: createMemoryStorage() });
+    const { container } = render(<StudioAiGenerationQueuePanel documentId="doc-shortcuts" store={store} onOpenAssistTool={vi.fn()} />);
+    await waitFor(() => expect(store.getSnapshot().hydrated).toBe(true));
+    expect(container.querySelectorAll("[data-studio-ai-queue-route]")).toHaveLength(7);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    const text = container.textContent ?? "";
+    for (const removed of ["생성 요청", "외부 전송", "크레딧", "추천 선화 정리", "비파괴 초안"]) expect(text, removed).not.toContain(removed);
+    for (const name of ["선화 정리 열기", "자동 채색 힌트 열기", "캐릭터 일관성 열기", "컷 구성 열기", "대사 제안 열기", "AI 지우기·채우기·넓히기 열기", "자동 명암 열기"]) {
+      expect(screen.getByRole("button", { name }), name).toBeTruthy();
+    }
+    // 기록이 없으면 지난 기록 영역을 그리지 않는다.
+    expect(container.querySelector('[data-studio-ai-queue-history="true"]')).toBeNull();
   });
 
-  it("provides a 1-click recommended first CTA in the empty state", async () => {
-    const store = createStudioAiGenerationQueueStore({
-      documentId: "doc-empty-cta",
-      storage: createMemoryStorage(),
-    });
-    render(<StudioAiGenerationQueuePanel documentId="doc-empty-cta" store={store} />);
-    const firstCta = await screen.findByRole("button", { name: "추천 선화 정리 바로 시작" });
-    expect(firstCta.getAttribute("data-studio-ai-empty-first-cta")).toBe("true");
-    fireEvent.click(firstCta);
-    expect(await screen.findByRole("button", { name: "확인 후 시작" })).toBeTruthy();
+  it("선화 정리·자동 채색 힌트 단추는 채우기·선화 탭 열기를 요청하고 결과를 알린다", () => {
+    useI18n.setState({ lang: "ko" });
+    const tools: string[] = [];
+    const listener = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (!isStudioImageFillToolOpenDetail(detail)) return;
+      tools.push(detail.tool);
+      if (detail.tool === "line-cleanup") {
+        detail.outcome = "opened";
+      } else {
+        detail.outcome = "unsupported";
+        detail.reason = "그림 데이터를 아직 읽을 수 없어요. 잠시 뒤 다시 눌러 주세요.";
+      }
+    };
+    window.addEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, listener);
+    try {
+      const onAnnounce = vi.fn();
+      const store = createStudioAiGenerationQueueStore({ documentId: "doc-fill", storage: createMemoryStorage() });
+      render(<StudioAiGenerationQueuePanel documentId="doc-fill" store={store} onAnnounce={onAnnounce} />);
+      fireEvent.click(screen.getByRole("button", { name: "선화 정리 열기" }));
+      expect(onAnnounce).toHaveBeenLastCalledWith("선택한 그림 레이어의 선화 정리를 열었어요.");
+      fireEvent.click(screen.getByRole("button", { name: "자동 채색 힌트 열기" }));
+      expect(onAnnounce).toHaveBeenLastCalledWith("이 그림에서는 쓸 수 없어요: 그림 데이터를 아직 읽을 수 없어요. 잠시 뒤 다시 눌러 주세요.");
+      expect(tools).toEqual(["line-cleanup", "auto-color"]);
+    } finally {
+      window.removeEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, listener);
+      takeStudioImageFillToolRequest("line-cleanup");
+      takeStudioImageFillToolRequest("auto-color");
+    }
   });
 
-  it("supports decline, failure retry, cancel, and restores persisted jobs on remount", async () => {
-    const storage = createMemoryStorage();
-    let failOnce = true;
-    const storeA = createStudioAiGenerationQueueStore({
-      documentId: "doc-restore",
-      storage,
-    });
-
-    const { unmount } = render(
-      <StudioAiGenerationQueuePanel
-        documentId="doc-restore"
-        store={storeA}
-        stepDelayMs={0}
-        runner={async ({ job, reportProgress }) => {
-          reportProgress(0.5);
-          if (failOnce) {
-            failOnce = false;
-            throw new Error("일시적인 모델 지연이 발생했습니다.");
-          }
-          return {
-            preview: {
-              previewId: `prev-${job.id}`,
-              outputRefs: [`out-${job.id}`],
-              estimatedCreditsUsed: 0,
-              warnings: [],
-            },
-            artifact: {
-              previewId: `prev-${job.id}`,
-              kind: "text",
-              title: "대사 다듬기 초안",
-              textDraft: "지금 당장 옥상으로 올라가!",
-            },
-          };
-        }}
-      />,
-    );
-
-    // 1. Decline a request
-    fireEvent.change(screen.getByLabelText("요청 내용"), {
-      target: { value: "취소할 배경 요청" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "생성 요청" }));
-    fireEvent.click(await screen.findByRole("button", { name: "거절" }));
-    expect(await screen.findByText("취소됨")).toBeTruthy();
-
-    // 2. Fail once then retry into preview-ready
-    fireEvent.change(screen.getByLabelText("요청 내용"), {
-      target: { value: "긴장감 있는 대사 다듬기" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "생성 요청" }));
-    fireEvent.click(await screen.findByRole("button", { name: "확인 후 시작" }));
-    expect(await screen.findByText(/일시적인 모델 지연이 발생했습니다/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "다시 생성" }));
-    expect(await screen.findByText("지금 당장 옥상으로 올라가!")).toBeTruthy();
-
-    // Unmount and remount with a brand new store backed by the same storage
+  it("팝오버 도구 콜백이 없으면 그 세 단추를 숨기고, 있으면 옳은 도구로 부르고 알린다", () => {
+    useI18n.setState({ lang: "ko" });
+    const store = createStudioAiGenerationQueueStore({ documentId: "doc-assist", storage: createMemoryStorage() });
+    const { unmount } = render(<StudioAiGenerationQueuePanel documentId="doc-assist" store={store} />);
+    for (const name of ["캐릭터 일관성 열기", "컷 구성 열기", "대사 제안 열기"]) expect(screen.queryByRole("button", { name }), name).toBeNull();
+    expect(screen.getByText("캐릭터 일관성")).toBeTruthy();
     unmount();
-    const storeB = createStudioAiGenerationQueueStore({
-      documentId: "doc-restore",
-      storage,
-    });
-    render(<StudioAiGenerationQueuePanel documentId="doc-restore" store={storeB} />);
 
-    expect(await screen.findByText("지금 당장 옥상으로 올라가!")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "결과 승인" })).toBeTruthy();
+    const onOpenAssistTool = vi.fn();
+    const onAnnounce = vi.fn();
+    render(<StudioAiGenerationQueuePanel documentId="doc-assist" store={store} onOpenAssistTool={onOpenAssistTool} onAnnounce={onAnnounce} />);
+    fireEvent.click(screen.getByRole("button", { name: "캐릭터 일관성 열기" }));
+    fireEvent.click(screen.getByRole("button", { name: "컷 구성 열기" }));
+    fireEvent.click(screen.getByRole("button", { name: "대사 제안 열기" }));
+    expect(onOpenAssistTool.mock.calls.map(([tool]) => tool)).toEqual(["character", "composition", "dialogue"]);
+    expect(onAnnounce).toHaveBeenLastCalledWith("같은 화면 위쪽에 대사 제안 도구를 열었어요.");
   });
 
-  it("작성 목록에서 영역 채우기·캔버스 확장을 빼고, 안내 버튼은 그림 레이어 대화 상자를 채우기로 연다", () => {
+  it("예전 기록은 지난 기록으로 보이고, 불러올 때 취소된 작업은 옮긴 곳을 알리며 승인·적용 단추가 없다", async () => {
+    useI18n.setState({ lang: "ko" });
+    const storage = createMemoryStorage();
+    const old = createStudioAiGenerationQueueStore({ documentId: "doc-history", storage });
+    await old.hydrate();
+    old.submitForConfirmation({ id: "old-line", skill: "line-cleanup", prompt: "예전 선화 정리 요청", privacy: "cloud-provider" });
+    old.submitForConfirmation({ id: "old-outline", skill: "story-outline", prompt: "예전 개요 요청", privacy: "local" });
+
+    const store = createStudioAiGenerationQueueStore({ documentId: "doc-history", storage });
+    const onAnnounce = vi.fn();
+    render(<StudioAiGenerationQueuePanel documentId="doc-history" store={store} onAnnounce={onAnnounce} />);
+    expect(await screen.findByText("지난 기록")).toBeTruthy();
+    expect(screen.getByText("예전 선화 정리 요청")).toBeTruthy();
+    expect(screen.getAllByText("취소됨")).toHaveLength(2);
+    expect(screen.getByText("선화 정리·밑색 채색은 그림 레이어의 '채우기·선화' 탭으로 옮겼어요. 이 작업은 초안을 만들지 않아요.")).toBeTruthy();
+    expect(screen.getByText("이 작업은 실제 생성 경로가 없어 초안을 만들지 않아요.")).toBeTruthy();
+    for (const name of ["결과 승인", "비파괴 초안 레이어 삽입", "다시 생성", "확인 후 시작"]) expect(screen.queryByRole("button", { name }), name).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "완료 정리" }));
+    expect(onAnnounce).toHaveBeenLastCalledWith("완료·취소된 기록을 정리했어요.");
+    await waitFor(() => expect(screen.queryByText("지난 기록")).toBeNull());
+  });
+
+  it("영역 채우기·캔버스 확장 바로가기는 그림 레이어 대화 상자를 채우기로 연다", () => {
     useI18n.setState({ lang: "ko" });
     const modes: string[] = [];
     const listener = (event: Event) => {
@@ -190,9 +148,6 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
       const onAnnounce = vi.fn();
       const store = createStudioAiGenerationQueueStore({ documentId: "doc-moved", storage: createMemoryStorage() });
       render(<StudioAiGenerationQueuePanel documentId="doc-moved" store={store} onAnnounce={onAnnounce} />);
-      const skills = Array.from(screen.getByLabelText("AI 작업 종류").querySelectorAll("option")).map((option) => option.getAttribute("value"));
-      expect(skills).not.toContain("image-fill");
-      expect(skills).not.toContain("image-expand");
       expect(screen.getByText(/영역 채우기·캔버스 확장은 그림 레이어에서 실제 결과로 해요\./u)).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "AI 지우기·채우기·넓히기 열기" }));
       expect(modes).toEqual(["fill"]);
@@ -203,7 +158,7 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
     }
   });
 
-  it("작성 목록에서 조명 보정도 빼고, 옮긴 작업 안내의 자동 명암 버튼은 AI 입체 열기를 요청한다", () => {
+  it("조명 보정 바로가기의 자동 명암 버튼은 AI 입체 열기를 요청한다", () => {
     useI18n.setState({ lang: "ko" });
     const geometries: Array<string | null> = [];
     const listener = (event: Event) => {
@@ -217,15 +172,10 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
       const onAnnounce = vi.fn();
       const store = createStudioAiGenerationQueueStore({ documentId: "doc-relight", storage: createMemoryStorage() });
       render(<StudioAiGenerationQueuePanel documentId="doc-relight" store={store} onAnnounce={onAnnounce} />);
-      const skills = Array.from(screen.getByLabelText("AI 작업 종류").querySelectorAll("option")).map((option) => option.getAttribute("value"));
-      expect(skills).not.toContain("relight");
-      expect(skills).toContain("line-cleanup");
       expect(screen.getByText(/조명 보정은 그림 레이어의 '자동 명암'\(AI 입체\)에서 실제 결과로 해요\./u)).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "자동 명암 열기" }));
       expect(geometries).toEqual(["depth"]);
       expect(onAnnounce).toHaveBeenCalledWith("캔버스에서 그림 레이어를 먼저 골라 주세요. 1분 안에 고르면 바로 열려요.");
-      // REA 8 안내 버튼도 같은 컴포넌트에 그대로 있다.
-      expect(screen.getByRole("button", { name: "AI 지우기·채우기·넓히기 열기" })).toBeTruthy();
     } finally {
       window.removeEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, listener);
       takeStudioShadingAssistRequest();
@@ -233,10 +183,12 @@ describe("StudioAiGenerationQueuePanel (AC-001)", () => {
   });
 
   it("lazy-loads StudioAiGenerationQueuePanel through StudioAiGenerationQueueGateway on click", async () => {
+    useI18n.setState({ lang: "ko" });
     render(<StudioAiGenerationQueueGateway documentId="doc-gateway" />);
     expect(screen.queryByTestId("studio-ai-generation-queue-panel")).toBeNull();
+    expect(screen.getByText("실제 도구")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /AI 생성 검토 큐/ }));
+    fireEvent.click(screen.getByRole("button", { name: /AI 작업 바로가기/ }));
     expect(await screen.findByTestId("studio-ai-generation-queue-panel")).toBeTruthy();
   });
 });

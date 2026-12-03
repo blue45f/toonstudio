@@ -6,6 +6,7 @@ import {
   STUDIO_FREE_LAYER_EDIT_OPEN_EVENT,
 } from "./ai/studio-free-image-layer-edit-request";
 import { STUDIO_FREE_LAYER_EDIT_TARGET_COPY } from "./ai/studio-free-image-layer-edit-target";
+import { isStudioImageFillToolOpenDetail, resolveStudioImageFillToolOpenRequest, STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, STUDIO_IMAGE_FILL_TOOL_TARGET_COPY } from "./ai/studio-image-fill-tools-open-request";
 import { adjustStudioBrushSize } from "./brush/studio-draw-ux";
 import {
   STUDIO_SUB_TOOL_PALETTE_DEFAULT_CATEGORY_ID,
@@ -574,6 +575,27 @@ export function useStudioInspectorAsideModel(
     window.addEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, openShadingAssist);
     return () => window.removeEventListener(STUDIO_SHADING_ASSIST_OPEN_EVENT, openShadingAssist);
   }, [selected, masterEditMode, groups, activeSurfaceReviewLocked, collaborationDocumentLocked, shadingFilterAvailable, inspectorDrawing, visibleRightPanelOpen, inspectorLayout, changeInspectorLayout, setRightPanelOpen, setTool, t]);
+
+  // 같은 열기 요청 패턴으로 "채우기·선화" 탭의 선화 정리·자동 채색 힌트를 연다(AI 작업 바로가기). 패널이 실제로 그려질 때만
+  // 열었다고 답하고, 그림이 없으면 탭만 돌려 두어 1분 안에 그림을 고르면 패널이 대기 요청을 꺼낸다.
+  useEffect(() => {
+    const openImageFillTool = (event: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (!isStudioImageFillToolOpenDetail(detail)) return;
+      const decision = resolveStudioImageFillToolOpenRequest({
+        tool: detail.tool, selected, masterEditMode, groups, reviewLocked: activeSurfaceReviewLocked,
+        collaborationLocked: collaborationDocumentLocked, readable: Boolean(selectedReadableImageSource),
+        workAssetReason: selectedWorkAssetDestructiveEditReason, drawing: inspectorDrawing, panelOpen: visibleRightPanelOpen, layout: inspectorLayout,
+      });
+      detail.outcome = decision.outcome;
+      if (decision.code) detail.reason = t(...STUDIO_IMAGE_FILL_TOOL_TARGET_COPY[decision.code]);
+      if (decision.effects.selectTool) setTool("select");
+      if (decision.effects.openRightPanel) setRightPanelOpen(true);
+      if (decision.effects.layout) changeInspectorLayout(decision.effects.layout);
+    };
+    window.addEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, openImageFillTool);
+    return () => window.removeEventListener(STUDIO_IMAGE_FILL_TOOL_OPEN_EVENT, openImageFillTool);
+  }, [selected, masterEditMode, groups, activeSurfaceReviewLocked, collaborationDocumentLocked, selectedReadableImageSource, selectedWorkAssetDestructiveEditReason, inspectorDrawing, visibleRightPanelOpen, inspectorLayout, changeInspectorLayout, setRightPanelOpen, setTool, t]);
 
   const shouldMountImageInspectorTab = (tab: StudioImageInspectorSection) =>
     activeImageInspectorTab === tab || activatedImageInspectorTabs.has(tab);

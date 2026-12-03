@@ -5,9 +5,11 @@ import {
   buildStudioShadingAssistDraft,
   computeOpaqueSilhouetteDistanceField,
   normalizeShadingAssistOptions,
+  sampleStudioShadingLineWalls,
   shadingAssistLightVector,
   type StudioShadingNormalField,
 } from "../studio-shading-assist";
+import { countStudioShadingLineParts } from "../shading/studio-shading-lineart-barrier";
 
 import type { StudioImageDataLike } from "../studio-filters";
 
@@ -323,5 +325,40 @@ describe("buildStudioShadingAssistDraft — 실루엣 선 벽(REA 10회차)", ()
     // 위쪽 광원: 위 부위의 아래 가장자리(벽 바로 위, y=9)가 벽 없을 때보다 더 어둡다.
     expect(maskAlphaAt(parts.mask, 12, 9)).toBeGreaterThan(maskAlphaAt(plain.mask, 12, 9));
     expect(fnv(parts.mask.data)).not.toBe(fnv(plain.mask.data));
+  });
+
+  it("부위 나누기 세기 β가 0에서 첫 칸(0.01)으로 움직여도 그림자·림이 뛰지 않는다(β에 연속)", () => {
+    const { source, walls } = stackedBands();
+    const lit = { ...options, rimLightStrength: 60, lightLayer: true } as const;
+    const zero = buildStudioShadingAssistDraft(source, lit, null, { ...walls, strength: 0 });
+    const first = buildStudioShadingAssistDraft(source, lit, null, { ...walls, strength: 0.01 });
+    const full = buildStudioShadingAssistDraft(source, lit, null, { ...walls, strength: 1 });
+    if (zero.status !== "created" || first.status !== "created" || full.status !== "created" || !zero.light || !first.light || !full.light) throw new Error("초안 없음");
+    const maxDiff = (a: Uint8ClampedArray, b: Uint8ClampedArray) => a.reduce((max, value, index) => Math.max(max, Math.abs(value - (b[index] ?? 0))), 0);
+    expect(maxDiff(first.light.data, zero.light.data)).toBeLessThanOrEqual(8);
+    expect(maxDiff(first.mask.data, zero.mask.data)).toBeLessThanOrEqual(8);
+    // β = 1에서는 부위 테두리 림이 실제로 달라진다(섞기가 아무 일도 안 하는 것이 아니다).
+    expect(maxDiff(full.light.data, zero.light.data)).toBeGreaterThan(8);
+  });
+});
+
+describe("sampleStudioShadingLineWalls — 미리보기·커밋 같은 벽", () => {
+  it("1024에서 320으로 줄여도 2px 사선 벽이 끊기지 않아 부위가 합쳐지지 않는다(최대 풀링)", () => {
+    const size = 1024;
+    const data = new Uint8Array(size * size);
+    for (let y = 0; y < size; y += 1) for (let t = 0; t < 2; t += 1) data[y * size + 200 + Math.floor(0.3 * y) + t] = 1;
+    const work = { data, width: size, height: size };
+    expect(countStudioShadingLineParts(new Uint8Array(size * size).fill(1), data, size, size, 100)).toBe(2);
+    const preview = sampleStudioShadingLineWalls(work, 320, 320);
+    if (!preview) throw new Error("표본 없음");
+    expect(countStudioShadingLineParts(new Uint8Array(320 * 320).fill(1), preview, 320, 320, 10)).toBe(2);
+  });
+
+  it("같은 크기면 그대로이고, 키울 때는 가장 가까운 표본이다", () => {
+    const walls = { data: Uint8Array.from([1, 0, 0, 1]), width: 2, height: 2 };
+    expect(Array.from(sampleStudioShadingLineWalls(walls, 2, 2) ?? [])).toEqual([1, 0, 0, 1]);
+    expect(Array.from(sampleStudioShadingLineWalls(walls, 4, 2) ?? [])).toEqual([1, 1, 0, 0, 0, 0, 1, 1]);
+    expect(Array.from(sampleStudioShadingLineWalls(walls, 1, 1) ?? [])).toEqual([1]);
+    expect(sampleStudioShadingLineWalls({ data: new Uint8Array(1), width: 2, height: 2 }, 1, 1)).toBeNull();
   });
 });

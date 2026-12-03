@@ -300,6 +300,7 @@ import {
   computeBubbleShapeGeometry,
   hasCustomBubbleShape,
 } from "./lettering/studio-bubble-custom-shape";
+import { studioBubbleSpawnSize } from "./lettering/studio-bubble-spawn-size";
 import {
   installStudioCanvasSpacePanInput,
   installStudioCanvasTouchInput,
@@ -14787,12 +14788,9 @@ const puppetWarpArmed =
     let fill = "#ffffff";
     let textFill = "#111111";
     let text = "대사를 입력";
-    let width = 260;
-    let height = 140;
+    const { width, height } = studioBubbleSpawnSize(variant);
 
     if (variant === "double") {
-      width = 280;
-      height = 180;
       text = "긴 대사를\n이어 입력";
     } else if (variant === "shout") {
       fill = "#fff6d6";
@@ -14805,8 +14803,6 @@ const puppetWarpArmed =
       fill = "#0a0f24";
       textFill = "#38bdf8";
       text = "[ SYSTEM ]\n상태가 업데이트 되었습니다.";
-      width = 280;
-      height = 150;
     } else if (variant === "angry") {
       fill = "#1f0305";
       textFill = "#ef4444";
@@ -14818,8 +14814,6 @@ const puppetWarpArmed =
       fill = "#fff1f2";
       textFill = "#e11d48";
       text = "두근..🩷";
-      width = 200;
-      height = 180;
     }
 
     const [cx, cy] = spawnCenter({ width, height, margin: 8 }, at);

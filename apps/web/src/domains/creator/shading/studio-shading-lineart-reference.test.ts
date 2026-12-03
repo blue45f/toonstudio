@@ -5,6 +5,7 @@ import {
   pickDefaultStudioShadingLineArt,
   sameStudioShadingLineArtKey,
   studioShadingLineArtKey,
+  studioShadingLineArtTargetBlock,
   toStudioFillReferenceLayer,
   type StudioShadingImageElement,
 } from "./studio-shading-lineart-reference";
@@ -63,14 +64,44 @@ describe("자동 명암 선화 참조 — 매핑과 키", () => {
     });
   });
 
-  it("src·변형이 바뀌면 다른 키이고 같은 값이면 같은 키다", () => {
-    const target = toStudioFillReferenceLayer(TARGET, []);
-    const line = toStudioFillReferenceLayer(LINE_NEAR, []);
-    const key = studioShadingLineArtKey(target, line);
-    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...target }, { ...line }))).toBe(true);
-    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(target, { ...line, src: "data:new" }))).toBe(false);
-    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(target, { ...line, rotation: 5 }))).toBe(false);
-    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...target, flipped: true }, line))).toBe(false);
+  it("대상은 변형·자연 크기·기울임만, 선화는 src·변형·기울임을 키에 담는다(대상 src·선화 불투명도는 담지 않는다)", () => {
+    const natural = { width: 400, height: 400 };
+    const key = studioShadingLineArtKey(TARGET, natural, LINE_NEAR);
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...TARGET }, { ...natural }, { ...LINE_NEAR }))).toBe(true);
+    // 대상에 획을 그어 src만 바뀌면 합성 키는 같다(마스크 단계만 다시 한다).
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...TARGET, src: "data:stroked" }, natural, LINE_NEAR))).toBe(true);
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, { width: 800, height: 800 }, LINE_NEAR))).toBe(false);
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, natural, { ...LINE_NEAR, src: "data:new" }))).toBe(false);
+    // 불투명도는 합성에 굽지 않으므로 바꿔도 다시 합성하지 않는다.
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, natural, { ...LINE_NEAR, opacity: 0.4 }))).toBe(true);
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, natural, { ...LINE_NEAR, rotation: 5 }))).toBe(false);
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey(TARGET, natural, { ...LINE_NEAR, skewY: 4 }))).toBe(false);
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...TARGET, flipped: true }, natural, LINE_NEAR))).toBe(false);
+    expect(sameStudioShadingLineArtKey(key, studioShadingLineArtKey({ ...TARGET, skewX: 3 }, natural, LINE_NEAR))).toBe(false);
     expect(sameStudioShadingLineArtKey(key, null)).toBe(false);
+  });
+});
+
+describe("자동 명암 선화 참조 — 쓸 수 없는 후보", () => {
+  it("기울임·켜진 레이어 마스크·아래 클리핑·팀 소재/3D 원본은 이유와 함께 남고 기본값이 되지 않는다", () => {
+    const skewed = image("skewed", { fillReference: true, skewX: 8 });
+    const masked = image("masked", { layerRole: "lineart", maskSrc: "data:image/png;base64,MASK" });
+    const maskOff = image("mask-off", { layerRole: "lineart", maskSrc: "data:image/png;base64,MASK", maskEnabled: false });
+    const clipped = image("clipped", { layerRole: "lineart", clipBelow: true });
+    const team = image("team", { layerRole: "lineart", src: "work-asset://work/asset-1" });
+    const opfs = image("opfs", { layerRole: "lineart", src: "studio-opfs-cas:sha256:abc" });
+    const candidates = collectStudioShadingLineArtCandidates({ elements: [TARGET, maskOff, team, opfs, clipped, masked, skewed], groups: [] }, TARGET.id);
+    expect(candidates.map((candidate) => [candidate.id, candidate.unavailable])).toEqual([
+      ["skewed", "skewed"], ["masked", "masked"], ["clipped", "clipped"], ["opfs", "unreadable"], ["team", "unreadable"], ["mask-off", null],
+    ]);
+    // 참조 플래그가 켜진 기울인 레이어는 건너뛰고 대상 위 가장 가까운 쓸 수 있는 선화 역할을 고른다.
+    expect(pickDefaultStudioShadingLineArt(candidates)).toBe("mask-off");
+  });
+
+  it("기울인 대상은 선화와 맞출 수 없어 후보를 만들지 않는다", () => {
+    const skewedTarget = { ...TARGET, skewY: -10 };
+    expect(studioShadingLineArtTargetBlock(skewedTarget)).toBe("skewed");
+    expect(studioShadingLineArtTargetBlock(TARGET)).toBeNull();
+    expect(collectStudioShadingLineArtCandidates({ elements: [skewedTarget, LINE_NEAR], groups: [] }, TARGET.id)).toEqual([]);
   });
 });

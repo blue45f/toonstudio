@@ -163,7 +163,10 @@ export function StudioShadingAssistWiredPanel({
     readonly work: StudioImageDataLike | null;
     readonly natural: { readonly width: number; readonly height: number };
   } | null>(null);
+  /** 디코드에 실패한 src(선화 참조를 "읽지 못함"으로 알리고 막지 않는다). */
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
+  const lineArtGroupRef = useRef<HTMLDivElement | null>(null);
   const geometryGroupRef = useRef<HTMLDivElement | null>(null);
   const commitRef = useRef(onCommitShading);
   const mountedRef = useRef(true);
@@ -178,7 +181,7 @@ export function StudioShadingAssistWiredPanel({
   }, []);
 
   const mode = MODE_OF[options.shadingModel ?? "spherical-volume"];
-  const lineArt = useStudioShadingLineArt({ context: shadingLayers, target: selected, src: effectiveSrc, work: decoded?.work ?? null, workSrc: decoded?.src ?? null, active: mode !== "flat", decodeSource });
+  const lineArt = useStudioShadingLineArt({ context: shadingLayers, target: selected, src: effectiveSrc, work: decoded?.work ?? null, workSrc: decoded?.src ?? null, natural: decoded?.natural ?? null, workFailed: failedSrc === effectiveSrc, active: mode !== "flat" });
   const depth = useStudioShadingDepth({
     active: mode === "ai",
     targetId: selected.id,
@@ -204,12 +207,15 @@ export function StudioShadingAssistWiredPanel({
     void decodeSource(effectiveSrc)
       .then((image) => {
         if (cancelled) return;
+        setFailedSrc(null);
         const natural = { width: image.width, height: image.height };
         const work = shaped ? fitStudioShadingRaster(image, workMaxSide) : null;
         setDecoded({ src: effectiveSrc, sample: fitStudioShadingRaster(aiMode && work ? work : image, PREVIEW_SAMPLE_SIDE), work, natural });
       })
       .catch(() => {
-        if (!cancelled) setDecoded(null);
+        if (cancelled) return;
+        setDecoded(null);
+        setFailedSrc(effectiveSrc);
       });
     return () => {
       cancelled = true;
@@ -240,17 +246,22 @@ export function StudioShadingAssistWiredPanel({
     setOptions((prev) => normalizeShadingAssistOptions({ ...prev, shadingModel: next === "flat" ? "linear" : "spherical-volume" }));
   };
 
-  // 모드 패널·생성 큐·확장 도구·AI 도구 팝오버의 열기 요청을 꺼내 AI 입체를 고르고 섹션을 보이게 한다(자동 실행은 없음).
+  // 모드 패널·생성 큐·확장 도구·AI 도구 팝오버의 열기 요청을 꺼내 섹션을 보이게 한다(자동 실행은 없음). "depth"면 AI 입체를
+  // 고르고 형태 읽기에, 형태 지정이 없으면(확장 도구 카드) 선화 참조 줄에 초점을 두고 안내를 남긴다.
   const pendingRequest = useSyncExternalStore(subscribeStudioShadingAssistRequest, getStudioShadingAssistRequestSnapshot, () => null);
   useEffect(() => {
     if (!pendingRequest) return;
     const request = takeStudioShadingAssistRequest();
-    if (request?.geometry !== "depth") return;
-    setLightLayerOn(true);
-    setOptions((prev) => normalizeShadingAssistOptions({ ...prev, shadingModel: "depth", toneSteps: 2, coverage: 50, softness: 30 }));
+    if (!request) return;
+    if (request.geometry === "depth") {
+      setLightLayerOn(true);
+      setOptions((prev) => normalizeShadingAssistOptions({ ...prev, shadingModel: "depth", toneSteps: 2, coverage: 50, softness: 30 }));
+    } else {
+      setStatusMessage(t("studio.expandedUnderpainting.opened", "자동 명암을 열었어요. 선화 레이어를 '참조'로 두면 선으로 부위를 나눠 읽어요."));
+    }
     rootRef.current?.scrollIntoView?.({ block: "nearest" });
-    geometryGroupRef.current?.focus();
-  }, [pendingRequest]);
+    (request.geometry === "depth" ? geometryGroupRef.current : lineArtGroupRef.current)?.focus();
+  }, [pendingRequest, t]);
 
   const lightBallValue: ShadingLightBallState = {
     azimuthDeg: options.azimuthDeg,
@@ -327,9 +338,10 @@ export function StudioShadingAssistWiredPanel({
       setStatusMessage(t("studio.shadingDepth.error.unreadable", "그림 픽셀을 읽지 못했어요. 그림 파일을 다시 올려 주세요."));
       return;
     }
-    // 그림을 바꾼 뒤 늦게 끝난 결과가 덮어쓰지 않게 시작할 때의 src를 함께 보낸다. 선화를 읽는 중이거나 읽은 뒤 바뀌었으면 넣지 않는다.
+    // 그림을 바꾼 뒤 늦게 끝난 결과가 덮어쓰지 않게 시작할 때의 src를 함께 보낸다. 선화를 읽는 중이면(단추도 꺼진다) 기다리고,
+    // 미리보기 뒤 선 벽이 실제로 바뀌었을 때만 "바뀌었어요"라고 알린다. 대상을 읽지 못한 unavailable은 막지 않는다.
     const changedLineArt = t("studio.shadingLineArt.error.changed", "선화가 바뀌었어요. 잠시 뒤 다시 눌러 주세요.");
-    if (lineArt.phase === "loading") return setStatusMessage(changedLineArt);
+    if (lineArt.phase === "loading") return setStatusMessage(t("studio.shadingLineArt.error.stillLoading", "선화를 아직 읽는 중이에요. 다 읽은 뒤 다시 눌러 주세요."));
     const [usedWalls, usedLineArt] = [lineArt.walls, lineArt.selectedName];
     const expectedSrc = selected.src;
     const geometry = mode === "ai" ? depth.geometry : null;
@@ -397,7 +409,7 @@ export function StudioShadingAssistWiredPanel({
   const rimWidthPx = options.rimLightWidthPx ?? 3;
   const rimStrength = Math.round(options.rimLightStrength ?? 0);
   const lightStrength = Math.round(options.lightStrength ?? 60);
-  const commitBlocked = busy || !effectiveSrc || (mode === "ai" && !depth.geometry);
+  const commitBlocked = busy || !effectiveSrc || (mode === "ai" && !depth.geometry) || lineArt.phase === "loading";
   const shadowPercent = Math.round((livePreviewDraft?.status === "created" ? livePreviewDraft.coverageRatio : 0) * 100);
   const previewSummary = t("studio.shadingDepth.preview.summary", { azimuth: Math.round(options.azimuthDeg), elevation: elevationDeg, percent: shadowPercent }, "빛 방위 {azimuth}°·고도 {elevation}°, 그림자 비율 {percent}%");
 
@@ -420,7 +432,7 @@ export function StudioShadingAssistWiredPanel({
         disabled={busy}
         groupRef={geometryGroupRef}
       />
-      <StudioShadingLineArtControls state={lineArt} mode={mode} disabled={busy} />
+      <StudioShadingLineArtControls state={lineArt} mode={mode} disabled={busy} groupRef={lineArtGroupRef} />
 
       {/* 상단: 간편 9방향 광원 프리셋 + 캔버스 광원 볼 토글 */}
       <div className="flex flex-wrap items-center justify-end gap-2">

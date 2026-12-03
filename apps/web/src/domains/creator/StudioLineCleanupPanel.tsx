@@ -2,6 +2,7 @@ import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { Loader2, PenTool } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useStudioImageFillToolFocus } from "./ai/useStudioImageFillToolFocus";
 import { cleanupLineArt, DEFAULT_LINE_ART_CLEANUP, LINE_ART_CLEANUP_RANGES } from "./studio-line-cleanup";
 
 // StudioImageFilterPanel과 동일한 라벨+슬라이더 한 줄 컨벤션(우측 readout 폭 고정).
@@ -27,6 +28,8 @@ export function StudioLineCleanupPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  // AI 작업 바로가기의 "선화 정리 열기" 요청을 받으면 이 카드로 스크롤하고 실행 단추에 초점을 준다.
+  const rootRef = useStudioImageFillToolFocus<HTMLDivElement>("line-cleanup");
   // 큰 스케치는 정리 파이프라인이 눈에 띄게 오래 걸릴 수 있어, 처리 중 다른 요소로 전환/해제되면
   // 언마운트된 패널의 결과가 뒤늦게 도착해 그 사이 다른 요소를 덮어쓸 수 있다(FloodFill과 동일 패턴).
   const mountedRef = useRef(true);
@@ -60,7 +63,7 @@ export function StudioLineCleanupPanel({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3">
+    <div ref={rootRef} data-studio-line-cleanup-panel="true" className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3">
       <div className="flex items-center gap-1.5 text-sm font-medium text-fg">
         <PenTool size={14} />
         스케치 선화 정리

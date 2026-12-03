@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStudioShadingLineBarrier, studioShadingAlphaMask } from "./studio-shading-lineart-barrier";
+import {
+  buildStudioShadingLineBarrier,
+  closeStudioShadingLineArt,
+  maskStudioShadingLineBarrier,
+  studioShadingAlphaMask,
+  studioShadingLineInkImage,
+} from "./studio-shading-lineart-barrier";
 
 import type { StudioImageDataLike } from "../studio-filters";
 
@@ -76,5 +82,35 @@ describe("자동 명암 선 벽", () => {
     target.data[3] = 255;
     target.data[11] = 1;
     expect(Array.from(studioShadingAlphaMask(target))).toEqual([1, 0, 1]);
+  });
+
+  it("투명 바탕 선화는 휘도가 아니라 알파로 읽어 옅은 색·낮은 불투명도 선도 벽이 된다", () => {
+    const mask = twoDiscMask();
+    for (const color of [[230, 230, 235, 255], [20, 20, 30, 60], [250, 200, 210, 140]] as const) {
+      const line = blank(40, 20);
+      for (let y = 0; y < 20; y += 1) line.data.set(color, (y * 40 + 19) * 4);
+      expect(studioShadingLineInkImage(line).mode).toBe("alpha");
+      const result = buildStudioShadingLineBarrier({ reference: line, mask });
+      expect(result, `선 색 ${color.join(",")}`).toMatchObject({ status: "ready", partCount: 2 });
+    }
+    // 알파가 아주 낮은(12.5% 미만) 흔적은 선으로 보지 않는다.
+    const faint = blank(40, 20);
+    for (let y = 0; y < 20; y += 1) faint.data.set([0, 0, 0, 20], (y * 40 + 19) * 4);
+    expect(buildStudioShadingLineBarrier({ reference: faint, mask })).toMatchObject({ status: "refused", reason: "noOverlap" });
+  });
+
+  it("종이가 칠해진(스캔처럼 불투명한 흰 바탕) 선화는 예전처럼 휘도로 읽는다", () => {
+    const scanned = blank(40, 20);
+    for (let index = 0; index < 40 * 20; index += 1) scanned.data.set([250, 250, 245, 255], index * 4);
+    for (let y = 0; y < 20; y += 1) ink(scanned, 19, y);
+    expect(studioShadingLineInkImage(scanned).mode).toBe("luminance");
+    expect(buildStudioShadingLineBarrier({ reference: scanned, mask: twoDiscMask() })).toMatchObject({ status: "ready", partCount: 2 });
+  });
+
+  it("선화 단계(닫힌 벽)와 마스크 단계를 나눠도 한 번에 만든 결과와 같다", () => {
+    const reference = verticalLine(40, 20, 19, [9, 11]);
+    const mask = twoDiscMask();
+    const closed = closeStudioShadingLineArt(reference);
+    expect(maskStudioShadingLineBarrier(closed, mask, 40, 20)).toEqual(buildStudioShadingLineBarrier({ reference, mask }));
   });
 });

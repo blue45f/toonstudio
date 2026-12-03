@@ -27,7 +27,6 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
 import "../shading/studio-shading-depth-i18n";
-import "../shading/studio-shading-lineart-i18n";
 import type { StudioShadingLightBallOverlayProps } from "../shading/StudioShadingLightBallOverlay";
 import type { Studio3dRadialPieMenuProps } from "../studio-3d-ui/Studio3dRadialPieMenu";
 import type { StudioUnified3dStageShellProps } from "../studio-3d-ui/StudioUnified3dStageShell";
@@ -35,6 +34,7 @@ import type { StudioOnCanvasMeshWarpOverlayProps } from "../transform/StudioOnCa
 import type { StudioHandPoseTrianglePadProps } from "../vrm/StudioHandPoseTrianglePad";
 import type { StudioSurfaceBoundStrokeControlsProps } from "../vrm/StudioSurfaceBoundStrokeControls";
 import type { StudioConsistencyAssetStripProps } from "./StudioConsistencyAssetStrip";
+import type { StudioExpandedShadingOpenCardProps } from "./StudioExpandedShadingOpenCard";
 import type { StudioSelectionContextPromptBarProps } from "./StudioSelectionContextPromptBar";
 import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
 import {
@@ -316,30 +316,13 @@ export function StudioExpandedToolUiStage({
         activeCutId: workspace.activeCutId,
         onChangeSlots: (next) => commitWorkspace("consistency-asset-strip", `참고 소재 슬롯 ${next.length}건을 실스토어에 저장했어요.`, (prev) => ({ ...prev, consistencySlots: next }), { slotCount: next.length, activeCutId: workspace.activeCutId }),
       });
-    case "underpainting-panel": {
-      // 고정 크기·가짜 마킹으로 기록만 바꾸고 "영속 반영했어요"라고 알리던 거짓 경로 대신, 선화 참조 자동 명암을 연다(REA 10회차).
-      // 패널·엔진·기록 어댑터는 남기되 무대에서 그리지 않고, 예전 기록은 문서에 반영되지 않았다고 밝혀 보여 준다.
-      const history = workspace.underpainting.outputLayers;
-      return (
-        <div className="space-y-2 rounded-xl border border-line bg-card p-3 text-xs" data-studio-expanded-underpainting="true">
-          <p className="leading-relaxed text-fg-2">{t("studio.expandedUnderpainting.body", "3층 자동 채색은 아직 문서에 그리지 않아요. 선화를 '참조'로 두고 밑색 레이어에서 '자동 명암'을 쓰면 그림자·빛 레이어를 실제로 만들어요.")}</p>
-          <button type="button" className={cn(CHIP_BTN, CHIP_IDLE, "font-semibold")} onClick={() => {
-            const routed = requestStudioShadingAssistOpen(null);
-            const [noticeKey, noticeKo] = routed.outcome === "opened" ? ["studio.expandedUnderpainting.opened", "자동 명암을 열었어요. 선화 레이어를 '참조'로 두면 선으로 부위를 나눠 읽어요."] as const : studioShadingAssistRouteNoticeKey(routed.outcome);
-            onActivity(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
-            if (routed.outcome === "opened") onCloseDrawer?.();
-          }}>
-            {t("studio.expandedUnderpainting.open", "선택한 그림에서 자동 명암 열기")}
-          </button>
-          {history.length > 0 ? (
-            <div data-testid="underpainting-history" className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-[11px] text-fg-3">
-              <span>{t("studio.expandedUnderpainting.history", "이전 기록(문서에는 반영되지 않았어요)")}</span>
-              {history.map((layer) => <span key={layer.id} className="rounded border border-line bg-panel px-2 py-0.5">{layer.labelKo}</span>)}
-            </div>
-          ) : null}
-        </div>
-      );
-    }
+    case "underpainting-panel":
+      // 거짓 경로였던 3층 언더페인팅 패널 대신 정직한 카드(작은 지연 모듈)만 그린다(REA 10회차).
+      return renderModuleComponent<StudioExpandedShadingOpenCardProps>(loadedModule, primaryExportName, {
+        history: workspace.underpainting.outputLayers,
+        onActivity,
+        ...(onCloseDrawer ? { onCloseDrawer } : {}),
+      });
     case "story-find-replace-panel":
       return renderModuleComponent<StudioStoryEditorFindReplaceProps>(loadedModule, primaryExportName, {
         pages: dialoguePages,

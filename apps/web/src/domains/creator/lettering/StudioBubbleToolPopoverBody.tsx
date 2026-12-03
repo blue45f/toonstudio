@@ -1,6 +1,5 @@
 import { MessageCircle, SlidersHorizontal } from "lucide-react";
 import {
-  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -13,6 +12,7 @@ import { StudioAiEmotionBubbleMatcher } from "../ai/studio-ai-emotion-bubble-mat
 
 import { StudioBubbleLibraryPanel } from "./StudioBubbleLibraryPanel";
 import { StudioBubblePresetEditorPanel } from "./StudioBubblePresetEditorPanel";
+import { StudioBubbleScenePlacementDisclosure } from "./StudioBubbleScenePlacementDisclosure";
 import { StudioBubbleVariantGlyph } from "./StudioBubbleVariantGlyph";
 import { StudioParametricEmotionBubblePanel } from "./StudioParametricEmotionBubblePanel";
 import { StudioSmartBubbleCharacterPanel } from "./StudioSmartBubbleCharacterPanel";
@@ -35,15 +35,9 @@ import type { StudioToolBeltContentProps } from "../StudioToolBeltContent";
 import { BUBBLE_VARIANTS, type BubbleVariant } from "../studio-assets";
 
 import { useT } from "@/shared/lib/i18n";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-bubble-tool-i18n";
-
-const LazyStudioScenePlacementSuggestionPanel = lazyRetry(
-  () => import("./StudioScenePlacementSuggestionPanel").then((m) => ({ default: m.StudioScenePlacementSuggestionPanel })),
-  "StudioScenePlacementSuggestionPanel",
-);
 
 export interface StudioBubbleToolPopoverBodyProps {
   readonly toolBelt: StudioToolBeltContentProps;
@@ -89,8 +83,6 @@ export function StudioBubbleToolPopoverBody({
   const [preferences, setPreferences] = useState<BubbleLibraryPreferences>(
     EMPTY_BUBBLE_LIBRARY_PREFERENCES,
   );
-  const [placementOpen, setPlacementOpen] = useState(false);
-  const [placementNotice, setPlacementNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const storage = browserBubbleLibraryStorage();
@@ -150,6 +142,11 @@ export function StudioBubbleToolPopoverBody({
 
   const insertBubble = (id: BubbleVariant) => {
     addBubble(id, undefined, true);
+    markBubbleUsed(id);
+  };
+
+  const insertBubbleAt = (id: BubbleVariant, at: { readonly x: number; readonly y: number }) => {
+    addBubble(id, { x: at.x, y: at.y }, true);
     markBubbleUsed(id);
   };
 
@@ -465,61 +462,13 @@ export function StudioBubbleToolPopoverBody({
         onToggleFavorite={(id) => commitPreferences((current) => toggleBubbleFavorite(current, id))}
       />
 
-      <details
-        onToggle={(event) => setPlacementOpen(event.currentTarget.open)}
-        className="mx-2.5 my-2.5 rounded-xl border border-line bg-card"
-      >
-        <summary className="min-h-11 cursor-pointer px-3 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]">
-          {localizeText(t, "컷 안 말풍선·효과음 자동 배치 추천", "studio.bubble.scenePlacement.summary")}
-        </summary>
-        {placementOpen ? (
-          <div className="space-y-2 border-t border-line p-2.5">
-            {placementNotice ? (
-              <p role="status" className="rounded-lg border border-accent/30 bg-accent-soft/35 px-2.5 py-2 text-xs text-fg-2">
-                {placementNotice}
-              </p>
-            ) : null}
-            <Suspense fallback={<p className="text-xs text-fg-3">씬 배치 제안을 계산하고 있어요.</p>}>
-              <LazyStudioScenePlacementSuggestionPanel
-                scene={{
-                  panel: selectedFrame
-                    ? { x: selectedFrame.x, y: selectedFrame.y, w: selectedFrame.width, h: selectedFrame.height }
-                    : { x: 0, y: 0, w: 720, h: 960 },
-                  figures: [
-                    {
-                      id: "speaker-main",
-                      label: "화자",
-                      bounds: selectedFrame
-                        ? {
-                            x: selectedFrame.x + Math.round(selectedFrame.width * 0.25),
-                            y: selectedFrame.y + Math.round(selectedFrame.height * 0.35),
-                            w: Math.max(120, Math.round(selectedFrame.width * 0.45)),
-                            h: Math.max(160, Math.round(selectedFrame.height * 0.55)),
-                          }
-                        : { x: 200, y: 340, w: 280, h: 480 },
-                    },
-                  ],
-                }}
-                requests={[
-                  {
-                    id: "bubble-suggestion-1",
-                    kind: "balloon",
-                    width: 220,
-                    height: 96,
-                    speakerId: "speaker-main",
-                    text: livePreviewSample,
-                  },
-                ]}
-                onApply={(patches) => {
-                  insertBubble(recommendation?.variant.id ?? "speech");
-                  setPlacementNotice(`추천 배치 ${patches.length}건을 반영해 말풍선을 삽입했어요.`);
-                }}
-                onCancel={() => setPlacementNotice(null)}
-              />
-            </Suspense>
-          </div>
-        ) : null}
-      </details>
+      <StudioBubbleScenePlacementDisclosure
+        frame={selectedFrame}
+        elements={toolBelt.elements}
+        variant={recommendation?.variant.id ?? "speech"}
+        sampleText={livePreviewSample}
+        onInsertBubble={insertBubbleAt}
+      />
     </div>
   );
 }
