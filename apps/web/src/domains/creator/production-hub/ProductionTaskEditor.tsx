@@ -3,6 +3,7 @@ import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-
 import { productionText, useProductionCopy } from "./production-workboard-copy";
 import { CalendarClock, ExternalLink, FileText, ListChecks, MessageSquareMore, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   episodeScope,
   projectScope,
@@ -44,6 +45,7 @@ interface Props {
   readonly presentation?: "dialog" | "drawer";
   /** 있으면 상세 서랍 위쪽에서 상태를 바로 옮길 수 있다(공식 승인은 별도 절차이므로 보드와 같은 이동 규칙을 쓴다). */
   readonly onMoveStatus?: (status: ProductionTaskStatus) => void;
+  readonly handoffReturnHref?: string | null;
 }
 const FIELD =
   "mt-2 min-h-11 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -52,7 +54,7 @@ function toLocalDate(value: string | null): string {
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
-export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute, onClose, presentation = "dialog", onMoveStatus }: Props) {
+export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute, onClose, presentation = "dialog", onMoveStatus, handoffReturnHref }: Props) {
   useProductionCopy();
   const bt = useBilingual("ProductionTaskEditor");
   const drawer = presentation === "drawer";
@@ -195,6 +197,10 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
           composing.current = false;
         }}
       >
+        {handoffReturnHref ? <div className="mb-4">
+          {dirty || busy ? <button type="button" disabled className={buttonClass({ variant: "outline", className: "min-h-11 whitespace-normal" })}>{bt("인계 작업함으로 돌아가기", "Back to handoffs")}</button>
+            : <Link to={handoffReturnHref} className={buttonClass({ variant: "outline", className: "min-h-11 whitespace-normal" })}>{bt("인계 작업함으로 돌아가기", "Back to handoffs")}</Link>}
+        </div> : null}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="rounded-full border border-line bg-raised px-3 py-1.5 text-xs font-semibold">

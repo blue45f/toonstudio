@@ -30,6 +30,7 @@ import {
 } from "./fan-cafe-constants";
 import FanPostCard from "./fan-cafe-post-card";
 import { FanPostCardSkeleton } from "./fan-cafe-post-card-skeleton";
+import { FAN_CAFE_SEARCH_LIMIT, useFanCafeSearch, type FanCafeRouteSearch } from "./use-fan-cafe-search";
 
 import type { FanCafePost, FanCafePostKind, FanCafeScopeFilter } from "@/shared/lib/types";
 
@@ -76,6 +77,7 @@ export function FanCafePanel({
   composeLock = null,
   emptyGuide,
   hideSpaceGuide = false,
+  routeSearch,
   onTopLevelReplyDelta,
   onTopLevelPostCreated,
 }: {
@@ -88,6 +90,7 @@ export function FanCafePanel({
   emptyGuide?: FanCafeEmptyGuide;
   /** 글을 쓸 수 없는 통합 피드에서 "대화 공간 고르기" 안내를 숨긴다(페이지가 같은 입구를 이미 보여줄 때). */
   hideSpaceGuide?: boolean;
+  routeSearch?: FanCafeRouteSearch;
   onTopLevelReplyDelta?: (post: FanCafePost, delta: number) => void;
   onTopLevelPostCreated?: (post: FanCafePost) => void;
 }) {
@@ -101,8 +104,8 @@ export function FanCafePanel({
   const [filterKind, setFilterKind] = useState<FanCafeKindFilter>(initialKind);
   const [composeKind, setComposeKind] = useState<FanCafePostKind>(initialKind === "all" ? "talk" : initialKind);
   const [sort, setSort] = useState<"popular" | "recent">("recent");
-  const [searchText, setSearchText] = useState("");
-  const [queryText, setQueryText] = useState("");
+  const { searchField, queryText, resetSearch } = useFanCafeSearch(routeSearch);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [selectedTagState, setSelectedTagState] = useState<{ context: string; tag: string | null }>({
     context: "",
     tag: null,
@@ -123,7 +126,7 @@ export function FanCafePanel({
   const [refreshTick, setRefreshTick] = useState(0);
   const [showMyPostsOnly, setShowMyPostsOnly] = useState(false);
   const [postPulse, setPostPulse] = useState(0);
-  const postsRequestSignatureRef = useRef("");
+  const postsRequestRef = useRef<{ signature: string; signal?: AbortSignal; ready: boolean }>({ signature: "", ready: false });
   const postPulseTimerRef = useRef<number | null>(null);
   const celebrate = useCelebrate();
   const selectedTagContext = `${scope}|${targetId ?? ""}`;
@@ -183,26 +186,14 @@ export function FanCafePanel({
   }, [filterKind, scope, selectedTag, showOnlyMine, sort, targetId]);
 
   const requestSignature = useMemo(
-    () => `${scope}|${targetId ?? ""}|${filterKind}|${sort}|${selectedTag ?? ""}|${queryText}|${showOnlyMine}`,
-    [filterKind, queryText, scope, selectedTag, showOnlyMine, sort, targetId],
+    () => JSON.stringify([scope, targetId, filterKind, sort, selectedTag, queryText, showOnlyMine, userId]),
+    [filterKind, queryText, scope, selectedTag, showOnlyMine, sort, targetId, userId],
   );
 
   const canComposePost = scope !== "all" && Boolean(targetId);
   const isUnifiedFlat = scope === "all" && hideSpaceGuide;
   const showSideColumn = canComposePost || !hideSpaceGuide;
   const authHeaders = useMemo(() => (sessionToken ? { "x-user-id": sessionToken } : undefined), [sessionToken]);
-
-  useEffect(() => {
-    const normalized = searchText.trim().toLowerCase();
-    if (normalized === queryText) return;
-    const timer = setTimeout(() => {
-      setLoading(true);
-      setLoadError(null);
-      setError(null);
-      setQueryText(normalized);
-    }, 220);
-    return () => clearTimeout(timer);
-  }, [queryText, searchText]);
 
   useEffect(() => {
     if (!autoRefreshEnabled) return;
@@ -328,15 +319,16 @@ export function FanCafePanel({
   }
 
   useEffect(() => {
-    const isContextChanged = postsRequestSignatureRef.current !== requestSignature;
-    postsRequestSignatureRef.current = requestSignature;
-
+    const isContextChanged = postsRequestRef.current.signature !== requestSignature;
     const controller = new AbortController();
+    const request = { signature: requestSignature, signal: controller.signal, ready: false };
+    postsRequestRef.current = request;
     const resetTimer = globalThis.setTimeout(() => {
       if (controller.signal.aborted) return;
       setLoading(true);
       setLoadError(null);
       if (isContextChanged) {
+        setError(null);
         setPostPulse(0);
         setPosts([]);
         setHasMore(false);
@@ -359,6 +351,7 @@ export function FanCafePanel({
         if (controller.signal.aborted) return;
         globalThis.clearTimeout(resetTimer);
         if (!Array.isArray(data.items)) throw new Error("invalid payload");
+        request.ready = true;
         const nextItems = ensureArray(data.items) as FanCafePost[];
         let incomingPosts = 0;
 
@@ -392,7 +385,7 @@ export function FanCafePanel({
       })
       .finally(() => {
         globalThis.clearTimeout(resetTimer);
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) { setLoading(false); setLoadingMore(false); }
       });
     return () => {
       globalThis.clearTimeout(resetTimer);
@@ -401,7 +394,8 @@ export function FanCafePanel({
   }, [apiQuery, authHeaders, queryText, refreshTick, requestSignature, sort]);
 
   async function loadMore() {
-    if (!nextCursor || loadingMore || !hasMore) return;
+    const { signal, signature, ready } = postsRequestRef.current;
+    if (!ready || !signal || signal.aborted || signature !== requestSignature || !nextCursor || loadingMore || !hasMore) return;
     setLoadingMore(true);
     setError(null);
     const params = new URLSearchParams(apiQuery);
@@ -414,18 +408,21 @@ export function FanCafePanel({
         nextCursor?: string | null;
         hasMore?: boolean;
       }>(`/community/posts?${params.toString()}`, {
-        headers: authHeaders,
+        signal, headers: authHeaders,
         errorMessage: MORE_POSTS_LOAD_ERROR(),
       });
+      if (signal.aborted) return;
       if (!Array.isArray(data.items)) throw new Error("invalid payload");
       const nextItems = ensureArray<FanCafePost>(data.items);
       setPosts((current) => [...current, ...nextItems]);
       setNextCursor(data.nextCursor ?? null);
       setHasMore(Boolean(data.hasMore));
     } catch (caught) {
-      setError(await getApiErrorMessage(caught, MORE_POSTS_LOAD_ERROR()));
+      if (signal.aborted) return;
+      const message = await getApiErrorMessage(caught, MORE_POSTS_LOAD_ERROR());
+      if (!signal.aborted) setError(message);
     } finally {
-      setLoadingMore(false);
+      if (!signal.aborted) setLoadingMore(false);
     }
   }
 
@@ -572,17 +569,17 @@ export function FanCafePanel({
           <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
             <input
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              maxLength={80}
+              ref={searchInputRef}
+              {...searchField}
+              maxLength={FAN_CAFE_SEARCH_LIMIT}
               aria-label={bi("팬카페 글 검색 (제목·본문 키워드)", "Search fan cafe posts (title and body)")}
               placeholder={bi("제목·본문 검색", "Search title and body")}
               className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-canvas pl-9 pr-8 text-sm text-fg outline-none transition-colors duration-150 placeholder:text-fg-3 focus:border-accent motion-reduce:transition-none"
             />
-            {searchText ? (
+            {searchField.value ? (
               <button
                 type="button"
-                onClick={() => setSearchText("")}
+                onClick={() => { resetSearch(); searchInputRef.current?.focus(); }}
                 aria-label={bi("검색어 지우기", "Clear search")}
                 className="absolute right-0 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-md text-fg-3 hover:text-fg"
               >
@@ -826,8 +823,7 @@ export function FanCafePanel({
                   <button
                     type="button"
                     onClick={() => {
-                      setSearchText("");
-                      setQueryText("");
+                      resetSearch();
                       setFilterKind("all");
                       setSelectedTagFilter(null);
                       setShowMyPostsOnly(false);

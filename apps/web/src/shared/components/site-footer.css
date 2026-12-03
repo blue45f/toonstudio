@@ -46,6 +46,7 @@
 .site-footer a:hover { color: var(--color-fg); text-decoration: underline; text-underline-offset: 3px; }
 .site-footer .site-footer__brand:hover { text-decoration: none; }
 .site-footer a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.site-footer a[aria-current="page"] { color: var(--color-fg); font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
 /* 본문에 채움 주 행동이 이미 있으므로 푸터 시작 링크는 테두리형 보조 행동이다. */
 .site-footer .site-footer__create { flex: none; padding-inline: 1rem; border: 1px solid var(--color-line-strong); background: transparent; color: var(--color-fg); font-size: .8125rem; font-weight: 600; }
 .site-footer .site-footer__create:hover { border-color: var(--color-fg-2); background: transparent; color: var(--color-fg); text-decoration: none; }

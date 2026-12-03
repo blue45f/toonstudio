@@ -6,8 +6,9 @@ import type { ProductionProjectAggregate, ProductionTaskStatus } from "@toonstud
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import type { ProductionClientCommand } from "./production-api";
+import { ProductionCommandRevisionChangedError, type ProductionCommandExecutor } from "./production-command-execution";
 import { buildDivisionHandoffQueue, divisionQueueCandidateMatches, type DivisionQueueFilter } from "./production-division-handoff-queue";
+import { handoffTaskDetailHref } from "./production-handoff-task-link-model";
 import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionAssignmentName, productionProcessLabel, submissionStatusLabel, taskStatusLabel } from "./production-labels";
 import { ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
@@ -17,7 +18,9 @@ export interface ProductionDivisionHandoffTriageSuiteProps {
   readonly episodeId: string | null;
   readonly episodeLabel: string;
   readonly canEdit: boolean;
-  readonly execute: (command: ProductionClientCommand, message: string) => Promise<void>;
+  readonly execute: ProductionCommandExecutor;
+  readonly refresh?: () => Promise<void>;
+  readonly hasUnconfirmedCommand?: boolean;
 }
 
 function actionLabel(status: ProductionTaskStatus, bt: (ko: string, en: string) => string): string {
@@ -31,12 +34,13 @@ export function ProductionDivisionHandoffTriageSuite(props: ProductionDivisionHa
   return <DivisionHandoffQueue key={`${props.aggregate.projectId}:${props.episodeId ?? "all"}`} {...props} />;
 }
 
-function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, execute }: ProductionDivisionHandoffTriageSuiteProps) {
+function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, execute, refresh, hasUnconfirmedCommand = false }: ProductionDivisionHandoffTriageSuiteProps) {
   const bt = useBilingual("ProductionDivisionHandoffQueue");
   const [filter, setFilter] = useState<DivisionQueueFilter>("all");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(20);
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [checkingResult, setCheckingResult] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const busy = useRef(false);
@@ -62,7 +66,7 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
   const matches = entries.filter((entry) => divisionQueueCandidateMatches(entry, filter) && words.every((word) =>
     `${entry.task.title} ${productionProcessLabel(aggregate, entry.task.processKey, bt)} ${entry.task.assignmentIds.map((id) => productionAssignmentName(aggregate, id)).join(" ")}`.normalize("NFKC").toLocaleLowerCase().includes(word)));
   const move = async (id: string) => {
-    if (!canEdit || busy.current) return;
+    if (!canEdit || busy.current || hasUnconfirmedCommand) return;
     const entry = entries.find((item) => item.task.id === id);
     if (!entry?.action) return;
     const preview = previewProductionBoardMove(aggregate, [id], entry.action.target, new Date().toISOString());
@@ -70,13 +74,28 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
     busy.current = true; setPendingId(id); setError(null); setNotice(null);
     try {
       const message = bt(`${entry.task.title}: ${actionLabel(entry.action.target, bt)} 완료`, `${entry.task.title}: ${actionLabel(entry.action.target, bt)} completed`);
-      await execute({ type: "transition-task-batch", transitions: preview.transitions }, message);
+      await execute({ type: "transition-task-batch", transitions: preview.transitions }, message, { expectedRevision: aggregate.revision });
       if (mounted.current) setNotice(message);
     } catch (cause) {
-      if (mounted.current) setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 현재 작업 상태를 확인한 뒤 다시 시도하세요.", "Could not save. Check the current task state and try again."));
+      if (mounted.current && (!refresh || cause instanceof ProductionCommandRevisionChangedError)) {
+        setError(cause instanceof Error ? cause.message : bt("저장하지 못했어요. 현재 작업 상태를 확인한 뒤 다시 시도하세요.", "Could not save. Check the current task state and try again."));
+      }
     } finally {
       busy.current = false;
       if (mounted.current) setPendingId(null);
+    }
+  };
+  const checkPreviousResult = async () => {
+    if (!refresh || busy.current || !hasUnconfirmedCommand) return;
+    busy.current = true;
+    setCheckingResult(true);
+    setError(null);
+    setNotice(null);
+    try { await refresh(); }
+    catch { if (mounted.current) setError(bt("저장 결과를 확인하지 못했어요. 연결을 확인하고 다시 시도하세요.", "Could not check the save result. Check your connection and try again.")); }
+    finally {
+      busy.current = false;
+      if (mounted.current) setCheckingResult(false);
     }
   };
   return <ProductionSectionCard
@@ -97,15 +116,20 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
         <input value={query} onChange={(event) => { setQuery(event.target.value); setLimit(20); }} className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent" />
       </label>
       {!canEdit ? <p className="text-xs text-fg-2">{bt("조회 권한으로 열었어요. 인계 상태 변경에는 프로젝트 편집 권한이 필요해요.", "Opened with view access. Project edit permission is required to move work.")}</p> : null}
+      {hasUnconfirmedCommand && pendingId === null ? <div className="rounded-xl border border-warn/35 bg-warn/10 p-3">
+        <p role="status" className="text-xs leading-5 text-fg">{bt("이 프로젝트에 결과를 확인할 저장 요청이 있어요. 이전 요청을 확인한 뒤 다음 인계 상태를 변경할 수 있어요.", "A save result for this project needs to be checked before you can move another handoff task.")}</p>
+        {refresh ? <button type="button" disabled={checkingResult} onClick={() => void checkPreviousResult()}
+          className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11" })}>
+          {checkingResult ? bt("저장 결과 확인 중…", "Checking the save result…") : bt("이전 저장 결과 확인", "Check the previous save")}
+        </button> : null}
+      </div> : null}
       {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-3 text-sm text-fg">{error}</p> : null}
       {notice ? <p role="status" className="rounded-xl border border-good/30 bg-good/10 p-3 text-sm text-fg">{notice}</p> : null}
       {matches.length ? <ul className="space-y-3">
         {matches.slice(0, limit).map((entry) => {
           const { task, action } = entry;
           const incomplete = entry.dependencies.filter((dependency) => !dependency.complete);
-          const taskHref = new URLSearchParams({ openTask: task.id });
-          if (entry.episodeId) taskHref.set("boardEpisode", entry.episodeId);
-          const boardHref = `/production/projects/${encodeURIComponent(aggregate.projectId)}/production?${taskHref.toString()}`;
+          const boardHref = handoffTaskDetailHref(aggregate.projectId, task, episodeId);
           const reviewQuery = new URLSearchParams({ task: task.id });
           if (entry.episodeId) reviewQuery.set("episode", entry.episodeId);
           const reviewHref = `/production/projects/${encodeURIComponent(aggregate.projectId)}/review?${reviewQuery.toString()}`;
@@ -125,7 +149,7 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
               <div className="rounded-xl border border-line bg-card p-3">
                 <p className="font-bold text-fg">{bt("받을 작업과 고정 입력", "Upstream work and pinned inputs")}</p>
                 {entry.dependencies.length ? <ul className="mt-2 space-y-1.5">{entry.dependencies.map((dependency) => <li key={dependency.id}>
-                  {dependency.task ? <Link to={`/production/projects/${encodeURIComponent(aggregate.projectId)}/production?openTask=${encodeURIComponent(dependency.id)}`} className="inline-flex min-h-11 items-center gap-1.5 break-words text-fg-2 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent">
+                  {dependency.task ? <Link to={handoffTaskDetailHref(aggregate.projectId, dependency.task, episodeId)} className="inline-flex min-h-11 items-center gap-1.5 break-words text-fg-2 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent">
                     <span aria-hidden="true">{dependency.complete ? "✓" : "→"}</span>{dependency.task.title} · {taskStatusLabel(dependency.task.status, bt)}
                     {!dependency.complete && ["approved", "done"].includes(dependency.task.status) ? <span className="text-warn">{bt("최신 승인본 확인 필요", "Check current approved outputs")}</span> : null}
                   </Link> : <p className="break-all text-bad">{bt("선행 작업을 찾을 수 없어요", "Upstream task not found")}: {dependency.id}</p>}
@@ -149,7 +173,7 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
             </div>
             {action && !action.preview.allowed ? <p className="mt-3 rounded-lg border border-warn/30 bg-warn/10 p-2.5 text-xs text-fg">{action.preview.reason}</p> : null}
             <div className="mt-3 flex flex-wrap gap-2">
-              {action ? <button type="button" disabled={!canEdit || pendingId !== null || !action.preview.allowed} onClick={() => void move(task.id)} className={buttonClass({ className: "min-h-11 gap-1.5" })}>
+              {action ? <button type="button" disabled={!canEdit || pendingId !== null || hasUnconfirmedCommand || checkingResult || !action.preview.allowed} onClick={() => void move(task.id)} className={buttonClass({ className: "min-h-11 gap-1.5" })}>
                 {pendingId === task.id ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
                 {actionLabel(action.target, bt)}
               </button> : null}

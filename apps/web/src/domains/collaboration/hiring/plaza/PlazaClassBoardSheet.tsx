@@ -4,8 +4,7 @@
  */
 
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
 import type { AcademyClassroomView } from "@/platform/studio-ecosystem-client";
@@ -55,11 +54,35 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
     };
   }, [open, reloadKey]);
 
+  const handleDialogKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === "Escape" && !event.isComposing) {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusables = panelRef.current?.querySelectorAll<HTMLElement>("button:not([disabled]), input, select, [href]");
+    if (!focusables || focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
   useEffect(() => {
-    if (!open) return;
+    const panel = panelRef.current;
+    if (!open || !panel) return;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    panelRef.current?.querySelector<HTMLElement>("input, button")?.focus();
+    const onKeyDown = (event: KeyboardEvent) => handleDialogKey(event);
+    panel.addEventListener("keydown", onKeyDown);
+    panel.querySelector<HTMLElement>("input, button")?.focus();
     return () => {
+      panel.removeEventListener("keydown", onKeyDown);
       opener?.focus();
     };
   }, [open]);
@@ -87,37 +110,15 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
     }
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const focusables = panelRef.current?.querySelectorAll<HTMLElement>("button:not([disabled]), input, select, [href]");
-    if (!focusables || focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--color-overlay)] md:items-center" data-testid="plaza-class-board-sheet" onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--color-overlay)] md:items-center" data-testid="plaza-class-board-sheet">
+      <button type="button" tabIndex={-1} aria-label={L("닫기", "Close")} className="absolute inset-0" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        onKeyDown={onKeyDown}
-        className="flex max-h-[85dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-raised p-4 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-[var(--elevation-2)] md:rounded-2xl md:pb-4"
+        className="relative flex max-h-[85dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto overscroll-contain rounded-t-2xl border border-line bg-raised p-4 pb-[calc(env(safe-area-inset-bottom)+16px)] shadow-[var(--elevation-2)] md:rounded-2xl md:pb-4"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">

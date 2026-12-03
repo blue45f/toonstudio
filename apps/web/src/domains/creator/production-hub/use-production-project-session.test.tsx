@@ -27,6 +27,24 @@ beforeEach(() => { vi.clearAllMocks(); window.sessionStorage.clear(); useI18n.se
   mocks.save.mockReset(); mocks.save.mockResolvedValue({ aggregate: record("project-a", 2).aggregate }); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); window.sessionStorage.clear(); vi.useRealTimers(); });
 
+it("인계 큐가 읽었던 리비전이 바뀌면 현재 회차에 자동으로 바꿔 보내지 않는다", async () => {
+  const transition: ProductionClientCommand = { type: "transition-task-batch", transitions: [
+    { taskId: "selected-handoff-task", fromStatus: "ready", toStatus: "in-progress" },
+  ] };
+  const { result } = renderHook(() => useProductionProjectSession("project-a", "owner", demo));
+  await waitFor(() => expect(result.current.aggregate?.revision).toBe(1));
+  mocks.load.mockResolvedValue(record("project-a", 2));
+  await act(async () => result.current.refresh());
+  await act(async () => {
+    await expect(result.current.executeStrict(transition, "인계", { expectedRevision: 1 })).rejects.toThrow("인계 작업을 읽은 뒤");
+  });
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(loadProductionCommandRecovery("owner", "project-a")).toBeNull();
+  mocks.save.mockResolvedValue({ aggregate: record("project-a", 3).aggregate });
+  await act(async () => result.current.executeStrict(transition, "인계", { expectedRevision: 2 }));
+  expect(mocks.save).toHaveBeenCalledExactlyOnceWith("project-a", 2, transition, expect.any(String));
+});
+
 describe("공개 인증 세션 준비 경계", () => {
   it("캐시된 계정이 있어도 준비 전에는 조회·poll·저장을 시작하지 않고 준비 후 한 번 읽는다", async () => {
     const intervals = vi.spyOn(window, "setInterval");

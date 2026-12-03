@@ -4,6 +4,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   Logger,
@@ -477,6 +479,11 @@ export class CreatorMarketplaceLibraryService {
       || error instanceof ForbiddenException
       || error instanceof NotFoundException
       || error instanceof ServiceUnavailableException
+      || (
+        (operation === "acquire" || operation === "confirm")
+        && error instanceof HttpException
+        && error.getStatus() === HttpStatus.PAYMENT_REQUIRED
+      )
     ) {
       throw error;
     }

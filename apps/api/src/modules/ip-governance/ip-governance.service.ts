@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 
 import {
   IpGovernanceNotificationService,
@@ -44,6 +44,19 @@ export const TRUST_SEAL_NOT_ISSUED_SUMMARY = "발급된 인증이 없어요";
 
 /** 발급 요청이 전체 단계 수를 밝히지 않았을 때 쓰는 값. 확인한 단계 수는 이 값을 넘을 수 없다. */
 export const DEFAULT_TOTAL_STAGES_COUNT = 10;
+
+interface IssueTrustSealInput {
+  readonly slug: string;
+  readonly seriesTitle: string;
+  readonly verifiedStagesCount?: number;
+  readonly totalStagesCount?: number;
+  readonly commercialAssetsCleared?: boolean;
+  readonly aiTrainingOptOut?: boolean | null;
+  readonly voiceConsentVerified?: boolean;
+  readonly globalLocalesCount?: number;
+  readonly masterAuditHash?: string;
+  readonly issuedAtIso?: string;
+}
 
 export interface ApiEscrowSettlementResponse {
   readonly slug: string;
@@ -175,9 +188,8 @@ function summarizeActiveSeal(level: ApiTrustSealLevel): string {
  * 철회 연동 에스크로 정산을 처리한다.
  *
  * 인증은 운영자 가드를 거친 발급(POST)으로만 생긴다. 공개 조회(GET)는 발급된 인증을 읽기만 하고,
- * 없으면 "발급되지 않음"을 돌려준다. 예전 조회는 처음 보는 slug마다 모든 항목이 참인 인증을 만들어
- * 저장했지만, `IP_GOVERNANCE_POOL`이 어디에서도 주입되지 않아(ip-governance.module.ts·app.module.ts)
- * 그 인증은 프로세스 메모리에만 있었다. 배포로 프로세스가 다시 뜨면 사라지므로 데이터 이관은 필요 없다.
+ * 없으면 "발급되지 않음"을 돌려준다. 이전 수동 스키마에 남은 인증은 발급 출처가 확인된
+ * 레코드와 구별할 수 없어 공개 응답에 사용하지 않는다.
  */
 @Injectable()
 export class IpGovernanceService {
@@ -192,18 +204,13 @@ export class IpGovernanceService {
    * 운영자가 밝힌 사실만 담아 인증을 발급한다. 빠진 확인 항목은 "확인되지 않음"(false·0)으로 두므로
    * 제목만 보내면 `unverified` 인증이 된다. AI 학습 거부는 밝히지 않으면 null로 두어 TDM 예약을 진술하지 않는다.
    */
-  async issueTrustSeal(input: {
-    readonly slug: string;
-    readonly seriesTitle: string;
-    readonly verifiedStagesCount?: number;
-    readonly totalStagesCount?: number;
-    readonly commercialAssetsCleared?: boolean;
-    readonly aiTrainingOptOut?: boolean | null;
-    readonly voiceConsentVerified?: boolean;
-    readonly globalLocalesCount?: number;
-    readonly masterAuditHash?: string;
-    readonly issuedAtIso?: string;
-  }): Promise<ApiIssuedTrustSealResponse> {
+  async issueTrustSeal(input: IssueTrustSealInput): Promise<ApiIssuedTrustSealResponse> {
+    const seal = this.buildTrustSeal(input);
+    await this.repository.saveSeal(seal);
+    return this.describeIssuedSeal(seal);
+  }
+
+  private buildTrustSeal(input: IssueTrustSealInput): ApiReaderTrustSeal {
     const verifiedStagesCount = input.verifiedStagesCount ?? 0;
     const totalStagesCount = input.totalStagesCount ?? DEFAULT_TOTAL_STAGES_COUNT;
     const commercialAssetsCleared = input.commercialAssetsCleared ?? false;
@@ -240,12 +247,7 @@ export class IpGovernanceService {
       masterAuditHash,
       issuedAtIso,
     };
-    const seal: ApiReaderTrustSeal = {
-      ...base,
-      sealDigestHash: computeSealDigest(base),
-    };
-    await this.repository.saveSeal(seal);
-    return this.describeIssuedSeal(seal);
+    return { ...base, sealDigestHash: computeSealDigest(base) };
   }
 
   /**
@@ -308,13 +310,12 @@ export class IpGovernanceService {
     readonly reissuedAtIso?: string;
   }): Promise<ApiIssuedTrustSealResponse> {
     const current = await this.requireIssuedSeal(params.slug);
-    const revocation = await this.repository.findRevocationBySealHash(current.sealDigestHash);
+    const revocation = await this.repository.findTitleRevocation(params.slug, current.sealDigestHash);
     const revokedFact = revocation ? REVOCATION_REASON_FACT[revocation.reasonCode] : null;
     // 형식이 틀린 재발급은 이전 인증 해시를 남기기 전에 막는다.
     const facts = resolveReissuedFacts(current, revokedFact, params.redeclared ?? {});
     const reissuedAtIso = params.reissuedAtIso ?? new Date().toISOString();
-    await this.repository.saveSupersededSealHash(params.slug, current.sealDigestHash);
-    const restored = await this.issueTrustSeal({
+    const reissuedSeal = this.buildTrustSeal({
       slug: params.slug,
       seriesTitle: current.seriesTitle,
       verifiedStagesCount: facts.verifiedStagesCount,
@@ -328,6 +329,10 @@ export class IpGovernanceService {
       ),
       issuedAtIso: reissuedAtIso,
     });
+    if (!await this.repository.replaceSeal(reissuedSeal, current.sealDigestHash)) {
+      throw new ConflictException("인증이 변경됐어요. 최신 인증 상태를 확인한 뒤 다시 시도해 주세요.");
+    }
+    const restored = await this.describeIssuedSeal(reissuedSeal);
     if (restored.effectiveLevel === "unverified") {
       this.notifications.notifyReissuanceHeld({
         slug: params.slug,
@@ -441,7 +446,7 @@ export class IpGovernanceService {
   }
 
   private async describeIssuedSeal(seal: ApiReaderTrustSeal): Promise<ApiIssuedTrustSealResponse> {
-    const matchedRevocation = await this.repository.findRevocationBySealHash(seal.sealDigestHash);
+    const matchedRevocation = await this.repository.findTitleRevocation(seal.slug, seal.sealDigestHash);
     return {
       seal,
       effectiveStatus: matchedRevocation ? "revoked" : "active",

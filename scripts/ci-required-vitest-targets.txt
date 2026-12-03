@@ -413,6 +413,7 @@ apps/web/src/domains/creator/brush/studio-brush-selection-snapshot.test.ts
 apps/web/src/domains/creator/brush/studio-brush-selection.prewarm.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-evidence.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts
+apps/web/src/domains/creator/brush/studio-draw-object-transform*.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
@@ -580,6 +581,7 @@ apps/web/src/domains/creator/live/studio-live-p2p-overlay-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-p2p-reader-requirements.test.ts
 apps/web/src/domains/creator/live/studio-live-purpose-routed-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-socket-transport.test.ts
+apps/web/src/domains/creator/live/studio-live-transform-*.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-command-journal.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-durable-runtime.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test.ts
@@ -699,6 +701,7 @@ apps/web/src/domains/creator/studio-collab/studio-scoped-save-pending.test.ts
 apps/web/src/domains/creator/studio-collab/studio-scoped-shared-document-client.test.ts
 apps/web/src/domains/creator/studio-collab/studio-scoped-write-authority.test.ts
 apps/web/src/domains/creator/studio-collab/studio-scoped-write-client.test.ts
+apps/web/src/domains/creator/studio-color-range
 apps/web/src/domains/creator/studio-color-range-worker-client.test.ts
 apps/web/src/domains/creator/studio-comment-editor-selection.test.ts
 apps/web/src/domains/creator/studio-companion-browser-harness-boundary.test.ts
@@ -743,6 +746,8 @@ apps/web/src/domains/creator/studio-production/StudioProductionHubPage.scope.tes
 apps/web/src/domains/creator/studio-production/creator-role-production-bridge.test.ts
 apps/web/src/domains/creator/studio-production/studio-production-scope.test.ts
 apps/web/src/domains/creator/studio-project-creation.test.ts
+apps/web/src/domains/creator/studio-project-document
+apps/web/src/domains/creator/studio-project-library
 apps/web/src/domains/creator/studio-psd-import.test.ts
 apps/web/src/domains/creator/studio-quick-task-workspaces.test.ts
 apps/web/src/domains/creator/studio-rejected-stroke-recovery-boundary.test.ts
@@ -759,6 +764,7 @@ apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts
 apps/web/src/domains/creator/studio-saved-selections.test.ts
 apps/web/src/domains/creator/studio-scene-template-asset-recommendations.test.ts
 apps/web/src/domains/creator/studio-scene-templates.test.ts
+apps/web/src/domains/creator/studio-selection
 apps/web/src/domains/creator/studio-selection-border.test.ts
 apps/web/src/domains/creator/studio-shared-document-client.test.ts
 apps/web/src/domains/creator/studio-shell/StudioAssetGovernancePanel.test.tsx
@@ -857,6 +863,7 @@ apps/web/src/domains/legal/technology/engineering-license-inventory.test.ts
 apps/web/src/domains/legal/technology/engineering-seminar-lessons.test.ts
 apps/web/src/domains/legal/technology/engineering-seminar-prep.test.ts
 apps/web/src/domains/legal/technology/engineering-talk-deck-content.test.ts
+apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
 apps/web/src/platform/creator-client.test.ts
 apps/web/src/platform/creator-role-workspace-client.test.ts
 apps/web/src/platform/creator-work-read-options.test.ts
@@ -1099,4 +1106,3 @@ tests/integration/itch-bundle-source-credit.test.ts
 tests/integration/web-api/domains/creator/studio-large-epics-product-wiring.test.ts
 tests/integration/web-api/domains/creator/virtual-space/studio-virtual-space-design-closure.test.ts
 tests/unit/contracts/studio-bg3d-six-pass-bundle.test.ts
-apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx

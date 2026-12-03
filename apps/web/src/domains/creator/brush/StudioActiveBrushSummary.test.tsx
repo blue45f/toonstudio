@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioActiveBrushSummary } from "../StudioActiveBrushSummary";
@@ -54,6 +54,40 @@ describe("StudioActiveBrushSummary", () => {
     expect(screen.getByText(/방향성 리본 촉/u)).toBeTruthy();
     expect(screen.getByText("매끈 · 리본 필압")).toBeTruthy();
     expect(screen.queryByText(/브러시 · 원형 촉/u)).toBeNull();
+  });
+
+  it("shows the preset sample distinctly from the actual width, color, and opacity", () => {
+    render(<StudioActiveBrushSummary {...commonProps} brushId="pencil-grain" brushName="그레인 연필" />);
+    const name = screen.getByText("그레인 연필");
+    const summary = name.closest("[data-studio-active-brush-summary]");
+    const image = summary?.querySelector<HTMLImageElement>('img[data-studio-brush-preview-kind="captured-stroke"]');
+    expect(image?.getAttribute("src")).toBe("/assets/studio/brush-samples/pencil-grain.png");
+    expect(image?.alt).toBe("");
+    expect(screen.getByText("프리셋 획 견본")).toBeTruthy();
+    expect(screen.getByText("26px")).toBeTruthy();
+    expect(screen.getByText("농도 94%")).toBeTruthy();
+    expect(summary?.getAttribute("title")).toContain("프리셋의 렌더 방식");
+    expect(summary?.getAttribute("title")).not.toContain("실제 엔진");
+  });
+
+  it("opens the captured pixels without changing the active brush or its settings", async () => {
+    render(<StudioActiveBrushSummary {...commonProps} brushId="pencil-grain" brushName="그레인 연필" />);
+    const trigger = screen.getByRole("button", { name: "그레인 연필 프리셋 획 견본 확대" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(trigger);
+    const modal = screen.getByRole("dialog", { name: "브러시 획 견본" });
+    const fit = within(modal).getByRole("button", { name: "전체 획" });
+    expect(fit.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(modal).getByRole("button", { name: "원본 크기" }));
+    const image = within(modal).getByRole("img", { name: "그레인 연필의 흰 종이 위 확정 획" });
+    expect(image.getAttribute("width")).toBe("608");
+    expect(image.getAttribute("height")).toBe("244");
+    expect(within(modal).getByRole("region").getAttribute("tabindex")).toBe("0");
+    fireEvent.error(image);
+    expect(within(modal).getByRole("status").textContent).toContain("현재 브러시는 계속 사용할 수 있어요");
+    await act(async () => { fireEvent.click(within(modal).getByRole("button", { name: "획 견본 닫기" })); });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("26px")).toBeTruthy();
   });
 
   it("uses an honest loading state before resolving deferred pro metadata", async () => {

@@ -77,12 +77,10 @@ export async function createDesktopSyncRemoteForTarget(
   dependencies: DesktopSyncRemoteDependencies = {},
 ): Promise<DesktopSyncRemote> {
   if (target.kind === "filesystem") {
-    const remote = await FileSystemDesktopSyncRemote.create(
-      target.root,
-      scanOptions,
-    );
-    await remote.assertDistinctFrom(localRoot);
-    return remote;
+    return FileSystemDesktopSyncRemote.create(target.root, {
+      ...scanOptions,
+      distinctFrom: localRoot,
+    });
   }
   const environment = dependencies.environment ?? process.env;
   const environmentValue = environment[

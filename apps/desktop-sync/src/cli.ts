@@ -608,6 +608,7 @@ async function runDesktopSyncConflictCommand(
       maximumFileBytes: options.sync.maximumFileBytes,
       port: options.port,
       remoteLabel: options.sync.remoteRoot,
+      targetKind: options.sync.remoteTarget.kind,
     },
   );
   try {
@@ -630,7 +631,7 @@ async function runDesktopSyncConflictCommand(
           reportId: resolver.report.reportId,
           url: resolver.url,
         })}\n`
-      : `Review ${resolver.report.conflicts.length} conflict(s) at:\n${resolver.url}\n`);
+      : `Review ${resolver.report.conflicts.length} conflict(s) at:\n${resolver.url}\nIf files change during review, stop with Ctrl+C and rerun this command with the same options.\n`);
     if (!options.noBrowser) {
       const openBrowser = dependencies.openConflictResolverBrowser
         ?? openDesktopConflictResolverBrowser;

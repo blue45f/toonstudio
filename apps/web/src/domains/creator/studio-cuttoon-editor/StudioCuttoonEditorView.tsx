@@ -23,7 +23,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioOfflineOwnerPreviewVisibility, type StudioOfflinePreviewDisplay } from "../offline/studio-offline-owner-preview-visibility";
 import { StudioCuttoonEditorChrome } from "./StudioCuttoonEditorChrome";
-import { StudioCuttoonEditorDialogs } from "./StudioCuttoonEditorDialogs";
+import { StudioBrushDeleteUndoNotice } from "./StudioBrushDeleteUndoNotice";
+import { StudioHybridDccRouteColdEntryCover } from "./StudioHybridDccRouteColdEntryCover";
 import { StudioCuttoonEditorHosts } from "./StudioCuttoonEditorHosts";
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
 import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../reader-preview/StudioDocumentGuideContext";
@@ -40,6 +41,10 @@ import "../studio-shell/studio-visual-identity.css";
 import "../studio-shell/studio-visual-identity-v2.css";
 import "./StudioDrawingClarityTablet.css";
 
+const LazyStudioCuttoonEditorDialogs = lazyRetry(
+  () => import("./StudioCuttoonEditorDialogs").then((module) => ({ default: module.StudioCuttoonEditorDialogs })),
+  "StudioCuttoonEditorDialogs",
+);
 const StudioCuttoonEditorContextMenu = lazy(() => import("./StudioCuttoonEditorContextMenu").then(module => ({ default: module.StudioCuttoonEditorContextMenu })));
 const StudioCharacterCutRefreshRunner = lazyRetry(() => import("../character-shaper/StudioCharacterCutRefreshRunner"), "StudioCharacterCutRefreshRunner");
 const StudioDraftSaveCenter = lazy(() => import("../StudioDraftSaveCenter").then((module) => ({ default: module.StudioDraftSaveCenter })));
@@ -110,6 +115,13 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   }, [studioRootRef, studioAuthUserId, effectiveWorkId, s.saveIntentScope?.documentKey]);
   const drawingPresentation = clarity?.presentation ?? "integrated";
   const drawingAppPresentation = drawingPresentation === "app";
+  const hybridDccDialogVisible = s.hybridDccRouteRequested || s.hybridDccOpen;
+  const hasOpenDialogs = Boolean(
+    (s.quickAccessPaletteOpen && s.quickAccessState && s.quickAccessIntegration)
+    || s.quickComicOpen || s.sceneSnapshotOpen || s.animaticTimelineOpen
+    || s.productionBibleOpen || hybridDccDialogVisible || s.assetRightsAuditOpen
+    || s.pendingInterchangeImport,
+  );
   const isTablet = useIsTablet();
   const tabletShell = useStudioClarityTabletShell();
   const clarityTablet = Boolean(clarity?.active && tabletShell);
@@ -229,7 +241,22 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
           <StudioLegacyPigmentStrokeMigration session={s} />
         </Suspense>
       </div> : null}
-      <StudioCuttoonEditorDialogs {...s} />
+      {hasOpenDialogs && (
+        <Suspense fallback={hybridDccDialogVisible ? (
+          <StudioHybridDccRouteColdEntryCover
+            label={bt("전문 3D 제작 도구를 여는 중이에요.", "Opening the professional 3D creation tools.")}
+            detail={bt("원고에 변경을 적용하지 않고 작업 화면을 불러와요.", "Loading the workspace without modifying the manuscript.")}
+            onClose={() => s.setHybridDccOpen(false)}
+          />
+        ) : (
+          <div role="status" className="pointer-events-none fixed right-3 top-16 z-[70] rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg shadow-lg">
+            {bt("작업 화면을 여는 중이에요.", "Opening the workspace.")}
+          </div>
+        )}>
+          <LazyStudioCuttoonEditorDialogs {...s} />
+        </Suspense>
+      )}
+      <StudioBrushDeleteUndoNotice {...s} />
       <Container
         size="wide"
         className={cn(

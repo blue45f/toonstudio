@@ -8,6 +8,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
 import {
+  STUDIO_CLIP_IMPORT_CONVERSION_NOTICE,
   planStudioImport,
   type StudioImportPlanItem,
 } from "../studio-import-compatibility";
@@ -136,6 +137,12 @@ const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
   rights: "권리 정보",
   "project data": "프로젝트 데이터",
   "document structure": "문서 구조",
+  "vector strokes": "벡터 획",
+  "editable text": "편집 가능한 텍스트",
+  adjustments: "보정 레이어",
+  "layer effects": "레이어 효과",
+  "3D/material/keyframe editing": "3D·소재·키프레임 편집",
+  "original file retention": "원본 파일 보관",
   layers: "레이어",
   groups: "그룹",
   masks: "마스크",
@@ -229,6 +236,9 @@ const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
 });
 
 function importDetailLabel(value: string): string {
+  if (value === STUDIO_CLIP_IMPORT_CONVERSION_NOTICE) {
+    return bi(value, "Convert CLIP layers to editable Studio elements. Review what is lost before importing. Keep the original .clip file separately because it is not stored in the project.");
+  }
   const known = Object.hasOwn(importDetailKo, value) ? importDetailKo[value] : undefined;
   if (known) return bi(known, value);
   const unknownExtension = "Unknown extension:";

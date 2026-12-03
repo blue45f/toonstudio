@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +20,7 @@ import {
   STUDIO_PRO_BRUSH_CATALOG_ITEMS,
 } from "./studio-brush-catalog";
 import * as brushCatalogModule from "./studio-brush-catalog";
+import { loadStudioBrushCatalogItemById } from "./studio-brush-catalog-loader";
 import { isStudioBrushMaterialGroup } from "./studio-brush-material-group";
 import { STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE } from "./studio-brush-tip-stamp";
 import { STUDIO_BRUSH_LIBRARY_TABS } from "./studio-draw-ux";
@@ -988,7 +989,7 @@ describe("StudioBrushLibrarySheet", () => {
       <LargeBrushPreview item={brush("screentone")} active={false} />
     );
     const texture = renderToStaticMarkup(
-      <LargeBrushPreview item={brush("pencil-grain")} active={false} />
+      <LargeBrushPreview item={brush("charcoal")} active={false} />
     );
 
     expect(highlighter).toContain('data-studio-brush-preview-kind="wash-marker"');
@@ -997,6 +998,45 @@ describe("StudioBrushLibrarySheet", () => {
     expect(tone.match(/<circle/g)?.length ?? 0).toBeGreaterThan(12);
     expect(texture).toContain("stroke-dasharray");
     expect(texture.match(/<circle/g)?.length ?? 0).toBeGreaterThan(3);
+  });
+
+  it.each(["g-pen-flex", "pencil-grain", "watercolor"])("uses captured product output for %s in both preview densities", async (id) => {
+    const item = await loadStudioBrushCatalogItemById(id);
+    if (!item) throw new Error(`Missing brush catalogue item: ${id}`);
+    for (const density of ["stroke", "tile"] as const) {
+      const html = renderToStaticMarkup(<LargeBrushPreview item={item} active={false} density={density} />);
+      expect(html).toContain(`src="/assets/studio/brush-samples/${id}.png"`);
+      expect(html).toContain('alt=""');
+      expect(html).toContain('loading="lazy"');
+      expect(html).toContain('data-studio-brush-preview-kind="captured-stroke"');
+      expect(html).toContain(`data-studio-brush-preview-density="${density}"`);
+      expect(html).not.toContain("<svg");
+    }
+  });
+
+  it("라이브러리에서 견본만 확대·닫고 후보를 선택하거나 원래 라이브러리를 닫지 않는다", () => {
+    const onClose = vi.fn();
+    const onSelect = vi.fn();
+    render(<StudioBrushLibrarySheet open activeBrushId="pen" onClose={onClose} onSelect={onSelect} />);
+    const search = screen.getByRole("searchbox", { name: "전체 브러시 검색" });
+    fireEvent.change(search, { target: { value: "pencil-grain" } });
+    expect(screen.getByRole("button", { name: "그레인 연필 선택" })).toBeTruthy();
+    const trigger = screen.getByRole("button", { name: "그레인 연필 프리셋 획 견본 확대" });
+    fireEvent.click(trigger);
+    const sample = screen.getByRole("dialog", { name: "브러시 획 견본" });
+    const actualSize = within(sample).getByRole("button", { name: "원본 크기" });
+    fireEvent.pointerDown(actualSize);
+    fireEvent.click(actualSize);
+    expect(actualSize.getAttribute("aria-pressed")).toBe("true");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(actualSize, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "브러시 획 견본" })).toBeNull();
+    expect(screen.getByRole("button", { name: "그레인 연필 프리셋 획 견본 확대" })).toBe(trigger);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.pointerDown(document.body);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("outside-pointer");
   });
 
   it("uses the selected-state ink without exposing the decorative SVG to assistive tech", () => {

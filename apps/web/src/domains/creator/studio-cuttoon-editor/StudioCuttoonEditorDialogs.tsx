@@ -4,11 +4,9 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
-import { Undo2 } from "lucide-react";
 import { Suspense } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioHybridDccHandoffAnnouncement } from "../studio-3d-ui/studio-3d-handoff-copy";
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../studio-chrome-ui";
 import { STUDIO_INTERCHANGE_IMPORT_PLACEMENT_CHOICES, STUDIO_WILL_V1_IMPORT_PLACEMENT_CHOICES } from "../studio-page-editor-runtime-contracts";
 import {
   LazyStudioAnimaticTimelineDialog,
@@ -40,14 +38,11 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
     assetRightsAuditOpen,
     bg3dDccShotMappingsRef,
     bg3dDccSourceRef,
-    brushUndoButtonRef,
-    brushUndoToastRef,
     changeStudioQuickAccessState,
     changeStudioSymmetryType,
     characterBible,
 
     dismissPendingInterchangeImport,
-    document,
     effectiveWorkId,
     executeStudioQuickAccessCommand,
     hybridDccOpen,
@@ -62,11 +57,8 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
     interchangeImportBusy,
     interchangeImportChoice,
     isMobile,
-    mobileKeyboardInset,
     openHybridDccWorkspace,
     pages,
-    pendingBrushDelete,
-    pendingBrushDeletes,
     pendingInterchangeImport,
     pixelArtMode,
     productionBibleAssetOptions,
@@ -91,7 +83,6 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
     setHybridDccWorkbenchMode,
     setHybridDccWorkspaceState,
     setInterchangeImportChoice,
-    setPausedBrushDeleteId,
     setPixelArtMode,
     setProductionBibleOpen,
     setQuickAccessPaletteOpen,
@@ -102,7 +93,6 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
     setWillImportChoice,
     silkGenerativeSpec,
     studioAuthUserId,
-    undoBrushDelete,
     webtoonTheme,
     willImportChoice,
     workId,
@@ -427,51 +417,6 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
           onCancel={dismissPendingInterchangeImport}
         />
       </Suspense>
-    ) : null}
-    {pendingBrushDelete ? (
-      <div
-        ref={brushUndoToastRef}
-        className="fixed left-1/2 z-[90] flex w-[min(calc(100vw-1.5rem),28rem)] -translate-x-1/2 items-center gap-2 rounded-2xl border border-warn/40 bg-panel/95 p-2 pl-3 text-xs text-fg shadow-2xl backdrop-blur"
-        style={{
-          bottom: isMobile
-            ? `calc(7.5rem + env(safe-area-inset-bottom) + ${mobileKeyboardInset}px)`
-            : "1.5rem",
-        }}
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        onPointerEnter={() => setPausedBrushDeleteId(pendingBrushDelete.id)}
-        onPointerLeave={() => {
-          if (!brushUndoToastRef.current?.contains(document.activeElement)) {
-            setPausedBrushDeleteId(null);
-          }
-        }}
-        onFocusCapture={() => setPausedBrushDeleteId(pendingBrushDelete.id)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-            setPausedBrushDeleteId(null);
-          }
-        }}
-      >
-        <span className="min-w-0 flex-1 leading-relaxed">
-          <strong className="font-semibold">“{pendingBrushDelete.deleted.brush.name}” 삭제됨</strong>
-          {pendingBrushDeletes.length > 1 ? ` · 복구 가능 ${pendingBrushDeletes.length}건` : ""}
-        </span>
-        <button
-          ref={brushUndoButtonRef}
-          type="button"
-          onClick={() => void undoBrushDelete(pendingBrushDelete)}
-          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-warn/15 px-3 font-bold text-warn hover:bg-warn/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Undo2
-            size={STUDIO_ICON_SIZE.context}
-            strokeWidth={STUDIO_ICON_STROKE}
-            aria-hidden
-            className={studioChromeIconClass({ tone: "warn" })}
-          />
-          삭제 취소
-        </button>
-      </div>
     ) : null}
     </>
   );

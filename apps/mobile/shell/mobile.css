@@ -152,6 +152,8 @@ p {
 .skeleton-bar { height: 12px; width: 100%; }
 .skeleton-bar.short { width: 64%; }
 
+.actions[hidden], .skeleton-stage[hidden] { display: none; }
+
 .actions {
   display: grid;
   gap: 10px;

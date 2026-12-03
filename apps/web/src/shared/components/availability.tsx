@@ -78,7 +78,7 @@ export function PlatformTags({
             key={a.platformId}
             className="inline-flex items-center gap-1.5 rounded-lg border px-1.5 py-1 text-[0.68rem] font-medium leading-none"
             style={{
-              color: p.color,
+              color: `var(--catalog-platform-tag-fg, ${p.color})`,
               borderColor: `color-mix(in oklch, ${p.color} 38%, transparent)`,
               backgroundColor: `color-mix(in oklch, ${p.color} 12%, transparent)`,
             }}

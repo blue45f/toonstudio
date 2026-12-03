@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import {
   headerNavigationChildren,
@@ -43,29 +43,32 @@ export function HeaderPrimaryNavigationEntry({
   const submenuId = useId();
   // Escape로 닫은 직후에는 트리거로 돌아온 포커스가 패널을 다시 열지 않게 한다.
   const escapeClosedRef = useRef(false);
-  const entryRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLAnchorElement>(null);
+  const firstLinkRef = useRef<HTMLAnchorElement>(null);
+  const focusFirstOnOpenRef = useRef(false);
   const groups = item.groups ?? [];
   const wide = groups.length > 1;
 
-  // Escape 닫기는 래퍼 div의 키보드 핸들러가 아니라 window 리스너로 처리한다.
-  // 이벤트 대상이 이 항목(트리거·패널) 안일 때만 닫고 트리거로 포커스를 되돌린다.
-  useEffect(() => {
-    if (!open || !hasPanel) return;
-    const onWindowKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      const entry = entryRef.current;
-      if (!entry || !(event.target instanceof Node) || !entry.contains(event.target)) return;
-      event.stopPropagation();
-      escapeClosedRef.current = true;
-      setOpen(false);
-      entry.querySelector<HTMLElement>("[data-navigation-entry]")?.focus();
-    };
-    window.addEventListener("keydown", onWindowKeyDown, true);
-    return () => window.removeEventListener("keydown", onWindowKeyDown, true);
-  }, [open, hasPanel]);
+  useLayoutEffect(() => {
+    if (!open || !focusFirstOnOpenRef.current) return;
+    focusFirstOnOpenRef.current = false;
+    const trigger = triggerRef.current;
+    if (trigger?.ownerDocument.activeElement === trigger) firstLinkRef.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  function closeFromKeyboard(event: KeyboardEvent<HTMLAnchorElement>) {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing || !open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    escapeClosedRef.current = true;
+    focusFirstOnOpenRef.current = false;
+    setOpen(false);
+    triggerRef.current?.focus({ preventScroll: true });
+  }
 
   const link = (
     <Link
+      ref={triggerRef}
       href={item.href}
       aria-current={highlighted ? (isActive(item.href, true) ? "page" : "true") : undefined}
       aria-haspopup={hasPanel ? "true" : undefined}
@@ -77,11 +80,18 @@ export function HeaderPrimaryNavigationEntry({
       data-accent-tone={itemRole.accentTone}
       className="site-header__primary-link group"
       onKeyDown={hasPanel ? (event) => {
-        if (event.key !== "ArrowDown") return;
+        if (event.key !== "ArrowDown" || event.nativeEvent.isComposing) {
+          closeFromKeyboard(event);
+          return;
+        }
         event.preventDefault();
         escapeClosedRef.current = false;
-        setOpen(true);
-        entryRef.current?.querySelector<HTMLElement>("ul a")?.focus();
+        if (open) {
+          firstLinkRef.current?.focus({ preventScroll: true });
+        } else {
+          focusFirstOnOpenRef.current = true;
+          setOpen(true);
+        }
       } : undefined}
     >
       <span>{label}</span>
@@ -96,23 +106,26 @@ export function HeaderPrimaryNavigationEntry({
   let childIndex = 0;
   return (
     <div
-      ref={entryRef}
       className="group relative"
-      onMouseEnter={() => setOpen(true)}
+      onMouseEnter={() => {
+        escapeClosedRef.current = false;
+        setOpen(true);
+      }}
       onMouseLeave={(event) => {
         if (event.relatedTarget instanceof Element && event.relatedTarget.closest('[data-app-tooltip-layer="true"]')) return;
-        escapeClosedRef.current = false;
-        setOpen(false);
+        if (!event.currentTarget.contains(event.currentTarget.ownerDocument.activeElement)) setOpen(false);
       }}
       onFocus={() => { if (!escapeClosedRef.current) setOpen(true); }}
       onBlur={(event) => {
         if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
         escapeClosedRef.current = false;
+        focusFirstOnOpenRef.current = false;
         setOpen(false);
       }}
     >
       {link}
       <div
+        inert={!open}
         data-app-tooltip-exclude="true"
         className="site-header__panel"
         data-open={open || undefined}
@@ -131,11 +144,13 @@ export function HeaderPrimaryNavigationEntry({
                   return (
                     <li key={child.id} style={{ "--ink-i": index } as CSSProperties}>
                       <Link
+                        ref={index === 0 ? firstLinkRef : undefined}
                         href={child.href}
                         aria-current={childActive ? "page" : undefined}
                         data-journey-stage={childRole.stageNumber}
                         data-accent-tone={childRole.accentTone}
                         className={cx("site-header__panel-link", childActive && "is-current")}
+                        onKeyDown={closeFromKeyboard}
                       >
                         {/* 아이콘은 중립색 선 하나, 이름 옆 단계 배지는 그리지 않는다(항목 뜻과 어긋나는 장식). */}
                         <span className="site-header__panel-icon" aria-hidden="true">

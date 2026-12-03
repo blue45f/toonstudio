@@ -1,4 +1,5 @@
 import {
+  lstat,
   mkdtemp,
   readFile,
   rm,
@@ -150,6 +151,30 @@ describe("desktop sync CLI", () => {
     await expect(readFile(join(local, "reference.clip"), "utf8")).resolves.toBe(
       "remote artwork body",
     );
+  });
+
+  it.each(["--dry-run", "--once"])("%s에서 겹치는 동기화 폴더를 만들지 않고 거부한다", async (mode) => {
+    const local = await temporaryRoot("toonstudio-cli-overlap");
+    const forbidden = join(local, "new-destination", "child");
+    const collected = outputCollector();
+
+    await expect(runDesktopSyncCli([
+      "--local", local, "--remote-folder", forbidden, mode,
+    ], collected.io)).rejects.toMatchObject({ code: "nested-root" });
+    await expect(lstat(join(local, "new-destination"))).rejects.toMatchObject({ code: "ENOENT" });
+    expect(collected.stdout).toEqual([]);
+  });
+
+  it.runIf(process.platform !== "win32")("심볼릭 링크 뒤의 새 경로가 로컬에 속하면 생성 전에 거부한다", async () => {
+    const local = await temporaryRoot("toonstudio-cli-overlap-real");
+    const outside = await temporaryRoot("toonstudio-cli-overlap-link");
+    const link = join(outside, "alias");
+    await symlink(local, link);
+
+    await expect(runDesktopSyncCli([
+      "resolve", "--local", local, "--remote-folder", join(link, "future"), "--no-browser",
+    ], outputCollector().io)).rejects.toMatchObject({ code: "nested-root" });
+    await expect(lstat(join(local, "future"))).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("returns conflict code 2 in dry-run mode without modifying either side", async () => {

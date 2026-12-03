@@ -6,10 +6,7 @@ import { AdminMutationGuard } from "../admin/admin-mutation.guard";
 import { IpGovernanceNotificationService } from "./ip-governance-notification.service";
 import { IpGovernanceController } from "./ip-governance.controller";
 import { IpGovernanceOperatorGuard } from "./ip-governance.guard";
-import {
-  IP_GOVERNANCE_SCHEMA_SQL,
-  IpGovernanceRepository,
-} from "./ip-governance.repository";
+import { IpGovernanceRepository } from "./ip-governance.repository";
 import { IpGovernanceService, TRUST_SEAL_NOT_ISSUED_SUMMARY } from "./ip-governance.service";
 
 import type { Pool } from "pg";
@@ -104,14 +101,44 @@ describe("IpGovernanceController fullstack lifecycle, persistence & creator aler
     const fakePool = { query: queryMock } as unknown as Pool;
     const { service } = createHarness(fakePool);
 
-    expect(IP_GOVERNANCE_SCHEMA_SQL).toContain("ip_governance_trust_seals");
-    expect(IP_GOVERNANCE_SCHEMA_SQL).toContain("ip_governance_revocations");
-
     await service.issueTrustSeal({ slug: "pg-test-title", seriesTitle: "PG 영속화 테스트작" });
     expect(queryMock).toHaveBeenCalledWith(
-      expect.stringContaining("INSERT INTO ip_governance_trust_seals"),
+      expect.stringContaining("INSERT INTO public.ip_governance_issued_trust_seals"),
       expect.arrayContaining(["pg-test-title"]),
     );
+  });
+
+  it("서로 다른 작품의 인증 해시가 같아도 철회와 재발급 범위를 섞지 않는다", async () => {
+    const { controller, service } = createHarness();
+    const evidence = { ...FULLY_VERIFIED_BODY, masterAuditHash: "shared-fixture-evidence" };
+    const first = await service.issueTrustSeal({ ...evidence, slug: "title-one" });
+    const second = await service.issueTrustSeal({ ...evidence, slug: "title-two" });
+    expect(first.seal.sealDigestHash).toBe(second.seal.sealDigestHash);
+
+    await controller.revokeTitleTrustSeal("title-one", {
+      reasonCode: "font-license-expired", reasonDetail: "첫 작품의 폰트",
+    });
+    expect((await controller.getTitleTrustSeal("title-two")).effectiveStatus).toBe("active");
+
+    const revokedSecond = await controller.revokeTitleTrustSeal("title-two", {
+      reasonCode: "voice-contract-terminated", reasonDetail: "두 번째 작품의 성우",
+    });
+    const restoredFirst = await controller.reissueTitleTrustSeal("title-one", {
+      replacementAssetLabel: "첫 작품 대체 폰트",
+      evidenceReferenceId: "fixture-font",
+      commercialAssetsCleared: true,
+    });
+    expect(restoredFirst).toMatchObject({ effectiveStatus: "active", supersededSealDigestHash: first.seal.sealDigestHash });
+    expect((await controller.getTitleTrustSeal("title-two")).matchedRevocation).toEqual(revokedSecond.matchedRevocation);
+  });
+
+  it("그사이 새 인증이 발급되면 이전 인증을 확인한 재발급은 최신 인증을 덮지 않는다", async () => {
+    const { repository, service } = createHarness();
+    const input = { ...FULLY_VERIFIED_BODY, slug: "concurrent-title" };
+    const previous = await service.issueTrustSeal(input);
+    const newest = await service.issueTrustSeal({ ...input, masterAuditHash: "latest-explicit-evidence" });
+    expect(await repository.replaceSeal(previous.seal, previous.seal.sealDigestHash)).toBe(false);
+    expect(await service.getLiveTrustSeal(input.slug)).toMatchObject({ seal: newest.seal, supersededSealDigestHash: null });
   });
 
   it("상태를 바꾸는 POST는 모두 서버 역할 가드를 거친다: 발급·재발급·정산은 관리자만, 철회는 관리자·운영자", () => {
@@ -334,7 +361,7 @@ describe("철회·재발급·정산 요청 본문은 형식을 검사한다", ()
 
     await expect(controller.revokeTitleTrustSeal("checked-title", body)).rejects.toBeInstanceOf(BadRequestException);
 
-    expect(await repository.findRevocationBySealHash(issued.seal.sealDigestHash)).toBeNull();
+    expect(await repository.findTitleRevocation("checked-title", issued.seal.sealDigestHash)).toBeNull();
     expect(controller.getTitleCreatorAlerts("checked-title")).toEqual([]);
     const live = await controller.getTitleTrustSeal("checked-title");
     expect(live.effectiveStatus).toBe("active");

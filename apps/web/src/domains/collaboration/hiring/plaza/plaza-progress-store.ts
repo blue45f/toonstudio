@@ -52,15 +52,10 @@ function isStep(value: unknown): value is ProgressStep {
 }
 
 export function loadProgress(partyId: string, slotId: string): PlazaProgressRecord {
-  let raw: string | null = null;
+  let parsed: unknown;
   try {
-    raw = globalThis.localStorage?.getItem(progressStorageKey(partyId, slotId)) ?? null;
-  } catch {
-    raw = null;
-  }
-  if (!raw) return EMPTY_PROGRESS;
-  let parsed: unknown = null;
-  try {
+    const raw = globalThis.localStorage?.getItem(progressStorageKey(partyId, slotId));
+    if (!raw) return EMPTY_PROGRESS;
     parsed = JSON.parse(raw);
   } catch {
     return EMPTY_PROGRESS;

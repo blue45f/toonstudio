@@ -28,13 +28,14 @@ export function PlazaStepTrial({ post, slot, primaryId, progress }: PlazaStepPro
       <ul className="flex flex-col gap-2">
         {THREE_CUT_TRIAL_CHECKLIST.map((item) => {
           const id = `plaza-trial-${post.postId}-${slot.slotId}-${item.id}`;
+          const label = isKo ? item.labelKo : item.labelEn;
           return (
             <li key={item.id}>
-              <label htmlFor={id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line bg-canvas p-3">
-                <input id={id} type="checkbox" checked={checked.includes(item.id)} onChange={() => toggle(item.id)} className="mt-0.5 size-5 shrink-0 accent-[var(--color-fg)]" />
+              <label htmlFor={id} aria-label={label} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-line bg-canvas p-3">
+                <input id={id} type="checkbox" aria-describedby={`${id}-detail`} checked={checked.includes(item.id)} onChange={() => toggle(item.id)} className="mt-0.5 size-5 shrink-0 accent-[var(--color-fg)]" />
                 <span className="min-w-0 [word-break:keep-all]">
-                  <span className="block text-sm text-fg">{isKo ? item.labelKo : item.labelEn}</span>
-                  <span className="block text-xs text-fg-3">{isKo ? item.detailKo : item.detailEn}</span>
+                  <span className="block text-sm text-fg">{label}</span>
+                  <span id={`${id}-detail`} className="block text-xs text-fg-3">{isKo ? item.detailKo : item.detailEn}</span>
                 </span>
               </label>
             </li>

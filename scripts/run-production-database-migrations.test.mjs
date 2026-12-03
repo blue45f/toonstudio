@@ -52,13 +52,14 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(153);
+  expect(manifest).toHaveLength(154);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-1).id).toBe("0153_studio_ai_monthly_credits_ledger");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(153);
+  expect(manifest.at(-2).id).toBe("0153_studio_ai_monthly_credits_ledger");
+  expect(manifest.at(-1).id).toBe("0154_ip_governance_persistence");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(154);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -1525,6 +1526,8 @@ test("historical adoption and post-baseline relations exactly partition runtime 
     "education_portfolio_export", "education_submission",
     "fan_post_like",
     "fan_post_report",
+    "ip_governance_issued_trust_seals",
+    "ip_governance_title_revocations",
     "marketplace_seller_settlement", "marketplace_seller_settlement_item",
     "member_level",
     "member_message",
@@ -2165,8 +2168,7 @@ test("0147 조직 SSO SAML 마이그레이션은 추가·완화형 변경만 한
   // NOT NULL을 완화하며 CHECK를 종류별 조건으로 교체한다. 0145·0146과 달리
   // ALTER TABLE이 합법이라, 금지 목록에서 ALTER TABLE을 빼고 파괴적
   // 변경(DROP TABLE/COLUMN·TRUNCATE·DELETE FROM·RENAME)만 금지한다.
-  // 매니페스트는 0153까지 등록돼 있다.
-  const sql = readFileSync(
+    const sql = readFileSync(
     new URL(
       "../apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql",
       import.meta.url,

@@ -37,9 +37,7 @@ const StudioCrossOriginIsolationGate = lazyRetry(
 );
 
 /** Render the registered application routes inside their loading and error boundaries. */
-function AppRouteTree({
-  pathname, search, title,
-}: Readonly<{ pathname: string; search: string; title: string }>) {
+function AppRouteTree({ pathname, search, title }: Readonly<{ pathname: string; search: string; title: string }>) {
   return (
     <RouteStage pathname={pathname} search={search} accessibleTitle={title}>
       <ErrorBoundary resetKey={`${pathname}${search}`}>

@@ -9,6 +9,7 @@ native project, launch/offline shell, icon·splash source, Capacitor 설정과 �
 pnpm --filter @toonstudio/mobile typecheck
 pnpm --filter @toonstudio/mobile verify:native-media
 pnpm --filter @toonstudio/mobile verify:store-release
+pnpm --filter @toonstudio/mobile test:shell
 pnpm --filter @toonstudio/mobile sync
 pnpm --filter @toonstudio/mobile doctor
 pnpm --filter @toonstudio/mobile android:build
@@ -18,6 +19,16 @@ pnpm --filter @toonstudio/mobile ios:prepare
 
 빌드·sync는 운영 배포가 아니다. Store signing, release upload, 운영 origin과 native permission 변경은
 별도 검토가 필요하다.
+
+## 스테이징 연결
+
+기본 패키징은 운영 스튜디오 주소를 씁니다. 스테이징 또는 로컬 검증용 패키지를 만들 때
+`TOONSTUDIO_MOBILE_SERVER_URL`에 신뢰할 수 있는 HTTPS 주소를 지정하고 `cap sync`를 다시 실행합니다.
+로컬에서는 기기나 에뮬레이터에서 해석되는 호스트와 신뢰할 수 있는 인증서가 필요합니다.
+앱의 예약 주소인 `https://localhost`를 그대로 사용할 수 없습니다. 인증 정보, 쿼리, URL 조각은 넣지 않습니다.
+
+시작 및 오프라인 페이지는 Capacitor와 같은 번들 주소로 연결합니다. 스테이징 설정은 스토어
+제출 환경에 전달하지 않습니다. 연결 주소가 잘못됐거나 누락된 경우에는 운영 주소로 자동 이동하지 않습니다.
 
 ## 스토어 출시
 
