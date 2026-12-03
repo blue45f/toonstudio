@@ -3,7 +3,6 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, test } from "node:test";
 
 import {
   ALLOWED_REISSUE_CONSOLE_HOSTS,
@@ -30,6 +29,8 @@ import {
   runCli,
   validateSecretLineageRegistry,
 } from "./deploy-secrets-map.mjs";
+
+const { describe, test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 function withTempWorkspace(fn) {
   const dir = mkdtempSync(join(tmpdir(), "toonstudio-secrets-map-"));
