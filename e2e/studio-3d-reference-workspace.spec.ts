@@ -139,8 +139,20 @@ for (const viewport of [{ width: 320, height: 800 }, { width: 375, height: 812 }
         const guide = root.locator("[data-character-gesture-guide]");
         if (await guide.isVisible()) await guide.getByRole("button", { name: "확인", exact: true }).tap();
         const canvas = root.locator("[data-character-shaper-stage] canvas");
-        const fringe = root.getByRole("slider", { name: "앞머리", exact: true });
-        await fringe.scrollIntoViewIfNeeded();
+        for (const [category, label] of [["hair", "앞머리"], ["face", "얼굴 너비"]] as const) {
+          await root.locator(`[data-character-category="${category}"]`).tap();
+          await root.getByRole("tab", { name: "정밀 조절", exact: true }).tap();
+          const slider = root.getByRole("slider", { name: label, exact: true });
+          await expect(slider).toBeEnabled();
+          const before = await slider.inputValue();
+          const position = await slider.evaluate((element) => {
+            if (!(element instanceof HTMLInputElement)) throw new Error("슬라이더 입력 누락");
+            const fraction = (element.valueAsNumber - Number(element.min)) / (Number(element.max) - Number(element.min));
+            return { x: Math.round(element.clientWidth * (fraction < 0.5 ? 0.75 : 0.25)), y: element.clientHeight / 2 };
+          });
+          await slider.tap({ position });
+          await expect(slider).not.toHaveValue(before);
+        }
         for (const height of ["half", "full"] as const) {
           if (height === "full") await root.locator("[data-character-shaper-sheet-handle]").press("ArrowUp");
           await expect(root.locator(`[data-character-shaper-sheet="${height}"]`)).toBeVisible();
