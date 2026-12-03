@@ -25,10 +25,16 @@ export function useStudioCanvasAutoScale({
     const node = wrapRef.current;
     if (!node) return undefined;
     let active = true;
+    let previousWidth = 0;
+    let previousDocumentWidth = 0;
     const measure = (): void => {
       if (!active || !node.isConnected || wrapRef.current !== node) return;
       const width = node.clientWidth;
       const currentDocumentWidth = documentWidthRef.current;
+      // 안내 배너가 높이만 바꿔도 ResizeObserver가 호출된다. 사용자가 고른 배율을 보존한다.
+      if (width === previousWidth && currentDocumentWidth === previousDocumentWidth) return;
+      previousWidth = width;
+      previousDocumentWidth = currentDocumentWidth;
       // Suspense 가림이나 아직 배치되지 않은 0폭으로 정상 배율을 덮어쓰지 않는다.
       if (!Number.isFinite(width) || width <= 0
         || !Number.isFinite(currentDocumentWidth) || currentDocumentWidth <= 0) return;

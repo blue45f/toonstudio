@@ -25,11 +25,10 @@ function drawingViewFixture(inputState = "ready", fontsLoaded = true) {
   const viewport = { clientWidth: 1377,
     getAttribute: (name: string) => name === "data-studio-canvas-input-state" ? state.inputState : null,
     querySelector: (selector: string) => selector === ".konvajs-content" ? stage : null };
-  const fit = { click: vi.fn(async () => { calls.push("fit-width"); }) };
-  const getByRole = vi.fn(() => fit);
+  const press = vi.fn(async (_key: string) => { calls.push("fit-width"); });
   const page = {
     locator: vi.fn((selector: string) => selector === '[data-studio-clarity-entry="true"]'
-      ? { isVisible: async () => false } : { getByRole }),
+      ? { isVisible: async () => false } : { press }),
     waitForFunction: vi.fn(async <T>(predicate: (arg: T) => boolean, arg: T, _options: { timeout: number }) => {
       const check = () => predicate(arg);
       if (!check()) await new Promise<void>((resolve, reject) => pending.push({ check, resolve, reject }));
@@ -46,18 +45,17 @@ function drawingViewFixture(inputState = "ready", fontsLoaded = true) {
   const poll = () => {
     for (const waiter of [...pending]) if (waiter.check()) { pending.splice(pending.indexOf(waiter), 1); waiter.resolve(); }
   };
-  return { page, state, calls, pending, fit, getByRole, prepare: async () => { await prepare(page); }, poll };
+  return { page, state, calls, pending, press, prepare: async () => { await prepare(page); }, poll };
 }
 
 describe("협업 픽셀 측정 전 실제 보기 맞춤 준비", () => {
-  it.each(["ready", "follower"])("%s 상태를 바꾸지 않고 정상 맞춤 클릭 뒤 Stage 너비 반영을 기다린다", async (inputState) => {
+  it.each(["ready", "follower"])("%s 상태를 바꾸지 않고 너비 맞춤 단축키 입력 뒤 Stage 너비 반영을 기다린다", async (inputState) => {
     const f = drawingViewFixture(inputState), done = vi.fn();
     const preparing = f.prepare().then(done);
     await vi.waitFor(() => expect(f.pending).toHaveLength(1));
     expect(f.calls).toEqual(["overlays", "pen", "fit-width"]);
-    expect(f.page.locator).toHaveBeenCalledWith('[data-studio-status-bar="true"]:visible');
-    expect(f.getByRole).toHaveBeenCalledWith("button", { name: "맞춤", exact: true });
-    expect(f.fit.click).toHaveBeenCalledExactlyOnceWith();
+    expect(f.page.locator).toHaveBeenCalledWith('[data-studio-canvas-viewport="true"]');
+    expect(f.press).toHaveBeenCalledExactlyOnceWith("Home");
     expect(done).not.toHaveBeenCalled();
     const minimumFittedWidth = 1377 - 2 * 24 - 1; // 양쪽 여백과 1px 반올림 오차
     f.state.stageWidth = minimumFittedWidth - 1;
@@ -75,17 +73,17 @@ describe("협업 픽셀 측정 전 실제 보기 맞춤 준비", () => {
     const f = drawingViewFixture("follower", false);
     const preparing = f.prepare();
     await vi.waitFor(() => expect(f.pending).toHaveLength(1));
-    expect(f.fit.click).not.toHaveBeenCalled();
+    expect(f.press).not.toHaveBeenCalled();
     f.state.fonts.status = "loaded"; f.poll();
-    await vi.waitFor(() => expect(f.fit.click).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(f.press).toHaveBeenCalledOnce());
     f.state.stageWidth = 1377; f.poll(); await preparing;
   });
 
-  it("맞춤 클릭 실패나 계속 좁은 Stage를 준비 성공으로 바꾸지 않는다", async () => {
-    const click = drawingViewFixture(), clickError = new Error("fit control obstructed");
-    click.fit.click.mockRejectedValueOnce(clickError);
-    await expect(click.prepare()).rejects.toBe(clickError);
-    expect(click.page.waitForFunction).toHaveBeenCalledOnce();
+  it("맞춤 단축키 입력 실패나 계속 좁은 Stage를 준비 성공으로 바꾸지 않는다", async () => {
+    const input = drawingViewFixture(), inputError = new Error("canvas unavailable");
+    input.press.mockRejectedValueOnce(inputError);
+    await expect(input.prepare()).rejects.toBe(inputError);
+    expect(input.page.waitForFunction).toHaveBeenCalledOnce();
     const narrow = drawingViewFixture(), timeout = new Error("Stage width not ready");
     const rejected = expect(narrow.prepare()).rejects.toBe(timeout);
     await vi.waitFor(() => expect(narrow.pending).toHaveLength(1));
@@ -125,6 +123,14 @@ describe("collaboration browser entry contract", () => {
     expect(source).toContain("fingerprintStudioCompositedPng");
     expect(source).not.toContain('querySelectorAll<HTMLCanvasElement>(".konvajs-content canvas")');
     expect(source).not.toContain("documentSurface.screenshot({");
+  });
+
+  it("혼자 있는 첫 탭에서 독을 기다리지 않고 두 탭이 입장한 뒤 양쪽 준비 상태를 확인한다", () => {
+    const peerJoined = source.indexOf("await waitForCanvasSurface(pageB)");
+    expect(peerJoined).toBeGreaterThan(0);
+    for (const tab of ["A", "B"]) {
+      expect(source.indexOf(`waitForDocumentLane(page${tab}, attached${tab}.diagnostics)`)).toBeGreaterThan(peerJoined);
+    }
   });
 
   it("획을 플로팅 크롬이 아닌 실제 캔버스 띠에 그리고, 가린 경로는 캔버스 판정 전에 실패시킨다", () => {
