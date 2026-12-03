@@ -23,6 +23,9 @@ const appStatus = (overrides = {}) => ({
   image: `ghcr.io/blue45f/toonspectrum-core-api:${releaseSha}`,
   previous_image: `onpod://toonspectrum-core-api:${"b".repeat(40)}`, ...overrides,
 });
+const paidAppStatus = (overrides = {}) => appStatus({
+  plan: "pro", free_tier: false, shape: "single", always_on: true, sleeps_when_idle: false, ...overrides,
+});
 function dbReport(overrides = {}) {
   return {
     schemaVersion: 1, mode: "read-only", status: "ok", reason: null, runtime: { imageSha: releaseSha },
@@ -82,6 +85,20 @@ test("앱 상태에서 고정 대상과 허용 값만 출력하고 문자열 fal
   assert.equal(result.state, "unknown");
   assert.ok(!JSON.stringify(result).includes(secretFixture));
   assert.throws(() => parseOnpodAuditStatus(JSON.stringify(appStatus({ name: "another-app" }))), /APP_STATUS_INVALID/u);
+});
+
+test("유료 플랜은 모델 별칭을 추측하지 않고 무료 필드 생략과 명시 null을 구분한다", () => {
+  const status = paidAppStatus({ gpu_model: "cpu_medium" });
+  delete status.free_tier;
+  const absent = parseOnpodAuditStatus(JSON.stringify(status));
+  assert.equal(absent.plan, "pro");
+  assert.equal(absent.freeTier, null);
+  assert.equal(absent.freeTierPresent, false);
+  const explicitNull = parseOnpodAuditStatus(JSON.stringify({ ...status, free_tier: null }));
+  assert.equal(explicitNull.freeTier, null);
+  assert.equal(explicitNull.freeTierPresent, true);
+  const unknown = parseOnpodAuditStatus(JSON.stringify({ ...status, plan: "cpu_medium" }));
+  assert.equal(unknown.plan, "unknown");
 });
 
 test("sentinel 하나만 허용하며 원문·추가 필드·오류 텍스트를 버린다", () => {
@@ -153,6 +170,7 @@ test("무료이며 실행 중인 앱에만 고정 stdin payload를 한 번 보�
     fetchImpl: () => assert.fail("토큰 없는 CF 조회 금지"),
   });
   assert.equal(result.status, "ok");
+  assert.equal(result.allowPaidRunningApp, false);
   assert.equal(result.cloudflare.status, "not-configured");
   const executions = calls.filter(({ args }) => args[0] === "exec");
   assert.equal(executions.length, 1);
@@ -181,6 +199,109 @@ test("무료 여부 미확인·유료·절전 앱에는 exec을 보내지 않는
   }
   const missing = await runOnpodAdminReadonlyAudit({ env: environment({ ONPOD_DEPLOY_TOKEN: "" }), argv: [], spawnImpl: transport({ onCall: (executable) => assert.notEqual(executable, "onpod") }) });
   assert.equal(missing.reason, "APP_TOKEN_UNAVAILABLE");
+});
+
+test("유료 진단 opt-in은 정확한 문자열 true만 허용하고 기본 무료 경계를 유지한다", async () => {
+  for (const optIn of [undefined, "false", "TRUE", " true", "true ", "1", "yes", true, 1, null]) {
+    for (const freeTierPresent of [false, true]) {
+      const status = paidAppStatus();
+      if (!freeTierPresent) delete status.free_tier;
+      const result = await runOnpodAdminReadonlyAudit({
+        env: environment({ ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP: optIn }), argv: [],
+        spawnImpl: transport({ status, onCall: (_, args) => assert.notEqual(args[0], "exec") }),
+      });
+      assert.equal(result.status, "blocked");
+      assert.equal(result.reason, "FREE_TIER_UNVERIFIED");
+      assert.equal(result.allowPaidRunningApp, false);
+    }
+  }
+});
+
+test("명시 허용한 실행 중 유료 앱은 고정 읽기 전용 진단만 한 번 실행한다", async () => {
+  for (const plan of ["hobby", "standard", "pro", "business"]) {
+    for (const freeTierPresent of [false, true]) {
+      const calls = [];
+      const status = paidAppStatus({ plan });
+      if (!freeTierPresent) delete status.free_tier;
+      const result = await runOnpodAdminReadonlyAudit({
+        env: environment({ ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP: "true", DATABASE_URL: secretFixture }), argv: [],
+        spawnImpl: transport({ status, onCall: (executable, args, options) => calls.push({ executable, args, options }) }),
+        fetchImpl: () => assert.fail("토큰 없는 CF 조회 금지"),
+      });
+      assert.equal(result.status, "ok");
+      assert.equal(result.allowPaidRunningApp, true);
+      assert.equal(result.app.plan, plan);
+      assert.equal(result.app.freeTier, freeTierPresent ? false : null);
+      assert.equal(result.app.freeTierPresent, freeTierPresent);
+      assert.equal(result.app.shape, "single");
+      assert.equal(result.app.alwaysOn, true);
+      assert.equal(result.app.sleepsWhenIdle, false);
+      assert.deepEqual(calls.filter(({ executable }) => executable === "onpod").map(({ args }) => args), [
+        ["app", "status", "toonstudio-api", "--json"],
+        ["exec", "toonstudio-api", "--stdin", "--timeout", "40", "--", "node", "--max-old-space-size=64", "-"],
+      ]);
+      const execution = calls.find(({ args }) => args[0] === "exec");
+      assert.match(execution.options.input, /BEGIN READ ONLY/u);
+      assert.ok(!execution.options.input.includes(secretFixture));
+      assert.equal(execution.options.timeout, 60_000);
+      assert.equal(execution.options.shell, false);
+      assert.equal(execution.options.env.ONPOD_TOKEN, secretFixture);
+      for (const { options } of calls) {
+        assert.ok(!("ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP" in options.env));
+        assert.ok(!("DATABASE_URL" in options.env));
+      }
+      assert.ok(!formatAuditSummary(result).includes(secretFixture));
+    }
+  }
+});
+
+test("유료 opt-in도 미확인 플랜·명시된 비정상 무료 필드·모순된 무료 상태를 허용하지 않는다", async () => {
+  const statuses = [
+    ...[null, "false", "true", true, 0, 1, {}, []].map((free_tier) => paidAppStatus({ free_tier })),
+    ...["unknown", "future-paid", "cpu_medium", undefined].map((plan) => paidAppStatus({ plan })),
+    appStatus({ plan: "unknown", free_tier: true }),
+    appStatus({ plan: "cpu_micro", free_tier: false }),
+    appStatus({ plan: "free", free_tier: null }),
+  ];
+  for (const status of statuses) {
+    const result = await runOnpodAdminReadonlyAudit({
+      env: environment({ ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP: "true" }), argv: [],
+      spawnImpl: transport({ status, onCall: (_, args) => assert.notEqual(args[0], "exec") }),
+    });
+    assert.equal(result.status, "blocked");
+    assert.equal(result.reason, "APP_PLAN_UNVERIFIED");
+    assert.equal(result.audit, null);
+  }
+});
+
+test("유료 opt-in은 단일 상시 가동 설정이 엄격히 확인된 경우에만 실행한다", async () => {
+  const overrides = [
+    ...["multi", "autoscale", "unknown", undefined, null].map((shape) => ({ shape })),
+    ...[false, "true", "false", undefined, null, 1].map((always_on) => ({ always_on })),
+    ...[true, "false", "true", undefined, null, 0].map((sleeps_when_idle) => ({ sleeps_when_idle })),
+  ];
+  for (const override of overrides) {
+    const result = await runOnpodAdminReadonlyAudit({
+      env: environment({ ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP: "true" }), argv: [],
+      spawnImpl: transport({ status: paidAppStatus(override), onCall: (_, args) => assert.notEqual(args[0], "exec") }),
+    });
+    assert.equal(result.status, "blocked");
+    assert.equal(result.reason, "APP_PLAN_UNVERIFIED");
+    assert.equal(result.audit, null);
+  }
+});
+
+test("유료 opt-in은 절전·중지·기동 중 앱을 깨우거나 실행하지 않는다", async () => {
+  for (const state of ["sleeping", "stopped", "starting", "pending", "deploying", "failed", "error", "unknown"]) {
+    const status = paidAppStatus({ state });
+    delete status.free_tier;
+    const result = await runOnpodAdminReadonlyAudit({
+      env: environment({ ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP: "true" }), argv: [],
+      spawnImpl: transport({ status, onCall: (_, args) => assert.notEqual(args[0], "exec") }),
+    });
+    assert.equal(result.status, "blocked");
+    assert.equal(result.reason, "APP_NOT_RUNNING");
+  }
 });
 
 test("앱 상태 명령 실패는 허용된 종료 메타데이터만 남기고 DB 실행을 막는다", async () => {
@@ -265,7 +386,8 @@ test("workflow는 main 수동 실행·무료 표준 runner·단계별 secret 주
   const trigger = source.split("on:\n")[1].split("\npermissions:")[0];
   assert.match(trigger, /^ {2}workflow_dispatch:/mu);
   assert.doesNotMatch(trigger, /^ {2}(?:push|pull_request|pull_request_target|workflow_run|schedule):/mu);
-  assert.deepEqual([...trigger.matchAll(/^ {6}([a-z_]+):$/gmu)].map((match) => match[1]), ["release_sha"]);
+  assert.deepEqual([...trigger.matchAll(/^ {6}([a-z_]+):$/gmu)].map((match) => match[1]), ["release_sha", "allow_paid_running_app"]);
+  assert.match(trigger, /allow_paid_running_app:\n {8}description: "[^"\n]+"\n {8}required: false\n {8}type: boolean\n {8}default: false/u);
   assert.match(source, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/u);
   assert.match(source, /permissions:\n {2}contents: read\n/u);
   assert.match(source, /runs-on: ubuntu-24\.04\n/u);
@@ -321,6 +443,7 @@ test("workflow는 main 수동 실행·무료 표준 runner·단계별 secret 주
   assert.equal(secretSteps.length, 1);
   assert.ok(steps.indexOf(cliPreflight) < steps.indexOf(secretSteps[0]));
   assert.match(secretSteps[0], /run: node scripts\/run-onpod-admin-readonly-audit\.mjs/u);
+  assert.match(secretSteps[0], /ONPOD_AUDIT_ALLOW_PAID_RUNNING_APP: \$\{\{ inputs\.allow_paid_running_app \}\}/u);
   assert.deepEqual([...secretSteps[0].matchAll(/secrets\.([A-Z_]+)/gu)].map((match) => match[1]), ["ONPOD_DEPLOY_TOKEN", "CLOUDFLARE_API_TOKEN"]);
   assert.doesNotMatch(source, /actions\/(?:cache|upload-artifact|download-artifact)|pnpm install|ONPOD_API_ENV_JSON|DATABASE_URL|\b(?:app update|app rollback|db create|attach-db)\b/u);
 });

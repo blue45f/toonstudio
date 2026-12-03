@@ -1,7 +1,7 @@
 {
   "schemaVersion": "toonstudio.multi-ai-infra-lifecycle.v2",
   "status": "current",
-  "updatedAt": "2026-12-02",
+  "updatedAt": "2026-12-03",
   "repository": "blue45f/toonstudio",
   "canonicalReferences": {
     "deployManifest": "deploy/DEPLOY_MANIFEST.json",
@@ -112,7 +112,7 @@
       "name": "Seoul Onpod Core API App (toonstudio-api)",
       "provider": "onpod",
       "region": "seoul",
-      "tier": "free",
+      "tier": "pro",
       "lifecycleState": "active-core",
       "deployAxis": "seoul-onpod",
       "manifestKey": "onpod-seoul-api",
