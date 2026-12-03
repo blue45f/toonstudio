@@ -1,10 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   runStudioLiquifyRefinementCommit,
   runStudioLiquifyStrokeCommit,
   type StudioLiquifyCommitDeps,
 } from "./studio-host-liquify-session-helpers";
+import {
+  readStudioLiquifyAdjustAmount,
+  setStudioLiquifyAdjustTarget,
+} from "../liquify/studio-liquify-adjust-store";
 
 import type { StudioLiquifyRefinementSession } from "../liquify/studio-liquify-session-state";
 import type { LiquifyDisplacementField } from "../studio-liquify";
@@ -83,6 +87,8 @@ beforeEach(() => {
   encoded = 0;
 });
 
+afterEach(() => setStudioLiquifyAdjustTarget(1));
+
 describe("liquify session commit helpers", () => {
   it("opens a session from the stroke's source and continues it with the Worker's composed field", async () => {
     const h = harness();
@@ -131,5 +137,66 @@ describe("liquify session commit helpers", () => {
     expect(h.sessions()).toEqual([]);
     await runStudioLiquifyRefinementCommit(h.deps, "img", "smooth");
     expect(refineBake).not.toHaveBeenCalled();
+  });
+
+  it("adjusts the effect amount against one reference so it can drop to 0% and come back", async () => {
+    const h = harness();
+    strokeBake.mockResolvedValueOnce({ canvas: {}, field: field(3), fieldComposed: false, fieldHasDisplacement: true });
+    await runStudioLiquifyStrokeCommit(h.deps, "img", points, "push");
+    const reference = h.sessions()[0]!.field;
+
+    setStudioLiquifyAdjustTarget(0.4);
+    refineBake.mockResolvedValueOnce({ canvas: {}, field: field(1.2), fieldHasDisplacement: true });
+    await runStudioLiquifyRefinementCommit(h.deps, "img", "adjust");
+    expect(refineBake.mock.calls[0]?.[3]).toBe(reference);
+    expect(refineBake.mock.calls[0]?.[4]).toEqual({ mode: "adjust", amount: 0.4, radiusPx: 40 });
+    expect(h.element.src).toBe("encoded-2");
+    expect(readStudioLiquifyAdjustAmount("encoded-2")).toBe(0.4);
+
+    // 0% 는 원본으로 돌아가도 기준을 쥔 채라 다시 올릴 수 있다.
+    setStudioLiquifyAdjustTarget(0);
+    refineBake.mockResolvedValueOnce({ canvas: null, field: field(0), fieldHasDisplacement: false });
+    await runStudioLiquifyRefinementCommit(h.deps, "img", "adjust");
+    expect(refineBake.mock.calls[1]?.[3]).toBe(reference);
+    expect(h.element.src).toBe("original");
+    expect(h.sessions()[0]).toMatchObject({ resultSrc: "original", hasDisplacement: false, adjust: { reference, amount: 0 } });
+    expect(readStudioLiquifyAdjustAmount("original")).toBe(0);
+
+    // 0% 에서 복원은 할 일이 없고, 같은 비율을 다시 놓아도 굽지 않는다.
+    await runStudioLiquifyRefinementCommit(h.deps, "img", "reconstruct");
+    await runStudioLiquifyRefinementCommit(h.deps, "img", "adjust");
+    expect(refineBake).toHaveBeenCalledTimes(2);
+
+    setStudioLiquifyAdjustTarget(1);
+    refineBake.mockResolvedValueOnce({ canvas: {}, field: field(3), fieldHasDisplacement: true });
+    await runStudioLiquifyRefinementCommit(h.deps, "img", "adjust");
+    expect(refineBake.mock.calls[2]?.[3]).toBe(reference);
+    expect(refineBake.mock.calls[2]?.[4]).toMatchObject({ mode: "adjust", amount: 1 });
+    expect(h.element.src).toBe("encoded-3");
+    expect(readStudioLiquifyAdjustAmount("encoded-3")).toBe(1);
+  });
+
+  it("treats the result of a new stroke or a reconstruct press as the new 100% for the effect amount", async () => {
+    const h = harness();
+    strokeBake.mockResolvedValueOnce({ canvas: {}, field: field(3), fieldComposed: false, fieldHasDisplacement: true });
+    await runStudioLiquifyStrokeCommit(h.deps, "img", points, "push");
+    setStudioLiquifyAdjustTarget(0.5);
+    refineBake.mockResolvedValueOnce({ canvas: {}, field: field(1.5), fieldHasDisplacement: true });
+    await runStudioLiquifyRefinementCommit(h.deps, "img", "adjust");
+
+    // 복원은 패널 강도로 지금 필드를 줄이고 효과 양 기준을 지운다.
+    refineBake.mockResolvedValueOnce({ canvas: {}, field: field(0.75), fieldHasDisplacement: true });
+    await runStudioLiquifyRefinementCommit(h.deps, "img", "reconstruct");
+    expect(refineBake.mock.calls[1]?.[3]).toEqual(field(1.5));
+    expect(refineBake.mock.calls[1]?.[4]).toMatchObject({ mode: "reconstruct", amount: 0.5 });
+    expect(h.sessions()[0]?.adjust).toBeUndefined();
+
+    strokeBake.mockResolvedValueOnce({ canvas: {}, field: field(4), fieldComposed: true, fieldHasDisplacement: true });
+    await runStudioLiquifyStrokeCommit(h.deps, "img", points, "push");
+    expect(h.sessions()[0]?.adjust).toBeUndefined();
+    refineBake.mockResolvedValueOnce({ canvas: {}, field: field(2), fieldHasDisplacement: true });
+    await runStudioLiquifyRefinementCommit(h.deps, "img", "adjust");
+    expect(refineBake.mock.calls[2]?.[3]).toEqual(field(4));
+    expect(refineBake.mock.calls[2]?.[4]).toMatchObject({ mode: "adjust", amount: 0.5 });
   });
 });

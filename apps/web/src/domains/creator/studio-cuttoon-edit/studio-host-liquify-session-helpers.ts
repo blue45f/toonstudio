@@ -1,5 +1,5 @@
 /**
- * 리퀴파이 커밋 — 브러시 획과 복원·매끄럽게를 같은 Worker 굽기·`patchEl` 커밋 경로로 실행한다.
+ * 리퀴파이 커밋 — 브러시 획과 복원·매끄럽게·효과 양을 같은 Worker 굽기·`patchEl` 커밋 경로로 실행한다.
  *
  * StudioCuttoonEditorHost(파일 크기 래칫 기준선)에서 획 커밋 본문을 동작 그대로 옮기고, 그 커밋이
  * Worker가 만든 스트로크 필드를 누적 세션에 남기게 했다. 복원·매끄럽게는 세션의 누적 필드만 고쳐 원본에서
@@ -11,6 +11,10 @@
  * 호스트가 정적으로 읽는 것은 `studio-host-liquify-session-store.ts`(상태 훅·의존성 타입)뿐이다.
  */
 import { createStudioPixelEditCanvas } from "../studio-legacy-editor-runtime-helpers";
+import {
+  readStudioLiquifyAdjustTarget,
+  rememberStudioLiquifyAdjustAmount,
+} from "../liquify/studio-liquify-adjust-store";
 import { pushStudioLiquifySession } from "../liquify/studio-liquify-session-history";
 import { studioLiquifyStrokeDynamicsOptions } from "../liquify/studio-liquify-stroke-dynamics-store";
 import { thinStudioLiquifyPointsForApply } from "../studio-liquify-stroke-sampling";
@@ -21,7 +25,11 @@ import {
 import { findStudioLiquifySession } from "./studio-host-liquify-session-store";
 
 import type { MutableRefObject } from "react";
-import type { StudioLiquifySessionRefineMode } from "../liquify/studio-liquify-session-state";
+import type {
+  StudioLiquifyAdjustState,
+  StudioLiquifyRefinementSession,
+  StudioLiquifySessionRefineMode,
+} from "../liquify/studio-liquify-session-state";
 import type { StudioEditorMutationTicket } from "../studio-editor-scope";
 import type { El } from "../studio-element-model";
 import type { StudioLiquifyMode } from "../studio-liquify-contract";
@@ -152,8 +160,20 @@ export async function runStudioLiquifyStrokeCommit(
 }
 
 /**
- * 복원·매끄럽게 한 번. 선택 이미지가 어떤 세션 상태의 결과 그대로일 때만 실행한다. Worker 가 누적 필드를
- * 패널 강도만큼 고쳐 세션 원본에서 다시 굽고, 변위가 모두 사라지면 원본 src 그대로 되돌린다.
+ * 효과 양 커밋이 쓸 기준과 목표 비율. 효과 양으로 만든 상태면 그 기준을, 아니면 지금 누적 필드를 기준으로
+ * 삼는다. 목표가 지금 비율과 같거나 기준으로 삼을 변위가 없으면 null.
+ */
+function planStudioLiquifyAdjust(session: StudioLiquifyRefinementSession): StudioLiquifyAdjustState | null {
+  const amount = readStudioLiquifyAdjustTarget();
+  if (amount === (session.adjust?.amount ?? 1)) return null;
+  const reference = session.adjust?.reference ?? (session.hasDisplacement ? session.field : null);
+  return reference ? { reference, amount } : null;
+}
+
+/**
+ * 복원·매끄럽게·효과 양 한 번. 선택 이미지가 어떤 세션 상태의 결과 그대로일 때만 실행한다. Worker 가
+ * 누적 필드를 패널 강도만큼 고치거나(복원·매끄럽게) 효과 양 기준 필드에 목표 비율을 곱해(Procreate
+ * Adjust 의 Amount) 세션 원본에서 다시 굽고, 변위가 모두 사라지면 원본 src 그대로 되돌린다.
  */
 export async function runStudioLiquifyRefinementCommit(
   deps: StudioLiquifyCommitDeps,
@@ -164,7 +184,10 @@ export async function runStudioLiquifyRefinementCommit(
   const target = deps.elementsRef.current.find((element) => element.id === elementId);
   if (!target || target.type !== "image" || deps.surfaceReviewLocked || deps.isLocked(target)) return;
   const session = findStudioLiquifySession(deps.sessionStore.sessionsRef.current, deps.pageId(), target);
-  if (!session?.hasDisplacement) return;
+  if (!session) return;
+  // 효과 양은 기준에 대한 절대 비율이라 변위가 0 인(0%) 상태에서도 다시 올릴 수 있다.
+  const adjust = mode === "adjust" ? planStudioLiquifyAdjust(session) : null;
+  if (mode === "adjust" ? adjust === null : !session.hasDisplacement) return;
   const mutationTicket = deps.captureMutationTicket();
   const controller = beginCommit(deps);
   if (!controller) return;
@@ -177,9 +200,9 @@ export async function runStudioLiquifyRefinementCommit(
     if (controller.signal.aborted) return;
     const { width: w, height: h } = studioRetouchSourceDimensions(img);
     if (w !== session.width || h !== session.height) return;
-    const out = await bakeLiquifySessionRefineToCanvas(img, w, h, session.field, {
+    const out = await bakeLiquifySessionRefineToCanvas(img, w, h, adjust?.reference ?? session.field, {
       mode,
-      amount: deps.strength / 100,
+      amount: adjust?.amount ?? deps.strength / 100,
       radiusPx: (deps.radius / Math.max(1, target.width)) * w,
     }, createStudioPixelEditCanvas, { signal: controller.signal });
     if (!out?.field) return;
@@ -193,8 +216,10 @@ export async function runStudioLiquifyRefinementCommit(
     }
     if (deps.patchEl(target.id, { src } as Partial<El>)) {
       deps.expectStudioRasterImagePresentation({ elementId: target.id, src });
+      // 효과 양은 같은 기준을 이어 쥐고, 복원·매끄럽게는 그 결과를 새 100% 로 삼는다.
+      if (adjust) rememberStudioLiquifyAdjustAmount(src, adjust.amount);
       deps.sessionStore.publish(pushStudioLiquifySession(deps.sessionStore.sessionsRef.current, {
-        ...session, resultSrc: src, field: out.field, hasDisplacement,
+        ...session, resultSrc: src, field: out.field, hasDisplacement, adjust: adjust ?? undefined,
       }));
     }
   } catch (error) {

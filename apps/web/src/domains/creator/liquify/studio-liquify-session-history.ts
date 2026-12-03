@@ -5,6 +5,7 @@
  */
 import { LIQUIFY_MAX_FIELD_CELLS } from "../studio-liquify-contract";
 
+import type { LiquifyDisplacementField } from "../studio-liquify";
 import type { StudioLiquifyRefinementSession } from "./studio-liquify-session-state";
 
 /**
@@ -19,7 +20,15 @@ export const STUDIO_LIQUIFY_SESSION_HISTORY_LIMIT = 4;
  */
 export const STUDIO_LIQUIFY_SESSION_HISTORY_CELL_BUDGET = LIQUIFY_MAX_FIELD_CELLS;
 
-/** 새 세션 상태를 맨 앞에 두고, 같은 결과 src 의 오래된 상태는 지우며, 개수·셀 수 한도를 지킨다. */
+/** 세션 상태가 쥔 필드들 — 누적 필드와, 효과 양으로 만든 상태면 그 기준 필드. */
+function heldFields(session: StudioLiquifyRefinementSession): readonly LiquifyDisplacementField[] {
+  return session.adjust ? [session.field, session.adjust.reference] : [session.field];
+}
+
+/**
+ * 새 세션 상태를 맨 앞에 두고, 같은 결과 src 의 오래된 상태는 지우며, 개수·셀 수 한도를 지킨다.
+ * 효과 양 상태들은 같은 기준 필드를 함께 쥐므로 이미 센 필드(최신 상태가 쥔 것 포함)는 다시 세지 않는다.
+ */
 export function pushStudioLiquifySession(
   sessions: readonly StudioLiquifyRefinementSession[],
   next: StudioLiquifyRefinementSession,
@@ -28,12 +37,16 @@ export function pushStudioLiquifySession(
     session.pageId === next.pageId && session.elementId === next.elementId && session.resultSrc === next.resultSrc
   ));
   const kept = [next];
+  const counted = new Set<LiquifyDisplacementField>(heldFields(next));
   let cells = 0;
   for (const session of rest) {
     if (kept.length >= STUDIO_LIQUIFY_SESSION_HISTORY_LIMIT) break;
-    const sessionCells = session.field.width * session.field.height;
+    const fresh = new Set(heldFields(session).filter((field) => !counted.has(field)));
+    let sessionCells = 0;
+    for (const field of fresh) sessionCells += field.width * field.height;
     if (cells + sessionCells > STUDIO_LIQUIFY_SESSION_HISTORY_CELL_BUDGET) break;
     cells += sessionCells;
+    for (const field of fresh) counted.add(field);
     kept.push(session);
   }
   return kept;

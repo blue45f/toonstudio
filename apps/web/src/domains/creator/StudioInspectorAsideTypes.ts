@@ -467,7 +467,7 @@ export interface StudioInspectorAsideProps {
   setLayerMaskStrength: import("react").Dispatch<import("react").SetStateAction<number>>;
   setLiquifyRadius: import("react").Dispatch<import("react").SetStateAction<number>>;
   setLiquifyMode: import("react").Dispatch<import("react").SetStateAction<StudioLiquifyMode>>;
-  refineLiquifyStroke?: (mode: "reconstruct" | "smooth") => void;
+  refineLiquifyStroke?: (mode: "reconstruct" | "smooth" | "adjust") => void;
   setLiquifyStrength: import("react").Dispatch<import("react").SetStateAction<number>>;
   setMagicResizeStrategy: import("react").Dispatch<import("react").SetStateAction<MagicResizeStrategy>>;
   setMenu: import("react").Dispatch<import("react").SetStateAction<StudioMenu | null>>;

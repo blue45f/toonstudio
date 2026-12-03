@@ -39,7 +39,7 @@ export interface StudioLiquifyWorkerFieldRunRequest {
 
 export interface StudioLiquifyWorkerRefineRequest {
   readonly mode: StudioLiquifySessionRefineMode;
-  /** 0..1 패널 강도. */
+  /** 0..1. 복원·매끄럽게는 패널 강도, 효과 양(adjust)은 기준 필드에 곱할 비율. */
   readonly amount: number;
   /** 브러시 반경(자연 px). 매끄럽게 커널 크기. */
   readonly radiusPx: number;
