@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { createElement, StrictMode, type ContextType, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,7 +51,8 @@ beforeEach(() => {
   display.mockReset();
   decode.mockReset();
   vi.stubGlobal("createImageBitmap", decode);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(fakeCtx);
+  const canvas2d: { getContext(id: "2d"): CanvasRenderingContext2D | null } = HTMLCanvasElement.prototype;
+  vi.spyOn(canvas2d, "getContext").mockImplementation((id) => id === "2d" ? fakeCtx : null);
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getDisplayMedia: display } });
 });
 
