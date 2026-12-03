@@ -1,0 +1,174 @@
+/**
+ * 셰이퍼 뷰포트 뒤에 까는 원고 백플레이트의 상태 소유자.
+ *
+ * 원천은 셋이다: 연결 컷 평탄화(컷에서 열었을 때 자동), 사용자가 넣은 이미지(드롭 · 붙여넣기 · 파일),
+ * 사용자가 고른 실시간 창. 모두 화면 DOM 에만 그려지고 WebGL 장면 · 캡처 · 내보내기 · 저장 문서에는
+ * 들어가지 않는다. 창 공유는 셰이퍼를 닫으면(이 훅이 해제되면) 모든 트랙을 멈춘다.
+ */
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+
+import { StudioCutBackplateStageContext } from "../studio-cuttoon-editor/studio-cut-backplate-stage-port";
+import { readEditableCutFrame } from "../vrm/studio-vrm-linked-cut-frame";
+import { BACKPLATE_WINDOW_ERROR_TEXT, createBackplateWindowCapture } from "./backplate-window-capture";
+
+import type { BackplateWindowCapture } from "./backplate-window-capture";
+import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
+import type { StudioVrmCameraSettings, StudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
+import type { Vector3 } from "three";
+import type { StudioLocalScreenShareStatus } from "../virtual-space/studio-virtual-space-screen-share";
+
+export type CharacterBackplateSource =
+  | { readonly kind: "cut"; readonly canvas: HTMLCanvasElement; readonly width: number; readonly height: number }
+  | { readonly kind: "image"; readonly canvas: HTMLCanvasElement; readonly width: number; readonly height: number; readonly name: string }
+  | { readonly kind: "window"; readonly stream: MediaStream };
+
+export interface CharacterBackplateHostView {
+  /** 연결 컷에서 열었을 때의 저장 장면. 새로 만들기면 undefined. */
+  readonly initialScene: StudioVrmSceneDocument | undefined;
+  readonly initialDataUrl?: string;
+}
+
+/** 투시 맞춤 · 발 위치가 쓰는 포저 호스트의 좁은 면. 카메라는 뷰포트 API 로만 바꾼다. */
+export interface CharacterBackplateCameraHost {
+  readonly status: unknown;
+  readonly isCapturing?: unknown;
+  readonly isSharingPose?: unknown;
+  readonly isThumbnailCapturing?: unknown;
+  readonly viewportApiRef?: { readonly current: {
+    readCamera(): StudioVrmCameraSettings | null;
+    restoreCamera(settings: StudioVrmCameraSettings): void;
+  } | null };
+  readonly vrm?: { readonly scene?: { getWorldPosition(target: Vector3): Vector3 } } | null;
+}
+
+/** 열린 호스트 묶음에서 백플레이트가 읽는 값만 고른다. */
+export function backplateHostView(h: StudioVrmPoserHost): CharacterBackplateHostView {
+  return { initialScene: h.initialScene, initialDataUrl: h.initialDataUrl };
+}
+
+export function backplateCameraHost(h: StudioVrmPoserHost): CharacterBackplateCameraHost {
+  return {
+    status: h.status, isCapturing: h.isCapturing, isSharingPose: h.isSharingPose,
+    isThumbnailCapturing: h.isThumbnailCapturing, viewportApiRef: h.viewportApiRef, vrm: h.vrm,
+  };
+}
+
+const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
+const MAX_IMAGE_EDGE = 4096;
+
+/** 이미지 파일을 기기 안에서 디코드해 캔버스로 만든다(긴 변 4096 px 상한). 업로드하지 않는다. */
+export async function decodeBackplateImage(file: Blob): Promise<{ canvas: HTMLCanvasElement; width: number; height: number }> {
+  if (!file.type.startsWith("image/")) throw new Error("이미지 파일만 배경으로 쓸 수 있어요.");
+  if (file.size > MAX_IMAGE_BYTES) throw new Error("50 MB 보다 큰 이미지는 배경으로 쓸 수 없어요.");
+  if (typeof createImageBitmap !== "function" || typeof document === "undefined") {
+    throw new Error("이 브라우저에서는 이미지를 읽을 수 없어요.");
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("이미지를 그릴 캔버스를 만들지 못했어요.");
+    context.drawImage(bitmap, 0, 0, width, height);
+    return { canvas, width, height };
+  } finally {
+    bitmap.close();
+  }
+}
+
+export function useCharacterBackplate(h: CharacterBackplateHostView) {
+  const port = useContext(StudioCutBackplateStageContext);
+  const cutFrame = readEditableCutFrame(h.initialScene, h.initialDataUrl);
+  const cutAspect = cutFrame ? cutFrame.source.render.width / cutFrame.source.render.height : null;
+  const cutAvailable = Boolean(port && cutFrame && port.targetElement());
+  const [source, setSource] = useState<CharacterBackplateSource | null>(null);
+  const [visible, setVisible] = useState(true);
+  const [opacity, setOpacity] = useState(0.7);
+  const [outline, setOutline] = useState(false);
+  const [notice, setNotice] = useState<{ readonly tone: "info" | "bad"; readonly text: string } | null>(null);
+  const [windowStatus, setWindowStatus] = useState<StudioLocalScreenShareStatus>("idle");
+  const [panelOpen, setPanelOpen] = useState(false);
+  /** 셰이퍼의 Esc 처리기가 먼저 부른다: 패널이 열려 있으면 패널만 닫고 true. */
+  const closePanel = () => {
+    if (!panelOpen) return false;
+    setPanelOpen(false);
+    return true;
+  };
+  const captureRef = useRef<BackplateWindowCapture | null>(null);
+
+  const stopWindow = useCallback(() => { captureRef.current?.stop(); }, []);
+
+  const loadCut = useCallback(async () => {
+    if (!port) return false;
+    const { flattenCutBackplate } = await import("./backplate-cut-flatten");
+    const result = flattenCutBackplate(port);
+    if (!result.ok) {
+      setNotice({ tone: "bad", text: result.message });
+      return false;
+    }
+    stopWindow();
+    setSource({ kind: "cut", canvas: result.canvas, width: result.width, height: result.height });
+    setVisible(true);
+    setNotice(result.characterExcluded ? null : { tone: "info", text: "원고에서 캐릭터 레이어를 찾지 못해 컷 자리 전체를 깔았어요." });
+    return true;
+  }, [port, stopWindow]);
+
+  // 컷에서 열었으면 한 번 자동으로 깐다. 스테이지가 셰이퍼 아래에서 그대로 살아 있으므로 바로 읽을 수 있다.
+  const autoLoadedRef = useRef(false);
+  useEffect(() => {
+    if (!cutAvailable || autoLoadedRef.current) return;
+    autoLoadedRef.current = true;
+    void loadCut();
+  }, [cutAvailable, loadCut]);
+
+  const loadImage = useCallback(async (file: Blob, name = "이미지") => {
+    try {
+      const decoded = await decodeBackplateImage(file);
+      stopWindow();
+      setSource({ kind: "image", ...decoded, name });
+      setVisible(true);
+      setNotice(null);
+    } catch (error) {
+      setNotice({ tone: "bad", text: error instanceof Error ? error.message : "이미지를 읽지 못했어요." });
+    }
+  }, [stopWindow]);
+
+  /** 사용자 클릭 처리기에서만 부른다. */
+  const startWindow = useCallback(async () => {
+    captureRef.current ??= createBackplateWindowCapture((state, stream) => {
+      setWindowStatus(state.status);
+      if (state.status === "previewing" && stream) {
+        setSource({ kind: "window", stream });
+        setVisible(true);
+        setNotice(null);
+      } else if (state.status === "failed" && state.error) {
+        setNotice({ tone: "bad", text: BACKPLATE_WINDOW_ERROR_TEXT[state.error] });
+      }
+      if (state.status !== "previewing") {
+        setSource((current) => current?.kind === "window" ? null : current);
+      }
+    });
+    await captureRef.current.start();
+  }, []);
+
+  const clear = useCallback(() => {
+    stopWindow();
+    setSource(null);
+    setNotice(null);
+  }, [stopWindow]);
+
+  // 셰이퍼를 닫으면 창 공유 트랙을 모두 멈춘다.
+  useEffect(() => () => { captureRef.current?.stop(); }, []);
+
+  return {
+    source, visible, setVisible, opacity, setOpacity, outline, setOutline, notice, setNotice,
+    cutAspect, cutAvailable, windowStatus, loadCut, loadImage, startWindow, stopWindow, clear,
+    panelOpen, setPanelOpen, closePanel,
+  };
+}
+
+export type CharacterBackplateController = ReturnType<typeof useCharacterBackplate>;

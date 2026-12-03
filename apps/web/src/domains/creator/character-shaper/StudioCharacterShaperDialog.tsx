@@ -38,6 +38,9 @@ import { resolveCharacterShaperGazeForPosePreset } from "./character-shaper-came
 import { useCharacterShaperOutputSettings, useCharacterShaperSessionSettings } from "./character-shaper-session-settings";
 import { CharacterShaperAxisGizmo } from "./CharacterShaperAxisGizmo";
 import { CharacterShaperCompositionGuide } from "./CharacterShaperCompositionGuide";
+import { CharacterBackplateControls } from "./CharacterBackplateControls";
+import { CharacterBackplateLayer } from "./CharacterBackplateLayer";
+import { backplateCameraHost, backplateHostView, useCharacterBackplate } from "./useCharacterBackplate";
 import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
 import { CharacterShaperGestureGuide } from "./CharacterShaperGestureGuide";
 import { useCharacterShaperGestureGuide } from "./useCharacterShaperGestureGuide";
@@ -102,6 +105,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const layout: CharacterShaperLayout = touchLayout ? "mobile" : isDesktop ? "desktop" : isTablet ? "tablet" : "mobile";
   const [ui, dispatch] = useReducer(reduceCharacterShaperUiState, undefined, () => createCharacterShaperUiState({ mobileSheet: layout === "mobile" ? "collapsed" : "half" }));
   const { framing: outputFraming, setFraming: setOutputFraming } = useCharacterShaperOutputSettings();
+  const backplate = useCharacterBackplate(backplateHostView(h));
   const sessionSettings = useCharacterShaperSessionSettings();
   const setGazeMode = sessionSettings?.setGazeMode;
   const setGazeOffset = sessionSettings?.setGazeOffset;
@@ -328,6 +332,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       }
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (backplate.closePanel()) return true;
       if (binding.previewEntryId && binding.cancelPreview) {
         binding.cancelPreview();
         return true;
@@ -547,8 +552,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     const viewport = (
     <div data-character-shaper-viewport="true" className={cn(VIEWPORT_WRAPPER_CLASS, "flex-1")}>
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
+        <CharacterBackplateLayer backplate={backplate} framing={outputFraming} />
         <StudioVrmPoserViewport h={h} presentation="shaper" />
         <CharacterShaperCompositionGuide framing={outputFraming} />
+        <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} hidden={paintActive} />
       </div>
       {!paintActive && !touchLandscape ? (
         <CharacterShaperViewportHud h={h} binding={binding} onInsertLtLayers={onInsertLtLayers} compact={layout === "mobile"}
