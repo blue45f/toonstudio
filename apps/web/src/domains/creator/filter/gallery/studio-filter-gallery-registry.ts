@@ -35,6 +35,7 @@ import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-
 import { STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS } from "./studio-filter-gallery-pixelate-lattice";
 import { STUDIO_FILTER_GALLERY_POLAR_EFFECTS } from "./studio-filter-gallery-polar";
 import { STUDIO_FILTER_GALLERY_RADIAL_WARP_EFFECTS } from "./studio-filter-gallery-radial-warp";
+import { STUDIO_FILTER_GALLERY_ZIGZAG_WAVE_EFFECTS } from "./studio-filter-gallery-zigzag-wave";
 import { STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS } from "./studio-filter-gallery-mesh-distort";
 import { STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS } from "./studio-filter-gallery-procedural-noise";
 import { STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS } from "./studio-filter-gallery-qr-code";
@@ -90,6 +91,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_POLAR_EFFECTS,
   STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS,
   STUDIO_FILTER_GALLERY_RADIAL_WARP_EFFECTS,
+  STUDIO_FILTER_GALLERY_ZIGZAG_WAVE_EFFECTS,
   STUDIO_FILTER_GALLERY_GLITCH_EFFECTS,
   STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS,
   STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS,
