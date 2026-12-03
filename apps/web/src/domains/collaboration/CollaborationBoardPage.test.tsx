@@ -95,6 +95,19 @@ function expectPlazaViewOnly() {
 }
 
 describe("구인·의뢰 게시판 상태", () => {
+  it("구인 광장의 공개 대화와 프로젝트 작업실을 구분한다", async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null, hasMore: false, canModerate: false });
+    renderBoard();
+
+    expect(screen.queryByRole("link", { name: "프로젝트 작업실 찾기" })).toBeNull();
+    fireEvent.click(screen.getByTestId("collab-hero-plaza-btn"));
+
+    expect(await screen.findByText(/대화는 광장 전체 또는 공고에 공개돼요/)).toBeTruthy();
+    const workspaceLink = screen.getByRole("link", { name: "프로젝트 작업실 찾기" });
+    expect(workspaceLink.getAttribute("href")).toBe("/studio");
+    // 스튜디오 경계에서는 브라우저가 문서를 다시 열므로 jsdom에서는 목적지만 확인한다.
+  });
+
   it("목록을 못 불러오면 막다른 안내 대신 재시도와 작성 예시를 함께 보여 준다", async () => {
     list.mockRejectedValueOnce(new Error("offline"));
     list.mockResolvedValueOnce({ items: [], nextCursor: null, hasMore: false, canModerate: false });

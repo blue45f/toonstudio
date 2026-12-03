@@ -522,6 +522,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     targetKind={placementSession.placement.targetKind}
                     glbDiagnostics={placementPreviewAsset.glbDiagnostics}
                     viewportButtonClassName={VIEWPORT_BTN}
+                    onConfirm={() => commitCustomModelPlacement()}
                     onRotateCounterClockwise={() => rotateCustomModelPlacement("counter-clockwise")}
                     onRotateClockwise={() => rotateCustomModelPlacement("clockwise")}
                     onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했어요.")}
@@ -811,7 +812,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   </div>
                 ) : null}
 
-                {surfaceSnapStatus && !immersiveSceneActive ? (
+                {surfaceSnapStatus && !immersiveSceneActive && !(placementActive && surfaceSnapStatus.tone === "info") ? (
                   <div
                     role="status"
                     aria-live="polite"
@@ -851,7 +852,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   />
                 ) : null}
 
-                {!immersiveSceneActive && !sceneIsEmpty ? (
+                {!immersiveSceneActive && !sceneIsEmpty && !placementActive ? (
                   <div className="flex flex-col items-center gap-1.5 sm:flex-row sm:justify-between">
                     <div className="pointer-events-auto">
                       <Suspense
@@ -877,7 +878,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   </div>
                 ) : null}
 
-                {sceneIsEmpty ? (
+                {sceneIsEmpty && !placementActive ? (
                   <div
                     data-testid="studio-bg3d-empty-scene-guide"
                     className="flex justify-center"

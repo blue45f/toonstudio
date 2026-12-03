@@ -10,12 +10,12 @@ export const HOME_SCENE_REEL_SCENES: readonly HomeSceneReelScene[] = [
   {
     id: "draw",
     label: { ko: "그리기", en: "Draw" },
-    promise: { ko: "손맛 그대로, 브라우저에서 바로 그려요.", en: "Draw right in your browser, with a real pen feel." },
+    promise: { ko: "새 원고에서 펜과 레이어로 첫 컷을 그려요.", en: "Start a new canvas and sketch your first panel with pens and layers." },
   },
   {
     id: "panel",
     label: { ko: "컷·말풍선", en: "Panels" },
-    promise: { ko: "컷과 말풍선을 한 화면에서 얹어요.", en: "Lay out panels and balloons on one canvas." },
+    promise: { ko: "컷을 나누고 말풍선을 배치해요.", en: "Lay out panels and balloons on one canvas." },
   },
   {
     id: "story",

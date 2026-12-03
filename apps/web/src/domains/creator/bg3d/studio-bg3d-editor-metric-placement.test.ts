@@ -134,4 +134,33 @@ describe("에디터의 원본 미터 모델 배치", () => {
     expect(retryAttachment.metricPolicy).toBe("authored-metres");
     expect(() => resolveStudioBg3dMetricPlacementScale(retryAttachment, cached)).toThrow(StudioBg3dModelMetricPolicyError);
   });
+
+  it("마지막 미리보기 좌표와 회전을 확인할 때 정본 및 이력을 한 번만 갱신한다", () => {
+    const { bag, replace, history } = host();
+    callHost(bag, "moveCustomModelPlacement", { floorPoint: [25, 11] }, false);
+    callHost(bag, "moveCustomModelPlacement", { floorPoint: [7, -4] }, false);
+    callHost(bag, "rotateCustomModelPlacement", "clockwise");
+    expect(replace).not.toHaveBeenCalled();
+    expect(history).not.toHaveBeenCalled();
+
+    callHost(bag, "commitCustomModelPlacement");
+    callHost(bag, "commitCustomModelPlacement");
+    expect(replace).toHaveBeenCalledOnce();
+    expect(history).toHaveBeenCalledOnce();
+    const placed = replace.mock.calls[0]?.[0].customModels[0];
+    if (!placed) throw new Error("배치한 모델이 없습니다.");
+    const orientation = new THREE.Quaternion().setFromEuler(new THREE.Euler(...placed.rotation));
+    const insertionPoint = new THREE.Vector3(3, -2, 5).applyQuaternion(orientation).add(new THREE.Vector3(...placed.position));
+    expect(insertionPoint.distanceTo(new THREE.Vector3(7, 0.01, -4))).toBeLessThan(1e-10);
+    expect(THREE.MathUtils.radToDeg(placed.rotation[1])).toBeCloseTo(-15);
+  });
+
+  it("미리보기를 취소하면 이어서 확정을 눌러도 정본과 이력을 바꾸지 않는다", () => {
+    const { bag, replace, history } = host();
+    callHost(bag, "moveCustomModelPlacement", { floorPoint: [7, -4] }, false);
+    callHost(bag, "cancelCustomModelPlacement");
+    callHost(bag, "commitCustomModelPlacement");
+    expect(replace).not.toHaveBeenCalled();
+    expect(history).not.toHaveBeenCalled();
+  });
 });
