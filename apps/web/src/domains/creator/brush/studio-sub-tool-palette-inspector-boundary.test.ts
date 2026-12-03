@@ -54,6 +54,12 @@ describe("Studio sub tool palette inspector boundary", () => {
     expect(subToolsSlot).toContain("<StudioInspectorDrawModeControls");
   });
 
+  it("uses the existing editor picker for full search without removing the mobile launcher", () => {
+    expect(subToolsSlot).toContain("onOpenFullCatalog={openBrushCatalog}");
+    expect(inspectorSource).toMatch(/mobileHeaderAction=\{\s+isMobile \? \(\s+<StudioInspectorBrushCatalogButton\s+onOpen=\{openBrushCatalog\}/);
+    expect(paletteSource).toContain("onOpenFullCatalog(event.currentTarget)");
+  });
+
   it("routes category tab activation through the existing tool transition path", () => {
     const paletteMount = sourceBetween(
       subToolsSlot,

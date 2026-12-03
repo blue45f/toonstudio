@@ -21,6 +21,8 @@ export interface StudioSubToolPaletteProps {
   activeSubToolId: string;
   onSelectSubTool: (subToolId: string) => void;
   onCategoryChange?: (category: string) => void;
+  /** The editor uses its existing full picker for free-text search; the chips remain local. */
+  onOpenFullCatalog?: (trigger: HTMLButtonElement) => void;
   /** Data injection seam for tests; defaults to the real core-catalogue mapping. */
   categories?: readonly StudioSubToolPaletteCategory[];
   className?: string;
@@ -66,6 +68,7 @@ export function StudioSubToolPalette({
   activeSubToolId,
   onSelectSubTool,
   onCategoryChange,
+  onOpenFullCatalog,
   categories = STUDIO_SUB_TOOL_PALETTE_CATEGORIES,
   className = "",
 }: StudioSubToolPaletteProps) {
@@ -140,28 +143,39 @@ export function StudioSubToolPalette({
           <span className="font-semibold text-fg">빠른 브러시</span>
           <span className="text-fg-3">대표 {allTools.length}개</span>
         </div>
-        <div className="relative">
-          <input
-            ref={searchRef}
-            type="search"
-            aria-label="빠른 브러시 검색"
-            aria-describedby={`${id}-scope`}
-            value={query}
-            placeholder="이름·용도 검색 (예: 명암, G펜)"
-            autoComplete="off"
-            className={`min-h-11 w-full min-w-0 rounded-lg border border-line bg-panel py-2 pl-3 pr-12 text-xs text-fg placeholder:text-fg-3 ${FOCUS}`}
-            onChange={(event) => { setQuery(event.target.value); setFocusedToolId(null); }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === "ArrowDown" && currentTools.length) {
-                event.preventDefault(); event.stopPropagation(); focusItem(0);
-              } else if (event.key === "Escape" && query) {
-                event.preventDefault(); event.stopPropagation(); clearQuery();
-              }
-            }}
-          />
-          {query ? <button type="button" onClick={clearQuery} aria-label="브러시 검색 지우기" className={`absolute right-0 top-0 grid min-h-11 min-w-11 place-items-center rounded-lg text-xs text-fg-3 hover:text-fg ${FOCUS}`}>지움</button> : null}
-        </div>
+        {onOpenFullCatalog ? (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={(event) => onOpenFullCatalog(event.currentTarget)}
+            className={`min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-left text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg ${FOCUS}`}
+          >
+            전체 브러시 검색
+          </button>
+        ) : (
+          <div className="relative">
+            <input
+              ref={searchRef}
+              type="search"
+              aria-label="빠른 브러시 검색"
+              aria-describedby={`${id}-scope`}
+              value={query}
+              placeholder="이름·용도 검색 (예: 명암, G펜)"
+              autoComplete="off"
+              className={`min-h-11 w-full min-w-0 rounded-lg border border-line bg-panel py-2 pl-3 pr-12 text-xs text-fg placeholder:text-fg-3 ${FOCUS}`}
+              onChange={(event) => { setQuery(event.target.value); setFocusedToolId(null); }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === "ArrowDown" && currentTools.length) {
+                  event.preventDefault(); event.stopPropagation(); focusItem(0);
+                } else if (event.key === "Escape" && query) {
+                  event.preventDefault(); event.stopPropagation(); clearQuery();
+                }
+              }}
+            />
+            {query ? <button type="button" onClick={clearQuery} aria-label="브러시 검색 지우기" className={`absolute right-0 top-0 grid min-h-11 min-w-11 place-items-center rounded-lg text-xs text-fg-3 hover:text-fg ${FOCUS}`}>지움</button> : null}
+          </div>
+        )}
         <div role="group" aria-label="용도별 빠른 검색어" className="flex flex-wrap items-center gap-1">
           {QUICK_SEARCH_CHIPS.map((keyword) => {
             const activeChip = query.trim() === keyword;
