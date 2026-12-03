@@ -5,6 +5,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
 import type { AcademyClassroomView } from "@/platform/studio-ecosystem-client";
@@ -87,7 +88,7 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const valid = institution.trim().length >= 2 && course.trim().length >= 2 && cohort >= 1;
 
@@ -110,7 +111,8 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
     }
   };
 
-  return (
+  // 라우트의 격리된 쌓임 맥락을 벗어나 전역 내비게이션까지 모달 배경으로 덮는다.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--color-overlay)] md:items-center" data-testid="plaza-class-board-sheet">
       <button type="button" tabIndex={-1} aria-label={L("닫기", "Close")} className="absolute inset-0" onClick={onClose} />
       <div
@@ -205,6 +207,7 @@ export function PlazaClassBoardSheet({ open, onClose, actor }: PlazaClassBoardSh
           ) : null}
         </section>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

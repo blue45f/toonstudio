@@ -62,6 +62,7 @@ const KNOWN_LIVENESS: ReadonlySet<PlazaLiveness> = new Set(["live", "polling", "
 export function PlazaFloorStage(props: PlazaFloorStageProps) {
   const { pc, roleShort } = usePlazaCopy();
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const keyboardRef = useRef<HTMLButtonElement | null>(null);
   const helpId = useId();
   const { engine, snapshot, reducedMotion } = usePlazaFloorEngine(rootRef, props.startZone, props.engineOptions);
   const walkRequest = usePlazaStore((s) => s.walkRequest);
@@ -98,11 +99,14 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   }, [cardPersonId, inviteGate, onNearbyChange]);
 
   // 멈춰서 저절로 열린 근접 카드만 한 번 낭독한다.
+  const announcedNearestId = useRef<string | null>(null);
   const announceNearby = useEffectEvent((personId: string) => {
     const person = people.find((p) => p.id === personId);
     if (person) announce(pc("sr.near", { name: person.name, role: roleShort(person.roleCode), status: statusOf(person) }));
   });
   useEffect(() => {
+    if (announcedNearestId.current === snapshot.nearestId) return;
+    announcedNearestId.current = snapshot.nearestId;
     if (snapshot.nearestId) announceNearby(snapshot.nearestId);
   }, [snapshot.nearestId]);
 
@@ -120,6 +124,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   }, [snapshot.zoneId, announce, pc]);
 
   // 사람 목록의 [바닥에서 보기]·쪽지 요청으로 걷는다.
+  const handledWalk = useRef<{ request: PlazaWalkRequest; engine: typeof engine } | null>(null);
   const handleWalkRequest = useEffectEvent((request: PlazaWalkRequest, currentEngine: typeof engine) => {
     if (request.kind === "person") currentEngine.openPersonCard(request.id, "pointer", true);
     else {
@@ -128,7 +133,9 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
     }
   });
   useEffect(() => {
-    if (walkRequest) handleWalkRequest(walkRequest, engine);
+    if (!walkRequest || (handledWalk.current?.request === walkRequest && handledWalk.current.engine === engine)) return;
+    handledWalk.current = { request: walkRequest, engine };
+    handleWalkRequest(walkRequest, engine);
   }, [walkRequest, engine]);
 
   // 예시를 처음 켜면 예시 한 사람 쪽으로 걸어가 카드를 연 채로 시작한다.
@@ -176,17 +183,32 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         data-testid="plaza-spatial-floor-canvas"
         data-plaza-layout={snapshot.layout ?? "none"}
         data-plaza-view={snapshot.mode}
-        onPointerDown={input.onPointerDown}
+        role="application"
+        aria-roledescription={pc("stage.role")}
+        aria-label={pc("stage.aria")}
+        onPointerDown={(event) => {
+          input.onPointerDown(event);
+          const target = event.target instanceof Element ? event.target : null;
+          if (event.button === 0 && event.isPrimary && !target?.closest("button, a, input, [data-plaza-card]")) {
+            // 뒤따르는 mousedown의 초점 이동만 막고 터치 스크롤은 유지한다.
+            if (event.pointerType === "mouse") event.preventDefault();
+            keyboardRef.current?.focus({ preventScroll: true });
+          }
+        }}
         onPointerMove={input.onPointerMove}
         onPointerUp={input.onPointerUp}
         onPointerCancel={input.onPointerCancel}
         className="relative h-full w-full select-none overflow-hidden bg-canvas [touch-action:pan-y]"
       >
         <button
+          ref={keyboardRef}
           type="button"
           aria-label={pc("stage.aria")}
           aria-describedby={helpId}
-          onClick={input.activateNearest}
+          onClick={(event) => {
+            event.currentTarget.focus();
+            input.activateNearest();
+          }}
           onKeyDown={input.onKeyDown}
           onKeyUp={input.onKeyUp}
           onBlur={input.onBlur}

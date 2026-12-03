@@ -65,6 +65,7 @@ export function PlazaStatusLine(props: PlazaStatusLineProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const menuRootRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -101,6 +102,7 @@ export function PlazaStatusLine(props: PlazaStatusLineProps) {
           <button type="button" className={`${textButtonBase} hidden md:inline-flex`} onClick={props.onExampleOn}>{pc("ex.on")}</button>
         ) : null}
         <button
+          ref={menuTriggerRef}
           type="button"
           className={`${textButton} justify-center`}
           aria-label={pc("more.menu")}
@@ -125,7 +127,12 @@ export function PlazaStatusLine(props: PlazaStatusLineProps) {
                 {pc("ex.on")}
               </button>
             ) : null}
-            <button type="button" role="menuitem" className="min-h-11 rounded-lg px-3 text-left text-sm text-fg hover:bg-card" onClick={() => { setMenuOpen(false); props.onOpenClass(); }}>
+            <button type="button" role="menuitem" className="min-h-11 rounded-lg px-3 text-left text-sm text-fg hover:bg-card" onClick={() => {
+              // 사라질 메뉴 항목 대신 남는 단추를 모달의 초점 복귀 지점으로 삼는다.
+              menuTriggerRef.current?.focus({ preventScroll: true });
+              setMenuOpen(false);
+              props.onOpenClass();
+            }}>
               {pc("more.class")}
             </button>
           </div>

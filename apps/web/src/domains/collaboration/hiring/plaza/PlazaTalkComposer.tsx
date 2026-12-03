@@ -82,7 +82,7 @@ export function PlazaTalkComposer({ scope, actor, liveness, primaryId, onSend }:
   };
 
   const receiveDraft = useEffectEvent((draft: PlazaTalkDraft) => {
-    if (usePlazaStore.getState().talkDraft?.nonce !== draft.nonce) return;
+    if (usePlazaStore.getState().talkDraft !== draft) return;
     const draftTarget: DraftTarget = { id: draft.targetId, provenance: draft.targetProvenance };
     clearTalkDraft();
     if (text.trim().length === 0) placeDraft(draft.text, draftTarget);
