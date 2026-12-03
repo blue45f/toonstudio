@@ -896,6 +896,10 @@ async function prepareStudioPage(page: Page, studioUrl: string): Promise<void> {
       // The Konva brush-cursor ring is transient chrome, not document ink; hiding its dedicated
       // canvas keeps live-gesture energy measurements about pigment only.
       'canvas[data-studio-brush-cursor-canvas="true"] { display: none !important; }',
+      // 필기감 이펙트 겹(지우개 부스러기·연필 가루·크레용 밀랍·잉크 튐)도 출력되지 않는 순간 연출이다.
+      // 문서 표면 위에 그려지므로 숨기지 않으면 누른 채 찍은 장면에만 입자가 남아, 잉크와 무관한 경계·중심
+      // 표류로 장획 품질을 실패시킨다.
+      '[data-studio-nib-vfx-overlay="true"] { display: none !important; }',
     ].join("\n"),
   });
   await dismissTransientChrome(page);
@@ -3172,7 +3176,8 @@ function writeLongBrushQualityReport(input: Readonly<{
       identicalCropWithinBrush: true,
       uiContamination:
         "The crop is confined to the exposed central canvas, both route endpoints must pass "
-        + "elementFromPoint(.konvajs-content), and the brush HUD is hidden by verifier-only CSS "
+        + "elementFromPoint(.konvajs-content), and the brush HUD, brush cursor canvas and nib "
+        + "tactile VFX overlay are hidden by verifier-only CSS "
         + "before the gesture. The immediate release frame is captured before any pointer move "
         + "or wait, so fixed and transient editor chrome never contributes to the ROI.",
       cursorIsolation:

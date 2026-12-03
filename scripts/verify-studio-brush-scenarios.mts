@@ -319,12 +319,16 @@ async function dismissTransientChrome(page: Page): Promise<void> {
   }
 }
 
-/** Evidence chrome that must never reach a frame: the brush HUD card and the Konva cursor ring. */
+/**
+ * 증거 화면에 들어가면 안 되는 장식: 브러시 HUD 카드, Konva 커서 고리, 필기감 이펙트 겹(지우개 부스러기·
+ * 연필 가루처럼 출력되지 않는 순간 연출).
+ */
 async function hideEvidenceChrome(page: Page): Promise<void> {
   await page.addStyleTag({
     content: [
       '[data-studio-brush-hud="true"] { display: none !important; }',
       'canvas[data-studio-brush-cursor-canvas="true"] { display: none !important; }',
+      '[data-studio-nib-vfx-overlay="true"] { display: none !important; }',
     ].join("\n"),
   });
 }
