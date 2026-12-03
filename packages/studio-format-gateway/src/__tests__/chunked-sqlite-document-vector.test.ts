@@ -45,6 +45,20 @@ describe("importChunkedSqliteDocument: 벡터 목록", () => {
     expect(result.warnings).toEqual([]);
   });
 
+  it("vectorPointDetails가 참일 때만 점의 나머지 칸을 싣는다(27차 개정, 기본은 null)", async () => {
+    const spec: FixtureDocumentSpec = {
+      layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }],
+      vectorLists: [{ id: 21, layerId: 2, data: encodeVectorData([{ points: [{ x: 0, y: 0, details: { values: [0.5, 0.25], randomState: 9, tipCounter: 3 } }] }]) }],
+    };
+    const plain = await importSpec(spec);
+    expect(byId(plain.layers, 2).vector?.lists[0]?.objects[0]?.points.details).toBeNull();
+
+    const detailed = await importSpec(spec, { vectorPointDetails: true });
+    const details = byId(detailed.layers, 2).vector?.lists[0]?.objects[0]?.points.details;
+    expect([details?.values[0], details?.values[1], details?.randomState[0], details?.tipCounter[0]]).toEqual([0.5, 0.25, 9, 3]);
+    expect(detailed.warnings).toEqual([]);
+  });
+
   it("텍스트 레이어의 말풍선과 컷 틀 폴더의 칸 모양도 벡터 목록으로 읽는다", async () => {
     const result = await importSpec({
       layers: [

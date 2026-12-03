@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { encodeVectorData, encodeVectorObject } from "../../../../tests/corpus/formats/chunked-sqlite-vector-fixtures";
+import { CLIP_VECTOR_POINT_VALUE } from "../chunked-sqlite-document";
 import { CLIP_VECTOR_DOCUMENT_LIMITS, CLIP_VECTOR_LIMITS, CLIP_VECTOR_SHAPE_TYPES, parseClipVectorData } from "../chunked-sqlite-vector";
 
 const codes = (issues: readonly { readonly code: string }[]): string[] => issues.map((issue) => issue.code);
@@ -188,6 +189,64 @@ describe("parseClipVectorData: 머리와 점", () => {
     const result = parseClipVectorData(almost);
     expect(result.objects).toEqual([]);
     expect(codes(result.issues)).toEqual(["clip-vector-header-unexpected"]);
+  });
+});
+
+describe("parseClipVectorData: 점의 나머지 칸(27차 개정)", () => {
+  const KEYS = ["tilt", "velocity", "angle", "fade", "width", "opacity", "cornerLength", "cornerX", "cornerY", "stampOffset"] as const;
+  // 칸마다 다른 값. 0.6111…은 R0에 흔한 기울기 55도 ÷ 90이고 f32로 바뀌므로 기대값도 Math.fround로 맞춘다.
+  const first = [55 / 90, 0.25, 315, 0.383, 0.736, 0.5, 6.894, Math.SQRT1_2, -Math.SQRT1_2, 0.333];
+  const second = [0.4, 1, 0, 1, 2.2, 0.1939, 0, 0, 0, 15.79];
+
+  it("pointDetails가 참이면 +40~+76의 실수 10개를 점 순서로 잇고 +80은 u32, +84는 i32로 읽는다(조종점·필압과 섞이지 않는다)", () => {
+    const data = encodeVectorData([
+      {
+        pointSize: 104,
+        flags: 0x20,
+        points: [
+          { x: 1, y: 2, flags: 0x2, pressure: 0.5, controls: [3, 4], details: { values: first, randomState: 0xfedcba98, tipCounter: -2 } },
+          { x: 5, y: 6, flags: 0x1000, pressure: 1, controls: [7, 8], details: { values: second, randomState: 1, tipCounter: 7 } },
+        ],
+      },
+    ]);
+    const result = parseClipVectorData(data, CLIP_VECTOR_LIMITS, undefined, { pointDetails: true });
+
+    expect(result.issues).toEqual([]);
+    const points = result.objects[0]!.points;
+    const details = points.details!;
+    expect(details.values).toHaveLength(2 * CLIP_VECTOR_POINT_VALUE.stride);
+    [first, second].forEach((spec, point) => {
+      for (const [index, key] of KEYS.entries()) {
+        expect(CLIP_VECTOR_POINT_VALUE[key]).toBe(index);
+        expect(details.values[point * CLIP_VECTOR_POINT_VALUE.stride + CLIP_VECTOR_POINT_VALUE[key]]).toBe(Math.fround(spec[index]!));
+      }
+    });
+    expect([...details.randomState]).toEqual([0xfedcba98, 1]);
+    expect([...details.tipCounter]).toEqual([-2, 7]);
+    expect([...points.controls!]).toEqual([3, 4, 7, 8]);
+    expect([...points.pressure]).toEqual([0.5, 1]);
+    expect([...points.flags]).toEqual([0x2, 0x1000]);
+  });
+
+  it("기본은 details가 null이고, 요청하면 쓰지 않은 바이트도 그대로 옮기며 점 없는 객체의 얼린 빈 묶음도 빈 배열 셋을 가진다", () => {
+    const objects = [{ points: [{ x: 1, y: 1 }] }, { points: [] }, { headerSize: 96, points: [] }];
+    const plain = parseClipVectorData(encodeVectorData(objects));
+    expect(plain.objects.map((object) => object.points.details)).toEqual([null, null, null]);
+
+    const detailed = parseClipVectorData(encodeVectorData(objects), CLIP_VECTOR_LIMITS, undefined, { pointDetails: true });
+    // 인코더는 쓰지 않은 칸을 0x5a로 채운다. 판독기는 기본값을 지어내지 않고 바이트를 그대로 읽는다.
+    const filler = new DataView(new Uint8Array([0x5a, 0x5a, 0x5a, 0x5a]).buffer);
+    const details = detailed.objects[0]!.points.details!;
+    expect([...details.values]).toEqual(Array.from({ length: CLIP_VECTOR_POINT_VALUE.stride }, () => filler.getFloat32(0, false)));
+    expect([...details.randomState]).toEqual([0x5a5a5a5a]);
+    expect([...details.tipCounter]).toEqual([0x5a5a5a5a]);
+    const empty = detailed.objects[1]!.points;
+    expect(detailed.objects[2]!.points).toBe(empty);
+    expect(Object.isFrozen(empty.details)).toBe(true);
+    expect([empty.details!.values.length, empty.details!.randomState.length, empty.details!.tipCounter.length]).toEqual([0, 0, 0]);
+    // 나머지 결과(좌표·필압·플래그·조종점·객체 칸)는 요청과 상관없이 같다.
+    const strip = (result: typeof plain) => result.objects.map((object) => ({ ...object, points: { ...object.points, details: null } }));
+    expect(strip(detailed)).toEqual(strip(plain));
   });
 });
 
