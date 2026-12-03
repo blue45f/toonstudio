@@ -67,6 +67,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * (shading/studio-shading-depth-i18n 등록) 키(studio-shading-depth-i18n 계약과 짝).
  * 13차 등록 (REA 10 자동 명암 선화 참조, 2026-12-01): shading/StudioShadingLineArtControls·useStudioShadingLineArt 2파일.
  * 표시 정본은 studio.shadingLineArt.* (shading/studio-shading-lineart-i18n 등록) 키(studio-shading-lineart-i18n 계약과 짝).
+ * 14차 등록 (REA 11 AI 작업 바로가기, 2026-12-01): ai/StudioAiGenerationQueuePanel·StudioAiGenerationQueueGateway 2파일.
+ * 표시 정본은 studio.aiQueue.* (ai/studio-ai-queue-route-i18n 등록) 키(studio-ai-queue-route-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -148,6 +150,8 @@ const GUARDED_FILES = [
   "ai/StudioFreeImageLayerEditLauncher.tsx",
   "ai/StudioFreeImageLayerExpandControls.tsx",
   "ai/StudioAiQueueMovedSkillsNotice.tsx",
+  "ai/StudioAiGenerationQueuePanel.tsx",
+  "ai/StudioAiGenerationQueueGateway.tsx",
   "StudioFileControlCenter.tsx",
   "StudioSharedWorksPanel.tsx",
   "StudioCommunityMarketplaceLifecycle.tsx",

@@ -8,7 +8,7 @@
  * 바뀌면 자기 도구의 요청만 꺼내 화면 안으로 스크롤하고 실행 단추에 초점을 준다(useStudioImageFillToolFocus).
  *
  * 판단은 순수 함수(resolveStudioImageFillToolOpenRequest)가 하고, 패널이 실제로 그려지는 조건을 따른다. 선화 정리는 팀
- * 에셋 원본이면 그려지지 않고, 자동 채색 힌트는 읽을 수 있는 원본이 있어야 그려진다(StudioInspectorImageToolsSection).
+ * 소재 원본이면 그려지지 않고, 자동 채색 힌트는 읽을 수 있는 원본이 있어야 그려진다(StudioInspectorImageToolsSection).
  * 그림이 없으면 탭만 "채우기·선화"로 돌려 두고 대기 요청을 남긴다(1분 안에 그림 레이어를 고르면 그 탭이 보이고 패널이
  * 요청을 꺼낸다). 막히는 그림이면 "unsupported"로 답하고 대기 요청을 지운다.
  */
@@ -16,6 +16,8 @@ import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
 
 import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
+
+import "./studio-ai-queue-route-i18n";
 
 export type StudioImageFillTool = "line-cleanup" | "auto-color";
 export type StudioImageFillToolOpenOutcome = "opened" | "no-image" | "unsupported" | "unhandled";
@@ -100,7 +102,7 @@ export interface StudioImageFillToolOpenInput {
   readonly collaborationLocked: boolean;
   /** 검증된 읽기 원본이 있는지(없으면 자동 채색 힌트 패널이 그려지지 않는다). */
   readonly readable: boolean;
-  /** 팀 에셋 원본이면 인스펙터가 알린 사유(있으면 선화 정리 패널이 그려지지 않는다). */
+  /** 팀 소재 원본이면 인스펙터가 알린 사유(있으면 선화 정리 패널이 그려지지 않는다). */
   readonly workAssetReason: string | null;
   /** 그리기 도구가 켜져 이미지 탭이 숨은 상태인지. */
   readonly drawing: boolean;
@@ -150,7 +152,7 @@ export const STUDIO_IMAGE_FILL_TOOL_TARGET_COPY: Readonly<Record<StudioImageFill
   reviewLocked: ["studio.aiQueue.fillTool.target.reviewLocked", "검토 잠금이 걸려 있어요. 검토 잠금을 푼 뒤 다시 눌러 주세요."],
   collabLocked: ["studio.aiQueue.fillTool.target.collabLocked", "공동 작업 잠금 중이에요. 잠금이 풀린 뒤 다시 눌러 주세요."],
   unreadable: ["studio.aiQueue.fillTool.target.unreadable", "그림 데이터를 아직 읽을 수 없어요. 잠시 뒤 다시 눌러 주세요."],
-  teamAsset: ["studio.aiQueue.fillTool.target.teamAsset", "팀 에셋 원본은 직접 고칠 수 없어요. 사본을 만든 뒤 다시 눌러 주세요."],
+  teamAsset: ["studio.aiQueue.fillTool.target.teamAsset", "팀 소재 원본은 직접 고칠 수 없어요. 사본을 만든 뒤 다시 눌러 주세요."],
 };
 
 /** 열기 결과 알림(키, 한국어 기본 문구). unsupported는 {reason}을 채운다. */

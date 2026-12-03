@@ -13,7 +13,7 @@ import {
   Sun,
   PenTool,
 } from "lucide-react";
-import { Suspense, useCallback } from "react";
+import { Suspense, useCallback, useRef } from "react";
 
 import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "../studio-chrome-ui";
 import {
@@ -157,6 +157,7 @@ export function StudioAiToolPopoverBody({
     updateServerAiProvider,
   } = toolBelt.stableHandlers;
 
+  const assistToolAnchorRef = useRef<HTMLDivElement>(null);
   const openGenerated3dImporter = useCallback(() => {
     setBg3dOpen(true);
   }, [setBg3dOpen]);
@@ -525,6 +526,7 @@ export function StudioAiToolPopoverBody({
                       </button>
                     </div>
                   </section>
+                  <div ref={assistToolAnchorRef} aria-hidden="true" />
                   {aiAssistTool === "background" ? (
                     <StudioAiBackgroundPanel
                       configured={imageAiConfigured}
@@ -669,36 +671,11 @@ export function StudioAiToolPopoverBody({
                   ) : null}
                   <StudioAiGenerationQueueGateway
                     documentId={activePage.id}
-                    selectionId={selected?.id ?? null}
                     onAnnounce={announceDrawingShortcut}
-                    onInsertDraftLayer={({ job, artifact, mode }) => {
-                      if (artifact?.kind === "image" && artifact.dataUrl) {
-                        addRenderedImage(
-                          artifact.dataUrl,
-                          artifact.width ?? 512,
-                          artifact.height ?? 512,
-                        );
-                        return {
-                          mode,
-                          targetDocumentId: activePage.id,
-                          ...(mode === "selection" && job.request.selectionId
-                            ? { targetSelectionId: job.request.selectionId }
-                            : {}),
-                          createdObjectIds: [`ai-layer-${job.id}`],
-                        };
-                      }
-                      if (artifact?.kind === "text" && artifact.textDraft) {
-                        insertAiCompositionNote(artifact.textDraft);
-                        return {
-                          mode,
-                          targetDocumentId: activePage.id,
-                          ...(mode === "selection" && job.request.selectionId
-                            ? { targetSelectionId: job.request.selectionId }
-                            : {}),
-                          createdObjectIds: [`ai-note-${job.id}`],
-                        };
-                      }
-                      return null;
+                    onOpenAssistTool={(tool) => {
+                      // AI 작업 바로가기: 같은 팝오버 위쪽의 실제 도구로 바꾸고 그 자리로 스크롤한다(알림은 바로가기가 한다).
+                      setAiAssistTool(tool);
+                      assistToolAnchorRef.current?.scrollIntoView({ block: "nearest" });
                     }}
                   />
                   <StudioAdvancedAiTools
