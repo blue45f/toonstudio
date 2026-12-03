@@ -62,7 +62,7 @@ import { dirname, extname, join, normalize, relative, resolve, sep } from "node:
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 const TEST_FILE_PATTERN =
-  /(?:\.test|\.spec|[.-]test-fixtures?|\.test-support|\.test-utils)\.[tj]sx?$|(?:__tests__|__fixtures__)\//;
+  /(?:\.test|\.spec|\.test\.helper|[.-]test-fixtures?|\.test-support|\.test-utils)\.[cm]?[tj]sx?$|(?:__tests__|__fixtures__)\//;
 
 function parseArgs(argv) {
   const args = {
@@ -116,7 +116,7 @@ function isConventionEntry(srcRelativePath) {
     posix === "app/main.tsx" ||
     posix === "app/main.ts" ||
     posix.startsWith("app/routes/") ||
-    /\.worker\.[tj]sx?$/.test(posix) ||
+    /(?:\.worker(?:-bootstrap)?|-worker(?:-entry)?)\.[cm]?[tj]sx?$/.test(posix) ||
     posix.endsWith(".d.ts") ||
     posix.includes(".generated.")
   );

@@ -168,10 +168,10 @@ export function StudioTemplateHandoffHost() {
           <LayoutTemplate size={17} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-xs font-black text-success">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-success">
             <CheckCircle2 size={14} aria-hidden="true" /> 템플릿 적용됨
           </p>
-          <p className="mt-1 text-sm font-bold text-fg">{appliedTitle}</p>
+          <p className="mt-1 text-sm font-semibold text-fg">{appliedTitle}</p>
           <p className="mt-1 text-xs leading-5 text-fg-3">
             새 문서에 기본 구조와 편집 가능한 항목을 준비했어요. 이미지와 외부 소재는 쓰기 전에 권리를 다시 확인해 주세요.
           </p>
