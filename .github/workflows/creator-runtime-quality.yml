@@ -97,7 +97,8 @@ jobs:
           retention-days: 7
   integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # 전체 타입 샤드가 45분에 중단된 실행과 후속 프로덕션 빌드 시간을 반영한다.
+    timeout-minutes: 75
     env:
       NODE_OPTIONS: --max-old-space-size=12288
     steps:

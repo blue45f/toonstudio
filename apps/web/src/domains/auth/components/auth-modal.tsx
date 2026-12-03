@@ -7,6 +7,7 @@ import { AuthForm } from "./auth-form";
 export interface AuthModalProps {
   onClose: () => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
   initialMode?: "login" | "signup";
 }
 
@@ -21,9 +22,11 @@ export interface AuthModalProps {
 export function AuthModal({
   onClose,
   returnFocusRef,
+  fallbackFocusRef,
   initialMode = "login",
 }: AuthModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -42,6 +45,10 @@ export function AuthModal({
     const overlay = panel?.parentElement;
     if (!panel || !overlay) return;
     const ownerDocument = panel.ownerDocument;
+    const active = ownerDocument.activeElement;
+    // inert를 설정하면 배경 버튼이 초점을 잃을 수 있어 먼저 기록한다.
+    openerRef.current = active instanceof HTMLElement && active !== ownerDocument.body && active !== ownerDocument.documentElement
+      ? active : null;
     const previousBodyOverflow = ownerDocument.body.style.overflow;
     const previousRootOverflow = ownerDocument.documentElement.style.overflow;
     const backgroundBranches = new Set<HTMLElement>();
@@ -91,8 +98,9 @@ export function AuthModal({
   // prevActive 캡처는 포커스 이동보다 먼저여야 트리거(예: '로그인' 버튼)가 잡힌다.
   // (autoFocus는 commit 단계라 effect보다 먼저 실행돼 트리거 대신 입력을 캡처하므로 사용하지 않음)
   useEffect(() => {
-    const prevActive = document.activeElement as HTMLElement | null;
+    const prevActive = openerRef.current;
     const explicitReturnTarget = returnFocusRef?.current;
+    const fallback = fallbackFocusRef?.current;
     // 열릴 때 폼의 이메일 입력으로 포커스 이동
     panelRef.current
       ?.querySelector<HTMLElement>('input[name="email"], input[type="email"]')
@@ -127,8 +135,9 @@ export function AuthModal({
         return;
       }
       if (prevActive?.isConnected) prevActive.focus();
+      else if (fallback?.isConnected) fallback.focus();
     };
-  }, [returnFocusRef]);
+  }, [returnFocusRef, fallbackFocusRef]);
 
   if (typeof document === "undefined") return null;
   return createPortal(

@@ -153,7 +153,7 @@ export function AuthMenu({
         {modal && (
           <AuthModal
             onClose={() => setModal(false)}
-            returnFocusRef={headless ? undefined : loginTriggerRef}
+            fallbackFocusRef={headless ? undefined : loginTriggerRef}
             initialMode={modalMode}
           />
         )}

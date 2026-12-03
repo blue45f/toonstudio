@@ -4,7 +4,6 @@ export interface AuthModalRequestDetail {
   readonly reason?: "free-ai" | "protected-action" | "beta-event";
   readonly source?: string;
   readonly mode?: "login" | "signup";
-  readonly invoker?: HTMLElement | null;
 }
 
 export function requestAuthModalOpen(
