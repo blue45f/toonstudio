@@ -9,6 +9,7 @@ import type { ProductionProjectListResponse, ProductionProjectSummary } from "./
 
 import { AuthMenuShell } from "@/domains/auth/public/auth-menu-shell";
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
+import { subscribeAuthModalRequests } from "@/shared/lib/auth-modal-intent";
 
 const { listProductionProjects } = vi.hoisted(() => ({ listProductionProjects: vi.fn<() => Promise<ProductionProjectListResponse>>() }));
 vi.mock("./production-dashboard-api", () => ({ listProductionProjects }));
@@ -36,6 +37,19 @@ function directory(value: SessionContextValue) {
 afterEach(() => {
   cleanup();
   listProductionProjects.mockReset();
+});
+
+it("로그인 모달이 열릴 때 프로젝트 디렉터리의 로그인 버튼에 포커스가 있다", () => {
+  render(directory({ data: null, ready: true, status: "unauthenticated", update: async () => null }));
+  const login = screen.getByRole("button", { name: "로그인" });
+  const opened = vi.fn();
+  const unsubscribe = subscribeAuthModalRequests((detail) => opened(detail, document.activeElement));
+  try {
+    fireEvent.click(login);
+    expect(opened).toHaveBeenCalledExactlyOnceWith({ mode: "login", source: "production-project-directory" }, login);
+  } finally {
+    unsubscribe();
+  }
 });
 
 it("waits for account verification before requesting the directory", async () => {
