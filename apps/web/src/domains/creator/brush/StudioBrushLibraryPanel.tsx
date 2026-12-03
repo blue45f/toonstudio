@@ -1,6 +1,7 @@
 import { BRUSH_SOURCE_ARCHIVE_MAX_BYTES } from "./studio-brush-original-source";
 import { r45BrushStatusText } from "./r45-cat1-status-i18n";
 import { StudioBrushOriginalSourceActions } from "./StudioBrushOriginalSourceActions";
+import { StudioBrushShareDialogEntry } from "./StudioBrushShareDialogEntry";
 import { frozenStatusText } from "../studio-frozen-status-i18n";
 // 브러시 라이브러리 패널 — OPFS SQLite를 제품 권위로 사용하고 StudioPage가 소유한 배열은
 // 기존 데스크톱/모바일 소비자를 위한 controlled projection으로 갱신한다. 이름 붙은 브러시 설정을
@@ -193,6 +194,7 @@ export function StudioBrushLibraryPanel({
 }: StudioBrushLibraryPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
+  const [shareTarget, setShareTarget] = useState<{ brush: StudioSavedBrush; trigger: HTMLButtonElement } | null>(null);
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -756,40 +758,6 @@ export function StudioBrushLibraryPanel({
     }
   }
 
-  async function handleShare(brush: StudioSavedBrush) {
-    setError(null);
-    setDoneMsg(null);
-    try {
-    const exported = brush.originalSource
-      ? await (await import("./studio-brush-original-source-store")).prepareStudioBrushSourceExport(brush) : brush;
-    const file = new File(
-      [writeBrushJson(exported)],
-      brushFileName(brush),
-      { type: "application/json;charset=utf-8" }
-    );
-    const canShareFile =
-      typeof navigator.share === "function"
-      && (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }));
-    if (!canShareFile) {
-      downloadBlob(file, file.name);
-      setDoneMsg(frozenStatusText("studio.frozenStatus.brush.shareDownloaded", { name: brush.name }, "공유 시트를 지원하지 않아 \"{name}\" 파일을 내려받았어요."));
-      return;
-    }
-      await navigator.share({
-        title: `${brush.name} · ToonStudio 브러시`,
-        text: "이 브러시 설정을 ToonStudio에서 가져올 수 있어요.",
-        files: [file],
-      });
-      setDoneMsg(frozenStatusText("studio.frozenStatus.brush.shared", { name: brush.name }, "\"{name}\" 브러시를 공유했어요."));
-    } catch (caught) {
-      if (caught instanceof DOMException && caught.name === "AbortError") return;
-      setError(
-        resolveStudioBrushLibraryErrorFromCause(caught)
-        ?? (caught instanceof Error ? caught.message : frozenStatusText("studio.frozenStatus.brush.shareFailed", "브러시 공유를 열지 못했어요. 내보내기로 파일을 저장해 다시 시도해 주세요.")),
-      );
-    }
-  }
-
   async function handleApplySavedBrush(brush: StudioSavedBrush): Promise<void> {
     setError(null);
     setRepositoryBusy(true);
@@ -869,6 +837,7 @@ export function StudioBrushLibraryPanel({
 
       {error ? <p className="text-[0.64rem] leading-relaxed text-bad" role="alert">{error}</p> : null}
       {doneMsg && !error ? <p className="text-[0.64rem] leading-relaxed text-good" role="status">{doneMsg}</p> : null}
+      {shareTarget ? <StudioBrushShareDialogEntry key={shareTarget.brush.id} {...shareTarget} onClose={() => setShareTarget(null)} /> : null}
 
       <button
         ref={saveTriggerRef}
@@ -1194,7 +1163,11 @@ export function StudioBrushLibraryPanel({
                 <button type="button" onClick={() => void handleExport(brush)} aria-label={`${brush.name} 내보내기`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
                   <Download size={12} aria-hidden /> 내보내기
                 </button>
-                <button type="button" onClick={() => void handleShare(brush)} aria-label={`${brush.name} 브러시 공유`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
+                <button type="button" onClick={(event) => {
+                  setError(null);
+                  setDoneMsg(null);
+                  setShareTarget({ brush, trigger: event.currentTarget });
+                }} aria-haspopup="dialog" aria-label={`${brush.name} 브러시 공유`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
                   <Share2 size={12} aria-hidden /> 공유
                 </button>
                 <button type="button" onClick={() => void handleDelete(brush.id)} aria-label={`${brush.name} 브러시 삭제`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-bad/10 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">

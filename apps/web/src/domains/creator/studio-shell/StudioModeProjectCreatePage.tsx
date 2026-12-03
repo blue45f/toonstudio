@@ -770,7 +770,7 @@ export function StudioModeProjectCreatePage() {
               </FormStepSection>
             ) : <StudioCreateStartStep selected={directEditor ? "editor" : effectiveStartPoint} editorEntry={editorEntry} allowEditor={!structuredWebtoon} onStartPoint={chooseStartPoint} />}
           <StudioCreateLaunchSummary
-            targetTitle={targetTitle} width={documentWidth} height={documentHeight} dpi={dpi}
+            projectTitle={title.trim()} targetTitle={targetTitle} width={documentWidth} height={documentHeight} dpi={dpi}
             titleReady={titleReady} sizeReady={sizeReady} structuredWebtoon={structuredWebtoon}
             creating={creating} startLabel={startLabel} nextStepLabel={nextStepLabel} error={error}
             onFixName={focusName} onFixSize={focusCanvasSize}

@@ -74,6 +74,7 @@ export function FanCafePanel({
   targetLabel,
   compact = false,
   initialKind = "all",
+  feedFirst = false,
   composeLock = null,
   emptyGuide,
   hideSpaceGuide = false,
@@ -86,6 +87,7 @@ export function FanCafePanel({
   targetLabel: string;
   compact?: boolean;
   initialKind?: FanCafeKindFilter;
+  feedFirst?: boolean;
   composeLock?: FanCafeComposeLock | null;
   emptyGuide?: FanCafeEmptyGuide;
   /** 글을 쓸 수 없는 통합 피드에서 "대화 공간 고르기" 안내를 숨긴다(페이지가 같은 입구를 이미 보여줄 때). */
@@ -167,7 +169,8 @@ export function FanCafePanel({
 
   const selectedTag = selectedTagState.context === selectedTagContext ? selectedTagState.tag : null;
   const showOnlyMine = Boolean(showMyPostsOnly && userId);
-  const hasActiveFilters = filterKind !== "all" || Boolean(selectedTag || queryText || showOnlyMine);
+  const defaultKind = feedFirst ? initialKind : "all";
+  const hasActiveFilters = filterKind !== defaultKind || Boolean(selectedTag || queryText || showOnlyMine);
 
   function setSelectedTagFilter(tag: string | null) {
     setLoading(true);
@@ -194,7 +197,6 @@ export function FanCafePanel({
   const isUnifiedFlat = scope === "all" && hideSpaceGuide;
   const showSideColumn = canComposePost || !hideSpaceGuide;
   const authHeaders = useMemo(() => (sessionToken ? { "x-user-id": sessionToken } : undefined), [sessionToken]);
-
   useEffect(() => {
     if (!autoRefreshEnabled) return;
     const refresh = () => {
@@ -522,11 +524,41 @@ export function FanCafePanel({
     setRefreshTick((current) => current + 1);
   }
 
-  const headingTitle =
-    scope === "cafe" || scope === "pencafe" || scope === "all"
-      ? targetLabel
-      : `${targetLabel} ${bi("대화방", "Board")}`;
-
+  const headingTitle = scope === "cafe" || scope === "pencafe" || scope === "all" ? targetLabel : `${targetLabel} ${bi("대화방", "Board")}`;
+  const composer = canComposePost ? (
+    <FanCafeComposerColumn
+      userId={userId}
+      composeLock={composeLock}
+      composeKind={composeKind}
+      onComposeKindChange={setComposeKind}
+      title={title}
+      onTitleChange={setTitle}
+      text={text}
+      onTextChange={setText}
+      tags={tags}
+      onTagsChange={setTags}
+      images={images}
+      onRemoveImage={(index) => setImages((current) => current.filter((_, i) => i !== index))}
+      onAttachFiles={(files) => void attachFiles(files)}
+      attachBusy={attachBusy}
+      previewing={previewing}
+      onTogglePreview={() => setPreviewing((current) => !current)}
+      isSubmittingPost={isSubmittingPost}
+      onSubmit={(sourceEl) => void submit(sourceEl)}
+      draftSavedAt={draftSavedAt}
+      pendingDraft={pendingDraft}
+      onApplyDraft={applyPendingDraft}
+      onDiscardDraft={discardPendingDraft}
+      error={error}
+    />
+  ) : !hideSpaceGuide ? (
+    <div>
+      <FanCafeSpaceGuide />
+      {error && <p role="alert" className="mt-3 text-xs text-bad">{error}</p>}
+    </div>
+  ) : error ? (
+    <p role="alert" className="text-xs text-bad">{error}</p>
+  ) : null;
   return (
     <section
       className={cn(
@@ -545,7 +577,7 @@ export function FanCafePanel({
         }))}
       />
 
-      {!isUnifiedFlat ? (
+      {!isUnifiedFlat && !feedFirst ? (
         <div className="flex flex-col gap-2 border-b border-line pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-medium text-accent">{COMMUNITY_SCOPE_LABEL_WITH_ALL[scope]}</p>
@@ -716,41 +748,8 @@ export function FanCafePanel({
         </div>
       </div>
 
-      <div className={cn("grid gap-4", showSideColumn && !compact && "lg:grid-cols-[0.9fr_1.1fr]")}>
-        {canComposePost ? (
-          <FanCafeComposerColumn
-            userId={userId}
-            composeLock={composeLock}
-            composeKind={composeKind}
-            onComposeKindChange={setComposeKind}
-            title={title}
-            onTitleChange={setTitle}
-            text={text}
-            onTextChange={setText}
-            tags={tags}
-            onTagsChange={setTags}
-            images={images}
-            onRemoveImage={(index) => setImages((current) => current.filter((_, i) => i !== index))}
-            onAttachFiles={(files) => void attachFiles(files)}
-            attachBusy={attachBusy}
-            previewing={previewing}
-            onTogglePreview={() => setPreviewing((current) => !current)}
-            isSubmittingPost={isSubmittingPost}
-            onSubmit={(sourceEl) => void submit(sourceEl)}
-            draftSavedAt={draftSavedAt}
-            pendingDraft={pendingDraft}
-            onApplyDraft={applyPendingDraft}
-            onDiscardDraft={discardPendingDraft}
-            error={error}
-          />
-        ) : !hideSpaceGuide ? (
-          <div>
-            <FanCafeSpaceGuide />
-            {error && <p role="alert" className="mt-3 text-xs text-bad">{error}</p>}
-          </div>
-        ) : error ? (
-          <p role="alert" className="text-xs text-bad">{error}</p>
-        ) : null}
+      <div className={cn("grid gap-4", showSideColumn && !compact && (feedFirst ? "lg:grid-cols-[1.35fr_0.65fr]" : "lg:grid-cols-[0.9fr_1.1fr]"))}>
+        {!feedFirst && composer}
 
         <div className="flex flex-col gap-3">
           {!loading && loadError && posts.length > 0 ? (
@@ -824,7 +823,7 @@ export function FanCafePanel({
                     type="button"
                     onClick={() => {
                       resetSearch();
-                      setFilterKind("all");
+                      setFilterKind(defaultKind);
                       setSelectedTagFilter(null);
                       setShowMyPostsOnly(false);
                     }}
@@ -861,6 +860,7 @@ export function FanCafePanel({
             </button>
           ) : null}
         </div>
+        {feedFirst && composer}
       </div>
     </section>
   );

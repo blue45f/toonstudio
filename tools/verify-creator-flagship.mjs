@@ -1,6 +1,6 @@
 /** Scoped dependency-light contracts. Not a substitute for the protected core or browser gates. */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,12 +56,23 @@ await check('Rejected browser promises settle safely', async () => { const api =
 await check('Stalled browser promise has a deadline', async () => { const api = load(offlinePath); assert.equal(await api.boundedStorageRead(new Promise(() => {}), null), null); });
 await check('Actual root has one coherent public experience', () => {
   const rootSource = readFileSync(resolve(root, 'apps/web/src/domains/creator-resources/CreatorHomePage.tsx'), 'utf8');
-  // 첫 화면은 CreatorHomeExperience 로 시작한다. 그 아래에는 h1 없는 광장 소개 칸만 덧붙일 수 있다.
-  assert.match(rootSource, /return (?:<CreatorHomeExperience \/>;|\(\s*<>\s*<CreatorHomeExperience \/>)/u);
-  assert.doesNotMatch(readFileSync(resolve(root, 'apps/web/src/domains/creator-resources/HomeGlobalPlazaSpotlight.tsx'), 'utf8'), /<h1\b/u);
+  assert.match(rootSource, /return <CreatorHomeExperience \/>;/u);
   assert.match(rootSource, /pathname: "\/about\/studio"/u);
-  assert.doesNotMatch(rootSource, /<StudioWorkspacePage/u);
-  assert.doesNotMatch(rootSource, /<ProductIntentStart/u);
+  assert.doesNotMatch(rootSource, /<StudioWorkspacePage|<ProductIntentStart|HomeGlobalPlazaSpotlight|<h1\b/u);
+  // 공개 홈에서 제거한 광장을 되살리지 않고, 현재 홈의 제목 소유권을 검증한다.
+  assert.equal(existsSync(resolve(root, 'apps/web/src/domains/creator-resources/HomeGlobalPlazaSpotlight.tsx')), false);
+  const marketing = 'apps/web/src/domains/marketing';
+  const experience = readFileSync(resolve(root, marketing, 'CreatorHomeExperience.tsx'), 'utf8');
+  const dashboard = readFileSync(resolve(root, marketing, 'ReferenceCreatorDashboard.tsx'), 'utf8');
+  assert.match(experience, /!introduction && <ReferenceCreatorDashboard \/>/u);
+  assert.match(dashboard, /<HomeSceneReelHero \/>/u);
+  assert.doesNotMatch(experience + dashboard, /<h1\b/u);
+  const hero = readFileSync(resolve(root, marketing, 'home-scene-reel/HomeSceneReelHero.tsx'), 'utf8');
+  assert.equal([...hero.matchAll(/<h1\b/gu)].length, 1);
+  for (const section of ['HomeNowCard.tsx', 'home-bands/HomeStartBand.tsx', 'home-bands/HomeTryBand.tsx',
+    'home-bands/HomeProofBand.tsx', 'home-bands/HomeFinaleBand.tsx']) {
+    assert.doesNotMatch(readFileSync(resolve(root, marketing, section), 'utf8'), /<h1\b/u, section);
+  }
   const intent = readFileSync(resolve(root, 'apps/web/src/domains/creator-resources/ProductIntentStart.tsx'), 'utf8');
   assert.doesNotMatch(intent, /<h1\b/u);
 });
