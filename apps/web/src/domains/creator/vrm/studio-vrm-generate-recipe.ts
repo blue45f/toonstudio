@@ -150,6 +150,8 @@ const FIRST_MESH_NODE = FIRST_BONE_NODE + BONE_COUNT;
 
 export type StudioVrmGenerateRecipe = {
   readonly version: 1 | typeof STUDIO_VRM_GENERATE_RECIPE_VERSION;
+  /** 새 캐릭터의 팔레트는 sRGB다. 이 필드가 없는 저장 레시피는 원래 재질 계수를 재현한다. */
+  readonly paletteColorSpace?: "srgb";
   readonly presetId: string | null;
   readonly label: string;
   readonly state: AvatarForgeState;
@@ -177,10 +179,14 @@ export function resolveStudioVrmGeneratePresetLabel(presetId: string | null): st
   return AVATAR_FORGE_PRESETS.find((preset) => preset.id === presetId)?.label ?? "커스텀 캐릭터";
 }
 
-export function createStudioVrmGenerateRecipe(input: StudioVrmGenerateRecipeInput = {}): StudioVrmGenerateRecipe {
+export function createStudioVrmGenerateRecipe(
+  input: StudioVrmGenerateRecipeInput = {},
+  paletteColorSpace?: StudioVrmGenerateRecipe["paletteColorSpace"],
+): StudioVrmGenerateRecipe {
   const seed = resolveStudioVrmGenerateSeed(input);
   return {
     version: STUDIO_VRM_GENERATE_RECIPE_VERSION,
+    ...(paletteColorSpace ? { paletteColorSpace } : {}),
     presetId: seed.presetId,
     label: resolveStudioVrmGeneratePresetLabel(seed.presetId),
     state: seed.state,
@@ -402,7 +408,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
 ): StudioVrmExportSceneSnapshot {
   const { state, label } = recipe;
   // 관절 비율처럼 둘레도 여기서 굽는다. 다시 연 모델은 중립 조형 상태로 시작하므로 두 번 적용되지 않는다.
-  const restMesh = buildStudioVrmHumanoidMesh(state, recipe.version);
+  const restMesh = buildStudioVrmHumanoidMesh(state, recipe.version, recipe.version === 1 ? undefined : recipe.paletteColorSpace);
   const humanoid = bakeStudioVrmBodyShape(restMesh, state.proportions.bodyShape);
   const rig = humanoid.rig;
   // v2부터는 런타임처럼 중립 헤어에 맞춘 콜라이더 반경에 체형 둘레를 적용한다.

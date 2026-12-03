@@ -33,6 +33,11 @@ const MOUTH_COLOR = "#b4525a";
 
 type Rgb = readonly [number, number, number];
 
+function srgbToLinearRgb([r, g, b]: Rgb): Rgb {
+  const linear = (value: number) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  return [linear(r), linear(g), linear(b)];
+}
+
 function rgb(hex: string): Rgb {
   const { r, g, b } = hexToRgb(hex);
   return [r, g, b];
@@ -54,9 +59,10 @@ function darken(color: Rgb, amount: number): Rgb {
 }
 
 function toonMaterial(
+  paletteColorSpace: "srgb" | undefined,
   name: string,
-  base: Rgb,
-  shade: Rgb,
+  paletteBase: Rgb,
+  paletteShade: Rgb,
   options: {
     readonly outline?: number;
     readonly doubleSided?: boolean;
@@ -64,6 +70,8 @@ function toonMaterial(
     readonly roughness?: number;
   } = {},
 ): StudioVrmExportMaterial {
+  const base = paletteColorSpace === "srgb" ? srgbToLinearRgb(paletteBase) : paletteBase;
+  const shade = paletteColorSpace === "srgb" ? srgbToLinearRgb(paletteShade) : paletteShade;
   return {
     name,
     baseColorFactor: [base[0], base[1], base[2], 1],
@@ -79,7 +87,7 @@ function toonMaterial(
   };
 }
 
-export function buildStudioVrmHumanoidMaterials(state: AvatarForgeState): StudioVrmExportMaterial[] {
+export function buildStudioVrmHumanoidMaterials(state: AvatarForgeState, paletteColorSpace?: "srgb"): StudioVrmExportMaterial[] {
   const hairBase = rgb(state.hair.baseColor);
   const hairShade = darken(rgb(state.hair.tipColor), 0.72);
   // 의상 색은 헤어 색조에서 결정론적으로 파생한다 — 프리셋마다 다른 옷을 입되 조화롭게.
@@ -88,27 +96,27 @@ export function buildStudioVrmHumanoidMaterials(state: AvatarForgeState): Studio
   const shoes = shiftHue(state.hair.tipColor, 12, 0.22, 0.26);
 
   return [
-    toonMaterial("Skin", rgb(SKIN_BASE), rgb(SKIN_SHADE), { outline: 0.0012, toony: 0.85 }),
-    toonMaterial("Face_EyeWhite", rgb(EYE_WHITE), rgb(EYE_WHITE_SHADE), { outline: 0, toony: 1 }),
-    toonMaterial("Face_Iris", rgb(state.hair.tipColor), darken(rgb(state.hair.baseColor), 0.6), {
+    toonMaterial(paletteColorSpace, "Skin", rgb(SKIN_BASE), rgb(SKIN_SHADE), { outline: 0.0012, toony: 0.85 }),
+    toonMaterial(paletteColorSpace, "Face_EyeWhite", rgb(EYE_WHITE), rgb(EYE_WHITE_SHADE), { outline: 0, toony: 1 }),
+    toonMaterial(paletteColorSpace, "Face_Iris", rgb(state.hair.tipColor), darken(rgb(state.hair.baseColor), 0.6), {
       outline: 0,
       toony: 1,
     }),
-    toonMaterial("Face_Brow", hairBase, hairShade, { outline: 0, toony: 1 }),
-    toonMaterial("Face_Mouth", rgb(MOUTH_COLOR), darken(rgb(MOUTH_COLOR), 0.7), {
+    toonMaterial(paletteColorSpace, "Face_Brow", hairBase, hairShade, { outline: 0, toony: 1 }),
+    toonMaterial(paletteColorSpace, "Face_Mouth", rgb(MOUTH_COLOR), darken(rgb(MOUTH_COLOR), 0.7), {
       outline: 0,
       toony: 1,
     }),
-    toonMaterial("Hair", hairBase, hairShade, {
+    toonMaterial(paletteColorSpace, "Hair", hairBase, hairShade, {
       outline: 0.0022,
       doubleSided: true,
       toony: 0.94,
       // 조형 패널의 광택 슬라이더가 내보낸 VRM 에 실제로 반영되게 한다.
       roughness: meshClamp(1 - state.hair.shine, 0.2, 1),
     }),
-    toonMaterial("Tops", tops, darken(tops, 0.68), { outline: 0.002 }),
-    toonMaterial("Bottoms", bottoms, darken(bottoms, 0.68), { outline: 0.002 }),
-    toonMaterial("Shoes", shoes, darken(shoes, 0.66), { outline: 0.002 }),
+    toonMaterial(paletteColorSpace, "Tops", tops, darken(tops, 0.68), { outline: 0.002 }),
+    toonMaterial(paletteColorSpace, "Bottoms", bottoms, darken(bottoms, 0.68), { outline: 0.002 }),
+    toonMaterial(paletteColorSpace, "Shoes", shoes, darken(shoes, 0.66), { outline: 0.002 }),
   ];
 }
 
@@ -121,9 +129,7 @@ export function materialForStudioVrmHairColor(
   const existing = materials.findIndex((material) => material.name === name);
   if (existing >= 0) return existing;
   // 색상 선택기는 sRGB를 반환하지만 glTF의 baseColorFactor와 MToon 색 계수는 선형 RGB다.
-  const linear = (value: number) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  const { r, g, b } = hexToRgb(color);
-  const tint: Rgb = [linear(r), linear(g), linear(b)];
+  const tint = srgbToLinearRgb(rgb(color));
   const base = materials[STUDIO_VRM_HUMANOID_MATERIALS.hair];
   if (!base?.mtoon) throw new Error("기본 헤어 MToon 머티리얼을 찾을 수 없어요.");
   materials.push({
