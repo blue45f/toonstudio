@@ -123,6 +123,27 @@ describe("필터 갤러리 대화상자", () => {
     expect(patch.filterGallery.entries[0]).toMatchObject({ id: "render.qr-code", params: { centerX: 25, centerY: 75 } });
   });
 
+  it("필드 흐림은 누른 자리에서 가장 가까운 핀을 골라 끄는 동안 그 핀만 옮긴다", () => {
+    const { onApply } = renderDialog();
+    fireEvent.click(effectButton("필드 흐림"));
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-gallery-preview-canvas="result"]')!;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => ({}) });
+    canvas.hasPointerCapture = () => true;
+    // 기본 핀 1 은 (50, 60) px, 핀 2 는 (150, 40) px 이다. 핀 2 근처를 누르고 끈다.
+    fireEvent.pointerDown(canvas, { button: 0, pointerId: 1, clientX: 140, clientY: 45 });
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 180, clientY: 50 });
+    // 끄는 도중 핀 1 에 더 가까워져도 누를 때 고른 핀 2 를 계속 옮긴다.
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 60, clientY: 62 });
+    expect((screen.getByLabelText("핀 2 X") as HTMLInputElement).value).toBe("30");
+    expect((screen.getByLabelText("핀 2 Y") as HTMLInputElement).value).toBe("62");
+    expect((screen.getByLabelText("핀 1 X") as HTMLInputElement).value).toBe("25");
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    expect(onApply.mock.calls[0]![0].filterGallery.entries[0]).toMatchObject({
+      id: "blur.field",
+      params: { pin1X: 25, pin1Y: 60, pin2X: 30, pin2Y: 62 },
+    });
+  });
+
   it("중심이 없는 효과는 미리보기를 눌러도 매개변수가 바뀌지 않는다", () => {
     const { onApply } = renderDialog();
     fireEvent.click(effectButton("명도 반전"));

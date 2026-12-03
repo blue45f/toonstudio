@@ -27,7 +27,11 @@ import { STUDIO_FILTER_EDIT_HISTORY_I18N_KO } from "../studio-filter-edit-histor
 import { studioFilterDraftToPatch } from "../studio-filter-menu";
 
 import { StudioFilterGalleryPreview } from "./StudioFilterGalleryPreview";
-import { studioFilterGalleryCenterFromPointer, studioFilterGalleryCenterParams } from "./studio-filter-gallery-center-pick";
+import {
+  nearestStudioFilterGalleryPickPair,
+  studioFilterGalleryCenterFromPointer,
+  studioFilterGalleryPickPairs,
+} from "./studio-filter-gallery-center-pick";
 import { readStudioFilterGalleryRecent, rememberStudioFilterGalleryRecent } from "./studio-filter-gallery-recent";
 import { STUDIO_FILTER_GALLERY_RECENT_I18N_KO } from "./studio-filter-gallery-recent-i18n";
 import {
@@ -359,7 +363,9 @@ export function StudioFilterGalleryDialog({
   const stackFull = stack.entries.length >= STUDIO_FILTER_GALLERY_MAX_ENTRIES;
   const selectedEntry = selected === null ? undefined : stack.entries[selected];
   const selectedEffect = selectedEntry ? findStudioFilterGalleryEffect(selectedEntry.id) : undefined;
-  const selectedCenter = selectedEffect ? studioFilterGalleryCenterParams(selectedEffect) : null;
+  // 미리보기 위에서 옮길 점 쌍(중심 하나 또는 쓰고 있는 핀들)과, 누른 동안 끌고 있는 쌍 번호.
+  const selectedPickPairs = selectedEffect && selectedEntry ? studioFilterGalleryPickPairs(selectedEffect, selectedEntry.params) : [];
+  const pickPairRef = useRef(-1);
   const cost = studioFilterGalleryStackCost(stack);
   const previewPlan = useMemo(
     () => planStudioFilterGalleryPreview({ width: image.width, height: image.height }, stack),
@@ -524,19 +530,25 @@ export function StudioFilterGalleryDialog({
             filterMask={image}
             canvasPreviewEnabled={previewEnabled}
             onEnableCanvasPreview={() => setPreviewEnabled(true)}
-            onPickPoint={selectedCenter && selectedEffect && selected !== null ? (rect, clientX, clientY) => {
-              // 끄는 동안은 한 걸음으로 묶는다(슬라이더 끌기와 같은 병합 키).
-              const point = studioFilterGalleryCenterFromPointer(selectedCenter, rect, clientX, clientY);
-              if (!point) return;
-              updateEntry(selected, (entry) => ({
-                ...entry,
-                params: normalizeStudioFilterGalleryParams(selectedEffect, {
-                  ...entry.params,
-                  [selectedCenter.x.key]: point.x,
-                  [selectedCenter.y.key]: point.y,
-                }),
-              }), `center:${rowKeys[selected]}`);
-            } : undefined}
+            onPickPoint={selectedPickPairs.length > 0 && selectedEffect && selectedEntry && selected !== null
+              ? (rect, clientX, clientY, phase) => {
+                // 누를 때 가장 가까운 쌍을 고르고 끄는 동안 그 쌍만 옮긴다. 쌍마다 한 걸음으로 묶는다(슬라이더 끌기와 같다).
+                if (phase === "start" || !selectedPickPairs[pickPairRef.current]) {
+                  pickPairRef.current = nearestStudioFilterGalleryPickPair(selectedPickPairs, selectedEntry.params, rect, clientX, clientY);
+                }
+                const pair = selectedPickPairs[pickPairRef.current];
+                const point = pair ? studioFilterGalleryCenterFromPointer(pair, rect, clientX, clientY) : null;
+                if (!pair || !point) return;
+                updateEntry(selected, (entry) => ({
+                  ...entry,
+                  params: normalizeStudioFilterGalleryParams(selectedEffect, {
+                    ...entry.params,
+                    [pair.x.key]: point.x,
+                    [pair.y.key]: point.y,
+                  }),
+                }), `pick:${rowKeys[selected]}:${pair.x.key}`);
+              }
+              : undefined}
             className="h-[clamp(9rem,30dvh,18rem)] shrink-0 md:col-span-2 md:h-auto lg:col-span-1"
           />
           <section aria-label="효과 찾기" className="flex min-h-0 shrink-0 flex-col gap-2 border-b border-line p-3 md:border-b-0 md:border-r">

@@ -48,7 +48,7 @@ export interface StudioFilterGalleryPreviewProps {
    * 미리보기 그림을 누르거나 끌 때 그림 사각형과 포인터 자리를 넘긴다(효과 중심 옮기기, studio-filter-gallery-center-pick).
    * 없으면 미리보기는 보기 전용이다.
    */
-  readonly onPickPoint?: (rect: DOMRect, clientX: number, clientY: number) => void;
+  readonly onPickPoint?: (rect: DOMRect, clientX: number, clientY: number, phase: "start" | "move") => void;
   /** 대화상자 격자 안 배치. */
   readonly className?: string;
 }
@@ -408,11 +408,11 @@ export function StudioFilterGalleryPreview({
                 onPointerDown={onPickPoint ? (event) => {
                   if (event.button !== 0) return;
                   event.currentTarget.setPointerCapture?.(event.pointerId);
-                  onPickPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
+                  onPickPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, "start");
                 } : undefined}
                 onPointerMove={onPickPoint ? (event) => {
                   if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return;
-                  onPickPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
+                  onPickPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, "move");
                 } : undefined}
                 className={cn(
                   onPickPoint && "cursor-crosshair touch-none",
