@@ -236,6 +236,8 @@ function assertStudioLiquifyStroke(
   assertOptionalFiniteNumber(options.minimumRadiusRatio, "리퀴파이 최소 반경");
   assertOptionalFiniteNumber(options.stabilizer, "리퀴파이 안정화");
   assertOptionalFiniteNumber(options.spacingRatio, "리퀴파이 간격");
+  assertOptionalFiniteNumber(options.distortion, "리퀴파이 흐트러짐");
+  assertOptionalFiniteNumber(options.momentum, "리퀴파이 관성");
   if (
     options.pressureAffectsRadius !== undefined
     && typeof options.pressureAffectsRadius !== "boolean"
