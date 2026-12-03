@@ -35,7 +35,8 @@ import { characterGarmentLookKey } from "../../contracts/character-document-v3/c
 import { characterEyeHighlightLookKey } from "../../contracts/character-document-v3/character-eye-highlight";
 import { useCharacterEyeHighlightRuntime } from "../runtime/use-character-eye-highlight-runtime";
 import { useCharacterDocumentHostRuntime } from "./use-character-document-host-runtime";
-import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource } from "../pose-v3/character-pose-runtime-adapter";
+import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource, type CharacterPoseRuntimeSource } from "../pose-v3/character-pose-runtime-adapter";
+import { isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
 import { sanitizeAvatarForgeState, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { normalizeStudioVrmPoseTranslations } from "../../vrm/studio-vrm-pose-translations";
@@ -154,10 +155,14 @@ function activeModelId(
 
 function customBones(
   source: unknown,
+  runtime: CharacterPoseRuntimeSource | null,
 ): Record<string, readonly [number, number, number]> {
   if (!source || typeof source !== "object" || Array.isArray(source)) return {};
   const values: Record<string, readonly [number, number, number]> = {};
   for (const [bone, entry] of Object.entries(source)) {
+    // 생성 아바타처럼 가슴 · 목 · 어깨 관절이 없는 리그도 있다. 스폰 포즈가 남긴 그런 관절 회전까지 문서 포즈로
+    // 옮기면 포즈 복원이 관절 누락으로 거절돼 셰이퍼 전체가 잠기므로, 지금 모델에 있는 사람형 관절만 옮긴다.
+    if (!isStudioHumanoidBoneName(bone) || (runtime && !runtime.humanoid.getNormalizedBoneNode(bone))) continue;
     const value = entry && typeof entry === "object" && "rotation" in entry ? entry.rotation : entry;
     if (
       !Array.isArray(value) ||
@@ -306,7 +311,7 @@ export function useCharacterPlatformWorkbench(
             .map(([key, value]) => [`hair.${key}`, value])) } } : {}) } },
       pose: {
         ...migrated.pose,
-        bones: { ...captured.bones, ...quaternionBones(customBones(h.customBones)) },
+        bones: { ...captured.bones, ...quaternionBones(customBones(h.customBones, runtime)) },
         root: {
           position: [translations?.[0] ?? captured.root.position[0], typeof h.customYOffset === "number" && Number.isFinite(h.customYOffset) ? h.customYOffset : captured.root.position[1], translations?.[2] ?? captured.root.position[2]],
           rotation: [rotation[0], rotation[1], rotation[2], rotation[3]],

@@ -19,7 +19,9 @@ vi.mock("../../studio-local-database-runtime", () => ({
   }) }),
 }));
 
-function useFixture() {
+type HostBones = Record<string, { rotation: readonly [number, number, number] }>;
+
+function useFixture(initialBones: HostBones = {}) {
   const vrm = useMemo(() => {
     const scene = new Group(); const nodes = new Map<string, Bone>();
     const add = (name: string, parent: Group | Bone, xyz: readonly [number, number, number]) => {
@@ -37,13 +39,13 @@ function useFixture() {
     scene.updateMatrixWorld(true);
     return { scene, nodes, humanoid: { getNormalizedBoneNode: (name: string) => nodes.get(name) ?? null, update: () => {} } };
   }, []);
-  const [customBones, setCustomBones] = useState<Record<string, { rotation: readonly [number, number, number] }>>({});
+  const [customBones, setCustomBones] = useState<HostBones>(initialBones);
   const [customYOffset, setCustomYOffset] = useState(0);
   const [poseTranslations, setPoseTranslations] = useState<StudioVrmPoseTranslations>(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
   const [bodyRotation, setBodyRotation] = useState(0);
   const writes = useRef(0);
   const host = { activeModelId: "pose-v3-runtime", status: "ready", vrm, customBones,
-    setCustomBones: (value: Record<string, { rotation: readonly [number, number, number] }>) => { writes.current++; setCustomBones(value); },
+    setCustomBones: (value: HostBones) => { writes.current++; setCustomBones(value); },
     customYOffset, setCustomYOffset, poseTranslations, setPoseTranslations, bodyRotation, setBodyRotation };
   const workbench = useCharacterPlatformWorkbench(host, useCharacterShaperBinding(host));
   return { workbench, host, vrm, writes };
@@ -117,6 +119,29 @@ describe("Pose V3 authority와 실제 호스트 뼈대 왕복", () => {
     expect(hook.result.current.writes.current).toBe(before);
     expect(hook.result.current.workbench.authoring.snapshot.historyLength).toBe(1);
     expect(hook.result.current.workbench.poseRuntime.runtimeError).toBeNull();
+  });
+
+  it("모델에 없는 관절 회전이 호스트에 남아 있어도 포즈 연결이 잠기지 않는다", async () => {
+    // 생성 아바타 리그처럼 가슴 · 목 · 어깨 관절이 없는 모델에 스폰 아이들 포즈가 그 관절 회전을 남긴 상태.
+    const stale: HostBones = {
+      chest: { rotation: [0.05, 0, 0] }, upperChest: { rotation: [0.04, 0, 0] }, neck: { rotation: [-0.06, 0, 0] },
+      leftShoulder: { rotation: [0, 0, 0.08] }, rightShoulder: { rotation: [0, 0, -0.08] },
+      leftUpperArm: { rotation: [0, 0, 0.35] },
+    };
+    const hook = renderHook(() => useFixture(stale));
+    await waitFor(() => expect(hook.result.current.workbench.poseRuntime.ready).toBe(true));
+    expect(hook.result.current.workbench.poseRuntime.runtimeError).toBeNull();
+    const bones = hook.result.current.workbench.authoring.snapshot.document.pose.bones;
+    for (const missing of ["chest", "upperChest", "neck", "leftShoulder", "rightShoulder"]) {
+      expect(bones).not.toHaveProperty(missing);
+      // 첫 적용이 호스트의 몸 관절 회전을 문서 포즈로 다시 써서 남은 값도 사라진다.
+      expect(hook.result.current.host.customBones).not.toHaveProperty(missing);
+    }
+    const expected = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.35);
+    const arm = bones.leftUpperArm;
+    if (!arm) throw new Error("위팔 회전 누락");
+    expect(new Quaternion(...arm).angleTo(expected)).toBeLessThan(1e-6);
+    await waitFor(() => expect(hook.result.current.vrm.nodes.get("leftUpperArm")?.quaternion.angleTo(expected)).toBeLessThan(1e-6));
   });
 
   it("정규화된 사람형 뼈대가 없는 모델은 포즈 기능을 완료로 표시하지 않는다", async () => {
