@@ -31,7 +31,7 @@ export function CharacterShaperCompositionGuide({ framing }: { readonly framing:
     let observedCanvas: HTMLCanvasElement | null = null;
     let resize: ResizeObserver | null = null;
     const update = () => {
-      const canvas = host.querySelector<HTMLCanvasElement>("canvas");
+      const canvas = host.querySelector<HTMLCanvasElement>("canvas:not([data-character-backplate-canvas])");
       if (!canvas) return;
       if (observedCanvas !== canvas) {
         if (observedCanvas) resize?.unobserve(observedCanvas);

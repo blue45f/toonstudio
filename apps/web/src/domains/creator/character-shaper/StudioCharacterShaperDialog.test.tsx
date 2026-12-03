@@ -705,6 +705,22 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(h.onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("Esc 는 셰이퍼보다 원고 배경 패널을 먼저 닫고 여는 버튼으로 포커스를 돌려준다", () => {
+    const { h } = renderDialog();
+    const toggle = screen.getByRole("button", { name: "원고 배경" });
+    fireEvent.click(toggle);
+    const panel = screen.getByRole("region", { name: "원고 배경 맞춤" });
+    within(panel).getByRole("button", { name: "선 긋기" }).focus();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: "원고 배경 맞춤" })).toBeNull();
+    expect(h.onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(toggle);
+    // 연결 컷이 아니면 배경이 비어 있고, 레이어는 뷰포트 앞쪽 형제로 깔린다.
+    const layer = document.querySelector("[data-character-backplate-layer]");
+    expect(layer?.getAttribute("data-character-backplate-source")).toBe("none");
+    expect(layer?.nextElementSibling?.getAttribute("data-testid")).toBe("viewport");
+  });
+
   it("toggles 표면 드로잉 through the host tab/section handlers and restores on exit", () => {
     const { h } = renderDialog();
     fireEvent.click(screen.getByRole("button", { name: "표면 드로잉" }));

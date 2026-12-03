@@ -1,7 +1,7 @@
 /* Extracted render tree from StudioCuttoonEditor.
  * Session props are an `any` bag matching the original editor closure. */
 "use no memo";
-import { useCallback, useMemo } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReaderFeedbackPinJumpTarget } from "../reader-pins/reader-feedback-pins-model";
 import { useStudioBg3dSixPassDocumentCapability } from "./runtime/bg3d-six-pass/useStudioBg3dSixPassDocumentCapability";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
@@ -9,6 +9,7 @@ import { useStudioBg3dSixPassDocumentCapability } from "./runtime/bg3d-six-pass/
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
 import { StudioLazyPanelStack } from "../StudioLazyPanelStack";
+import { createStudioCutBackplateStagePort, StudioCutBackplateStageContext } from "./studio-cut-backplate-stage-port";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
@@ -210,8 +211,13 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
     open: scrollPreviewOpen, documentEpoch: scrollPreviewDocumentEpoch, onOpenPin,
   }), [scrollPreviewOpen, scrollPreviewDocumentEpoch, onOpenPin]);
   const sixPassReason = useStudioBg3dSixPassDocumentCapability(workId, masterEditMode, admittedBg3dOpen);
+  // 캐릭터 셰이퍼의 컷 백플레이트가 원고 스테이지를 읽기 전용으로 빌린다(평탄화 코드는 셰이퍼 쪽 지연 모듈).
+  const backplateSessionRef = useRef(s);
+  useLayoutEffect(() => { backplateSessionRef.current = s; });
+  const cutBackplatePort = useMemo(() => createStudioCutBackplateStagePort(() => backplateSessionRef.current), []);
   return (
         <StudioLocalToolImportAuthorityContext.Provider value={{ locked: collaborationDocumentLocked, capture: s.captureStudioMutationTicket, isCurrent: s.canApplyStudioMutation }}>
+        <StudioCutBackplateStageContext.Provider value={cutBackplatePort}>
         <StudioLazyPanelStack
           activeCommentAnchor={activeCommentAnchor}
           activePage={activePage}
@@ -413,6 +419,7 @@ export function StudioCuttoonEditorPanels(s: StudioCuttoonEditorViewSession) {
           writerRoomOpen={writerRoomOpen}
           stableHandlers={studioLazyPanelStackHandlers}
         />
+        </StudioCutBackplateStageContext.Provider>
         </StudioLocalToolImportAuthorityContext.Provider>
   );
 }
