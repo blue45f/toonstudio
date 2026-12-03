@@ -120,6 +120,7 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     const band = screen.getByRole("region", { name: "어떻게 시작할까요?" });
     const links = within(band).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["/create", "/create?intent=my-story", "/production"]);
+    expect(links.map((link) => link.querySelector(".hb-start-destination")?.textContent)).toEqual(["새 캔버스", "콘티·대사", "팀 제작·검수"]);
     expect(links.map((link) => link.querySelector("strong")?.textContent)).toEqual(["바로 그리기", "이야기부터 만들기", "함께 완성하기"]);
     for (const link of links) expect(link.className).toContain("min-h-11");
     expect(band.querySelector('[data-start-path="draw"]')?.getAttribute("data-lead")).toBe("true");

@@ -178,6 +178,15 @@
   font-size: 0.9375rem;
   line-height: 1.4;
   word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.hb-start-copy > .hb-start-destination {
+  justify-self: start;
+  color: currentColor;
+  font-size: 0.75rem;
+  font-weight: 750;
+  line-height: 1.25;
 }
 
 .hb-start-arrow { display: grid; flex: none; place-items: center; transition: translate 200ms var(--hb-ease); }
@@ -251,7 +260,7 @@
   .hb-start-item[data-lead="true"] .hb-start-copy { max-inline-size: 26rem; }
   .hb-start-copy > strong { font-size: clamp(1.5rem, 1.6vw + 0.8rem, 2rem); }
   .hb-start-item[data-lead="true"] .hb-start-copy > strong { font-size: clamp(2.25rem, 3vw + 0.8rem, 3.5rem); line-height: 1.08; }
-  .hb-start-item[data-lead="true"] .hb-start-copy > span { font-size: 1.0625rem; }
+  .hb-start-item[data-lead="true"] .hb-start-copy > span:not(.hb-start-destination) { font-size: 1.0625rem; }
 
   .hb-start-arrow {
     position: absolute;

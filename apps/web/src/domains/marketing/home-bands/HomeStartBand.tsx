@@ -62,6 +62,7 @@ export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boole
                   </picture>
                 </span>
                 <span className="hb-start-copy">
+                  <span className="hb-start-destination">{bi(path.destination.ko, path.destination.en)}</span>
                   <strong>{bi(path.title.ko, path.title.en)}</strong>
                   <span>{bi(path.line.ko, path.line.en)}</span>
                 </span>

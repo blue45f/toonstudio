@@ -18,6 +18,7 @@ export interface HomeStartPath {
   /** 스크립트가 늦게 뜨거나 새 탭으로 열 때 가는 주소. "바로 그리기"는 누르는 순간 새 원고를 만든다. */
   readonly href: string;
   readonly art: ManuscriptCardArt;
+  readonly destination: HomeBandCopy;
   readonly title: HomeBandCopy;
   readonly line: HomeBandCopy;
 }
@@ -27,6 +28,7 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
     id: "draw",
     href: "/create",
     art: "start",
+    destination: { ko: "새 캔버스", en: "New canvas" },
     title: { ko: "바로 그리기", en: "Start drawing" },
     line: { ko: "탭 한 번에 새 웹툰 캔버스가 열려요.", en: "One tap opens a fresh webtoon canvas." },
   },
@@ -34,6 +36,7 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
     id: "story",
     href: "/create?intent=my-story",
     art: "story",
+    destination: { ko: "콘티·대사", en: "Storyboard & dialogue" },
     title: { ko: "이야기부터 만들기", en: "Start with a story" },
     line: { ko: "아이디어를 장면과 대사로 풀어요.", en: "Turn an idea into scenes and dialogue." },
   },
@@ -41,6 +44,7 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
     id: "together",
     href: "/production",
     art: "together",
+    destination: { ko: "팀 제작·검수", en: "Team production & review" },
     title: { ko: "함께 완성하기", en: "Finish it together" },
     line: { ko: "일정·검수·수정 요청을 팀과 나눠요.", en: "Share schedules, reviews and revision requests with your team." },
   },
