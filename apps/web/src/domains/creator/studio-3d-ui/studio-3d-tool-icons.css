@@ -18,7 +18,8 @@
 
 /* 비활성 도구의 장식용 투명도가 고대비 모드에서 선을 흐리지 않게 한다. */
 @media (forced-colors: active), (prefers-contrast: more) {
-  .studio-3d-tool-icon {
+  .studio-3d-tool-icon,
+  :is([aria-current="true"], [aria-pressed="true"], [data-active="true"]) .studio-3d-tool-icon {
     opacity: 1;
     forced-color-adjust: auto;
     /* 강제 색상에는 색이 없으므로 액센트 채움을 currentColor로 내려앉힌다.

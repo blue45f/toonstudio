@@ -174,9 +174,24 @@ try {
   await trigger.click();
   const actualPalette = page.locator('[data-studio-subtool-palette="true"]');
   await actualPalette.waitFor({ state: "visible" });
-  await actualPalette.getByRole("searchbox").fill("물감 튀김");
-  await actualPalette.getByRole("option", { name: "물감 튀김" }).click();
-  await screenshot(page, "studio-palette-integration.png");
+  const inlinePaletteSearch = actualPalette.getByRole("searchbox");
+  if (await inlinePaletteSearch.count() > 0) {
+    await inlinePaletteSearch.fill("물감 튀김");
+    await actualPalette.getByRole("option", { name: "물감 튀김" }).click();
+    await screenshot(page, "studio-palette-integration.png");
+  } else {
+    // 편집기 안에서는 자유 검색을 전체 브러시 라이브러리로 위임하고 빠른 분류·옵션을 유지한다.
+    await actualPalette.getByRole("tab", { name: "분사·입자" }).click();
+    await actualPalette.getByRole("option", { name: "물감 튀김" }).click();
+    await actualPalette.getByRole("button", { name: "전체 브러시 검색" }).click();
+    const brushLibrary = page.locator('[data-studio-brush-library="true"][data-studio-brush-catalog="built-in"]');
+    await brushLibrary.waitFor({ state: "visible" });
+    await brushLibrary.getByRole("searchbox").fill("물감 튀김");
+    await brushLibrary.locator('[data-studio-brush-select="splatter"]').click();
+    await screenshot(page, "studio-palette-integration.png");
+    const closeLibrary = page.getByRole("button", { name: "브러시 전체 라이브러리 닫기" });
+    if (await closeLibrary.isVisible().catch(() => false)) await closeLibrary.click();
+  }
   await page.keyboard.press("Escape");
   // An actual document stroke makes the image-filter dialog applicable.
   const viewport = await page.locator("[data-studio-canvas-viewport]").boundingBox();

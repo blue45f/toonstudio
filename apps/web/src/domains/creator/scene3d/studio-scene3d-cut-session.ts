@@ -25,7 +25,11 @@ import type { StudioWebAuthoringProjectV3Repository } from "../studio-web-runtim
 
 export interface StudioScene3dCutHost {
   readonly projectId: string;
-  readSource(previous?: StudioScene3dCutSource, refreshLinked?: boolean): StudioScene3dCutSource;
+  readSource(
+    previous?: StudioScene3dCutSource,
+    refreshLinked?: boolean,
+    selectedCutSource?: StudioScene3dCutSource,
+  ): StudioScene3dCutSource;
   verifySources?(sources: readonly StudioScene3dCutSource[], signal: AbortSignal): Promise<void>;
   blockedReason(): string | null;
   /** 문서나 표시 엔진이 교체되면 기존 호스트는 다시 유효해질 수 없다. */
@@ -388,9 +392,10 @@ export class StudioScene3dCutSession {
   }
   compare(id: string) {
     const project = this.#assertReady();
+    const cut = this.#cut(project, id);
     return compareStudioScene3dCutSource(
-      this.#cut(project, id),
-      this.host.readSource(project, true)
+      cut,
+      this.host.readSource(project, true, cut.source)
     );
   }
   update(
@@ -398,10 +403,11 @@ export class StudioScene3dCutSession {
     selection: { scene: boolean; characterIds: readonly string[] }
   ) {
     const project = this.#assertReady();
-    const source = this.host.readSource(project, true);
+    const cut = this.#cut(project, id);
+    const source = this.host.readSource(project, true, cut.source);
     this.#replace(
       { ...project, ...source },
-      updateStudioScene3dCutSource(this.#cut(project, id), source, selection),
+      updateStudioScene3dCutSource(cut, source, selection),
       "선택한 원본을 갱신했어요. 보정과 출력을 재검토하세요."
     );
   }

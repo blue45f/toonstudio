@@ -149,7 +149,8 @@ describe("resolveStudioMobileBackLayers", () => {
     ["bg3d", "data-studio-bg3d-experience"],
     ["poser", "data-studio-vrm-dialog"],
     ["character", "data-character-shaper"],
-  ])("%s 실제 방문 기록과 안쪽 모달의 뒤로가기를 구분한다", (routedSurface, attribute) => {
+    ["character", "data-studio-vrm-dialog"],
+  ])("%s 실제 방문 기록과 안쪽 모달(%s)의 뒤로가기를 구분한다", (routedSurface, attribute) => {
     const domRoot = document.createElement("div");
     domRoot.innerHTML = '<section role="dialog" aria-modal="true" aria-label="편집기"><div role="dialog" aria-modal="true" aria-label="설정"></div></section>';
     domRoot.firstElementChild!.setAttribute(attribute, "true");

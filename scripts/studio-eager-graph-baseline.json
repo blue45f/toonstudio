@@ -9,17 +9,17 @@
     "totalBytesTolerance": 0.01
   },
   "totals": {
-    "modules": 1640,
-    "bytes": 17892816
+    "modules": 1661,
+    "bytes": 18049035
   },
   "entryTotals": {
     "apps/web/src/app/main.tsx": {
-      "modules": 224,
-      "bytes": 1072636
+      "modules": 221,
+      "bytes": 1082509
     },
     "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx": {
-      "modules": 1455,
-      "bytes": 17096795
+      "modules": 1479,
+      "bytes": 17247429
     }
   },
   "forbiddenDomains": {
@@ -232,8 +232,8 @@
   "lazyInvalidated": [],
   "folders": {
     "apps/web/src/app": {
-      "modules": 10,
-      "bytes": 53691
+      "modules": 9,
+      "bytes": 56889
     },
     "apps/web/src/app/components": {
       "modules": 1,
@@ -245,7 +245,7 @@
     },
     "apps/web/src/app/routes": {
       "modules": 50,
-      "bytes": 184105
+      "bytes": 187648
     },
     "apps/web/src/app/spatial-campus": {
       "modules": 3,
@@ -253,15 +253,15 @@
     },
     "apps/web/src/domains/auth": {
       "modules": 18,
-      "bytes": 72742
+      "bytes": 72659
     },
     "apps/web/src/domains/character-chat": {
       "modules": 1,
       "bytes": 751
     },
     "apps/web/src/domains/creator": {
-      "modules": 531,
-      "bytes": 7479079
+      "modules": 528,
+      "bytes": 7480357
     },
     "apps/web/src/domains/creator/a11y": {
       "modules": 1,
@@ -284,16 +284,16 @@
       "bytes": 2547
     },
     "apps/web/src/domains/creator/brush": {
-      "modules": 177,
-      "bytes": 2688079
+      "modules": 183,
+      "bytes": 2722423
     },
     "apps/web/src/domains/creator/brush-lab": {
       "modules": 30,
       "bytes": 300723
     },
     "apps/web/src/domains/creator/canvas": {
-      "modules": 68,
-      "bytes": 678452
+      "modules": 74,
+      "bytes": 718249
     },
     "apps/web/src/domains/creator/catalog": {
       "modules": 3,
@@ -313,15 +313,15 @@
     },
     "apps/web/src/domains/creator/comipo": {
       "modules": 1,
-      "bytes": 8966
+      "bytes": 8963
     },
     "apps/web/src/domains/creator/contracts": {
-      "modules": 37,
-      "bytes": 420171
+      "modules": 40,
+      "bytes": 444359
     },
     "apps/web/src/domains/creator/drawing": {
       "modules": 5,
-      "bytes": 65831
+      "bytes": 65481
     },
     "apps/web/src/domains/creator/editor-client": {
       "modules": 1,
@@ -329,15 +329,19 @@
     },
     "apps/web/src/domains/creator/export": {
       "modules": 5,
-      "bytes": 51198
+      "bytes": 51417
     },
     "apps/web/src/domains/creator/filter": {
       "modules": 16,
-      "bytes": 157958
+      "bytes": 157952
     },
     "apps/web/src/domains/creator/generic-3d-model": {
       "modules": 1,
       "bytes": 1158
+    },
+    "apps/web/src/domains/creator/hardware-command-bus": {
+      "modules": 2,
+      "bytes": 28593
     },
     "apps/web/src/domains/creator/history": {
       "modules": 1,
@@ -345,19 +349,27 @@
     },
     "apps/web/src/domains/creator/import-safety": {
       "modules": 1,
-      "bytes": 19158
+      "bytes": 19140
+    },
+    "apps/web/src/domains/creator/input-settings": {
+      "modules": 1,
+      "bytes": 3585
     },
     "apps/web/src/domains/creator/layer": {
-      "modules": 25,
-      "bytes": 186720
+      "modules": 27,
+      "bytes": 200410
     },
     "apps/web/src/domains/creator/lettering": {
-      "modules": 19,
-      "bytes": 288336
+      "modules": 20,
+      "bytes": 289330
+    },
+    "apps/web/src/domains/creator/liquify": {
+      "modules": 1,
+      "bytes": 3219
     },
     "apps/web/src/domains/creator/live": {
       "modules": 52,
-      "bytes": 713977
+      "bytes": 714396
     },
     "apps/web/src/domains/creator/localization": {
       "modules": 2,
@@ -369,7 +381,7 @@
     },
     "apps/web/src/domains/creator/offline-branch": {
       "modules": 2,
-      "bytes": 13222
+      "bytes": 13213
     },
     "apps/web/src/domains/creator/page": {
       "modules": 4,
@@ -384,8 +396,8 @@
       "bytes": 6536
     },
     "apps/web/src/domains/creator/reader-preview": {
-      "modules": 3,
-      "bytes": 7272
+      "modules": 1,
+      "bytes": 815
     },
     "apps/web/src/domains/creator/render": {
       "modules": 57,
@@ -397,7 +409,7 @@
     },
     "apps/web/src/domains/creator/review-handoff": {
       "modules": 3,
-      "bytes": 17870
+      "bytes": 7688
     },
     "apps/web/src/domains/creator/ruler": {
       "modules": 1,
@@ -405,11 +417,11 @@
     },
     "apps/web/src/domains/creator/runtime-leaves": {
       "modules": 10,
-      "bytes": 27998
+      "bytes": 28334
     },
     "apps/web/src/domains/creator/save-first": {
       "modules": 9,
-      "bytes": 52665
+      "bytes": 52659
     },
     "apps/web/src/domains/creator/selection": {
       "modules": 8,
@@ -419,21 +431,17 @@
       "modules": 18,
       "bytes": 340782
     },
-    "apps/web/src/domains/creator/studio-3d-ui": {
-      "modules": 1,
-      "bytes": 1000
-    },
     "apps/web/src/domains/creator/studio-collab": {
       "modules": 13,
-      "bytes": 68598
+      "bytes": 68496
     },
     "apps/web/src/domains/creator/studio-cuttoon-edit": {
       "modules": 32,
-      "bytes": 484485
+      "bytes": 484857
     },
     "apps/web/src/domains/creator/studio-cuttoon-editor": {
-      "modules": 115,
-      "bytes": 1036405
+      "modules": 122,
+      "bytes": 1056817
     },
     "apps/web/src/domains/creator/studio-production": {
       "modules": 1,
@@ -441,19 +449,19 @@
     },
     "apps/web/src/domains/creator/studio-router": {
       "modules": 5,
-      "bytes": 39476
+      "bytes": 39801
     },
     "apps/web/src/domains/creator/studio-shell": {
-      "modules": 6,
-      "bytes": 14884
+      "modules": 7,
+      "bytes": 15997
     },
     "apps/web/src/domains/creator/studio-tool-art": {
       "modules": 2,
-      "bytes": 5123
+      "bytes": 3548
     },
     "apps/web/src/domains/creator/template": {
       "modules": 1,
-      "bytes": 11932
+      "bytes": 11926
     },
     "apps/web/src/domains/creator/toolchain": {
       "modules": 1,
@@ -477,47 +485,47 @@
     },
     "apps/web/src/platform": {
       "modules": 4,
-      "bytes": 25177
+      "bytes": 30435
     },
     "apps/web/src/platform/browser": {
       "modules": 4,
-      "bytes": 20083
+      "bytes": 20062
     },
     "apps/web/src/shared": {
       "modules": 1,
       "bytes": 2562
     },
     "apps/web/src/shared/ai": {
-      "modules": 9,
-      "bytes": 94071
+      "modules": 10,
+      "bytes": 98450
     },
     "apps/web/src/shared/ambient": {
       "modules": 2,
-      "bytes": 3290
+      "bytes": 3334
     },
     "apps/web/src/shared/catalog": {
       "modules": 1,
       "bytes": 3978
     },
     "apps/web/src/shared/components": {
-      "modules": 48,
-      "bytes": 210953
+      "modules": 45,
+      "bytes": 202508
     },
     "apps/web/src/shared/hooks": {
       "modules": 2,
-      "bytes": 11320
+      "bytes": 11831
     },
     "apps/web/src/shared/i18n": {
       "modules": 1,
-      "bytes": 64471
+      "bytes": 63564
     },
     "apps/web/src/shared/lib": {
-      "modules": 75,
-      "bytes": 293795
+      "modules": 76,
+      "bytes": 299674
     },
     "apps/web/src/shared/navigation": {
       "modules": 3,
-      "bytes": 13514
+      "bytes": 14538
     },
     "apps/web/src/shared/seo": {
       "modules": 1,
@@ -525,11 +533,11 @@
     },
     "packages/contracts": {
       "modules": 34,
-      "bytes": 312930
+      "bytes": 313922
     },
     "packages/core": {
       "modules": 6,
-      "bytes": 14462
+      "bytes": 14008
     },
     "packages/studio-brush-platform": {
       "modules": 9,
@@ -548,8 +556,8 @@
       "bytes": 4890
     },
     "packages/studio-project-model": {
-      "modules": 8,
-      "bytes": 49041
+      "modules": 7,
+      "bytes": 36493
     }
   },
   "modules": {
@@ -559,7 +567,6 @@
     "apps/web/src/app/RouteScrollRestoration.tsx": 1,
     "apps/web/src/app/StudioRouterDocumentNavigationBoundary.tsx": 1,
     "apps/web/src/app/components/breadcrumb.tsx": 1,
-    "apps/web/src/app/entry-intro-policy.ts": 1,
     "apps/web/src/app/errors/browser-compat/browser-compat-modal.tsx": 1,
     "apps/web/src/app/errors/chunk-reload-guard.ts": 1,
     "apps/web/src/app/errors/error-boundary.tsx": 1,
@@ -648,7 +655,6 @@
     "apps/web/src/domains/creator/StudioDestructiveConfirmHost.tsx": 2,
     "apps/web/src/domains/creator/StudioDraftPreviewLayers.tsx": 2,
     "apps/web/src/domains/creator/StudioDrawingPracticeBar.tsx": 2,
-    "apps/web/src/domains/creator/StudioEditorReturnButton.tsx": 2,
     "apps/web/src/domains/creator/StudioFloatingSurface.tsx": 2,
     "apps/web/src/domains/creator/StudioHelpCenterHost.tsx": 2,
     "apps/web/src/domains/creator/StudioInkMeshLivePreviewHost.tsx": 2,
@@ -670,14 +676,12 @@
     "apps/web/src/domains/creator/StudioReliabilityStatusRail.tsx": 2,
     "apps/web/src/domains/creator/StudioScrollViewportSubscriber.tsx": 2,
     "apps/web/src/domains/creator/StudioStampDrawShape.tsx": 2,
-    "apps/web/src/domains/creator/StudioSurfaceErrorBoundary.tsx": 2,
     "apps/web/src/domains/creator/StudioSurfaceState.tsx": 2,
     "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx": 2,
     "apps/web/src/domains/creator/StudioToolBeltCanvasControls.tsx": 2,
     "apps/web/src/domains/creator/StudioToolBeltContent.tsx": 2,
     "apps/web/src/domains/creator/StudioToolBeltCreateModeGroups.tsx": 2,
     "apps/web/src/domains/creator/StudioToolBeltCreateModeInsertTools.tsx": 2,
-    "apps/web/src/domains/creator/StudioToolBeltCreateModeUtilityButtons.tsx": 2,
     "apps/web/src/domains/creator/StudioToolBeltHints.ts": 2,
     "apps/web/src/domains/creator/StudioToolBeltQuickActions.tsx": 2,
     "apps/web/src/domains/creator/StudioToolHint.tsx": 2,
@@ -781,6 +785,8 @@
     "apps/web/src/domains/creator/brush/studio-brush-gpu-quality-election.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-gpu-quality-evidence.generated.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-gpu-quality-evidence.ts": 2,
+    "apps/web/src/domains/creator/brush/studio-brush-grain-movement-sample.ts": 2,
+    "apps/web/src/domains/creator/brush/studio-brush-grain-movement.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-inout-taper.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-input-color-dynamics.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-intrinsic-symmetry.ts": 2,
@@ -789,11 +795,13 @@
     "apps/web/src/domains/creator/brush/studio-brush-material-dynamics.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-menu-launcher.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-mode-width.ts": 2,
+    "apps/web/src/domains/creator/brush/studio-brush-motion-filter.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-natural-media-dab-bridge.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-original-source.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-pack-format.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-pack-id.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-pack-index.ts": 2,
+    "apps/web/src/domains/creator/brush/studio-brush-pressure-smoothing.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-product-model.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-r8-grain-asset-contract.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-r8-grain-hydrator.ts": 2,
@@ -816,6 +824,7 @@
     "apps/web/src/domains/creator/brush/studio-brush-texture-paper-boundary-v1.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-textured-stamp.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-tip-composition.ts": 2,
+    "apps/web/src/domains/creator/brush/studio-brush-tip-flip.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-tip-stamp.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-v6-id.ts": 2,
     "apps/web/src/domains/creator/brush/studio-brush-velocity-pressure.ts": 2,
@@ -919,6 +928,7 @@
     "apps/web/src/domains/creator/brush/studio-wet-media-tile-field.ts": 2,
     "apps/web/src/domains/creator/brush/studio-wet-mix.ts": 2,
     "apps/web/src/domains/creator/brush/studio-wet-ribbon-carrier.ts": 2,
+    "apps/web/src/domains/creator/brush/studio-wet-ribbon-contours.ts": 2,
     "apps/web/src/domains/creator/brush/studio-wet-wash-live-pipeline.ts": 2,
     "apps/web/src/domains/creator/brush/useStudioBrushBaselineController.ts": 2,
     "apps/web/src/domains/creator/brush/useStudioBrushQuickSlots.ts": 2,
@@ -933,6 +943,7 @@
     "apps/web/src/domains/creator/canvas/StudioCanvasInputNotice.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioCanvasInteractiveOverlays.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioCanvasModalsOverlay.tsx": 2,
+    "apps/web/src/domains/creator/canvas/StudioCanvasQuickStartHudButton.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioCanvasSelectionDecorations.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioCanvasStageHud.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.tsx": 2,
@@ -949,6 +960,7 @@
     "apps/web/src/domains/creator/canvas/StudioDrawingShortcutNoticeLayer.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioPanelClipGroup.tsx": 2,
+    "apps/web/src/domains/creator/canvas/StudioPanelPaperBackdrops.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioRecoveryNotice.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioSkiaDocumentHitLayer.tsx": 2,
     "apps/web/src/domains/creator/canvas/StudioViewInspectorHud.tsx": 2,
@@ -963,6 +975,7 @@
     "apps/web/src/domains/creator/canvas/studio-canvas-notice-placement.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-shared-runtime.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-size.ts": 2,
+    "apps/web/src/domains/creator/canvas/studio-canvas-stage-hud-i18n.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-start-dock-preference.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-start-dock-state.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-tool-state-machine.ts": 2,
@@ -970,6 +983,7 @@
     "apps/web/src/domains/creator/canvas/studio-canvas-viewport-interaction.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-viewport-primitives.ts": 2,
+    "apps/web/src/domains/creator/canvas/studio-canvas-wheel-aria-label.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-wheel-navigation.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-canvas-wide-density.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-cinematic-canvas-welcome-visibility.ts": 2,
@@ -979,6 +993,7 @@
     "apps/web/src/domains/creator/canvas/studio-hokusai-gpu-plan-matchers.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-konva-panel-clip.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-page-view-controller.ts": 2,
+    "apps/web/src/domains/creator/canvas/studio-panel-paper-backdrops.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-pointer-input.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-pointer-prediction-capability.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-pointer-release-endpoint-plan.ts": 2,
@@ -991,6 +1006,7 @@
     "apps/web/src/domains/creator/canvas/studio-view-performance-metrics.ts": 2,
     "apps/web/src/domains/creator/canvas/studio-zoom-gesture-engine.ts": 2,
     "apps/web/src/domains/creator/canvas/use-studio-canvas-auto-scale.ts": 2,
+    "apps/web/src/domains/creator/canvas/use-studio-layer-image-smoothing.ts": 2,
     "apps/web/src/domains/creator/canvas/use-studio-live-oil-underlay.ts": 2,
     "apps/web/src/domains/creator/canvas/useStudioHandNavigation.ts": 2,
     "apps/web/src/domains/creator/canvas/useStudioHandShortcutController.ts": 2,
@@ -1005,10 +1021,13 @@
     "apps/web/src/domains/creator/color/studio-recent-color-intents.ts": 2,
     "apps/web/src/domains/creator/comipo/studio-quick-comic-controller.ts": 2,
     "apps/web/src/domains/creator/contracts/character-document-v3/character-document-v3.ts": 2,
+    "apps/web/src/domains/creator/contracts/character-document-v3/character-eye-highlight.ts": 2,
+    "apps/web/src/domains/creator/contracts/character-document-v3/character-garment-look.ts": 2,
     "apps/web/src/domains/creator/contracts/character-document-v3/character-geometry-stroke.ts": 2,
     "apps/web/src/domains/creator/contracts/character-document-v3/character-groom-document.ts": 2,
     "apps/web/src/domains/creator/contracts/character-document-v3/character-linked-layer.ts": 2,
     "apps/web/src/domains/creator/contracts/character-document-v3/character-pose-v3.ts": 2,
+    "apps/web/src/domains/creator/contracts/character-document-v3/character-surface-ink-part-scope.ts": 2,
     "apps/web/src/domains/creator/contracts/character-document-v3/character-surface-ink.ts": 2,
     "apps/web/src/domains/creator/contracts/studio-3d-insert-controller.ts": 2,
     "apps/web/src/domains/creator/contracts/studio-adjustment-engine-ids.ts": 2,
@@ -1070,9 +1089,13 @@
     "apps/web/src/domains/creator/filter/studio-main-menu-group-spec-filter.ts": 2,
     "apps/web/src/domains/creator/filter/studio-retouch-mask-tools-controller.ts": 2,
     "apps/web/src/domains/creator/generic-3d-model/studio-generic-3d-source-formats.ts": 2,
+    "apps/web/src/domains/creator/hardware-command-bus/studio-editor-hardware-bridge.ts": 2,
+    "apps/web/src/domains/creator/hardware-command-bus/studio-hardware-command-bus.ts": 2,
     "apps/web/src/domains/creator/history/studio-page-sidecars-controller.ts": 2,
     "apps/web/src/domains/creator/import-safety/studio-3d-upload-limit-policy.ts": 2,
+    "apps/web/src/domains/creator/input-settings/studio-input-settings-migration.ts": 2,
     "apps/web/src/domains/creator/layer/createStudioLayerCompHandlers.ts": 2,
+    "apps/web/src/domains/creator/layer/studio-active-layer-target-store.ts": 2,
     "apps/web/src/domains/creator/layer/studio-adjustment-element-guard.ts": 2,
     "apps/web/src/domains/creator/layer/studio-file-image-append.ts": 2,
     "apps/web/src/domains/creator/layer/studio-layer-border-effect.ts": 2,
@@ -1080,6 +1103,7 @@
     "apps/web/src/domains/creator/layer/studio-layer-comp-synchronization.ts": 2,
     "apps/web/src/domains/creator/layer/studio-layer-comps-document.ts": 2,
     "apps/web/src/domains/creator/layer/studio-layer-comps.ts": 2,
+    "apps/web/src/domains/creator/layer/studio-layer-drag.ts": 2,
     "apps/web/src/domains/creator/layer/studio-layer-intelligence.ts": 2,
     "apps/web/src/domains/creator/layer/studio-layer-lift-availability.ts": 2,
     "apps/web/src/domains/creator/layer/studio-layer-lift-budgets.ts": 2,
@@ -1102,6 +1126,7 @@
     "apps/web/src/domains/creator/lettering/studio-bubble-merge.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-bubble-outline-style.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-bubble-path.ts": 2,
+    "apps/web/src/domains/creator/lettering/studio-bubble-spawn-size.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-bubble-text-fit.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-bubble-text-runtime.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-dialogue-batch.ts": 2,
@@ -1116,6 +1141,7 @@
     "apps/web/src/domains/creator/lettering/studio-pending-text-insert.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-text-path.ts": 2,
     "apps/web/src/domains/creator/lettering/studio-translation-card-prompt.ts": 2,
+    "apps/web/src/domains/creator/liquify/studio-liquify-stroke-dynamics-store.ts": 2,
     "apps/web/src/domains/creator/live/StudioLiveCollaborationProviderLazy.tsx": 2,
     "apps/web/src/domains/creator/live/StudioLiveCollaborationQuickControls.tsx": 2,
     "apps/web/src/domains/creator/live/createStudioLiveResourceLeaseController.ts": 2,
@@ -1189,9 +1215,7 @@
     "apps/web/src/domains/creator/publishing/showcase-links.ts": 2,
     "apps/web/src/domains/creator/publishing/studio-episode-model.ts": 2,
     "apps/web/src/domains/creator/r44-cat1-status-i18n.ts": 2,
-    "apps/web/src/domains/creator/reader-preview/ReaderViewToggle.tsx": 2,
     "apps/web/src/domains/creator/reader-preview/StudioDocumentGuideContext.ts": 2,
-    "apps/web/src/domains/creator/reader-preview/reader-preview-i18n.ts": 2,
     "apps/web/src/domains/creator/render/StudioSkiaDocumentSurface.tsx": 2,
     "apps/web/src/domains/creator/render/studio-canvaskit-path-boolean-document-adapter.ts": 2,
     "apps/web/src/domains/creator/render/studio-document-scene-lower.ts": 2,
@@ -1256,7 +1280,6 @@
     "apps/web/src/domains/creator/review-capture/studio-review-capture-source.ts": 2,
     "apps/web/src/domains/creator/review-capture/useStudioReviewCapture.ts": 2,
     "apps/web/src/domains/creator/review-capture/useStudioReviewCaptureHost.tsx": 2,
-    "apps/web/src/domains/creator/review-handoff/studio-review-editor-handoff.ts": 2,
     "apps/web/src/domains/creator/review-handoff/studio-review-editor-route.ts": 2,
     "apps/web/src/domains/creator/review-handoff/use-studio-comment-editor-focus.ts": 2,
     "apps/web/src/domains/creator/ruler/studio-figure-ellipse-ruler.ts": 2,
@@ -1306,7 +1329,6 @@
     "apps/web/src/domains/creator/status-i18n/studio-producer-error-i18n-vector.ts": 2,
     "apps/web/src/domains/creator/status-i18n/studio-writer-room-error.ts": 2,
     "apps/web/src/domains/creator/studio-2d-source-size.ts": 2,
-    "apps/web/src/domains/creator/studio-3d-ui/studio-3d-handoff-copy.ts": 2,
     "apps/web/src/domains/creator/studio-active-stroke-lifecycle.ts": 2,
     "apps/web/src/domains/creator/studio-active-tool-command.ts": 2,
     "apps/web/src/domains/creator/studio-adjustment-stack.ts": 2,
@@ -1432,7 +1454,6 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor-host-helpers.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx": 2,
-    "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorDialogs.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorPanels.tsx": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorSessionDialogs.tsx": 2,
@@ -1484,6 +1505,7 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioLayerLiftRuntime.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioLiveSessionRuntime.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioMenuPopoverDismiss.ts": 2,
+    "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioMobileSheetTransition.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioMutationAuthorityRuntime.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioPageHistorySnapshots.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioPreferencesRuntime.ts": 2,
@@ -1492,6 +1514,7 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioSaveSyncSignalWiring.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioScopedWriteRuntime.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioSharedDocumentRevalidation.ts": 2,
+    "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioToolOperationMemoryPersistence.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioTournamentPersistenceBoot.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUiDensityPreference.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioUnifiedHistoryJournal.ts": 2,
@@ -1502,6 +1525,7 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-align-selected.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-asset-library-mutations.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-comment-anchor-validity.ts": 2,
+    "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cut-backplate-stage-port.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-advanced-fill-run.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-coalesced-decimator.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-drawing-stability-telemetry.ts": 2,
@@ -1533,6 +1557,7 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-document-tool-isolation.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-assistance-channel.ts": 2,
+    "apps/web/src/domains/creator/studio-cuttoon-editor/studio-foley-tool-gesture.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-layer-metadata-patch.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-lesson-mission-link-shape.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-live-surface-start.ts": 2,
@@ -1543,7 +1568,10 @@
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-saved-bg3d-insertion.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-synthetic-file-change-event.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-touch-gesture-policy.ts": 2,
+    "apps/web/src/domains/creator/studio-cuttoon-editor/studio-view-restore-plan.ts": 2,
+    "apps/web/src/domains/creator/studio-cuttoon-editor/use-studio-clarity-tablet-shell.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/use-studio-editor-status-notices.ts": 2,
+    "apps/web/src/domains/creator/studio-cuttoon-editor/use-watch-remote-canvas-bridge.ts": 2,
     "apps/web/src/domains/creator/studio-cuttoon-editor/useStudioPerSurfaceSelectionContinuity.ts": 2,
     "apps/web/src/domains/creator/studio-deferred-stroke-postprocess.ts": 2,
     "apps/web/src/domains/creator/studio-destructive-action-preview.ts": 2,
@@ -1853,6 +1881,7 @@
     "apps/web/src/domains/creator/studio-shared-3d-stage-document.ts": 2,
     "apps/web/src/domains/creator/studio-shared-asset-content.ts": 2,
     "apps/web/src/domains/creator/studio-shell/StudioDocumentChromeSlot.tsx": 2,
+    "apps/web/src/domains/creator/studio-shell/StudioPopoverStickyCloseHeader.tsx": 2,
     "apps/web/src/domains/creator/studio-shell/active-project-context.ts": 1,
     "apps/web/src/domains/creator/studio-shell/studio-episode-stage-context.ts": 2,
     "apps/web/src/domains/creator/studio-shell/studio-shell-floating-layout-events.ts": 2,
@@ -1983,6 +2012,7 @@
     "apps/web/src/shared/ai/free-ai-policy.ts": 2,
     "apps/web/src/shared/ai/free-ai-runtime-budget.ts": 2,
     "apps/web/src/shared/ai/openai-image-model.ts": 2,
+    "apps/web/src/shared/ai/studio-ai-status-circuit.ts": 2,
     "apps/web/src/shared/ai/user-ai-crypto.ts": 2,
     "apps/web/src/shared/ai/user-ai-store.ts": 2,
     "apps/web/src/shared/ai/user-ai-transport-error.ts": 2,
@@ -1990,7 +2020,6 @@
     "apps/web/src/shared/ambient/ambient-routes.ts": 1,
     "apps/web/src/shared/ambient/page-intro-motif.ts": 1,
     "apps/web/src/shared/catalog/catalog-static.ts": 3,
-    "apps/web/src/shared/components/EntryIntro.tsx": 1,
     "apps/web/src/shared/components/LoadingState.tsx": 1,
     "apps/web/src/shared/components/SiteRouteExperienceBoundary.tsx": 1,
     "apps/web/src/shared/components/WorkflowTrustBadge.tsx": 1,
@@ -1998,14 +2027,12 @@
     "apps/web/src/shared/components/appearance/AppearanceDialogHost.tsx": 1,
     "apps/web/src/shared/components/command-palette-host.tsx": 1,
     "apps/web/src/shared/components/container.tsx": 2,
-    "apps/web/src/shared/components/entry-intro-session.ts": 1,
     "apps/web/src/shared/components/layout/layout-site-navigation.ts": 1,
     "apps/web/src/shared/components/open-search-button.tsx": 1,
     "apps/web/src/shared/components/page-intro/PageIntro.tsx": 1,
     "apps/web/src/shared/components/page-intro/page-intro-utils.ts": 1,
     "apps/web/src/shared/components/pwa-install-nudge-host.tsx": 1,
     "apps/web/src/shared/components/route-silhouette.tsx": 1,
-    "apps/web/src/shared/components/site-experience/SiteConnectionNotice.tsx": 1,
     "apps/web/src/shared/components/site-experience/SiteExperienceFrame.tsx": 1,
     "apps/web/src/shared/components/site-experience/site-experience-context.ts": 1,
     "apps/web/src/shared/components/site-experience/site-experience-policy.ts": 1,
@@ -2080,6 +2107,7 @@
     "apps/web/src/shared/lib/programmatic-reload.ts": 3,
     "apps/web/src/shared/lib/pwa-install-store.ts": 1,
     "apps/web/src/shared/lib/render-failure-event.ts": 3,
+    "apps/web/src/shared/lib/route-chunk-preload.ts": 1,
     "apps/web/src/shared/lib/safe-route-text.ts": 1,
     "apps/web/src/shared/lib/secure-random-id.ts": 2,
     "apps/web/src/shared/lib/seo-route-policy.ts": 1,
@@ -2187,7 +2215,6 @@
     "packages/studio-engine-skia/src/document-contract.ts": 2,
     "packages/studio-project-model/src/frame-clip.ts": 2,
     "packages/studio-project-model/src/graph/ids.ts": 2,
-    "packages/studio-project-model/src/graph/review-source-map.ts": 2,
     "packages/studio-project-model/src/ir/brush.ts": 2,
     "packages/studio-project-model/src/ir/digest.ts": 2,
     "packages/studio-project-model/src/ir/path-transform.ts": 2,
@@ -2306,6 +2333,14 @@
       "reason": "브러시 흩뿌림 축(옆·진행 방향, Procreate Jitter Lateral·Linear)은 라이브·커밋·내보내기 렌더가 동기로 부르는 dab 계획 경로(scatter-count·두 계획기)라 지연 로딩할 수 없다. 이 변경분은 +2.3 KiB 이고, 나머지 증가는 직전 기준선 이후 1% 허용선 안에서 쌓인 main 의 정적 도달 성장분이다.",
       "increases": [
         "총 정적 도달 원본 +175.2 KiB"
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "reason": "미병합 브랜치 통합 후 진입 그래프 기준선 갱신",
+      "increases": [
+        "총 정적 도달 원본 +201.5 KiB",
+        "앱 셸 폐포 +9.6 KiB"
       ]
     }
   ]

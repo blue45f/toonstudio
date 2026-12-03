@@ -85,14 +85,8 @@ async function installStudioFirstRunState(page: Page): Promise<void> {
     try {
       localStorage.setItem(quickstartKey, "1");
       localStorage.setItem(betaStorageKey, betaRevision);
-      localStorage.setItem(
-        "toonstudio-lang",
-        JSON.stringify({ state: { lang: "ko" }, version: 0 }),
-      );
-      localStorage.setItem(
-        "toonstudio-studio-ui-density:v1",
-        JSON.stringify({ mode: "full" }),
-      );
+      localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
+      localStorage.setItem("toonstudio-studio-ui-density:v1", JSON.stringify({ mode: "full" }));
     } catch {
       // Storage may be blocked in a hardened browser. The public UI remains the source of truth.
     }
@@ -197,10 +191,17 @@ async function enableBrushTool(page: Page): Promise<void> {
     await page.locator('[data-studio-editor="true"][data-studio-drawing-clarity="true"]').waitFor({ state: "visible" });
   }
   await selectStudioCollaborationPen(page);
-  // 작은 초기·복원 배율도 화면 배치와 무관한 너비 맞춤 단축키로 준비하고 실제 Stage 너비가 반영된 뒤 기존 hit-test를 수행한다.
+  // 작은 초기·복원 배율도 정상 맞춤 버튼으로 준비하고 실제 Stage 너비가 반영된 뒤 기존 hit-test를 수행한다.
   // 너비 맞춤은 페이지 양쪽에 페이스트보드 여백을 남기므로, 맞춘 Stage는 뷰포트보다 그 두 배만큼 좁다.
   await page.waitForFunction(() => document.fonts.status === "loaded", undefined, { timeout: 20_000 });
-  await page.locator('[data-studio-canvas-viewport="true"]').press("Home");
+  // 데스크톱 심플 크롬에서는 하단 배율 막대 대신 행2 배율 메뉴의 '원고 전체 보기'가 너비 맞춤을 호출한다.
+  const zoomTrigger = page.locator('[data-studio-zoom-menu-trigger="true"]:visible');
+  if (typeof zoomTrigger.isVisible === "function" && await zoomTrigger.isVisible().catch(() => false)) {
+    await zoomTrigger.click();
+    await page.locator('[data-studio-zoom-menu="true"] [data-studio-zoom-menu-item="fit"]').click();
+  } else {
+    await page.locator('[data-studio-status-bar="true"]:visible').getByRole("button", { name: "맞춤", exact: true }).click();
+  }
   const pasteboardPaddingPx = 24;
   await page.waitForFunction((pasteboardPadding) => {
     const viewport = document.querySelector<HTMLElement>('[data-studio-canvas-viewport="true"]');
@@ -581,7 +582,7 @@ try {
   await pageB.waitForLoadState("domcontentloaded", { timeout: 30_000 });
   await waitForCanvasSurface(pageB);
   await dismissOverlays(pageB);
-  // 혼자 있는 캔버스에는 프레즌스 독이 없으므로 두 번째 탭이 입장한 뒤 양쪽 상태를 확인한다.
+  // 혼자 작업할 때는 프레즌스 독을 숨기므로 두 번째 탭(B)이 합류한 뒤 두 탭의 동기화 상태를 확인한다.
   const [phaseA, phaseB] = await Promise.all([
     waitForDocumentLane(pageA, attachedA.diagnostics),
     waitForDocumentLane(pageB, attachedB.diagnostics),
@@ -753,18 +754,9 @@ try {
     redoOnB,
     lateJoinC,
   };
-  report.strokeDeltaCalibration = {
-    singleStrokeDeltas,
-    minimumSingleStrokeDelta,
-    concurrentMinimumDelta,
-    undoMinimumDelta,
-  };
+  report.strokeDeltaCalibration = { singleStrokeDeltas, minimumSingleStrokeDelta, concurrentMinimumDelta, undoMinimumDelta };
   report.diagnostics = diagnostics;
-  assert.deepEqual(
-    diagnostics.flatMap((entry) => entry.pageErrors),
-    [],
-    "uncaught browser page errors were observed",
-  );
+  assert.deepEqual(diagnostics.flatMap((entry) => entry.pageErrors), [], "uncaught browser page errors were observed");
 } catch (error) {
   report.status = "FAIL";
   report.error = error instanceof Error ? `${error.name}: ${error.message}\n${error.stack ?? ""}` : String(error);

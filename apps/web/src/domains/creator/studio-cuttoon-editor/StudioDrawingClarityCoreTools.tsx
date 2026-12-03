@@ -11,7 +11,7 @@ export type StudioDrawingClarityCoreSession = Pick<StudioCuttoonEditorViewSessio
   | "tool" | "drawMode" | "activatePrimaryCanvasTool" | "colorWheelOpen" | "setColorWheelOpen" | "color"
   | "menuEditUndoDisabled" | "menuEditRedoDisabled">
   & {
-    readonly appSettings?: DrawingCommandSettings;
+    readonly appSettings?: DrawingCommandSettings & { readonly general?: { readonly densityMode?: unknown; readonly toolIconStyle?: unknown } };
     readonly bg3dOpen?: boolean;
     readonly advancedFillActive?: boolean;
     readonly advancedFillArmed?: boolean;

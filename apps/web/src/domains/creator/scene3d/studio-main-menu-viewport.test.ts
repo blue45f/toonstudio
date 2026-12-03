@@ -13,6 +13,7 @@ import floatingMenuSource from "../StudioMainMenuFloatingPanel.tsx?raw";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
@@ -107,6 +108,15 @@ describe("Studio main menu viewport geometry", () => {
     for (const value of [result.top, result.left, result.minWidth, result.maxWidth, result.maxHeight]) {
       expect(Number.isFinite(value)).toBe(true);
     }
+  });
+
+  it("excludes the document scrollbar even when the visual viewport includes its gutter", () => {
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1440);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(960);
+    vi.spyOn(document.documentElement, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1425, 960));
+    vi.stubGlobal("visualViewport", { offsetLeft: 0, offsetTop: 0, width: 1440, height: 960 });
+
+    expect(readStudioMainMenuViewport(window)).toEqual({ left: 0, top: 0, width: 1425, height: 960 });
   });
 
   it("provides deterministic SSR fallback measurements", () => {

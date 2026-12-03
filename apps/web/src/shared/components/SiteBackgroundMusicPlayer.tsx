@@ -353,11 +353,11 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
       data-site-ost="mounted"
       data-site-ost-expanded={expanded || undefined}
       data-site-ost-enabled={(playing && !sourceError) || undefined}
-      className={dock ? "relative z-50" : "fixed bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] left-4 z-50 max-w-[calc(100vw-2rem)] max-md:bottom-[max(var(--site-float-base),var(--service-status-overlay-clearance,0px))] max-md:left-3"}
+      className={dock ? (expanded ? "fixed right-3 top-20 z-50 md:relative md:right-auto md:top-auto" : "relative z-50") : "fixed bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] left-4 z-50 max-w-[calc(100vw-2rem)] max-md:bottom-[max(var(--site-float-base),var(--service-status-overlay-clearance,0px))] max-md:left-3"}
       aria-label={korean ? "툰스튜디오 오리지널 OST" : "ToonStudio original OST"}
     >
       {expanded ? (
-        <div ref={panelRef} data-site-ost-panel="true" className={cn("flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-2xl backdrop-blur-xl", dock ? "fixed right-3 top-20 sm:absolute sm:right-0 sm:top-14" : "mb-2")}>
+        <div ref={panelRef} data-site-ost-panel="true" className={cn("flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-2xl backdrop-blur-xl", dock ? "md:absolute md:right-0 md:top-14" : "mb-2")}>
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0">
               <p className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-[0.06em] text-accent [word-break:keep-all]">

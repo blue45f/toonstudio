@@ -169,7 +169,7 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
   const fallbackDescription = error
     ?? (manualRestoreRequired
       ? bt("이 탭이 저장을 맡는지 확인하지 못해 자동으로 열지 않았어요. 현재 그림은 그대로 유지돼요.", "The drawing is unchanged. This tab could not confirm it can save, so recovery needs your confirmation.")
-      : bt("자동 복원이 끝나지 않았어요. 현재 그림은 바꾸지 않았어요. 다시 이어 열거나 새 그림을 시작할 수 있어요.", "Your current drawing is unchanged. Retry recovery or start a new drawing."));
+      : bt("현재 그림은 그대로예요. 남겨 둔 그림을 백업하거나 다시 이어 열어 보세요.", "Your current drawing is unchanged. Download a backup of the earlier drawing or retry recovery."));
   const description = blockedDescription ?? fallbackDescription;
   const canCompact = blockedReason === "revision-mismatch";
   const isCompact = canCompact && compact;
@@ -200,6 +200,11 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
             {busy === "restore" ? <Loader2 size={15} className="animate-spin motion-reduce:animate-none" aria-hidden /> : blockedReason ? <Download size={15} aria-hidden /> : <RotateCcw size={15} aria-hidden />}
             {busy === "restore" ? t("studio.brushCanvasStatus.canvas.recoveryOpening", "그림 여는 중…") : blockedReason ? bt("백업 파일 받기", "Download backup") : manualRestoreRequired ? bt("이어서 그리기", "Continue drawing") : bt("다시 이어 열기", "Retry recovery")}
           </button>
+          {!blockedReason && (
+            <button type="button" disabled={busy !== null} onClick={() => void run("backup")} className={cn(actionClass, "border border-line bg-card hover:bg-raised")}>
+              <Download size={15} aria-hidden /> {bt("백업 파일 받기", "Download backup")}
+            </button>
+          )}
           {canCompact && (
             <button type="button" aria-expanded={!isCompact} aria-controls={explanationId}
               disabled={busy !== null} onClick={() => setCompact(!isCompact)}
@@ -246,11 +251,6 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
               {bt("현재 그림은 ‘파일 → 저장 기록’에 먼저 보관해요. 실패하면 이어 열지 않아요.", "A copy of the current drawing is saved in File → Save history before recovery starts.")}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              {!blockedReason && (
-                <button type="button" disabled={busy !== null} onClick={() => void run("backup")} className={cn(actionClass, "border border-line hover:bg-raised")}>
-                  <Download size={14} aria-hidden /> {bt("백업 파일 받기", "Download backup")}
-                </button>
-              )}
               <button type="button" disabled={busy !== null} onClick={() => void run("delete")} className={cn(actionClass, "text-bad hover:bg-bad/10")}>
                 <Trash2 size={14} aria-hidden /> {busy === "delete" ? t("studio.brushCanvasStatus.canvas.recoveryDeletingCheck", "삭제 확인 중…") : bt("이전 그림 삭제…", "Delete earlier drawing…")}
               </button>

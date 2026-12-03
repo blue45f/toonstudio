@@ -11,7 +11,20 @@ test.beforeEach(async ({ page }) => {
   await installGuestOfflineEnvironment(page, { dismissStartDock: true });
 });
 
-async function openManuscriptHeader(page: Page) {
+async function expectSummaryInteractiveInHeader(header: ReturnType<Page["locator"]>, summary: ReturnType<Page["locator"]>) {
+  await expect(summary).toBeVisible();
+  const headerBounds = await header.boundingBox();
+  const hit = await summary.boundingBox();
+  if (!headerBounds || !hit) throw new Error("원고 상단바에서 저장 상태 버튼을 찾을 수 없습니다.");
+  expect(hit.width).toBeGreaterThanOrEqual(44);
+  expect(hit.height).toBeGreaterThanOrEqual(44);
+  expect(hit.y).toBeGreaterThanOrEqual(0);
+  expect(hit.y).toBeGreaterThanOrEqual(headerBounds.y);
+  expect(hit.y + hit.height).toBeLessThanOrEqual(headerBounds.y + headerBounds.height);
+  await summary.click({ trial: true });
+}
+
+async function openManuscriptHeader(page: Page, expectInitialSummaryVisible: boolean) {
   await page.goto("/studio/draft/compact-header-offline-status?language=ko", { waitUntil: "domcontentloaded" });
   const header = page.locator("[data-studio-drawing-clarity-header=true]");
   const canvas = page.locator("[data-studio-canvas-viewport]").first();
@@ -26,21 +39,36 @@ async function openManuscriptHeader(page: Page) {
   await expect(pen).toBeEnabled({ timeout: 60_000 });
   await expect(pen).toHaveAttribute("aria-pressed", "true", { timeout: 60_000 });
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
-    // 캔버스가 먼저 보여도 작화 초기화는 진행 중일 수 있다. 공정 버튼의 선택 상태가
-    // 바뀌며 헤더 글꼴 굵기도 달라지므로, 실제 준비 완료 뒤 오프라인 안내의 기준 폭을 잰다.
-    const drawingStage = header.locator('[data-studio-workflow-stage="draw"]');
-    await expect(drawingStage).toBeEnabled();
-    await expect(drawingStage).toHaveAttribute("aria-pressed", "true");
+    // 캔버스가 먼저 보여도 작화 초기화는 진행 중일 수 있다. '간단히' 밀도는 단계 버튼을 문서 팝오버 안으로 옮겼다.
+    const inlineStage = header.locator('[data-studio-workflow-stage="draw"]');
+    if (await inlineStage.count() > 0) {
+      await expect(inlineStage).toBeEnabled();
+      await expect(inlineStage).toHaveAttribute("aria-pressed", "true");
+    } else {
+      const docTrigger = header.locator('button[data-studio-document-popover-trigger="true"]');
+      await docTrigger.click();
+      await expect(docTrigger).toHaveAttribute("aria-expanded", "true");
+      const panelId = await docTrigger.getAttribute("aria-controls");
+      if (!panelId) throw new Error("문서 버튼에 연결된 팝오버가 없습니다.");
+      const popover = page.locator(`[data-studio-document-popover="true"][id=${JSON.stringify(panelId)}]`);
+      await expect(popover).toBeVisible();
+      const stage = popover.locator('[data-studio-workflow-stage="draw"]');
+      await expect(stage).toBeEnabled();
+      await expect(stage).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Escape");
+      await expect(popover).toHaveCount(0);
+      await expect(docTrigger).toHaveAttribute("aria-expanded", "false");
+      await expect(docTrigger).toBeFocused();
+    }
   }
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await expect(summary).toBeVisible();
-  const headerBounds = await header.boundingBox();
-  const hit = await summary.boundingBox();
-  if (!headerBounds || !hit) throw new Error("원고 상단바에서 저장 상태 버튼을 찾을 수 없습니다.");
-  expect(hit.y).toBeGreaterThanOrEqual(0);
-  expect(hit.y).toBeGreaterThanOrEqual(headerBounds.y);
-  expect(hit.y + hit.height).toBeLessThanOrEqual(headerBounds.y + headerBounds.height);
-  await summary.click({ trial: true });
+  if (expectInitialSummaryVisible) {
+    await expectSummaryInteractiveInHeader(header, summary);
+  } else {
+    // 문제나 연결 알림이 없을 때는 제목 옆 저장 점만 두고 저장 상태 칩을 접어 둔다.
+    await expect(header.locator('[data-studio-document-popover-trigger="true"]')).toBeVisible();
+    await expect(summary).toBeHidden();
+  }
   return { header, canvas, summary, notice };
 }
 
@@ -64,13 +92,15 @@ test("1280 원고에서 일곱 빠른 메뉴와 오프라인 안내가 캔버스
     } satisfies ServiceCapabilitiesReport,
   }));
   await page.setViewportSize({ width: 1280, height: 900 });
-  const { header, canvas, summary, notice } = await openManuscriptHeader(page);
+  const { header, canvas, summary, notice } = await openManuscriptHeader(page, false);
   await offlinePhase(page, "ready");
   await expect(notice).toHaveCount(0);
+  await expect(summary).toBeHidden();
   const before = await canvas.boundingBox();
   expect(before).not.toBeNull();
   await offlinePhase(page, "partial");
   const message = "일부 오프라인 도구 준비 필요";
+  await expectSummaryInteractiveInHeader(header, summary);
   await expect(notice).toHaveText(message);
   await expect(summary).toHaveAccessibleDescription(message);
   expect(await canvas.boundingBox()).toEqual(before);
@@ -98,6 +128,7 @@ test("1280 원고에서 일곱 빠른 메뉴와 오프라인 안내가 캔버스
   await page.keyboard.press("Escape");
   await offlinePhase(page, "ready");
   await expect(notice).toHaveCount(0);
+  await expect(summary).toBeHidden();
   expect(await canvas.boundingBox()).toEqual(before);
 });
 
@@ -108,16 +139,20 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
   for (const size of [{ width: 1440, height: 1100 }, { width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await test.step(`${size.width}px에서 두 안내를 추가하고 해제한다`, async () => {
       await page.setViewportSize(size);
-      const { header, canvas, summary, notice } = await openManuscriptHeader(page);
+      const { header, canvas, summary, notice } = await openManuscriptHeader(page, true);
       const title = header.locator(".studio-drawing-clarity-title");
+      const titleButton = header.locator('button[data-studio-document-popover-trigger="true"]');
+      await expect(titleButton).toBeVisible();
       const retry = summary.locator("[data-studio-draft-save-attention]");
       await expect(retry).toHaveText(retryMessage);
       await offlinePhase(page, "ready");
       await expect(summary).toHaveAccessibleDescription(retryMessage);
       const origin = await canvas.boundingBox();
       const titleBox = await title.boundingBox();
+      const titleButtonBox = await titleButton.boundingBox();
       expect(origin).not.toBeNull();
       expect(titleBox).not.toBeNull();
+      expect(titleButtonBox).not.toBeNull();
 
       await offlinePhase(page, "partial");
       await expect(summary).toHaveAccessibleDescription(`${retryMessage} ${message}`);
@@ -141,11 +176,13 @@ test("1440·1280·390 원고에서 연결 복구와 오프라인 도구 준비�
         expect(await label.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       }
       expect(await title.boundingBox()).toEqual(titleBox);
+      expect(await titleButton.boundingBox()).toEqual(titleButtonBox);
       expect(await canvas.boundingBox()).toEqual(origin);
       await offlinePhase(page, "ready");
       await expect(notice).toHaveCount(0);
       await expect(summary).toHaveAccessibleDescription(retryMessage);
       expect(await title.boundingBox()).toEqual(titleBox);
+      expect(await titleButton.boundingBox()).toEqual(titleButtonBox);
       expect(await canvas.boundingBox()).toEqual(origin);
     });
   }

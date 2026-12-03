@@ -742,9 +742,31 @@ body:has(#studio-app-shell[data-studio-drawing-clarity-mobile=true]) :is(
 /* 폰 상단 제목 단추: 한 줄 말줄임 제목과 저장 점 하나. 누르면 원고 정보 시트가 열린다. */
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  min-width: 0;
   align-items: center;
   gap: 4px;
+}
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true],
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) {
+  align-items: center;
+  padding-block: 2px;
+}
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) button[data-studio-drawing-save-summary=true]:has([data-studio-connection-notice-summary]:not(:empty)) > span {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-height: 40px;
+  line-height: 1.2;
+}
+#studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]) [data-studio-connection-notice-summary] {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 559px) {
+  #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-clarity-mobile-header .studio-drawing-clarity-title:has(> [data-studio-mobile-document-trigger]):has([data-studio-save-dot-state="problem"], [data-studio-connection-notice-summary]:not(:empty)) > [data-studio-mobile-document-trigger] {
+    max-width: 38%;
+  }
 }
 #studio-app-shell[data-studio-drawing-clarity-mobile=true] .studio-drawing-mobile-document-trigger {
   flex: 0 1 auto;

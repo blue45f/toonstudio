@@ -332,4 +332,17 @@ describe("실제 캔버스 소유자의 자동 폭 배율", () => {
     act(() => current.deliver());
     expect(onScale).not.toHaveBeenCalled();
   });
+
+  it("폭 변화 없는 ResizeObserver 알림만으로는 사용자가 선택한 배율을 덮어쓰지 않는다", () => {
+    const onScale = vi.fn();
+    render(<Harness onScale={onScale} initialWidth={1488} documentWidth={720} maximumScale={1} />);
+    const node = viewport(), observer = observerFor(node);
+    expectScale(1);
+    onScale.mockClear();
+    act(() => observer.deliver());
+    expect(onScale).not.toHaveBeenCalled();
+    widths.set(node, 1128);
+    act(() => observer.deliver());
+    expect(onScale).toHaveBeenCalledExactlyOnceWith(1);
+  });
 });

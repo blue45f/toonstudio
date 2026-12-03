@@ -648,7 +648,7 @@ function MenuDropdown({
         preferredSide="bottom"
         className="shrink-0"
       >
-        <button ref={buttonRef} type="button" data-studio-main-menu-trigger={group.id} data-recommended-for-role={group.recommendedForRole ? "true" : undefined} role="menuitem"
+        <button ref={buttonRef} type="button" data-studio-main-menu-trigger={group.id} data-recommended-for-role={group.recommendedForRole ? "true" : undefined} role="menuitem" aria-label={group.label}
           // APG roving tabindex: the menubar is one tab stop, and arrows move between the
           // 18 groups. Before this, reaching the canvas by keyboard cost 18 Tab presses.
           aria-description={presentation === "panel" ? resolveMainMenuHint(group, t).description : undefined}

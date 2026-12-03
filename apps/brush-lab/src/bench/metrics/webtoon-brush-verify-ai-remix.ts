@@ -6,11 +6,11 @@
  * `@generate-fresh-ideas` Mode A(5-Lens 요약) 및 Mode B(채널별 완성형 초안)를 생성한다.
  */
 
+import { evaluateBrushLabLinkedInkBarycentricSuite } from "../../engine/brush-engine/linked-ink-barycentric";
 import {
   evaluateCentripetalCatmullCurvatureAdaptiveStamps,
   evaluateSubpixelDualEnvelopeLineartAA,
-} from "../../engine/brush-engine/competitor-wave37-kernels";
-import { evaluateBrushLabLinkedInkBarycentricSuite } from "../../engine/brush-engine/linked-ink-barycentric";
+} from "../../engine/brush-engine/physical-stroke-quality-kernels";
 
 export type WebtoonBrushGenreId =
   | "action-gpen-slash"

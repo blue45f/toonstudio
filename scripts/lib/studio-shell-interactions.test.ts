@@ -210,7 +210,6 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     const { page } = standardMenuFixture(mode, true);
     await expect(openStudioMainMenu(page, "filter")).rejects.toThrow("등록된 Studio 메뉴가 하나여야 합니다: filter");
   });
-
   it("빠른 메뉴와 같은 그룹이 있어도 프로젝트 메뉴를 열고 닫힌 패널을 다음 명령에서 다시 준비한다", async () => {
     const { page, state } = fixture();
     for (const group of ["filter", "layer", "filter"]) {

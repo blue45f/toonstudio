@@ -167,11 +167,15 @@ describe("low-friction studio recovery", () => {
     await screen.findByRole("button", { name: "다시 이어 열기" });
 
     expect(screen.queryByRole("button", { name: /삭제/ })).toBeNull();
+    const backup = screen.getByRole("button", { name: "백업 파일 받기" });
+    expect(screen.getByRole("button", { name: "다른 방법" }).getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(backup);
+    expect(props.onBackup).toHaveBeenCalledOnce();
+
     fireEvent.click(screen.getByRole("button", { name: "다른 방법" }));
-    expect(screen.getByRole("button", { name: "백업 파일 받기" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "백업 파일 받기" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "이전 그림 삭제…" })).toBeTruthy();
     expect(props.onDelete).not.toHaveBeenCalled();
-    expect(props.onBackup).not.toHaveBeenCalled();
   });
 
   it("serializes a manual retry after auto-resume failure", async () => {

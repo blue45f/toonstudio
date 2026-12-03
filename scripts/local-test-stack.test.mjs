@@ -7,6 +7,7 @@ import {
   apiReadyUrl,
   assertDisposableSeedAllowed,
   buildDisposableApiEnv,
+  buildDisposableWebLaunch,
   buildIsolatedLocalEnv,
   buildPostgresPathEnv,
   disposableDatabaseUrl,
@@ -313,5 +314,22 @@ describe("local-test-stack postgres discovery and env isolation", () => {
       await new Promise((resolve) => blocker.close(resolve));
     }
     assert.equal(await isTcpPortFree(busyPort), true);
+  });
+});
+
+it("격리 웹 실행기는 운영 환경과 프록시를 상속하지 않는다", () => {
+  const launch = buildDisposableWebLaunch({
+    environment: {
+      PATH: "/bin", DATABASE_URL: "remote", NEST_API_URL: "https://example.invalid",
+      VITE_PROVIDER_KEY: "remote", OPENAI_API_KEY: "remote", NODE_TLS_REJECT_UNAUTHORIZED: "0",
+    },
+    apiPort: 4093, webPort: 5173, cacheDir: "/tmp/isolated-vite",
+  });
+  assert.match(launch.args[0], /local-test-web\.mjs$/u);
+  assert.equal(launch.args[1], "5173");
+  assert.deepEqual(launch.env, {
+    PATH: "/bin", NEST_API_URL: "http://127.0.0.1:4093",
+    TOONSTUDIO_VITE_DISABLE_WATCH: "1", TOONSPECTRUM_VITE_DISABLE_OPTIMIZE_DEPS: "1",
+    TOONSPECTRUM_VITE_CACHE_DIR: "/tmp/isolated-vite",
   });
 });
