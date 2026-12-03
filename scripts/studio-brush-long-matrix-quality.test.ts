@@ -189,6 +189,23 @@ describe("Studio exhaustive long-brush quality policy", () => {
     });
   });
 
+  it("확대된 원고에서 화면 픽셀의 획 이탈을 같은 배율의 붓 지름과 비교한다", () => {
+    const live = stroke();
+    const checkDrift = (extraPixels: number, screenScale: number) => {
+      const released = image((x, y) =>
+        x >= 24 && x <= 144 + extraPixels && Math.abs(y - HEIGHT / 2) <= 5 ? 150 : 0);
+      return analyzeStudioLongBrushQuality({
+        policy: strictPolicy, baseline, live, released, settled: released,
+        route: { ...ROUTE, cursorIgnoreRadius: 0, nominalWidth: 4, screenScale },
+      });
+    };
+    const zoomed = checkDrift(4, 2);
+    expect(zoomed.ok).toBe(true);
+    expect(zoomed.transitions.liveToReleased.normalizedBoundsDrift).toBe(0.5);
+    expect(checkDrift(4, 1).findings.map(({ code }) => code)).toContain("bounds-drift");
+    expect(checkDrift(8, 2).findings.map(({ code }) => code)).toContain("bounds-drift");
+  });
+
   it("uses schema v3 and treats a zero cursor radius as no endpoint exclusion", () => {
     expect(STUDIO_LONG_BRUSH_QUALITY_REPORT_SCHEMA_VERSION).toBe(3);
     const stable = stroke();

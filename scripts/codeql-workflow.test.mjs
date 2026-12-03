@@ -5,6 +5,12 @@ import { parse } from "yaml";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const workflow = parse(readFileSync(new URL("../.github/workflows/codeql.yml", import.meta.url), "utf8"));
 
+test("Swift 빌드에서 앱과 로컬 패키지가 같은 중간 산출물과 제품 경로를 사용한다", () => {
+  const build = workflow.jobs["analyze-swift"].steps.find(({ name }) => name === "Build iOS app");
+  assert.match(build.run, /\bOBJROOT="\$RUNNER_TEMP\//u);
+  assert.match(build.run, /\bSYMROOT="\$RUNNER_TEMP\//u);
+});
+
 test("CodeQL은 더미 커밋 없이 main 기준 분석을 다시 실행할 수 있다", () => {
   assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
   assert.deepEqual(workflow.on.push.branches, ["main"]);

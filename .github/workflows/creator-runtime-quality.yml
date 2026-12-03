@@ -121,7 +121,7 @@ jobs:
         id: types
         run: |
           set -euo pipefail
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
           pnpm typecheck
       - name: 타입 검사가 성공한 동일 입력으로 프로덕션 빌드
         if: ${{ success() && steps.types.outcome == 'success' }}
@@ -130,6 +130,6 @@ jobs:
         run: |
           set -euo pipefail
           pnpm run prebuild
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
           pnpm run build:bundle
-          node --max-old-space-size=8192 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
