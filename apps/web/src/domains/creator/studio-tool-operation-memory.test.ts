@@ -77,6 +77,16 @@ afterAll(async () => {
   for (const database of databases) await database.close();
 });
 
+function readToolOperationMemoryPersistenceSource(): string {
+  return readFileSync(
+    new URL(
+      "./studio-cuttoon-editor/runtime/useStudioToolOperationMemoryPersistence.ts",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+}
+
 async function openMemoryDatabase(): Promise<StudioLocalDatabase> {
   const database = await openStudioLocalDatabase({
     vfs: "memory",
@@ -146,6 +156,34 @@ describe("studio tool operation memory normalization", () => {
       memory,
       repaired: false,
     });
+  });
+
+  it("저장값이 없으면 먹색 펜으로 시작하고, 저장된 펜 색은 그대로 복원한다", () => {
+    const fresh = normalizeStudioToolOperationMemory(null);
+    expect(fresh.paint.color).toBe("#16100c");
+    expect(DEFAULT_STUDIO_BRUSH_SNAPSHOT.color).toBe("#16100c");
+
+    // 예전 기본값(보라)을 이미 저장한 사용자도 이행하지 않는다 — 저장값이 이긴다.
+    for (const savedColor of ["#e84a5f", "#7c5cfc"]) {
+      const raw = serializeStudioToolOperationMemory(rememberStudioToolOperationSnapshot(
+        fresh,
+        "paint",
+        { ...DEFAULT_STUDIO_BRUSH_SNAPSHOT, color: savedColor },
+      ));
+      const restored = parseStudioToolOperationMemory(raw);
+      expect(restored.repaired).toBe(false);
+      expect(restored.memory.paint.color).toBe(savedColor);
+    }
+
+    // 색 칸이 빠졌거나 깨진 저장값만 먹색으로 채운다.
+    const broken = parseStudioToolOperationMemory(JSON.stringify({
+      schema: STUDIO_TOOL_OPERATION_MEMORY_SCHEMA,
+      version: 1,
+      paint: { ...DEFAULT_STUDIO_BRUSH_SNAPSHOT, color: "not-a-color" },
+      erase: fresh.erase,
+    }));
+    expect(broken.repaired).toBe(true);
+    expect(broken.memory.paint.color).toBe("#16100c");
   });
 
   it("reports malformed JSON and foreign schemas as corrupt instead of hiding them", () => {
@@ -712,53 +750,115 @@ describe("studio tool operation memory SQLite controller", () => {
   });
 
   it("pins dynamic loading, bounded pre-load coalescing, race merge, and later warnings", () => {
+    // The persistence effects live in useStudioToolOperationMemoryPersistence; the host only wires them.
     const pageSource = readStudioCuttoonEditorSource();
-    const hydrationStart = pageSource.indexOf(
-      'const loading = import("./studio-tool-operation-memory-sqlite")',
+    const hookSource = readToolOperationMemoryPersistenceSource();
+    const hydrationStart = hookSource.indexOf(
+      "const loading = loadToolOperationMemoryModuleFromEffect()",
     );
-    const hydrationEnd = pageSource.indexOf(
-      "function applySavedBrush",
+    const hydrationEnd = hookSource.indexOf(
+      "retryToolOperationMemoryPersistenceRef.current = () => {",
       hydrationStart,
     );
-    const hydration = pageSource.slice(hydrationStart, hydrationEnd);
+    const hydration = hookSource.slice(hydrationStart, hydrationEnd);
+    const staticSqliteImport =
+      /import\s+(?!type\b)[^;]*from\s+["']\.{1,2}\/(?:\.\.\/)*studio-tool-operation-memory-sqlite["']/;
 
     expect(hydrationStart).toBeGreaterThan(-1);
-    expect(pageSource).not.toMatch(
-      /import\s+(?!type\b)[^;]*from\s+["']\.\/studio-tool-operation-memory-sqlite["']/,
+    expect(hydrationEnd).toBeGreaterThan(hydrationStart);
+    expect(pageSource).not.toMatch(staticSqliteImport);
+    expect(hookSource).not.toMatch(staticSqliteImport);
+    expect(hookSource).toContain('import("../../studio-tool-operation-memory-sqlite")');
+    expect(hookSource).toContain(
+      "loadToolOperationMemoryModule = loadProductStudioToolOperationMemoryModule",
     );
-    expect(hydration).toContain('"./studio-tool-operation-memory-sqlite"');
-    expect(pageSource).toContain("pendingToolOperationMemorySaveRef.current = memory");
-    expect(pageSource).not.toContain("pendingToolOperationMemorySavesRef");
-    expect(pageSource).not.toContain(".push(memory)");
+    expect(hookSource).toContain("pendingToolOperationMemorySaveRef.current = memory");
+    expect(hookSource).not.toContain("pendingToolOperationMemorySavesRef");
+    expect(hookSource).not.toContain(".push(memory)");
     expect(hydration).toContain("const pendingMemory = pendingToolOperationMemorySaveRef.current");
     expect(hydration).toContain("pendingToolOperationMemorySaveRef.current = null");
     expect(hydration).toContain("persistence.scheduleSave(pendingMemory)");
     expect(hydration).toContain("persistence.subscribe(() => observePersistence(persistence))");
-    expect(pageSource).toContain("persistence.scheduleSave(memory)");
-    expect(pageSource).toContain("areStudioToolOperationSnapshotsEqual(");
+    expect(hookSource).toContain("persistence.scheduleSave(memory)");
+    expect(hookSource).toContain("areStudioToolOperationSnapshotsEqual(");
     expect(hydration).toContain("mergeHydratedStudioToolOperationMemory({");
     expect(hydration).toContain("activeSnapshot: currentBrushSnapshotRef.current");
     expect(hydration).toContain("initialMemory: initialToolOperationMemory");
-    expect(pageSource).toContain(
+    expect(hookSource).toContain(
       "const persistenceSnapshot = persistence.getSnapshot()",
     );
-    expect(pageSource).toContain("const persistenceError = persistenceSnapshot.lastError");
-    expect(pageSource).toContain("toolOperationMemoryErrorAnnouncedRef.current === errorKey");
-    expect(pageSource).toContain(
+    expect(hookSource).toContain("const persistenceError = persistenceSnapshot.lastError");
+    expect(hookSource).toContain("toolOperationMemoryErrorAnnouncedRef.current === errorKey");
+    expect(hookSource).toContain(
       "const announceToolOperationMemoryPersistenceError = useEffectEvent(",
     );
-    expect(pageSource).toContain("announceDrawingShortcut(");
-    expect(pageSource).toContain("변경 사항을 유지하고 다시 시도할게요.");
-    expect(pageSource).toContain(
+    expect(hookSource).toContain(
       "announceToolOperationMemoryPersistenceError(persistenceError.code)",
     );
     expect(hydration).toContain("hydrationMerge.activeSnapshotDiverged");
     expect(hydration).toContain(
       "queueToolOperationMemorySaveRef.current(hydrationMerge.memory)",
     );
-    expect(hydration).toContain('globalThis.addEventListener("online", retryWhenOnline)');
+    expect(hookSource).toContain('globalThis.addEventListener("online", retryWhenOnline)');
+
+    // Host wiring: the notices keep their two distinct messages, and the dirty flag still gates unload.
+    const wiringStart = pageSource.indexOf("useStudioToolOperationMemoryPersistence({");
+    const wiringEnd = pageSource.indexOf("});", wiringStart);
+    const wiring = pageSource.slice(wiringStart, wiringEnd);
+    expect(wiringStart).toBeGreaterThan(-1);
+    expect(pageSource.indexOf("useStudioToolOperationMemoryState()")).toBeGreaterThan(-1);
+    expect(pageSource.indexOf("useStudioToolOperationMemoryState()")).toBeLessThan(wiringStart);
+    expect(wiring).toContain("announcePersistenceError: (code) => {");
+    expect(wiring).toContain("announceDrawingShortcut(");
+    expect(wiring).toContain('code === "corrupt"');
+    expect(wiring).toContain("저장된 펜·지우개 설정 일부가 손상되어 안전한 기본값으로 복구했어요.");
+    expect(wiring).toContain("변경 사항을 유지하고 다시 시도할게요.");
+    expect(wiring).toContain("activeToolOperation, currentBrushSnapshotPersistenceSignal");
     expect(pageSource).toContain(
       "toolOperationMemoryDirty: toolOperationMemoryPersistenceDirty",
+    );
+  });
+
+  it("StrictMode처럼 불러오는 중에 effect가 다시 돌아도 두 번째 실행이 저장된 펜 색을 복원한다", async () => {
+    // 회귀: 첫 실행이 정리되면서 불러오기 참조를 남기면 두 번째 실행이 시작을 건너뛰고,
+    // 첫 실행의 수화 결과는 active=false라 버려져 새로 고친 뒤 고른 색이 기본 먹색으로 돌아갔다.
+    const initialMemory = normalizeStudioToolOperationMemory(null);
+    const storedMemory = rememberStudioToolOperationSnapshot(initialMemory, "paint", {
+      ...initialMemory.paint,
+      color: "#e84a5f",
+    });
+    const load = vi.fn(async () => serializeStudioToolOperationMemory(storedMemory));
+    const controller = createStudioToolOperationMemoryController({
+      load,
+      save: async () => undefined,
+    });
+    const firstRun = controller.hydrate();
+    const secondRun = controller.hydrate();
+    expect(secondRun).toBe(firstRun);
+    const merged = mergeHydratedStudioToolOperationMemory({
+      hydratedMemory: await secondRun,
+      initialMemory,
+      activeOperation: "paint",
+      activeSnapshot: initialMemory.paint,
+      operationTransitionTouched: false,
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(merged.shouldApplyHydratedActiveSnapshot).toBe(true);
+    expect(merged.activeSnapshotDiverged).toBe(false);
+    expect(merged.memory.paint.color).toBe("#e84a5f");
+
+    // 렌더해서 확인하는 시험은 runtime/useStudioToolOperationMemoryPersistence.test.tsx에 있다.
+    const hookSource = readToolOperationMemoryPersistenceSource();
+    const effectStart = hookSource.indexOf("const startPersistence = () => {");
+    const effectEnd = hookSource.indexOf("}, [\n    initialToolOperationMemory,", effectStart);
+    const effect = hookSource.slice(effectStart, effectEnd);
+    const cleanup = effect.slice(effect.indexOf("return () => {"));
+    expect(effectStart).toBeGreaterThan(-1);
+    expect(effectEnd).toBeGreaterThan(effectStart);
+    expect(effect).toContain("|| toolOperationMemoryPersistenceLoadRef.current");
+    expect(cleanup).toContain("active = false");
+    expect(cleanup).toContain(
+      "if (!toolOperationMemoryPersistenceRef.current) toolOperationMemoryPersistenceLoadRef.current = null;",
     );
   });
 

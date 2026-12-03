@@ -1,8 +1,14 @@
 import { ArrowRight, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { AnchorHTMLAttributes, AriaAttributes, ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
+
+/** 카드 링크에 그대로 넘기는 이벤트·접근성 속성(원탭 시작처럼 누를 때 일을 하는 카드용). */
+type SiteLinkCardPassThrough = Pick<
+  AnchorHTMLAttributes<HTMLAnchorElement>,
+  "onClick" | "onMouseEnter" | "onFocus" | "onTouchStart"
+> & AriaAttributes;
 
 /**
  * 공개 페이지 공통 이동 카드 — 아이콘 · 제목 · 한 줄 설명 · 열기 행동.
@@ -17,7 +23,7 @@ import Link from "@/shared/navigation/router-link";
  *   설명까지 보이는 세로 카드. 설명은 화면 읽기 프로그램에는 항상 읽힌다. 주제가 8개 안팎인 목록이
  *   모바일에서 세로로 길게 늘어지지 않게 한다.
  */
-export interface SiteLinkCardProps {
+export interface SiteLinkCardProps extends SiteLinkCardPassThrough {
   readonly href: string;
   readonly icon: LucideIcon;
   readonly title: ReactNode;
@@ -28,6 +34,8 @@ export interface SiteLinkCardProps {
   readonly badge?: ReactNode;
   readonly layout?: "default" | "compact" | "tile";
   readonly className?: string;
+  /** 진입 청크 미리 받기. 누를 때 작품을 만드는 카드는 `false`로 둔다. */
+  readonly prefetch?: boolean;
 }
 
 const LAYOUT_CLASS = {
@@ -45,13 +53,17 @@ export function SiteLinkCard({
   badge,
   layout = "default",
   className,
+  prefetch,
+  ...linkProps
 }: SiteLinkCardProps) {
   const compact = layout === "compact";
   const tile = layout === "tile";
   const showCta = !compact && cta != null;
   return (
     <Link
+      {...linkProps}
       href={href}
+      prefetch={prefetch}
       data-site-link-card={layout}
       className={cn(
         "group relative flex rounded-2xl border border-line bg-card/70 p-4 transition-[border-color,background-color,transform] duration-200",
@@ -61,7 +73,7 @@ export function SiteLinkCard({
         className,
       )}
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-accent transition-colors group-hover:border-accent/40 group-hover:bg-accent-soft">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-2 transition-colors group-hover:border-line-strong group-hover:text-fg">
         <Icon size={18} aria-hidden="true" />
       </span>
       <span className={cn("flex min-w-0 flex-1 flex-col", !compact && !tile && "mt-4", tile && "sm:mt-4")}>

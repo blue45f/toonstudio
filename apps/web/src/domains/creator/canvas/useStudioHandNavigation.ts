@@ -291,6 +291,10 @@ export function useStudioHandNavigation({
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      // Any new contact owns the view from this instant: a coasting hand pan must stop before a
+      // pen, brush or selection gesture starts, or the stroke is drawn on a moving scrollport.
+      // This runs ahead of every early return (non-pan sources, defaultPrevented, second touch).
+      cancelInertia();
       if (
         session &&
         session.pointerType === "touch" &&
@@ -318,7 +322,6 @@ export function useStudioHandNavigation({
       });
       if (!source) return;
 
-      cancelInertia();
       clearActivationSuppression();
       session = {
         pointerId: event.pointerId,

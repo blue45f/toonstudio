@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { initialOperationPolicy, resolveOperationPolicy } from "@toonstudio/contracts/operation-policy";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FREE_USAGE_POLICY } from "@toonstudio/contracts/production-workspace";
@@ -251,70 +251,28 @@ describe("free team workspace UI", () => {
     await screen.findByText("team-lobby-destination");
   });
 
-  it("toggles sprintCadence and rebalanceRule in team-workspace-rea-bottleneck-bar with aria-pressed", async () => {
+  it("does not show the local-only workload simulator, competitor names or unverified lead-time numbers", () => {
     mocks.userId = null;
-    render(<App />);
-
-    const bar = screen.getByTestId("team-workspace-rea-bottleneck-bar");
-    expect(bar.textContent).toContain("Linear Cycles · Asana Workload · Kitsu · ShotGrid");
-
-    const weeklyBtn = screen.getByTestId("team-workspace-rea-cadence-weekly-serial-7d");
-    const biweeklyBtn = screen.getByTestId("team-workspace-rea-cadence-biweekly-buffer-14d");
-    const crunchBtn = screen.getByTestId("team-workspace-rea-cadence-season-launch-crunch");
-
-    expect(weeklyBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(biweeklyBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(crunchBtn.getAttribute("aria-pressed")).toBe("false");
-
-    const bg3dBtn = screen.getByTestId("team-workspace-rea-rule-auto-shift-bg3d-assist");
-    const flatBtn = screen.getByTestId("team-workspace-rea-rule-flat-color-overflow-pool");
-    const letteringBtn = screen.getByTestId("team-workspace-rea-rule-lettering-qa-parallel");
-
-    expect(bg3dBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(flatBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(letteringBtn.getAttribute("aria-pressed")).toBe("false");
-
-    const status = screen.getByTestId("team-workspace-rea-status");
-    expect(status.getAttribute("aria-live")).toBe("polite");
-    expect(status.textContent).toContain("주간 연재 7일 사이클");
-    expect(status.textContent).toContain("배경 3D 어시스트 자동 재배치");
-
-    fireEvent.click(biweeklyBtn);
-    expect(biweeklyBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(weeklyBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("격주 버퍼 14일 사이클");
-
-    fireEvent.click(crunchBtn);
-    expect(crunchBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(biweeklyBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("시즌 런칭 집중 주간");
-
-    fireEvent.click(flatBtn);
-    expect(flatBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(bg3dBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("밑색 오버플로 풀 가동");
-
-    fireEvent.click(letteringBtn);
-    expect(letteringBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(flatBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(status.textContent).toContain("식자·현지화 QA 병렬화");
+    const view = render(<App />);
+    // 아무 데이터에도 연결되지 않은 모의 토글과 근거 없는 수치(18h·1.5화·28%)를 걷었다.
+    expect(screen.queryByTestId("team-workspace-rea-bottleneck-bar")).toBeNull();
+    const text = view.container.textContent ?? "";
+    for (const name of ["Linear Cycles", "Asana", "Kitsu", "ShotGrid", "시뮬레이터", "18h", "28%"]) {
+      expect(text).not.toContain(name);
+    }
+    expect(screen.getByRole("heading", { name: "사람·권한 관리" })).toBeTruthy();
   });
 
-  it("maintains English purity inside team-workspace-rea-bottleneck-bar when locale is en", () => {
+  it("keeps the signed-out team page free of Hangul in English", () => {
     useI18n.getState().setLang("en");
     mocks.userId = null;
-    render(<App />);
-
-    const bar = screen.getByTestId("team-workspace-rea-bottleneck-bar");
-    expect(bar.textContent ?? "").not.toMatch(/[가-힣]/u);
-
-    const withinBar = within(bar);
-    fireEvent.click(withinBar.getByTestId("team-workspace-rea-cadence-season-launch-crunch"));
-    fireEvent.click(withinBar.getByTestId("team-workspace-rea-rule-lettering-qa-parallel"));
-
-    const status = withinBar.getByTestId("team-workspace-rea-status");
-    expect(status.textContent).toContain("Season Launch Crunch");
-    expect(status.textContent).toContain("Parallel Lettering & QA");
-    expect(bar.textContent ?? "").not.toMatch(/[가-힣]/u);
+    const view = render(<App />);
+    expect(screen.getByRole("heading", { name: "People & access" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in to create a team" })).toBeTruthy();
+    // 협업 영역 탭(TeamAreaNavigation)은 공용 셸 몫이라 이 화면 본문만 본다.
+    const nav = view.container.querySelector('nav[aria-label="협업 영역"]');
+    const body = [...(view.container.querySelector("[data-creator-workflow]")?.children[0]?.children ?? [])].filter((node) => node !== nav);
+    expect(body.length).toBeGreaterThan(1);
+    expect(body.map((node) => node.textContent ?? "").join(" ")).not.toMatch(/[가-힣]/u);
   });
 });

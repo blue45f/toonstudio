@@ -28,11 +28,5 @@
   "page.events.hero.secondary": "Kogukonna sündmuste tahvel",
   "page.events.hero.title": "Sündmuste tahvel",
   "page.notFound.home": "Tagasi avalehele",
-  "page.notFound.message": "Kontrollige URL-i uuesti või avastage pealkirju avalehelt.",
-  "page.notFound.quip.1": "Oih? Seda paneeli pole veel joonistatud!",
-  "page.notFound.quip.2": "Te eksisite ära enne, kui tint jõudis kuivada.",
-  "page.notFound.quip.3": "Kohtumiseni järgmises episoodis… ilmselt!",
-  "page.notFound.quip.4": "Kunstnik joonistab seda lehte praegu.",
-  "page.notFound.tapHint": "Puudutage numbreid",
   "page.notFound.title": "Lehekülge ei leitud"
 }

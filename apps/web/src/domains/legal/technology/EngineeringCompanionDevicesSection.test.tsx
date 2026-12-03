@@ -201,14 +201,8 @@ describe("보조 디바이스 6대 연동 기술 매뉴얼 섹션", () => {
     expect(sectionSource).toContain("tabular-nums");
     expect(sectionSource).toContain("min-h-11");
 
-    // P2 #9: legal과 marketing의 정본 라우트 상수가 동일 경로를 가리킨다.
-    const marketingDataSource = readFileSync(
-      "apps/web/src/domains/marketing/home-identity-proof/home-identity-proof-data.ts",
-      "utf8",
-    );
-    expect(marketingDataSource).toContain(`COMPANION_DEVICES_ROUTE = "${COMPANION_HUB_ROUTE}"`);
-    expect(marketingDataSource).toContain(`INFRASTRUCTURE_ARCHITECTURE_ROUTE = "${INFRASTRUCTURE_ARCHITECTURE_ROUTE}"`);
-    expect(marketingDataSource).toContain('COMPANION_DEVICES_MANUAL_ROUTE = "/about/technology/guides#companion-devices"');
+    // 홈이 이 경로 상수를 따로 복제해 두던 파일(home-identity-proof-data.ts)은 홈 개편으로 없어졌다.
+    // 이제 정본은 이 도메인 하나뿐이라, 두 사본이 같은지 보던 검사는 필요 없다.
 
     const guidesPageSource = readFileSync("apps/web/src/domains/legal/technology/EngineeringGuidesPage.tsx", "utf8");
     expect(guidesPageSource.split(/\r?\n/u).length).toBeLessThanOrEqual(650);

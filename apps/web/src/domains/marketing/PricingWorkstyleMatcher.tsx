@@ -1,5 +1,5 @@
 /**
- * 요금제 3초 작업 스타일 맞춤 등급 진단기 컴포넌트.
+ * 요금제 작업 방식 맞춤 등급 찾기 컴포넌트.
  *
  * - 4개 작업 스타일 원클릭 프리셋 + 초경량 협업 인원(1~10명)·마켓 판매/고해상도 토글.
  * - 추정 가격·결제 CTA 없이 `MEMBERSHIP_PLAN_POLICIES` 실측 수치만 표시하며
@@ -10,7 +10,6 @@ import { ArrowRight, Check, Minus, Plus, SlidersHorizontal, Users } from "lucide
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
-import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 import {
   clampCollaborators,
@@ -59,32 +58,25 @@ export function PricingWorkstyleMatcher({
   };
 
   return (
-    <>
-      <VibrantPageIdentityBanner
-        pageId="pricing"
-        compact
-        activeStep={1}
-        className="mb-5"
-      />
       <section
         data-testid="pricing-workstyle-matcher"
         data-tone={match.tone}
-        aria-label={t("3초 작업 스타일 맞춤 등급 진단기", "3-second workstyle tier matcher")}
+        aria-label={t("작업 방식에 맞는 등급 찾기", "Find the tier for how you work")}
         className="pricing-matcher mb-6"
       >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal size={16} className="shrink-0 text-accent" aria-hidden="true" />
+          <SlidersHorizontal size={16} className="shrink-0 text-fg-2" aria-hidden="true" />
           <h2 className="text-sm font-bold text-fg sm:text-base [word-break:keep-all]">
-            {t("3초 작업 스타일 맞춤 등급 찾기", "Find your fit in 3 seconds")}
+            {t("작업 방식에 맞는 등급 찾기", "Find the tier for how you work")}
           </h2>
         </div>
         <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
-          {t("실제 정책 한도 기준 · 결제 없이 비교", "Grounded in live policy limits · No billing")}
+          {t("멤버십 정책의 한도 기준 · 결제 없음", "Based on membership policy limits · No billing")}
         </span>
       </div>
 
-      {/* 1초 만에 이해되는 4개 작업 형태 원클릭 프리셋 */}
+      {/* 4개 작업 형태 프리셋 */}
       <div
         role="group"
         aria-label={t("작업 형태 선택", "Choose your workstyle")}
@@ -100,7 +92,7 @@ export function PricingWorkstyleMatcher({
               data-tone={preset.tone}
               aria-pressed={pressed}
               onClick={() => onChangeInput(getDefaultInputForWorkstyle(preset.id))}
-              className="pricing-matcher-preset flex min-h-11 flex-col items-start justify-center gap-0.5 rounded-xl px-3 py-2 text-left [word-break:keep-all]"
+              className="pricing-matcher-preset flex min-h-11 flex-col items-start justify-center gap-0.5 rounded-lg px-3 py-2 text-left [word-break:keep-all]"
             >
               <span className="flex items-center gap-1.5 text-xs font-bold">
                 <span aria-hidden="true" className="pricing-matcher-dot" />
@@ -156,7 +148,7 @@ export function PricingWorkstyleMatcher({
           data-testid="workstyle-market-hires-toggle"
           aria-pressed={input.needsMarketOrHiRes}
           onClick={handleToggleMarketHiRes}
-          className="pricing-matcher-toggle inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold [word-break:keep-all]"
+          className="pricing-matcher-toggle inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold [word-break:keep-all]"
         >
           {input.needsMarketOrHiRes ? (
             <Check size={14} className="shrink-0 text-accent" aria-hidden="true" />
@@ -172,12 +164,12 @@ export function PricingWorkstyleMatcher({
         data-testid="pricing-matcher-result"
         data-matched-plan-id={match.planId}
         aria-live="polite"
-        className="pricing-matcher-result mt-3 rounded-xl p-3.5"
+        className="pricing-matcher-result mt-3 rounded-lg p-3.5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="pricing-matcher-plan-pill inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-extrabold">
+              <span className="pricing-matcher-plan-pill inline-flex items-center text-sm font-extrabold">
                 {t(`맞춤 등급: ${match.planLabel}`, `Best fit: ${match.planLabel}`)}
               </span>
               <span className="text-[0.72rem] font-medium text-fg-3 [word-break:keep-all]">
@@ -194,7 +186,7 @@ export function PricingWorkstyleMatcher({
           <Link
             href={match.ctaHref}
             data-testid="pricing-matcher-cta"
-            className="pricing-matcher-cta inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 text-xs font-bold [word-break:keep-all]"
+            className="pricing-matcher-cta inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-4 text-xs font-bold [word-break:keep-all]"
           >
             <span>{t(match.ctaLabelKo, match.ctaLabelEn)}</span>
             <ArrowRight size={14} aria-hidden="true" />
@@ -240,6 +232,5 @@ export function PricingWorkstyleMatcher({
         </dl>
       </div>
     </section>
-    </>
   );
 }

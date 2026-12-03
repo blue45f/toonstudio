@@ -88,7 +88,7 @@ test("전문 제작 도구는 작은 화면과 강제색에서도 이름·선택
   const model = suite.locator('a[href="/studio/3d/dcc/model?project=tool-art-review"]');
   const space = suite.locator('a[href="/studio/p/tool-art-review/space"]');
   const artwork = space.locator('[data-studio-tool-art="space"]');
-  const atlas = artwork.locator('img[data-ready]');
+  const atlas = artwork.locator('img');
   const glyph = artwork.locator('svg');
   await expect(model).toHaveAccessibleName(/정밀 3D 모델러|Precision 3D Modeler/u);
   await expect(space).toHaveAccessibleName(/가상 스튜디오|Virtual studio/u);
@@ -112,19 +112,16 @@ test("전문 제작 도구는 작은 화면과 강제색에서도 이름·선택
       expect(bounds.left).toBeGreaterThanOrEqual((bounds.start ?? width) - 1);
       expect(bounds.right).toBeLessThanOrEqual((bounds.end ?? 0) + 1);
     }
-    await expect(atlas).toHaveCount(1);
-    await expect(atlas).toBeHidden();
+    // 그림 아틀라스는 은퇴했다: 선 글리프만 있고 <img>는 없다.
+    await expect(atlas).toHaveCount(0);
     await expect(glyph).toBeVisible();
-    await page.evaluate(() => { document.documentElement.dataset.studioIconStyle = "illustrated"; });
-    await expect(atlas).toBeVisible();
-    await expect(glyph).toBeHidden();
-    await testInfo.attach(`specialist-tools-illustrated-${width}`, { body: await suite.screenshot(), contentType: "image/png" });
+    await expect(suite.locator("[data-studio-tool-art] > svg")).toHaveCount(9);
+    await testInfo.attach(`specialist-tools-line-${width}`, { body: await suite.screenshot(), contentType: "image/png" });
     await page.emulateMedia({ forcedColors: "active" });
-    await expect(atlas).toBeHidden();
+    await expect(atlas).toHaveCount(0);
     await expect(glyph).toBeVisible();
     await expect(space).toBeFocused();
     await testInfo.attach(`specialist-tools-forced-colors-${width}`, { body: await suite.screenshot(), contentType: "image/png" });
-    await page.evaluate(() => { delete document.documentElement.dataset.studioIconStyle; });
     await page.emulateMedia({ forcedColors: "none" });
   }
 });

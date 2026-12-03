@@ -9,7 +9,7 @@ const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ signIn: vi.fn() }));
 vi.mock("./google-identity-button", () => ({ GoogleIdentityButton: () => null }));
 
-const unavailable = "로그인 서비스를 확인하지 못했어요. 일시적인 연결 문제나 서비스 점검 중일 수 있어요. 잠시 후 다시 확인해 주세요.";
+const unavailable = "다른 로그인 방법을 불러오지 못했어요.";
 const kakao = { kakao: { label: "카카오", mode: "oauth", redirectAvailable: true } };
 const naver = { naver: { label: "네이버", mode: "oauth", redirectAvailable: true } };
 const response = (payload: unknown) => ({ ok: true, json: async () => payload });
@@ -50,12 +50,16 @@ describe("AuthModal service availability", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("제공자 조회 실패 안내는 alert 역할로 노출되고 재시도 버튼을 함께 제공한다", async () => {
+  it("제공자 조회 실패 안내는 회사 계정 접이 바깥의 status 한 줄로, 그 안의 재시도 단추와 함께 보인다", async () => {
     fetchMock.mockRejectedValue(new TypeError("offline"));
     render(<AuthModal onClose={vi.fn()} />);
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain(unavailable);
-    expect(screen.getByRole("button", { name: "다시 확인" })).toBeTruthy();
+    await screen.findByText(unavailable);
+    const status = screen.getAllByRole("status").find((node) => node.textContent?.includes(unavailable));
+    expect(status).toBeTruthy();
+    expect(status?.closest("details")).toBeNull();
+    expect(status?.className).not.toMatch(/border-bad|text-bad/u);
+    expect(status?.querySelector("button")?.textContent).toBe("다시 확인");
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText("소셜 로그인 확인 중…")).toBeNull();
   });
 

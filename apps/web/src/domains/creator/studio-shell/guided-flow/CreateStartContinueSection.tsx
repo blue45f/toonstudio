@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, Clock3, Images, Upload, Users } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -12,6 +12,8 @@ import {
   studioProjectLibraryDateLabel,
   studioProjectLibraryTypeLabel,
 } from "../studio-project-library-management-model";
+import { StudioQuickStartBlockedNotice } from "../StudioQuickStartBlockedNotice";
+import { useStudioQuickStartLink } from "../use-studio-quick-start-link";
 import { useResolvedStudioProjectThumbnailUrl } from "../useStudioProjectThumbnailUrl";
 
 function RecentProjectThumb({
@@ -48,6 +50,41 @@ function RecentProjectThumb({
     >
       {project.title.trim().charAt(0) || "•"}
     </span>
+  );
+}
+
+/**
+ * 빈 상태의 주 행동. 다른 화면의 "바로 그리기"와 같은 일(새 웹툰 원고를 마법사 없이 열기)을 한다.
+ * href(`?lane=blank` 마법사)는 새 탭·스크립트 실패 때의 폴백이다.
+ */
+function EmptyStateQuickDraw() {
+  const bt = useBilingual("CreateStartPage");
+  const quickDraw = useStudioQuickStartLink("webtoon");
+  const noticeId = useId();
+  return (
+    <>
+      <Link
+        href="/studio/new?lane=blank"
+        prefetch={false}
+        style={{ minHeight: "44px" }}
+        aria-busy={quickDraw.state === "starting" ? true : undefined}
+        aria-describedby={quickDraw.state === "blocked" ? noticeId : undefined}
+        onClick={quickDraw.onClick}
+        onMouseEnter={quickDraw.warm}
+        onFocus={quickDraw.warm}
+        onTouchStart={quickDraw.warm}
+        className={buttonClass({
+          variant: "solid",
+          size: "sm",
+          className:
+            "min-h-11 scroll-my-24 gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        })}
+      >
+        {quickDraw.state === "starting" ? bt("새 웹툰 여는 중…", "Opening a new webtoon…") : bt("바로 그리기", "Start drawing")}
+        <ArrowRight size={15} aria-hidden="true" />
+      </Link>
+      {quickDraw.state === "blocked" ? <StudioQuickStartBlockedNotice id={noticeId} className="mt-0 w-full" /> : null}
+    </>
   );
 }
 
@@ -268,24 +305,12 @@ export function CreateStartContinueSection({
               </p>
               <p className="mt-1 text-xs leading-5 text-fg-2">
                 {bt(
-                  "빈 캔버스에서 가볍게 시작하거나, 가지고 있는 클튜·PSD·이미지 파일을 불러와 바로 이어 그릴 수 있어요.",
-                  "Start fresh on a blank canvas, or import an existing CLIP/PSD/image file to continue right away.",
+                  "새 웹툰 원고에서 가볍게 시작하거나, 가지고 있는 PSD·이미지 파일을 불러와 바로 이어 그릴 수 있어요.",
+                  "Start fresh on a new webtoon, or import an existing PSD or image file to continue right away.",
                 )}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                <Link
-                  href="/studio/new?lane=blank"
-                  style={{ minHeight: "44px" }}
-                  className={buttonClass({
-                    variant: "solid",
-                    size: "sm",
-                    className:
-                      "min-h-11 scroll-my-24 gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  })}
-                >
-                  {bt("새 작품 만들기", "Create a new work")}
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
+                <EmptyStateQuickDraw />
                 <Link
                   href="/studio/import"
                   style={{ minHeight: "44px" }}
@@ -313,12 +338,12 @@ export function CreateStartContinueSection({
           <p className="mt-4 border-t border-line/60 pt-3 text-xs leading-5 text-fg-3">
             {userId
               ? bt(
-                  "이어가기 목록은 로그인한 계정에 동기화돼서 다른 기기에서도 이어서 작업할 수 있어요.",
-                  "Your continue list syncs to your account — pick up on another device, too.",
+                  "작품 목록은 계정에도 저장돼 다른 기기에서도 보여요. 원고 내용은 따로 옮겨지지 않을 수 있어요.",
+                  "Your work list is saved to your account, so it shows on other devices too. Manuscript contents may not move with it.",
                 )
               : bt(
-                  "지금은 이 기기에만 저장돼요. 로그인하면 이어가기 목록이 계정에 동기화돼요.",
-                  "For now this is saved on this device only. Sign in and your continue list syncs to your account.",
+                  "지금은 이 기기에만 저장돼요. 로그인하면 작품 목록이 계정에도 저장돼요.",
+                  "For now this is saved on this device only. Sign in to save your work list to your account too.",
                 )}
           </p>
         </section>

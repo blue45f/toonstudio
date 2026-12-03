@@ -30,11 +30,6 @@ import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { Container, Section } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
-import {
-  workflowIllustrationSource,
-  workflowIllustrationSources,
-} from "@/shared/components/site-experience/workflow-illustration";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { COMMUNITY_SCOPE_DIRECTORIES } from "@/shared/lib/community-ui";
 import { useT } from "@/shared/lib/i18n";
@@ -46,7 +41,6 @@ import {
 import Link from "@/shared/navigation/router-link";
 import { COMMUNITY_PROMOTION_LEAGUE_TIERS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { VibrantPageIdentityBanner } from "@/shared/ui/vibrant-identity/VibrantPageIdentityBanner";
 
 const SCOPES = ["title", "author", "pencafe"] as const;
 type SectionViewId = "feed" | "league" | "promote" | "all";
@@ -666,28 +660,6 @@ export function CommunityPage() {
             </Section>
           </CommunityDisclosure>
         ) : null}
-
-        <CommunityDisclosure title={t(COPY.heroArtCaption)}>
-          <figure>
-            <img
-              src={workflowIllustrationSource("community", 960)}
-              srcSet={workflowIllustrationSources("community")}
-              sizes="(max-width: 640px) 100vw, 960px"
-              alt=""
-              loading="lazy"
-              className="community-layout-art"
-            />
-            <figcaption className="mt-2 text-xs text-fg-3">{t(COPY.heroArtCaption)}</figcaption>
-          </figure>
-          <SiteArtSurfaceSpotlight cardId="nb-community-plaza" compact className="mt-6" />
-        </CommunityDisclosure>
-
-        <VibrantPageIdentityBanner
-          pageId="community"
-          compact
-          activeStep={sectionView === "promote" ? 2 : 1}
-          className="mt-6"
-        />
       </div>
     </Container>
   );

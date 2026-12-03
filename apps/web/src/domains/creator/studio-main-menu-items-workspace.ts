@@ -21,6 +21,8 @@ import {
   Square,
 } from "lucide-react";
 
+import { requestStudioAllToolsFromCommand } from "./studio-toolbar-channel";
+
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./studio-main-menu-model";
 
@@ -40,6 +42,17 @@ export function buildStudioWindowMenuItems({
     state.canvasWideMode ?? (!visibleLeftPanelOpen && !visibleRightPanelOpen);
 
   return [
+    {
+      // 화면 구성 세 단계 중 기본. 집중·전체에서 간단히로 돌아오는 길(메뉴·F1·⌘K).
+      id: "density-simple",
+      commandId: "window.density-simple",
+      legacyPath: "view/density-simple",
+      label: "간단히 레이아웃",
+      icon: LayoutTemplate,
+      onSelect: () => {
+        editor.setStudioUiDensity("simple");
+      },
+    },
     {
       id: "density-focus",
       commandId: "window.density-focus",
@@ -64,6 +77,16 @@ export function buildStudioWindowMenuItems({
         // 항목은 아무 가시 변화가 없고, 사용자는 되돌아갈 길이 없다고 느낀다(실측: 접힌
         // 상태에서 클릭 2연타에도 bodyLen 314 그대로).
         ui.expandSidePanels();
+      },
+    },
+    {
+      // 간단히·집중의 레일 '모든 도구'(전체 도구)와 같은 창. 레일을 접어도 메뉴·F1·⌘K로 닿는다.
+      id: "all-tools",
+      commandId: "window.all-tools",
+      label: "모든 도구 보기",
+      icon: LayoutGrid,
+      onSelect: () => {
+        requestStudioAllToolsFromCommand();
       },
     },
     {

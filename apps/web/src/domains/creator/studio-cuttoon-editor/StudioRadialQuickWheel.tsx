@@ -1,6 +1,7 @@
 import {
   ArrowDownToLine,
   Check,
+  Columns2,
   FlipHorizontal2,
   Layers,
   Lock,
@@ -9,7 +10,10 @@ import {
   Pipette,
   Redo2,
   RotateCcw,
+  Ruler,
+  Shapes,
   SlidersHorizontal,
+  Smartphone,
   Trash2,
   Undo2,
   X,
@@ -24,10 +28,10 @@ import {
   resolveSafePopoverAnchor,
 } from "../canvas-chrome/studio-hud-collision-guard";
 import { resolveVibrantSpriteForQuickAction } from "../canvas-chrome/studio-vibrant-sprite-catalog";
-import { StudioVibrantToolArtwork } from "../canvas-chrome/StudioVibrantToolArtwork";
 import {
   assignQuickMenuSlot,
   DEFAULT_QUICK_MENU_SLOTS,
+  QUICK_MENU_ACTION_LABELS_EN,
   QUICK_MENU_ACTION_LABELS_KO,
   type QuickMenuActionId,
   type QuickMenuSlot,
@@ -72,6 +76,11 @@ const ACTION_ICONS: Readonly<Record<QuickMenuActionId, LucideIcon>> = {
   eyedropper: Pipette,
   "merge-down": ArrowDownToLine,
   "clear-layer": Trash2,
+  "cycle-stabilizer": SlidersHorizontal,
+  "toggle-quickshape": Shapes,
+  "toggle-size-lock": Ruler,
+  "cycle-symmetry": Columns2,
+  "toggle-webtoon-guides": Smartphone,
 };
 
 function polarSectorPosition(
@@ -161,6 +170,7 @@ export function StudioRadialQuickWheel({
   onClose,
 }: StudioRadialQuickWheelProps) {
   const bt = useBilingual("StudioRadialQuickWheel");
+  const actionLabel = (actionId: QuickMenuActionId) => bt(QUICK_MENU_ACTION_LABELS_KO[actionId], QUICK_MENU_ACTION_LABELS_EN[actionId]);
   const isEightSlot = slotCount === 8 || (slots !== undefined && slots.length > 6);
   const wheelSize = isEightSlot ? 224 : 184;
   const wheelCenter = wheelSize / 2;
@@ -442,8 +452,9 @@ export function StudioRadialQuickWheel({
               data-jewel-category={jewelCategory}
               data-vibrant-accent={sprite.accent}
               data-vibrant-active={highlighted ? "true" : "false"}
-              aria-label={`${index + 1}. ${slot.labelKo}`}
-              title={`${slot.labelKo} (${index + 1})`}
+              aria-label={`${index + 1}. ${actionLabel(slot.actionId)}`}
+              data-tooltip={actionLabel(slot.actionId)}
+              data-tooltip-shortcut={String(index + 1)}
               onMouseEnter={() => {
                 if (!editingSlots) setActiveIndex(index);
               }}
@@ -472,14 +483,8 @@ export function StudioRadialQuickWheel({
                   : "scale-100 opacity-100 border-transparent bg-transparent text-fg-2 hover:border-line-strong hover:bg-raised/70 hover:text-fg"),
               )}
             >
-              <StudioVibrantToolArtwork
-                spriteId={sprite.spriteId}
-                accent={sprite.accent}
-                size={22}
-                active={highlighted}
-                fallback={<Icon size={16} strokeWidth={1.7} aria-hidden="true" />}
-              />
-              <span className="sr-only">{slot.labelKo}</span>
+              <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+              <span className="sr-only">{actionLabel(slot.actionId)}</span>
             </button>
           );
         })}
@@ -489,7 +494,9 @@ export function StudioRadialQuickWheel({
           type="button"
           data-studio-radial-center-hud="true"
           aria-label={bt("방사형 휠 닫기", "Close radial wheel")}
-          title={`${centerReadoutSummary} · ${bt("클릭해 휠 닫기 (Esc)", "Click to close (Esc)")}`}
+          data-tooltip={bt("휠 닫기", "Close wheel")}
+          data-tooltip-shortcut="Esc"
+          data-tooltip-description={centerReadoutSummary}
           onClick={onClose}
           className={cn(
             "studio-jewel-wheel-center-hud studio-vibrant-touch-target studio-vibrant-press absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full text-center text-fg transition-colors duration-100 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none",
@@ -526,11 +533,11 @@ export function StudioRadialQuickWheel({
           >
             {editingSlots
               ? bt(
-                  `슬롯 ${editingSlotIndex + 1} 편집 · ${editingSlot.labelKo}`,
-                  `Edit slot ${editingSlotIndex + 1} · ${editingSlot.labelKo}`,
+                  `슬롯 ${editingSlotIndex + 1} 편집 · ${actionLabel(editingSlot.actionId)}`,
+                  `Edit slot ${editingSlotIndex + 1} · ${actionLabel(editingSlot.actionId)}`,
                 )
               : activeSlot
-                ? `${activeSlot.index + 1} · ${activeSlot.labelKo}`
+                ? `${activeSlot.index + 1} · ${actionLabel(activeSlot.actionId)}`
                 : bt(
                     `1~${totalSlots} 키 · 휠 회전 · ${shortcutHint} · Esc`,
                     `1–${totalSlots} keys · Wheel · ${shortcutHint} · Esc`,
@@ -603,14 +610,8 @@ export function StudioRadialQuickWheel({
                         : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    <StudioVibrantToolArtwork
-                      spriteId={sprite.spriteId}
-                      accent={sprite.accent}
-                      size={18}
-                      active={assigned}
-                      fallback={<Icon size={13} className="shrink-0" aria-hidden="true" />}
-                    />
-                    <span className="truncate">{QUICK_MENU_ACTION_LABELS_KO[actionId]}</span>
+                    <Icon size={18} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+                    <span className="truncate">{actionLabel(actionId)}</span>
                   </button>
                 );
               })}

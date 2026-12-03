@@ -143,10 +143,7 @@ export function EngineeringChapterLibrary() {
     <section className="pt-12 sm:pt-14" aria-labelledby="engineering-library-title">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div>
-          <p className="eyebrow text-accent">
-            {formatI18nTemplate("CHAPTER LIBRARY · {value0} CHAPTERS", { value0: PUBLISHED_ENGINEERING_CHAPTERS.length })}
-          </p>
-          <h2 id="engineering-library-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+          <h2 id="engineering-library-title" className="text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
             {bi("기술 문서 도서관", "The engineering library")}
           </h2>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">

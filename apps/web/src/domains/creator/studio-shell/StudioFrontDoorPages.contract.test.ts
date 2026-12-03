@@ -25,19 +25,10 @@ const personalizePanels = readFileSync(
 
 describe("Studio front door UX contract", () => {
   it("keeps the project library home and integrates role and task-first panels", () => {
-    // R-3: 개인화 패널은 설정의 "내 직군 · 작업환경" 진입점으로 이관됐고, 라이브러리에는
-    // 딥링크를 지키는 요약+이동 링크가 남는다. 패널 조합(역할·시작)은 그대로 유지된다.
-    expect(projectHome).toContain('id="role-personalization"');
-    // 시작 안내와 개인화는 활성 목록에서만 함께 노출하며, 안내는 기본 접힘을 유지한다.
-    expect(projectHome).toMatch(
-      /\{controller\.view === "active" \? \([\s\S]*?<details[^>]*>[\s\S]*?<StudioCreatorLobby controller=\{controller\} \/>[\s\S]*?<\/details>[\s\S]*?<StudioLibraryPersonalizeDetails \/>[\s\S]*?\) : null\}/,
-    );
-    const activeGuideTag = projectHome.match(
-      /\{controller\.view === "active" \? \([\s\S]*?(<details[^>]*>)/,
-    )?.[1];
-    expect(activeGuideTag).toBeDefined();
-    expect(activeGuideTag).not.toMatch(/\sopen(?:[\s=>])/);
-    expect(projectHome).toContain('href="/settings/role?tab=workspace"');
+    // 내 작업 첫 화면 덜어내기: 시작 안내(로비)·작업 방식 설정 접이는 라이브러리에서 뺐다.
+    // 작업 방식 개인화의 단일 진입점은 설정의 "내 직군 · 작업환경"(/settings/role)이다.
+    expect(projectHome).not.toContain('id="role-personalization"');
+    expect(projectHome).not.toMatch(/StudioCreatorLobby|StudioLibraryPersonalizeDetails|<details/u);
     expect(personalizePanels).toContain(
       'import { StudioProjectStartPanel } from "./StudioProjectStartPanel"',
     );
@@ -82,9 +73,9 @@ describe("Studio front door UX contract", () => {
   });
 
   it("does not silently flatten unsupported imported objects", () => {
-    expect(source).toContain("지원하지 않는 객체는 몰래 평탄화하지 않아요");
-    expect(source).toContain("완전 보존, 편집 가능한 변환, 래스터 변환과 제외 항목");
-    expect(source).toContain("원본 파일을 별도로 보관해요");
+    expect(source).toContain("가져오기 전에 바뀌는 것을 먼저 보여 줘요");
+    expect(source).toContain("그대로 남는 것과 바뀌거나 빠지는 것을 나눠 보여 주고");
+    expect(source).toContain("원본 파일은 따로 보관해요");
   });
 
   it("keeps long labels and calls to action visible on narrow screens", () => {
@@ -99,7 +90,7 @@ describe("Studio front door UX contract", () => {
   it("uses recoverable notices instead of passive explanatory panels", () => {
     expect(source).toContain("<RecoverableActionNotice");
     // 원본 보존 약속은 가져오기 페이지의 복구 가능 안내가 맡는다.
-    expect(source).toContain("원본 파일을 별도로 보관해요");
+    expect(source).toContain("원본 파일은 따로 보관해요");
   });
 
   it("keeps a single studio home surface instead of a duplicate front-door home", () => {
@@ -127,10 +118,20 @@ describe("Studio front door UX contract", () => {
     expect(source).toContain("select-none text-fg-3/60");
     expect(source).toContain("focus-visible:outline-accent");
 
-    // 가져오기 카드 3종 촉각 hover/press · 44px 터치 · 한글 어절 줄바꿈
+    // 가져오기 카드 3종: 평평한 면(떠오름·누름 축소 없음) · 중립 아이콘 · 강조색 없는 글자 링크 · 44px 터치 · 한글 어절 줄바꿈
     expect(source).toContain('data-studio-import-card="true"');
-    expect(source).toContain("transition-[background-color,border-color,color,transform] duration-150");
-    expect(source).toContain("active:scale-[0.99]");
+    expect(source).toContain("transition-[background-color,border-color,color] duration-150");
+    expect(source).not.toMatch(/active:scale-|hover:-translate-y|group-hover:scale-/u);
+    expect(source).not.toContain("bg-accent-soft text-accent");
     expect(source).toContain("[word-break:keep-all]");
+  });
+
+  it("drops generated artwork and decorative glow from the import and materials pages", () => {
+    // 생성형(gpt-image-2) 그림 묶음과 빛 번짐 원, 영어 장식 머리말을 쓰지 않는다.
+    expect(source).not.toContain("illustrated-20260928");
+    expect(source).not.toMatch(/radial-gradient|oklch\(/u);
+    expect(source).not.toContain('eyebrow="MATERIALS"');
+    // 가져오기 안내는 경고가 아니라 사실 안내라 중립 톤이다.
+    expect(source).toMatch(/<RecoverableActionNotice\s+tone="neutral"/u);
   });
 });

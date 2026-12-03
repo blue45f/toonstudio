@@ -145,7 +145,7 @@ describe("LearningBottleneckSprintBar + LearningHome integration", () => {
     expect(bar).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("첫 3컷 완성");
 
-    const group = within(bar).getByRole("group", { name: "지금 막힌 구간 1초 선택" });
+    const group = within(bar).getByRole("group", { name: "막힌 구간 고르기" });
     const artButton = within(group).getByRole("button", { name: /선화·채색 속도를 올리고 싶어요/u });
     fireEvent.click(artButton);
 

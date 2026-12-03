@@ -605,7 +605,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           quickShapeActive={quickShapeActive}
           remixId={remixId}
           saving={saving}
-          scale={scale} setScale={s.setScale} autoFitMaximumScale={s.isFullscreen || s.maximized || s.mobileImmersive || s.canvasOnlyMode ? 4 : 2.5}
+          scale={scale} setScale={s.setScale} autoFitMaximumScale={s.isFullscreen || s.maximized || s.mobileImmersive || s.canvasOnlyMode ? 4 : 1}
           selected={selected}
           selectedId={selectedId}
           setAppSettingsInitialTab={setAppSettingsInitialTab}
@@ -762,7 +762,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             <LazyStudioEdgeQuickSlidersAndHoldEyedropper
               visible strokeWidth={strokeWidth} brushOpacity={brushOpacity} currentColor={color}
               handedness={workspaceControlSide === "left" ? "left" : "right"}
-              palmRejectionEnabled={appSettings.touch.palmRejection} canvasHostRef={wrapRef}
+              palmRejectionEnabled={appSettings.touch.palmRejection} touchTapPreferences={appSettings.touch} canvasHostRef={wrapRef}
               showStylusHoverCursor={false}
               onStrokeWidthChange={studioOnCanvasSurfaceHandlers.onStrokeWidthChange}
               onOpacityChange={studioOnCanvasSurfaceHandlers.onOpacityChange}

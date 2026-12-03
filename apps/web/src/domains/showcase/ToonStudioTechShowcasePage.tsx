@@ -7,7 +7,6 @@ import {
   Code2,
   Contrast,
   Copy,
-  Cpu,
   Film,
   Gauge,
   Layers,
@@ -188,13 +187,9 @@ export function ToonStudioTechShowcasePage() {
       >
         {/* 1. 기술 쇼케이스 히어로 */}
         <header className="ts-showcase-hero rounded-3xl p-6 sm:p-8 lg:p-10">
-          <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
+          <div className="grid items-center gap-6">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-                <Cpu size={14} aria-hidden="true" />
-                <span>{copy.eyebrow}</span>
-              </div>
-              <h1 className="mt-4 text-2xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
+              <h1 className="text-2xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
                 {copy.title}
               </h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-fg-2 sm:text-base">
@@ -237,35 +232,6 @@ export function ToonStudioTechShowcasePage() {
               </div>
             </div>
 
-            <div className="ts-showcase-emblem-frame mx-auto flex w-full max-w-[15rem] flex-col items-center gap-3 rounded-3xl p-4">
-              <img
-                src="/assets/studio/vibrant-sprites/emblem-tech-lab.webp"
-                alt={copy.emblemAlt}
-                width={160}
-                height={160}
-                loading="eager"
-                decoding="async"
-                className="h-32 w-32 object-contain sm:h-36 sm:w-36"
-              />
-              <div className="flex items-center gap-3">
-                <img
-                  src="/assets/studio/vibrant-sprites/tech-webgpu.webp"
-                  alt={copy.webgpuAlt}
-                  width={44}
-                  height={44}
-                  decoding="async"
-                  className="h-11 w-11 object-contain"
-                />
-                <img
-                  src="/assets/studio/vibrant-sprites/tech-remotion.webp"
-                  alt={copy.remotionAlt}
-                  width={44}
-                  height={44}
-                  decoding="async"
-                  className="h-11 w-11 object-contain"
-                />
-              </div>
-            </div>
           </div>
         </header>
 
@@ -289,9 +255,9 @@ export function ToonStudioTechShowcasePage() {
                 data-testid={`tech-tab-${tab.id}`}
                 onClick={() => handleTabChange(tab.id)}
                 className={cn(
-                  "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-2xl border px-4 py-2.5 text-xs font-bold transition-colors sm:text-sm",
+                  "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors sm:text-sm",
                   selected
-                    ? "border-accent bg-accent text-on-accent"
+                    ? "border-accent bg-card text-fg"
                     : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
                 )}
               >
@@ -316,9 +282,6 @@ export function ToonStudioTechShowcasePage() {
               className="space-y-6"
             >
               <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-                <p className="font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-                  SYSTEM TOPOLOGY
-                </p>
                 <h2 id="tech-arch-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
                   {copy.archHeading}
                 </h2>
@@ -348,9 +311,6 @@ export function ToonStudioTechShowcasePage() {
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="font-display text-[11px] font-bold tracking-[0.12em] text-cool uppercase">
-                            {card.indexLabel}
-                          </p>
                           <h3 className="mt-1 text-base font-bold text-fg sm:text-lg">
                             {pick(card.title, locale)}
                           </h3>
@@ -366,17 +326,6 @@ export function ToonStudioTechShowcasePage() {
                       </div>
 
                       <div className="mt-2.5 flex items-start gap-3">
-                        {card.spritePath ? (
-                          <img
-                            src={card.spritePath}
-                            alt={pick(card.title, locale)}
-                            width={56}
-                            height={56}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-14 w-14 shrink-0 object-contain"
-                          />
-                        ) : null}
                         <div>
                           <p className="text-xs font-semibold text-fg sm:text-sm">
                             {pick(card.subtitle, locale)}
@@ -413,13 +362,6 @@ export function ToonStudioTechShowcasePage() {
             >
               <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
                 <div className="flex flex-wrap items-center gap-4">
-                  <img
-                    src="/assets/studio/vibrant-sprites/tech-remotion.webp"
-                    alt={copy.remotionAlt}
-                    width={72}
-                    height={72}
-                    className="h-16 w-16 shrink-0 object-contain"
-                  />
                   <div className="min-w-0 flex-1">
                     <h2 id="tech-remotion-heading" className="text-xl font-bold text-fg sm:text-2xl">
                       {copy.remotionHeading}
@@ -507,10 +449,6 @@ export function ToonStudioTechShowcasePage() {
               className="space-y-6"
             >
               <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-                <div className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-accent uppercase">
-                  <Cpu size={14} aria-hidden="true" />
-                  <span>AI AGENT HARNESS & SWARM RATCHETS</span>
-                </div>
                 <h2 id="tech-ai-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
                   {copy.aiHeading}
                 </h2>

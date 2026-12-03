@@ -1,6 +1,7 @@
 import { BookOpen, Keyboard } from "lucide-react";
 import { lazy, memo, Suspense } from "react";
 import { pageDisplayName } from "../studio-page-meta";
+import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { useStudioOnDemandModule } from "../useStudioOnDemandModule";
 import { StudioOnDemandModuleStatus } from "../StudioOnDemandModuleStatus";
 import type { StudioCanvasModalsOverlayProps } from "./StudioCanvasModalsBody";
@@ -24,6 +25,8 @@ export const StudioCanvasModalsOverlay = memo(function StudioCanvasModalsOverlay
   const pageStripOpen = props.pageSequenceOpen && !canvasOnlyMode && !props.mobileImmersive;
   const state = useStudioOnDemandModule(loadModals, requested);
   const t = useT();
+  // 심플 크롬은 단축키·튜토리얼 떠 있는 버튼을 숨기고 보기/도움말 메뉴·F1·? 단축키로만 연다.
+  const quietCanvasHelp = Boolean(useStudioDrawingClarity()?.active);
   const shortcutsHelpKey = "studio.shortcuts.row.view.help";
   const translatedShortcutsHelp = t(shortcutsHelpKey)?.trim();
   const shortcutsHelpLabel = translatedShortcutsHelp && translatedShortcutsHelp !== shortcutsHelpKey
@@ -37,6 +40,7 @@ export const StudioCanvasModalsOverlay = memo(function StudioCanvasModalsOverlay
     if (props.editingFallbackToModal) props.cancelEditText();
   };
   return <>
+      {quietCanvasHelp ? null : <>
       <button
         type="button"
         onClick={() => setShortcutsOpen(true)}
@@ -67,6 +71,7 @@ export const StudioCanvasModalsOverlay = memo(function StudioCanvasModalsOverlay
       >
         <BookOpen size={15} aria-hidden />
       </button>
+      </>}
 
     {pageStripOpen ? (
       <Suspense fallback={null}>

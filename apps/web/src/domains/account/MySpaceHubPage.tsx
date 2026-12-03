@@ -34,11 +34,10 @@ import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { FriendlyQuickGuide } from "@/shared/components/purpose-experience-stage";
 import { LoadingState } from "@/shared/components/LoadingState";
-import { SectionArt } from "@/shared/components/section-art";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { cn } from "@/shared/lib/utils";
 import {
   creatorDestinationLabel,
   creatorRecentDestinationDescription,
@@ -64,7 +63,7 @@ function isMySpaceCategory(value: string): value is MySpaceCategory {
 const COPY = {
   ko: {
     eyebrow: "내 공간",
-    title: "내 작업과 기록을 한곳에서",
+    title: "내 작업과 기록",
     body: "프로젝트, 공개한 작품, 서재, 소재, 활동과 설정을 따로 찾지 않아도 돼요. 내 공간에서 필요한 화면으로 바로 이동하세요.",
     syncLocal: "지금 기록은 주로 이 브라우저에 보관돼요. 로그인하면 지원되는 데이터는 계정과 이어져요.",
     syncAccount: "로그인한 계정과 이 브라우저의 작업을 이어서 쓸 수 있어요. 프로젝트별 저장 위치는 각 작업공간에서 확인하세요.",
@@ -83,7 +82,6 @@ const COPY = {
     filterEmptyTitle: "선택한 조건에 맞는 바로가기가 없어요 (0건)",
     filterEmptyBody: "검색어나 역할 필터를 초기화하면 전체 바로가기 14개를 다시 볼 수 있어요.",
     filterResetAction: "전체 보기로 돌아가기",
-    coverFallbackNotice: "일부 표지 이미지를 불러오지 못해 텍스트 카드로 대신 보여 드려요.",
     recentFallbackTitle: "최근 작업 공간",
     recentFallbackBody: "이전에 열었던 화면으로 바로 이동해요.",
     justNow: "방금 전",
@@ -138,7 +136,7 @@ const COPY = {
   },
   en: {
     eyebrow: "My Space",
-    title: "Keep your work and history in one place",
+    title: "Your work and history",
     body: "You should not have to hunt separately for projects, published work, library data, assets, activity and settings. My Space connects the next destination directly.",
     syncLocal: "Current history is primarily stored in this browser. Sign in to continue supported data with your account.",
     syncAccount: "Continue with your signed-in account and work available in this browser. Check each workspace for project-specific storage details.",
@@ -157,7 +155,6 @@ const COPY = {
     filterEmptyTitle: "No destinations match the selected filter (0 results)",
     filterEmptyBody: "Reset the search or role filter to view all 14 destinations again.",
     filterResetAction: "Show all destinations",
-    coverFallbackNotice: "Some cover images failed to load; showing a text fallback card instead of the original cover.",
     recentFallbackTitle: "Recent workspace",
     recentFallbackBody: "Return directly to the screen you opened earlier.",
     justNow: "Just now",
@@ -252,7 +249,6 @@ export function MySpaceHubPage() {
   const roleFilter = searchParams.get("role")?.trim().toLowerCase() || "all";
   const filterQuery = searchParams.get("q") ?? "";
   const [searchOpen, setSearchOpen] = useState<boolean>(() => Boolean(filterQuery));
-  const [brokenCoverRecovered, setBrokenCoverRecovered] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const chipRefs = useRef<Record<MySpaceCategory, HTMLButtonElement | null>>({
     all: null,
@@ -375,17 +371,7 @@ export function MySpaceHubPage() {
     <Container size="wide" className="py-2 sm:py-6 lg:py-8">
       <div
         data-testid="my-space-hub-root"
-        data-broken-image-recovered={brokenCoverRecovered ? "true" : undefined}
         className="min-w-0 [overflow-wrap:anywhere]"
-        onErrorCapture={(event) => {
-          const target = event.target;
-          if (target instanceof HTMLImageElement) {
-            target.setAttribute("data-broken-image", "true");
-            target.setAttribute("alt", copy.coverFallbackNotice);
-            target.style.opacity = "0";
-            setBrokenCoverRecovered(true);
-          }
-        }}
       >
         <SitePageHeader
           size="default"
@@ -394,26 +380,7 @@ export function MySpaceHubPage() {
           eyebrow={copy.eyebrow}
           title={copy.title}
           className="p-4 sm:p-5 lg:p-6 [&_h1]:mt-1 [&_h1]:text-lg sm:[&_h1]:text-2xl [&>div]:gap-4 [&>div>div>div]:mt-2"
-          aside={
-            <div className="relative overflow-hidden rounded-2xl border border-line bg-panel/60">
-              <SectionArt
-                image="studio-lobby"
-                className="aspect-[16/10] w-full rounded-2xl border border-line object-cover"
-              />
-            </div>
-          }
-          asideClassName="hidden lg:block"
-        >
-          {brokenCoverRecovered ? (
-            <p
-              role="status"
-              data-testid="my-space-cover-fallback"
-              className="max-w-2xl rounded-xl border border-line bg-panel/70 px-3 py-2 text-xs text-fg-2"
-            >
-              {copy.coverFallbackNotice}
-            </p>
-          ) : null}
-        </SitePageHeader>
+        />
 
         <section
           className="mt-2.5"
@@ -425,7 +392,7 @@ export function MySpaceHubPage() {
               <div className="relative grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-accent">{copy.continueEyebrow}</p>
+                    <p className="text-xs font-semibold text-fg-3">{copy.continueEyebrow}</p>
                     <span className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-fg-2 tabular-nums">
                       <Clock3 size={12} aria-hidden="true" />
                       {visitTimeLabel(recent.visitedAt, locale)}
@@ -452,7 +419,7 @@ export function MySpaceHubPage() {
                   </Link>
                 </div>
                 <div className="flex min-w-0 items-start gap-2 rounded-xl border border-line bg-card/70 p-2.5">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent-soft text-accent">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line text-fg-2">
                     <PlayCircle size={16} aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
@@ -548,11 +515,11 @@ export function MySpaceHubPage() {
                     onClick={() => selectRoleFilter(id)}
                     onKeyDown={onFilterChipKeyDown}
                     className={buttonClass({
-                      variant: roleFilter === id ? undefined : "outline",
+                      variant: "outline",
                       size: "sm",
-                      className: showDestinations || id === "all"
-                        ? "h-auto min-h-11 min-w-11 [min-block-size:2.75rem]! [min-inline-size:2.75rem]! max-w-full whitespace-normal rounded-full px-3 py-1.5 text-center text-xs leading-snug"
-                        : "h-auto min-h-11 min-w-11 [min-block-size:5rem]! flex-col items-start gap-1 whitespace-normal rounded-xl px-4 py-3 text-start text-sm",
+                      className: cn(roleFilter === id && "border-fg-2 bg-raised text-fg", showDestinations || id === "all"
+                        ? "h-auto min-h-11 min-w-11 [min-block-size:2.75rem]! [min-inline-size:2.75rem]! max-w-full whitespace-normal rounded-lg px-3 py-1.5 text-center text-xs leading-snug"
+                        : "h-auto min-h-11 min-w-11 [min-block-size:5rem]! flex-col items-start gap-1 whitespace-normal rounded-xl px-4 py-3 text-start text-sm"),
                     })}
                   >
                     <span>{label}</span>
@@ -672,7 +639,6 @@ export function MySpaceHubPage() {
               {syncCopy}
             </p>
             <SiteContextualSubNav pathnameOverride="/my" className="mt-3" />
-            <SiteArtSurfaceSpotlight cardId="nb-manage-vault" compact className="mt-3" />
           </div>
         </details>
       </div>

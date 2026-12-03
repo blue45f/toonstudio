@@ -548,6 +548,38 @@ function extractScopedProjectId(pathname: string): string | null {
   return null;
 }
 
+export type StudioSearchPageKind =
+  | "manuscript-editor"
+  | "story-planning"
+  | "project-management"
+  | "other";
+
+/**
+ * 전역 검색이 열린 경로가 어떤 화면인지 가른다. 원고 편집기(`/studio/p/:project/d/:document`,
+ * `/studio/canvas`, `/studio/work/:work/canvas`)를 '프로젝트 관리 화면'으로 잘못 부르던 문제
+ * (편집기 안에서 원고 명령에 "프로젝트 관리 화면에는 원고 캔버스가 열려 있지 않아…")를 막는다.
+ */
+export function classifyStudioSearchPagePath(pathname: string): StudioSearchPageKind {
+  const path = pathname.split(/[?#]/u)[0] ?? pathname;
+  if (
+    /^\/studio\/p\/[^/]+\/d\/[^/]+/u.test(path)
+    || /^\/studio\/canvas(?:\/|$)/u.test(path)
+    || /^\/studio\/work\/[^/]+\/canvas(?:\/|$)/u.test(path)
+  ) {
+    return "manuscript-editor";
+  }
+  if (/\/(?:story|planning)(?:\/|$)/u.test(path)) return "story-planning";
+  if (/^\/(?:studio\/p|production\/projects)\//u.test(path)) return "project-management";
+  return "other";
+}
+
+const PAGE_KIND_REASON: Readonly<Record<StudioSearchPageKind, string>> = Object.freeze({
+  "manuscript-editor": "원고 편집기를 아직 불러오는 중이라 바로 쓸 수 없어요. 잠시 뒤 다시 검색하세요.",
+  "story-planning": "현재 스토리·기획 문서에서는 캔버스 편집 기능을 바로 적용할 수 없어요.",
+  "project-management": "현재 프로젝트 관리 화면에는 원고 캔버스가 열려 있지 않아 바로 사용할 수 없어요.",
+  other: "현재 화면에는 열린 원고 캔버스가 없어 이 스튜디오 편집 기능을 바로 사용할 수 없어요.",
+});
+
 function inferCanvasFeatureRequiredMode(entryId: string): string {
   if (
     entryId === "inspector.text-fill"
@@ -597,27 +629,26 @@ export function searchUnavailableStudioFeaturesForDocument(
   if (rows.length === 0) return [];
 
   const projectId = extractScopedProjectId(pathname);
-  const isStoryOrPlanning = /\/(?:story|planning)(?:\/|$)/u.test(pathname);
-  const isProjectManagement = /^\/(?:studio\/p|production\/projects)\//u.test(pathname);
-
-  const reason = isStoryOrPlanning
-    ? "현재 스토리·기획 문서에서는 캔버스 편집 기능을 바로 적용할 수 없어요."
-    : isProjectManagement
-      ? "현재 프로젝트 관리 화면에는 원고 캔버스가 열려 있지 않아 바로 사용할 수 없어요."
-      : "현재 화면에는 열린 원고 캔버스가 없어 이 스튜디오 편집 기능을 바로 사용할 수 없어요.";
+  const pageKind = classifyStudioSearchPagePath(pathname);
+  const reason = PAGE_KIND_REASON[pageKind];
+  const inEditor = pageKind === "manuscript-editor";
 
   return rows.map(({ entry }) => {
     const isShaper = entry.id === "insert.character-3d";
     const primaryHref = isShaper
       ? "/studio/assets/characters/new"
-      : projectId
-        ? `/studio/work/${encodeURIComponent(projectId)}/canvas`
-        : "/studio/canvas";
+      : inEditor
+        ? pathname
+        : projectId
+          ? `/studio/work/${encodeURIComponent(projectId)}/canvas`
+          : "/studio/canvas";
     const primaryActionLabel = isShaper
       ? "3D 캐릭터 작업실 열기"
-      : projectId
-        ? "이 작품 원고 편집기 열기"
-        : "스튜디오 원고 편집기 열기";
+      : inEditor
+        ? "이 원고로 돌아가기"
+        : projectId
+          ? "이 작품 원고 편집기 열기"
+          : "스튜디오 원고 편집기 열기";
 
     return {
       id: entry.id,

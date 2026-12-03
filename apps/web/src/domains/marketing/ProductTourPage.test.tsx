@@ -15,7 +15,6 @@ import {
   PRODUCT_TOUR,
   PRODUCT_TOUR_COPY,
   formatProductTourDuration,
-  formatProductTourTime,
   productTourIsoDuration,
 } from "./product-tour-content";
 import {
@@ -28,8 +27,7 @@ const PUBLIC_BRAND = "apps/web/public/brand";
 const PAGE_SOURCE = "apps/web/src/domains/marketing/ProductTourPage.tsx";
 const PLAYER_SOURCE = "apps/web/src/domains/marketing/ProductTourPlayer.tsx";
 const ROUTE_SOURCE = "apps/web/src/app/routes/groups/marketing.routes.tsx";
-const HOME_DASHBOARD_SOURCE = "apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx";
-const HOME_DETAILS_SOURCE = "apps/web/src/domains/marketing/HomeVividMore.tsx";
+const HOME_FINALE_SOURCE = "apps/web/src/domains/marketing/home-bands/HomeFinaleBand.tsx";
 const HOME_CONTENT_SOURCE = "apps/web/src/domains/marketing/reference-home-content.ts";
 const REMOTION_SOURCE = "tools/media/brand-film/src/ProductTourFilm.tsx";
 const SHARED_REMOTION_SOURCE = "packages/product-tour-film/src/ProductTourFilm.tsx";
@@ -70,19 +68,16 @@ describe("long-form product tour contracts", () => {
     expect(production?.related.map((link) => link.href)).toContain("/studio/space");
   });
 
-  it("registers the public page and links it from the creator home and the introduction", () => {
+  it("registers the public page and links it from the introduction that the creator home leads to", () => {
     const routeSource = readFileSync(ROUTE_SOURCE, "utf8");
-    const dashboard = readFileSync(HOME_DASHBOARD_SOURCE, "utf8");
-    const homeDetails = readFileSync(HOME_DETAILS_SOURCE, "utf8");
+    const homeFinale = readFileSync(HOME_FINALE_SOURCE, "utf8");
     const homeContent = readFileSync(HOME_CONTENT_SOURCE, "utf8");
     const aboutSource = readFileSync("apps/web/src/domains/legal/AboutPage.tsx", "utf8");
 
     expect(routeSource).toContain('path: "/product-tour"');
-    // 홈은 펼친 작업실 소개의 다음 버튼과 더 알아보기로, 서비스 소개는 제품 투어 버튼으로 이어진다.
-    expect(dashboard).toContain("<LazyHomeVividMore />");
-    expect(homeDetails).toContain('<ServiceFlowNext current="home"');
+    // 홈은 마지막 밴드의 서비스 소개 링크로, 서비스 소개는 제품 투어 버튼으로 이어진다.
+    expect(homeFinale).toContain('serviceFlowNext("home")');
     expect(homeContent).toContain('{ id: "tour", href: "/product-tour"');
-    expect(homeContent).toContain('{ href: "/product-tour", ko: "4분 52초 제품 투어"');
     expect(aboutSource).toContain('href: "/product-tour"');
     expect(aboutSource).toContain("4분 52초 제품 투어 보기");
   });
@@ -159,7 +154,8 @@ describe("long-form product tour contracts", () => {
     expect(filmSource).toContain("개념 도해");
     expect(PRODUCT_TOUR_COPY.ko.featuresBody).toContain("개념 도해");
     expect(PRODUCT_TOUR_COPY.en.featuresBody).toContain("Concept illustration");
-    expect(readFileSync(PAGE_SOURCE, "utf8")).toContain("copy.conceptBadge");
+    // 챕터 카드는 실제 화면 캡처만 그림으로 두고, 개념 도해(생성형 그림)는 그리지 않는다.
+    expect(readFileSync(PAGE_SOURCE, "utf8")).toContain('chapter.visual === "capture" ? (');
   });
 
   it("keeps the film chapters, timings and workspaces aligned with the page chapters", () => {
@@ -320,12 +316,8 @@ describe("product tour: lengths are derived and the copy stays honest", () => {
     expect(en.facts[1]).toBe(`${chapterCount} production chapters`);
     expect(ko.intro).toContain(`${chapterCount}개 챕터`);
     expect(en.intro).toContain(`${chapterCount} chapters`);
-    expect(ko.eyebrow).toBe(`PRODUCT TOUR · ${formatProductTourTime(PRODUCT_TOUR.duration)}`);
     expect(ko.metaDescription).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "ko"));
     expect(en.metaDescription).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "en"));
-    // 스크린 리더는 "4:52" 를 길이로 읽지 못하므로 말로 읽히는 길이를 따로 둔다.
-    expect(ko.eyebrowSr).toContain("4분 52초");
-    expect(en.eyebrowSr).toContain("4 minutes 52 seconds");
     // 제목에도 정본의 초 단위 재생 시간을 표시해, 분 단위로 줄인 길이가 노출되지 않도록 한다.
     expect(ko.title[1]).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "ko"));
     expect(en.title[1]).toContain(formatProductTourDuration(PRODUCT_TOUR.duration, "en"));
@@ -375,7 +367,9 @@ describe("product tour: technology links and the 'how it was made' note", () => 
     // 노트는 다음 단계 버튼 뒤, 기술·발표 자료 이어 보기 앞에 둔다. 읽기 순서: 다음 → 만든 방법 → 더 깊은 자료.
     expect(page.indexOf("<ServiceFlowNext")).toBeLessThan(page.indexOf("<ProductTourMadeNote />"));
     expect(page.indexOf("<ProductTourMadeNote />")).toBeLessThan(page.indexOf("<ServiceStoryJourney"));
-    expect(page).toContain('<span className="sr-only">{copy.eyebrowSr}</span>');
+    // 영어 대문자 장식 머리표("PRODUCT TOUR · 4:52")는 그리지 않는다. 재생 시간은 제목이 말로 읽히는 형태로 말한다.
+    expect(page).not.toContain("copy.eyebrow");
+    expect(page).not.toContain("ProductTourIntroBackdrop");
   });
 
   it("gives every tour chapter one to three technology cards and exactly one story chapter", () => {

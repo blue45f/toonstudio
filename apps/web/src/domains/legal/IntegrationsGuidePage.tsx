@@ -6,7 +6,6 @@ import {
   Copy,
   Cpu,
   FileCheck2,
-  Plug,
   ShieldCheck,
   Terminal,
   Watch,
@@ -24,7 +23,6 @@ import {
   CLI_QUICKSTART_SNIPPET,
   HOME_GPU_OFFLOAD_STEPS,
   INTEGRATION_GUIDE_TABS,
-  INTEGRATION_HERO_KPIS,
   INTEGRATION_RELATED_LINKS,
   MCP_3D_BRIDGE_STEPS,
   MCP_CLIENT_SNIPPETS,
@@ -107,8 +105,8 @@ export function IntegrationsGuidePage() {
 
   useDocumentTitle(
     ko
-      ? "MCP · CLI · 스킬 · 로컬 GPU 연동 안내 — ToonStudio"
-      : "MCP, CLI, Skills & Local GPU Integrations — ToonStudio",
+      ? "외부 도구 연결 — ToonStudio"
+      : "Connect other tools — ToonStudio",
   );
   useMetaDescription(
     ko
@@ -145,44 +143,23 @@ export function IntegrationsGuidePage() {
   return (
     <PageShell surfaceKind="explanation" className="ig-page space-y-8 pb-16">
       {/* Hero */}
-      <header className="ig-hero space-y-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="ig-badge" data-maturity="current">
-            <Plug size={13} strokeWidth={1.9} aria-hidden="true" />
-            {ko ? "현재 로컬 STDIO MCP · 스킬 · CLI · Ollama · 파일 왕복 지원" : "Local STDIO MCP, Agent Skill, CLI, Ollama & roundtrip live"}
-          </span>
-          <span className="ig-badge" data-maturity="beta">
-            {ko ? "글로벌 npx · 원격 클라우드 MCP · P2P 홈 GPU 베타 확장 예정" : "Global npx, cloud MCP & P2P home GPU upcoming beta"}
-          </span>
-        </div>
-
+      <header className="ig-hero space-y-4">
         <div className="max-w-3xl space-y-3">
           <h1 className="font-display text-2xl font-black tracking-tight text-fg [text-wrap:balance] sm:text-4xl">
-            {ko
-              ? "MCP · CLI · 스킬 · 로컬 GPU 연동 안내"
-              : "MCP, CLI, Skills & Local GPU Integrations"}
+            {ko ? "외부 도구 연결" : "Connect other tools"}
           </h1>
           <p className="text-sm leading-7 text-fg-2 sm:text-base">
             {ko
-              ? "AI 에이전트(Claude Desktop·Cursor·Antigravity) MCP 설정과 공식 에이전트 스킬(toonstudio-creator), 로컬 CLI, 내 PC 남는 GPU·Ollama ₩0 로컬 AI, 스마트워치·보조 기기 페어링, PSD·CLIP·GLB·VRM 파일 왕복까지 현재 동작 범위와 베타 로드맵을 정직하게 구분해 안내합니다."
-              : "Configure AI agents (Claude Desktop, Cursor, Antigravity), scaffold the official toonstudio-creator Agent Skill, run local CLI and $0 Ollama GPU runtimes, pair companion devices/watch, and inspect PSD/CLIP/GLB/VRM roundtrips—clearly separating live flows from upcoming beta targets."}
+              ? "AI 에이전트(Claude Desktop·Cursor·Antigravity)를 MCP로 연결하고, 에이전트 스킬과 로컬 CLI를 설치하고, 내 PC의 Ollama로 AI를 돌리고, PSD·CLIP·GLB·VRM 파일을 주고받는 방법이에요."
+              : "How to connect AI agents (Claude Desktop, Cursor, Antigravity) over MCP, install the agent skill and local CLI, run AI on your own PC with Ollama, and exchange PSD, CLIP, GLB and VRM files."}
           </p>
         </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label={ko ? "연동 핵심 지표" : "Integration overview metrics"}>
-          {INTEGRATION_HERO_KPIS.map((kpi) => (
-            <article key={kpi.id} className="ig-card ig-kpi" data-domain={kpi.domain}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-2xl font-black tabular-nums text-fg">
-                  {pick(kpi.value)}
-                </span>
-                <MaturityBadge maturity={kpi.maturity} ko={ko} />
-              </div>
-              <p className="mt-2 text-sm font-bold text-fg">{pick(kpi.label)}</p>
-              <p className="mt-0.5 text-xs text-fg-3">{pick(kpi.hint)}</p>
-            </article>
-          ))}
-        </div>
+        <dl className="grid max-w-3xl gap-1 text-sm leading-6 text-fg-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-3">
+          <dt className="font-bold text-fg">{ko ? "지금 쓸 수 있어요" : "Available now"}</dt>
+          <dd>{ko ? "로컬 MCP 서버, 에이전트 스킬, CLI, Ollama, 파일 주고받기" : "Local MCP server, agent skill, CLI, Ollama, file round trips"}</dd>
+          <dt className="font-bold text-fg">{ko ? "준비 중이에요" : "In progress"}</dt>
+          <dd>{ko ? "npx 설치, 원격 MCP, 다른 PC의 GPU 빌려 쓰기" : "npx install, remote MCP, borrowing another PC's GPU"}</dd>
+        </dl>
       </header>
 
       <PageMotionExplainerBanner
@@ -247,7 +224,7 @@ export function IntegrationsGuidePage() {
           href: "#integrations-tabs-heading",
         }}
         videoSrc="/brand/page-guides/integrations-mcp.mp4"
-        posterSrc="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
+        posterSrc="/brand/manuscript-cards/together-wide.svg"
         posterAlt={
           ko
             ? "MCP·CLI·로컬 GPU 연동 흐름을 보여 주는 4초 안내 영상"

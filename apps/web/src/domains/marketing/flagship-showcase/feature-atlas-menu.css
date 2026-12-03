@@ -20,6 +20,13 @@
 
 .fsh-atlas-trigger--nav { border-radius: 8px; }
 
+/* 소개 화면(page)에서는 본문의 채움 주 행동과 겹치지 않게 중립 테두리 단추로 둔다. */
+.fsh-atlas-trigger[data-variant="page"] {
+  border-color: var(--color-line-strong);
+  border-radius: 8px;
+  background: transparent;
+}
+
 .fsh-atlas-backdrop {
   position: fixed;
   inset: 0;

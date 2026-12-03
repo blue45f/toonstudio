@@ -70,18 +70,11 @@ describe("creator home experience contracts", () => {
     // 첫 화면: 한 문장 + 주요 행동 1개(+보조 1개).
     expect(introduction).toContain('<IntroPrimaryLink href="/studio/new">');
     expect(introduction).toContain('<IntroSecondaryLink href="/studio" icon={FolderKanban}');
-    // 서사 본문(StudioIntroNarrative): 흐름·브리지 섹션 앵커와 히어로 마감 카피, 기능별 브랜드 아트 썸네일.
+    // 서사 본문(StudioIntroNarrative): 흐름·브리지 섹션 앵커와 마감 제목. 생성형 그림·영상은 쓰지 않는다.
     expect(narrative).toContain('id="creator-flow"');
     expect(narrative).toContain('id="creator-bridge"');
     expect(narrative).toContain('id="creator-closing-title"');
-    expect(narrative).toContain("/brand/hero-20261009-wave11/studio-intro-world.webp");
-    expect(narrative).toContain("작은 아이디어가 하나의 세계가 될 때까지.");
-    expect(narrative).toContain("From a Small Idea to a World of Your Own.");
-    expect(narrative).toContain("/brand/illustrated-20260928/canvas-noir-640.webp");
-    expect(narrative).toContain("/brand/illustrated-20260928/character-blue-640.webp");
-    expect(narrative).toContain("/brand/atelier-process-640.webp");
-    expect(narrative).toContain("/brand/illustrated-20260928/background-classroom-640.webp");
-    expect(narrative).toContain("/brand/illustrated-20260928/luna-640.webp");
+    expect(narrative).not.toMatch(/\.webp|\.mp4|<video|<img/u);
     expect(identity).toContain('href: "/story-lab"');
     expect(identity).toContain('href: "/studio/bg3d"');
     expect(identity).toContain('href: "/studio/assets"');

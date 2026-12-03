@@ -223,15 +223,14 @@ export function GuidePage() {
       <SiteContextualSubNav pathnameOverride="/guide" className="mb-5" />
       {/* 헤더 — 첫 화면에서 이 페이지가 답하는 것과 규모, 다음 행동(랭킹 검산)을 먼저 세운다 */}
       <header>
-        <p className="eyebrow text-accent">{t("guide.eyebrow")}</p>
-        <h1 className="mt-2 text-pretty font-display text-3xl font-bold tracking-tight text-fg sm:text-4xl">
+        <h1 className="text-pretty font-display text-3xl font-bold tracking-tight text-fg sm:text-4xl">
           {t("guide.title")}
         </h1>
         <p className="mt-3 text-base leading-relaxed text-fg-2">
           {t("guide.lede")}
         </p>
         <div className="mt-6 rounded-2xl border border-line bg-panel/40 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{t("guide.toc.label")}</p>
+          <p className="text-xs font-medium text-fg-3">{t("guide.toc.label")}</p>
           <nav aria-label={t("guide.toc.label")} className="mt-3 flex flex-wrap gap-2">
             {[
               { href: "#guide-honesty", label: t("guide.toc.honesty") },
@@ -266,9 +265,9 @@ export function GuidePage() {
             </dl>
             <Link
               href="/ranking"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-2"
             >
-              {t("guide.cta.ranking")} <ArrowRight size={15} />
+              {t("guide.cta.ranking")} <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -276,8 +275,8 @@ export function GuidePage() {
 
       {/* 정직성 원칙 */}
       <section id="guide-honesty" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-panel/40 p-5 sm:p-6">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
-          <span className="numeral text-accent">01</span> {t("guide.honesty.title")}
+        <h2 className="text-lg font-bold text-fg">
+          {t("guide.honesty.title")}
         </h2>
         <p className="mt-2.5 text-sm leading-relaxed text-fg-2">
           {t("guide.honesty.pre")}<strong className="text-fg">{t("guide.honesty.measured")}</strong>{t("guide.honesty.mid1")}{" "}
@@ -291,7 +290,6 @@ export function GuidePage() {
       <div id="guide-how" className="scroll-mt-24">
         <VisualStepGuide
           className="mt-10"
-          eyebrow="HOW IT WORKS"
           heading={t("guide.how.heading")}
           steps={
             pillars.map(
@@ -343,10 +341,9 @@ export function GuidePage() {
           {t("guide.axes.desc")}
         </p>
         <ol className="mt-4 flex flex-col gap-2.5">
-          {RANK_AXES.map((a, i) => (
+          {RANK_AXES.map((a) => (
             <li key={a.key} className="rounded-2xl border border-line bg-card/30 p-4">
-              <div className="flex items-baseline gap-2.5">
-                <span className="numeral text-sm text-fg-3">{String(i + 1).padStart(2, "0")}</span>
+              <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                 <h3 className="font-bold text-fg">{t(`guide.axis.${a.key}.label`, a.label)}</h3>
                 <span className="text-[0.78rem] text-fg-3">{t(`guide.axis.${a.key}.desc`, a.desc)}</span>
               </div>

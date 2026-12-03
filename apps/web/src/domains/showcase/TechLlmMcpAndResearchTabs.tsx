@@ -1,4 +1,4 @@
-import { BookOpen, Check, Compass, Copy, Plug, Server, Terminal } from "lucide-react";
+import { Check, Copy, Terminal } from "lucide-react";
 import { useState } from "react";
 
 import type { BilingualText } from "./competitor-benchmark-data";
@@ -76,10 +76,6 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
       <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-              <Plug size={14} aria-hidden="true" />
-              <span>UNIVERSAL 9-LLM CLI & MCP BRIDGE</span>
-            </p>
             <h2 id="tech-llm-mcp-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
               {locale === "ko"
                 ? "범용 9대 AI LLM · CLI · MCP 연결 매뉴얼"
@@ -183,10 +179,6 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
 
       {/* 2. 10종 MCP 도구 & REST API 인터랙티브 탐색기 */}
       <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-        <div className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-          <Server size={14} aria-hidden="true" />
-          <span>10 MCP TOOLS · REST API DRY-RUN EXPLORER</span>
-        </div>
         <h3 className="mt-1 text-lg font-bold text-fg sm:text-xl">
           {locale === "ko"
             ? "MCP 도구 10종 & REST API 명세 (Dry-Run 미리보기)"
@@ -361,10 +353,6 @@ export function TechResearchPapersAndUxPanel({ locale }: { readonly locale: "ko"
     >
       {/* 1. 학술 논문 → 실제 코드 매핑 */}
       <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-        <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-          <BookOpen size={14} aria-hidden="true" />
-          <span>PEER-REVIEWED PAPERS TO PRODUCTION CODE</span>
-        </p>
         <h2 id="tech-papers-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
           {locale === "ko"
             ? "컴퓨터과학 · 그래픽스 핵심 논문 7선 & 저장소 적용 지도"
@@ -434,10 +422,6 @@ export function TechResearchPapersAndUxPanel({ locale }: { readonly locale: "ko"
 
       {/* 2. 전 페이지 UI/UX · 동선 · GNB/LNB/푸터 · 전환 연출 고도화 6대 축 */}
       <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-        <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-          <Compass size={14} aria-hidden="true" />
-          <span>SITEWIDE UI/UX · NAVIGATION · MOTION ARCHITECTURE</span>
-        </p>
         <h3 className="mt-1 text-lg font-bold text-fg sm:text-xl">
           {locale === "ko"
             ? "전 페이지 구성 · 동선 · GNB/LNB/푸터 · 전환 연출 6대 통일 설계"

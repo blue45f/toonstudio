@@ -1,6 +1,6 @@
 import { HTTPError, TimeoutError } from "ky";
 import { getLang, FALLBACK_CHAIN, resolveTranslationForDisplay } from "@/shared/lib/i18n-core";
-import { defineStaticSourceText, resolveUiLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { defineStaticSourceText, resolveUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export const SERVICE_CAPABILITY_ERROR_EVENT =
   "toonspectrum:service-capability-error";
@@ -137,23 +137,62 @@ function kindForStatus(
   return "unknown";
 }
 
-function localizeAuthoredMessage(source: string): string {
-  const locale = resolveUiLocale(getLang());
-  if (locale.split("-")[0] === "ko") return source;
-  const key = defineStaticSourceText("platform.apiError", "ko", source);
-  return resolveTranslationForDisplay(locale, key, FALLBACK_CHAIN, source);
+function isKoreanUi(): boolean {
+  return resolveUiLocale(getLang()).split("-")[0] === "ko";
 }
+
+const HANGUL = /[가-힣]/u;
+
+/** 오류 안내 문구 한 쌍. 한국어가 아닌 화면에서는 영어(또는 그 로케일 번역)로 나간다. */
+function bi(ko: string, en: string): string {
+  return translateBilingualPair("platform.apiError", ko, en);
+}
+
+/**
+ * 호출부·서버가 준 한국어 문구. 한국어 화면에서는 그대로 쓰고, 다른 로케일에서는 번역이 있으면 쓴다.
+ * 번역이 없어 한글이 남으면 같은 종류의 영어 기본 문구로 바꾼다(영어 화면에 한글을 남기지 않는다).
+ */
+function localizeAuthoredMessage(source: string, generic: readonly [ko: string, en: string]): string {
+  if (isKoreanUi()) return source;
+  const locale = resolveUiLocale(getLang());
+  const key = defineStaticSourceText("platform.apiError", "ko", source);
+  const translated = resolveTranslationForDisplay(locale, key, FALLBACK_CHAIN, source);
+  return HANGUL.test(translated) ? bi(generic[0], generic[1]) : translated;
+}
+
+/**
+ * 요청 종류. "입력한 내용은 그대로 유지돼요"는 쓰기(POST·PUT·PATCH·DELETE)가 실패했을 때만 맞는 말이라
+ * 읽기·종류를 모르는 요청에는 붙이지 않는다.
+ */
+type RequestIntent = "write" | "read" | "unknown";
+
+function requestIntent(method: string | null | undefined): RequestIntent {
+  if (!method) return "unknown";
+  const upper = method.toUpperCase();
+  return upper === "GET" || upper === "HEAD" || upper === "OPTIONS" ? "read" : "write";
+}
+
+export const keptInputNotice = (): string => bi("입력한 내용은 그대로 유지돼요.", "What you entered is still here.");
+
+function withKeptInput(intent: RequestIntent, ko: string, en: string): string {
+  return intent === "write" ? `${bi(ko, en)} ${keptInputNotice()}` : bi(ko, en);
+}
+
+const GENERIC_FAILURE = ["요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.", "Something went wrong. Please try again in a moment."] as const;
 
 /**
  * 401 문구는 세션 유무로 가른다. 로그인한 적 없는 게스트에게 "만료"는 거짓말이고,
  * 실제로 세션이 떨어진 사용자에게 "로그인 필요"만으로는 상태가 안 읽힌다.
  * ky 경로는 후크가 세션을 먼저 폐기하므로, 폐기 직전 세션 존재 기록까지 함께 본다.
  */
-function unauthorizedMessageSource(): string {
+function unauthorizedMessage(intent: RequestIntent): string {
   const hadSession = unauthorizedSessionProbe();
-  return hadSession
-    ? "로그인이 만료됐어요. 작성 중인 내용은 유지돼요."
-    : "로그인이 필요해요. 작성 중인 내용은 유지돼요.";
+  const [ko, en] = hadSession
+    ? ["로그인이 만료됐어요.", "Your sign-in has expired."]
+    : ["로그인이 필요해요.", "Please sign in."];
+  return intent === "write"
+    ? bi(`${ko} 작성 중인 내용은 유지돼요.`, `${en} What you were writing is still here.`)
+    : bi(ko, en);
 }
 
 function messageFor(
@@ -161,24 +200,28 @@ function messageFor(
   fallback: string,
   retrySeconds: number | null,
   serverMessage: string | null,
+  intent: RequestIntent = "unknown",
 ): string {
-  if (kind === "offline") return localizeAuthoredMessage("인터넷 연결이 끊겼어요. 입력한 내용은 그대로 유지돼요.");
-  if (kind === "timeout") return localizeAuthoredMessage("서버 응답이 지연되고 있어요. 입력한 내용은 그대로 유지돼요.");
-  if (kind === "unreachable") return localizeAuthoredMessage("서버에 연결할 수 없어요. 같은 화면에서 다시 시도해 주세요.");
-  if (kind === "capability_unavailable") return localizeAuthoredMessage("일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.");
+  if (kind === "offline") return withKeptInput(intent, "인터넷 연결이 끊겼어요. 연결되면 다시 시도해 주세요.", "You're offline. Try again once you're connected.");
+  if (kind === "timeout") return withKeptInput(intent, "서버 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.", "The server is taking too long. Please try again shortly.");
+  if (kind === "unreachable") return bi("서버에 연결할 수 없어요. 같은 화면에서 다시 시도해 주세요.", "Can't reach the server. Please try again on this screen.");
+  if (kind === "capability_unavailable") return withKeptInput(intent, "일부 온라인 기능을 일시적으로 사용할 수 없어요.", "Some online features are temporarily unavailable.");
   if (kind === "rate_limited") {
     return retrySeconds
-      ? localizeAuthoredMessage(`요청이 많아 잠시 제한됐어요. 약 ${retrySeconds}초 후 다시 시도해 주세요.`)
-      : localizeAuthoredMessage("요청이 많아 잠시 제한됐어요. 잠시 후 다시 시도해 주세요.");
+      ? bi(`요청이 많아 잠시 제한됐어요. 약 ${retrySeconds}초 후 다시 시도해 주세요.`, `Too many requests right now. Try again in about ${retrySeconds} seconds.`)
+      : bi("요청이 많아 잠시 제한됐어요. 잠시 후 다시 시도해 주세요.", "Too many requests right now. Please try again shortly.");
   }
-  if (kind === "unauthorized") return localizeAuthoredMessage(unauthorizedMessageSource());
+  if (kind === "unauthorized") return unauthorizedMessage(intent);
   // 서버가 사유(예: "로그인이 필요해요.")를 직접 주면 그 문구가 해법까지 알려주므로
   // 일반 권한 문구로 뭉개지 않는다. 사유가 없을 때만 일반 문구를 쓴다.
-  if (kind === "forbidden") return serverMessage ?? localizeAuthoredMessage("이 작업을 할 권한이 없어요.");
-  if (kind === "conflict") return localizeAuthoredMessage("다른 곳에서 내용이 변경됐어요. 최신 상태를 확인해 주세요.");
-  if (kind === "not_found") return serverMessage ?? localizeAuthoredMessage("요청한 항목을 찾을 수 없어요.");
-  if (kind === "validation") return serverMessage ?? localizeAuthoredMessage(fallback);
-  return localizeAuthoredMessage(fallback);
+  const noPermission = ["이 작업을 할 권한이 없어요.", "You don't have permission to do this."] as const;
+  if (kind === "forbidden") return serverMessage ? localizeAuthoredMessage(serverMessage, noPermission) : bi(...noPermission);
+  if (kind === "conflict") return bi("다른 곳에서 내용이 변경됐어요. 최신 상태를 확인해 주세요.", "This was changed somewhere else. Check the latest version.");
+  const notFound = ["요청한 항목을 찾을 수 없어요.", "We couldn't find what you asked for."] as const;
+  if (kind === "not_found") return serverMessage ? localizeAuthoredMessage(serverMessage, notFound) : bi(...notFound);
+  const invalid = ["입력한 내용을 확인해 주세요.", "Please check what you entered."] as const;
+  if (kind === "validation") return localizeAuthoredMessage(serverMessage ?? fallback, invalid);
+  return localizeAuthoredMessage(fallback, GENERIC_FAILURE);
 }
 
 function emitCapabilityFailure(error: AppApiError): void {
@@ -269,6 +312,7 @@ async function payloadFromResponse(
 export async function observeApiResponse(
   response: Response,
   fallback = "요청을 처리하지 못했어요.",
+  request?: { readonly method?: string | null },
 ): Promise<AppApiError | null> {
   if (response.ok) return null;
   const payload = await payloadFromResponse(response);
@@ -281,6 +325,7 @@ export async function observeApiResponse(
       fallback,
       retrySeconds,
       text(payload.error) ?? text(payload.message),
+      requestIntent(request?.method),
     ),
     {
       kind,
@@ -333,6 +378,7 @@ export function toAppApiError(
         fallback,
         retrySeconds,
         text(payload.error) ?? text(payload.message),
+        requestIntent(error.request?.method),
       ),
       {
         kind,
@@ -359,7 +405,8 @@ export function toAppApiError(
     error instanceof TimeoutError
     || (error instanceof Error && error.name === "TimeoutError")
   ) {
-    return new AppApiError(messageFor("timeout", fallback, null, null), {
+    const timeoutRequest = (error as { readonly request?: { readonly method?: string } }).request;
+    return new AppApiError(messageFor("timeout", fallback, null, null, requestIntent(timeoutRequest?.method)), {
       kind: "timeout",
       retryable: true,
       cause: error,

@@ -65,11 +65,16 @@ describe("material atlas independent browser workflow", () => {
     for (const image of screen.getAllByRole("img")) expect(image.getAttribute("referrerpolicy")).toBe("no-referrer");
     fireEvent.click(screen.getByRole("checkbox")); expect(screen.queryAllByRole("img")).toHaveLength(0);
   });
-  it("shows the marketing advantage banner with counts", () => {
+  it("shows the material banner with real counts", () => {
     open();
-    expect(screen.getByRole("heading", { name: /배경·소품 고민은 여기서 끝내세요/ })).toBeTruthy();
-    expect(screen.getByRole("list", { name: /핵심 수치/ })).toBeTruthy();
-    expect(screen.getByText(/클릭 한 번으로 장면 보드에 담고 스튜디오 캔버스로/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "CC0 배경·소품 찾기" })).toBeTruthy();
+    const banner = screen.getByTestId("material-advantage-banner");
+    expect(banner.textContent).toMatch(/공개 자료 [\d,]+개\(제공처 \d+곳\)/u);
+    // 개수·제공처는 배너 한 곳에서만 말하고, 아래 확인 시점 면은 영어 머리표 없이 평평하다.
+    const snapshotPanel = screen.getByRole("heading", { name: "확인 시점의 선별 목록" }).closest("section")!;
+    expect(snapshotPanel.textContent).not.toMatch(/제공처 \d+곳/u);
+    expect(screen.queryByText(/OPEN MATERIALS/u)).toBeNull();
+    expect(snapshotPanel.className).not.toMatch(/gradient/u);
   });
   it("shows trending carousel and filters on select", () => {
     open();

@@ -80,7 +80,9 @@ test("1280 원고에서 일곱 빠른 메뉴와 오프라인 안내가 캔버스
     return range.getClientRects().length;
   });
   expect(noticeLines).toBe(1);
-  const menu = header.getByRole("navigation", { name: "표준 7대 메뉴", exact: true })
+  // 간단히 화면 구성은 일곱 메뉴를 행1의 `메뉴` 하나로 접는다. 열면 같은 메뉴 막대가 세로로 선다.
+  await header.getByRole("button", { name: "메뉴", exact: true }).click();
+  const menu = page.locator('[data-studio-clarity-menu-popover="true"]')
     .getByRole("menubar", { name: "표준 7대 메뉴", exact: true });
   await expect(menu.getByRole("menuitem")).toHaveCount(7);
   for (const name of ["파일", "편집", "캔버스/레이어", "웹툰/식자", "3D/모션", "협업/AI", "보기/도움말"]) {
@@ -93,6 +95,7 @@ test("1280 원고에서 일곱 빠른 메뉴와 오프라인 안내가 캔버스
     await expect(button).toBeFocused();
     await button.click({ trial: true });
   }
+  await page.keyboard.press("Escape");
   await offlinePhase(page, "ready");
   await expect(notice).toHaveCount(0);
   expect(await canvas.boundingBox()).toEqual(before);

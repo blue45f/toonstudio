@@ -39,7 +39,6 @@ import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObj
 import { useCelebrate } from "@/shared/hooks/use-celebrate";
 import {
   COMMUNITY_SCOPE_LABEL_WITH_ALL,
-  COMMUNITY_SORT_LABEL,
   FAN_CAFE_SCOPE_COPY,
 } from "@/shared/lib/community-ui";
 import { ensureArray } from "@/shared/lib/http-safe";
@@ -576,8 +575,8 @@ export function FanCafePanel({
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
               maxLength={80}
-              aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "팬카페 글 검색 (제목·본문 키워드)")}
-              placeholder={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "제목·본문 검색")}
+              aria-label={bi("팬카페 글 검색 (제목·본문 키워드)", "Search fan cafe posts (title and body)")}
+              placeholder={bi("제목·본문 검색", "Search title and body")}
               className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-canvas pl-9 pr-8 text-sm text-fg outline-none transition-colors duration-150 placeholder:text-fg-3 focus:border-accent motion-reduce:transition-none"
             />
             {searchText ? (
@@ -615,7 +614,7 @@ export function FanCafePanel({
                     active ? "bg-raised font-semibold text-fg" : "font-medium text-fg-3 hover:text-fg",
                   )}
                 >
-                  {COMMUNITY_SORT_LABEL[value]}
+                  {value === "recent" ? bi("최신순", "Newest") : bi("인기순", "Popular")}
                 </button>
               );
             })}
@@ -634,7 +633,7 @@ export function FanCafePanel({
                 }}
                 className="size-4 shrink-0 rounded accent-accent"
               />
-              <span>{translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "내 글만 보기")}</span>
+              <span>{bi("내 글만 보기", "Only my posts")}</span>
             </label>
           ) : null}
 
@@ -662,7 +661,7 @@ export function FanCafePanel({
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-transparent px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none"
             >
               <RefreshCw size={13} className={cn(loading && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
-              {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "새로고침")}
+              {bi("새로고침", "Refresh")}
             </button>
           </div>
         </div>
@@ -688,7 +687,7 @@ export function FanCafePanel({
                     : "border-line bg-transparent text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >
-                {item.label}
+                {bi(item.label, item.labelEn)}
               </button>
             );
           })}

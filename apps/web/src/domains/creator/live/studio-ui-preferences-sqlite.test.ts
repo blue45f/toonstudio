@@ -57,11 +57,36 @@ describe("Studio SQLite UI preferences", () => {
     expect(fixture.values.has("app-settings")).toBe(true);
   });
 
-  it("normalizes malformed application settings to safe defaults", async () => {
+  it("normalizes malformed schema-1 settings while keeping the schema-1 input behavior", async () => {
+    // A record without `schemaVersion` was saved before input settings schema 2. Missing input
+    // fields are filled from the schema-1 behavior (wheel zoom, two-finger tap undo — it always
+    // undid in the draw tool — and three-finger undo) so an existing user's hands keep working.
     const fixture = memoryStore({
       "app-settings": JSON.stringify({
         general: { densityMode: "unknown" },
         other: { pressureCurve: Number.POSITIVE_INFINITY },
+        toolbar: { visibleIds: ["not-a-tool"] },
+      }),
+    });
+    const repository = createStudioUiPreferencesRepository(fixture.store);
+
+    const defaults = defaultStudioAppSettings();
+    await expect(repository.loadAppSettings()).resolves.toEqual({
+      ...defaults,
+      mouse: { ...defaults.mouse, wheel: "zoom" },
+      touch: { ...defaults.touch, twoFingerTap: "undo", threeFinger: "undo" },
+      toolbar: { ...defaults.toolbar, configured: true, archivedIds: ["not-a-tool"] },
+    });
+  });
+
+  it("normalizes malformed schema-2 settings to the current safe defaults", async () => {
+    const fixture = memoryStore({
+      "app-settings": JSON.stringify({
+        schemaVersion: 2,
+        general: { densityMode: "unknown" },
+        mouse: { wheel: "spin" },
+        other: { pressureCurve: Number.POSITIVE_INFINITY },
+        touch: { twoFinger: "undo-redo-ish", twoFingerTap: "shake", threeFinger: "explode" },
         toolbar: { visibleIds: ["not-a-tool"] },
       }),
     });

@@ -20,12 +20,33 @@ function project() {
 }
 
 describe("studio-first visual redesign retains real actions", () => {
-  it("라이브러리 검색도 보이는 문구와 단축키를 포함한 음성 이름을 사용한다", () => {
-    render(<MemoryRouter><StudioWorkspaceLibraryShell><textarea aria-label="기존 원고" defaultValue="보존할 입력" /></StudioWorkspaceLibraryShell></MemoryRouter>);
-    const search = screen.getByRole("button", { name: "작품·도구·메뉴 검색 ⌘ K" });
-    expect(within(search).getByText("⌘ K")).toBeTruthy();
-    expect(search.getAttribute("aria-label")).toContain(within(search).getByText("작품·도구·메뉴 검색").textContent);
+  it("내 작업 머리줄은 로고·배경 음악 자리·계정뿐이고 본문 입력을 보존한다", () => {
+    const { container } = render(<MemoryRouter><StudioWorkspaceLibraryShell><textarea aria-label="기존 원고" defaultValue="보존할 입력" /></StudioWorkspaceLibraryShell></MemoryRouter>);
+    // 검색은 ⌘K와 레일 '전체 메뉴' 시트의 검색 칸이 맡는다. 머리줄에 따로 두지 않는다.
+    expect(screen.queryByRole("button", { name: /작품·도구·메뉴 검색/u })).toBeNull();
+    // 사이트 OST 플레이어가 음표 단추 하나로 붙는 자리(폰에서는 단추를 숨기고 '더보기' 시트가 같은 플레이어를 연다).
+    const dock = container.querySelector(".workspace-topbar #workspace-audio-dock");
+    expect(dock).not.toBeNull();
+    expect(dock?.className).toContain("max-md:[&>aside>button]:hidden");
     expect(screen.getByRole("textbox", { name: "기존 원고" })).toHaveProperty("value", "보존할 입력");
+  });
+
+  it("배경 음악 패널이 본문에 덮이지 않게 머리줄은 흐림 없이 본문 위에 쌓인다", () => {
+    const { container } = render(<MemoryRouter><StudioWorkspaceLibraryShell><p>본문</p></StudioWorkspaceLibraryShell></MemoryRouter>);
+    const topbar = container.querySelector<HTMLElement>("header.workspace-topbar");
+    // 흐림(backdrop-filter)은 고정 위치 패널의 기준 상자·쌓임 맥락이 되어 뒤에 오는 본문이 패널을 덮는다.
+    expect(topbar?.style.backdropFilter).toBe("none");
+    expect(topbar?.className).toMatch(/\brelative\b/u);
+    expect(topbar?.className).toMatch(/\bz-30\b/u);
+  });
+
+  it("처음 온 사람에게도 전문 도구 접이를 목록 뒤에 둔다", () => {
+    const { container } = render(<MemoryRouter><StudioWorkspaceLibraryShell><section data-studio-first-work="true" /></StudioWorkspaceLibraryShell></MemoryRouter>);
+    const tools = container.querySelector("details.workspace-library-tools");
+    expect(tools).not.toBeNull();
+    // 첫 방문 상태에서 숨기는 규칙이 없어야 한다(⌘K·더보기에 이 경로들이 아직 없다).
+    expect(tools?.className).not.toMatch(/hidden/u);
+    expect(within(tools as HTMLElement).getByRole("link", { name: "PDF 워크벤치" }).getAttribute("href")).toBe("/studio/pdf-workbench");
   });
 
   it("presents actual empty state instead of invented work or live statistics", () => {

@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 import { chromium, expect } from "@playwright/test";
 import { assertStudioWorkspaceHome } from "./lib/studio-workspace-browser-contract.mjs";
-import { assertPublicCreatorHome, openPublicHomeIdeaInput } from "./lib/public-home-browser-contract.mjs";
+import { assertPublicCreatorHome } from "./lib/public-home-browser-contract.mjs";
 import { assertPublicMobileNavigation } from "./lib/public-navigation-browser-contract.mjs";
 import { installBetaEventDismissal } from "./lib/public-page-event-gate.mjs";
 
@@ -34,11 +34,10 @@ try {
     await check(`connected journey and history ${width}`, async () => {
       await page.goto(`${origin}/learn`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('main h1')).toHaveCount(1);
-      const journey = page.locator('.site-journey-disclosure').filter({ has: page.locator('.public-site-next') });
-      await expect(journey).not.toHaveAttribute('open');
-      await journey.locator(':scope > summary').click();
-      await expect(journey).toHaveAttribute('open', '');
-      const next = journey.locator('.public-site-next__card').first();
+      // 다음 작업은 접지 않은 글자 링크 한 줄이다(그림·체험 데모 없음).
+      const journey = page.getByRole('navigation', { name: '다음 작업', exact: true });
+      await expect(journey.locator('img')).toHaveCount(0);
+      const next = journey.locator('a').first();
       await expect(next).toHaveAttribute('href', '/market/browse');
       await next.scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
@@ -100,16 +99,15 @@ try {
         await expect(page.locator('#main-content')).toBeVisible();
         // 정책 문서는 공개 GNB·푸터를 공유하지만 홍보/다음 작업 패널은 주입하지 않는다.
         await expect(page.locator('[data-public-experience="atelier"]')).toHaveCount(['/privacy', '/terms'].includes(route) ? 1 : 0);
-        await expect(page.locator('.public-site-next, .public-site-demo, .site-atelier-chapter')).toHaveCount(0);
+        await expect(page.locator('[data-testid="public-site-next"], .public-site-demo, .site-creation-compass')).toHaveCount(0);
         await expect(page.locator('main h1')).toHaveCount(1);
       }
     });
     await check(`home color treatment and footer availability ${width}`, async () => {
       await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
       await assertPublicCreatorHome(page);
-      // 홈의 1차 행동은 통합 입력의 제출 버튼이다(예전 .rd-search 는 BLUEPRINT §3.3 4밴드 개편으로 사라졌다).
-      // 제출 버튼의 면은 단색이 아니라 그라데이션(background-image)일 수 있다. 색이나 이미지 중 하나는 있어야 한다.
-      const surface = await page.locator('.rd-idea-submit').evaluate((element) => {
+      // 홈의 1차 행동은 히어로의 "바로 그리기"다. 이 버튼만 강조색 면을 갖는다(색이나 이미지 중 하나는 있어야 한다).
+      const surface = await page.locator('.home-reel__start').evaluate((element) => {
         const style = getComputedStyle(element);
         return { color: style.backgroundColor, image: style.backgroundImage };
       });
@@ -123,26 +121,17 @@ try {
       await expect(page.locator('main h1')).toHaveCount(1);
       await page.screenshot({ path: `${output}/research-${width}.png`, animations: 'disabled', timeout: 20000 });
     });
-    await check(`home idea input routes to guided creation and to search ${width}`, async () => {
+    await check(`home start choices lead to drawing, story and team work ${width}`, async () => {
       await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
       const dashboard = page.locator('[data-reference-dashboard="true"]');
       await expect(dashboard).toBeVisible({ timeout: 30000 });
-      // 처음 접힌 입력을 열고 기본 모드에서 문장을 들고 질문형 창작 흐름으로 간다.
-      await expect(dashboard.locator('details.rd-idea-help')).not.toHaveAttribute('open');
-      const idea = await openPublicHomeIdeaInput(dashboard);
-      await idea.fill('비 오는 날의 첫사랑');
-      await idea.press('Enter');
-      await expect(page).toHaveURL((url) => url.pathname === "/create"
-        && url.searchParams.get("intent") === "my-story" && url.searchParams.get("topic") === "free-story"
-        && url.searchParams.get("idea") === "비 오는 날의 첫사랑");
-      await page.goBack();
-      await expect(dashboard).toBeVisible({ timeout: 30000 });
-      // 뒤로 가기의 접힘 상태를 확인하고 필요한 경우 다시 펼친 뒤 작품 검색으로 전환한다.
-      const restoredIdea = await openPublicHomeIdeaInput(dashboard);
-      await dashboard.locator('.rd-idea-modes button').nth(1).click();
-      await restoredIdea.fill('마법');
-      await dashboard.locator('.rd-idea-submit').click();
-      await expect(page).toHaveURL((url) => url.pathname === "/search" && url.searchParams.get("q") === "마법");
+      // 히어로 아래 첫 밴드에 시작 갈래가 펼쳐져 있다(접힌 입력은 없앴다).
+      const start = dashboard.locator('[data-home-band="start"]');
+      await expect(start).toBeVisible();
+      await expect(start.locator('a[href^="/create?intent=my-story"]')).toHaveCount(1);
+      await expect(start.locator('a[href="/production"]')).toHaveCount(1);
+      // "바로 그리기"는 스크립트가 꺼져 있어도 시작 화면으로 가는 주소를 갖는다.
+      await expect(dashboard.locator('.home-reel__start')).toHaveAttribute('href', '/create');
       await expect(page.locator('main h1')).toHaveCount(1);
     });
     await check(`personal workspace remains distinct from the public home ${width}`, async () => {
@@ -162,26 +151,11 @@ try {
         await page.evaluate((keys) => { for (const key of keys) localStorage.removeItem(key); }, Object.keys(seeds));
       }
     });
-    await check(`optional studio preview reveals real artwork ${width}`, async () => {
+    await check(`no studio preview or creation band below public pages ${width}`, async () => {
+      // 작업실 체험 데모는 홈의 도구 소개 칸에만 둔다. 다른 공개 화면 아래에는 그리지 않는다.
       await page.goto(`${origin}/about`, { waitUntil: 'domcontentloaded' });
-      const demo = page.locator('details.public-site-demo');
-      await expect(demo).not.toHaveAttribute('open');
-      const summary = demo.locator('summary');
-      await summary.scrollIntoViewIfNeeded();
-      await summary.focus();
-      await summary.press('Enter');
-      await expect(demo).toHaveAttribute('open');
-      await expect.poll(() => demo.locator('img').count()).toBeGreaterThan(0);
-      for (const image of await demo.locator('img').all()) {
-        await image.scrollIntoViewIfNeeded();
-        await expect(image).toBeVisible();
-        await expect.poll(() => image.evaluate((element) => element.complete && element.naturalWidth > 0),
-          { timeout: 15000, message: 'Expanded preview artwork must load' }).toBe(true);
-      }
-      await summary.focus();
-      await summary.press('Enter');
-      await expect(demo).not.toHaveAttribute('open');
-      await expect(summary).toBeFocused();
+      await expect(page.locator('main h1')).toHaveCount(1);
+      await expect(page.locator('details.public-site-demo, [data-testid="atelier-workbench"], .site-creation-compass')).toHaveCount(0);
     });
     await context.close();
   }

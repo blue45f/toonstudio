@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { aboutJourneyNeighbors, serviceFlowNext } from "./public/intro-journey";
-import { ABOUT_JOURNEY, HOME_LEARN_MORE, SERVICE_FLOW } from "./reference-home-content";
+import { ABOUT_JOURNEY, SERVICE_FLOW } from "./reference-home-content";
 
 /**
  * 홈·서비스 소개·제품 투어·브랜드 필름의 모든 내부 링크가 실제 라우트로 이어지는지 확인한다.
@@ -19,7 +19,7 @@ const MARKETING_DIR = "apps/web/src/domains/marketing";
 const STUDIO_INTRODUCTION = "apps/web/src/domains/marketing/CreatorStudioIntroduction.tsx";
 const PRODUCT_TOUR_PAGE = "apps/web/src/domains/marketing/ProductTourPage.tsx";
 const HOME_DASHBOARD = "apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx";
-const HOME_DETAILS = "apps/web/src/domains/marketing/HomeVividMore.tsx";
+const HOME_FINALE = "apps/web/src/domains/marketing/home-bands/HomeFinaleBand.tsx";
 const ABOUT_PAGES = [
   "apps/web/src/domains/legal/AboutPage.tsx",
   "apps/web/src/domains/legal/WebtoonWorkflowPage.tsx",
@@ -184,18 +184,18 @@ describe("서비스 소개 서사와 페이지 간 연결", () => {
     expect(serviceFlowNext("about")?.href).toBe("/product-tour");
     expect(serviceFlowNext("tour")?.href).toBe("/studio/new");
     expect(serviceFlowNext("start")).toBeUndefined();
-    expect(read(HOME_DASHBOARD)).toContain("<LazyHomeVividMore />");
-    expect(read(HOME_DETAILS)).toContain('<ServiceFlowNext current="home"');
+    // 홈은 마지막 밴드의 "처음이라면 서비스 소개부터" 링크 하나로 다음 칸(서비스 소개)에 잇는다.
+    expect(read(HOME_DASHBOARD)).toContain("<HomeFinaleBand");
+    expect(read(HOME_FINALE)).toContain('serviceFlowNext("home")');
     expect(about).toContain('<ServiceFlowNext current="about"');
     expect(read(PRODUCT_TOUR_PAGE)).toContain('<ServiceFlowNext current="tour"');
   });
 
-  it("소개 이전·다음 번호와 홈 '더 알아보기'가 같은 소개 순서(정본)를 따른다", () => {
+  it("소개 이전·다음 번호가 같은 소개 순서(정본)를 따른다", () => {
     // 2차 단순화로 /about의 '01~04 안내 카드'는 이전·다음 카드(AboutJourneyPager)로 합쳐졌다.
     // 번호가 각 페이지에 따로 적히지 않고 ABOUT_JOURNEY의 위치에서만 계산되는지를 확인한다.
     expect(ABOUT_JOURNEY.map((link) => aboutJourneyNeighbors(link.href).index)).toEqual([0, 1, 2, 3, 4]);
     expect(aboutJourneyNeighbors("/about").total).toBe(ABOUT_JOURNEY.length);
     expect(about).not.toMatch(/eyebrow: "0\d/u);
-    expect(HOME_LEARN_MORE.slice(0, ABOUT_JOURNEY.length)).toEqual(ABOUT_JOURNEY);
   });
 });

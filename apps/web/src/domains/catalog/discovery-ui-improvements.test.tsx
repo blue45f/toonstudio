@@ -492,9 +492,9 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
       </MemoryRouter>,
     );
     const tools = screen.getByTestId("search-page-tools");
-    const toolsImg = tools.querySelector("img") as HTMLImageElement;
-    fireEvent.error(toolsImg);
-    expect(within(tools).getByTestId("search-tools-art-fallback")).toBeTruthy();
+    // 공용 머리 그림 배정을 비워(생성형 일러스트) 검색 도구에는 그림도, 그림 실패 대체 칸도 없다.
+    expect(tools.querySelector("img")).toBeNull();
+    expect(within(tools).queryByTestId("search-tools-art-fallback")).toBeNull();
     unmountSearch();
 
     resource.read.mockReturnValue({

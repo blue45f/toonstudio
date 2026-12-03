@@ -7,7 +7,6 @@ export interface GuidedGenreStarterSpec {
   readonly startPoint: StudioProjectStartPoint;
   readonly templateId?: string;
   readonly lane: "idea" | "storyboard";
-  readonly imageUrl: string;
   readonly badgeKo: string;
   readonly badgeEn: string;
   readonly titleKo: string;
@@ -32,7 +31,6 @@ export const STUDIO_GUIDED_GENRE_STARTERS: readonly GuidedGenreStarterSpec[] = O
     startPoint: "idea",
     templateId: "webtoon-canvas",
     lane: "idea",
-    imageUrl: "/brand/studio-canvas-previews/romance.webp",
     badgeKo: "800×8000 세로형 · 줄거리부터",
     badgeEn: "800×8000 Vertical · Story first",
     titleKo: "로맨스 스크롤 웹툰",
@@ -51,7 +49,6 @@ export const STUDIO_GUIDED_GENRE_STARTERS: readonly GuidedGenreStarterSpec[] = O
     startPoint: "storyboard",
     templateId: "webtoon-vertical",
     lane: "storyboard",
-    imageUrl: "/brand/studio-canvas-previews/action.webp",
     badgeKo: "1080×8000 고화질 · 콘티부터",
     badgeEn: "1080×8000 Hi-Res · Boards first",
     titleKo: "판타지·액션 연재",
@@ -70,7 +67,6 @@ export const STUDIO_GUIDED_GENRE_STARTERS: readonly GuidedGenreStarterSpec[] = O
     startPoint: "storyboard",
     templateId: "cuttoon-square-4",
     lane: "storyboard",
-    imageUrl: "/brand/studio-canvas-previews/daily.webp",
     badgeKo: "1080×1080 정사각 · 4컷 카드",
     badgeEn: "1080×1080 Square · 4-Card",
     titleKo: "일상·공감 4컷툰",
@@ -89,7 +85,6 @@ export const STUDIO_GUIDED_GENRE_STARTERS: readonly GuidedGenreStarterSpec[] = O
     startPoint: "idea",
     templateId: "page-comic-digital-8",
     lane: "idea",
-    imageUrl: "/brand/studio-canvas-previews/fantasy.webp",
     badgeKo: "출판·단편 · 페이지 만화",
     badgeEn: "Print & Short · Page Comic",
     titleKo: "미스터리·단편 만화",

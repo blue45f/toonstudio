@@ -36,7 +36,8 @@ export function FormStepSection({ step, titleId, title, description, children, c
   return (
     <section className={cx(LAYOUT_TOKENS.formStep, className)} aria-labelledby={titleId} data-form-step={step}>
       <div className="flex items-center gap-3">
-        <span className={LAYOUT_TOKENS.formStepBadge} aria-hidden="true">
+        {/* 번호는 중립색 — 화면의 강조색은 제출 단추 하나에 둔다(layout-tokens의 formStepBadge는 강조 채움이라 쓰지 않는다). */}
+        <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-raised text-xs font-semibold text-fg-2" aria-hidden="true">
           {step}
         </span>
         <div>

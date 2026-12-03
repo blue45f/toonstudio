@@ -1,0 +1,27 @@
+/* 태블릿 셸(`data-studio-drawing-clarity-tablet`, 판정은 use-studio-clarity-tablet-shell.ts).
+ * 배치는 데스크톱 간단히와 같다(행1·행2·레일·가장자리 슬라이더). 다른 점만 여기 둔다.
+ * - 손가락·펜으로 누르는 조작은 마우스가 붙어 있어도 44×44를 지킨다.
+ * - 캔버스 위에 떠 있는 것은 줄인다: 이상이 없는 세션 진단 방패, 혼자일 때의 '함께 작업' 접힘 칩.
+ *   (둘 다 이상이 생기거나 따라가기 중이면 그대로 보인다.) */
+#studio-app-shell[data-studio-drawing-clarity-tablet=true] :is(.studio-drawing-clarity-header,.studio-drawing-clarity-context-row,.studio-drawing-clarity-rail) :is(button,[role=button],summary,select){
+  min-height:44px;
+  min-width:44px;
+}
+#studio-app-shell[data-studio-drawing-clarity-tablet=true] [data-studio-endurance-guard][data-endurance-status=healthy]{display:none}
+#studio-app-shell[data-studio-drawing-clarity-tablet=true] [data-studio-collaboration-disclosure=true][data-studio-collaboration-mobile=true]:not([data-studio-collaboration-following=true]){display:none}
+
+/* 펜 첫 입력 때 한 번 묻는 카드. 떠 있는 면이라 그림자 하나, 반경은 면 단계. */
+.studio-drawing-tablet-pen-prompt{
+  position:fixed;
+  z-index:85;
+  left:50%;
+  bottom:max(1rem,env(safe-area-inset-bottom));
+  width:min(24rem,calc(100vw - 2rem));
+  padding:12px 16px;
+  border:1px solid var(--color-line);
+  border-radius:12px;
+  background:var(--color-panel);
+  color:var(--color-fg);
+  box-shadow:var(--elevation-2);
+  translate:-50% 0;
+}

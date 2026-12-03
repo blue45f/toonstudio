@@ -80,9 +80,12 @@ function useOnlineState() {
 export function SiteRouteExperienceBoundary({
   children,
   routeTitle,
+  notFound = false,
 }: {
   readonly children: ReactNode;
   readonly routeTitle: string;
+  /** 라우터가 이 경로를 404(route id "not-found")로 그렸는지. 404에는 여정 띠를 붙이지 않는다. */
+  readonly notFound?: boolean;
 }) {
   const t = useT();
   const { pathname, search } = useLocation();
@@ -99,7 +102,7 @@ export function SiteRouteExperienceBoundary({
   const narrow = useNarrowViewport();
   const online = useOnlineState();
   const campus = useCampus();
-  const routePurposeSceneSupported = !campus && supportsRoutePurposeScene(pathname);
+  const routePurposeSceneSupported = !campus && supportsRoutePurposeScene(pathname, { notFound });
 
   useEffect(() => {
     const root = document.documentElement;

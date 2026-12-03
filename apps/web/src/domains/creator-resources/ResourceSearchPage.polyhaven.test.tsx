@@ -158,7 +158,7 @@ describe("검색 전 카테고리 행 (S4-03)", () => {
     expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
     expect(screen.queryByRole("region", { name: /대표 자료/u })).toBeNull();
     // 카테고리 확인을 시도했으므로 "검색할 때만 호출" 안내는 붙지 않는다
-    expect(screen.queryByText(/외부 API는 검색할 때만 호출해요/u)).toBeNull();
+    expect(screen.queryByText(/검색할 때만 제공처에서 결과를 가져와요/u)).toBeNull();
   });
 });
 

@@ -27,8 +27,10 @@ import "./studio-cinematic-canvas-v4.css";
 const StudioCuttoonEditorInspectorColumn = lazyRetry(() => import("./StudioCuttoonEditorInspectorColumn").then((module) => ({ default: module.StudioCuttoonEditorInspectorColumn })), "StudioCuttoonEditorInspectorColumn");
 const LazyStudioDrawingClarityPaneHeading = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityPaneHeading })), "StudioDrawingClarityPaneHeading");
 const LazyStudioDrawingClarityRail = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityRail })), "StudioDrawingClarityRail");
+const LazyStudioEditorNotices = lazyRetry(() => import("./StudioUndoNotice"), "StudioEditorNotices");
 const LazyStudioBrushWorkbenchDock = lazy(() => import("../brush/StudioBrushWorkbenchDock").then((module) => ({ default: module.StudioBrushWorkbenchDock })));
 
+const RAIL_SKELETON_CELLS = [0, 1, 2, 3, 4, 5, 6] as const;
 const TOOL_RAIL_LAYOUT = { version: 2, xRatio: 0.02, yRatio: 0.1, width: 96, height: 720, dock: "free", positionLocked: false, sizeLocked: false } as const;
 
 export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) {
@@ -389,7 +391,10 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
         <StudioCharmBarSlotLazy session={s} />
         {/* 좌측 기본 그리기 레일 — 시각 순서(order:-1)와 DOM·Tab 순서를 일치시켜 WCAG 2.4.3 포커스 순서를 보존한다. */}
         {compact ? (
-          <Suspense fallback={<div aria-hidden="true" data-studio-clarity-rail-loading="true" className="studio-drawing-clarity-rail hidden md:flex" />}>
+          <Suspense fallback={<div aria-hidden="true" data-studio-clarity-rail-loading="true" className="studio-drawing-clarity-rail hidden md:flex">
+            {/* 정적 뼈대: 실제 레일 7칸과 같은 자리(반짝임 없음). */}
+            {RAIL_SKELETON_CELLS.map((cell) => <span key={cell} className="size-11 shrink-0 rounded-lg bg-raised" />)}
+          </div>}>
             <LazyStudioDrawingClarityRail session={s} pinnedHostRef={setPinnedToolHost} />
           </Suspense>
         ) : null}
@@ -443,6 +448,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
             </div>
           </div>
         </div>
+        <Suspense fallback={null}><LazyStudioEditorNotices /></Suspense>
         <StudioCuttoonEditorPanels {...s} />
         <StudioCuttoonEditorSessionDialogs {...s} />
         <StudioWorkspaceArrangementToolbar disabled={compact || isMobile || canvasOnlyMode || mobileImmersive || presentationPanelsHidden} />

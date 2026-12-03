@@ -1,4 +1,4 @@
-import { translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision, formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
+import { translateBilingualValueForActiveLocale, useBilingualI18nRevision, formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
   Clock3,
@@ -13,7 +13,6 @@ import {
 
 import { AboutSectionNav } from "./AboutSectionNav";
 import { EngineeringArchitectureDiagram } from "./technology/EngineeringArchitectureDiagram";
-import { BLUEPRINT_GRID_STYLE } from "./technology/engineering-blueprint";
 import { EngineeringChapterLibrary } from "./technology/EngineeringChapterLibrary";
 import { EngineeringHubStatusStrip } from "./technology/EngineeringHubStatusStrip";
 import {
@@ -42,7 +41,6 @@ import {
 import { HardwareAccelerationEvidenceSection } from "./technology/HardwareAccelerationEvidenceSection";
 import { RoleWorkflowVisualizerSection } from "./technology/RoleWorkflowVisualizerSection";
 import { TechnologyStackShowcase } from "./technology/TechnologyStackShowcase";
-import { TechnologyVisualGalleryStrip } from "./technology/TechnologyVisualGalleryStrip";
 import { TechnologyInteractiveShowcaseSection } from "./technology/interactive-showcase/TechnologyInteractiveShowcaseSection";
 
 import Link from "@/shared/navigation/router-link";
@@ -53,7 +51,6 @@ import { cx } from "@/shared/lib/cx";
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("TechnologyPage", ko, en);
 
-const STATIC_SCOPE = "domains.legal.TechnologyPage";
 
 const SHOWN_STATUSES = ["live", "configured", "experimental", "documented"] as const satisfies readonly EngineeringStatus[];
 
@@ -88,23 +85,17 @@ function PathCard({ page, last }: { readonly page: EngineeringPageEntry; readonl
       <Link
         href={page.href}
         className={cx(
-          "group flex w-full flex-col gap-4 rounded-3xl border p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+          "group flex w-full flex-col gap-4 rounded-xl border p-5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
           deck
-            ? "border-accent/60 bg-accent-soft/35 hover:border-accent"
-            : "border-line/70 bg-card/65 hover:border-accent/45 hover:bg-raised/70",
+            ? "border-line-strong bg-card hover:bg-raised"
+            : "border-line bg-card hover:border-line-strong hover:bg-raised",
         )}
       >
         <span className="flex items-center justify-between gap-3">
-          <span
-            className={cx(
-              "grid size-10 place-items-center rounded-full font-display text-base font-black",
-              deck ? "bg-accent text-on-accent" : "bg-accent-soft text-accent",
-            )}
-            aria-hidden="true"
-          >
+          <span className="font-display text-sm font-bold tabular-nums text-fg-3" aria-hidden="true">
             {page.step}
           </span>
-          <Icon size={20} className={deck ? "text-accent" : "text-fg-3 group-hover:text-accent"} aria-hidden="true" />
+          <Icon size={20} className="text-fg-3" aria-hidden="true" />
         </span>
         <span className="grid gap-2">
           <span className="text-lg font-black text-fg">
@@ -118,16 +109,16 @@ function PathCard({ page, last }: { readonly page: EngineeringPageEntry; readonl
             {deck ? <Presentation size={13} aria-hidden="true" /> : <Clock3 size={13} aria-hidden="true" />}
             {pageMeta(page)}
           </span>
-          <span className="inline-flex items-center gap-1 text-accent">
+          <span className="inline-flex items-center gap-1 text-fg-2">
             {deck ? bi("발표하기", "Present") : bi("열기", "Open")}
-            <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
+            <ArrowRight size={14} aria-hidden="true" />
           </span>
         </span>
       </Link>
       {!last ? (
         <ArrowRight
           size={18}
-          className="absolute -right-[1.05rem] top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-canvas text-accent xl:block"
+          className="absolute -right-[1.05rem] top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-canvas text-fg-3 xl:block"
           aria-hidden="true"
         />
       ) : null}
@@ -149,18 +140,15 @@ export function TechnologyPage() {
 
   return (
     <PageShell surfaceKind="explanation">
-      <header className="relative overflow-hidden rounded-[2rem] border border-line/70 bg-panel/65 shadow-sm">
-        <div aria-hidden="true" className="absolute inset-0" style={BLUEPRINT_GRID_STYLE} />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-panel via-panel/80 to-panel/20" />
-        <div className="relative px-6 py-6 sm:px-9 sm:py-7">
-          <p className="eyebrow text-accent">TOONSTUDIO ENGINEERING</p>
-          <h1 className="mt-3 max-w-3xl text-balance break-keep text-3xl font-black tracking-tight text-fg sm:text-4xl">
+      <header className="rounded-2xl border border-line bg-panel">
+        <div className="px-6 py-6 sm:px-9 sm:py-7">
+          <h1 className="max-w-3xl text-balance break-keep text-3xl font-black tracking-tight text-fg sm:text-4xl">
             {bi("브라우저에서 웹툰 제작 스튜디오를 만들기까지.", "How we built a webtoon production studio in the browser.")}
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">
             {bi(
-              "ToonStudio를 어떻게 만들었는지 한곳에 모았습니다. 구조와 쓰인 재료, 그렇게 고른 이유, 실패했을 때 돌아가는 길까지 다룹니다.",
-              "The structure, the materials, the reasons behind each choice and the fallbacks when something fails: how ToonStudio is built, in one place.",
+              "ToonStudio의 구조와 쓰인 재료, 그렇게 고른 이유, 실패했을 때 돌아가는 길을 적었습니다.",
+              "How ToonStudio is built: the structure, the materials, the reasons behind each choice and the fallbacks when something fails.",
             )}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -190,7 +178,7 @@ export function TechnologyPage() {
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card/70 px-4 py-2.5 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Plug size={16} aria-hidden="true" />
-              {bi("MCP · CLI · 플러그인 연동", "MCP, CLI & plugins")}
+              {bi("외부 도구 연결", "Connect other tools")}
             </Link>
             <p className="text-xs font-bold text-fg-3">
               {formatI18nTemplate(String(bi("챕터 {value0}개 · 전체 읽기 약 {value1}분", "{value0} chapters · about {value1} min in total")), {
@@ -214,7 +202,6 @@ export function TechnologyPage() {
       <section className="mt-12 sm:mt-14" aria-labelledby="engineering-path-title">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <p className="eyebrow text-accent">{translateCurrentStaticSourceText(STATIC_SCOPE, "en", "TALK PATH · 5 STEPS")}</p>
             <h2 id="engineering-path-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
               {bi("발표 동선: 이야기에서 발표까지 다섯 단계", "Talk path: five steps from story to presentation")}
             </h2>
@@ -236,7 +223,6 @@ export function TechnologyPage() {
       <section className="mt-12 sm:mt-16" aria-labelledby="engineering-architecture-title">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <p className="eyebrow text-accent">{translateCurrentStaticSourceText(STATIC_SCOPE, "en", "ARCHITECTURE MAP")}</p>
             <h2 id="engineering-architecture-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
               {bi("원본은 기기에, 원장은 서버에, 실시간은 엣지에", "Sources on the device, ledgers on the server, realtime at the edge")}
             </h2>
@@ -249,13 +235,13 @@ export function TechnologyPage() {
           </div>
           <Link
             href={findEngineeringPage("architecture").href}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong px-4 py-2.5 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {bi("아키텍처 해설에서 자세히 보기", "More in the architecture guide")}
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
-        <div className="mt-7 rounded-[2rem] border border-line/70 bg-panel/65 p-4 shadow-sm sm:p-6">
+        <div className="mt-7 rounded-2xl border border-line bg-panel p-4 sm:p-6">
           <EngineeringArchitectureDiagram />
         </div>
         <p className="mt-3 text-xs leading-6 text-fg-3">
@@ -274,10 +260,8 @@ export function TechnologyPage() {
       <HardwareAccelerationEvidenceSection className="mt-10 sm:mt-12" />
 
       <TechnologyInteractiveShowcaseSection className="mt-10 sm:mt-12" />
-      <TechnologyVisualGalleryStrip className="mt-10 sm:mt-12" />
 
       <section className="pb-12 sm:pb-16" aria-labelledby="engineering-films-title">
-        <p className="eyebrow text-accent">{translateCurrentStaticSourceText(STATIC_SCOPE, "en", "WATCH THE PRODUCT")}</p>
         <h2 id="engineering-films-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
           {bi("실제 제품 화면으로 보는 기술", "See the technology in the real product")}
         </h2>
@@ -289,11 +273,11 @@ export function TechnologyPage() {
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2" aria-label={bi("제품 영상과 연동 안내", "Product tour and integration guide")}>
           <li>
-            <Link href="/product-tour" className="group grid h-full overflow-hidden rounded-2xl border border-line/70 bg-card/65 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+            <Link href="/product-tour" className="group grid h-full overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
               <span className="relative block aspect-video overflow-hidden bg-panel">
-                <img src="/brand/toonstudio-product-tour-poster.jpg" alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
-                <span className="absolute inset-0 grid place-items-center bg-gradient-to-t from-canvas/60 via-transparent to-transparent">
-                  <span className="grid size-12 place-items-center rounded-full bg-accent text-on-accent shadow-lg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
+                <img src="/brand/toonstudio-product-tour-poster.jpg" alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover" />
+                <span className="absolute inset-0 grid place-items-center">
+                  <span className="grid size-12 place-items-center rounded-full bg-canvas/85 text-fg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
                 </span>
                 <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">4:52</span>
               </span>
@@ -307,11 +291,11 @@ export function TechnologyPage() {
             </Link>
           </li>
           <li>
-            <Link href="/integrations" className="group flex h-full flex-col justify-between gap-4 rounded-2xl border border-line/70 bg-card/65 p-5 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+            <Link href="/integrations" className="group flex h-full flex-col justify-between gap-4 rounded-xl border border-line bg-card p-5 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
               <div className="space-y-2.5">
-                <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
+                <span className="inline-flex items-center gap-2 text-xs font-bold text-fg-2">
                   <Plug size={14} aria-hidden="true" />
-                  {bi("MCP · CLI · 플러그인 연동", "MCP, CLI & plugin guide")}
+                  {bi("외부 도구 연결", "Connect other tools")}
                 </span>
                 <h3 className="text-lg font-black text-fg break-keep">
                   {bi("AI 에이전트·로컬 CLI·3D 브리지 바로 붙이기", "Connect AI agents, local CLI and 3D bridges")}
@@ -323,9 +307,9 @@ export function TechnologyPage() {
                   )}
                 </p>
               </div>
-              <span className="flex items-center justify-between gap-3 border-t border-line/60 pt-3 text-sm font-bold text-accent">
+              <span className="flex items-center justify-between gap-3 border-t border-line pt-3 text-sm font-bold text-fg-2">
                 <span>{bi("연동 안내 열기", "Open integration guide")}</span>
-                <ArrowRight size={17} className="shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                <ArrowRight size={17} className="shrink-0" aria-hidden="true" />
               </span>
             </Link>
           </li>
@@ -335,7 +319,6 @@ export function TechnologyPage() {
       <section className="pb-12 sm:pb-16" aria-labelledby="engineering-atlas-title">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <p className="eyebrow text-accent">{translateCurrentStaticSourceText(STATIC_SCOPE, "en", "TECH ATLAS")}</p>
             <h2 id="engineering-atlas-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
               {bi("쓰인 기술을 한 장씩: 기술 도감", "One card per technology: the tech atlas")}
             </h2>
@@ -348,7 +331,7 @@ export function TechnologyPage() {
           </div>
           <Link
             href="/about/technology/atlas"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line-strong px-4 py-2.5 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {bi("도감 전체 열기", "Open the whole atlas")}
             <ArrowRight size={16} aria-hidden="true" />
@@ -410,7 +393,6 @@ export function TechnologyPage() {
       <section className="py-12 sm:py-16" aria-labelledby="engineering-status-title">
         <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:gap-14">
           <div>
-            <p className="eyebrow text-accent">{translateCurrentStaticSourceText(STATIC_SCOPE, "en", "VERIFIED STATUS")}</p>
             <h2 id="engineering-status-title" className="mt-4 max-w-lg text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
               {bi("코드가 있다는 이유만으로 운영 기능이라고 부르지 않습니다.", "Code existence alone does not make a capability live.")}
             </h2>
@@ -438,13 +420,12 @@ export function TechnologyPage() {
       <EngineeringChapterLibrary />
 
       <section
-        className="mt-14 rounded-[2rem] border border-line/70 bg-panel/70 p-6 shadow-sm sm:mt-16 sm:p-8 lg:p-10"
+        className="mt-14 rounded-2xl border border-line bg-panel p-6 sm:mt-16 sm:p-8 lg:p-10"
         aria-labelledby="engineering-transparency-title"
       >
         <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <ShieldCheck size={24} className="text-accent" aria-hidden="true" />
-            <p className="mt-5 eyebrow text-accent">{translateCurrentStaticSourceText(STATIC_SCOPE, "en", "TRANSPARENCY WITHOUT SECRET EXPOSURE")}</p>
             <h2 id="engineering-transparency-title" className="mt-3 max-w-3xl text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
               {bi("판단에 필요한 근거는 공개하고, 공격에 도움이 되는 운영 비밀은 보호합니다.", "Publish evidence needed for judgment while protecting operational secrets.")}
             </h2>

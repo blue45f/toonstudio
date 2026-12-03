@@ -4,7 +4,7 @@ import { apiFetch, apiPath } from "@/platform/api";
 import type { OrganizationSsoDiscoverResult } from "@toonstudio/contracts/organization-sso";
 
 /**
- * 회사 계정(SSO) 로그인 카드. 회사 이메일로 SSO 제공자를 찾고,
+ * 회사 계정(SSO) 로그인. 로그인 폼의 '회사 계정으로 로그인' 펼침 안에 그려져 제목은 펼침 줄이 맡는다. 회사 이메일로 SSO 제공자를 찾고,
  * 찾은 제공자의 로그인 시작으로 이동한다. 제공자가 없으면 안내만 한다.
  */
 export function SsoLoginCard() {
@@ -52,18 +52,14 @@ export function SsoLoginCard() {
   return (
     <section
       aria-label={bt("회사 계정으로 로그인", "Sign in with a company account")}
-      className="rounded-xl border border-line bg-card px-3.5 py-3"
     >
-      <h3 className="text-sm font-semibold text-fg-2">
-        {bt("회사 계정으로 로그인", "Sign in with a company account")}
-      </h3>
-      <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {bt(
           "구글 워크스페이스·Entra ID 같은 회사 계정으로 로그인해요. 회사 이메일을 입력하면 로그인할 수 있는 회사 계정을 찾아요.",
           "Sign in with Google Workspace, Entra ID, or another company account. Enter your work email to find it.",
         )}
       </p>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="sso-login-email">
           {bt("회사 이메일", "Work email")}
         </label>
@@ -71,7 +67,7 @@ export function SsoLoginCard() {
           id="sso-login-email"
           type="email"
           autoComplete="email"
-          className="min-h-11 flex-1 rounded-xl border border-line bg-canvas px-3 text-sm text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="min-h-11 min-w-[12rem] flex-1 rounded-xl border border-line bg-canvas px-3 text-sm text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           value={email}
           placeholder="name@example.com"
           onChange={(event) => setEmail(event.target.value)}
@@ -86,7 +82,7 @@ export function SsoLoginCard() {
           type="button"
           disabled={busy}
           onClick={() => void discover()}
-          className="min-h-11 rounded-xl bg-accent px-4 text-sm font-bold text-white outline-none transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+          className="min-h-11 grow whitespace-nowrap rounded-xl border border-line-strong bg-raised px-4 text-sm font-semibold text-fg outline-none transition-colors hover:border-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
         >
           {bt("회사 계정 찾기", "Find company account")}
         </button>

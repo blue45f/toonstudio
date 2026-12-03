@@ -7,12 +7,16 @@ import {
 } from "../drawing/studio-pressure-curve-and-colordrop";
 import {
   DEFAULT_QUICK_MENU_SLOTS,
+  QUICK_MENU_ACTION_LABELS_EN,
+  QUICK_MENU_ACTION_LABELS_KO,
   type QuickMenuActionId,
   type QuickMenuSlot,
 } from "../drawing/studio-quickmenu-and-quickshape";
 import { loadQuickMenuSlots } from "../drawing/studio-quickmenu-preferences";
-import { Columns2, Compass, FlipHorizontal2, Gauge, Lock, Magnet, Minus, Plus, Shapes, SlidersHorizontal, Unlock } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Compass, Gauge, Minus, Plus, SlidersHorizontal } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+
+import { studioUiDensityAllows, type StudioUiDensityMode } from "../studio-ui-density";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
@@ -40,10 +44,16 @@ import {
   type StudioDrawingErgonomicsSymmetryType,
   type StudioDrawingHandedness,
 } from "./studio-drawing-ergonomics-presets";
-import { StudioDrawingInputHudStrip, StudioDrawingWorkflowStagePills } from "./StudioDrawingInputHudStrip";
+import { StudioDrawingAuxGuideChips, StudioDrawingInputHudStrip, StudioDrawingWorkflowStagePills } from "./StudioDrawingInputHudStrip";
 import { StudioDrawingErgonomicsOverlays } from "./StudioDrawingErgonomicsOverlays";
 import { StudioLiveFoleyFeelControls } from "./StudioLiveFoleyFeelControls";
-import { setStudioPressureCurvePreset } from "./studio-live-stroke-foley-bridge";
+import { cycleLiveFoleyPreset, getLiveFoleyState, setStudioPressureCurvePreset, subscribeLiveFoleyState } from "./studio-live-stroke-foley-bridge";
+import { cycleLiveNibVfxMode, getLiveNibVfxMode, subscribeLiveNibVfxMode } from "./studio-live-nib-vfx-bridge";
+import { cycleStudioTactileReliefMode, getStudioTactileReliefMode, hydrateInteractiveStudioTactileReliefMode, subscribeStudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
+import { StudioDrawingOptionsPopoverFrame, StudioDrawingZoomMenu } from "./StudioDrawingOptionsRowControls";
+import { StudioDrawingEngineStatusChip, StudioDrawingOptionSegments } from "./StudioDrawingOptionSegments";
+import { studioRowPopoverAnchor, useStudioRowPopoverDismiss, type StudioRowPopoverAnchor } from "./use-studio-row-popover";
+import type { StudioDrawingOptionActions, StudioDrawingOptionId } from "./studio-drawing-option-commands";
 import { loadRadialQuickMenuSlots } from "./studio-radial-quickmenu-preferences";
 
 import "./StudioDrawingJewelChrome.css";
@@ -122,13 +132,28 @@ export type StudioDrawingErgonomicsSession = Pick<
   readonly setEyedropperActive?: (next: boolean) => void;
   readonly canvasOnlyMode?: boolean;
   readonly setCanvasOnlyMode?: (action: boolean | ((current: boolean) => boolean)) => void;
+  /** 밀도. 없으면 전체(지금 배치)로 본다. 간단히·집중은 옵션 토글을 `옵션` 팝오버로 모은다. */
+  readonly uiDensityMode?: StudioUiDensityMode;
+  readonly studioMenubarContentHandlers?: { readonly zoomToFit?: () => void };
+  /** 채우기는 선택 도구 위에서 켜지는 모드다. 색을 쓰는 도구라 색 칩을 보인다. */
+  readonly advancedFillActive?: boolean;
+  readonly advancedFillArmed?: boolean;
 };
+
+/** 팝오버 안 필기음·펜촉 효과·실물 질감 칩이 눌림으로 보이는지(StudioLiveFoleyFeelControls와 같은 판정). */
+function readLiveFeelPressed() {
+  const foley = getLiveFoleyState();
+  return { foley: !foley.muted && foley.preset !== "silent-focus", nib: getLiveNibVfxMode() !== "off", tactile: getStudioTactileReliefMode() !== "off" };
+}
 
 /** 현재 브러시와 두께를 먼저 배치하고 제작 단계 바로가기·멀티 입력 HUD를 같은 줄 끝에 둔다. */
 export function StudioDrawingQuickErgonomicsBar({
   session: s,
+  onOptionActions,
 }: {
   readonly session: StudioDrawingErgonomicsSession;
+  /** 옮긴 옵션 토글을 검색(F1·⌘K)에서 실행하도록 처리기를 올려 보낸다. */
+  readonly onOptionActions?: (actions: StudioDrawingOptionActions | null) => void;
 }) {
   const clarity = useStudioDrawingClarity();
   const bt = useBilingual("studio.drawingClarity");
@@ -137,11 +162,36 @@ export function StudioDrawingQuickErgonomicsBar({
   const [quickWheelOpen, setQuickWheelOpen] = useState(false);
   const [quickWheelAnchor, setQuickWheelAnchor] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [miniDockOpen, setMiniDockOpen] = useState(false);
-  const [auxCollapsed, setAuxCollapsed] = useState(false);
+  // 전체: 옵션 토글을 줄에 펼쳐 두고 '옵션'은 접기 버튼. 간단히·집중: 접힘이 기본이고 펼치면 팝오버로 뜬다.
+  const optionsInline = studioUiDensityAllows(s.uiDensityMode ?? "full", "context-aux");
+  const showWorkflowStages = studioUiDensityAllows(s.uiDensityMode ?? "full", "workflow-stages");
+  const [auxState, setAuxState] = useState({ inline: optionsInline, collapsed: !optionsInline });
+  if (auxState.inline !== optionsInline) setAuxState({ inline: optionsInline, collapsed: !optionsInline });
+  const auxCollapsed = auxState.inline === optionsInline ? auxState.collapsed : !optionsInline;
+  const setAuxCollapsed = (next: boolean) => setAuxState({ inline: optionsInline, collapsed: next });
+  const [optionsAnchor, setOptionsAnchor] = useState<StudioRowPopoverAnchor | null>(null);
+  const optionsTriggerRef = useRef<HTMLElement | null>(null);
+  const optionsPanelRef = useRef<HTMLDivElement>(null);
+  const optionsPanelId = useId();
+  const optionsPopoverOpen = !optionsInline && !auxCollapsed && optionsAnchor !== null;
+  useStudioRowPopoverDismiss(optionsPopoverOpen, () => setAuxCollapsed(true), [optionsTriggerRef, optionsPanelRef], () => optionsTriggerRef.current);
   const [localZenFocus, setLocalZenFocus] = useState(false);
+  const [liveFeel, setLiveFeel] = useState(() => readLiveFeelPressed());
+  useEffect(() => {
+    const sync = () => setLiveFeel((current) => {
+      const next = readLiveFeelPressed();
+      return next.foley === current.foley && next.nib === current.nib && next.tactile === current.tactile ? current : next;
+    });
+    // 칩이 팝오버 안에 있어 아직 마운트되지 않았어도 저장된 실물 질감 설정을 먼저 읽는다(칩과 같은 수화).
+    hydrateInteractiveStudioTactileReliefMode();
+    sync();
+    const stops = [subscribeLiveFoleyState(sync), subscribeLiveNibVfxMode(sync), subscribeStudioTactileReliefMode(sync)];
+    return () => stops.forEach((stop) => stop());
+  }, []);
   const [handedness, setHandedness] = useState<StudioDrawingHandedness>(() => readStudioShellHandedness());
   const [shortcutCue, setShortcutCue] = useState<StudioShortcutHudCue | null>(null);
   const quickWheelTriggerRef = useRef<HTMLButtonElement>(null);
+  const colorInputRef = useRef<HTMLInputElement>(null);
   const miniDockTriggerRef = useRef<HTMLButtonElement>(null);
   const activePressurePreset = s.pressureCurvePreset ?? localPressurePreset;
   const activePressureCurve = PRESSURE_CURVE_PRESETS[activePressurePreset];
@@ -199,7 +249,8 @@ export function StudioDrawingQuickErgonomicsBar({
   const stabilizerSafe = Math.max(0, Math.min(3, Math.round(Number.isFinite(s.stabilizer) ? s.stabilizer : 0)));
   const stabilizerLabel = formatStabilizerLabel(s.stabilizer, bt);
   const optionsLiveSummary = `${bt("현재 도구", "Current tool")} ${activeBrushName}, ${bt("두께", "Size")} ${roundedWidth}px, ${bt("불투명도", "Opacity")} ${opacityPercent}%, ${stabilizerLabel}, ${bt("배율", "Zoom")} ${zoomPercent}%`;
-  const activeAuxCount = countActiveAuxiliaryTools({
+  // `옵션 · N개 켜짐`의 N은 팝오버 안에서 눌림으로 보이는 토글 수와 같아야 한다(필기음·펜촉 효과·실물 질감 포함).
+  const activeAuxCount = (liveFeel.foley ? 1 : 0) + (liveFeel.nib ? 1 : 0) + (liveFeel.tactile ? 1 : 0) + countActiveAuxiliaryTools({
     stabilizer: stabilizerSafe,
     pressurePreset: activePressurePreset,
     quickShapeEnabled: activeQuickShapeEnabled,
@@ -228,7 +279,7 @@ export function StudioDrawingQuickErgonomicsBar({
     setLocalZenFocus(next);
     syncStudioShellZenFocus(next);
     s.setCanvasOnlyMode?.(next);
-    pushCue("Z", bt("Zen 집중", "Zen focus"), next ? bt("켜짐", "On") : bt("꺼짐", "Off"));
+    pushCue("`", bt("화면 넓게", "Canvas only"), next ? bt("켜짐", "On") : bt("꺼짐", "Off"));
   }, [bt, pushCue, s, zenFocus]);
 
   const handleToggleHandedness = useCallback(() => {
@@ -254,22 +305,35 @@ export function StudioDrawingQuickErgonomicsBar({
     s.setZoom(1);
   }, [bt, pushCue, s, zoomDisabled]);
 
+  // 퀵 휠 '화면 맞춤'은 원고 전체 보기다(예전에는 100%로 가는 오류가 있었다).
+  const fitCanvas = useCallback(() => {
+    if (zoomDisabled) return;
+    pushCue("0", bt("원고 전체 보기", "Fit draft"));
+    if (s.studioMenubarContentHandlers?.zoomToFit) s.studioMenubarContentHandlers.zoomToFit();
+    else resetZoomToActualPixel();
+  }, [bt, pushCue, resetZoomToActualPixel, s, zoomDisabled]);
+
   const handleQuickWheelAction = useCallback(
-    (actionId: QuickMenuActionId, labelKo: string) => {
-      pushCue("Q", labelKo);
+    (actionId: QuickMenuActionId) => {
+      pushCue("Q", bt(QUICK_MENU_ACTION_LABELS_KO[actionId], QUICK_MENU_ACTION_LABELS_EN[actionId]));
       if (actionId === "undo") { s.undo?.(); }
+      else if (actionId === "cycle-stabilizer") { s.setStabilizer((current) => cycleStudioStabilizerStrength(current)); }
+      else if (actionId === "toggle-quickshape") { quickShapeToggleRef.current(); }
+      else if (actionId === "toggle-size-lock") { s.studioOptionsBarsHandlers?.toggleSizeLock?.(); }
+      else if (actionId === "cycle-symmetry") { s.changeStudioSymmetryType?.(resolveNextSymmetryMode(s.symmetryType)); }
+      else if (actionId === "toggle-webtoon-guides") { s.setShowWebtoonGuides((visible) => !visible); }
       else if (actionId === "redo") { s.redo?.(); }
       else if (actionId === "eyedropper") { s.setEyedropperActive?.(true); }
       else if (actionId === "flip-canvas-h") {
         if (s.studioOptionsBarsHandlers?.flipCanvasHorizontal) s.studioOptionsBarsHandlers.flipCanvasHorizontal();
         else s.toggleCanvasFlipX?.();
-      } else if (actionId === "fit-canvas") { resetZoomToActualPixel(); }
+      } else if (actionId === "fit-canvas") { fitCanvas(); }
       else if (actionId === "toggle-alpha-lock" || actionId === "toggle-clipping-mask" || actionId === "merge-down" || actionId === "clear-layer") {
         const trigger = quickWheelTriggerRef.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : document.body);
         clarity?.open("layers", trigger);
       } else if (actionId === "colordrop-fill") { s.activatePrimaryCanvasTool("draw", "pen"); }
     },
-    [clarity, pushCue, resetZoomToActualPixel, s],
+    [bt, clarity, fitCanvas, pushCue, s],
   );
 
   useEffect(() => {
@@ -288,6 +352,84 @@ export function StudioDrawingQuickErgonomicsBar({
     return () => window.removeEventListener("keydown", handleGlobalQuickWheelKey);
   }, [blocked]);
 
+  const cycleStabilizer = () => s.setStabilizer((current) => cycleStudioStabilizerStrength(current));
+  const applyPressurePreset = (next: PressureCurvePresetId) => {
+    setLocalPressurePreset(next);
+    setStudioPressureCurvePreset(mapPressurePresetToFoleyCurve(next));
+    s.onChangePressureCurvePreset?.(next, PRESSURE_CURVE_PRESETS[next]);
+  };
+  const toggleQuickShape = () => {
+    const next = !activeQuickShapeEnabled;
+    setLocalQuickShapeEnabled(next);
+    s.onToggleQuickShapeSnap?.(next);
+  };
+  const quickShapeToggleRef = useRef(toggleQuickShape);
+  useEffect(() => { quickShapeToggleRef.current = toggleQuickShape; });
+  const toggleOptions = (trigger: HTMLElement) => {
+    optionsTriggerRef.current = trigger;
+    if (!optionsInline) setOptionsAnchor(studioRowPopoverAnchor(trigger));
+    setAuxCollapsed(!auxCollapsed);
+  };
+  const drawingTool = s.tool === "draw";
+  const colorTool = (drawingTool && activeDrawMode !== "eraser") || Boolean(s.advancedFillActive || s.advancedFillArmed);
+  const optionRunRef = useRef<Partial<Record<StudioDrawingOptionId, () => void>>>({});
+  const optionRuns: Partial<Record<StudioDrawingOptionId, () => void>> = {
+    stabilizer: cycleStabilizer,
+    quickshape: toggleQuickShape,
+    "size-lock": s.studioOptionsBarsHandlers?.toggleSizeLock,
+    foley: () => { cycleLiveFoleyPreset(); },
+    "nib-vfx": () => { cycleLiveNibVfxMode(); },
+    tactile: () => { cycleStudioTactileReliefMode(); },
+    symmetry: s.changeStudioSymmetryType ? () => s.changeStudioSymmetryType?.(resolveNextSymmetryMode(s.symmetryType)) : undefined,
+    "quick-wheel": () => { setQuickWheelAnchor(null); setQuickWheelOpen((open) => !open); },
+    "mini-dock": () => setMiniDockOpen((open) => !open),
+    zen: handleToggleZenFocus,
+    handedness: handleToggleHandedness,
+    // 색 칩은 집중 화면 구성 등에서 숨을 수 있다. 검색에서 고르면 펜을 들고 같은 색 칩을 연다.
+    color: s.setColor ? () => {
+      if (!colorTool) s.activatePrimaryCanvasTool("draw", "pen");
+      requestAnimationFrame(() => {
+        const input = colorInputRef.current;
+        try { input?.showPicker(); } catch { input?.click(); }
+      });
+    } : undefined,
+  };
+  useEffect(() => { optionRunRef.current = optionRuns; });
+  useEffect(() => {
+    if (!onOptionActions) return;
+    onOptionActions({
+      run: (id) => {
+        const action = optionRunRef.current[id];
+        if (!action) return false;
+        action();
+        return true;
+      },
+      blocked,
+      blockedReason,
+    });
+    return () => onOptionActions(null);
+  }, [blocked, blockedReason, onOptionActions]);
+
+  const zoomKeycap = (id: "fit-view" | "actual-size-view") =>
+    drawingCommandShortcut(s.appSettings, id, "").title.split(" · ")[1]?.replace("Ctrl/⌘+", "⌘");
+  const optionsStrip = (
+    <StudioDrawingInputHudStrip
+      layout={optionsInline ? "inline" : "options"}
+      showOptions={optionsInline || drawingTool}
+      optionsPanelId={optionsPopoverOpen ? optionsPanelId : undefined}
+      activeAuxCount={activeAuxCount}
+      auxCollapsed={auxCollapsed}
+      onToggleAuxCollapsed={toggleOptions}
+      zenFocus={zenFocus}
+      onToggleZenFocus={handleToggleZenFocus}
+      handedness={handedness}
+      onToggleHandedness={handleToggleHandedness}
+      tool={s.tool}
+      blocked={blocked}
+    />
+  );
+  const wrapOptions = (pod: ReactNode) => optionsInline || !optionsAnchor ? pod
+    : <StudioDrawingOptionsPopoverFrame id={optionsPanelId} anchor={optionsAnchor} panelRef={optionsPanelRef}>{pod}</StudioDrawingOptionsPopoverFrame>;
   const miniDockMode: StudioContextMiniDockMode = s.bg3dOpen ? "bg3d" : activeDrawMode === "eraser" ? "eraser" : s.tool === "select" ? "select" : "pen";
 
   return (
@@ -303,6 +445,7 @@ export function StudioDrawingQuickErgonomicsBar({
       data-studio-draw-options="true"
       data-studio-active-draw-mode={activeDrawMode}
       data-studio-compact-aux-collapsed={auxCollapsed ? "true" : "false"}
+      data-studio-context-aux={optionsInline ? "inline" : "popover"}
       data-studio-zen-focus={zenFocus ? "true" : "false"}
       data-studio-handedness={handedness}
     >
@@ -313,7 +456,7 @@ export function StudioDrawingQuickErgonomicsBar({
         data-studio-instrument-pod="brush"
         aria-label={bt("브러시, 두께 및 주 색", "Brush, size, and primary color")}
       >
-        <button
+        {optionsInline || drawingTool ? <button
           type="button"
           className="studio-drawing-ergonomics-chip"
           disabled={blocked}
@@ -339,7 +482,8 @@ export function StudioDrawingQuickErgonomicsBar({
             }
             clarity?.open("brush", event.currentTarget);
           }}
-          title={blocked && blockedReason ? blockedReason : bt("클릭해 브러시·지우개 프리셋 선택 창 열기", "Open brush and eraser preset catalog")}
+          data-tooltip={bt("브러시", "Brushes")}
+          data-tooltip-description={blocked ? undefined : bt("펜과 지우개 종류를 골라요.", "Pick a pen or eraser.")}
         >
           <span
             aria-hidden="true"
@@ -351,9 +495,10 @@ export function StudioDrawingQuickErgonomicsBar({
           />
           <span className="studio-drawing-brush-label">{bt("브러시", "Brushes")}</span><span className="studio-drawing-brush-name">{activeBrushName}</span>
           <StudioToolArtwork tool={activeDrawMode === "eraser" ? "eraser" : "brush"} className="studio-brush-picker-art" />
-        </button>
+        </button> : null}
 
-        <div
+        {/* 간단히: 두께는 가장자리 세로 슬라이더와 [ ] 키로 */}
+        {optionsInline ? <div
           className="studio-drawing-stepper"
           role="group"
           aria-label={bt("브러시 두께 빠른 조절", "Quick brush size control")}
@@ -376,7 +521,8 @@ export function StudioDrawingQuickErgonomicsBar({
             aria-label={bt("브러시 크기 줄이기", "Decrease brush size")}
             aria-describedby={minWidthDisabled && minWidthReason ? (blocked ? blockedReasonId : minWidthReasonId) : widthReadoutId}
             data-studio-disabled-reason={minWidthDisabled ? minWidthReason : undefined}
-            title={minWidthDisabled && minWidthReason ? `${decrease.title} — ${minWidthReason}` : decrease.title}
+            data-tooltip={decrease.label}
+            data-tooltip-shortcut={decrease.display}
             aria-keyshortcuts={decrease["aria-keyshortcuts"]}
           >
             <Minus size={17} aria-hidden />
@@ -388,10 +534,8 @@ export function StudioDrawingQuickErgonomicsBar({
             onClick={(event) => clarity?.open("brush", event.currentTarget)}
             aria-label={`${bt("현재 브러시 두께", "Current brush size")} ${roundedWidth}px`}
             aria-expanded={clarity?.panel === "brush"}
-            title={bt(
-              "누르면 펜과 브러시 세부 설정이 열려요. 마우스 휠로 두께를 바로 바꿀 수 있어요.",
-              "Open detailed brush settings · Scroll wheel to adjust size",
-            )}
+            data-tooltip={bt("두께", "Size")}
+            data-tooltip-description={bt("누르면 브러시 설정이 열려요. 휠로 두께를 바꿔요.", "Opens brush settings. Scroll to change size.")}
           >
             <span>{bt("두께", "Size")} {roundedWidth}px</span>
           </button>
@@ -403,14 +547,15 @@ export function StudioDrawingQuickErgonomicsBar({
             aria-label={bt("브러시 크기 키우기", "Increase brush size")}
             aria-describedby={maxWidthDisabled && maxWidthReason ? (blocked ? blockedReasonId : maxWidthReasonId) : widthReadoutId}
             data-studio-disabled-reason={maxWidthDisabled ? maxWidthReason : undefined}
-            title={maxWidthDisabled && maxWidthReason ? `${increase.title} — ${maxWidthReason}` : increase.title}
+            data-tooltip={increase.label}
+            data-tooltip-shortcut={increase.display}
             aria-keyshortcuts={increase["aria-keyshortcuts"]}
           >
             <Plus size={17} aria-hidden />
           </button>
-        </div>
+        </div> : null}
 
-        {s.setColor ? (
+        {s.setColor && (optionsInline || colorTool) ? (
           <span
             className="studio-drawing-color-swatch-ring"
             data-studio-color-swatch-ring="true"
@@ -422,27 +567,31 @@ export function StudioDrawingQuickErgonomicsBar({
               aria-hidden="true"
             />
             <input
+              ref={colorInputRef}
               type="color"
               className="studio-drawing-ergonomics-color"
               aria-label={bt("주 색 선택", "Select primary color")}
               aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
               data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
-              title={blocked && blockedReason ? blockedReason : bt("주 색 빠르게 바꾸기", "Quickly change primary stroke color")}
+              data-tooltip={bt("색", "Color")}
+              data-tooltip-description={blocked ? undefined : bt("선과 채우기에 쓸 색을 골라요.", "Pick the color for lines and fills.")}
               disabled={blocked}
               value={normalizedColor}
               onChange={(event) => s.setColor?.(event.currentTarget.value)}
             />
           </span>
         ) : null}
+        {optionsInline ? null : optionsStrip}
       </div>
 
-      {/* 포드 3: 필기감·보조 세그먼트 포드 */}
-      <div
+      {/* 포드 3: 필기감·보조 세그먼트 포드 — 간단히에서는 `옵션` 팝오버 안 */}
+      {optionsInline || (optionsPopoverOpen && optionsAnchor) ? wrapOptions(<div
         className="studio-drawing-instrument-pod studio-drawing-instrument-pod--feel"
         role="group"
         data-studio-instrument-pod="feel"
         aria-label={bt("필기감 및 보조 도구", "Stroke feel and auxiliary guides")}
       >
+        {optionsInline ? <>
         <div className="studio-drawing-stabilizer-group" role="group" aria-label={bt("손떨림 보정 강도 조절", "Stroke stabilizer control")}>
           <button
             type="button"
@@ -451,8 +600,9 @@ export function StudioDrawingQuickErgonomicsBar({
             aria-pressed={s.stabilizer > 0}
             aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
             data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
-            onClick={() => s.setStabilizer((current) => cycleStudioStabilizerStrength(current))}
-            title={blocked && blockedReason ? blockedReason : bt("누를 때마다 손떨림 보정이 꺼짐, 약함, 표준, 강함 순서로 바뀌어요", "Cycle stroke stabilizer strength")}
+            onClick={cycleStabilizer}
+            data-tooltip={bt("손떨림 보정", "Stabilizer")}
+            data-tooltip-description={blocked ? undefined : bt("누를 때마다 꺼짐·약함·표준·강함으로 바뀌어요.", "Each press steps Off, Low, Std, High.")}
           >
             <SlidersHorizontal size={17} strokeWidth={1.75} aria-hidden />
             <span>{stabilizerLabel}</span>
@@ -466,7 +616,6 @@ export function StudioDrawingQuickErgonomicsBar({
             aria-label={bt("손떨림 보정 슬라이더", "Stabilizer strength slider")}
             aria-valuetext={stabilizerLabel}
             aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
-            title={blocked && blockedReason ? blockedReason : undefined}
             value={stabilizerSafe}
             onChange={(event) => s.setStabilizer(Number(event.currentTarget.value))}
             className="studio-drawing-stabilizer-slider"
@@ -484,157 +633,32 @@ export function StudioDrawingQuickErgonomicsBar({
           data-studio-pressure-curve={activeFoleyPressureCurve}
           data-studio-pressure-bezier={`${activePressureCurve.x1},${activePressureCurve.y1},${activePressureCurve.x2},${activePressureCurve.y2}`}
           data-studio-aux-control="true"
-          onClick={() => {
-            const next = resolveNextPressurePreset(activePressurePreset);
-            setLocalPressurePreset(next);
-            setStudioPressureCurvePreset(mapPressurePresetToFoleyCurve(next));
-            s.onChangePressureCurvePreset?.(next, PRESSURE_CURVE_PRESETS[next]);
-          }}
-          title={blocked && blockedReason ? blockedReason : bt(
-            "누를 때마다 필압 감도가 표준, 부드러움, 단단함, 강약 강조 순서로 바뀌어요",
-            "Cycle pen pressure feel (Standard → Soft → Firm → Dynamic)",
-          )}
+          onClick={() => applyPressurePreset(resolveNextPressurePreset(activePressurePreset))}
+          data-tooltip={bt("필압", "Pressure")}
+          data-tooltip-description={blocked ? undefined : bt("누를 때마다 표준·부드러움·단단함·강약으로 바뀌어요.", "Each press steps Linear, Soft, Firm, Expressive.")}
         >
           <Gauge size={17} aria-hidden />
           <span>{pressurePresetLabel}</span>
         </button>
 
         <StudioLiveFoleyFeelControls blocked={blocked} blockedReason={blockedReason} blockedReasonId={blockedReasonId} hidePressureChip onPushCue={pushCue} />
+        </> : <StudioDrawingOptionSegments blocked={blocked} blockedReasonId={blockedReasonId} stabilizer={stabilizerSafe} onStabilizer={(next) => s.setStabilizer(next)}
+          pressurePreset={activePressurePreset} onPressurePreset={applyPressurePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} />}
 
-        <button
-          type="button"
-          className="studio-drawing-ergonomics-chip"
-          disabled={blocked}
-          aria-pressed={activeQuickShapeEnabled}
-          aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
-          data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
-          data-studio-quickshape-snap={activeQuickShapeEnabled ? "true" : "false"}
-          data-studio-quickmenu-slot-count={activeQuickMenuCount}
-          data-studio-aux-control="true" data-studio-compact-icon-chip="true"
-          onClick={() => {
-            const next = !activeQuickShapeEnabled;
-            setLocalQuickShapeEnabled(next);
-            s.onToggleQuickShapeSnap?.(next);
-          }}
-          title={blocked && blockedReason ? blockedReason : bt(
-            "그린 뒤 잠깐 멈추면 직선, 사각형, 타원으로 정리해요",
-            "Hold briefly after drawing to straighten into clean shapes",
-          )}
-        >
-          <Shapes size={17} aria-hidden />
-          <span>{bt("도형 스냅", "QuickShape")}</span>
-        </button>
+        <StudioDrawingAuxGuideChips
+          session={s}
+          blocked={blocked}
+          blockedReason={blockedReason}
+          blockedReasonId={blockedReasonId}
+          quickShapeEnabled={activeQuickShapeEnabled}
+          quickMenuSlotCount={activeQuickMenuCount}
+          onToggleQuickShape={toggleQuickShape}
+          cyclingChips={optionsInline}
+        />
+        {optionsInline ? null : <StudioDrawingEngineStatusChip />}
+      </div>) : null}
 
-        {s.studioOptionsBarsHandlers?.toggleSizeLock ? (
-          <button
-            type="button"
-            className="studio-drawing-ergonomics-chip"
-            aria-pressed={sizeLocked}
-            data-studio-aux-control="true" data-studio-compact-icon-chip="true"
-            onClick={() => s.studioOptionsBarsHandlers?.toggleSizeLock?.()}
-            title={bt("브러시를 바꿔도 현재 두께를 유지해요", "Keep current brush size when switching brushes")}
-          >
-            {sizeLocked ? <Lock size={17} aria-hidden /> : <Unlock size={17} aria-hidden />}
-            <span>{bt("크기 고정", "Lock size")}</span>
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          className="studio-drawing-ergonomics-chip"
-          aria-pressed={Boolean(s.canvasFlipH)}
-          data-studio-aux-control="true" data-studio-compact-icon-chip="true"
-          onClick={() => {
-            if (s.studioOptionsBarsHandlers?.flipCanvasHorizontal) {
-              s.studioOptionsBarsHandlers.flipCanvasHorizontal();
-              return;
-            }
-            s.toggleCanvasFlipX?.();
-          }}
-          title={bt("데생 균형 점검용 캔버스 좌우 반전 보기 · H", "Toggle horizontal canvas flip view · H")}
-        >
-          <FlipHorizontal2 size={17} aria-hidden />
-          <span>{bt("좌우 반전", "Flip view")}</span>
-        </button>
-
-        <button
-          type="button"
-          className="studio-drawing-ergonomics-chip"
-          aria-pressed={
-            typeof s.symmetryType === "string" &&
-            s.symmetryType !== "off" &&
-            s.symmetryType !== "none"
-          }
-          data-studio-aux-control="true" data-studio-compact-icon-chip="true"
-          onClick={() => {
-            s.changeStudioSymmetryType?.(resolveNextSymmetryMode(s.symmetryType));
-          }}
-          title={bt(
-            "누를 때마다 대칭 모드가 꺼짐, 수직, 수평, 방사, 만화경, 실크 순서로 바뀌어요",
-            "Cycle symmetry guide mode",
-          )}
-        >
-          <Columns2 size={17} aria-hidden />
-          <span>{bt("대칭", "Symmetry")}</span>
-        </button>
-
-        {s.setPerspectiveRulerActive ? (
-          <button
-            type="button"
-            className="studio-drawing-ergonomics-chip"
-            disabled={blocked}
-            aria-pressed={Boolean(s.perspectiveRulerActive)}
-            aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
-            data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
-            data-studio-perspective-snap-quick-toggle="true"
-            data-studio-aux-control="true" data-studio-compact-icon-chip="true"
-            onClick={() => s.setPerspectiveRulerActive?.((active) => !active)}
-            title={blocked && blockedReason ? blockedReason : bt(
-              "원근 안내선에 맞춰 그리기 켜기/끄기",
-              "Toggle perspective guide snap",
-            )}
-          >
-            <Magnet size={17} aria-hidden />
-            <span>
-              {s.perspectiveRulerActive
-                ? `${bt("원근 스냅", "Perspective snap")} ${(s.vanishingPoints?.length ?? 0) > 0 ? `${s.vanishingPoints?.length}점` : bt("켜짐", "On")}`
-                : bt("원근 스냅 꺼짐", "Perspective snap off")}
-            </span>
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          className="studio-drawing-ergonomics-chip"
-          data-studio-aux-control="true" data-studio-compact-icon-chip="true"
-          onClick={(event) => s.studioOptionsBarsHandlers?.openBrushStudio?.(event.currentTarget)}
-          title={bt("브러시 세부 설정 열기", "Open brush settings")}
-        >
-          <img
-            src="/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp"
-            alt=""
-            width={18}
-            height={18}
-            aria-hidden="true"
-            className="size-[18px] shrink-0 rounded-[5px] object-cover"
-          />
-          <span>{bt("브러시 랩", "Brush Lab")}</span>
-        </button>
-
-        <button
-          type="button"
-          className="studio-drawing-ergonomics-chip"
-          aria-pressed={s.showWebtoonGuides}
-          data-studio-aux-control="true" data-studio-compact-icon-chip="true"
-          onClick={() => s.setShowWebtoonGuides((visible) => !visible)}
-          title={bt("모바일 가독 폭(690·720px) 안내선 표시", "Show mobile reader width guides (690·720px)")}
-        >
-          <Compass size={17} aria-hidden />
-          <span>{bt("모바일 폭 가이드", "Mobile width guide")}</span>
-        </button>
-      </div>
-
-      <StudioDrawingWorkflowStagePills
+      {showWorkflowStages ? <StudioDrawingWorkflowStagePills
         activePanel={clarity?.panel}
         onOpenPanel={clarity?.open}
         blocked={blocked}
@@ -646,7 +670,7 @@ export function StudioDrawingQuickErgonomicsBar({
         onToggleBg3d={() => s.studioLeftToolRailHandlers.toggleBg3dEditor()}
         exportMenuOpen={s.exportMenuOpen}
         onOpenExportMenu={() => s.setExportMenuOpen(true)}
-      />
+      /> : null}
 
       {/* 포드 4(좌): 배율 · 빠른 휠 · 집중 · 미리보기·조명 · 방향 뷰 캡슐 */}
       <div
@@ -655,7 +679,7 @@ export function StudioDrawingQuickErgonomicsBar({
         data-studio-instrument-pod="view"
         aria-label={bt("배율, 집중 및 보기 도구", "Zoom, focus, and view tools")}
       >
-        <button
+        {optionsInline ? <button
           type="button"
           className="studio-drawing-ergonomics-chip studio-drawing-ergonomics-chip--zoom"
           disabled={zoomDisabled}
@@ -664,12 +688,25 @@ export function StudioDrawingQuickErgonomicsBar({
           data-studio-disabled-reason={zoomDisabled && zoomDisabledReason ? zoomDisabledReason : undefined}
           onClick={resetZoomToActualPixel}
           aria-label={`${bt("캔버스 배율", "Canvas zoom")} ${zoomPercent}% · ${bt("100% 실제 크기로 맞추기", "Reset to 100%")}`}
-          title={zoomDisabled && zoomDisabledReason ? zoomDisabledReason : bt("클릭해 100% 실제 픽셀 배율로 즉시 복귀", "Reset canvas zoom to 100%")}
+          data-tooltip={bt("실제 크기 100%", "Actual size 100%")}
         >
           <span>{zoomPercent}%</span>
-        </button>
+        </button> : (
+          <StudioDrawingZoomMenu
+            zoomPercent={zoomPercent}
+            disabled={zoomDisabled}
+            disabledReason={zoomDisabledReason}
+            disabledReasonId={zoomReasonId}
+            onFit={fitCanvas}
+            onActualSize={resetZoomToActualPixel}
+            onZoomIn={() => s.setZoom((current) => Math.min(8, current * 1.25))}
+            onZoomOut={() => s.setZoom((current) => Math.max(0.1, current / 1.25))}
+            fitKeycap={zoomKeycap("fit-view")}
+            actualKeycap={zoomKeycap("actual-size-view")}
+          />
+        )}
 
-        <button
+        {optionsInline ? <button
           ref={quickWheelTriggerRef}
           type="button"
           className="studio-drawing-ergonomics-chip"
@@ -682,15 +719,16 @@ export function StudioDrawingQuickErgonomicsBar({
             setQuickWheelAnchor({ x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.bottom + 112) });
             setQuickWheelOpen((open) => !open);
           }}
-          title={bt("방사형 퀵 휠 열기 (Q)", "Open radial quick wheel (Q)")}
+          data-tooltip={bt("퀵 휠", "Quick wheel")}
+          data-tooltip-shortcut="Q"
         >
           <Compass size={17} aria-hidden />
           <span>{bt("퀵 휠", "Wheel")}</span>
-        </button>
+        </button> : null}
 
         <StudioRadialQuickDialTriggerAndHost session={s} blocked={blocked} onPushCue={pushCue} onResetZoom={resetZoomToActualPixel} />
 
-        <button
+        {optionsInline ? <button
           ref={miniDockTriggerRef}
           type="button"
           className="studio-drawing-ergonomics-chip"
@@ -698,23 +736,14 @@ export function StudioDrawingQuickErgonomicsBar({
           aria-pressed={miniDockOpen}
           data-studio-mini-dock-toggle="true" data-studio-compact-icon-chip="true"
           onClick={() => setMiniDockOpen((open) => !open)}
-          title={bt("하단 빠른 조절 바 열기/닫기", "Toggle quick adjustment dock")}
+          data-tooltip={bt("미니 독", "Mini dock")}
+          data-tooltip-description={bt("두께·불투명도를 바꾸는 작은 바를 열고 닫아요.", "Opens or closes the small size and opacity bar.")}
         >
           <SlidersHorizontal size={17} aria-hidden />
           <span>{bt("미니 독", "Mini dock")}</span>
-        </button>
+        </button> : null}
 
-        <StudioDrawingInputHudStrip
-          activeAuxCount={activeAuxCount}
-          auxCollapsed={auxCollapsed}
-          onToggleAuxCollapsed={() => setAuxCollapsed((prev) => !prev)}
-          zenFocus={zenFocus}
-          onToggleZenFocus={handleToggleZenFocus}
-          handedness={handedness}
-          onToggleHandedness={handleToggleHandedness}
-          tool={s.tool}
-          blocked={blocked}
-        />
+        {optionsInline ? optionsStrip : null}
       </div>
 
       <StudioDrawingErgonomicsOverlays

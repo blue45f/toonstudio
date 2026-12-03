@@ -243,7 +243,7 @@ export const DEFAULT_STUDIO_BRUSH_SNAPSHOT: StudioBrushSnapshot = {
   brushId: "pen",
   strokeWidth: 6,
   brushOpacity: 1,
-  color: "#7c5cfc",
+  color: "#16100c", // 선화용 먹색(흰 종이 대비 약 18.8:1). 저장된 색이 없을 때만 쓰인다.
   stabilizer: 3,
   stabilizerMode: "adaptive",
   postCorrection: 0,

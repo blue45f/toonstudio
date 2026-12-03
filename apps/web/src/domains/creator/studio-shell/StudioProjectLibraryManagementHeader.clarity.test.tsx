@@ -54,23 +54,44 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(within(recovery).getByRole("link", { name: "새 작업 시작" }).getAttribute("href")).toBe("/create");
   });
 
-  it("빈 목록에서도 방향·시간 약속 없이 시작과 불러오기를 안내한다", () => {
-    const { container } = showHeader();
-    expect(screen.getByText("새 작업을 시작하거나 원고 파일을 가져오세요.")).toBeTruthy();
-    expect(container.querySelector(".studio-library-first-work")).toBeNull();
-    expect(screen.getByRole("link", { name: "새 작업" }).getAttribute("href")).toBe("/create");
-    expect(screen.getByRole("link", { name: "파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
+  it("빈 목록의 머리는 제목뿐이고, 시작은 본문의 '바로 그리기' 블록이 맡는다", () => {
+    // 첫 방문: 머리의 '새 작업'·'파일 가져오기'·안내 문장은 본문 첫 작품 블록과 겹치므로 그리지 않는다.
+    const header = showHeader();
+    expect(screen.getByRole("heading", { level: 1, name: "내 작업" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "새 작업" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "파일 가져오기" })).toBeNull();
+    expect(screen.queryByText("새 작업을 시작하거나 원고 파일을 가져오세요.")).toBeNull();
+    expect(header.container.querySelector("[data-studio-library-primary-action]")).toBeNull();
+    header.unmount();
+    const { container } = showHeader("/studio", true);
+    const firstWork = screen.getByRole("region", { name: "세로 웹툰 캔버스를 바로 열어요" });
+    expect(within(firstWork).getByRole("link", { name: "다른 방법으로 시작" }).getAttribute("href")).toBe("/create");
     expect(screen.queryByRole("link", { name: "작업 복구" })).toBeNull();
-    expect(container.querySelector('[data-studio-other-starts="true"]')).toBeNull();
-    expect(screen.getByRole("link", { name: "새 작업" }).getAttribute("data-studio-library-primary-action")).toBe("new");
     expect(container.textContent).not.toMatch(/OPFS|SQLite|1초|오른쪽 규격/u);
   });
 
-  it("빈 작업실은 중복 이어하기 상자 없이 네 가지 시작과 선택형 연습을 제공한다", () => {
+  it("빈 작업실의 첫 화면은 '바로 그리기' 단추 하나와 글자 링크(다른 방법으로 시작)만 둔다", () => {
     const { container } = showHeader("/studio", true);
-    const quickStart = screen.getByRole("region", { name: "빠른 작업 시작" });
     expect(container.querySelector('[data-studio-bento-resume="true"]')).toBeNull();
-    expect(within(quickStart).getByRole("heading", { name: "어떤 이야기를 만들까요?" })).toBeTruthy();
+    // 이어 갈 작품이 없으면 맨 위는 '바로 그리기' 한 단추(원탭, JS가 없으면 /create)다.
+    // 형식 카드 넷·샘플 접이는 그리지 않는다. 같은 시작 방법이 /create에 모두 있고 '다른 방법으로 시작'이 그리로 간다.
+    const firstWork = screen.getByRole("region", { name: "세로 웹툰 캔버스를 바로 열어요" });
+    expect(within(firstWork).getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
+    expect(within(firstWork).getByRole("link", { name: "다른 방법으로 시작" }).getAttribute("href")).toBe("/create");
+    expect(firstWork.querySelector(".studio-vivid-eyebrow")).toBeNull();
+    expect(within(firstWork).getAllByRole("heading")).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "빠른 작업 시작" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "작업 시작 방식" })).toBeNull();
+    expect(container.querySelector('[data-studio-dialogue-sample-disclosure="true"]')).toBeNull();
+  });
+
+  it("이어 갈 작품이 있으면 형식 카드 한 줄과 선택형 샘플 연습을 이어서 카드 아래에 둔다", () => {
+    createStudioProject(window.localStorage, { id: "returning", title: "이어 갈 작품", kind: "webtoon", createdAt: "2026-11-11T00:00:00.000Z" });
+    const { container } = showHeader("/studio", true);
+    expect(container.querySelector('[data-studio-first-work="true"]')).toBeNull();
+    const quickStart = screen.getByRole("region", { name: "빠른 작업 시작" });
+    expect(within(quickStart).getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["새로운 장면을 시작해요"]);
+    expect(quickStart.querySelector(".studio-vivid-eyebrow")).toBeNull();
     const startRoutes = within(quickStart).getByRole("navigation", { name: "작업 시작 방식" });
     expect(within(startRoutes).getAllByRole("link")).toHaveLength(4);
     expect(within(startRoutes).getByRole("link", { name: /원고 파일 불러오기/u }).getAttribute("href"))
@@ -123,39 +144,45 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     const newWork = screen.getByRole("link", { name: "새 작업" });
     expect(newWork.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(recent).queryByRole("list", { name: "5단계 제작 공정 흐름" })).toBeNull();
-    expect(within(recent).getByRole("link", { name: "이어서 작업" }).getAttribute("href")).toContain(`/studio/p/${project.id}/`);
+    expect(within(recent).getByRole("link", { name: "이어서 작업: 이어서 작업할 작품" }).getAttribute("href")).toContain(`/studio/p/${project.id}/`);
     expect(within(recent).getByRole("link", { name: "작품 단계" }).getAttribute("href")).toBe(`/studio/p/${project.id}/overview`);
     expect(container.querySelector('[data-studio-home-bento="true"]')).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "작업 시작 방식" }).closest("details")).toBeNull();
-    expect(container.querySelectorAll("details[data-studio-library-secondary-drawer='true']")).toHaveLength(1);
-    expect(within(recent).getByRole("link", { name: "이어서 작업" }).getAttribute("data-studio-library-primary-action")).toBe("resume");
+    // 작품이 적고 보관함·휴지통이 비어 있으면 보관함·저장·제작 관리 접이는 아직 두지 않는다.
+    expect(container.querySelectorAll("details[data-studio-library-secondary-drawer='true']")).toHaveLength(0);
+    expect(within(recent).getByRole("link", { name: "이어서 작업: 이어서 작업할 작품" }).getAttribute("data-studio-library-primary-action")).toBe("resume");
     const quickStart = screen.getByRole("region", { name: "빠른 작업 시작" });
     expect(recent.compareDocumentPosition(quickStart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(newWork.getAttribute("data-studio-library-primary-action")).toBeNull();
   });
 
-  it("기본 예제 두 개를 개인 작업과 구분하고 검색은 직접, 일괄 선택은 이름 있는 보조 도구로 제공한다", () => {
+  it("작품이 여섯 개 이상이면 검색은 직접, 일괄 선택은 이름 있는 보조 도구로 제공한다", () => {
     for (const [id, title] of [[EXAMPLE_PROJECT_ID, "기본 예제"], [SAMPLE_PROJECT_ID, "기본 샘플"]]) {
       createStudioProject(window.localStorage, { id, title, kind: "webtoon", createdAt: "2026-11-11T00:00:00.000Z" });
     }
-    const { container } = showHeader("/studio", true);
-    expect(screen.getByText("개인 작업은 아직 없어요. 아래 예제를 열어 체험할 수 있어요.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^내 작업\s*2$/u })).toBeTruthy();
+    const few = showHeader("/studio", true);
+    // 기본 예제 둘뿐이면 목록 도구 없이 카드의 ⋯ 메뉴로 충분하다.
+    expect(screen.queryByRole("textbox", { name: "프로젝트 검색" })).toBeNull();
+    expect(screen.queryByText("개인 작업은 아직 없어요. 아래 예제를 열어 체험할 수 있어요.")).toBeNull();
     expect(screen.queryByRole("region", { name: "최근 작업 빠른 이어하기" })).toBeNull();
-    expect(container.querySelector(".studio-library-first-work")).toBeNull();
+    few.unmount();
+    for (let index = 0; index < 4; index += 1) {
+      createStudioProject(window.localStorage, { id: `more-${index}`, title: `기본 원고 ${index + 1}`, kind: "webtoon", createdAt: "2026-11-11T00:00:00.000Z" });
+    }
+    showHeader("/studio", true);
     const search = screen.getByRole("textbox", { name: "프로젝트 검색" });
     expect(search.closest("details")).toBeNull();
-    const selectAll = screen.getByRole("button", { name: "전체 선택 (2)" });
+    const selectAll = screen.getByRole("button", { name: "전체 선택 (6)" });
     const selectionTools = selectAll.closest("details");
     expect(selectionTools?.open).toBe(false);
     expect(selectionTools?.querySelector("summary")?.textContent).toBe("정렬·선택");
     fireEvent.click(screen.getByText("정렬·선택", { exact: true }));
     expect(selectionTools?.open).toBe(true);
     fireEvent.click(selectAll);
-    expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("2개 선택");
+    expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("6개 선택");
     fireEvent.click(screen.getByText("정렬·선택", { exact: true }));
     expect(selectionTools?.open).toBe(false);
-    expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("2개 선택");
+    expect(screen.getByRole("region", { name: "선택 작업" }).textContent).toContain("6개 선택");
     fireEvent.change(search, { target: { value: "기본 예제" } });
     fireEvent.click(screen.getByText("정렬·선택", { exact: true }));
     expect((search as HTMLInputElement).value).toBe("기본 예제");
@@ -168,7 +195,8 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     const project = createStudioProject(window.localStorage, { id: "recover-work", title: "복원할 작품", kind: "webtoon" });
     if (view === "archived") archiveStudioProject(window.localStorage, project.id);
     else trashStudioProject(window.localStorage, project.id);
-    showHeader(`/studio?view=${view}`);
+    // 찾기·정렬·선택 줄은 본문(목록 바로 위)에 있으므로 본문을 함께 그린다.
+    showHeader(`/studio?view=${view}`, true);
     const selectAll = screen.getByRole("button", { name: "전체 선택 (1)" });
     expect(selectAll.closest("details")).toBeNull();
     fireEvent.click(selectAll);

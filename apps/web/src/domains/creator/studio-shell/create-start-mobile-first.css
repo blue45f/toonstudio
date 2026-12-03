@@ -24,16 +24,6 @@
   text-wrap: balance;
 }
 
-.create-start-heading-ink {
-  display: block;
-  width: 2.75rem;
-  height: 2px;
-  margin-top: 8px;
-  border-radius: 1px;
-  background: var(--color-accent);
-  transform-origin: left center;
-}
-
 .create-start-heading > p {
   margin: 6px 0 0;
   color: var(--color-fg-2);
@@ -161,13 +151,10 @@
   object-position: center 32%;
 }
 
-.create-start-choice-tool.studio-tool-art {
-  display: none;
-  --studio-tool-art-size: clamp(52px, 6.5vw, 84px);
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+/* 작은 조작 옆 표지는 선 아이콘 하나(그림 아이콘·그림자 없음). */
+.create-start-line-icon {
+  flex-shrink: 0;
+  color: var(--color-fg-2);
 }
 
 .create-start-choice-action {
@@ -199,15 +186,15 @@
   transform: scale(0.98);
 }
 
-/* 두 번째 카드(바로 그리기)는 차분한 보조 액션으로 두어 페이지 내 주 강조 버튼을 하나로 유지한다. */
-.create-start-choice-drawing .create-start-choice-action {
+/* 주 행동은 "바로 그리기"(그림 카드) 하나. 이야기 카드는 외곽선 보조로 두어 화면의 채운 강조를 하나로 유지한다. */
+.create-start-choice-story .create-start-choice-action {
   border-color: var(--color-line-strong);
   background: var(--color-card);
   color: var(--color-fg);
   font-weight: 500;
 }
 
-.create-start-choice-drawing .create-start-choice-action:hover:not(:disabled) {
+.create-start-choice-story .create-start-choice-action:hover:not(:disabled) {
   border-color: var(--color-accent);
   background: var(--color-raised);
   color: var(--color-fg);
@@ -302,30 +289,6 @@
   color: var(--color-fg-2);
   font-size: 0.8125rem;
   font-weight: 500;
-}
-
-.create-start-recent-empty {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--color-fg-2);
-  font-size: 0.8125rem;
-}
-
-.create-start-recent-empty a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  color: var(--color-fg);
-  font-weight: 500;
-  transition: color 150ms ease;
-}
-
-.create-start-recent-empty a:hover {
-  color: var(--color-accent);
 }
 
 .create-start-secondary {
@@ -464,10 +427,6 @@
     min-height: 124px;
   }
 
-  .create-start-choice-tool.studio-tool-art {
-    display: inline-flex;
-  }
-
   .create-start-choice h2 {
     font-size: 1.5rem;
   }
@@ -507,6 +466,10 @@
   .create-start-quick-grid {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 2fr);
     align-items: stretch;
+  }
+
+  .create-start-quick-grid[data-has-recent="false"] {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -557,9 +520,6 @@
   }
   .create-start-choice-art {
     visibility: hidden;
-  }
-  .create-start-choice-tool {
-    filter: none;
   }
 
   .create-start-choice,

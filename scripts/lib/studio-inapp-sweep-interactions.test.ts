@@ -4,12 +4,12 @@ import {
   assertStudioSweepTool, studioSweepHistoryAppends, studioSweepHistoryDepth,
   verifyStudioSweepUndoRedo, verifyStudioSweepZoom, waitForStudioSweepDrawingCommit, type StudioSweepTool,
 } from "./studio-inapp-sweep-interactions";
-import { showStudioMobileEditOptions, studioDocumentHistoryButtons } from "./studio-verifier-entry-points";
+import { studioDocumentHistoryButtons } from "./studio-verifier-entry-points";
 
 import type { Locator, Page } from "playwright";
 
 vi.mock("./studio-verifier-entry-points", () => ({
-  showStudioMobileEditOptions: vi.fn(), studioDocumentHistoryButtons: vi.fn(),
+  studioDocumentHistoryButtons: vi.fn(),
 }));
 
 function fixture({ active = "펜", copies = 1 }: { active?: StudioSweepTool; copies?: number } = {}) {
@@ -90,10 +90,9 @@ describe("인앱 sweep의 도구와 실제 편집 상태 검증", () => {
     await expect(studioSweepHistoryAppends(f.page)).rejects.toThrow("기록 추가 횟수");
     await expect(waitForStudioSweepDrawingCommit(f.page, 0)).rejects.toThrow("기록 상태");
   });
-  it("공용 편집 행과 문서 기록 버튼으로 undo 감소·redo 복귀를 증명한다", async () => {
+  it("늘 보이는 문서 기록 버튼으로 undo 감소·redo 복귀를 증명한다(펼칠 편집 행 없음)", async () => {
     const f = historyFixture();
     await expect(verifyStudioSweepUndoRedo(f.page)).resolves.toBe("ok");
-    expect(showStudioMobileEditOptions).toHaveBeenCalledExactlyOnceWith(f.page);
     expect(studioDocumentHistoryButtons).toHaveBeenNthCalledWith(1, f.page, "실행취소");
     expect(studioDocumentHistoryButtons).toHaveBeenNthCalledWith(2, f.page, "다시실행");
     expect(f.events).toEqual(["실행취소", "다시실행"]);

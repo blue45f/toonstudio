@@ -126,7 +126,7 @@ test("손상된 보드를 기기 DB 복구본으로 열고 원래 데이터도 �
   expect(initialScroll).toBe(0);
   const referenceImage = board.getByRole("img", { name: "물빛 작업실 색감" });
   await expect.poll(() => referenceImage.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);
-  const art = board.locator("li[data-moodboard-kind] .studio-tool-art img[data-ready=true]");
+  const art = board.locator("li[data-moodboard-kind] .studio-tool-art > svg");
   await expect(art).toHaveCount(5);
   const colors = await board.locator("li[data-moodboard-kind]").evaluateAll(cards => cards.map(card => ({
     kind: (card as HTMLElement).dataset.moodboardKind,

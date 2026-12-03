@@ -711,6 +711,26 @@ describe("buildStudioMainMenuGroups", () => {
       vi.mocked(editor.setStudioUiDensity).mock.invocationCallOrder[0],
     ).toBeLessThan(vi.mocked(ui.collapseSidePanels).mock.invocationCallOrder[0]);
   });
+
+  it("집중·전체에서 간단히로 돌아오는 화면 구성 항목이 있다(메뉴·F1·⌘K 공통)", () => {
+    const { editor, groups, ui } = buildMenu();
+    const simple = menuItem(groups, "window", "density-simple");
+    expect(simple.commandId).toBe("window.density-simple");
+    simple.onSelect();
+    expect(editor.setStudioUiDensity).toHaveBeenCalledWith("simple");
+    // 간단히는 패널을 억지로 접거나 펼치지 않는다(간단 화면이 패널을 직접 관리한다).
+    expect(ui.collapseSidePanels).not.toHaveBeenCalled();
+    expect(ui.expandSidePanels).not.toHaveBeenCalled();
+  });
+
+  it("레일의 '모든 도구'를 창 메뉴에서도 연다(접힌 레일·F1·⌘K 공통)", () => {
+    const { groups } = buildMenu();
+    const allTools = menuItem(groups, "window", "all-tools");
+    expect(allTools.commandId).toBe("window.all-tools");
+    expect(allTools.label).toBe("모든 도구 보기");
+    // 레일 버튼이 없는 노드 환경에서는 조용히 아무것도 하지 않는다(예외 없음).
+    expect(() => allTools.onSelect()).not.toThrow();
+  });
 });
 
 

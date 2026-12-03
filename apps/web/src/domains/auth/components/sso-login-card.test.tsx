@@ -60,6 +60,14 @@ describe("SsoLoginCard", () => {
     expect(mocks.assign).toHaveBeenCalledWith("/api/auth/sso/provider-2/start");
   });
 
+  it("로그인 화면의 채운 강조는 로그인 단추 하나라, 회사 계정 찾기는 외곽선 보조 단추다", () => {
+    render(<SsoLoginCard />);
+    const find = screen.getByRole("button", { name: "회사 계정 찾기" });
+    expect(find.className).not.toMatch(/\bbg-accent\b/u);
+    expect(find.className).toContain("border-line-strong");
+    expect(find.className).toContain("min-h-11");
+  });
+
   it("이메일 형식이 아니면 요청하지 않는다", async () => {
     render(<SsoLoginCard />);
     fireEvent.change(screen.getByLabelText("회사 이메일"), { target: { value: "not-an-email" } });

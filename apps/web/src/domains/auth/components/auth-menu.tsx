@@ -244,7 +244,7 @@ export function AuthMenu({
             "ko",
             "계정 메뉴"
           )}
-          className="z-[90] w-[18rem] overflow-hidden rounded-2xl border border-line-strong bg-panel/95 p-1.5 shadow-2xl shadow-[oklch(0.1_0.02_70/0.34)] backdrop-blur-2xl data-[state=open]:animate-[fade-up_0.16s_var(--ease-out-expo)_both] motion-reduce:animate-none"
+          className="z-[90] w-[18rem] overflow-hidden rounded-2xl border border-line-strong bg-panel p-1.5 shadow-2xl shadow-[oklch(0.1_0.02_70/0.34)] data-[state=open]:animate-[fade-up_0.16s_var(--ease-out-expo)_both] motion-reduce:animate-none"
         >
           <div className="mb-1 rounded-xl border border-line/80 bg-canvas/55 p-3">
             <div className="flex items-center gap-3">

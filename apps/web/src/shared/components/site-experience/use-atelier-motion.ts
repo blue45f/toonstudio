@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useSiteExperience } from "./site-experience-context";
 
+export interface AtelierMotionOptions {
+  /**
+   * false면 방문자가 고른 적 없는 기본 calm에서는 움직임을 허용한다. 직접 고른 calm과
+   * 운영체제의 모션 감소 설정은 언제나 따른다. 화면의 주 내용인 연출에만 쓴다.
+   */
+  readonly honorDefaultCalm?: boolean;
+}
+
 /** No animation work offscreen, in a hidden tab, or against a motion preference. */
-export function useAtelierMotion() {
+export function useAtelierMotion(options?: AtelierMotionOptions) {
   const hostRef = useRef<HTMLDivElement>(null);
   const settings = useSiteExperience();
   const [visible, setVisible] = useState(false);
@@ -31,6 +39,8 @@ export function useAtelierMotion() {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
-  const motionAllowed = !reduced && settings?.mode !== "calm";
+  const calm = settings?.mode === "calm"
+    && (options?.honorDefaultCalm !== false || settings.modeChosen !== false);
+  const motionAllowed = !reduced && !calm;
   return { hostRef, running: motionAllowed && visible && foreground && !paused, motionAllowed, paused, setPaused };
 }

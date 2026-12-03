@@ -5,7 +5,6 @@ import { ProductIntentStart } from "@/domains/creator-resources/public/product-i
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
-import { PRODUCT_IDENTITY, resolveProductLocale } from "@/shared/lib/product-identity";
 
 import { AboutJourneyPager, IntroPrimaryLink, IntroSecondaryLink } from "./public/intro-primitives";
 import { StudioAnnotatedTour } from "./StudioAnnotatedTour";
@@ -31,21 +30,22 @@ const SCOPE = "domains.marketing.CreatorHomeExperience";
 export function CreatorStudioIntroduction() {
   const language = useI18n((state) => state.lang);
   const bi = useBilingualLocalizer(SCOPE);
-  const identity = PRODUCT_IDENTITY[resolveProductLocale(language)];
   const docLocale: "ko" | "en" = language.toLowerCase().startsWith("ko") ? "ko" : "en";
 
   return (
     <PageEntrance variant="rise"><>
       <div className="cf-hero cf-shell">
         <StudioIntroHeroStage
-          eyebrow={identity.category}
           titleId="creator-hero-title"
-          title={identity.headline.join(" ")}
-          lede={identity.description}
+          title={bi("한 프로젝트에서 기획부터 연재까지.", "From planning to publishing, in one project.")}
+          lede={bi(
+            "대본과 콘티, 2D 작화, 3D 캐릭터·배경, 일정과 검수, 연재 준비를 같은 작품 안에서 해요.",
+            "Scripts, storyboards, 2D art, 3D characters and sets, schedules, review and release prep live in the same work.",
+          )}
           actions={(
             <>
               <IntroPrimaryLink href="/studio/new">{bi("새 작품 시작하기", "Start a new work")}</IntroPrimaryLink>
-              <IntroSecondaryLink href="/studio" icon={FolderKanban} className="border-white/40 bg-white/5 text-white hover:border-white/60 hover:bg-white/15 hover:text-white">{bi("내 프로젝트 열기", "Open my projects")}</IntroSecondaryLink>
+              <IntroSecondaryLink href="/studio" icon={FolderKanban}>{bi("내 작업 열기", "Open my work")}</IntroSecondaryLink>
             </>
           )}
         />

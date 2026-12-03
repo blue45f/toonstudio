@@ -108,17 +108,22 @@ export async function verifyIntegratedMobileDock({ page, dock, width, shot, dire
   const noDocumentOverflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) <= innerWidth + 1);
   await page.screenshot({ path: shot });
   const more = await inspectTaskMenu(page, dock);
-  const editOptions = page.locator('button[aria-controls="studio-mobile-edit-options"]');
-  if (await editOptions.getAttribute("aria-expanded") !== "true") await editOptions.click();
-  const editToolbar = page.locator("#studio-mobile-edit-options");
+  // 폰 상단에는 펼칠 편집 행이 없다. 페이지는 제목을 눌러 여는 '원고 정보' 시트의 페이지 항목으로 연다.
+  // 원고 정보 시트가 닫히면 초점이 제목 단추로 돌아오므로, 페이지 시트를 닫은 뒤에도 제목 단추가 돌아올 자리다.
+  const documentTrigger = page.locator('[data-studio-mobile-document-trigger="true"]');
+  const openPagesFromDocument = async () => {
+    await documentTrigger.click();
+    await page.locator('[data-studio-document-sheet="true"] [data-studio-workflow-stage="story"]').click();
+  };
+  const layers = dock.getByRole("button", { name: "레이어 열기", exact: true });
   const positions = [
-    { id: "pages", launcher: editToolbar.locator("button.studio-drawing-page-position"), closeLabel: "페이지 시트 닫기" },
-    { id: "props", launcher: dock.getByRole("button", { name: "레이어 열기", exact: true }), closeLabel: "설정 닫기" },
+    { id: "pages", launcher: documentTrigger, open: openPagesFromDocument, closeLabel: "페이지 시트 닫기" },
+    { id: "props", launcher: layers, open: () => layers.click(), closeLabel: "설정 닫기" },
   ] as const;
   const sheets: MobileSheetContractResult[] = [];
-  for (const { id, launcher, closeLabel } of positions) {
+  for (const { id, launcher, open, closeLabel } of positions) {
     const dialog = page.locator(`[data-studio-sheet-id="${id}"]`);
-    sheets.push(await verifyModalSheet({ id, page, dock, dialog, launcher, open: () => launcher.click(),
+    sheets.push(await verifyModalSheet({ id, page, dock, dialog, launcher, open,
       initialFocus: dialog.getByRole("button", { name: closeLabel, exact: true }),
       shot: join(directory, `studio-launch-mobile-sheet-${id}-${width}.png`) }));
   }

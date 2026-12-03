@@ -155,14 +155,14 @@
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-content.ts",
-      "sha256": "0b3b0e86a93651ed5b1bb76e76ec1f78d3b16664889c2de0a70ed65faa67cdae"
+      "sha256": "8848812ec038a704307edf41e9889e942e206887c2aa821daf9349b8a14916ba"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-asset.generated.ts",
       "sha256": "a52a3ac18c5b6af7a5f76099a071a57188eec5d9577c2420c945ffdafc4db980"
     }
   ],
-  "sourceSha256": "665f7da2758ae919883bd519eee5ddaa2f9ea2f38727667416f1b89b1a8e7371",
+  "sourceSha256": "2f59f55744a857b9a7f45a61fd7ed5bdeba1588a5af94f58535c8c9d46287f9b",
   "scenes": [
     {
       "scene": 1,

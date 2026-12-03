@@ -153,6 +153,16 @@ function hasValidStudioAppSettingsSections(
   });
 }
 
+/**
+ * 터치 프로필이 공통으로 쓰는 손가락 배치. 새 기본값과 같다: 두 손가락 끌기=화면 이동·확대,
+ * 두 손가락 톡=되돌리기, 세 손가락 톡=다시. 두 톡이 같은 명령이 되면 제스처로 다시 할 수 없다.
+ */
+const STUDIO_PROFILE_TAP_GESTURES = {
+  twoFinger: "pan-zoom",
+  twoFingerTap: "undo",
+  threeFinger: "redo",
+} as const satisfies Pick<StudioAppSettings["touch"], "twoFinger" | "twoFingerTap" | "threeFinger">;
+
 export function applyStudioAppSettingsProfile(
   current: StudioAppSettings,
   profileId: StudioAppSettingsProfileId,
@@ -163,8 +173,8 @@ export function applyStudioAppSettingsProfile(
       return normalizeStudioAppSettings({
         ...settings,
         general: { ...settings.general, densityMode: "simple", toolHintMode: "rich", brushCursorStyle: "outline", showStrokeGuide: false, confirmBeforeClearLayer: true },
-        mouse: { wheel: "zoom", reverseWheel: false, middleButton: "pan", rightButton: "context" },
-        touch: { ...settings.touch, oneFingerDrag: "draw", twoFinger: "pan-zoom", threeFinger: "undo", palmRejection: true },
+        mouse: { wheel: "pan", reverseWheel: false, middleButton: "pan", rightButton: "context" },
+        touch: { ...settings.touch, oneFingerDrag: "draw", ...STUDIO_PROFILE_TAP_GESTURES, palmRejection: true },
         grids: { ...settings.grids, snapToPixelGrid: false, showAlignmentGuides: false },
         other: { pressureCurve: 1, reduceMotion: false },
       });
@@ -172,7 +182,7 @@ export function applyStudioAppSettingsProfile(
       return normalizeStudioAppSettings({
         ...settings,
         general: { ...settings.general, densityMode: "full", toolHintMode: "compact", brushCursorStyle: "outline", showStrokeGuide: true, confirmBeforeClearLayer: true },
-        touch: { ...settings.touch, oneFingerDrag: "pan", twoFinger: "pan-zoom", threeFinger: "undo", palmRejection: true },
+        touch: { ...settings.touch, oneFingerDrag: "pan", ...STUDIO_PROFILE_TAP_GESTURES, palmRejection: true },
         grids: { ...settings.grids, showAlignmentGuides: true },
         other: { ...settings.other, pressureCurve: 1.1 },
       });
@@ -180,7 +190,7 @@ export function applyStudioAppSettingsProfile(
       return normalizeStudioAppSettings({
         ...settings,
         general: { ...settings.general, densityMode: "simple", toolHintMode: "compact", brushCursorStyle: "dot", confirmBeforeClearLayer: true },
-        touch: { ...settings.touch, oneFingerDrag: "pan", twoFinger: "pan-zoom", threeFinger: "undo", palmRejection: true, toolHintHoldMs: 620 },
+        touch: { ...settings.touch, oneFingerDrag: "pan", ...STUDIO_PROFILE_TAP_GESTURES, palmRejection: true, toolHintHoldMs: 620 },
       });
     case "mouse-keyboard":
       return normalizeStudioAppSettings({

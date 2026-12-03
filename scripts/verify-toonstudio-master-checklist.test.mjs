@@ -163,21 +163,7 @@ describe("verify-toonstudio-master-checklist CLI & scoring gate", () => {
         path.join(tmpRoot, "apps/web/src/domains/marketing"),
         { recursive: true },
       );
-      mkdirSync(path.join(tmpRoot, "apps/web/src/domains/marketing/wow-showcase"), { recursive: true });
-      writeFileSync(
-        path.join(tmpRoot, "apps/web/src/domains/marketing/wow-showcase/HomeInteractiveWowShowcase.tsx"),
-        "export function HomeInteractiveWowShowcase() { return null; }\n",
-      );
-      writeFileSync(
-        path.join(tmpRoot, "apps/web/src/domains/marketing/wow-showcase/home-wow-showcase.css"),
-        ".home-wow-showcase { opacity: 1; }\n",
-      );
-      writeFileSync(
-        path.join(tmpRoot, "apps/web/src/domains/marketing/wow-showcase/HomeInteractiveWowShowcase.test.tsx"),
-        "export {};\n",
-      );
-      const refDashPath = path.join(tmpRoot, "apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx");
-      writeFileSync(refDashPath, `${readFileSync(refDashPath, "utf8")}\n// <HomeInteractiveWowShowcase />\n`);
+      // 홈 밴드 파일은 위에서 복사한 실제 marketing 도메인에 있다.
 
       // creator 도메인 오버레이 (Track 2)
       mkdirSync(path.join(tmpRoot, "apps/web/src/domains/creator"), { recursive: true });

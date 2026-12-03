@@ -37,7 +37,7 @@ it("카탈로그 집계 차트를 장르 스펙트럼·설명보다 먼저 보�
 it("집계 실패를 0건 차트로 보이지 않고 오류·재시도를 제공한다", () => {
   resource.read.mockReturnValue({ data: null, loading: false, error: "연결 실패", reload: resource.reload });
   render(<MemoryRouter initialEntries={["/insights"]}><InsightsPage /></MemoryRouter>);
-  expect(screen.getByRole("heading", { level: 1, name: "이야기의 지형을 읽다" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "작품 트렌드" })).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "장르 분포 & 평균 평점" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /다시|재시도/ }));
   expect(resource.reload).toHaveBeenCalledOnce();

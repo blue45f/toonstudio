@@ -31,6 +31,28 @@ afterEach(() => {
 });
 
 describe("StudioCinematicCanvasWelcome", () => {
+  it("does not repeat the start choices on a canvas opened with 바로 그리기 (?startTool=draw)", () => {
+    const previous = `${window.location.pathname}${window.location.search}`;
+    window.history.replaceState(null, "", "/studio/p/project-a/d/document-a?workspace=comic&startTool=draw");
+    try {
+      const { container } = render(<StudioCinematicCanvasWelcome pageKey="quick-draw" visible onOpenTutorial={vi.fn()} />);
+      expect(screen.queryByRole("region", { name: "빈 캔버스 시작 방법" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /시작 방법 보기/u })).toBeNull();
+      expect(container.innerHTML).toBe("");
+      const { result } = renderHook(() => useStudioCanvasStartDockExpanded());
+      expect(result.current).toBe(false);
+    } finally { window.history.replaceState(null, "", previous); }
+  });
+
+  it("still offers the start choices on a blank canvas opened without a draw launch", () => {
+    const previous = `${window.location.pathname}${window.location.search}`;
+    window.history.replaceState(null, "", "/studio/p/project-a/d/document-a?workspace=comic&startTool=select");
+    try {
+      render(<StudioCinematicCanvasWelcome pageKey="plain-open" visible onOpenTutorial={vi.fn()} />);
+      expect(screen.getByRole("region", { name: "빈 캔버스 시작 방법" })).toBeTruthy();
+    } finally { window.history.replaceState(null, "", previous); }
+  });
+
   it("바로 그리기는 전용 도구 선택 콜백을 한 번 호출하고 전역 설정 열기를 요청하지 않는다", () => {
     const onDrawNow = vi.fn();
     const listener = vi.fn();

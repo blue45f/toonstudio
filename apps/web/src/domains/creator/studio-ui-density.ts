@@ -251,12 +251,45 @@ export const STUDIO_UI_DENSITY_MATRIX: Readonly<
   }),
 });
 
-/** Visibility judgment — a pure lookup into STUDIO_UI_DENSITY_MATRIX. No other per-mode conditionals. */
+/**
+ * Editor chrome regions judged by density alone (not by work-mode exposure, so they stay out of
+ * `StudioUiChromeRegion`):
+ * - `context-aux`: the drawing-option toggles (stabilizer, pressure, snap, symmetry, guides, view
+ *   helpers) on the context row. Hidden means they live behind the one `옵션 · N개 켜짐` popover
+ *   and in command search — never removed.
+ * - `workflow-stages`: the 5-stage production shortcuts (header switcher and row pills).
+ * - `chrome-extras`: always-on header utilities (preview, save history, save button, a calm
+ *   session check, the More launcher), the page chip on the context row, and the rail's
+ *   color/layers/3D/pin buttons. Hidden means they live in the title popover, the menus and
+ *   command search — never removed.
+ * - `working-rows`: the menus, search, layers, together, and the whole context row. Focus keeps
+ *   only back · title · undo/redo · export plus the rail.
+ * - `header-menus-inline`: the 7 menus in row 1 (else one `메뉴` popover with the same menubar).
+ */
+export const STUDIO_UI_EDITOR_CHROME_REGIONS = ["context-aux", "workflow-stages", "chrome-extras", "working-rows", "header-menus-inline"] as const;
+export type StudioUiEditorChromeRegion = (typeof STUDIO_UI_EDITOR_CHROME_REGIONS)[number];
+
+export const STUDIO_UI_EDITOR_CHROME_MATRIX: Readonly<
+  Record<StudioUiDensityMode, Readonly<Record<StudioUiEditorChromeRegion, boolean>>>
+> = Object.freeze({
+  focus: Object.freeze({ "context-aux": false, "workflow-stages": false, "chrome-extras": false, "working-rows": false, "header-menus-inline": false }),
+  simple: Object.freeze({ "context-aux": false, "workflow-stages": false, "chrome-extras": false, "working-rows": true, "header-menus-inline": false }),
+  full: Object.freeze({ "context-aux": true, "workflow-stages": true, "chrome-extras": true, "working-rows": true, "header-menus-inline": true }),
+});
+
+function isStudioUiEditorChromeRegion(region: string): region is StudioUiEditorChromeRegion {
+  return (STUDIO_UI_EDITOR_CHROME_REGIONS as readonly string[]).includes(region);
+}
+
+/** Visibility judgment — a pure lookup into the two matrices above. No other per-mode conditionals. */
 export function studioUiDensityAllows(
   mode: StudioUiDensityMode,
-  region: StudioUiChromeRegion
+  region: StudioUiChromeRegion | StudioUiEditorChromeRegion
 ): boolean {
-  return STUDIO_UI_DENSITY_MATRIX[normalizeStudioUiDensityMode(mode)][region];
+  const normalized = normalizeStudioUiDensityMode(mode);
+  return isStudioUiEditorChromeRegion(region)
+    ? STUDIO_UI_EDITOR_CHROME_MATRIX[normalized][region]
+    : STUDIO_UI_DENSITY_MATRIX[normalized][region];
 }
 
 export type StudioUiFirstScreenExposure = "visible" | "folded" | "hidden";

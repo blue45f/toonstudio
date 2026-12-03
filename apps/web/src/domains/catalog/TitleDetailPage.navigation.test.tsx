@@ -187,3 +187,16 @@ describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
     expect(talkAnchor?.closest("[hidden]")).toBeNull();
   });
 });
+
+it.each([
+  ["ko", "작품 상세를 불러오지 못했어요."],
+  ["en", "Couldn't load this title."],
+])("%s 오류 상태는 한 언어로만 안내하고 재시도 버튼을 둔다", (lang, title) => {
+  useI18n.setState({ lang });
+  Object.assign(resource, { loading: false, error: "서버 원문 메시지", notFound: false, data: null });
+  render(<MemoryRouter initialEntries={["/title/unavailable"]}><TitleDetailPage /></MemoryRouter>);
+  const alert = screen.getByRole("alert");
+  expect(alert.textContent).toContain(title);
+  expect(within(alert).getByRole("button")).toBeTruthy();
+  if (lang === "en") expect(alert.textContent ?? "").not.toMatch(/[가-힣]/u);
+});

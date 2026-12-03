@@ -261,19 +261,25 @@ export function studioExactResumeSourceReady(input: {
   return input.autosaveChecked && !input.hasAutosave && !input.localDocumentLocked;
 }
 
+/**
+ * 복원 위치를 한 줄로 요약한다. 저장된 `zoom`은 사용자 배율일 뿐이고 편집기 HUD는 뷰포트 폭에
+ * 맞춘 자동 배율(scale)과 곱한 실효 배율을 보여 준다. 그래서 편집기 안 복원 알림처럼 HUD와 나란히
+ * 보이는 곳은 `includeZoom: false`로 배율 숫자를 빼야 한다(틀린 숫자보다 없는 편이 낫다).
+ */
 export function studioExactResumeSummary(
   context: StudioExactResumeContextV1,
   locale: "ko" | "en",
   pageName?: string | null,
+  options?: { readonly includeZoom?: boolean },
 ): string {
-  const zoom = `${Math.round(context.zoom * 100)}%`;
+  const zoom = options?.includeZoom === false ? null : `${Math.round(context.zoom * 100)}%`;
   const selected = context.selectedElementIds.length;
   // 복원 대상 ID는 일치 검사에만 쓰고, 표시는 호출자가 가진 페이지 이름을 사용한다.
   const pageLabel = pageName?.trim() || (locale === "ko"
       ? "최근 페이지"
       : "Recent page");
   if (locale === "ko") {
-    return `${pageLabel} · 확대 ${zoom}${selected > 0 ? ` · 선택 ${selected}개` : ""}`;
+    return `${pageLabel}${zoom ? ` · 확대 ${zoom}` : ""}${selected > 0 ? ` · 선택 ${selected}개` : ""}`;
   }
-  return `${pageLabel} · ${zoom} zoom${selected > 0 ? ` · ${selected} selected` : ""}`;
+  return `${pageLabel}${zoom ? ` · ${zoom} zoom` : ""}${selected > 0 ? ` · ${selected} selected` : ""}`;
 }

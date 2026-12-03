@@ -19,7 +19,7 @@ export default function FourPanel() {
   const updatePanel = (patch: Partial<ComicPanel>) => change({ ...board, panels: board.panels.map((panel) => panel.id === active.id ? { ...panel, ...patch } : panel) });
   const ready = board.panels.every((p) => p.strokes.some((s) => !s.erase) || p.caption.trim());
   return <div className="play-lab-content">
-    <div className="play-exercise-heading"><div><span className="play-eyebrow">FOUR-PANEL STUDIO · THINK IN SCENES</span><h2>머릿속 이야기를, 네 개의 컷으로.</h2><p>컷을 선택해 스케치와 대사를 넣으세요. 드래그 또는 이동 버튼으로 순서를 바꿀 수 있어요.</p></div></div>
+    <div className="play-exercise-heading"><div><h2>머릿속 이야기를, 네 개의 컷으로.</h2><p>컷을 선택해 스케치와 대사를 넣으세요. 드래그 또는 이동 버튼으로 순서를 바꿀 수 있어요.</p></div></div>
     <div className="play-actions" aria-label="콘티 시작 템플릿">{BOARD_PRESETS.map((preset, index) => <button type="button" className="play-chip" key={preset.name} onClick={() => {
       if (!window.confirm("새 템플릿으로 바꾸면 현재 제목·그림·대사가 교체돼요. 중요한 콘티를 먼저 JSON 파일로 저장하셨나요?")) return;
       const next = createBoard(index); change(next); setActiveId(next.panels[0].id); setMessage("새로운 콘티 템플릿을 적용했어요.");

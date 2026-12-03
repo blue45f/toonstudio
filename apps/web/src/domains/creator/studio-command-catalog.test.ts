@@ -34,6 +34,10 @@ import {
 import { STUDIO_EDIT_MENU_COMMAND_ORDER } from "./studio-edit-controls";
 import { STUDIO_QUICK_ACCESS_COMMAND_IDS } from "./studio-quick-access-integration";
 import { QUICK_ACTION_IDS } from "./studio-quick-actions";
+import {
+  STUDIO_DRAWING_OPTION_CATALOG_ROWS,
+  STUDIO_DRAWING_OPTION_COMMANDS,
+} from "./studio-cuttoon-editor/studio-drawing-option-commands";
 
 import type {
   StudioCommandCatalogEntry,
@@ -253,6 +257,23 @@ describe("studio command catalog — coverage of the five live lists", () => {
 
   it("covers STUDIO_EDIT_MENU_COMMAND_ORDER (edit menu, 20)", () => {
     expectSourceCoverage("edit-menu", STUDIO_EDIT_MENU_COMMAND_ORDER);
+  });
+
+  it("covers the drawing-option toggles that first entered the catalog (drawing options, 11)", () => {
+    expectSourceCoverage("drawing-options", STUDIO_DRAWING_OPTION_CATALOG_ROWS);
+  });
+
+  it("maps every drawing-option toggle to a real catalog command (F1·⌘K reach what the row hides)", () => {
+    const ids = new Set(STUDIO_COMMAND_CATALOG.map((entry) => entry.id));
+    for (const [toggle, commandId] of Object.entries(STUDIO_DRAWING_OPTION_COMMANDS)) {
+      expect(ids.has(commandId), `${toggle} → ${commandId}`).toBe(true);
+    }
+    for (const toggle of STUDIO_DRAWING_OPTION_CATALOG_ROWS) {
+      const entry = STUDIO_COMMAND_CATALOG.find((row) => row.id === STUDIO_DRAWING_OPTION_COMMANDS[toggle]);
+      expect(entry?.origins.some((row) => row.source === "drawing-options" && row.nativeId === toggle), toggle).toBe(true);
+      // 기본 키를 새로 박지 않는다(매뉴얼 단축키 약속).
+      expect(entry?.shortcut, toggle).toBeUndefined();
+    }
   });
 
   it("covers the menu inventory (191) and the help inventory (37)", () => {

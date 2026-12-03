@@ -130,6 +130,7 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     // 가상 스튜디오는 2026-12-02부터 독립 1차 축이다.
     ["/studio/space", "virtual-studio"],
     ["/studio/p/project-1/space", "virtual-studio"],
+    ["/studio/space/rooms/cafe", "virtual-studio"],
     // 협업은 2026-11-18부터 내 작업 패널의 "함께 만들기" 묶음이다.
     ["/production/projects/demo/overview", "studio"],
     ["/team/people", "studio"],
@@ -137,31 +138,31 @@ describe("헤더 현재 위치는 한 곳만 표시한다", () => {
     ["/ranking", "explore"],
     ["/research/fonts", "learn"],
     ["/studio/manual", "learn"],
-    ["/studio/space/rooms/cafe", "virtual-studio"],
-    ["/community/post/12", "community"],
     ["/learn/classroom", "learn"],
-    ["/market/resource/brush", "market"],
   ])("%s는 %s 한 곳만 현재 위치다", (pathname, entry) => {
     renderHeader(pathname);
     expect(currentPrimaryEntries()).toEqual([entry]);
   });
 
+  // 머리줄 링크는 넷(내 작업·가상 스튜디오·작품 찾기·배우기)이다. 소재 찾기·커뮤니티는 전체 메뉴 시트에서 연다.
+  // 그 구역에서는 다른 링크를 현재 위치로 잘못 칠하지 않는다.
   it.each([
-    "/studio/space",
-    "/studio/p/project-1/space",
-    "/studio/space/rooms/cafe",
-  ])("%s: 가상 스튜디오 1차 항목 자체가 현재 위치로 표시된다", (pathname) => {
+    "/community/post/12",
+    "/market/resource/brush",
+  ])("%s: 머리줄에 없는 구역이라 주 메뉴 현재 위치가 없다", (pathname) => {
     renderHeader(pathname);
-    expect(currentPrimaryEntries()).toEqual(["virtual-studio"]);
+    expect(currentPrimaryEntries()).toEqual([]);
   });
 
-  it("제작 하위 경로가 아닌 곳에서는 가상 스튜디오 1차 항목이 현재 위치가 아니다", () => {
+  it("머리줄 1차 링크는 내 작업·가상 스튜디오·작품 찾기·배우기 넷이고 제작 드롭다운에 가상 스튜디오 자식을 두지 않는다", () => {
     renderHeader("/studio/assets/characters/new");
     const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
+    expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>(".site-header__primary-link"), (link) => link.dataset.navigationEntry))
+      .toEqual(["studio", "virtual-studio", "explore", "learn"]);
+    // 제작 하위 경로에서는 가상 스튜디오 1차 항목이 현재 위치가 아니다.
     const virtualStudio = navigation.querySelector('a[data-navigation-entry="virtual-studio"]');
-    expect(virtualStudio).not.toBeNull();
+    expect(virtualStudio?.getAttribute("href")).toBe("/studio/space");
     expect(virtualStudio?.hasAttribute("aria-current")).toBe(false);
-    // 제작 드롭다운에는 가상 스튜디오 자식이 더 이상 없다.
     const studioMenu = navigation
       .querySelector('[data-navigation-entry="studio"]')
       ?.parentElement?.querySelector("ul");

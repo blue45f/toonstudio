@@ -651,7 +651,7 @@ import {
   type StudioWorkspaceLayoutSource,
 } from "./studio-menu-session-model";
 import { STUDIO_MOBILE_EDITING_DOCK_UI } from "./studio-mobile-dock-presets-config";
-import { useStudioMobileHistoryTouchGestures } from "./studio-mobile-history-touch-gesture-host";
+import { useStudioMobileHistoryTouchGestures, type StudioMobileHistoryGestureActions } from "./studio-mobile-history-touch-gesture-host";
 import {
   saveStudioMobileImmersivePreference,
   shouldStartStudioMobileImmersive,
@@ -721,7 +721,6 @@ import {
   type StudioLivingInkOverlaySurfaceState,
   type StudioLivingInkPinnedStroke,
   type StudioQuickAccessIntegrationModule,
-  type StudioToolOperationMemoryController,
 } from "./studio-page-editor-types";
 import {
   EMPTY_EFFECT_EMOJIS,
@@ -1011,15 +1010,13 @@ import { mergeStudioTeamCommentMutationReceipt } from "./studio-team-comment-fro
 import { createStudioThinLineInkInputState } from "./studio-thin-line-ink-input-v1";
 import { suppressNextStudioToolHintFocus } from "./studio-tool-hint-focus-suppression";
 import {
-  areStudioToolOperationSnapshotsEqual, isBrushSnapshotCompatibleWithOperation,
-  mergeHydratedStudioToolOperationMemory,
-  normalizeStudioToolOperationMemory,
+  isBrushSnapshotCompatibleWithOperation,
   rememberStudioToolOperationSnapshot, resolveRestoredToolOperationSnapshot,
-  type StudioToolOperationMemory,
 } from "./studio-tool-operation-memory";
 import { openStudioToolsCompanionForMenu } from "./studio-tools-companion-runtime";
 import { hasStudioUnloadPromptWork, studioPendingStrokeFingerprint } from "./studio-unsaved-work-guard";
 import { useStudioUnloadGuard } from "./studio-cuttoon-editor/runtime/useStudioUnloadGuard";
+import { useStudioToolOperationMemoryPersistence, useStudioToolOperationMemoryState } from "./studio-cuttoon-editor/runtime/useStudioToolOperationMemoryPersistence";
 import { useStudioEditorUpdateSafety } from "./use-studio-editor-update-safety";
 import { useStudioEditorStatusNotices } from "./studio-cuttoon-editor/use-studio-editor-status-notices";
 import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "./studio-vector-erase-to-intersection-apply";
@@ -4032,31 +4029,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       globalThis.clearTimeout(drawingShortcutNoticeTimerRef.current);
     }
   }, []);
-  const [initialToolOperationMemory] = useState<StudioToolOperationMemory>(() =>
-    normalizeStudioToolOperationMemory(null)
-  );
-  const toolOperationMemoryRef = useRef(initialToolOperationMemory);
-  const lastQueuedToolOperationMemoryRef = useRef(initialToolOperationMemory);
-  const toolOperationMemoryTouchedRef = useRef(false);
-  const toolOperationMemoryErrorAnnouncedRef = useRef<string | null>(null);
-  const [toolOperationMemoryPersistenceDirty, setToolOperationMemoryPersistenceDirty] =
-    useState(false);
-  const toolOperationMemoryPersistenceRef = useRef<StudioToolOperationMemoryController | null>(null);
-  const toolOperationMemoryPersistenceLoadRef = useRef<Promise<NonNullable<
-    typeof toolOperationMemoryPersistenceRef.current
-  >> | null>(null);
-  const pendingToolOperationMemorySaveRef = useRef<StudioToolOperationMemory | null>(null);
-  const retryToolOperationMemoryPersistenceRef = useRef<() => void>(() => undefined);
-  const queueToolOperationMemorySaveRef = useRef<(memory: StudioToolOperationMemory) => void>(() => undefined);
-  queueToolOperationMemorySaveRef.current = (memory) => {
-    const persistence = toolOperationMemoryPersistenceRef.current;
-    if (persistence) {
-      persistence.scheduleSave(memory);
-      return;
-    }
-    pendingToolOperationMemorySaveRef.current = memory;
-    setToolOperationMemoryPersistenceDirty(true);
-  };
+  const toolOperationMemoryState = useStudioToolOperationMemoryState();
+  const {
+    initialToolOperationMemory, toolOperationMemoryRef, lastQueuedToolOperationMemoryRef, toolOperationMemoryTouchedRef,
+  } = toolOperationMemoryState;
   const currentBrushSnapshotRef = useRef<StudioBrushSnapshot | null>(null);
   const applyToolOperationSnapshotRef = useRef<(snapshot: StudioBrushSnapshot) => void>(() => undefined);
   const [color, setColor] = useState(initialToolOperationMemory.paint.color);
@@ -4450,23 +4426,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       [activeToolOperation]: currentBrushSnapshot,
     };
   }
-  useEffect(() => {
-    if (!activeToolOperation) return;
-    const memory = toolOperationMemoryRef.current;
-    if (areStudioToolOperationSnapshotsEqual(
-      activeToolOperation,
-      lastQueuedToolOperationMemoryRef.current[activeToolOperation],
-      memory[activeToolOperation],
-    )) return;
-    lastQueuedToolOperationMemoryRef.current = memory;
-    queueToolOperationMemorySaveRef.current(memory);
-  }, [activeToolOperation, currentBrushSnapshotPersistenceSignal]);
-  useEffect(() => () => {
-    queueToolOperationMemorySaveRef.current(
-      toolOperationMemoryRef.current,
-    );
-    void toolOperationMemoryPersistenceRef.current?.flush();
-  }, []);
   // CLIP STUDIO처럼 속성을 수정해도 선택한 사용자 브러시의 정체성은 유지한다.
   // 비동기 기준선 선택·검사·복원 경쟁은 전용 컨트롤러가 소유하고, 이 편집기는 실제
   // 브러시 상태에 트랜잭션을 적용하는 어댑터만 남긴다.
@@ -4491,118 +4450,17 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
   }
   applyToolOperationSnapshotRef.current = applyToolOperationSnapshot;
-  const announceToolOperationMemoryPersistenceError = useEffectEvent(
-    (code: "corrupt" | "unavailable") => {
+  const { toolOperationMemoryPersistenceDirty, queueToolOperationMemorySaveRef } = useStudioToolOperationMemoryPersistence({
+    ...toolOperationMemoryState, activeToolOperation, currentBrushSnapshotPersistenceSignal,
+    drawModeRef, currentBrushSnapshotRef, applyToolOperationSnapshotRef,
+    announcePersistenceError: (code) => {
       announceDrawingShortcut(
         code === "corrupt"
           ? "저장된 펜·지우개 설정 일부가 손상되어 안전한 기본값으로 복구했어요."
           : t("studio.hostStatus.penEraserSettingsSaveFailed", "펜·지우개 설정을 로컬 SQLite에 저장하지 못했어요. 변경 사항을 유지하고 다시 시도할게요."),
       );
     },
-  );
-  useEffect(() => {
-    let active = true;
-    let unsubscribe: () => void = () => undefined;
-    const observePersistence = (
-      persistence: NonNullable<typeof toolOperationMemoryPersistenceRef.current>,
-    ) => {
-      if (!active) return;
-      const persistenceSnapshot = persistence.getSnapshot();
-      setToolOperationMemoryPersistenceDirty(
-        persistenceSnapshot.dirty || pendingToolOperationMemorySaveRef.current !== null,
-      );
-      const persistenceError = persistenceSnapshot.lastError;
-      if (!persistenceError) {
-        toolOperationMemoryErrorAnnouncedRef.current = null;
-        return;
-      }
-      const errorKey = `${persistenceError.code}:${persistenceError.message}`;
-      if (toolOperationMemoryErrorAnnouncedRef.current === errorKey) return;
-      toolOperationMemoryErrorAnnouncedRef.current = errorKey;
-      announceToolOperationMemoryPersistenceError(persistenceError.code);
-    };
-    const startPersistence = () => {
-      if (
-        toolOperationMemoryPersistenceRef.current
-        || toolOperationMemoryPersistenceLoadRef.current
-      ) return;
-      const loading = import("./studio-tool-operation-memory-sqlite")
-        .then(({ getProductStudioToolOperationMemoryController }) => {
-          const persistence = getProductStudioToolOperationMemoryController();
-          toolOperationMemoryPersistenceRef.current = persistence;
-          if (active) {
-            unsubscribe();
-            unsubscribe = persistence.subscribe(() => observePersistence(persistence));
-          }
-          const pendingMemory = pendingToolOperationMemorySaveRef.current;
-          if (pendingMemory) persistence.scheduleSave(pendingMemory);
-          pendingToolOperationMemorySaveRef.current = null;
-          observePersistence(persistence);
-          return persistence;
-        });
-      toolOperationMemoryPersistenceLoadRef.current = loading;
-      void loading
-      .then((persistence) => persistence.hydrate().then((hydratedMemory) => ({
-        hydratedMemory,
-        persistence,
-      })))
-      .then(({ hydratedMemory, persistence }) => {
-        if (!active) return;
-        const activeOperation = rememberedOperationForDrawMode(drawModeRef.current);
-        const hydrationMerge = mergeHydratedStudioToolOperationMemory({
-          hydratedMemory,
-          initialMemory: initialToolOperationMemory,
-          activeOperation,
-          activeSnapshot: currentBrushSnapshotRef.current,
-          operationTransitionTouched: toolOperationMemoryTouchedRef.current,
-        });
-        toolOperationMemoryRef.current = hydrationMerge.memory;
-        lastQueuedToolOperationMemoryRef.current = hydrationMerge.memory;
-        observePersistence(persistence);
-        if (hydrationMerge.activeSnapshotDiverged) {
-          queueToolOperationMemorySaveRef.current(hydrationMerge.memory);
-        }
-        if (
-          hydrationMerge.shouldApplyHydratedActiveSnapshot
-          && activeOperation !== null
-        ) {
-          applyToolOperationSnapshotRef.current(
-            hydrationMerge.memory[activeOperation],
-          );
-        }
-      })
-      .catch((error: unknown) => {
-        if (toolOperationMemoryPersistenceLoadRef.current === loading) {
-          toolOperationMemoryPersistenceLoadRef.current = null;
-        }
-        if (!active) return;
-        setToolOperationMemoryPersistenceDirty(
-          pendingToolOperationMemorySaveRef.current !== null,
-        );
-        const errorKey = `unavailable:${
-          error instanceof Error ? error.message : String(error)
-        }`;
-        if (toolOperationMemoryErrorAnnouncedRef.current !== errorKey) {
-          toolOperationMemoryErrorAnnouncedRef.current = errorKey;
-          announceToolOperationMemoryPersistenceError("unavailable");
-        }
-      });
-    };
-    retryToolOperationMemoryPersistenceRef.current = () => {
-      const persistence = toolOperationMemoryPersistenceRef.current;
-      if (persistence) void persistence.retry();
-      else startPersistence();
-    };
-    const retryWhenOnline = () => retryToolOperationMemoryPersistenceRef.current();
-    globalThis.addEventListener("online", retryWhenOnline);
-    startPersistence();
-    return () => {
-      active = false;
-      unsubscribe();
-      retryToolOperationMemoryPersistenceRef.current = () => undefined;
-      globalThis.removeEventListener("online", retryWhenOnline);
-    };
-  }, [initialToolOperationMemory]);
+  });
 
   useStudioMaterialBrushRequest(location.search, applySavedBrush, announceDrawingShortcut);
 
@@ -6129,7 +5987,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setDrawMode: restoreDrawMode,
     onRestored: (context) => {
       setStatusNotice(
-        `최근 작업 위치를 복원했어요. ${studioExactResumeSummary(context, studioSaveLocale.startsWith("ko") ? "ko" : "en", pages.find((page) => page.id === context.pageId)?.name)}`
+        `${bi("최근 작업 위치를 복원했어요.", "Restored where you left off.")} ${studioExactResumeSummary(context, studioSaveLocale.startsWith("ko") ? "ko" : "en", pages.find((page) => page.id === context.pageId)?.name, { includeZoom: false })}`
       );
     },
   });
@@ -14435,12 +14293,12 @@ const puppetWarpArmed =
     } else if (action === "wet-mix") toggleWetMixTool();
     else if (action === "dodge-burn") toggleDodgeBurnTool();
   }
-  const mobileHistoryGestureRef = useRef<{ undo: () => void; toggleUi: () => void }>({
-    undo,
+  const mobileHistoryGestureRef = useRef<StudioMobileHistoryGestureActions>({
+    undo, redo,
     toggleUi: () => undefined,
   });
   mobileHistoryGestureRef.current = {
-    undo,
+    undo, redo,
     toggleUi: () => {
       if (canvasOnlyMode) setCanvasOnlyMode(false);
       else enterCanvasOnlyMode();
@@ -20938,7 +20796,7 @@ function clearSelectionForEdit() {
     handleImportProjectArchive,
     handleImportInterchangeArchive,
     handleImportPsd,
-    handleSave,
+    handleSave, setStudioUiDensity,
     openPinnedReviewCapture: reviewCapture.open,
     openAutoActions,
     openOwnerFxPanel,

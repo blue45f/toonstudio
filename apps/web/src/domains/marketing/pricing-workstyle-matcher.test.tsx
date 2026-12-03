@@ -1,5 +1,5 @@
 /**
- * 요금제 3초 작업 스타일 맞춤 등급 진단기 — 순수 정책 모델 및 컴포넌트 단위 테스트.
+ * 요금제 작업 방식 맞춤 등급 찾기 — 순수 정책 모델 및 컴포넌트 단위 테스트.
  */
 
 // @vitest-environment jsdom
@@ -192,7 +192,7 @@ describe("PricingWorkstyleMatcher 컴포넌트", () => {
 
     const matcher = screen.getByTestId("pricing-workstyle-matcher");
     expect(matcher.textContent).not.toMatch(/[가-힣]/u);
-    expect(matcher.textContent).toContain("Find your fit in 3 seconds");
+    expect(matcher.textContent).toContain("Find the tier for how you work");
     expect(matcher.textContent).toContain("Best fit: Free");
 
     fireEvent.click(screen.getByTestId("workstyle-preset-studio-team"));

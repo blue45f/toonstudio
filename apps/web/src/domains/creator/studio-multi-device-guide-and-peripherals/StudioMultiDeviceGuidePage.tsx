@@ -13,6 +13,7 @@ import { useInRouterContext } from "react-router-dom";
 
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import { Container } from "@/shared/components/section";
+import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
 import {
@@ -71,6 +72,9 @@ export interface StudioMultiDeviceGuidePageProps {
   readonly probeEnvOverride?: BrowserHardwareProbeEnv;
 }
 
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("StudioMultiDeviceGuidePage", ko, en);
+
 const INITIAL_SESSION_ANCHOR_MS = 1_760_000_000_000;
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const PRESET_BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
@@ -105,6 +109,7 @@ function resolveRuntimeOrigin(): string {
 export function StudioMultiDeviceGuidePage({
   probeEnvOverride,
 }: StudioMultiDeviceGuidePageProps): ReactElement {
+  useBilingualI18nRevision();
   const uid = useId();
   const inRouter = useInRouterContext();
   const [connectedGamepadCount, setConnectedGamepadCount] = useState(0);
@@ -496,17 +501,17 @@ export function StudioMultiDeviceGuidePage({
           className="rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5"
         >
           <div className="space-y-1.5">
-            <p className="text-xs font-bold tracking-wide text-accent">
-              보조 기기 스튜디오
-            </p>
             <h1
               id={`${uid}-hero-title`}
               className="text-xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
             >
-              보조 기기 연결 허브
+              {bi("보조 기기 연결", "Companion devices")}
             </h1>
             <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-              권한 팝업 없이 지금 쓰는 브라우저에서 바로 쓸 수 있는 기기를 확인하고, 가상 페달·다이얼로 단축키를 먼저 맞춰 보세요.
+              {bi(
+                "지금 쓰는 브라우저에서 권한 요청 없이 쓸 수 있는 기기를 확인하고, 가상 페달·다이얼로 단축키를 먼저 맞춰 보세요.",
+                "See which devices work in this browser without permission prompts, and set up shortcuts with a virtual pedal and dial first.",
+              )}
             </p>
           </div>
 
@@ -515,7 +520,7 @@ export function StudioMultiDeviceGuidePage({
             className="mt-3 rounded-xl border border-line bg-panel p-3 sm:p-3.5"
           >
             <div className="flex flex-col items-stretch gap-2.5 text-xs text-fg-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="min-w-0 space-y-0.5 sm:flex-1">
                 <p className="font-bold text-fg tabular-nums [word-break:keep-all]">{report.headlineSummaryKo}</p>
                 <p className="tabular-nums text-fg-3 [word-break:keep-all]">
                   {report.browserLabelKo} · {connectedGamepadCount > 0 ? `게임패드 ${connectedGamepadCount}개 연결됨` : "권한 요청 없음"} · 최근 입력: {busSnapshot.lastEntry ? busSnapshot.lastEntry.summaryKo : "대기"}
@@ -527,7 +532,7 @@ export function StudioMultiDeviceGuidePage({
                   className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`}
                   data-devices-watch-link="true"
                 >
-                  스마트워치 리모컨 열기
+                  {bi("스마트워치 연결", "Connect a smartwatch")}
                 </Link>
               ) : (
                 <a
@@ -535,7 +540,7 @@ export function StudioMultiDeviceGuidePage({
                   className={`${PRESET_BTN_IDLE} w-full justify-center text-center sm:w-auto`}
                   data-devices-watch-link="true"
                 >
-                  스마트워치 리모컨 열기
+                  {bi("스마트워치 연결", "Connect a smartwatch")}
                 </a>
               )}
             </div>
@@ -603,8 +608,8 @@ export function StudioMultiDeviceGuidePage({
         </section>
 
         <details className="rounded-2xl border border-line bg-card px-5 py-3 shadow-sm">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg [word-break:keep-all]">
-            <span>연결 흐름 짧은 영상 가이드 & 내 PC 유휴 GPU · 로컬 AI 연결</span>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [word-break:keep-all]">
+            <span>{bi("연결 방법 영상 · 내 PC로 AI 돌리기", "How-to video · Run AI on your own PC")}</span>
             <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-fg-3">펼쳐 보기</span>
           </summary>
           <div className="mt-4 space-y-4">
@@ -621,7 +626,7 @@ export function StudioMultiDeviceGuidePage({
               ]}
               cta={{ label: "캔버스에서 단축키 바로 쓰기", href: "/studio/canvas" }}
               videoSrc="/brand/page-guides/multi-device-watch.mp4"
-              posterSrc="/brand/atelier-editorial/studio-live-collab-desk.webp"
+              posterSrc="/brand/manuscript-cards/together-wide.svg"
               posterAlt="보조 기기 페어링과 가상 단축키 시험 흐름을 보여 주는 4초 안내 영상"
             />
             <HomeGpuLocalAiOffloadCard />

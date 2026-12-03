@@ -28,11 +28,5 @@
   "page.events.hero.secondary": "Fællesskabets begivenhedstavle",
   "page.events.hero.title": "Begivenhedstavle",
   "page.notFound.home": "Tilbage til forsiden",
-  "page.notFound.message": "Tjek URL'en igen eller se titler fra hjemmesiden.",
-  "page.notFound.quip.1": "Hov? Dette panel er ikke tegnet endnu!",
-  "page.notFound.quip.2": "Du forvildede dig væk, før blækket overhovedet tørrede.",
-  "page.notFound.quip.3": "Vi ses i næste afsnit … sandsynligvis!",
-  "page.notFound.quip.4": "Kunstneren tegner denne side lige nu.",
-  "page.notFound.tapHint": "Tryk på tallene",
   "page.notFound.title": "Siden blev ikke fundet"
 }

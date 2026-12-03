@@ -301,6 +301,21 @@ describe("ReviewsPage 로딩·실패 상태", () => {
     expect(container.textContent).toContain("30개 표시");
   });
 
+  it("stats·feed가 빠진 목록 응답이 와도 화면이 오류로 떨어지지 않고 빈 상태를 보여 준다", () => {
+    // 일부 환경의 /api/reviews 는 공용 목록 모양만 돌려준다.
+    const partial = { items: [], nextCursor: null, hasMore: false, total: 0 } as unknown as ReviewsResponse;
+    mocks.useApiResource.mockReturnValue({ data: partial, loading: false, error: null, reload: vi.fn() });
+    const { container } = renderPage();
+
+    expect(screen.getByText("아직 등록된 리뷰가 없어요")).toBeTruthy();
+    expect(container.textContent).toContain("0개의 리뷰");
+    // 집계 값은 응답에 없으므로 0으로 꾸미지 않고 자리 표시로 둔다.
+    const values = [...container.querySelectorAll("dl dd")].map((node) => node.textContent ?? "");
+    expect(values.length).toBeGreaterThan(0);
+    expect(values.every((text) => !/^0/u.test(text))).toBe(true);
+    expect(FakeIntersectionObserver.instances).toHaveLength(0);
+  });
+
   it("조건이 바뀌어 첫 페이지가 새로 오면 이전 조건의 추가 페이지를 버린다", async () => {
     const first = makePage(makeReviews(30), 30);
     mocks.useApiResource.mockReturnValue({ data: first, loading: false, error: null, reload: vi.fn() });

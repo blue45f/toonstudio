@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PublicSiteAtelierJourney, PublicSiteNextSteps } from "./public-site-next-steps";
 import { isPublicCreativeRoute } from "./site-public-routes";
+import { workflowVisualForPath } from "./site-experience/workflow-route-art";
 
 vi.mock("@/shared/lib/i18n", () => ({ useI18n: (selector: (state: { lang: string }) => string) => selector({ lang: "ko" }) }));
 afterEach(cleanup);
@@ -25,63 +26,30 @@ describe("public site experience boundaries", () => {
     expect(isPublicCreativeRoute(pathname)).toBe(true);
   });
 
-  it("offers contextual, named onward links rather than another home hero", () => {
-    const { container } = render(<MemoryRouter><PublicSiteNextSteps pathname="/learn" /></MemoryRouter>);
-    const onward = container.querySelector<HTMLDetailsElement>(".site-journey-disclosure");
-    expect(onward?.open).toBe(false);
-    const summary = onward?.querySelector(":scope > summary");
-    if (!summary) throw new Error("다음 작업을 여는 조작부가 없습니다.");
-    fireEvent.click(summary);
-    expect(onward?.open).toBe(true);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toContain("다음 행동");
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(3);
-    for (const link of screen.getAllByRole("link")) {
-      expect(link.textContent?.trim().length).toBeGreaterThan(0);
-      expect(link.getAttribute("href")?.startsWith("/studio")).toBe(false);
-    }
-  });
-
-  it("다음 작업과 기존 도구 체험을 별도 조작부에서 선택해 펼칠 수 있다", () => {
-    const { container } = render(<MemoryRouter><PublicSiteAtelierJourney pathname="/learn" /></MemoryRouter>);
-    const onward = container.querySelector<HTMLDetailsElement>(".site-journey-disclosure");
-    const onwardSummary = onward?.querySelector(":scope > summary");
-    expect(onward?.open).toBe(false);
-    expect(onwardSummary?.textContent).toContain("다음 작업 찾기");
-    const preview = container.querySelector<HTMLDetailsElement>(".public-site-demo");
-    const summary = preview?.querySelector("summary");
-    expect(preview?.open).toBe(false);
-    expect(summary?.textContent).toContain("작업실 미리 체험하기");
-    expect(container.firstElementChild).toBe(onward);
-    expect(onward?.querySelector(".public-site-next")).not.toBeNull();
-    if (!onwardSummary) throw new Error("다음 작업을 여는 조작부가 없습니다.");
-    fireEvent.click(onwardSummary);
-    expect(onward?.open).toBe(true);
-    expect(onward?.querySelectorAll(".public-site-next__card")).toHaveLength(3);
-    expect(preview?.open).toBe(false);
-    fireEvent.click(onwardSummary);
-    expect(onward?.open).toBe(false);
-    expect(summary).not.toBeNull();
-    if (!summary) throw new Error("체험 열기 조작부가 없습니다.");
-    fireEvent.click(summary);
-    expect(preview?.open).toBe(true);
-    expect(onward?.open).toBe(false);
-    expect(container.querySelector('[data-testid="site-atelier-chapter"]')).toBeTruthy();
-    fireEvent.click(summary);
-    expect(preview?.open).toBe(false);
-  });
-
-  it.each(["/about/studio", "/ABOUT/STUDIO/", "/product-tour"])("%s에서 제공하지 않는 빈 체험을 열도록 안내하지 않는다", (pathname) => {
+  it.each(["/learn", "/learn/lessons/color-layers"])("%s 아래에는 다음 작업 글자 링크 셋만 펼쳐 둔다", (pathname) => {
     const { container } = render(<MemoryRouter><PublicSiteAtelierJourney pathname={pathname} /></MemoryRouter>);
-    expect(container.querySelector("[data-public-wayfinder]")).not.toBeNull();
-    expect(container.querySelector(".public-site-demo")).toBeNull();
-    const onward = container.querySelector<HTMLDetailsElement>(".site-journey-disclosure");
-    expect(onward?.open).toBe(false);
-    const summary = onward?.querySelector(":scope > summary");
-    if (!summary) throw new Error("다음 작업을 여는 조작부가 없습니다.");
-    fireEvent.click(summary);
-    expect(onward?.open).toBe(true);
-    expect(onward?.querySelectorAll(".public-site-next__card")).toHaveLength(3);
-    expect(container.querySelector('[data-testid="site-atelier-chapter"]')).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "다음 작업" });
+    expect(container.firstElementChild).toBe(nav);
+    expect(Array.from(nav.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/market/browse", "/story-lab", "/showcase"]);
+    expect(Array.from(nav.querySelectorAll("a")).map((link) => link.textContent)).toEqual(["소재 고르기", "이야기 정리하기", "창작 갤러리"]);
+    for (const link of nav.querySelectorAll("a")) {
+      expect(link.getAttribute("href")?.startsWith("/studio")).toBe(false);
+      expect(link.className).toContain("min-h-11");
+    }
+    // 접기·그림·영어 머리표·체험 데모를 다시 쌓지 않는다.
+    expect(container.querySelector("details, img, video")).toBeNull();
+    expect(container.textContent).not.toMatch(/[A-Z]{4,}|다음 챕터/u);
+    expect(container.querySelector('[data-testid="atelier-workbench"]')).toBeNull();
   });
 
+  it.each(["/explore", "/calendar", "/ranking", "/discover", "/search"])("작품을 읽고 고르는 %s에는 창작 쪽 다음 작업을 붙이지 않는다", (pathname) => {
+    const { container } = render(<MemoryRouter><PublicSiteAtelierJourney pathname={pathname} /></MemoryRouter>);
+    expect(container.children.length).toBe(0);
+  });
+
+  it("갤러리와 홍보 영상 제작의 그림 목적을 구별한다", () => {
+    expect(workflowVisualForPath("/showcase")).toBe("community");
+    expect(workflowVisualForPath("/showcase/works/demo")).toBe("community");
+    expect(workflowVisualForPath("/showcase/promo")).toBe("publish");
+  });
 });

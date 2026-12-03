@@ -1,0 +1,129 @@
+/*
+ * 굵은 포인터(손가락) 터치 대상 바닥 44px.
+ *
+ * 화면 곳곳의 조작 요소는 폰 기본을 `min-h-11`(44px)로 두고, 화면이 넓어지면
+ * `sm:min-h-9`·`sm:min-h-8`·`lg:min-h-9`·`sm:size-9`·`sm:w-9`·`lg:size-5` 같은 클래스로 36~20px까지 줄인다.
+ * 폭만 보고 줄이기 때문에 768~1366px 터치 태블릿에서도 36px가 된다.
+ * 이 파일은 그 축소 클래스가 붙은 요소를 `(pointer: coarse)`에서만 다시 44px로 되돌린다.
+ * 마우스·트랙패드(`pointer: fine`)에서는 아무것도 바꾸지 않아 조밀한 크기가 그대로다.
+ *
+ * - 일부러 @layer 밖에 둔다. Tailwind 유틸리티는 `@layer utilities` 안에 있으므로
+ *   레이어 밖 규칙이 특이성과 상관없이 이긴다. `:is()`는 인자 중 가장 높은 특이성을
+ *   쓰므로 여기 선택자는 0,3,0(폭 규칙은 0,4,0)이다. 레이어 밖의 다른 규칙과 겨룰 때도 세게 이긴다.
+ * - `[class~="…"]`는 공백으로 나뉜 클래스 하나와 정확히 같을 때만 맞는다.
+ *   `sm:min-h-80`·`max-lg:size-9`처럼 이름이 겹치는 다른 클래스는 건드리지 않는다.
+ * - 대상 목록은 `apps/web/src` 비시험 파일의 실제 사용을 세어 정했다(2026-12-03 기준,
+ *   예: `sm:min-h-9` 201회·`sm:min-h-8` 82회·`lg:min-h-9` 20회·`lg:min-h-8` 19회·`sm:h-8` 16회·`sm:size-9` 11회).
+ *   거의 모두 폰 기본이 44px(`min-h-11`·`h-11`·`size-11`)이라, 되돌리면 작성자가 정한 폰 크기와 같아진다.
+ * - 누르는 요소(링크·버튼·입력·탭 등)에만 건다. 같은 클래스를 쓰는 장식 아이콘 칸(span)이나
+ *   목록 행(div)은 터치 대상이 아니므로 모양을 바꾸지 않는다(예: /research 아이콘 칸 40×40이 40×44로 찌그러지던 것).
+ * - 계약 시험: `pointer-coarse-target.contract.test.ts`. 시험이 `apps/web/src`의
+ *   `(sm|md|lg):(min-h|h|size|w|min-w)-(5~10)` 사용을 훑어, 여기 없는 축소 클래스가 새로 쓰이면 실패한다.
+ */
+@media (pointer: coarse) {
+  :is(
+    [class~="sm:min-h-7"],
+    [class~="sm:min-h-8"],
+    [class~="sm:min-h-9"],
+    [class~="sm:min-h-10"],
+    [class~="md:min-h-9"],
+    [class~="lg:min-h-8"],
+    [class~="lg:min-h-9"],
+    [class~="lg:min-h-10"],
+    [class~="sm:h-6"],
+    [class~="sm:h-7"],
+    [class~="sm:h-8"],
+    [class~="sm:h-9"],
+    [class~="sm:h-10"],
+    [class~="lg:h-7"],
+    [class~="lg:h-8"]
+  ):is(
+    a[href],
+    button,
+    input:not([type="hidden"]),
+    select,
+    textarea,
+    summary,
+    label,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [tabindex]:not([tabindex="-1"])
+  ) {
+    min-height: 2.75rem;
+  }
+
+  :is(
+    [class~="sm:size-7"],
+    [class~="sm:size-8"],
+    [class~="sm:size-9"],
+    [class~="sm:size-10"],
+    [class~="md:size-9"],
+    [class~="lg:size-5"],
+    [class~="lg:size-7"],
+    [class~="lg:size-8"],
+    [class~="lg:size-9"]
+  ):is(
+    a[href],
+    button,
+    input:not([type="hidden"]),
+    select,
+    textarea,
+    summary,
+    label,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [tabindex]:not([tabindex="-1"])
+  ) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  /*
+   * 폭만 줄이는 클래스(`sm:w-9`·`sm:min-w-8` 등). `w-*`는 포스터 썸네일·장식 선 같은 배치 폭에도 쓰이므로
+   * 폰 기본이 44px(`w-11`·`min-w-11`)인 요소, 곧 넓은 화면에서 줄인 것만 되돌린다.
+   */
+  :is([class~="w-11"], [class~="min-w-11"]):is(
+    [class~="sm:w-7"],
+    [class~="sm:w-8"],
+    [class~="sm:w-9"],
+    [class~="sm:w-10"],
+    [class~="sm:min-w-8"]
+  ):is(
+    a[href],
+    button,
+    input:not([type="hidden"]),
+    select,
+    textarea,
+    summary,
+    label,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [tabindex]:not([tabindex="-1"])
+  ) {
+    min-width: 2.75rem;
+  }
+}

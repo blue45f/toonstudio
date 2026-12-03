@@ -852,8 +852,7 @@ async function runMobileDrawing(browser: Browser, url: string): Promise<MobileRu
     stageBeforeDot && stageAfterDot && !stageBeforeDot.equals(stageAfterDot)
   );
   await page.screenshot({ path: dotShot, fullPage: false });
-  const editOptions = page.locator('button[aria-controls="studio-mobile-edit-options"]');
-  if (await editOptions.isVisible() && await editOptions.getAttribute("aria-expanded") === "false") await editOptions.click();
+  // 폰 독의 되돌리기는 늘 보인다(펼칠 편집 행 없음).
   const undo = page.locator('button[data-studio-primary-action="undo"]');
   await undo.waitFor({ state: "visible" });
   const dotRecorded = await undo.isEnabled();

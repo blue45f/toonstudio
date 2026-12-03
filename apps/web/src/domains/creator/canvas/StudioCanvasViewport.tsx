@@ -14,7 +14,7 @@ import { shouldShowStudioCinematicCanvasWelcome } from "./studio-cinematic-canva
 import { useStudioCanvasViewportInteraction } from "./studio-canvas-viewport-interaction";
 import { useStudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
 import { useStudioCanvasAutoScale } from "./use-studio-canvas-auto-scale";
-import { localizeText } from "./studio-canvas-viewport-primitives";
+import { studioCanvasWheelAriaLabel } from "./studio-canvas-wheel-aria-label";
 import { useStudioHandNavigation } from "./useStudioHandNavigation";
 import { useStudioHandShortcutController } from "./useStudioHandShortcutController";
 import { renderStudioCanvasStageHud } from "./StudioCanvasStageHud";
@@ -391,18 +391,14 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         role="group"
         aria-keyshortcuts={handAriaShortcuts}
         aria-describedby={props.canvasInputStatus && props.canvasInputStatus !== "ready" ? `${canvasLiveSummaryId} ${inputNoticeId}` : canvasLiveSummaryId}
-        aria-label={localizeText(
-          t,
-          "작업 캔버스: 휠로 세로 이동, Shift+휠로 가로 이동, H·스페이스·휠 버튼 드래그나 방향키로 자유 이동",
-          "studio.canvas.canvasAriaLabel"
-        )}
+        aria-label={studioCanvasWheelAriaLabel(appSettings.mouse.wheel)}
         onDragLeave={onWrapDragLeave}
         onDragOver={onWrapDragOver}
         onDrop={onWrapDrop}
         className={cn(
           // Canvas fills remaining viewport under thin menubar+toolbelt (~6.5rem).
           "relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-none border-0 outline-none [scrollbar-gutter:stable]",
-          "group/asset-drop transition-shadow data-[studio-asset-drop-active=true]:shadow-[inset_0_0_0_2px_oklch(0.72_0.18_45/0.9)]",
+          "group/asset-drop data-[studio-asset-drop-active=true]:outline-2 data-[studio-asset-drop-active=true]:-outline-offset-4 data-[studio-asset-drop-active=true]:outline-dashed data-[studio-asset-drop-active=true]:outline-accent",
           "bg-[oklch(0.145_0.008_70)]",
           "[background-image:linear-gradient(oklch(0.162_0.008_70)_1px,transparent_1px),linear-gradient(90deg,oklch(0.162_0.008_70)_1px,transparent_1px)]",
           "[background-size:24px_24px]",

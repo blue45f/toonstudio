@@ -1,5 +1,5 @@
 import { communityStatusText } from "./community-status-i18n";
-import { ChevronDown, MessageSquareQuote, PenLine, RefreshCw } from "lucide-react";
+import { MessageSquareQuote, PenLine, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -8,6 +8,7 @@ import { ReactionSummaryPanel } from "./reviews-components/reaction-summary-pane
 import { ReviewControls } from "./reviews-components/review-controls";
 import { parseReviewRating, parseReviewSort } from "./reviews-components/review-query";
 import { ReviewStatsSummary } from "./reviews-components/review-stats-summary";
+import { normalizeReviewsResponse, type ReviewsPageData } from "./reviews-components/reviews-response";
 import { TopReviewedList, type TopReviewedStatus } from "./reviews-components/top-reviewed-list";
 
 import type { ReviewFeedItem, ReviewsResponse } from "@/shared/lib/types";
@@ -28,7 +29,7 @@ const SKELETON_CARD_COUNT = 9;
 const REVIEWS_FETCH_ERROR = communityStatusText("community.status.reviews.loadFailed", "리뷰 데이터를 불러오지 못했어요.");
 
 interface FollowingPages {
-  readonly base: ReviewsResponse;
+  readonly base: ReviewsPageData;
   readonly items: readonly ReviewFeedItem[];
   readonly nextOffset: number | null;
 }
@@ -63,13 +64,14 @@ export function ReviewsPage() {
   if (rating !== "all") baseParams.set("rating", rating);
   const baseQuery = baseParams.toString();
 
-  const { data, loading, error, reload } = useApiResource<ReviewsResponse>(
+  const { data: response, loading, error, reload } = useApiResource<ReviewsResponse>(
     `/api/reviews?${baseQuery}&limit=${REVIEWS_PAGE_SIZE}&offset=0`,
     REVIEWS_FETCH_ERROR,
   );
+  const data = useMemo(() => (response ? normalizeReviewsResponse(response) : null), [response]);
 
   const [following, setFollowing] = useState<FollowingPages | null>(null);
-  const [moreFailedFor, setMoreFailedFor] = useState<ReviewsResponse | null>(null);
+  const [moreFailedFor, setMoreFailedFor] = useState<ReviewsPageData | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRef = useRef(false);
@@ -89,9 +91,11 @@ export function ReviewsPage() {
     setLoadingMore(true);
     setMoreFailedFor(null);
     try {
-      const page = await fetchApiResource<ReviewsResponse>(
-        `/api/reviews?${baseQuery}&limit=${REVIEWS_PAGE_SIZE}&offset=${nextOffset}`,
-        REVIEWS_FETCH_ERROR,
+      const page = normalizeReviewsResponse(
+        await fetchApiResource<ReviewsResponse>(
+          `/api/reviews?${baseQuery}&limit=${REVIEWS_PAGE_SIZE}&offset=${nextOffset}`,
+          REVIEWS_FETCH_ERROR,
+        ),
       );
       setFollowing((previous) => ({
         base,
@@ -121,12 +125,6 @@ export function ReviewsPage() {
 
   const firstLoad = loading && !data;
   const topStatus: TopReviewedStatus = data ? "ready" : error ? "unavailable" : "loading";
-  const [reviewLens, setReviewLens] = useState<
-    "sentiment-polarity" | "spoiler-guard-nlp" | "binge-dropoff-heat" | "superfan-quote"
-  >("sentiment-polarity");
-  const [spoilerStrictness, setSpoilerStrictness] = useState<
-    "strict-cut-level" | "episode-plot" | "open-discussion"
-  >("strict-cut-level");
 
   return (
     <div>
@@ -135,16 +133,16 @@ export function ReviewsPage() {
         <SitePageHeader
           surface="plain"
           icon={MessageSquareQuote}
-          eyebrow={t("독자 리뷰", "Reader reviews")}
-          title={t("독자들이 남긴 한 줄", "One line from every reader")}
+          eyebrow={t("커뮤니티", "Community")}
+          title={t("독자 리뷰", "Reader reviews")}
           description={t(
-            "정주행의 끝에서 누군가는 별점 대신 문장을 남겼어요. 마음에 드는 작품을 찾았다면 작품 상세에서 감상을 남겨 보세요.",
-            "At the end of a binge, some readers leave a sentence instead of a star. Found a story you love? Leave a note on its detail page.",
+            "작품 상세에서 남긴 별점과 감상이 여기 모여요. 별점과 스포일러 여부로 걸러 볼 수 있어요.",
+            "Ratings and notes left on story pages gather here. Filter them by rating or spoilers.",
           )}
           actions={
             <Link
               href="/discover"
-              className={buttonClass({ variant: "solid", size: "md", className: "min-h-11 gap-1.5 rounded-lg px-4 text-sm font-medium" })}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5 rounded-lg px-4 text-sm font-medium" })}
             >
               <PenLine size={15} aria-hidden="true" />
               {t("리뷰할 작품 찾기", "Find a story to review")}
@@ -165,9 +163,9 @@ export function ReviewsPage() {
             <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               {data ? (
                 <h2 className="text-sm font-normal text-fg-3" aria-live="polite">
-                  <span className="font-medium tabular-nums text-fg-2">{data.stats.total.toLocaleString("ko-KR")}</span>
+                  <span className="font-medium tabular-nums text-fg-2">{data.total.toLocaleString("ko-KR")}</span>
                   <span className="ml-1">{t("개의 리뷰", "reviews")}</span>
-                  {feed.length < data.stats.total ? (
+                  {feed.length < data.total ? (
                     <span className="ml-1.5 tabular-nums">
                       · {formatI18nTemplate(t("{v0}개 표시", "showing {v0}"), { v0: feed.length.toLocaleString("ko-KR") })}
                     </span>
@@ -217,8 +215,8 @@ export function ReviewsPage() {
                 icon={PenLine}
                 title={t("아직 등록된 리뷰가 없어요", "No reviews have been posted yet")}
                 description={t(
-                  "첫 리뷰를 남겨 보세요. 별점 대신 짧은 문장으로 작품의 첫인상을 남기면 바로 이 피드에 반영돼요.",
-                  "Be the first to leave a review. A short sentence about your first impression shows up right here in the feed.",
+                  "작품 상세에서 리뷰를 남기면 여기에 보여요.",
+                  "Reviews you leave on a story page show up here.",
                 )}
                 primary={{ href: "/discover", label: t("작품 찾고 첫 리뷰 남기기", "Find a title and write the first review") }}
               />
@@ -261,86 +259,6 @@ export function ReviewsPage() {
               </>
             )}
 
-            <details className="group/review-lens mt-8 border-t border-line pt-3">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-fg-3 transition-colors duration-150 hover:text-fg [&::-webkit-details-marker]:hidden">
-                <span>{t("독자 감정 분포 · 스포일러 보호 설정", "Sentiment lens & spoiler guard")}</span>
-                <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/review-lens:rotate-180 motion-reduce:transition-none" />
-              </summary>
-              <section
-                data-testid="reviews-rea-sentiment-spoilerguard-bar"
-                aria-label={t("독자 리뷰 감정 분포 및 스포일러 보호 설정", "Reader review sentiment & cut-level spoiler guard")}
-                className="mt-2 rounded-xl border border-line bg-panel/45 p-4 text-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="font-semibold text-fg">
-                    {t("감정 분포 렌즈 · 컷 단위 스포일러 보호", "Sentiment lens & cut-level spoiler guard")}
-                  </strong>
-                  <span data-testid="reviews-rea-strictness-badge" className="rounded-md bg-raised px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg-2">
-                    {spoilerStrictness === "strict-cut-level"
-                      ? t("컷·대사 반전 가림", "Cut & twist guard")
-                      : spoilerStrictness === "episode-plot"
-                        ? t("회차 줄거리 보호", "Episode plot guard")
-                        : t("완독자 자유 토론", "Open discussion")}
-                  </span>
-                </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("리뷰 분석 렌즈", "Review analysis lens")}>
-                    {([
-                      { id: "sentiment-polarity", ko: "감정 분포 (전율·작화·서사)", en: "Sentiment cluster" },
-                      { id: "spoiler-guard-nlp", ko: "컷·하이라이트 스포일러 가림", en: "Cut-level spoiler guard" },
-                      { id: "binge-dropoff-heat", ko: "정주행 완독 구간", en: "Binge retention" },
-                      { id: "superfan-quote", ko: "명대사·명장면 인용", en: "Highlighted quotes" },
-                    ] as const).map((lens) => (
-                      <button
-                        key={lens.id}
-                        type="button"
-                        aria-pressed={reviewLens === lens.id}
-                        data-testid={`reviews-rea-lens-${lens.id}`}
-                        onClick={() => setReviewLens(lens.id)}
-                        className={
-                          reviewLens === lens.id
-                            ? "min-h-11 rounded-lg border border-accent/55 bg-accent-soft px-3 text-xs font-medium text-accent"
-                            : "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:text-fg"
-                        }
-                      >
-                        {t(lens.ko, lens.en)}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap gap-1" role="group" aria-label={t("스포일러 차단 강도", "Spoiler guard strictness")}>
-                    {([
-                      { id: "strict-cut-level", ko: "컷·반전 엄격 차단", en: "Strict cut guard" },
-                      { id: "episode-plot", ko: "회차 줄거리 보호", en: "Episode plot guard" },
-                      { id: "open-discussion", ko: "정주행 완독 열람", en: "Open discussion" },
-                    ] as const).map((mode) => (
-                      <button
-                        key={mode.id}
-                        type="button"
-                        aria-pressed={spoilerStrictness === mode.id}
-                        data-testid={`reviews-rea-spoiler-${mode.id}`}
-                        onClick={() => setSpoilerStrictness(mode.id)}
-                        className={
-                          spoilerStrictness === mode.id
-                            ? "min-h-11 rounded-lg bg-raised px-2.5 text-xs font-semibold text-fg"
-                            : "min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg-3 hover:text-fg-2"
-                        }
-                      >
-                        {t(mode.ko, mode.en)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <p data-testid="reviews-rea-diagnostic-status" className="mt-3 rounded-lg border border-line bg-canvas/55 px-3 py-2 text-xs leading-relaxed text-fg-2">
-                  {reviewLens === "sentiment-polarity"
-                    ? t("현재 피드에서는 작화·연출 호평, 복선 회수 반응, 완독 여운 문장이 고르게 모여 있어요.", "Praise for direction, foreshadowing payoffs, and post-binge reflections lead the current feed.")
-                    : reviewLens === "spoiler-guard-nlp"
-                      ? t("결말 키워드와 특정 회차·컷 언급 문장을 사전 가림 처리해 첫 정주행 독자의 열람 경험을 보호해요.", "Pre-masks finale keywords and specific cut references to protect first-time binge readers.")
-                      : reviewLens === "binge-dropoff-heat"
-                        ? t("세계관 확장 구간 이후 완독 독자의 평점과 공감 반응이 뚜렷하게 높아져요.", "Ratings and likes rise steadily among readers who finish the worldbuilding arc.")
-                        : t("독자들이 자주 인용한 한 줄 감상과 주요 장면을 스포일러 표시와 함께 모아 봐요.", "Collects frequently quoted reader lines and key scene notes with spoiler-safe tags.")}
-                </p>
-              </section>
-            </details>
           </section>
 
           <aside className="lg:sticky lg:top-[var(--site-header-sticky-offset,5rem)] lg:order-2">

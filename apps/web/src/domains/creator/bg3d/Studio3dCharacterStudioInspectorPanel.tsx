@@ -186,15 +186,7 @@ export function Studio3dCharacterStudioInspectorPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 font-bold text-fg">
-          <img
-            src="/brand/luminous-atelier-20261114/icon-studio-3d-pose.webp"
-            alt=""
-            aria-hidden="true"
-            className="size-7 shrink-0 rounded-lg border border-line object-cover shadow-xs"
-            loading="lazy"
-            decoding="async"
-          />
-          <Move3d className="h-3.5 w-3.5 text-accent" aria-hidden />
+          <Move3d size={20} strokeWidth={1.75} className="shrink-0 text-fg-2" aria-hidden />
           <span>투닝 3D 스튜디오 (TD) 정밀 인스펙터 & 3D 소재 스토어</span>
         </span>
         <button

@@ -3,7 +3,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { Menu, Palette, Search, X } from "lucide-react";
+import { Menu, Music2, Palette, Search, X } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -54,6 +54,8 @@ const MobileHeaderNavigation = lazy(() =>
  * 2단계 생성 양식이라 헤더가 직접 가리키지 않는다.
  */
 const CANONICAL_CREATE_HREF = "/create";
+/** 머리줄 링크는 넷이다. 가상 스튜디오는 진입이 어렵다는 지적으로 1차 축에 올린 항목이라 남긴다. 소재 찾기·커뮤니티는 전체 메뉴 시트와 ⌘K에서 닿는다. */
+const HEADER_LINK_IDS: readonly (typeof HEADER_PRIMARY_NAVIGATION)[number]["id"][] = ["studio", "virtual-studio", "explore", "learn"];
 
 /** Exact destination state for drawer/utility items. A child page must not make
  * both its purpose hub and the child destination announce aria-current="page". 프로젝트 가상 스튜디오(/studio/p/:id/space)도 가상 스튜디오 목적지다. */
@@ -90,11 +92,10 @@ function useMobileNavigationViewport() {
 }
 
 function MobileNavigationFallback() {
-  useBilingualI18nRevision();
   return (
     <nav
       aria-hidden="true"
-      className="fixed inset-x-0 bottom-0 z-50 h-[calc(3.75rem+env(safe-area-inset-bottom))] border-t border-line/80 bg-panel/90 backdrop-blur-xl min-[1180px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-line bg-panel backdrop-blur-xl min-[1180px]:hidden"
     />
   );
 }
@@ -127,11 +128,10 @@ export function SiteHeader({
   const navigationContext = siteNavigationContextForPath(pathname);
   const isPublicPage = isPublicCreativeRoute(pathname);
   const isHomePage = canonicalSitePath(pathname) === "/";
-  const hideBottomTabs = isHomePage || isImmersiveMobileRoute(pathname);
+  const hideBottomTabs = isImmersiveMobileRoute(pathname);
   const headerRef = useRef<HTMLElement>(null);
   useSiteHeaderHeight(headerRef);
   const create = SITE_NAVIGATION_ITEMS.make;
-  const brandHref = "/";
   // ToonStudio is the user-facing product name across public and creator contexts. The
   // navigation contract may change by audience, but the brand must not appear to switch apps.
   const brandName = "ToonStudio";
@@ -191,7 +191,7 @@ export function SiteHeader({
       >
         <div className="site-header__inner">
           <Link
-            href={brandHref}
+            href="/"
             aria-label={`${brandName} · ${siteNavigationText(brandDescription, locale)}`}
             className="site-header__brand group"
           >
@@ -211,7 +211,7 @@ export function SiteHeader({
           </Link>
 
           <nav ref={primaryNavRef} aria-label={bi("주요 메뉴", "Primary navigation")} className="site-header__primary">
-            {HEADER_PRIMARY_NAVIGATION.map((item) => (
+            {HEADER_PRIMARY_NAVIGATION.filter((item) => HEADER_LINK_IDS.includes(item.id)).map((item) => (
               <HeaderPrimaryNavigationEntry key={item.id} item={item} locale={locale} currentSection={currentSection} isActive={isActive} />
             ))}
             {/* 현재 구역을 가리키는 잉크 밑줄 하나. 구역이 바뀌면 그 자리로 그어지듯 옮겨 간다. */}
@@ -232,27 +232,25 @@ export function SiteHeader({
               <kbd aria-hidden="true" className="site-header__search-shortcut items-center gap-0.5 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3">⌘K</kbd>
             </button>
 
-            {/* 새 작품은 위치가 아니라 동작이다. 현재 위치 표시는 주 메뉴 한 곳에만 둔다. */}
-            <Link
+            {/* 새 작품은 위치가 아니라 동작이다. 현재 위치 표시는 주 메뉴 한 곳에만 둔다.
+                본문이 채움 주 행동을 가지므로 머리줄 버튼은 테두리형이고, 시작 화면(/create) 자신에서는 그리지 않는다. */}
+            {canonicalSitePath(pathname) === CANONICAL_CREATE_HREF ? null : <Link
               href={CANONICAL_CREATE_HREF}
               aria-label={siteNavigationText(create.label, locale)}
               title={siteNavigationText(create.description, locale)}
-              className="site-header__create hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--site-control-radius)] border border-transparent bg-accent px-3.5 text-sm font-semibold text-on-accent [text-wrap:nowrap] [word-break:keep-all] outline-none transition-[background-color,border-color,color,transform] duration-150 hover:bg-accent-2 active:scale-[0.98] enabled:active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
+              className="site-header__create hidden h-11 min-w-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--site-control-radius)] border border-line bg-card px-3.5 text-sm font-semibold text-fg [text-wrap:nowrap] [word-break:keep-all] outline-none transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong hover:bg-raised active:scale-[0.98] enabled:active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
             >
               <Palette size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
               <span className="hidden min-w-max whitespace-nowrap md:inline-block">{keepInlineText(siteNavigationText(create.label, locale))}</span>
-            </Link>
+            </Link>}
 
             <div className="site-header__notifications">{notificationsSlot}</div>
 
             {authMenuSlot}
 
-            <span
-              data-site-menu-music-enabled="true"
-              className="shrink-0 items-center gap-1.5 rounded-full border border-line bg-card/85 px-1.5 py-1 text-xs font-medium text-fg-2 [word-break:keep-all] 2xl:px-2.5"
-            >
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
-              <span className="sr-only 2xl:not-sr-only">{bi("음악 켜짐", "Music enabled")}</span>
+            {/* 배경 음악이 실제로 재생 중일 때만 보인다(표시 조건: mobile-first-shell.css의 [data-site-ost-enabled]). */}
+            <span data-site-menu-music-enabled="true" role="img" aria-label={bi("배경 음악 재생 중", "Background music playing")} title={bi("배경 음악 재생 중", "Background music playing")} className="shrink-0 items-center justify-center px-1 text-fg-3">
+              <Music2 size={16} strokeWidth={1.75} aria-hidden="true" />
             </span>
 
             <button

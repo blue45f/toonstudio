@@ -171,21 +171,20 @@ describe("StudioVirtualSpaceEntryLobby", () => {
   });
 });
 
-describe("StudioVirtualSpaceEntryLobby 월드 미리보기와 첫 화면 순서", () => {
-  it("화면 전체 무대에 입장할 월드의 실제 베이스 아트를 깔고 아트 스타일을 바꾸면 그 스타일의 월드로 교체한다", () => {
+describe("StudioVirtualSpaceEntryLobby 배경과 첫 화면 순서", () => {
+  it("로비에는 배경 그림을 깔지 않고, 아트 스타일은 루트의 data-art-style로만 이어진다", () => {
     const props = { returning: false, projectName: "Project Aurora", onAvatarIndex: vi.fn(), onNickname: vi.fn(), onEnter: vi.fn() } as const;
     const view = render(<MemoryRouter><StudioVirtualSpaceEntryLobby avatarIndex={0} nickname="작가" {...props} /></MemoryRouter>);
-    // 웨이브 18 무대 구도: 월드 장면은 무대 카드 안이 아니라 로비 루트 직속의 전면 레이어다.
-    const preview = document.querySelector<HTMLImageElement>(".space-lobby > .space-lobby__scene [data-world-preview]");
-    expect(preview).not.toBeNull();
-    expect(preview!.getAttribute("src")).toBe("/assets/virtual-studio/style-packs-v5/sky-island/world/world-base.webp");
-    // 초점은 스타일별 실측 좌표(포털 구역)를 인라인 object-position으로 적용한다.
-    expect(preview!.style.objectPosition).toBe("61% 68%");
+    // 월드 베이스 그림을 깔던 장면 레이어(생성형 그림)를 걷었다. 글과 단추, 고른 캐릭터만 남는다.
+    // 남는 그림은 고른 캐릭터 미리보기뿐이다(월드 베이스·로비 일러스트 없음).
+    const backdropArt = 'img[src*="/world/world-base"], img[src*="/images/"]';
+    expect(view.container.querySelector(".space-lobby__scene")).toBeNull();
+    expect(view.container.querySelector(backdropArt)).toBeNull();
+    expect(screen.queryByText(/Spatial Campus/u)).toBeNull();
+    expect(view.container.querySelector(".space-lobby")?.getAttribute("data-art-style")).toBe("sky-island");
     view.rerender(<MemoryRouter><StudioVirtualSpaceEntryLobby avatarIndex={0} nickname="작가" artStyle="retro" {...props} /></MemoryRouter>);
-    const retroPreview = document.querySelector<HTMLImageElement>("[data-world-preview]")!;
-    expect(retroPreview.getAttribute("src"))
-      .toBe("/assets/virtual-studio/style-packs-v5/retro/world/world-base.webp");
-    expect(retroPreview.style.objectPosition).toBe("61% 73%");
+    expect(view.container.querySelector(".space-lobby")?.getAttribute("data-art-style")).toBe("retro");
+    expect(view.container.querySelector(backdropArt)).toBeNull();
   });
 
   it("필수 입력 순서는 닉네임이 캐릭터 선택보다 먼저이고, 입장 버튼이 입장코드보다 먼저다", () => {
@@ -201,15 +200,14 @@ describe("StudioVirtualSpaceEntryLobby 월드 미리보기와 첫 화면 순서"
   });
 });
 
-describe("캐릭터 온보딩 variant 아트 전면 구도 (W5-T3)", () => {
-  it("무대 배경이 타일 시트가 아닌 전용 일러스트이고 준비 상태와 무대 칩을 보여 준다", () => {
+describe("캐릭터 온보딩 variant", () => {
+  it("무대에 배경 그림 없이 준비 상태와 무대 칩을 보여 준다", () => {
     const props = { returning: false, projectName: "나의 창작 홈", onAvatarIndex: vi.fn(), onNickname: vi.fn(), onEnter: vi.fn() } as const;
     const view = render(<MemoryRouter><StudioVirtualSpaceEntryLobby variant="character-onboarding" avatarIndex={-1} nickname="" {...props} /></MemoryRouter>);
     const stage = screen.getByRole("region", { name: "입장 미리보기" });
-    const art = document.querySelector<HTMLImageElement>(".space-lobby > .space-lobby__scene [data-onboarding-stage-art]");
-    expect(art).not.toBeNull();
-    expect(art!.getAttribute("src")).toBe("/images/onboarding-character-stage.webp");
-    expect(document.querySelector("[data-world-preview]")).toBeNull();
+    // 온보딩 무대에 깔던 생성형 일러스트(/images/onboarding-character-stage.webp)를 걷었다.
+    expect(document.querySelector('img[src*="/images/"]')).toBeNull();
+    expect(document.querySelector(".space-lobby__scene")).toBeNull();
     expect(within(stage).getByText("나중에도 언제든 변경 가능")).toBeTruthy();
     const steps = screen.getByRole("list", { name: "시작 준비 상태" });
     expect(within(steps).getByText("아직 입력 전")).toBeTruthy();
@@ -222,40 +220,11 @@ describe("캐릭터 온보딩 variant 아트 전면 구도 (W5-T3)", () => {
     expect(steps.querySelectorAll("li[data-done]")).toHaveLength(3);
   });
 
-  it("일반 입장 variant는 기존 월드 베이스 미리보기와 단계 표시 없음을 유지한다", () => {
+  it("일반 입장 variant는 단계 표시 없이 그린다", () => {
     render(<MemoryRouter><StudioVirtualSpaceEntryLobby avatarIndex={0} nickname="작가" returning={false}
       projectName="Project Aurora" onAvatarIndex={vi.fn()} onNickname={vi.fn()} onEnter={vi.fn()} /></MemoryRouter>);
     expect(screen.queryByRole("list", { name: "시작 준비 상태" })).toBeNull();
-    expect(document.querySelector("[data-onboarding-stage-art]")).toBeNull();
-    expect(document.querySelector("[data-world-preview]")).not.toBeNull();
-  });
-});
-
-describe("월드 미리보기 로딩·실패 상태 (W5-T7)", () => {
-  const props = { returning: false, projectName: "Project Aurora", onAvatarIndex: vi.fn(), onNickname: vi.fn(), onEnter: vi.fn() } as const;
-
-  it("텍스처가 도착하기 전에는 미리보기를 감춘 상태로 두고 도착하면 드러낸다", () => {
-    render(<MemoryRouter><StudioVirtualSpaceEntryLobby avatarIndex={0} nickname="작가" {...props} /></MemoryRouter>);
-    const preview = document.querySelector<HTMLImageElement>("[data-world-preview]")!;
-    expect(preview.getAttribute("data-preview-state")).toBe("loading");
-    fireEvent.load(preview);
-    expect(preview.getAttribute("data-preview-state")).toBe("ready");
-  });
-
-  it("스타일을 바꾸면 새 텍스처 기준으로 로딩 상태가 초기화된다", () => {
-    const view = render(<MemoryRouter><StudioVirtualSpaceEntryLobby avatarIndex={0} nickname="작가" {...props} /></MemoryRouter>);
-    fireEvent.load(document.querySelector("[data-world-preview]")!);
-    view.rerender(<MemoryRouter><StudioVirtualSpaceEntryLobby avatarIndex={0} nickname="작가" artStyle="neon" {...props} /></MemoryRouter>);
-    expect(document.querySelector("[data-world-preview]")!.getAttribute("data-preview-state")).toBe("loading");
-  });
-
-  it("텍스처 로딩에 실패하면 무대 머리에 안내를 띄우되 입장은 그대로 가능하다", () => {
-    render(<MemoryRouter><StudioVirtualSpaceEntryLobby avatarIndex={0} nickname="작가" {...props} /></MemoryRouter>);
-    const preview = document.querySelector<HTMLImageElement>("[data-world-preview]")!;
-    fireEvent.error(preview);
-    expect(preview.getAttribute("data-preview-state")).toBe("error");
-    expect(screen.getByText("월드 미리보기를 불러오지 못했어요. 입장에는 영향이 없어요.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "선택하고 입장" }).hasAttribute("disabled")).toBe(false);
+    expect(document.querySelector('img[src*="/world/world-base"], img[src*="/images/"]')).toBeNull();
   });
 });
 

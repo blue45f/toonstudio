@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { Profiler } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext, type StudioLiveCollaborationContextValue } from "../studio-live-collaboration-context";
-import type { StudioLiveRoom, StudioLiveRoomEvent } from "../studio-live-collaboration-room";
+import type { StudioLivePeer, StudioLiveRoom, StudioLiveRoomEvent } from "../studio-live-collaboration-room";
 import StudioP2pHuddleLauncher from "./StudioP2pHuddleLauncher";
 import { closeStudioP2pHuddle, openStudioP2pHuddle, STUDIO_P2P_HUDDLE_CLOSED_EVENT } from "./studio-p2p-huddle-events";
 import { resetStudioStrokeFocusActivityForTests, setStudioStrokeFocusActivity } from "../../studio-stroke-focus-activity";
@@ -26,12 +26,79 @@ function fixture(workId = "work-a", supported = true) {
     subscribe: () => () => undefined, subscribeVoice: () => () => undefined,
   } as unknown as StudioLiveRoom;
 }
+// 떠 있는 알약은 동료가 있을 때만 보인다 — 대화 흐름 시험은 동료 한 명이 들어온 방을 기본으로 쓴다.
+const TEAMMATE = { sessionId: "b", role: "editor", displayName: "동료", visibility: "active", pageId: null, lastSeenAt: 0 } as unknown as StudioLivePeer;
 function view(room: StudioLiveRoom | null, canChat = true, overrides: Partial<StudioLiveCollaborationContextValue> = {}, placement: "floating" | "inline" = "floating", idleChromeTargetId?: string) {
-  return <StudioLiveCollaborationContext.Provider value={{ ...EMPTY_STUDIO_LIVE_CONTEXT, room, canChat, availability: "ready", ...overrides }}>
+  return <StudioLiveCollaborationContext.Provider value={{ ...EMPTY_STUDIO_LIVE_CONTEXT, room, canChat, availability: "ready", peers: [TEAMMATE], ...overrides }}>
     <StudioP2pHuddleLauncher placement={placement} idleChromeTargetId={idleChromeTargetId} />
   </StudioLiveCollaborationContext.Provider>;
 }
 afterEach(() => { resetStudioStrokeFocusActivityForTests(); cleanup(); document.getElementById("studio-collaboration-huddle-slot")?.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); getUserMedia.mockClear(); track.stop.mockClear(); });
+describe("P2P launcher while working alone", () => {
+  it("화면이 마련해 둔 자리에 들어가는 단추는 혼자여도 그대로 둔다(떠 있는 알약만 걷는다)", async () => {
+    environment();
+    const slot = document.createElement("div"); slot.id = "studio-collaboration-huddle-slot"; document.body.append(slot);
+    render(view(fixture(), true, { peers: [] }, "floating", "studio-collaboration-huddle-slot"));
+    expect(await screen.findByRole("button", { name: "채팅·통화" })).toBeTruthy();
+    expect(slot.querySelector("[data-studio-huddle-placement='inline']")).toBeTruthy();
+  });
+  it("혼자일 때는 캔버스 위 채팅·통화 알약을 띄우지 않는다", () => {
+    environment();
+    render(view(fixture(), true, { peers: [] }));
+    expect(screen.queryByRole("button", { name: "채팅·통화" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "협업 대화" })).toBeNull();
+  });
+
+  it("동료가 들어오면 채팅·통화 알약이 다시 나타난다", () => {
+    environment();
+    const room = fixture();
+    const rendered = render(view(room, true, { peers: [] }));
+    expect(screen.queryByRole("button", { name: "채팅·통화" })).toBeNull();
+    rendered.rerender(view(room, true, { peers: [TEAMMATE] }));
+    expect(screen.getByRole("button", { name: "채팅·통화" })).toBeTruthy();
+  });
+
+  it("마지막 동료가 나가도 초점이 단추에 있는 동안은 남기고, 초점이 떠나면 숨긴다", () => {
+    environment();
+    const room = fixture();
+    const rendered = render(view(room, true, { peers: [TEAMMATE] }));
+    const trigger = screen.getByRole("button", { name: "채팅·통화" });
+    act(() => trigger.focus());
+    rendered.rerender(view(room, true, { peers: [] }));
+    expect(screen.getByRole("button", { name: "채팅·통화" })).toBe(trigger);
+    expect(document.activeElement).toBe(trigger);
+    act(() => trigger.blur());
+    expect(screen.queryByRole("button", { name: "채팅·통화" })).toBeNull();
+  });
+
+  it("대화가 막혀 독이 사라지면 초점 표시도 지워서, 다시 열렸을 때 혼자면 알약을 띄우지 않는다", () => {
+    environment();
+    const room = fixture();
+    const rendered = render(view(room, true, { peers: [TEAMMATE] }));
+    act(() => screen.getByRole("button", { name: "채팅·통화" }).focus());
+    // 독이 통째로 사라지면 blur가 오지 않는다.
+    rendered.rerender(view(room, false, { peers: [TEAMMATE] }));
+    expect(screen.queryByRole("button", { name: "채팅·통화" })).toBeNull();
+    rendered.rerender(view(room, true, { peers: [] }));
+    expect(screen.queryByRole("button", { name: "채팅·통화" })).toBeNull();
+  });
+
+  it("혼자여도 다른 화면이 대화를 열면 패널을 보여 준다", () => {
+    environment();
+    render(view(fixture(), true, { peers: [] }));
+    act(() => openStudioP2pHuddle({ source: "toolbar" }));
+    expect(screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "대화 패널 접기" }));
+    expect(screen.queryByRole("button", { name: "채팅·통화" })).toBeNull();
+  });
+
+  it("작업실 안 패널(inline)은 혼자여도 그대로 둔다", () => {
+    environment();
+    render(view(fixture(), true, { peers: [] }, "inline"));
+    expect(screen.getByRole("button", { name: "채팅·통화" })).toBeTruthy();
+  });
+});
+
 describe("P2P launcher consent and lifetime", () => {
   it("대기 중 제어만 함께 작업 슬롯에 두고 사용자가 연 대화 패널은 접힘 밖에 유지한다", () => {
     environment();

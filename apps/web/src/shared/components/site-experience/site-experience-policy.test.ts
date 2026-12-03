@@ -1,9 +1,37 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { matchRoutes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import {
+  KNOWN_ROUTE_ROOTS,
+  isKnownRouteRoot,
   supportsRoutePurposeScene,
   supportsSiteExperience,
 } from "./site-experience-policy";
+
+import { appRoutes } from "@/app/routes/groups/app-routes";
+
+const ROUTE_GROUPS_DIR = resolve(__dirname, "../../../app/routes/groups");
+
+/** 라우터 정의(`path: "..."`, `route("id", "/...")`)에서 경로의 첫 마디를 모은다. */
+function routerRoots(): Set<string> {
+  const roots = new Set<string>();
+  for (const file of readdirSync(ROUTE_GROUPS_DIR)) {
+    if (!/\.tsx?$/u.test(file) || /\.test\./u.test(file)) continue;
+    const source = readFileSync(resolve(ROUTE_GROUPS_DIR, file), "utf8");
+    const paths = [
+      ...[...source.matchAll(/\bpath:\s*"([^"]+)"/gu)].map((m) => m[1] ?? ""),
+      ...[...source.matchAll(/\broute\(\s*"[^"]+",\s*"([^"]+)"/gu)].map((m) => m[1] ?? ""),
+    ];
+    for (const path of paths) {
+      const root = path.replace(/^\//u, "").split("/", 1)[0]?.toLowerCase() ?? "";
+      if (/^[a-z0-9][a-z0-9-]*$/u.test(root)) roots.add(root);
+    }
+  }
+  return roots;
+}
 
 describe("site experience policy", () => {
   it("keeps promotional visual chrome off operational creator routes", () => {
@@ -60,4 +88,39 @@ describe("studio-first destination ownership", () => {
 it.each(["/title/example/read/1", "/title/example/read/128/"])("리더 %s에 전역 안내를 끼워 넣지 않는다", (pathname) => {
   expect(supportsSiteExperience(pathname)).toBe(false);
   expect(supportsRoutePurposeScene(pathname)).toBe(false);
+});
+
+describe("라우터에 없는 경로(404)", () => {
+  it.each(["/this-route-does-not-exist", "/zzz/deeper", "/STAGE-01"])("%s에는 여정 안내 띠를 붙이지 않는다", (pathname) => {
+    expect(isKnownRouteRoot(pathname)).toBe(false);
+    expect(supportsRoutePurposeScene(pathname)).toBe(false);
+  });
+
+  it("라우터에 있는 개인 화면은 그대로 여정 안내를 받는다", () => {
+    for (const pathname of ["/library", "/settings/ai", "/notifications", "/me"]) {
+      expect(isKnownRouteRoot(pathname), pathname).toBe(true);
+      expect(supportsRoutePurposeScene(pathname), pathname).toBe(true);
+    }
+  });
+
+  // 첫 마디는 라우터에 있지만 하위 경로가 없는 깊은 404. 라우터 일치 결과(notFound)로만 가려낼 수 있다.
+  it.each(["/library/does-not-exist", "/settings/nope", "/notifications/zzz/deeper"])("깊은 404 %s는 라우터가 not-found로 그리고, 그 결과를 받으면 여정 띠를 끈다", (pathname) => {
+    expect(matchRoutes(appRoutes, pathname)?.at(-1)?.route.id).toBe("not-found");
+    expect(supportsRoutePurposeScene(pathname, { notFound: true })).toBe(false);
+  });
+
+  it("라우터가 실제 화면으로 그린 경로는 notFound가 아니고 여정 안내를 그대로 받는다", () => {
+    for (const pathname of ["/library", "/settings/ai", "/notifications"]) {
+      const notFound = matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found";
+      expect(notFound, pathname).toBe(false);
+      expect(supportsRoutePurposeScene(pathname, { notFound }), pathname).toBe(true);
+    }
+  });
+
+  it("알려진 첫 마디 목록이 라우터 정의와 양방향으로 맞는다", () => {
+    const fromRouter = routerRoots();
+    expect(fromRouter.size).toBeGreaterThan(50);
+    expect([...fromRouter].filter((root) => !KNOWN_ROUTE_ROOTS.has(root)).sort(), "라우터에 새로 생긴 첫 마디").toEqual([]);
+    expect([...KNOWN_ROUTE_ROOTS].filter((root) => !fromRouter.has(root)).sort(), "라우터에서 사라진 첫 마디").toEqual([]);
+  });
 });

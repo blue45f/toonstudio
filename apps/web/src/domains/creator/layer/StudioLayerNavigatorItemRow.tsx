@@ -328,7 +328,7 @@ export const StudioLayerNavigatorItemRow = memo(
       ? ([
           stableHandlers.onToggleItemClipBelow && {
             flag: "clippingMask" as const, active: item.clipBelow === true, disabled: trioDisabled || !canClipBelow,
-            label: "클리핑", icon: CornerDownRight, iconActiveClass: "text-[oklch(0.76_0.13_312)]",
+            label: "클리핑", icon: CornerDownRight, iconActiveClass: "text-fg",
             ariaLabel: `${item.label} 아래 레이어 모양 안에서만 그리기${item.clipBelow ? " 해제" : ""} (클리핑 마스크)`,
             title: canClipBelow
               ? "아래 레이어 모양 안에서만 그리기 (클리핑 마스크)"
@@ -373,11 +373,13 @@ export const StudioLayerNavigatorItemRow = memo(
           onTouchEnd={handleRowTouchEnd}
           onTouchCancel={() => { touchGestureRef.current = null; setOpacityDraft(null); }}
           className={cn(
-            "group/layer relative flex min-h-9 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,box-shadow] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:min-h-11 max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1",
+            "group/layer relative flex min-h-9 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,opacity,translate] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:min-h-11 max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1 pointer-coarse:select-none [-webkit-touch-callout:none]",
+            // 잡은 행: 살짝 뜨고 흐려진다(그림자는 가상요소 opacity만 바꾼다). 모션을 줄이면 훅이 표시를 달지 않는다.
+            "after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:opacity-0 after:shadow-lg after:transition-opacity after:duration-150 data-[studio-layer-lifted=true]:-translate-y-0.5 data-[studio-layer-lifted=true]:opacity-60 data-[studio-layer-lifted=true]:after:opacity-100 data-[studio-layer-touch-lifted=true]:bg-raised data-[studio-layer-lifted=true]:[content-visibility:visible]",
             current
-              ? "border-accent/75 bg-accent-soft/65 shadow-[inset_0_0_0_1px_oklch(0.72_0.185_42/0.18),0_1px_5px_oklch(0.1_0.01_60/0.18)]"
+              ? "border-accent/75 bg-accent-soft/65"
               : selected
-                ? "border-accent/50 bg-accent-soft/35 shadow-[inset_0_0_0_1px_oklch(0.72_0.185_42/0.1)]"
+                ? "border-accent/50 bg-accent-soft/35"
               : "border-transparent hover:border-line/80 hover:bg-raised/60",
             dropClipTarget && "ring-2 ring-accent/80 bg-accent-soft/45",
             STUDIO_LAYER_NAVIGATOR_FOCUS_RING
@@ -398,18 +400,19 @@ export const StudioLayerNavigatorItemRow = memo(
               aria-hidden
               data-studio-layer-drop-indicator={dropSide}
               className={cn(
-                "pointer-events-none absolute inset-x-1 z-20 h-0.5 rounded-full bg-accent shadow-[0_0_0_1px_oklch(0.2_0.02_60),0_0_8px_oklch(0.72_0.18_42/0.75)]",
-                dropSide === "front" ? "-top-0.5" : "-bottom-0.5"
+                // 행 안쪽에 긋는다: 행은 content-visibility(페인트 격리)라 바깥으로 나간 선은 잘려 보이지 않는다.
+                "pointer-events-none absolute inset-x-1 z-20 h-0.5 rounded-full bg-accent ring-1 ring-panel",
+                dropSide === "front" ? "top-0" : "bottom-0"
               )}
             />
           ) : dropClipTarget ? (
-            <span aria-hidden data-studio-layer-drop-indicator="clip-to-target" className="pointer-events-none absolute right-2 top-1/2 z-20 inline-flex -translate-y-1/2 items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[0.6rem] font-bold text-on-accent shadow-sm">
+            <span aria-hidden data-studio-layer-drop-indicator="clip-to-target" className="pointer-events-none absolute right-2 top-1/2 z-20 inline-flex -translate-y-1/2 items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">
               <CornerDownRight size={11} aria-hidden />클리핑 연결
             </span>
           ) : null}
           <div
             data-studio-layer-row-primary="true"
-            className="flex min-h-8 min-w-0 items-center gap-1 max-lg:min-h-11 pointer-coarse:min-h-11"
+            className="flex min-h-8 min-w-0 items-center gap-1 transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none max-lg:min-h-11 pointer-coarse:min-h-11 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
           >
             <span
               aria-hidden
@@ -435,7 +438,12 @@ export const StudioLayerNavigatorItemRow = memo(
               data-layer-row-control
               data-studio-layer-drag-handle="item"
               onClick={(event) => event.stopPropagation()}
-              onDragStart={(event) => stableHandlers.onItemDragStart?.(event, item.id, rowKey)}
+              onDragStart={(event) => {
+                // 끌기 그림을 손잡이 아이콘이 아니라 행 전체로 — 무엇을 잡았는지 보이게.
+                const row = event.currentTarget.closest<HTMLElement>("[data-studio-layer-row]");
+                if (row) event.dataTransfer?.setDragImage?.(row, 16, Math.min(22, row.offsetHeight / 2));
+                stableHandlers.onItemDragStart?.(event, item.id, rowKey);
+              }}
               onDragEnd={() => stableHandlers.onItemDragEnd?.()}
               aria-label={`${item.label} 레이어 끌어 순서 변경`}
               aria-describedby={dragHelpId}
@@ -455,7 +463,7 @@ export const StudioLayerNavigatorItemRow = memo(
             ) : null}
             <span
               className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-lg border border-line/50 bg-[linear-gradient(160deg,oklch(0.24_0.01_66),oklch(0.19_0.009_68))] text-fg-3 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.05)] max-sm:size-6",
+                "grid size-7 shrink-0 place-items-center rounded-lg border border-line/50 bg-raised text-fg-3 max-sm:size-6",
                 visuallyHidden && !selected && "text-fg-3",
                 selected && "border-accent/35 text-accent"
               )}
@@ -569,7 +577,7 @@ export const StudioLayerNavigatorItemRow = memo(
                   "grid size-5 shrink-0 place-items-center rounded-full border text-[0.58rem] font-bold leading-none text-white shadow-sm",
                   peerBlocked ? "border-white/25 ring-1 ring-bad/40" : "border-white/20 ring-1 ring-good/35"
                 )}
-                style={{ backgroundColor: liveOwnership!.ownerColor ?? "oklch(0.45 0.04 260)" }}
+                style={{ backgroundColor: liveOwnership!.ownerColor ?? "var(--color-fg-3)" }}
               >
                 <span aria-hidden>{liveOwnerInitial}</span>
               </span>

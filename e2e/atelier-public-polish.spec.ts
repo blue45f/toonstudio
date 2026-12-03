@@ -21,10 +21,12 @@ for (const width of [390, 1440]) {
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 1, name: "커뮤니티", exact: true })).toBeVisible();
     await expect(main.getByRole("group", { name: "커뮤니티 구역 보기 전환", exact: true })).toBeVisible();
-    await expect(page.getByTestId("site-atelier-chapter")).toHaveCount(1);
-    await expect(page.getByTestId("atelier-workbench")).toHaveCount(1);
-    await expect(page.getByTestId("atelier-workbench")).toHaveAttribute("data-scene", "motion");
-    await expect(main.locator('[data-smart-ai-spotlight="nb-community-plaza"]')).toHaveCount(1);
+    // 본문 아래에는 '다음 작업' 글자 링크 한 줄만 남고 체험 데모·'창작 연결' 띠는 없다.
+    await expect(page.getByTestId("atelier-workbench")).toHaveCount(0);
+    await expect(page.locator(".site-creation-compass")).toHaveCount(0);
+    // 한 화면에 '다음 작업' 줄은 하나다. 본문 안 줄(data-site-shortcuts)은 아래 줄이 있으면 그 줄에 합쳐지고 따로 그리지 않는다.
+    await expect(main.getByRole("navigation", { name: "다음 작업", exact: true })).toHaveCount(1);
+    await expect(page.locator("[data-site-shortcuts]")).toHaveCount(0);
     const participation = main.getByText("커뮤니티 종류 · 참여하기", { exact: true });
     await participation.focus();
     await page.keyboard.press("Enter");
@@ -89,56 +91,13 @@ test("community section and guide controls remain keyboard-operable with reduced
   }
   await expect(league).toBeVisible();
   await expect(promotion).toBeVisible();
-  const spotlight = page.locator('[data-smart-ai-spotlight="nb-community-plaza"]');
-  const artGuide = page.locator("details.community-layout-disclosure").filter({ has: spotlight });
-  await expect(artGuide).toHaveJSProperty("open", false);
-  await artGuide.locator(":scope > summary").focus();
-  await page.keyboard.press("Space");
-  await expect(artGuide).toHaveJSProperty("open", true);
-  await expect(spotlight).toHaveCount(1);
-  const lenses = spotlight.getByRole("group", { name: "스포트라이트 초점 렌즈", exact: true });
-  await expect(lenses.getByRole("button")).toHaveCount(3);
-  const pencafes = lenses.getByRole("button", { name: "펜카페·작가 소통", exact: true });
-  await pencafes.focus();
-  await page.keyboard.press("Space");
-  await expect(pencafes).toBeFocused();
-  await expect(pencafes).toHaveAttribute("aria-pressed", "true");
-  await expect(spotlight.getByRole("link", { name: "펜카페 둘러보기", exact: true })).toHaveAttribute("href", "/pencafe");
+  await expect(page.locator("[data-site-shortcuts]")).toHaveCount(0);
 
-  // 접힌 체험 영역을 실제 키보드 동작으로 연 뒤 조작을 검증한다.
-  const preview = page.locator("details.public-site-demo");
-  const previewToggle = preview.locator("summary");
-  await expect(preview).toHaveJSProperty("open", false);
-  await previewToggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(preview).toHaveJSProperty("open", true);
-  await expect(previewToggle).toBeFocused();
-  const workbench = preview.getByTestId("atelier-workbench");
-  await expect(workbench).toHaveCount(1);
-  await expect(workbench).toHaveAttribute("data-running", "false");
-  await expect(workbench.getByText("모션 감소 설정 적용 중", { exact: true })).toBeVisible();
-  const approaches = workbench.getByRole("tablist", { name: "드로잉 표현 방식", exact: true });
-  await expect(approaches.getByRole("tab")).toHaveCount(5);
-  await approaches.getByRole("tab", { name: "움직이는 컷", exact: true }).focus();
-  await page.keyboard.press("Home");
-  const ink = approaches.getByRole("tab", { name: "선의 감각", exact: true });
-  await expect(ink).toBeFocused();
-  await expect(ink).toHaveAttribute("aria-selected", "true");
-  await page.keyboard.press("ArrowRight");
-  const layers = approaches.getByRole("tab", { name: "색과 레이어", exact: true });
-  await expect(layers).toBeFocused();
-  await expect(layers).toHaveAttribute("aria-selected", "true");
-  const line = workbench.getByRole("group", { name: "설명 레이어 표시", exact: true }).getByRole("button", { name: "선화 가이드", exact: true });
-  await line.focus();
-  await page.keyboard.press("Space");
-  await expect(line).toHaveAttribute("aria-pressed", "false");
-  await expect(workbench.locator(".atelier-workbench__visual")).toHaveAttribute("data-line", "false");
-  await layers.focus();
-  await page.keyboard.press("End");
-  const materials = approaches.getByRole("tab", { name: "창작 재료", exact: true });
-  await expect(materials).toBeFocused();
-  await expect(materials).toHaveAttribute("aria-selected", "true");
-  const resources = workbench.getByRole("link", { name: "리소스 찾아보기", exact: true });
+  // 본문 아래 '다음 작업' 글자 링크는 접지 않고 바로 키보드로 이동할 수 있다.
+  const next = page.getByRole("navigation", { name: "다음 작업", exact: true });
+  await expect(next).toHaveCount(1);
+  await expect(next.locator("img, button")).toHaveCount(0);
+  const resources = next.getByRole("link", { name: "소재 고르기", exact: true });
   await expect(resources).toHaveAttribute("href", "/market/browse");
   await resources.focus();
   await page.keyboard.press("Enter");
@@ -147,10 +106,8 @@ test("community section and guide controls remain keyboard-operable with reduced
 });
 
 test("artwork failures cannot block search in the current research workspace", async ({ page }) => {
-  let failedWorkbenchImages = 0;
   await page.route("**/*", async (route) => {
     if (route.request().resourceType() === "image") {
-      if (new URL(route.request().url()).pathname.startsWith("/brand/atelier-")) failedWorkbenchImages += 1;
       await route.abort();
       return;
     }
@@ -160,21 +117,10 @@ test("artwork failures cannot block search in the current research workspace", a
   await expect(page.getByRole("heading", { level: 1, name: "창작 리서치 데스크", exact: true })).toBeVisible();
   const search = page.getByRole("region", { name: "리서치 통합 검색", exact: true });
   await expect(search).toBeVisible();
-  // 접힌 체험 영역을 실제 키보드 동작으로 연 뒤 조작을 검증한다.
-  const preview = page.locator("details.public-site-demo");
-  const previewToggle = preview.locator("summary");
-  await expect(preview).toHaveJSProperty("open", false);
-  await previewToggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(preview).toHaveJSProperty("open", true);
-  await expect(previewToggle).toBeFocused();
-  const workbench = preview.getByTestId("atelier-workbench");
-  await expect(workbench).toHaveCount(1);
-  await expect(workbench).toHaveAttribute("data-scene", "layers");
-  await workbench.scrollIntoViewIfNeeded();
-  await expect.poll(() => failedWorkbenchImages).toBeGreaterThan(0);
-  await expect(workbench.getByText("이미지 없이도 아래 조작과 설명을 살펴볼 수 있어요.", { exact: true })).toBeVisible();
-  await expect(workbench.getByRole("group", { name: "설명 레이어 표시", exact: true })).toBeVisible();
+  // 본문 아래에는 그림 없는 '다음 작업' 글자 링크만 있어 그림 실패와 무관하게 쓸 수 있다.
+  const next = page.getByRole("navigation", { name: "다음 작업", exact: true });
+  await expect(next.getByRole("link", { name: "배우기", exact: true })).toHaveAttribute("href", "/learn");
+  await expect(next.locator("img")).toHaveCount(0);
   await search.getByRole("button", { name: /글로벌 판본/u }).click();
   await search.getByRole("searchbox", { name: "글로벌 판본 검색", exact: true }).fill("Alice in Wonderland");
   await search.getByRole("button", { name: "검색", exact: true }).click();

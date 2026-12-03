@@ -730,7 +730,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       data-action-scope={active.actionScope}
       data-reversible={active.reversible ? "true" : undefined}
       data-app-tooltip-reduced-motion={active.reducedMotion ? "true" : undefined}
-      className="pointer-events-auto fixed z-[240] w-max max-w-[min(18rem,calc(100vw-1.25rem))] rounded-lg border border-line/80 bg-panel/98 px-2.5 py-2 text-left shadow-[0_18px_48px_oklch(0.06_0.01_70/0.62)] backdrop-blur-xl"
+      className="pointer-events-auto fixed z-[240] w-max max-w-[min(18rem,calc(100vw-1.25rem))] rounded-lg border border-line bg-panel px-2.5 py-2 text-left shadow-[var(--elevation-2)]"
       style={style}
     >
       <span aria-hidden data-app-tooltip-arrow="true" style={tooltipArrowStyle(renderedPlacement)} />

@@ -1,0 +1,203 @@
+/**
+ * 모집 탭: 목록 → 상세 한 단계, 그리고 작성 폼. 고르기·넣기는 내 모집에서만(남의 모집은 '내 직군과 맞아요' + 말 걸기).
+ * 서버에 삭제·생성 시각이 없으니 순서와 '내 모집'의 범위를 글로 밝힌다.
+ */
+
+import { useState } from "react";
+import { useShallow } from "zustand/react/shallow";
+
+import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
+
+import { PlazaPostComposer } from "./PlazaPostComposer";
+import { PlazaPostDetail } from "./PlazaPostDetail";
+import { usePlazaCopy } from "./plaza-copy";
+import { plazaPrimaryProps } from "./plaza-primary-action";
+import { usePlazaStore } from "./plaza-store";
+import type { PlazaActor, PlazaData, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId, PlazaSelf, PostFilter, ProgressStep } from "./plaza-types";
+
+export interface PlazaPostsTabProps {
+  readonly posts: readonly PlazaPost[];
+  readonly people: readonly PlazaPerson[];
+  readonly actor: PlazaActor;
+  readonly self: PlazaSelf;
+  readonly liveness: PlazaLiveness;
+  readonly primaryId: PlazaPrimaryId | null;
+  readonly assignedToMe: PlazaData["assignedToMe"];
+  readonly onPost: PlazaData["postOpening"];
+  readonly onRetry: PlazaData["retryPost"];
+  readonly onDiscard: PlazaData["discardPost"];
+  readonly onHide: PlazaData["hidePost"];
+  readonly onTalkAboutPost: (postId: string, slotId: string) => void;
+  readonly onCurrentStepChange: (step: ProgressStep | null) => void;
+}
+
+const smallButton = "min-h-11 rounded-lg border border-line px-3 text-sm text-fg-2 hover:text-fg";
+
+function PostRow(props: {
+  readonly post: PlazaPost;
+  readonly actor: PlazaActor;
+  readonly onOpen: () => void;
+  readonly onRetry: PlazaData["retryPost"];
+  readonly onDiscard: PlazaData["discardPost"];
+  readonly onHide: () => void;
+}) {
+  const { post } = props;
+  const { pc, roleShort } = usePlazaCopy();
+  const urgent = post.slots.some((slot) => slot.urgent);
+  const guestDraft = post.provenance === "local" && !props.actor.userId;
+  const retry = () => {
+    void props.onRetry(post.postId).catch((error: unknown) => console.warn("[plaza] 다시 보내기 실패", error));
+  };
+  let syncText: string | null = null;
+  if (guestDraft) syncText = pc("sync.draft");
+  else if (post.sync === "pending") syncText = pc("sync.pending");
+  else if (post.sync === "slow") syncText = pc("sync.slow");
+  else if (post.sync === "failed") syncText = pc("sync.failed");
+
+  return (
+    <li className="flex flex-col border-b border-line" data-provenance={post.provenance} data-plaza-post-row={post.postId}>
+      <button type="button" onClick={props.onOpen} className="flex min-h-16 flex-col items-start gap-1 px-3 py-2.5 text-left hover:bg-card">
+        <span className="flex w-full items-start gap-2">
+          {urgent ? <span aria-hidden="true" className="mt-2 h-0.5 w-3 shrink-0 bg-fg" /> : null}
+          <span className="min-w-0 flex-1 text-sm font-medium text-fg" data-user-content>{post.title}</span>
+          {post.provenance === "example" ? <span className="shrink-0 rounded-md border border-dashed border-line-strong px-1.5 text-xs text-fg-3">{pc("ex.tag")}</span> : null}
+        </span>
+        <span className="flex flex-wrap gap-x-2 text-sm tabular-nums text-fg-2">
+          {post.studioName ? <span data-user-content>{post.studioName}</span> : null}
+          {post.slots.map((slot) => (
+            <span key={slot.slotId}>{pc("posts.slotSummary", { role: roleShort(slot.roleCode), filled: slot.filledIds.length, total: slot.requiredCount })}</span>
+          ))}
+          {urgent ? <span className="font-medium text-fg">{pc("posts.urgent")}</span> : null}
+        </span>
+        {syncText ? <span className="text-sm text-fg-2" data-plaza-sync={guestDraft ? "draft" : post.sync}>{syncText}</span> : null}
+      </button>
+      {guestDraft || post.sync === "failed" || post.mine ? (
+        <div className="flex flex-wrap gap-2 px-3 pb-2.5">
+          {guestDraft ? (
+            <button type="button" className={smallButton} onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "plaza-post" })}>{pc("sync.loginPost")}</button>
+          ) : null}
+          {!guestDraft && post.provenance === "local" && post.sync !== "pending" && post.sync !== "slow" && post.sync !== "failed" ? (
+            <button type="button" className={smallButton} onClick={retry}>{pc("posts.open")}</button>
+          ) : null}
+          {post.sync === "failed" && !guestDraft ? <button type="button" className={smallButton} onClick={retry}>{pc("sync.resend")}</button> : null}
+          {post.sync === "failed" || guestDraft ? <button type="button" className={smallButton} onClick={() => props.onDiscard(post.postId)}>{pc("sync.discard")}</button> : null}
+          {post.mine && post.provenance === "server" ? <button type="button" className={smallButton} onClick={props.onHide}>{pc("posts.hide")}</button> : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+export function PlazaPostsTab(props: PlazaPostsTabProps) {
+  const { posts, liveness } = props;
+  const { pc } = usePlazaCopy();
+  const view = usePlazaStore(useShallow((s) => ({ postView: s.postView, postFilter: s.postFilter, selectedPostId: s.selectedPostId })));
+  const { openPostDetail, openComposer, backToPostList, setPostFilter, announce } = usePlazaStore(
+    useShallow((s) => ({ openPostDetail: s.openPostDetail, openComposer: s.openComposer, backToPostList: s.backToPostList, setPostFilter: s.setPostFilter, announce: s.announce })),
+  );
+  const [hiddenHere, setHiddenHere] = useState<readonly { id: string; title: string }[]>([]);
+
+  if (view.postView === "compose") {
+    return (
+      <PlazaPostComposer
+        liveness={liveness}
+        primaryId={props.primaryId}
+        onSubmit={props.onPost}
+        onDone={() => {
+          announce(pc("sync.posted"));
+          backToPostList();
+        }}
+        onCancel={backToPostList}
+      />
+    );
+  }
+
+  const selected = view.postView === "detail" ? posts.find((post) => post.postId === view.selectedPostId) : undefined;
+  if (selected) {
+    return (
+      <PlazaPostDetail
+        post={selected}
+        people={props.people}
+        actor={props.actor}
+        self={props.self}
+        primaryId={props.primaryId}
+        assignedToMe={props.assignedToMe}
+        onBack={backToPostList}
+        onTalkAboutPost={props.onTalkAboutPost}
+        onCurrentStepChange={props.onCurrentStepChange}
+      />
+    );
+  }
+
+  const visible = view.postFilter === "mine" ? posts.filter((post) => post.mine) : posts;
+  const showEmpty = visible.length === 0 && liveness !== "loading" && liveness !== "down";
+  const open = plazaPrimaryProps(props.primaryId, "post-open");
+  const filters: readonly PostFilter[] = ["all", "mine"];
+
+  return (
+    <div className="flex min-h-full flex-col [word-break:keep-all]" data-testid="plaza-posts-tab">
+      <div className="flex flex-col gap-2 px-3 pt-3">
+        <div role="radiogroup" aria-label={pc("tab.posts")} className="inline-flex self-start rounded-lg border border-line p-0.5">
+          {filters.map((filter) => {
+            const checked = view.postFilter === filter;
+            return (
+              <button
+                key={filter}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                tabIndex={checked ? 0 : -1}
+                onClick={() => setPostFilter(filter)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+                    event.preventDefault();
+                    setPostFilter(filter === "all" ? "mine" : "all");
+                  }
+                }}
+                className={`min-h-11 rounded-md px-3 text-sm ${checked ? "bg-card font-medium text-fg" : "text-fg-2 hover:text-fg"}`}
+              >
+                {pc(filter === "all" ? "posts.all" : "posts.mine")}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-sm text-fg-3">{view.postFilter === "mine" ? pc("posts.mineNote") : pc("posts.order")}</p>
+      </div>
+      <ul className="mt-2 flex flex-col border-t border-line">
+        {visible.map((post) => (
+          <PostRow
+            key={post.postId}
+            post={post}
+            actor={props.actor}
+            onOpen={() => openPostDetail(post.postId)}
+            onRetry={props.onRetry}
+            onDiscard={props.onDiscard}
+            onHide={() => {
+              setHiddenHere((list) => [...list, { id: post.postId, title: post.title }]);
+              props.onHide(post.postId);
+            }}
+          />
+        ))}
+        {hiddenHere
+          .filter((item) => !visible.some((post) => post.postId === item.id))
+          .map((item) => (
+            <li key={`hidden-${item.id}`} className="border-b border-line px-3 py-2.5 text-sm text-fg-2" data-plaza-hidden-note>
+              <span className="block text-fg-3" data-user-content>{item.title}</span>
+              {pc("posts.hidden")}
+            </li>
+          ))}
+      </ul>
+      {showEmpty ? <p className="px-3 py-6 text-sm text-fg-2">{pc("posts.empty")}</p> : null}
+      <div className="sticky bottom-[calc(var(--site-bottom-tabs-height,0px)+8px)] mt-auto bg-canvas p-3 lg:bottom-0 lg:bg-panel">
+        <button
+          type="button"
+          onClick={() => openComposer(null)}
+          data-plaza-primary={open["data-plaza-primary"]}
+          className={`min-h-11 w-full rounded-lg px-4 text-sm font-medium transition-opacity duration-150 ${open.className}`}
+        >
+          {pc("posts.open")}
+        </button>
+      </div>
+    </div>
+  );
+}

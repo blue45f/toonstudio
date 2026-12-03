@@ -4,6 +4,9 @@ import type { FeedbackComment, FeedbackEntry } from "../packages/core/src/feedba
 import type { Page } from "@playwright/test";
 
 const unavailableMessage = "일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.";
+// 읽기(GET) 실패 문구에는 입력 보존 문장이 없다. 그 문장은 쓰기 실패이거나 보내지 않은 글이 있을 때만 붙는다.
+const readUnavailableMessage = "일부 온라인 기능을 일시적으로 사용할 수 없어요.";
+const keptInputSentence = "입력한 내용은 그대로 유지돼요.";
 
 const fixture = (index: number, category: FeedbackEntry["category"] = "bug"): FeedbackEntry => ({
   id: `post-${index}`, category, title: ["필터 적용 후 브러시가 멈춰요", "자주 쓰는 에셋을 한곳에 모으고 싶어요", "레이어 이름 일괄 변경 기능을 요청해요"][index % 3],
@@ -160,7 +163,8 @@ test("failed comments retain text and report errors; Enter in textarea does not 
 test("reply load failures are not displayed as an empty thread", async ({ page }) => {
   const state = await setup(page, { replyFail: true }); await open(page);
   await page.getByRole("button", { name: "필터 적용 후 브러시가 멈춰요", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText(unavailableMessage);
+  await expect(page.getByRole("alert")).toContainText(readUnavailableMessage);
+  await expect(page.getByRole("alert")).not.toContainText(keptInputSentence);
   await expect(page.getByRole("alert")).not.toContainText("댓글 조회 오류");
   await expect(page.getByText("아직 댓글이 없어요.", { exact: false })).toHaveCount(0);
   expect(state.reads.replies).toBe(3);
@@ -177,7 +181,8 @@ test("reply load failures are not displayed as an empty thread", async ({ page }
 test("list errors are recoverable, not mistaken for no reports", async ({ page }) => {
   const state = await setup(page, { listFail: true }); await open(page);
   await expect(page.getByRole("heading", { name: "제보 목록을 불러오지 못했어요" })).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText(unavailableMessage);
+  await expect(page.getByRole("alert")).toContainText(readUnavailableMessage);
+  await expect(page.getByRole("alert")).not.toContainText(keptInputSentence);
   await expect(page.getByRole("alert")).not.toContainText("일시적인 목록 오류입니다.");
   await expect(page.getByText("첫 의견을 기다리고 있어요")).toHaveCount(0);
   await expect(composer(page).getByRole("button", { name: "공개 제보 등록" })).toBeDisabled();

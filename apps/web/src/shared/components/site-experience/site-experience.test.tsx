@@ -76,12 +76,17 @@ describe("non-studio experience controls", () => {
     frame("/community");
     // 현재 위치는 헤더 주 메뉴 한 곳에서만 표시한다(단계 표시 줄 제거).
     expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(0);
-    const next = screen.getByRole("navigation", { name: "다음 활동 추천" });
+    const next = screen.getByRole("navigation", { name: "다음 작업" });
     expect(Array.from(next.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/discover", "/learn", "/market"]);
+    // 글자 링크만: 그림·번호 머리표·체험 데모·화면 효과 단추를 다시 쌓지 않는다.
+    expect(next.querySelector("img")).toBeNull();
+    expect(next.textContent).not.toMatch(/0[1-9] ·|FROM INSPIRATION/u);
+    expect(document.querySelector('[data-testid="atelier-workbench"]')).toBeNull();
+    expect(Array.from(next.querySelectorAll("a")).map((link) => link.textContent)).toEqual(["작품 찾기", "배우기", "소재 고르기"]);
   });
   it("does not render next-activity promotions in a purchase or publication flow", () => {
     frame("/market/publish");
-    expect(screen.queryByRole("navigation", { name: "다음 활동 추천" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "다음 작업" })).toBeNull();
   });
   it("announces offline and online changes without reloading the document", () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);

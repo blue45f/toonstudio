@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Loader2, MailCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -54,7 +54,7 @@ export function VerifyEmailPage() {
   }, [searchParams, t]);
   return (
     <AuthSplitLayout>
-      <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+      <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
         {phase === "working" ? (
           <Loader2 className="size-6 animate-spin" aria-hidden />
         ) : phase === "done" ? (
@@ -63,10 +63,7 @@ export function VerifyEmailPage() {
           <AlertCircle className="size-6 text-bad" aria-hidden />
         )}
       </span>
-      <p className="eyebrow mt-5 flex items-center gap-1.5 text-accent">
-        <MailCheck size={14} aria-hidden /> {t("계정 보안", "Account security")}
-      </p>
-      <h1 className="mt-2 font-display text-[1.65rem] font-bold leading-snug tracking-[-0.025em] text-fg">
+      <h1 className="mt-5 font-display text-[1.65rem] font-bold leading-snug tracking-[-0.025em] text-fg">
         {t("이메일 주소 확인", "Verify your email")}
       </h1>
       <p

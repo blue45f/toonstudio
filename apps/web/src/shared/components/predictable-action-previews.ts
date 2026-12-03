@@ -209,7 +209,9 @@ function toPreview(
   const { id, description, scope, badge, shortcut } = fields;
   return {
     id, description, actionScope: scope, shortcut,
-    actionBadge: badge ?? (scope ? actionScopeLabel(scope, korean) : undefined),
+    // '되돌리기 가능' 배지는 내지 않는다: 도구를 고르는 일 자체는 기록에 남지 않아 오해를 부르고,
+    // 되돌리기는 늘 ⌘Z로 닿는다. 범위(scope)·reversible은 그대로 남겨 다른 표시가 쓸 수 있게 한다.
+    actionBadge: badge ?? (scope && scope !== "undoable" ? actionScopeLabel(scope, korean) : undefined),
     reversible: scope ? ACTION_SCOPE_META[scope].reversible : false,
   };
 }

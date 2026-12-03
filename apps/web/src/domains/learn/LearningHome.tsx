@@ -22,7 +22,6 @@ import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs
 import { PageIntro } from "@/shared/components/page-intro";
 import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
-import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
 import { useT } from "@/shared/lib/i18n";
 import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { LEARN_CURRICULUM_ROADMAP_TRACKS } from "@/shared/navigation/webtoon-platform-router-ux-model";
@@ -204,7 +203,6 @@ export function LearningHome() {
     { id: "library", label: "전체 강좌", count: LESSONS.length },
     { id: "skills", label: "역량 지도" },
   ];
-  const artPanelStyle: InkPanelStyle = { "--ink-radius": "12px" };
 
   return (
     <PageIntro variant="chapter" className="learn-page learn-home-page" lang="ko">
@@ -249,10 +247,6 @@ export function LearningHome() {
                     </Link>
                   </div>
                 </div>
-                <figure className="learn-classroom-art ink-sheen ink-cover" data-ink-enter="panel" style={artPanelStyle}>
-                  <WorkflowIllustration kind="learn" priority />
-                  <figcaption>ToonStudio 콘셉트 아트</figcaption>
-                </figure>
               </article>
 
               <aside className="learn-dashboard-card learn-dashboard-overview" aria-label="내 학습 현황">

@@ -1,11 +1,10 @@
 import { useStudioMobileDockMetrics } from "./useStudioMobileDockMetrics";
-import { createPortal } from "react-dom";
+import { useStudioDockPressFeedback } from "./studio-cuttoon-editor/use-studio-dock-press-feedback";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
-import { useStudioChromePortalTarget } from "./studio-shell/use-studio-chrome-portal-target";
 import {
   ArrowDownToLine,
-  ArrowUpToLine,
+  ArrowUpToLine, ChevronUp,
   Download,
   Copy,
   Files,
@@ -125,6 +124,7 @@ import type {
 } from "./studio-editor-tool-model";
 import type { El } from "./studio-element-model";
 import type { StudioInspectorRoute } from "./studio-inspector-layout";
+import { StudioMobileQuickModeSlot } from "./studio-cuttoon-editor/StudioMobileQuickModeSlot";
 import type { StudioProDrawPrefs } from "./studio-pro-draw-prefs";
 import type { StudioWorkspaceState } from "./studio-workspaces";
 import { useT } from "@/shared/lib/i18n";
@@ -485,7 +485,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   const t = useT();
   const bt = useBilingual("studio.mobileDock");
   const mobileClarity = useStudioDrawingClarity()?.active === true && phoneDockVisible;
-  const clarityHistoryHost = useStudioChromePortalTarget("studio-drawing-clarity-history-slot");
+  useStudioDockPressFeedback(measuredDockRef, phoneDockVisible);
   const localizedWorkspaceToggle = localizeStudioText(t, "작업 메뉴", "studio.mobileDock.workspaceToggle");
   // 도크 라벨은 로케일 팩 키를 우선하고, 팩이 아직 안 붙었거나 키가 없으면 저작 한국어로 되돌아온다.
   // 기존 키가 정확히 같은 의미면 새 키를 만들지 않고 재사용한다(75개 팩 전부에 이미 번역이 있다).
@@ -638,6 +638,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
       if (event.target instanceof Node && measuredDockRef.current?.contains(event.target)) return;
       // 색상 팝오버는 포털이므로 내부 조작을 도크 밖 클릭으로 오인하지 않는다.
       if (event.target instanceof Element && event.target.closest('[role="dialog"], [data-studio-color-popover]')) return;
+      // 열린 팝오버를 닫는 첫 탭이 캔버스에 잉크 점을 남기지 않도록, 캔버스로 가는 누름은 닫기만 하고 여기서 멈춘다.
+      if (event.target instanceof Element && event.target.closest("[data-studio-canvas-viewport]")) { event.preventDefault(); event.stopPropagation(); }
       setWorkspaceDockExpanded(false);
       setColorToolsOpen(false);
     };
@@ -652,10 +654,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
         colorToolsButtonRef.current?.focus();
       }
     };
-    document.addEventListener("pointerdown", onOutsidePointer);
+    document.addEventListener("pointerdown", onOutsidePointer, true);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", onOutsidePointer);
+      document.removeEventListener("pointerdown", onOutsidePointer, true);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [isMobile, mobileClarity, workspaceDockExpanded, colorToolsOpen]);
@@ -689,7 +691,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   setColorToolsOpen(false);
                   undo();
                 }}
-                aria-label={label.undo === label.undoAria ? label.undo : `${label.undo} · ${label.undoAria}`}
+                aria-label={mobileClarity ? bt("되돌리기", "Undo") : label.undo === label.undoAria ? label.undo : `${label.undo} · ${label.undoAria}`}
               />
               <StudioDockButton
                 icon={Redo2}
@@ -704,7 +706,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   setColorToolsOpen(false);
                   redo();
                 }}
-                aria-label={label.redo === label.redoAria ? label.redo : `${label.redo} · ${label.redoAria}`}
+                aria-label={mobileClarity ? bt("다시 하기", "Redo") : label.redo === label.redoAria ? label.redo : `${label.redo} · ${label.redoAria}`}
               />
   </>;
   return (
@@ -811,6 +813,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 setMarqueeIds([]);
               }}
             />
+            {mobileClarity ? <StudioMobileQuickModeSlot /> : null}
           </div>
         ) : null}
 
@@ -1429,7 +1432,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             aria-label={label.dock}
             data-studio-mobile-editing-dock="true"
             data-studio-mobile-sheet-open={mobileSheet !== null || colorToolsOpen || workspaceDockExpanded ? "true" : undefined}
-            data-studio-mobile-primary-layout={mobileClarity && clarityHistoryHost ? "simple" : undefined}
+            data-studio-mobile-primary-layout={mobileClarity ? "simple" : undefined}
             ref={measuredDockRef}
             data-studio-mobile-dock-expanded={workspaceDockExpanded ? "true" : "false"}
             onFocusCapture={(event) => {
@@ -1440,12 +1443,13 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             className="fixed inset-x-0 bottom-0 z-[55] border-t border-line bg-panel pb-[max(0.35rem,env(safe-area-inset-bottom))] pl-[max(6px,env(safe-area-inset-left))] pr-[max(6px,env(safe-area-inset-right))] pt-1.5 lg:hidden [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
             style={{ bottom: safeMobileKeyboardInset }}
           >
+            {mobileClarity ? <span id={`${scrollDescriptionId}-pen-retap`} hidden>{bt("다시 누르면 브러시 설정", "Tap again for brush settings")}</span> : null}
             <div role="toolbar" aria-label={label.drawingTools} data-studio-mobile-primary-actions="true"
-              className="grid min-w-0 grid-cols-6 items-stretch gap-1 [&>span>button]:w-full [&>button]:w-full">
+              className={cn("grid min-w-0 items-stretch gap-1 [&>span>button]:w-full [&>button]:w-full", mobileClarity ? "grid-cols-7" : "grid-cols-6")}>
               <StudioDockButton
                 ref={mobileBrushDockButtonRef}
-                swatch={<StudioToolArtwork tool="pen" />}
-                label={label.pen}
+                swatch={mobileClarity && penModeActive ? <span className="relative inline-flex"><StudioToolArtwork tool="pen" variant="glyph" /><ChevronUp aria-hidden size={12} strokeWidth={2.5} data-studio-pen-retap-cue="true" className="absolute -right-3.5 top-0" /></span> : <StudioToolArtwork tool="pen" variant="glyph" />}
+                label={label.pen} aria-describedby={mobileClarity && penModeActive ? `${scrollDescriptionId}-pen-retap` : undefined}
                 data-studio-primary-action="draw"
                 hintDescription={penModeActive
                   ? drawSettingsOpen
@@ -1473,7 +1477,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 aria-controls={penModeActive ? MOBILE_DRAW_SETTINGS_ID : undefined}
               />
               <StudioDockButton
-                swatch={<StudioToolArtwork tool="eraser" />}
+                swatch={<StudioToolArtwork tool="eraser" variant="glyph" />}
                 label={label.eraser}
                 data-studio-mobile-tool="eraser"
                 hintDescription={eraserModeActive
@@ -1500,28 +1504,19 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 aria-expanded={eraserModeActive ? drawSettingsOpen : undefined}
                 aria-controls={eraserModeActive ? MOBILE_DRAW_SETTINGS_ID : undefined}
               />
-              {mobileClarity && (
-                <StudioDockButton swatch={<StudioToolArtwork tool="brush" />} label={bt("브러시", "Brushes")}
-                  data-studio-mobile-tool="brush" onClick={(event) => {
-                    setWorkspaceDockExpanded(false);
-                    setColorToolsOpen(false);
-                    setMobileSheet(null);
-                    openBrushManager(event.currentTarget);
-                  }} />
-              )}
               <button type="button" ref={colorToolsButtonRef}
                 aria-label={label.color} aria-controls={`${scrollDescriptionId}-colors`} aria-expanded={colorToolsOpen}
                 onClick={() => { setWorkspaceDockExpanded(false); setMobileSheet(null); setColorToolsOpen((open) => !open); }}
                 className={cn("flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", colorToolsOpen ? "bg-accent-soft" : "hover:bg-raised")}
               >
                 <span aria-hidden className="relative h-5 w-7">
-                  <span className="absolute bottom-0 right-0 size-4 rounded-md border border-line-strong" style={{ backgroundColor: colorWorkspace?.secondary ?? "#ffffff" }} />
-                  <span className="absolute left-0 top-0 size-4 rounded-md border border-line-strong" style={{ backgroundColor: color }} />
+                  <span className="absolute bottom-0 right-0 size-4 rounded-md shadow-[0_0_0_2px_var(--color-panel),0_0_0_3.5px_var(--color-fg-2)]" style={{ backgroundColor: colorWorkspace?.secondary ?? "#ffffff" }} />
+                  <span data-studio-dock-primary-chip="true" className="absolute left-0 top-0 size-4 rounded-md shadow-[0_0_0_2px_var(--color-panel),0_0_0_3.5px_var(--color-fg-2)]" style={{ backgroundColor: color }} />
                 </span>
                 <span className="max-w-full truncate">{bt(mobileClarity ? "색" : "색상", "Color")}</span>
               </button>
-              {mobileClarity && clarityHistoryHost ? createPortal(historyActions, clarityHistoryHost) : historyActions}
-              {mobileClarity ? <><StudioDockButton swatch={<StudioToolArtwork tool="layers" />} label={bt("레이어", "Layers")} aria-label={bt("레이어 열기", "Open layers")} onClick={() => { setWorkspaceDockExpanded(false); setMenu(null); openInspectorRoute({ primary: "layers" }, "props"); }} /><span id="studio-drawing-clarity-mobile-more-slot" className="studio-drawing-clarity-more-slot" /></> : <button
+              {historyActions}
+              {mobileClarity ? <><StudioDockButton swatch={<StudioToolArtwork tool="layers" variant="glyph" />} label={bt("레이어", "Layers")} aria-label={bt("레이어 열기", "Open layers")} onClick={() => { setWorkspaceDockExpanded(false); setMenu(null); openInspectorRoute({ primary: "layers" }, "props"); }} /><span id="studio-drawing-clarity-mobile-more-slot" className="studio-drawing-clarity-more-slot" /></> : <button
                 type="button" ref={workspaceToggleRef}
                 aria-controls={MOBILE_WORKSPACE_TOOLS_ID} aria-expanded={workspaceDockExpanded}
                 aria-label={workspaceToggleAccessibleLabel} title={workspaceToggleAccessibleLabel}

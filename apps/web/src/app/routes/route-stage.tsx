@@ -151,19 +151,22 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
         <section
           data-route-recovery=""
           role="alert"
-          className="mx-auto my-6 w-[min(92%,46rem)] rounded-2xl border border-warn/35 bg-warn/10 p-5 shadow-lg backdrop-blur-sm sm:p-6"
+          className="mx-auto my-6 w-[min(92%,46rem)] rounded-2xl border border-line-strong bg-card p-5 sm:p-6"
           aria-labelledby="route-recovery-title"
         >
           <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-warn/30 bg-warn/10 text-warn"><AlertTriangle size={20} aria-hidden="true" /></span>
+            <AlertTriangle size={20} aria-hidden="true" className="mt-1 shrink-0 text-warn" />
             <div className="min-w-0">
               <h2 id="route-recovery-title" className="font-display text-lg font-bold text-fg">
                 {bi("화면 표시가 예상보다 오래 걸리고 있어요.", "This page is taking longer than expected.")}
               </h2>
-              <p className="mt-1 text-sm leading-6 text-fg-2">
-                {bi("현재 주소는 그대로예요. 조금 더 기다리거나 페이지를 다시 불러와 주세요. 문제가 반복되면 전체 메뉴에서 다른 화면으로 이동하세요.", "Your current address is preserved. Keep waiting, reload the page, or use the directory when the problem continues.")}
+              {/* 내부 주소 대신 화면 이름을 보인다. 이름이 주소 꼴이면 문장만 남긴다. */}
+              {accessibleTitle && !accessibleTitle.startsWith("/") ? (
+                <p data-route-recovery-screen="" className="mt-1 text-sm font-semibold text-fg-2 [word-break:keep-all]">{accessibleTitle}</p>
+              ) : null}
+              <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+                {bi("조금 더 기다리거나 다시 불러와 주세요. 계속되면 전체 메뉴에서 다른 화면으로 갈 수 있어요.", "Keep waiting or reload the page. If it keeps happening, choose another page from the directory.")}
               </p>
-              <p className="mt-2 break-all rounded-lg bg-black/10 px-3 py-2 font-mono text-[0.7rem] text-fg-3">{pathname}{search}</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">

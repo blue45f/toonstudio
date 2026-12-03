@@ -285,7 +285,6 @@ export function LearningClassesPage() {
   return (
     <div className="learn-page learn-classes-page" lang="ko">
       <header className="learn-lesson-header">
-        <p className="learn-eyebrow">TOONSTUDIO CLASSES</p>
         <h1>강좌에서 끝내지 않고,<br />완성까지 가는 클래스.</h1>
         <p className="learn-intro">
           클래스는 주차별 커리큘럼으로 강좌와 스튜디오 실습 미션을 하나로 묶은 과정이에요.
@@ -328,7 +327,6 @@ export function LearningClassesPage() {
 
       <section className="learn-banner">
         <div>
-          <p className="learn-eyebrow">FREE FIRST</p>
           <h2>먼저 무료 강좌로 시작해 보세요.</h2>
           <p>클래스의 모든 연결 강좌는 무료로 열려 있어요. 진도를 쌓으며 포인트도 함께 모아 보세요.</p>
         </div>

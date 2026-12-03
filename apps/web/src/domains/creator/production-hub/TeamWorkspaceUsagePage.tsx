@@ -12,7 +12,6 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
-import { TeamSceneArt } from "./TeamSceneArt";
 import { getTeamUsage, getTeamWorkspace } from "./team-workspace-api";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
@@ -148,16 +147,14 @@ function TeamWorkspaceUsageConsole({ userId, workspaceId }: { userId: string | n
 
   return <div data-creator-workflow="team" data-route-ready="team-workspace-usage" className="min-h-dvh bg-canvas px-4 py-6 text-fg">
     <div className="mx-auto max-w-6xl space-y-5"><TeamAreaNavigation />
-    <TeamSceneArt />
-    <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-panel p-5 sm:p-6">
+    <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
       <div>
-        <p className="eyebrow text-accent">TEAM · USAGE</p>
-        <h1 className="mt-2 text-2xl font-semibold">{detail ? bt(`${detail.workspace.name} 사용량`, `${detail.workspace.name} usage`) : bt("워크스페이스 사용량", "Workspace usage")}</h1>
-        <p className="mt-2 text-sm text-fg-2">{bt("공통 이용 한도와 지금 쓰는 양을 함께 확인해요. 한도를 넘어도 기존 자료는 자동으로 지워지지 않아요.", "Check plan limits and current usage in one place. Exceeding a limit never auto-deletes your existing data.")}</p>
+        <h1 className="text-2xl font-semibold">{detail ? bt(`${detail.workspace.name} 사용량`, `${detail.workspace.name} usage`) : bt("워크스페이스 사용량", "Workspace usage")}</h1>
+        <p className="mt-2 text-sm text-fg-2">{bt("공통 이용 한도와 지금 쓰는 양을 함께 확인해요. 한도를 넘어도 기존 자료는 자동으로 지워지지 않아요.", "Check plan limits and current usage. Exceeding a limit never auto-deletes your existing data.")}</p>
       </div>
-      <nav aria-label={bt("사용량 바로가기", "Usage shortcuts")} className="flex flex-wrap gap-3">
-        <Link to={detailPath}>{bt("워크스페이스 상세", "Workspace detail")}</Link>
-        <Link to="/team/people">{bt("전체 팀", "All teams")}</Link>
+      <nav aria-label={bt("사용량 바로가기", "Usage shortcuts")} className="flex flex-wrap gap-x-4 text-sm">
+        <Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to={detailPath}>{bt("워크스페이스 상세", "Workspace detail")}</Link>
+        <Link className="inline-flex min-h-11 min-w-11 items-center justify-center text-fg-2 hover:text-fg hover:underline" to="/team/people">{bt("전체 팀", "All teams")}</Link>
       </nav>
     </header>
 

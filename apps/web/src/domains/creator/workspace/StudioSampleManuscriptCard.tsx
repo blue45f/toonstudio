@@ -35,7 +35,14 @@ type CardState =
  * 일어난다. 따라 그리기 사본은 원본을 흐리게 잠가 깔아 두므로, 사본에서 무엇을
  * 해도 원본 원고는 바뀌지 않는다.
  */
-export function StudioSampleManuscriptCard({ compact = false }: { readonly compact?: boolean } = {}) {
+/**
+ * presentation="seed-only": 시딩·초안 저장만 하고 안내는 그리지 않는다(내 작업 첫 방문 — 예제는 예제 카드로만 말한다).
+ * 준비 실패 안내는 이때도 숨기지 않는다.
+ */
+export function StudioSampleManuscriptCard({
+  compact = false,
+  presentation = "panel",
+}: { readonly compact?: boolean; readonly presentation?: "panel" | "seed-only" } = {}) {
   const bt = useBilingual("StudioSampleManuscriptCard");
   const [state, setState] = useState<CardState>({ kind: "loading" });
   const [copyError, setCopyError] = useState(false);
@@ -102,6 +109,8 @@ export function StudioSampleManuscriptCard({ compact = false }: { readonly compa
       setCopyError(true);
     }
   };
+
+  if (presentation === "seed-only" && state.kind !== "error") return null;
 
   if (state.kind === "loading") {
     return (
@@ -197,7 +206,7 @@ export function StudioSampleManuscriptCard({ compact = false }: { readonly compa
               "Not a blank canvas: open a finished two-page manuscript with its layer, tone and balloon structure intact, then trace over it in a practice copy.",
             )}
           </p>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">{SAMPLE_MANUSCRIPT_LICENSE_NOTICE}</p>
+          <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">{bt(SAMPLE_MANUSCRIPT_LICENSE_NOTICE, "This sample is an original manuscript ToonStudio made for practice. Use it freely to learn its structure and trace it.")}</p>
         </div>
         <Link
           href={SAMPLE_EDITOR_HREF}

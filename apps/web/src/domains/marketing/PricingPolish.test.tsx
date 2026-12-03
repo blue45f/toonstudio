@@ -86,7 +86,7 @@ function renderWithRouter(node: ReactNode) {
 }
 
 describe("TiltCard", () => {
-  it("자식을 렌더하고 모션 환경에서는 animated 틸트로 표시한다", () => {
+  it("모션 환경에서도 기울이지 않는 정적 카드로 렌더한다", () => {
     render(
       <TiltCard label="Free 요금제">
         <p>카드 내용</p>
@@ -94,11 +94,12 @@ describe("TiltCard", () => {
     );
     expect(screen.getByText("카드 내용")).toBeTruthy();
     const card = screen.getByLabelText("Free 요금제");
-    expect(card.getAttribute("data-tilt")).toBe("animated");
+    expect(card.getAttribute("data-tilt")).toBe("static");
     expect(card.tagName).toBe("ARTICLE");
+    expect(card.getAttribute("style")).toBeNull();
   });
 
-  it("reduced-motion에서는 정적 카드로 렌더한다", () => {
+  it("reduced-motion에서도 같은 정적 카드다", () => {
     setMockReducedMotion(true);
     render(
       <TiltCard label="Pro 요금제">
@@ -110,14 +111,15 @@ describe("TiltCard", () => {
     expect(screen.getByText("정적 내용")).toBeTruthy();
   });
 
-  it("glow prop이 있으면 글로우 그림자 클래스를 더한다", () => {
+  it("glow(추천)여도 색 그림자를 더하지 않고 데이터 속성만 남긴다", () => {
     render(
       <TiltCard label="추천" glow>
         <p>내용</p>
       </TiltCard>,
     );
     const card = screen.getByLabelText("추천");
-    expect(card.className).toContain("shadow-[0_0_36px_oklch(0.7_0.18_315/0.28)]");
+    expect(card.getAttribute("data-emphasis")).toBe("true");
+    expect(card.className).not.toMatch(/shadow-\[/u);
   });
 });
 
@@ -166,11 +168,10 @@ describe("PulseCta", () => {
     expect(link.getAttribute("href")).toBe("/studio/new");
   });
 
-  it("모션 환경에서는 펄스 링을 렌더한다", () => {
+  it("모션 환경에서도 반복하는 펄스 링을 그리지 않는다", () => {
     const { container } = renderWithRouter(<PulseCta href="/studio/new">시작</PulseCta>);
-    const ring = container.querySelector('[data-testid="pulse-ring"]');
-    expect(ring).toBeTruthy();
-    expect(ring?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector('[data-testid="pulse-ring"]')).toBeNull();
+    expect(container.querySelector("a")?.className ?? "").not.toMatch(/translate-y/u);
   });
 
   it("reduced-motion에서는 펄스 링을 렌더하지 않는다", () => {

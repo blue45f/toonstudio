@@ -19,7 +19,13 @@ export type QuickMenuActionId =
   | "fit-canvas"
   | "eyedropper"
   | "merge-down"
-  | "clear-layer";
+  | "clear-layer"
+  // 옵션 줄 보조 토글을 휠 슬롯에서도 바로 돌린다(손떨림 보정·도형 스냅·크기 고정·대칭·웹툰 폭 가이드).
+  | "cycle-stabilizer"
+  | "toggle-quickshape"
+  | "toggle-size-lock"
+  | "cycle-symmetry"
+  | "toggle-webtoon-guides";
 
 export interface QuickMenuSlot {
   readonly index: 0 | 1 | 2 | 3 | 4 | 5;
@@ -38,6 +44,30 @@ export const QUICK_MENU_ACTION_LABELS_KO: Readonly<Record<QuickMenuActionId, str
   eyedropper: "스포이드",
   "merge-down": "아래 레이어와 병합",
   "clear-layer": "레이어 비우기",
+  "cycle-stabilizer": "손떨림 보정 바꾸기",
+  "toggle-quickshape": "도형 스냅",
+  "toggle-size-lock": "크기 고정",
+  "cycle-symmetry": "대칭 바꾸기",
+  "toggle-webtoon-guides": "웹툰 폭 가이드",
+});
+
+/** 영어 화면용 이름. 저장된 슬롯의 labelKo와 별개로 actionId에서 바로 고른다. */
+export const QUICK_MENU_ACTION_LABELS_EN: Readonly<Record<QuickMenuActionId, string>> = Object.freeze({
+  undo: "Undo",
+  redo: "Redo",
+  "flip-canvas-h": "Flip view",
+  "toggle-alpha-lock": "Alpha lock",
+  "toggle-clipping-mask": "Clipping mask",
+  "colordrop-fill": "Fill",
+  "fit-canvas": "Fit to screen",
+  eyedropper: "Eyedropper",
+  "merge-down": "Merge down",
+  "clear-layer": "Clear layer",
+  "cycle-stabilizer": "Change stabilizer",
+  "toggle-quickshape": "Shape snap",
+  "toggle-size-lock": "Lock size",
+  "cycle-symmetry": "Change symmetry",
+  "toggle-webtoon-guides": "Webtoon width guide",
 });
 
 export const DEFAULT_QUICK_MENU_SLOTS: readonly QuickMenuSlot[] = Object.freeze([

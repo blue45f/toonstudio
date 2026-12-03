@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./pointer-coarse-targets.css";
 @source not "../../../../../docs";
 @source not "../../../../../openwiki";
 @source not "../../../../../scripts";

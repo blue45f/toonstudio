@@ -1,9 +1,7 @@
-import {
-  formatI18nTemplate,
-  translateCurrentStaticSourceText,
-} from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  ChevronDown,
   Code2,
   Eye,
   EyeOff,
@@ -28,11 +26,13 @@ import {
   type AuthProviderDiscovery,
 } from "./auth-provider-discovery";
 import { resolveAuthEmailActionResult } from "./auth-email-action-result";
+import { shouldAutoFocusAuthPage } from "./auth-autofocus";
 import { GoogleIdentityButton } from "./google-identity-button";
 import { SsoLoginCard } from "./sso-login-card";
 import { DemoTag } from "./auth-demo-tag";
 import { AuthInAppBrowserNotice } from "./in-app-browser-notice";
 import { GuestEntryButton } from "./guest-entry-button";
+import { authAvatarCopy, authFormCopy, authFormMessage } from "./auth-form-copy";
 
 import {
   AVATAR_PRESETS,
@@ -75,7 +75,7 @@ export interface AuthFormProps {
   onSignedIn?: () => void;
   /** 닫기 버튼이 필요할 때만 제공한다(dialog). page에서는 닫을 대상이 없어 버튼을 그리지 않는다. */
   onDismiss?: () => void;
-  /** 게스트 세션을 시작하면 이어서 이동할 곳. 기본값은 기존 모달 동작과 같은 "/home". */
+  /** 게스트 세션을 시작하면 이어서 이동할 곳(dialog만 게스트 단추를 그린다 — page는 화면이 '로그인 없이' 행으로 그린다). */
   guestNext?: string;
   /** 다이얼로그 aria 연결용 제목 id. dialog에서는 셸이 발급해 넘긴다. */
   titleId?: string;
@@ -129,7 +129,7 @@ export function AuthForm({
       email: "",
       password: "",
       name: "",
-      avatar: AVATAR_PRESETS[1].id,
+      avatar: AVATAR_PRESETS[2].id, // 기본은 파랑(deep-route) — 고르기 전 기본값에 보라를 쓰지 않는다
       image: null,
     },
   });
@@ -221,11 +221,10 @@ export function AuthForm({
     };
   }, [providerAttempt]);
 
-  // 페이지형에서만 마운트 직후 이메일 입력에 먼저 포커스를 둔다.
-  // 다이얼로그형의 초기 포커스는 셸(AuthModal)이 트랩 설치 전에 트리거를 캡처해야 해서 셸이 맡는다.
-  // Escape 닫기·스크롤 잠금·탭 순환 트랩·닫힘 시 포커스 복원도 다이얼로그 셸의 책임이다.
+  // 페이지형 + 정밀 포인터(마우스)에서만 마운트 직후 이메일 입력에 포커스를 둔다(터치는 키보드가 버튼을 가린다).
+  // 다이얼로그형 초기 포커스·Escape 닫기·스크롤 잠금·탭 순환 트랩·포커스 복원은 다이얼로그 셸(AuthModal)이 맡는다.
   useEffect(() => {
-    if (variant === "page") emailRef.current?.focus();
+    if (variant === "page" && shouldAutoFocusAuthPage()) emailRef.current?.focus();
   }, [variant]);
 
   const submit = handleSubmit(
@@ -353,13 +352,13 @@ export function AuthForm({
       {onDismiss ? (
         <button
           type="button"
-          aria-label={translateCurrentStaticSourceText(
+          aria-label={authFormCopy(
             "domains.auth.components.auth.modal",
             "ko",
             "로그인 창 닫기"
           )}
           onClick={onDismiss}
-          className="absolute right-3 top-3 z-10 flex size-11 items-center justify-center rounded-[0.9rem] border border-line/80 bg-panel/80 text-fg-3 shadow-sm backdrop-blur-xl transition-[border-color,background-color,color,transform] hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97]"
+          className="absolute right-3 top-3 z-10 flex size-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-3 transition-[border-color,background-color,color,transform] hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97]"
         >
           <X size={18} aria-hidden="true" />
         </button>
@@ -369,37 +368,30 @@ export function AuthForm({
           className={cn(
             "relative",
             variant === "dialog"
-              ? "mb-5 rounded-2xl border border-line bg-panel/60 p-4 pr-14"
+              ? "mb-5 pr-14"
               : "mb-7"
           )}
         >
             <div className="relative flex items-start gap-3">
-              <ToonStudioMark className="size-11 rounded-xl" />
+              {variant === "dialog" ? <ToonStudioMark className="size-11 rounded-xl" /> : null}
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-fg-2">
-                  {translateCurrentStaticSourceText(
-                    "domains.auth.components.auth.modal",
-                    "ko",
-                    "툰스튜디오 계정"
-                  )}
-                </p>
                 <TitleTag
                   id={titleId}
                   className={cn(
-                    "mt-1 font-display font-semibold tracking-[-0.025em] text-fg",
+                    "font-display font-semibold tracking-[-0.025em] text-fg",
                     variant === "page" ? "text-[1.65rem] leading-snug" : "text-xl"
                   )}
                 >
                   {mode === "login"
-                    ? translateCurrentStaticSourceText(
+                    ? authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "다시 만나 반가워요"
                       )
-                    : translateCurrentStaticSourceText(
+                    : authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
-                        "새 창작 여정을 시작해요"
+                        "계정 만들기"
                       )}
                 </TitleTag>
               </div>
@@ -409,15 +401,15 @@ export function AuthForm({
               className="relative mt-3 text-sm leading-relaxed text-fg-3"
             >
               {mode === "login"
-                ? translateCurrentStaticSourceText(
+                ? authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
-                    "작품과 서재, 스튜디오 작업을 어느 기기에서나 이어 가세요."
+                    "로그인하면 서재와 작품 목록을 다른 기기에서도 볼 수 있어요."
                   )
-                : translateCurrentStaticSourceText(
+                : authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
-                    "계정 하나로 감상 기록과 제작 프로젝트를 안전하게 이어 두세요."
+                    "계정을 만들면 서재와 작품 목록이 계정에 저장돼요."
                   )}
             </p>
           </div>
@@ -425,7 +417,7 @@ export function AuthForm({
           <AuthInAppBrowserNotice />
           <div
             role="tablist"
-            aria-label={translateCurrentStaticSourceText(
+            aria-label={authFormCopy(
               "domains.auth.components.auth.modal",
               "ko",
               "로그인 방식"
@@ -452,12 +444,12 @@ export function AuthForm({
                 )}
               >
                 {m === "login"
-                  ? translateCurrentStaticSourceText(
+                  ? authFormCopy(
                       "domains.auth.components.auth.modal",
                       "ko",
                       "로그인"
                     )
-                  : translateCurrentStaticSourceText(
+                  : authFormCopy(
                       "domains.auth.components.auth.modal",
                       "ko",
                       "회원가입"
@@ -467,10 +459,10 @@ export function AuthForm({
           </div>
 
           {emailAvailable === false ? <div role="status" className="mb-4 rounded-xl border border-warn/40 bg-panel p-3 text-sm leading-6 text-fg">
-            <p>{translateCurrentStaticSourceText("domains.auth.components.auth.modal", "ko", "이메일 가입과 인증 메일 발송은 아직 준비 중이에요. 기존 계정은 아래에서 로그인할 수 있고, 소셜 로그인은 설정된 서비스에서 시도할 수 있어요.")}</p>
+            <p>{authFormCopy("domains.auth.components.auth.modal", "ko", "이메일 가입과 인증 메일 발송은 아직 준비 중이에요. 기존 계정은 아래에서 로그인할 수 있고, 소셜 로그인은 설정된 서비스에서 시도할 수 있어요.")}</p>
             <button type="button" disabled={providerStatus === "loading"} onClick={() => setProviderAttempt((value) => value + 1)}
               className="mt-2 min-h-11 rounded-lg border border-line px-3 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-              {translateCurrentStaticSourceText("domains.auth.components.auth.modal", "ko", "이메일 서비스 다시 확인")}
+              {authFormCopy("domains.auth.components.auth.modal", "ko", "이메일 서비스 다시 확인")}
             </button>
           </div> : null}
           <form className="flex flex-col gap-3.5" onSubmit={submit}>
@@ -480,7 +472,7 @@ export function AuthForm({
                   htmlFor={nameId}
                   className="block text-xs font-semibold text-fg-2"
                 >
-                  {translateCurrentStaticSourceText(
+                  {authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
                     "닉네임"
@@ -495,7 +487,7 @@ export function AuthForm({
                       id={nameId}
                       {...register("name")}
                       autoComplete="nickname"
-                      placeholder={translateCurrentStaticSourceText(
+                      placeholder={authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "표시할 이름을 입력하세요"
@@ -523,29 +515,29 @@ export function AuthForm({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs font-semibold text-fg-2">
-                        {translateCurrentStaticSourceText(
+                        {authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
                           "프로필 이미지 꾸미기"
                         )}
                       </span>
                       <span className="mt-0.5 block truncate text-[0.68rem] text-fg-3">
-                        {translateCurrentStaticSourceText(
+                        {authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
                           "선택 사항 · 색상 또는 이미지 업로드"
                         )}
                       </span>
                     </span>
-                    <span className="text-[0.68rem] font-semibold text-accent group-open:hidden">
-                      {translateCurrentStaticSourceText(
+                    <span className="text-[0.68rem] font-semibold text-fg-2 group-open:hidden">
+                      {authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "열기"
                       )}
                     </span>
-                    <span className="hidden text-[0.68rem] font-semibold text-accent group-open:inline">
-                      {translateCurrentStaticSourceText(
+                    <span className="hidden text-[0.68rem] font-semibold text-fg-2 group-open:inline">
+                      {authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "접기"
@@ -560,7 +552,7 @@ export function AuthForm({
                         <div className="rounded-xl bg-canvas p-1">
                           <div className="mb-3 flex items-center justify-between gap-3">
                             <span className="text-xs font-semibold text-fg-2">
-                              {translateCurrentStaticSourceText(
+                              {authFormCopy(
                                 "domains.auth.components.auth.modal",
                                 "ko",
                                 "아바타"
@@ -577,7 +569,7 @@ export function AuthForm({
                               }}
                               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-raised px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             >
-                              {translateCurrentStaticSourceText(
+                              {authFormCopy(
                                 "domains.auth.components.auth.modal",
                                 "ko",
                                 "추천"
@@ -602,10 +594,10 @@ export function AuthForm({
                             </div>
                             <div className="min-w-0">
                               <p className="truncate text-sm font-semibold text-fg">
-                                {selectedPreset.name}
+                                {authAvatarCopy(selectedPreset).name}
                               </p>
                               <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-3">
-                                {selectedPreset.tone}
+                                {authAvatarCopy(selectedPreset).tone}
                               </p>
                             </div>
                           </div>
@@ -623,7 +615,7 @@ export function AuthForm({
                               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             >
                               <ImagePlus size={13} />
-                              {translateCurrentStaticSourceText(
+                              {authFormCopy(
                                 "domains.auth.components.auth.modal",
                                 "ko",
                                 "이미지 업로드"
@@ -642,7 +634,7 @@ export function AuthForm({
                                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-semibold text-fg-3 transition-colors hover:border-bad/60 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                               >
                                 <Trash2 size={13} />
-                                {translateCurrentStaticSourceText(
+                                {authFormCopy(
                                   "domains.auth.components.auth.modal",
                                   "ko",
                                   "제거"
@@ -650,7 +642,7 @@ export function AuthForm({
                               </button>
                             )}
                             <span className="text-[0.68rem] text-fg-3">
-                              {translateCurrentStaticSourceText(
+                              {authFormCopy(
                                 "domains.auth.components.auth.modal",
                                 "ko",
                                 "PNG/JPG/WebP · 180KB 이하"
@@ -659,7 +651,7 @@ export function AuthForm({
                           </div>
                           {imageErr && (
                             <p className="mb-3 text-xs text-bad" role="alert">
-                              {imageErr}
+                              {authFormMessage(imageErr)}
                             </p>
                           )}
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -673,12 +665,12 @@ export function AuthForm({
                                   type="button"
                                   onClick={() => field.onChange(preset.id)}
                                   aria-label={formatI18nTemplate(
-                                    translateCurrentStaticSourceText(
+                                    authFormCopy(
                                       "domains.auth.components.auth.modal",
                                       "ko",
                                       "{v0} 아바타 선택"
                                     ),
-                                    { v0: String(preset.name) }
+                                    { v0: authAvatarCopy(preset).name }
                                   )}
                                   aria-pressed={active}
                                   className={cn(
@@ -696,10 +688,10 @@ export function AuthForm({
                                   />
                                   <span className="min-w-0">
                                     <span className="block truncate text-xs font-semibold">
-                                      {preset.name}
+                                      {authAvatarCopy(preset).name}
                                     </span>
                                     <span className="mt-0.5 block truncate text-[0.68rem] text-fg-3">
-                                      {preset.tone}
+                                      {authAvatarCopy(preset).tone}
                                     </span>
                                   </span>
                                 </button>
@@ -717,7 +709,7 @@ export function AuthForm({
               htmlFor={emailId}
               className="block text-xs font-semibold text-fg-2"
             >
-              {translateCurrentStaticSourceText(
+              {authFormCopy(
                 "domains.auth.components.auth.modal",
                 "ko",
                 "이메일"
@@ -738,7 +730,7 @@ export function AuthForm({
                   type="email"
                   autoComplete="email"
                   inputMode="email"
-                  placeholder={translateCurrentStaticSourceText(
+                  placeholder={authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
                     "name@example.com"
@@ -757,7 +749,7 @@ export function AuthForm({
                 className="text-xs text-bad"
                 role="alert"
               >
-                {errors.email.message}
+                {authFormMessage(errors.email.message)}
               </p>
             )}
             <div>
@@ -766,7 +758,7 @@ export function AuthForm({
                 className="flex items-center justify-between gap-3 text-xs font-semibold text-fg-2"
               >
                 <span>
-                  {translateCurrentStaticSourceText(
+                  {authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
                     "비밀번호"
@@ -777,7 +769,7 @@ export function AuthForm({
                     id="auth-password-help"
                     className="font-medium text-fg-3"
                   >
-                    {translateCurrentStaticSourceText(
+                    {authFormCopy(
                       "domains.auth.components.auth.modal",
                       "ko",
                       "15자 이상"
@@ -800,12 +792,12 @@ export function AuthForm({
                   }
                   placeholder={
                     mode === "signup"
-                      ? translateCurrentStaticSourceText(
+                      ? authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
                           "안전한 비밀번호를 입력하세요"
                         )
-                      : translateCurrentStaticSourceText(
+                      : authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
                           "비밀번호를 입력하세요"
@@ -825,12 +817,12 @@ export function AuthForm({
                   type="button"
                   aria-label={
                     passwordVisible
-                      ? translateCurrentStaticSourceText(
+                      ? authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
                           "비밀번호 숨기기"
                         )
-                      : translateCurrentStaticSourceText(
+                      : authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
                           "비밀번호 표시"
@@ -854,26 +846,26 @@ export function AuthForm({
                 className="text-xs text-bad"
                 role="alert"
               >
-                {errors.password.message}
+                {authFormMessage(errors.password.message)}
               </p>
             )}
             {mode === "login" && (
-              <div className="grid grid-cols-1 gap-1 rounded-xl border border-line/70 bg-canvas/45 p-1 sm:grid-cols-2">
+              <div className="flex flex-wrap gap-x-4">
                 <button
                   type="button"
                   disabled={emailAction !== null || emailAvailable === false}
                   onClick={() => {
                     void requestEmailAction("resend");
                   }}
-                  className="min-h-11 rounded-lg px-3 text-xs font-semibold text-fg-3 outline-none transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
+                  className="min-h-11 rounded-md text-xs font-semibold text-fg-3 underline-offset-4 outline-none transition-colors hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
                 >
                   {emailAction === "resend"
-                    ? translateCurrentStaticSourceText(
+                    ? authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "전송 중…"
                       )
-                    : translateCurrentStaticSourceText(
+                    : authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "인증 메일 다시 보내기"
@@ -885,15 +877,15 @@ export function AuthForm({
                   onClick={() => {
                     void requestEmailAction("reset");
                   }}
-                  className="min-h-11 rounded-lg px-3 text-xs font-semibold text-fg-3 outline-none transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
+                  className="min-h-11 rounded-md text-xs font-semibold text-fg-3 underline-offset-4 outline-none transition-colors hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
                 >
                   {emailAction === "reset"
-                    ? translateCurrentStaticSourceText(
+                    ? authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "전송 중…"
                       )
-                    : translateCurrentStaticSourceText(
+                    : authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "비밀번호를 잊으셨나요?"
@@ -915,7 +907,7 @@ export function AuthForm({
                 className="rounded-xl border border-bad/35 bg-bad/5 px-3.5 py-3 text-xs leading-relaxed text-bad"
                 role="alert"
               >
-                {err}
+                {authFormMessage(err)}
               </p>
             )}
             <button
@@ -937,18 +929,18 @@ export function AuthForm({
                 />
               )}
               {isSubmitting
-                ? translateCurrentStaticSourceText(
+                ? authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
                     "처리 중…"
                   )
                 : mode === "login"
-                ? translateCurrentStaticSourceText(
+                ? authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
                     "로그인"
                   )
-                : translateCurrentStaticSourceText(
+                : authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
                     "가입하고 시작"
@@ -956,7 +948,7 @@ export function AuthForm({
             </button>
           </form>
 
-          {(providerStatus !== "ready" ||
+          {(providerStatus === "loading" ||
             providers.kakao ||
             providers.google ||
             providers.naver ||
@@ -965,7 +957,7 @@ export function AuthForm({
             <>
               <div className="my-4 flex items-center gap-3 text-[0.7rem] text-fg-3">
                 <span className="h-px flex-1 bg-line" />
-                {translateCurrentStaticSourceText(
+                {authFormCopy(
                   "domains.auth.components.auth.modal",
                   "ko",
                   "또는"
@@ -978,36 +970,11 @@ export function AuthForm({
                     className="flex h-12 animate-pulse items-center justify-center rounded-xl border border-line bg-card text-xs font-medium text-fg-3"
                     role="status"
                   >
-                    {translateCurrentStaticSourceText(
+                    {authFormCopy(
                       "domains.auth.components.auth.modal",
                       "ko",
                       "소셜 로그인 확인 중…"
                     )}
-                  </div>
-                )}
-                {providerStatus === "error" && (
-                  <div className="rounded-xl border border-bad/35 bg-bad/5 p-3 text-center">
-                    <p
-                      className="text-xs leading-relaxed text-bad"
-                      role="alert"
-                    >
-                      {translateCurrentStaticSourceText(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "로그인 서비스를 확인하지 못했어요. 일시적인 연결 문제나 서비스 점검 중일 수 있어요. 잠시 후 다시 확인해 주세요."
-                      )}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setProviderAttempt((value) => value + 1)}
-                      className="mt-3 min-h-11 rounded-xl border border-line bg-panel px-4 text-xs font-semibold text-fg-2 outline-none transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
-                      {translateCurrentStaticSourceText(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "다시 확인"
-                      )}
-                    </button>
                   </div>
                 )}
                 {providers.kakao && (
@@ -1016,7 +983,7 @@ export function AuthForm({
                     onClick={() => signIn("kakao")}
                     className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#FEE500] bg-[#FEE500] text-sm font-bold text-[#191600] shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
-                    {translateCurrentStaticSourceText(
+                    {authFormCopy(
                       "domains.auth.components.auth.modal",
                       "ko",
                       "카카오로 계속하기"
@@ -1043,7 +1010,7 @@ export function AuthForm({
                     <div
                       className="rounded-xl border border-line bg-card px-3.5 py-3"
                       role="status"
-                      aria-label={translateCurrentStaticSourceText(
+                      aria-label={authFormCopy(
                         "domains.auth.components.auth.modal",
                         "ko",
                         "Google 로그인 설정 필요"
@@ -1051,14 +1018,14 @@ export function AuthForm({
                     >
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-semibold text-fg-2">
-                          {translateCurrentStaticSourceText(
+                          {authFormCopy(
                             "domains.auth.components.auth.modal",
                             "ko",
                             "Google로 계속하기"
                           )}
                         </span>
                         <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 text-[0.62rem] font-bold text-fg-3">
-                          {translateCurrentStaticSourceText(
+                          {authFormCopy(
                             "domains.auth.components.auth.modal",
                             "ko",
                             "설정 필요"
@@ -1066,7 +1033,7 @@ export function AuthForm({
                         </span>
                       </div>
                       <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                        {translateCurrentStaticSourceText(
+                        {authFormCopy(
                           "domains.auth.components.auth.modal",
                           "ko",
                           "Google 로그인 설정이 아직 완료되지 않았어요. 지금은 이메일 로그인을 이용해 주세요."
@@ -1080,7 +1047,7 @@ export function AuthForm({
                     onClick={() => signIn("naver")}
                     className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-[#03C75A] bg-[#03C75A] text-sm font-bold text-white shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
-                    {translateCurrentStaticSourceText(
+                    {authFormCopy(
                       "domains.auth.components.auth.modal",
                       "ko",
                       "네이버로 계속하기"
@@ -1107,7 +1074,7 @@ export function AuthForm({
                     className="flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong bg-[oklch(0.22_0.015_70)] text-sm font-bold text-white shadow-sm outline-none transition-[opacity,transform] hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]"
                   >
                     <Code2 size={17} aria-hidden="true" />
-                    {translateCurrentStaticSourceText(
+                    {authFormCopy(
                       "domains.auth.components.auth.modal",
                       "ko",
                       "GitHub로 계속하기"
@@ -1118,7 +1085,7 @@ export function AuthForm({
               {(providers.kakao?.mode === "demo" ||
                 providers.naver?.mode === "demo") && (
                 <p className="mt-2 text-center text-[0.66rem] text-fg-3">
-                  {translateCurrentStaticSourceText(
+                  {authFormCopy(
                     "domains.auth.components.auth.modal",
                     "ko",
                     "‘데모’ 표시는 실제 소셜 연동이 아직 설정되지 않아 체험용 계정으로 로그인된다는 뜻이에요."
@@ -1127,32 +1094,40 @@ export function AuthForm({
               )}
             </>
           )}
-          <div className="mt-2">
-            <SsoLoginCard />
-          </div>
-          <div className="mt-5 grid gap-2">
-            <div className="flex items-center gap-3 text-[0.7rem] text-fg-3">
-              <span className="h-px flex-1 bg-line" />
-              {translateCurrentStaticSourceText(
-                "domains.auth.components.auth.modal",
-                "ko",
-                "또는 둘러보기",
-              )}
-              <span className="h-px flex-1 bg-line" />
+          {providerStatus === "error" && (
+            // 소셜 단추가 말없이 사라지지 않게 그 자리에 한 줄로 알린다(빨간 오류 상자 아님 — 이메일 칸은 그대로 쓸 수 있다).
+            <p role="status" className="mt-4 text-center text-xs leading-relaxed text-fg-3">
+              {authFormCopy("domains.auth.components.auth.modal", "ko", "다른 로그인 방법을 불러오지 못했어요.")}{" "}
+              <button type="button" onClick={() => setProviderAttempt((value) => value + 1)} className="inline-flex min-h-11 items-center px-1 font-semibold text-fg-2 underline underline-offset-4 outline-none hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                {authFormCopy("domains.auth.components.auth.modal", "ko", "다시 확인")}
+              </button>
+            </p>
+          )}
+          <details className="group mt-4 border-t border-line pt-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-sm font-semibold text-fg-2 outline-none hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              {authFormCopy("domains.auth.components.auth.modal", "ko", "회사 계정으로 로그인")}
+            </summary>
+            <div className="grid gap-3 pb-1 pt-2">
+              <SsoLoginCard />
             </div>
-            <GuestEntryButton next={guestNext} onDone={onSignedIn} />
-          </div>
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-line/70 bg-canvas/45 px-3.5 py-3 text-[0.7rem] leading-relaxed text-fg-3">
+          </details>
+          {variant === "dialog" ? (
+            <div className="mt-4">
+              <GuestEntryButton next={guestNext} onDone={onSignedIn} />
+            </div>
+          ) : null}
+          <div className="mt-4 flex items-start gap-2 text-[0.7rem] leading-relaxed text-fg-3">
             <LockKeyhole
               size={15}
               aria-hidden="true"
-              className="mt-0.5 shrink-0 text-accent"
+              className="mt-0.5 shrink-0 text-fg-3"
             />
             <p>
-              {translateCurrentStaticSourceText(
+              {authFormCopy(
                 "domains.auth.components.auth.modal",
                 "ko",
-                "로그인하면 작품과 서재, 스튜디오 작업이 계정에 안전하게 연결돼요. 공용 기기에서는 작업이 끝나면 로그아웃해 주세요."
+                "공용 기기에서는 작업이 끝나면 로그아웃해 주세요."
               )}
             </p>
           </div>

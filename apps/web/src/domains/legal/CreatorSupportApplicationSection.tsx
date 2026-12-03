@@ -57,11 +57,10 @@ export function CreatorSupportApplicationSection({
     <>
       <section
         id="creator-support-apply"
-        className="ux-deferred-section mt-8 rounded-3xl border border-line bg-card p-6 sm:p-8"
+        className="ux-deferred-section mt-8 rounded-2xl border border-line bg-card p-6 sm:p-8"
         aria-labelledby="creator-support-apply-title"
       >
-        <p className="text-xs font-bold tracking-[0.14em] text-accent">APPLY FOR SUPPORT</p>
-        <h2 id="creator-support-apply-title" className="mt-1 text-2xl font-bold text-fg">
+        <h2 id="creator-support-apply-title" className="text-2xl font-bold text-fg">
           {t("creatorSupport.apply.title")}
         </h2>
         <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">

@@ -35,6 +35,8 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
   const [deafened, setDeafened] = useState(false);
   const [busy, setBusy] = useState(false);
   const [proximityMedia, setProximityMedia] = useState(true);
+  // 독 안에 초점이 있는 동안은 혼자가 돼도 숨기지 않는다(초점이 body로 떨어지지 않게).
+  const [dockFocused, setDockFocused] = useState(false);
   const nearbyPeerIdsRef = useRef<string[]>([]);
   const proximityMediaRef = useRef(true);
   const log = useRef<HTMLDivElement>(null);
@@ -96,6 +98,10 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
     setSnapshot(null); setDraft(""); setBusy(false); setProximityMedia(true);
     return disposeSession;
   }, [disposeSession, room, direct, canJoin, live.canChat]);
+  // 대화가 막혀 독이 통째로 사라지면 blur가 오지 않는다. 초점 표시를 직접 지운다.
+  useEffect(() => {
+    if (!live.canChat) setDockFocused(false);
+  }, [live.canChat]);
   useLayoutEffect(() => {
     if (!open) return;
     return subscribeStudioStrokeFocusActivity(() => {
@@ -209,6 +215,12 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
     else setNotice(creatorSub2StatusText("studio.creatorSub2.status.live.huddle.sendFailed", "메시지를 보내지 못했어요. 연결이 복구되면 다시 보낼 수 있어요."));
   }
   if (!live.canChat) return null;
+  // 혼자 그리는 동안에는 캔버스 위에 떠 있는 "채팅·통화" 알약을 띄우지 않는다. 동료가 들어오거나, 다른 화면이
+  // 대화를 열었거나(open 이벤트), 통화·알림·오류가 있으면 다시 보인다. 작업실 안 패널(inline)과,
+  // 화면이 마련해 둔 자리(chromeTarget)에 들어가 떠 있지 않은 단추는 그대로 둔다. 독 안에 초점이 있으면
+  // 동료가 나가도 바로 걷지 않고, 사용자가 초점을 옮긴 뒤에 숨긴다.
+  const idleAlone = placement === "floating" && !chromeTarget && live.peers.length === 0 && !active && !open && !notice && !snapshot?.error && !dockFocused;
+  if (idleAlone) return null;
   const mediaAvailable = Boolean(navigator.mediaDevices?.getUserMedia);
   // 대기 중 표현만 접힘 안으로 옮긴다. 전역 세션 소유자는 유지하고 통화·오류·열린 패널은 숨기지 않는다.
   const idleTarget = placement === "floating" && !active && !open && !notice && !snapshot?.error ? chromeTarget : null;
@@ -219,6 +231,8 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
     aria-label={translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "협업 대화")}
     data-studio-shell-floating-target={dockPlacement === "floating" ? "collaboration" : undefined}
     data-studio-shell-force-visible={active ? translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "en", "true") : undefined}
+    onFocus={() => setDockFocused(true)}
+    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDockFocused(false); }}
   >
     <section id="studio-p2p-huddle-panel" hidden={!open} style={{ display: open ? "flex" : undefined, ...(dockPlacement === "inline" ? { position: "absolute", bottom: "100%", right: 0, zIndex: 65, maxWidth: "calc(100vw - 2.25rem)", maxHeight: "min(680px, calc(100dvh - 10rem))" } as const : {}) }} className="studio-p2p-huddle-panel pointer-events-auto mb-2 min-h-0 w-[min(760px,calc(100vw-1.5rem))] max-w-full flex-col overflow-hidden rounded-xl border border-accent/40 bg-panel break-keep text-fg shadow-lg"
       aria-labelledby="studio-p2p-huddle-heading" data-studio-p2p-huddle="true">

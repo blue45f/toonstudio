@@ -42,7 +42,7 @@ export const AuthMenuTrigger = forwardRef<
       data-auth-trigger={variant}
       aria-label={label}
       className={cn(
-        "group relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center overflow-visible rounded-[var(--site-control-radius)] border border-line bg-card/85 text-sm font-semibold text-fg-2 shadow-sm outline-none transition-[border-color,background-color,color,box-shadow,transform] duration-200 ease-out-expo hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] motion-reduce:transition-none",
+        "group relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center overflow-visible rounded-[var(--site-control-radius)] border border-line bg-card text-sm font-semibold text-fg-2 outline-none transition-[border-color,background-color,color,box-shadow,transform] duration-200 ease-out-expo hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] motion-reduce:transition-none",
         signedIn ? "px-1" : "gap-2 px-2.5 sm:px-3",
         className
       )}
@@ -72,7 +72,7 @@ export const AuthMenuTrigger = forwardRef<
         </>
       ) : (
         <>
-          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent ring-1 ring-inset ring-accent/15 transition-colors group-hover:bg-accent group-hover:text-on-accent">
+          <span className="grid size-7 shrink-0 place-items-center text-fg-2 transition-colors group-hover:text-fg">
             <LogIn size={15} strokeWidth={2.1} aria-hidden="true" />
           </span>
           <span className="hidden min-w-max whitespace-nowrap [text-wrap:nowrap] [word-break:keep-all] xl:inline-block">

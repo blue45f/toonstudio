@@ -267,9 +267,6 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="max-w-3xl space-y-1.5">
-          <p className="text-xs font-bold tracking-wide text-accent">
-            ZERO-OVERAGE HOME GPU · LOCAL AI · STUN/TURN GUARD
-          </p>
           <h2
             id={`${uid}-home-gpu-offload-title`}
             className="text-lg font-bold tracking-tight text-fg sm:text-xl [text-wrap:balance] [word-break:keep-all]"

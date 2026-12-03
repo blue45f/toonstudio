@@ -1,6 +1,8 @@
 /* 작업 홈(/studio) 전용 — 밤의 원고 책상 톤 · 원고 카드 · 단일 강조 버튼 · 정돈된 공시 바 (2026-11-18). */
 [data-studio-illustrated-surface="library"] { --site-control-size: 44px; --site-control-radius: 8px; background: var(--color-canvas); padding-bottom: max(5.5rem, calc(4.5rem + env(safe-area-inset-bottom))); }
 [data-studio-illustrated-surface="library"].studio-visual-identity-page::before { display: none; }
+/* 테마 공통 바탕 그라데이션은 짧은 첫 화면에서 본문 아래로 띠처럼 드러난다. 내 작업은 평평한 캔버스 한 면으로 둔다. */
+:root[data-design-theme] [data-studio-illustrated-surface="library"].studio-visual-identity-page { background: var(--color-canvas); }
 
 /* 페이지 상단 헤더와 검색은 바깥 상자로 감싸지 않고 차분한 캔버스 위에 바로 놓는다. */
 [data-studio-illustrated-surface="library"] [data-studio-library-toolbar="true"] {
@@ -10,14 +12,10 @@
 .studio-library-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 0; }
 [data-studio-illustrated-surface="library"] .studio-library-heading { padding: 0; border: 0; }
 [data-studio-illustrated-surface="library"] .studio-library-heading h1 { display: block; font-size: clamp(1.625rem, 2.6vw, 2.125rem); font-weight: 600; letter-spacing: -0.025em; }
-.studio-library-heading-ink { display: block; width: 2.5rem; height: 2px; margin-top: 8px; border-radius: 1px; background: var(--color-accent); transform-origin: left center; }
 .studio-library-storage-note { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--color-fg-3); font-size: 0.75rem; line-height: 1.5; }
 .studio-library-storage-note svg { flex: none; }
 .studio-library-heading > div:first-child { min-width: 0; flex: 1 1 200px; }
-.studio-library-heading-title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: clamp(10px, 1.4vw, 20px); }
-.studio-library-heading-art.studio-tool-art { --studio-tool-art-size: clamp(46px, 5vw, 80px); grid-row: 1 / span 4; align-self: center; }
-.studio-library-heading-title > :is(h1, .studio-library-heading-ink, p) { grid-column: 2; }
-.studio-library-start-tool { --studio-tool-art-size: 38px; }
+.studio-library-heading-title { min-width: 0; }
 .studio-library-entry-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .studio-library-entry-actions > a { min-width: 0; min-height: 44px; border-radius: 8px; font-size: 0.875rem; }
 .studio-library-mobile-home input, .studio-library-mobile-home select { min-height: 44px; border-radius: 8px; font-size: 0.875rem; }
@@ -43,20 +41,13 @@
 .studio-library-workspace { display: grid; min-width: 0; gap: 24px; align-items: start; margin-top: 20px; }
 .studio-library-resume {
   position: relative; display: flex; flex-direction: column; height: 100%; min-width: 0; border: 1px solid var(--color-line-strong) !important;
-  border-radius: var(--atelier-radius-outer, 14px) !important; overflow: hidden; background: var(--color-panel) !important; box-shadow: var(--atelier-elevation-dock, none) !important;
+  border-radius: var(--atelier-radius-outer, 14px) !important; overflow: visible; background: var(--color-panel) !important; box-shadow: none !important;
 }
-.studio-library-resume-cover { height: 176px; border-bottom: 1px solid var(--color-line); background: var(--color-canvas); }
+.studio-library-resume-cover { height: 176px; overflow: clip; border-bottom: 1px solid var(--color-line); border-radius: 13px 13px 0 0; background: var(--color-canvas); }
 .studio-library-resume-cover > [data-studio-project-thumbnail] { width: 100%; height: 100%; margin: 0; aspect-ratio: auto; border: 0; border-radius: 0; }
-.studio-library-resume-eyebrow {
-  position: absolute; top: 12px; left: 12px; z-index: 3; display: inline-flex; padding: 4px 8px;
-  border: 1px solid var(--color-line); border-radius: 6px; color: var(--color-fg);
-  background: color-mix(in oklch, var(--color-card) 92%, transparent); font-size: 0.75rem; font-weight: 500;
-}
 .studio-library-resume-selection { position: absolute; top: 12px; right: 12px; z-index: 3; }
 .studio-library-resume-content { padding: 16px 18px 8px; }
 .studio-library-resume-content h2 { margin: 0; font-size: clamp(1.25rem, 2.2vw, 1.5rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.35; overflow-wrap: anywhere; color: var(--color-fg); }
-.studio-library-resume-content h2 a { display: inline-flex; align-items: center; min-height: 44px; transition: color 150ms ease; }
-.studio-library-resume-content h2 a:hover { color: var(--color-accent); }
 .studio-library-resume-content p { margin: 6px 0 14px; font-size: 0.875rem; line-height: 1.55; overflow-wrap: anywhere; color: var(--color-fg-2); }
 .studio-library-resume-open {
   display: inline-flex; min-height: 44px; width: fit-content; align-items: center; gap: 8px; padding: 8px 18px;
@@ -66,6 +57,11 @@
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
 .studio-library-resume-open:hover { border-color: var(--color-accent); background: color-mix(in oklch, var(--color-accent) 88%, var(--color-fg)); color: var(--color-on-accent); }
+/* 카드 면 전체가 이 링크 하나로 열린다. ⋯ 메뉴·선택 칸·저장 확인 링크는 그 위(z-index 2)에 놓는다. */
+.studio-library-resume-open::after, .studio-library-row-continue::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
+.studio-library-resume-open:focus-visible, .studio-library-row-continue:focus-visible { outline: none !important; }
+.studio-library-resume-open:focus-visible::after, .studio-library-row-continue:focus-visible::after { border-radius: 14px; outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.studio-library-resume-state a, .studio-library-resume-management, .studio-library-resume-selection, .studio-library-resume-content form { position: relative; z-index: 2; }
 .studio-library-resume-open svg { flex-shrink: 0; }
 .studio-library-resume-state { padding: 8px 18px 14px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; border-top: 1px solid var(--color-line); margin-top: 8px; color: var(--color-fg-3); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .studio-library-resume-state p { margin: 4px 0; }
@@ -73,7 +69,6 @@
 .studio-library-resume-state a:hover { color: var(--color-accent); }
 .studio-library-resume-state [data-studio-recent-save-attention] { flex-basis: 100%; color: var(--color-danger); font-weight: 600; }
 .studio-library-resume-management { min-width: 0; margin-left: auto; }
-.studio-library-resume-management:has(details[open]) { flex-basis: 100%; margin-left: 0; }
 
 /* ── 원고 목록 헤더 & 카드 행 ── */
 .studio-library-other-work { min-width: 0; }
@@ -89,7 +84,7 @@
 .studio-library-work-list-heading button[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-fg); }
 
 .studio-library-compact-grid { display: grid; min-width: 0; gap: 12px; }
-.studio-library-project-row { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 14px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); }
+.studio-library-project-row { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 14px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); }
 .studio-library-workspace .studio-library-project-row {
   border-color: var(--color-line) !important; border-radius: 14px !important; background: var(--color-panel) !important;
   box-shadow: none !important; transition: border-color 160ms ease, background-color 160ms ease !important;
@@ -102,57 +97,50 @@
 .studio-library-project-row-main { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: start; gap: 10px 14px; min-width: 0; }
 .studio-library-project-row-thumbnail { grid-row: 1 / 3; width: 84px; height: 112px; flex-shrink: 0; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-canvas); overflow: clip; }
 .studio-library-project-row-thumbnail > [data-studio-project-thumbnail] { margin: 0; height: 100%; width: 100%; aspect-ratio: auto; border: 0; }
-.studio-library-project-row-thumbnail svg, .studio-library-resume-cover svg { transition: transform 700ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .studio-library-project-row:hover .studio-library-project-row-thumbnail svg,
-  .studio-library-resume:hover .studio-library-resume-cover svg { transform: scale(1.04); }
-}
+/* 카드 표지는 누르기 전에 확대·광택 훑기를 하지 않는다(카드 경계선 색만 바뀐다). */
 .studio-library-project-row-main:has([data-studio-selection-checkbox]) { grid-template-columns: 44px 72px minmax(0, 1fr); }
 .studio-library-project-row-main:has([data-studio-selection-checkbox]) .studio-library-project-row-thumbnail { grid-column: 2; width: 72px; height: 96px; }
 .studio-library-project-row-main:has([data-studio-selection-checkbox]) .studio-library-project-row-description { grid-column: 3; }
 .studio-library-project-row [data-studio-selection-checkbox], .studio-library-resume [data-studio-selection-checkbox] { width: 44px; height: 44px; border-radius: 8px; }
 
-.studio-library-project-row-description { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.studio-library-project-row-description { display: grid; gap: 4px; min-width: 0; flex: 1; padding-inline-end: 40px; }
+.studio-library-project-row [data-studio-selection-checkbox], .studio-library-project-row form, .studio-library-row-save-attention { position: relative; z-index: 2; }
 .studio-library-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0; color: var(--color-fg-3); font-size: 0.75rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .studio-library-project-row-description h3 { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -0.015em; line-height: 1.35; overflow-wrap: anywhere; color: var(--color-fg); }
-.studio-library-project-row-description h3 a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 4px; transition: color 150ms ease; }
-.studio-library-project-row-description h3 a:hover { color: var(--color-accent); }
 .studio-library-row-resume-context { margin: 0; color: var(--color-fg-2); font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
-.studio-library-project-row-footer { grid-column: 2; display: flex; align-items: center; min-width: 0; padding-top: 2px; }
-.studio-library-project-row-main:has([data-studio-selection-checkbox]) .studio-library-project-row-footer { grid-column: 3; }
-
-/* 모든 카드에 거대한 보라색 막대를 두지 않고 단정한 원고 열기 링크(ink-arrow)로 통일한다. */
+/* 카드의 유일한 링크. 글자는 조용히 두고, 누르는 면은 카드 전체(::after)다. */
 .studio-library-row-continue {
-  display: inline-flex; min-width: 0; min-height: 44px; width: fit-content; align-items: center; gap: 6px; padding: 6px 12px;
-  border: 1px solid var(--color-line-strong); border-radius: 8px; background: var(--color-card); color: var(--color-fg);
-  font-size: 0.8125rem; font-weight: 500; transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  display: inline-flex; min-width: 0; min-height: 44px; width: fit-content; align-items: center; gap: 6px;
+  color: var(--color-fg-2); font-size: 0.8125rem; font-weight: 500; transition: color 150ms ease;
 }
-@media (pointer: coarse) { .studio-library-row-continue { min-height: 44px; } }
-.studio-library-row-continue:hover { border-color: var(--color-accent); background: var(--color-raised); color: var(--color-accent); }
+.studio-library-project-row:hover .studio-library-row-continue { color: var(--color-fg); }
 .studio-library-row-continue > svg { flex: none; }
 
-.studio-library-project-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-line); }
-.studio-library-row-save-attention { display: inline-flex; align-items: center; min-height: 44px; }
-.studio-library-project-row-management { min-width: 0; margin-left: auto; }
-.studio-library-project-row-management summary {
-  display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px;
-  color: var(--color-fg-3); font-size: 0.75rem; font-weight: 500; cursor: pointer; list-style: none;
-  transition: background-color 150ms ease, color 150ms ease;
+/* ⋯(작업 관리)는 카드 오른쪽 위. 열면 카드 위에 떠 있는 메뉴가 된다(그림자는 떠 있는 것에만). */
+.studio-library-project-row-actions { position: absolute; top: 6px; right: 6px; z-index: 2; }
+.studio-library-row-save-attention { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; }
+.studio-library-card-menu { position: relative; }
+.studio-library-card-menu > summary {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--color-fg-2);
+  cursor: pointer; list-style: none; transition: background-color 150ms ease, color 150ms ease;
 }
-@media (pointer: coarse) { .studio-library-project-row-management summary { min-height: 44px; } }
-.studio-library-project-row-management summary::-webkit-details-marker { display: none; }
-.studio-library-project-row-management summary::after { content: "▾"; font-size: 0.6875rem; transition: transform 160ms var(--ink-ease, ease); }
-.studio-library-project-row-management[open] summary::after { transform: rotate(180deg); }
-.studio-library-project-row-management summary:hover { background: var(--color-raised); color: var(--color-fg); }
-.studio-library-project-row-management[open] { flex-basis: 100%; margin-left: 0; }
-.studio-library-project-row-management > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; padding: 8px 4px 2px; border-top: 1px solid var(--color-line); }
-.studio-library-project-row-management > div > a, .studio-library-project-row-management > div > button {
-  display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px;
-  border-radius: 8px; font-size: 0.8125rem; font-weight: 500; color: var(--color-fg-2); transition: background-color 150ms ease, color 150ms ease;
+.studio-library-card-menu > summary::-webkit-details-marker { display: none; }
+.studio-library-card-menu > summary:hover, .studio-library-card-menu[open] > summary { background: var(--color-raised); color: var(--color-fg); }
+.studio-library-card-menu-panel {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; display: flex; flex-direction: column; width: min(15rem, calc(100vw - 2rem));
+  padding: 6px; border: 1px solid var(--color-line-strong); border-radius: 12px; background: var(--color-panel);
+  box-shadow: 0 12px 32px color-mix(in oklch, var(--color-canvas) 70%, transparent);
 }
-.studio-library-project-row-management > div > a:hover, .studio-library-project-row-management > div > button:hover { background: var(--color-raised); color: var(--color-fg); }
-.studio-library-project-row-management > div > button.text-danger { color: var(--color-danger); }
-.studio-library-project-row-management p { flex-basis: 100%; margin: 2px 0 4px; overflow-wrap: anywhere; color: var(--color-fg-3); font-size: 0.75rem; }
+.studio-library-card-menu-panel > :is(a, button) {
+  display: flex; min-height: 44px; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px;
+  color: var(--color-fg); font-size: 0.875rem; font-weight: 500; text-align: start; transition: background-color 150ms ease;
+}
+.studio-library-card-menu-panel > :is(a, button):hover { background: var(--color-raised); }
+.studio-library-card-menu-panel > :is(a, button):disabled { cursor: not-allowed; opacity: 0.5; }
+.studio-library-card-menu-panel > button.text-danger { color: var(--color-danger); }
+.studio-library-card-menu-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; padding: 8px 10px 4px; border-top: 1px solid var(--color-line); }
+.studio-library-card-menu-state p { margin: 0; color: var(--color-fg-3); font-size: 0.75rem; }
+.studio-library-resume-management .studio-library-card-menu-panel { top: auto; bottom: calc(100% + 4px); }
 .studio-library-list-empty { padding: 16px 0; color: var(--color-fg-2); font-size: 0.875rem; line-height: 1.5; }
 .studio-library-load-more {
   width: 100%; min-height: 44px; margin-top: 12px; padding: 8px 16px; border: 1px solid var(--color-line);
@@ -177,9 +165,7 @@
 .studio-library-secondary-tools > details[open] > .studio-library-disclosure-summary { color: var(--color-fg); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .studio-library-secondary-tools > details[open] > :not(summary),
-  .studio-library-guide-disclosure[open] > :not(summary),
-  .workspace-library-personalize[open] > :not(summary) { animation: studio-library-disclosure-open 200ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)) both; }
+  .studio-library-secondary-tools > details[open] > :not(summary) { animation: studio-library-disclosure-open 200ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)) both; }
 }
 @keyframes studio-library-disclosure-open { from { transform: translateY(-4px); } to { transform: none; } }
 
@@ -192,36 +178,18 @@
 .studio-library-management-links a:hover { border-color: var(--color-line-strong); background: var(--color-raised); color: var(--color-fg); }
 .studio-library-management-links a[aria-current="page"] { border-color: transparent; color: var(--color-on-accent); background: var(--color-accent); box-shadow: none; }
 
-.studio-library-onboarding-pair, .studio-library-bottom-disclosures { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; margin-top: 8px; }
+.studio-library-onboarding-pair { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; margin-top: 8px; }
 .studio-library-onboarding-pair > * { margin-top: 0 !important; border-radius: 10px !important; }
+.studio-library-onboarding-pair:empty { display: none; }
 @media (min-width: 768px) {
-  .studio-library-onboarding-pair, .studio-library-bottom-disclosures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .studio-library-bottom-disclosures > details[open] { grid-column: 1 / -1; }
+  .studio-library-onboarding-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.studio-library-guide-disclosure { margin-top: 0; min-width: 0; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-panel); }
-.studio-library-guide-summary {
-  display: flex; min-height: 44px; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px;
-  border-radius: 10px; color: var(--color-fg-2); font-size: 0.8125rem; font-weight: 500; cursor: pointer; list-style: none;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-.studio-library-guide-summary::-webkit-details-marker { display: none; }
-.studio-library-guide-summary::after { content: "▾"; font-size: 0.75rem; color: var(--color-fg-3); transition: transform 160ms var(--ink-ease, ease); }
-.studio-library-guide-disclosure[open] > .studio-library-guide-summary { color: var(--color-fg); border-bottom: 1px solid var(--color-line); border-radius: 10px 10px 0 0; }
-.studio-library-guide-disclosure[open] > .studio-library-guide-summary::after { transform: rotate(180deg); }
-.studio-library-guide-summary:hover { background: var(--color-raised); color: var(--color-fg); }
-.studio-library-guide-disclosure > :not(summary) { padding: 16px; }
-
-[data-studio-illustrated-surface="library"] .workspace-library-personalize { margin-top: 0; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-panel); }
-[data-studio-illustrated-surface="library"] .workspace-library-personalize > summary { min-height: 44px; padding: 10px 14px; font-size: 0.8125rem; font-weight: 500; color: var(--color-fg-2); }
 
 .studio-library-mobile-home :is(a, button, input, select, summary):focus-visible,
-.studio-library-workspace :is(a, button, summary):focus-visible,
-.studio-library-secondary-tools :is(a, summary):focus-visible,
-.studio-library-guide-summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.studio-library-workspace :is(a, button, summary):not(.studio-library-row-continue, .studio-library-resume-open):focus-visible,
+.studio-library-secondary-tools :is(a, summary):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 @media (pointer: coarse), (max-width: 767px) {
-  .studio-library-project-row-management > div > :is(a, button),
   .studio-library-management-links a { min-height: 44px; }
 }
 @media (max-width: 767px) {
@@ -241,3 +209,7 @@
 @media (forced-colors: active) {
   .studio-library-workspace .studio-library-resume, .studio-library-workspace .studio-library-project-row { border: 1px solid CanvasText !important; background: Canvas !important; box-shadow: none !important; }
 }
+/* 카드 면 링크는 누를 때 줄어들지 않는다: 줄어들면 넓힌 면(::after)이 링크 크기로 접혀 누름이 카드 밖에서 끝난다. */
+:is(.studio-library-row-continue, .studio-library-resume-open):active { scale: none; transform: none; }
+/* 메뉴를 연 카드는 다음 카드 위로 올린다(각 카드가 자기 쌓임 맥락을 갖는 경우에도 메뉴가 가려지지 않게). */
+:is(.studio-library-project-row, .studio-library-resume):has(.studio-library-card-menu[open]) { z-index: 10; }

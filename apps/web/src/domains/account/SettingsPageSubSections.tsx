@@ -123,7 +123,7 @@ export function Choice<T extends string>({
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-line bg-card/40 p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-xl border border-line bg-card/40 p-0.5">
       {options.map((o, index) => {
         const checked = value === o.id;
         return (
@@ -138,7 +138,7 @@ export function Choice<T extends string>({
             tabIndex={index === selectedIndex ? 0 : -1}
             onClick={() => onChange(o.id)}
             onKeyDown={(event) => move(event, index)}
-            className={`inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
               checked ? "bg-accent text-on-accent" : "text-fg-2 hover:text-fg"
             }`}
           >
@@ -178,8 +178,9 @@ export function Row({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-line/60 py-4 last:border-0 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-3">
+    // 설명과 조작을 한 줄에 두되, 카드 폭이 모자라면 조작을 다음 줄로 내린다(조작이 찌그러지지 않게).
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line/60 py-4 last:border-0">
+      <div className="flex min-w-0 flex-[1_1_14rem] items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
           <Icon size={16} />
         </span>
@@ -188,7 +189,7 @@ export function Row({
           <p className="mt-0.5 text-[0.78rem] leading-relaxed text-fg-2">{desc}</p>
         </div>
       </div>
-      <div className="min-w-0 sm:max-w-[60%] sm:pl-4">{children}</div>
+      <div className="max-w-full shrink-0">{children}</div>
     </div>
   );
 }

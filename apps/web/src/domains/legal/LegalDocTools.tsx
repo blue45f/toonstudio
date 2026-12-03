@@ -80,7 +80,7 @@ export function LegalDocOutline({ sections }: { sections: readonly LegalDocOutli
           <li key={section.id}>
             <a
               href={`#${section.id}`}
-              className="flex min-h-10 items-start gap-2 rounded-lg px-2 py-2 text-sm leading-6 text-fg-2 hover:bg-card hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="flex min-h-11 items-start gap-2 rounded-lg px-2 py-2 text-sm leading-6 text-fg-2 hover:bg-card hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               <span className="mt-px font-mono text-xs text-accent">{String(index + 1).padStart(2, "0")}</span>
               <span>{section.label}</span>

@@ -1,5 +1,5 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileUp, FolderOpen, Plus, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Ban, CheckCircle2, FileUp, FolderOpen, Plus } from "lucide-react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
@@ -15,6 +15,7 @@ import { importStudioProjectPackage, StudioProjectPackageStorageError } from "..
 import { classifyStudioProjectOpenFailure } from "../studio-cuttoon-editor/studio-project-open-failure";
 import {
   registerStudioImportHandoff,
+  STUDIO_IMPORT_HANDOFF_ACCEPT,
   studioImportHandoffHref,
   studioImportHandoffTargetForFormat,
 } from "../studio-import-handoff";
@@ -43,6 +44,72 @@ const expiredReviewMessage = () => bi(
 );
 
 export type StudioImportIntakeLocale = string;
+
+/**
+ * 파일 선택창에 줄 `accept`. 데스크톱에서는 실제로 받는 형식만 보이게 거른다.
+ * iOS·iPadOS·Android 파일 선택창은 등록되지 않은 확장자(.toonstudio·.ora 등)를 accept로 거르면
+ * 아예 고를 수 없게 만들므로, 그 기기에서는 비워 두고 고른 뒤 같은 호환성 검사로 거른다.
+ */
+function studioImportIntakeFileAccept(userAgent: string, maxTouchPoints: number): string | undefined {
+  const mobileFilePicker = /iPad|iPhone|iPod|Android/u.test(userAgent)
+    || (/Macintosh/u.test(userAgent) && maxTouchPoints > 1);
+  return mobileFilePicker ? undefined : STUDIO_IMPORT_HANDOFF_ACCEPT;
+}
+
+const INTAKE_3D_GUIDANCE = "Open 3D files in the editor with Precision 3D modeling › Import a 3D file.";
+const INTAKE_VIDEO_REASON = "video files are not imported here";
+const INTAKE_SOUND_REASON = "sound files are not imported on this screen";
+/** 오디오 화면(/studio/assets/audio)의 외부 음원 가져오기가 받는 형식(MusicExternalImportPanel accept=.mp3,.wav)에만 붙인다. */
+const INTAKE_SOUND_GUIDANCE = "Add MP3 or WAV files from Audio below.";
+const INTAKE_OTHER_REASON = "this format is not imported on this screen";
+const INTAKE_VIDEO_FORMATS: ReadonlySet<StudioImportPlanItem["format"]> = new Set(["mp4", "webm"]);
+const INTAKE_SOUND_FORMATS: ReadonlySet<StudioImportPlanItem["format"]> = new Set(["wav", "mp3"]);
+
+/** 편집기로 넘길 길이 없는 형식마다 사용자가 다음에 할 수 있는 일. 3D 안내는 정밀 3D 모델링의 가져오기가 실제로 받는 형식(glb·gltf·vrm·obj)에만 붙인다. */
+const INTAKE_NEXT_STEP: Readonly<Partial<Record<StudioImportPlanItem["format"], string>>> = Object.freeze({
+  clip: "Keep your original .clip file. In CLIP STUDIO PAINT, export a layered PSD copy to keep editing, or a PNG copy if you only need the image.",
+  psb: "Keep your original .psb file. Save a copy as PSD, then import that copy.",
+  pdf: "Export each page as a PNG image, then import that image.",
+  epub: "Save the pictures you need from the book as PNG images, then import them.",
+  pptx: "Export each slide as a PNG image, then import that image.",
+  glb: INTAKE_3D_GUIDANCE,
+  gltf: INTAKE_3D_GUIDANCE,
+  vrm: INTAKE_3D_GUIDANCE,
+  obj: INTAKE_3D_GUIDANCE,
+  wav: INTAKE_SOUND_GUIDANCE,
+  mp3: INTAKE_SOUND_GUIDANCE,
+});
+
+function intakeBlockedReason(format: StudioImportPlanItem["format"]): string {
+  if (format === "clip") return "direct .clip import is not available";
+  if (INTAKE_VIDEO_FORMATS.has(format)) return INTAKE_VIDEO_REASON;
+  return INTAKE_SOUND_FORMATS.has(format) ? INTAKE_SOUND_REASON : INTAKE_OTHER_REASON;
+}
+
+/**
+ * 이 화면은 편집기로 넘길 길(handoff 대상)이 있는 형식만 이어서 연다. 길이 없는 형식을 "확인 필요"나
+ * "바로 가져올 수 있음"으로 두면 단추가 이유 없이 꺼진 막다른 길이 되므로, 차단으로 바꾸고 이유와 다음 할 일을 붙인다.
+ */
+function withIntakeHandoffGuidance(item: StudioImportPlanItem): StudioImportPlanItem {
+  if (item.status === "blocked" || item.format === "toonstudio" || studioImportHandoffTargetForFormat(item.format) !== null) return item;
+  const nextStep = INTAKE_NEXT_STEP[item.format];
+  return Object.freeze({
+    ...item,
+    status: "blocked",
+    fidelity: "unsupported",
+    destination: "none",
+    preservedFeatures: Object.freeze([]),
+    losses: Object.freeze([intakeBlockedReason(item.format)]),
+    warnings: Object.freeze(nextStep ? [nextStep] : []),
+    safeAction: "reject",
+    requiresConfirmation: false,
+  });
+}
+
+function currentImportFileAccept(): string | undefined {
+  if (typeof navigator === "undefined") return STUDIO_IMPORT_HANDOFF_ACCEPT;
+  return studioImportIntakeFileAccept(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+}
 
 type Selection = Readonly<{
   file: File;
@@ -144,6 +211,15 @@ const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
   "direct .clip import is not available": ".clip 직접 가져오기는 아직 지원하지 않아요",
   "Keep your original .clip file. In CLIP STUDIO PAINT, export a layered PSD copy to keep editing, or a PNG copy if you only need the image.":
     "원본 .clip은 그대로 보관하세요. CLIP STUDIO PAINT에서 레이어를 계속 편집하려면 PSD 사본을, 그림만 필요하면 PNG 사본을 내보낸 뒤 선택하세요.",
+  [INTAKE_OTHER_REASON]: "이 화면에서는 가져오지 않는 형식",
+  "Export each page as a PNG image, then import that image.": "쪽마다 PNG 이미지로 내보낸 뒤 그 이미지를 가져오세요.",
+  "Save the pictures you need from the book as PNG images, then import them.": "책에서 필요한 그림을 PNG 이미지로 저장한 뒤 가져오세요.",
+  "Export each slide as a PNG image, then import that image.": "슬라이드마다 PNG 이미지로 내보낸 뒤 그 이미지를 가져오세요.",
+  [INTAKE_3D_GUIDANCE]: "3D 파일은 편집기의 정밀 3D 모델링 › 3D 파일 가져오기에서 열어요.",
+  [INTAKE_VIDEO_REASON]: "영상 파일은 여기서 가져오지 않아요",
+  [INTAKE_SOUND_REASON]: "소리 파일은 이 화면에서 가져오지 않아요",
+  [INTAKE_SOUND_GUIDANCE]: "MP3·WAV 파일은 아래 ‘오디오’에서 추가해요.",
+  "Keep your original .psb file. Save a copy as PSD, then import that copy.": "원본 .psb는 그대로 두고, PSD로 저장한 사본을 가져오세요.",
   "format is not supported": "지원하지 않는 형식",
   "executable content is not accepted": "실행 가능한 콘텐츠는 허용되지 않음",
   "file exceeds the import size limit": "가져오기 크기 한도 초과",
@@ -162,8 +238,10 @@ function importDetailLabel(value: string): string {
   return value;
 }
 
+/** 항목은 소문자 조각("layers")으로 들어오므로, 영어 화면에서도 칸의 첫 글자는 대문자로 시작하게 한다. */
 function listLabel(values: readonly string[], fallback = ""): string {
-  return values.length > 0 ? values.map(importDetailLabel).join(" · ") : fallback;
+  const label = values.length > 0 ? values.map(importDetailLabel).join(" · ") : fallback;
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 /**
@@ -245,8 +323,9 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
         sizeBytes: file.size,
         mimeType: file.type,
       }]);
-      const item = plan.items[0];
-      if (!item) throw new Error("Import preflight failed.");
+      const planned = plan.items[0];
+      if (!planned) throw new Error("Import preflight failed.");
+      const item = withIntakeHandoffGuidance(planned);
       setSelection(Object.freeze({ file, item, ...(pwaScope ? { pwaScope } : {}) }));
     } catch (error) {
       setSelection(null);
@@ -354,11 +433,6 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
         }
         return;
       }
-      if (!studioImportHandoffTargetForFormat(selection.item.format)) {
-        setFailedSelectionFile(selection.file);
-        setMessage(bi("이 형식은 아래 전용 작업공간에서 가져와야 해요. 파일은 전송하거나 저장하지 않았어요.", "This format must be imported in its dedicated workspace. The file was not uploaded or stored."));
-        return;
-      }
       try {
         const href = pwaScope
           ? registerStudioPwaImportHandoff(selection.file, selection.item.format, pwaScope, getAuthUserId()).href
@@ -374,20 +448,16 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
     }
   };
 
-  const operational = selection
-    ? selection.item.format === "toonstudio"
-      || studioImportHandoffTargetForFormat(selection.item.format) !== null
-    : false;
   const selectionRejected = Boolean(selection && failedSelectionFile === selection.file);
   const canContinue = selection !== null && selection.item.status !== "blocked" && !selectionRejected
-    && operational && !importing && (selection.item.format !== "toonstudio" || ownerReady);
+    && !importing && (selection.item.format !== "toonstudio" || ownerReady);
   const retryableStorageFailure = Boolean(message && selection?.item.format === "toonstudio" && !selectionRejected);
   const failureKind = message ? classifyStudioProjectOpenFailure(message) : null;
   const Icon = selection?.item.status === "accepted"
     ? CheckCircle2
     : selection?.item.status === "review"
       ? AlertTriangle
-      : ShieldCheck;
+      : Ban;
 
   return (
     <section
@@ -400,7 +470,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
             {bi("프로젝트·이미지", "Projects & images")}
           </h2>
           <p id="studio-import-intake-help" className="mt-2 text-sm leading-6 text-fg-2">
-            {bi("ToonStudio 작업 파일, PSD·ORA 또는 이미지를 선택하세요. 가져오기 전에 보존되는 레이어를 확인할 수 있어요.", "Choose a ToonStudio project, PSD, ORA or image. Review which layers are kept before importing.")}
+            {bi("ToonStudio 작업 파일, PSD·ORA 또는 이미지를 선택하세요.", "Choose a ToonStudio project, PSD, ORA or image.")}
           </p>
         </div>
         <div className="flex w-full shrink-0 flex-col gap-2 sm:flex-row lg:w-auto">
@@ -417,16 +487,17 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
             </button>
           ) : null}
           <label className={buttonClass({
-            variant: selection?.pwaScope && canContinue ? "outline" : "solid",
+            variant: canContinue || importing ? "outline" : "solid",
             size: "lg",
             className: "min-h-11 flex-1 cursor-pointer gap-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
           })}>
             <FileUp size={17} aria-hidden="true" />
             {bi("파일 선택", "Choose file")}
-            {/* iOS 파일 앱에서도 미등록 확장자를 선택한 뒤 동일한 호환성 검사를 거친다. */}
+            {/* iOS 파일 앱에서도 미등록 확장자를 선택한 뒤 동일한 호환성 검사를 거친다(모바일은 accept를 비움). */}
             <input
               ref={fileInputRef}
               type="file"
+              accept={currentImportFileAccept()}
               aria-describedby="studio-import-intake-help"
               disabled={importing}
               className="sr-only"
@@ -486,7 +557,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
 
       <details className="mt-3 text-xs leading-5 text-fg-2">
         <summary className="min-h-12 cursor-pointer content-center font-semibold">{bi("지원 파일 형식", "Supported file formats")}</summary>
-        <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file.")}</p>
+        <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요. CLIP STUDIO(.clip) 원고는 PSD나 PNG 사본으로 내보낸 뒤 선택해 주세요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file. For CLIP STUDIO (.clip) files, export a PSD or PNG copy first.")}</p>
       </details>
 
       {selection ? (
@@ -495,7 +566,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cn(
-                  "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold",
+                  "inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-bold",
                   selectionRejected
                     ? "border-danger/35 bg-danger/10 text-danger"
                     : statusClasses(selection.item.status),
@@ -523,7 +594,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
                 </div>
               </dl>
               {selection.item.warnings.length > 0 ? (
-                <p className="mt-3 rounded-xl border border-warning/30 bg-warning-soft/10 px-3 py-2 text-xs leading-5 text-warning">
+                <p className="mt-3 rounded-lg border border-warning/30 bg-warning-soft/10 px-3 py-2 text-xs leading-5 text-warning">
                   {listLabel(selection.item.warnings)}
                 </p>
               ) : null}
@@ -533,7 +604,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
                 type="button"
                 disabled={!canContinue}
                 onClick={() => { void continueImport(); }}
-                className={buttonClass({ className: "shrink-0 gap-2" })}
+                className={buttonClass({ variant: canContinue || importing ? "solid" : "outline", className: "shrink-0 gap-2" })}
               >
                 {importing
                   ? bi("프로젝트 복원 중…", "Restoring project…")

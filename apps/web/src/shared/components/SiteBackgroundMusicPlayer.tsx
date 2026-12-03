@@ -49,6 +49,9 @@ import {
 } from "@/shared/lib/overlay-clearance";
 import { cn } from "@/shared/lib/utils";
 
+import { resolveCampusLocation } from "@/app/spatial-campus/campus-route-adapter";
+
+import { isPublicCreativeRoute } from "./site-public-routes";
 import { SiteOstTrackSelect } from "./SiteOstTrackSelect";
 import { useSiteOstPanelPlacement } from "./use-site-ost-panel-placement";
 
@@ -296,6 +299,10 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
   // 재생 중이 아닐 때는 알약을 아이콘 크기로 접어 하단 알림 열이 첫 화면 본문을 덮는 폭을 줄인다.
   // 곡 정보는 화면 읽기 전용으로 남기고, 펼치면(패널) 전체 정보를 그대로 보여 준다.
   const compactPill = !playing;
+  // 헤더가 없는 보호 화면(404·로그인·결제 등)에는 알약이 붙을 자리가 없다. 재생 중이 아니면 띄우지 않는다
+  // (음악을 켜는 길은 헤더가 있는 화면의 더보기 시트 '배경 음악'에 그대로 있다).
+  const headerlessProtected = !isPublicCreativeRoute(pathname) && resolveCampusLocation(pathname, search)?.surface === "protected";
+  if (!dock && headerlessProtected && !playing && !expanded) return null;
 
   const togglePlayback = async () => {
     if (!hasPublishedOst) return;

@@ -5,9 +5,12 @@ import { StrictMode, type ChangeEvent } from "react";
 import { BrowserRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
 import type { LaunchParamsLike } from "@/shared/lib/pwa-file-launch-queue";
 
 import { studioAutosaveKey } from "../studio-autosave";
+import { STUDIO_IMPORT_FORMATS } from "../studio-import-compatibility";
+import { studioImportHandoffTargetForFormat } from "../studio-import-handoff";
 import { StudioImportHandoffHost } from "../studio-cuttoon-editor/StudioImportHandoffHost";
 import { studioDocumentPersistenceWorkId } from "../studio-document-persistence-scope";
 import { consumeStudioImportHandoff, STUDIO_IMPORT_HANDOFF_QUERY_KEY } from "../studio-import-handoff";
@@ -71,6 +74,177 @@ it("원본 .clip은 편집 가능한 요소로 바꿔 가져오되 손실 확인
   const handoff = consumeStudioImportHandoff(token ?? "");
   expect(handoff?.target).toBe("interchange");
   expect(handoff?.file).toBe(clip);
+});
+
+describe("편집기로 넘길 길이 없는 형식은 막다른 길 대신 차단과 다음 할 일을 보여 준다", () => {
+  const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15";
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(window.navigator, "maxTouchPoints");
+    useI18n.getState().setLang("ko");
+  });
+
+  function chooseOnPhone(fileName: string) {
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(IPHONE_UA);
+    Object.defineProperty(window.navigator, "maxTouchPoints", { configurable: true, get: () => 5 });
+    const view = render(
+      <MemoryRouter initialEntries={["/studio/import"]}>
+        <StudioImportIntake locale="ko" />
+      </MemoryRouter>,
+    );
+    const input = view.container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["original"], fileName)] } });
+    return { view, input };
+  }
+
+  it("모바일(accept 비움)에서 .psb를 고르면 차단과 PSD 사본 안내가 보이고 단추가 꺼진다", () => {
+    const { view, input } = chooseOnPhone("episode-12.psb");
+    expect(input.hasAttribute("accept")).toBe(false);
+    expect(view.getByText("가져오기 차단")).toBeTruthy();
+    expect(view.queryByText("변환 내용 확인 필요")).toBeNull();
+    expect(view.getByText(/PSD로 저장한 사본을 가져오세요/u)).toBeTruthy();
+    expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it.each(["clip.mp4", "loop.webm"])("%s는 \"바로 가져올 수 있음\"으로 보이지 않고 영상 차단 이유가 보인다", (fileName) => {
+    const { view } = chooseOnPhone(fileName);
+    expect(view.queryByText("바로 가져올 수 있음")).toBeNull();
+    expect(view.getByText("가져오기 차단")).toBeTruthy();
+    expect(view.getByText(/영상 파일은 여기서 가져오지 않아요/u)).toBeTruthy();
+    expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it.each(["voice.wav", "bgm.mp3"])("%s는 차단하고, 실제로 MP3·WAV를 받는 아래 오디오 화면으로 이어 준다", (fileName) => {
+    const { view } = chooseOnPhone(fileName);
+    expect(view.queryByText("바로 가져올 수 있음")).toBeNull();
+    expect(view.getByText("가져오기 차단")).toBeTruthy();
+    expect(view.getByText(/소리 파일은 이 화면에서 가져오지 않아요/u)).toBeTruthy();
+    expect(view.getByText(/MP3·WAV 파일은 아래 ‘오디오’에서 추가해요/u)).toBeTruthy();
+    expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it.each([
+    ["book.pdf", /쪽마다 PNG 이미지로 내보낸 뒤/u],
+    ["novel.epub", /책에서 필요한 그림을 PNG 이미지로 저장한 뒤/u],
+    ["deck.pptx", /슬라이드마다 PNG 이미지로 내보낸 뒤/u],
+  ] as const)("%s는 형식에 맞는 말로 PNG 이미지를 만들어 가져오라고 안내한다", (fileName, guidance) => {
+    const { view } = chooseOnPhone(fileName);
+    expect(view.getByText("가져오기 차단")).toBeTruthy();
+    expect(view.getByText(guidance)).toBeTruthy();
+  });
+
+  it("차단일 때 꺼진 단추는 채우지 않아, 채운 강조는 '파일 선택' 하나뿐이다", () => {
+    const { view } = chooseOnPhone("episode.psb");
+    const blocked = view.getByRole("button", { name: "편집기에서 가져오기" });
+    expect(blocked.hasAttribute("disabled")).toBe(true);
+    expect(blocked.classList.contains("bg-accent")).toBe(false);
+    expect(view.getByLabelText("파일 선택").closest("label")?.classList.contains("bg-accent")).toBe(true);
+  });
+
+  it("영어 화면의 변환·손실 칸은 대문자로 시작한다", () => {
+    useI18n.getState().setLang("en");
+    for (const [fileName, reason] of [
+      ["episode.psb", "This format is not imported on this screen"],
+      ["clip.mp4", "Video files are not imported here"],
+      ["bgm.mp3", "Sound files are not imported on this screen"],
+    ] as const) {
+      const { view } = chooseOnPhone(fileName);
+      expect(view.getByText(reason, { exact: true })).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it.each(["set.glb", "set.gltf", "hero.vrm", "prop.obj"])("%s는 실제로 그 형식을 여는 정밀 3D 모델링으로 안내한다", (fileName) => {
+    const { view } = chooseOnPhone(fileName);
+    expect(view.getByText("가져오기 차단")).toBeTruthy();
+    expect(view.getByText(/정밀 3D 모델링/u).textContent).toMatch(/3D 파일 가져오기/u);
+  });
+
+  it("편집기로 넘길 길이 없는 형식은 모두 차단으로 보이고 안내가 붙는다", () => {
+    const deadEnds = STUDIO_IMPORT_FORMATS.filter((format) => (
+      format !== "toonstudio" && format !== "unknown" && studioImportHandoffTargetForFormat(format) === null
+    ));
+    expect(deadEnds.length).toBeGreaterThan(0);
+    for (const format of deadEnds) {
+      const { view } = chooseOnPhone(`sample.${format}`);
+      const summary = view.container.querySelector("article");
+      expect(summary?.textContent, format).toContain("가져오기 차단");
+      expect(summary?.textContent, format).not.toContain("알려진 손실 없음");
+      if (!["mp4", "webm"].includes(format)) {
+        expect(summary?.querySelector(".text-warning"), format).not.toBeNull();
+      }
+      expect(view.getByRole("button", { name: "편집기에서 가져오기" }).hasAttribute("disabled"), format).toBe(true);
+      cleanup();
+    }
+  });
+
+  it("영어 화면에서는 차단 안내에 한글이 남지 않는다", () => {
+    useI18n.getState().setLang("en");
+    for (const fileName of ["episode.psb", "book.pdf", "set.glb", "clip.mp4", "episode.clip"]) {
+      const { view } = chooseOnPhone(fileName);
+      const summary = view.container.querySelector("article");
+      expect(summary?.textContent, fileName).toContain("Import blocked");
+      expect(summary?.textContent, fileName).not.toMatch(/[ㄱ-ㆎ가-힣]/u);
+      cleanup();
+    }
+  });
+
+  it("데스크톱에서도 같은 형식을 고르면 같은 차단과 안내가 보인다", () => {
+    const view = render(
+      <MemoryRouter initialEntries={["/studio/import"]}>
+        <StudioImportIntake locale="ko" />
+      </MemoryRouter>,
+    );
+    const input = view.getByLabelText("파일 선택") as HTMLInputElement;
+    expect(input.getAttribute("accept")).not.toMatch(/psb|mp4|glb/iu);
+    fireEvent.change(input, { target: { files: [new File(["original"], "episode.psb")] } });
+    expect(view.getByText("가져오기 차단")).toBeTruthy();
+    expect(view.getByText(/PSD로 저장한 사본을 가져오세요/u)).toBeTruthy();
+  });
+});
+
+describe("StudioImportIntake 파일 선택창 형식", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    // jsdom에는 maxTouchPoints가 없어 직접 정의했다면 지운다.
+    Reflect.deleteProperty(window.navigator, "maxTouchPoints");
+  });
+
+  function renderIntakeInput() {
+    const view = render(
+      <MemoryRouter initialEntries={["/studio/import"]}>
+        <StudioImportIntake locale="ko" />
+      </MemoryRouter>,
+    );
+    return view.getByLabelText("파일 선택") as HTMLInputElement;
+  }
+
+  it("데스크톱 선택창은 실제로 가져오는 형식만 보여 준다(.clip은 받지 않는다)", () => {
+    const accept = renderIntakeInput().getAttribute("accept") ?? "";
+    for (const format of [".toonstudio", ".toonproject.zip", ".json", ".psd", ".ora", ".cbz", ".abr", "image/*"]) {
+      expect(accept.split(",")).toContain(format);
+    }
+    expect(accept).not.toMatch(/clip/iu);
+  });
+
+  it.each([
+    ["iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15", 5],
+    ["iPadOS", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15", 5],
+    ["Android", "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36", 5],
+  ] as const)("%s 선택창은 미등록 확장자(.toonstudio)도 고를 수 있게 accept를 비운다", (_device, userAgent, touchPoints) => {
+    vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(userAgent);
+    Object.defineProperty(window.navigator, "maxTouchPoints", { configurable: true, get: () => touchPoints });
+    expect(renderIntakeInput().hasAttribute("accept")).toBe(false);
+  });
+
+  it("\"파일 선택\"은 키보드로 초점을 받는 실제 파일 입력이다", () => {
+    const input = renderIntakeInput();
+    expect(input.type).toBe("file");
+    expect(input.tabIndex).toBe(0);
+    input.focus();
+    expect(document.activeElement).toBe(input);
+  });
 });
 
 describe("StudioImportIntake open failure recovery", () => {

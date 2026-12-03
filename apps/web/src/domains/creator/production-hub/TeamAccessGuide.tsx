@@ -117,7 +117,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
             return (
               <li key={guide.role} className="flex flex-col rounded-2xl border border-line bg-card p-4">
                 <span className="flex items-center gap-2">
-                  <span className="grid size-9 place-items-center rounded-xl bg-accent-soft text-accent"><Icon className="size-4" aria-hidden="true" /></span>
+                  <span className="grid size-9 place-items-center rounded-xl border border-line text-fg-2"><Icon className="size-4" aria-hidden="true" /></span>
                   <strong className="text-sm text-fg">{bt(guide.label.ko, guide.label.en)}</strong>
                 </span>
                 <p className="mt-2 text-xs leading-5 text-fg-2">{bt(guide.summary.ko, guide.summary.en)}</p>
@@ -144,7 +144,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section aria-labelledby="team-invite-steps-title" className="rounded-2xl border border-line bg-card p-4">
           <h2 id="team-invite-steps-title" className="flex items-center gap-2 text-sm font-black text-fg">
-            <UserPlus className="size-4 text-accent" aria-hidden="true" />
+            <UserPlus className="size-4 text-fg-3" aria-hidden="true" />
             {bt("초대는 이렇게 진행돼요", "How inviting works")}
           </h2>
           <ol className="mt-3 grid gap-2 md:grid-cols-3">
@@ -152,8 +152,8 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
               const Icon = step.icon;
               return (
                 <li key={step.title.ko} className="rounded-xl border border-line bg-panel p-3">
-                  <span className="flex items-center gap-2 text-xs font-black text-accent">
-                    <span className="grid size-6 place-items-center rounded-full bg-accent text-on-accent">{index + 1}</span>
+                  <span className="flex items-center gap-2 text-xs font-bold text-fg">
+                    <span className="grid size-6 place-items-center rounded-full border border-line text-fg-2">{index + 1}</span>
                     <Icon className="size-3.5" aria-hidden="true" />
                   </span>
                   <p className="mt-2 text-xs font-bold text-fg">{bt(step.title.ko, step.title.en)}</p>
@@ -183,18 +183,18 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
         data-testid="studio-ecosystem-sdk-monetize-disclosure"
         className="group/ecosystem-sdk rounded-2xl border border-line bg-panel"
         aria-label={bt(
-          "오픈 플러그인 SDK, 하이브리드 요금과 ₩0 크레딧, IP 펀딩·계약 원장",
-          "Open Plugin SDK · Hybrid Billing & ₩0 Credits · IP Funding & Contract Ledger",
+          "플러그인 SDK와 요금, IP 계약 기록",
+          "Plugin SDK, pricing and IP contract records",
         )}
         onToggle={(event) => setEcosystemPanelOpen(event.currentTarget.open)}
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2.5">
-            <Layers className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <Layers className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
             <span className="min-w-0 [word-break:keep-all]">
               {bt(
-                "오픈 플러그인 SDK, 하이브리드 요금과 ₩0 크레딧, IP 펀딩·계약 원장",
-                "Open Plugin SDK · Hybrid Billing & ₩0 Credits · IP Funding & Contract Ledger",
+                "플러그인 SDK와 요금, IP 계약 기록",
+                "Plugin SDK, pricing and IP contract records",
               )}
             </span>
           </span>

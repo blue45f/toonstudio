@@ -45,11 +45,10 @@ export function FanVoteCard({
   return (
     <section
       aria-label={t("팬 투표", "Fan vote")}
-      className="community-kinetic-card break-keep rounded-3xl p-5 sm:p-6"
+      className="community-kinetic-card break-keep p-5 sm:p-6"
     >
-      <span className="community-kinetic-ribbon" aria-hidden="true" />
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-on-accent">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2">
           <Vote size={13} strokeWidth={1.5} aria-hidden="true" />
           {t(topicLabel.ko, topicLabel.en)}
         </span>

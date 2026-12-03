@@ -13,7 +13,9 @@ interface MeasuredKernelRow {
   readonly workloadKo: string;
   readonly workloadEn: string;
   readonly measured: string;
+  readonly measuredEn?: string;
   readonly speedup: string;
+  readonly speedupEn: string;
   readonly evidencePath: string;
 }
 
@@ -48,6 +50,7 @@ const MEASURED_KERNELS: readonly MeasuredKernelRow[] = [
     workloadEn: "256×256 tile Normal/Multiply/XOR delta",
     measured: "241.5 MPix/s · XOR 14.95 GB/s",
     speedup: "JS 대비 25.9×~27.5×",
+    speedupEn: "25.9×–27.5× vs JS",
     evidencePath: "crates/studio-wasm64-drawing-core/src/tile_compositor_kernel/simd.rs",
   },
   {
@@ -58,6 +61,7 @@ const MEASURED_KERNELS: readonly MeasuredKernelRow[] = [
     workloadEn: "Premultiplied RGBA8 & 4,081-pt Catmull-Rom",
     measured: "543.8 MPix/s · 1.29 ns/pt",
     speedup: "JS 대비 49.6×~63.6×",
+    speedupEn: "49.6×–63.6× vs JS",
     evidencePath: "crates/studio-wasm64-fast-kernels/src/simd_compositor.rs",
   },
   {
@@ -68,6 +72,7 @@ const MEASURED_KERNELS: readonly MeasuredKernelRow[] = [
     workloadEn: "256×256 compositing & XOR delta (M2 Max)",
     measured: "1,334.9 MPix/s · XOR 32.62 GB/s",
     speedup: "스칼라 대비 6.47×~11.12×",
+    speedupEn: "6.47×–11.12× vs scalar",
     evidencePath: "crates/studio-native-gpu-npu-bridge/src/simd_compositor.rs",
   },
   {
@@ -77,7 +82,9 @@ const MEASURED_KERNELS: readonly MeasuredKernelRow[] = [
     workloadKo: "200점 스탬프 스트로크 · 512점 스무딩",
     workloadEn: "200-pt stamp stroke & 512-pt smoothing",
     measured: "63.4 µs/stroke · 힙 할당 -46.5%",
+    measuredEn: "63.4 µs/stroke · heap allocation -46.5%",
     speedup: "기존 대비 2.04×~2.98×",
+    speedupEn: "2.04×–2.98× vs before",
     evidencePath: "apps/web/src/domains/creator/brush/studio-brush-stamp-engine.ts",
   },
 ];
@@ -306,10 +313,10 @@ export function HardwareAccelerationEvidenceSection({
                 <p className="text-xs text-fg-2">{isEn ? item.workloadEn : item.workloadKo}</p>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line/60 pt-2">
                   <span className="font-display text-sm font-black tabular-nums text-accent">
-                    {item.measured}
+                    {isEn ? (item.measuredEn ?? item.measured) : item.measured}
                   </span>
                   <span className="text-xs font-semibold tabular-nums text-fg">
-                    {item.speedup}
+                    {isEn ? item.speedupEn : item.speedup}
                   </span>
                 </div>
                 <p className="truncate font-mono text-[10px] text-fg-3">{item.evidencePath}</p>

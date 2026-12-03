@@ -1,6 +1,15 @@
 import {
-  ArrowUpRight, BookOpen, Bot, ChevronLeft, ChevronRight, Compass, Cpu, FileText, Layers,
-  Presentation, Search, ShieldCheck, X,
+  ArrowUpRight,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Cpu,
+  FileText,
+  Layers,
+  Search,
+  ShieldCheck,
+  X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -273,14 +282,10 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
       <div className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-              <Presentation size={14} aria-hidden="true" />
-              <span>{copy.eyebrow}</span>
-            </p>
             <h2 id="tech-presentation-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">{copy.heading}</h2>
             <p className="mt-1.5 text-sm leading-6 text-fg-2">{copy.subtitle}</p>
           </div>
-          <nav aria-label={copy.eyebrow} className="flex flex-wrap gap-2">
+          <nav aria-label={copy.heading} className="flex flex-wrap gap-2">
             <Link href="/about/technology/deck" data-testid="tech-deck-link-full-deck" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
               {copy.linkDeck}
               <ArrowUpRight size={14} aria-hidden="true" />
@@ -451,10 +456,6 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
       {/* 5. AI 보조·어시스턴트 8대 핵심 엔진 그리드 */}
       <div data-testid="tech-ai-showcase-grid" className="space-y-4 rounded-3xl border border-line bg-panel p-5 sm:p-6">
         <div>
-          <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-            <Bot size={14} aria-hidden="true" />
-            <span>{copy.aiEyebrow}</span>
-          </p>
           <h3 className="mt-1 text-lg font-bold text-fg sm:text-2xl">{copy.aiHeading}</h3>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{copy.aiSubtitle}</p>
         </div>
@@ -497,10 +498,6 @@ export function TechPresentationDeckSection(props: TechPresentationDeckSectionPr
       <div data-testid="tech-plain-glossary" className="space-y-4 rounded-3xl border border-line bg-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-              <BookOpen size={14} aria-hidden="true" />
-              <span>{copy.glossaryEyebrow}</span>
-            </p>
             <h3 className="mt-1 text-lg font-bold text-fg sm:text-2xl">{copy.glossaryHeading}</h3>
             <p className="mt-1 text-sm leading-6 text-fg-2">{copy.glossarySubtitle}</p>
           </div>

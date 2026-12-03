@@ -90,7 +90,7 @@ describe("StudioPage view integration contract", () => {
     expect(viewportSource).toContain("useStudioCanvasAutoScale({");
     expect(viewportSource).toContain("documentWidth: props.canvasRotation === 90 || props.canvasRotation === 270 ? props.canvasH : CANVAS_W");
     expect(viewportSource).toContain("setScale: props.setScale");
-    expect(canvasColumnSource).toContain("setScale={s.setScale} autoFitMaximumScale={s.isFullscreen || s.maximized || s.mobileImmersive || s.canvasOnlyMode ? 4 : 2.5}");
+    expect(canvasColumnSource).toContain("setScale={s.setScale} autoFitMaximumScale={s.isFullscreen || s.maximized || s.mobileImmersive || s.canvasOnlyMode ? 4 : 1}");
     expect(autoScaleSource).toContain("const currentDocumentWidth = documentWidthRef.current");
     expect(autoScaleSource).toContain("[maximumScale, setScale, wrapRef]");
     expect(source).not.toContain("w / studioViewDocumentWidthRef.current");

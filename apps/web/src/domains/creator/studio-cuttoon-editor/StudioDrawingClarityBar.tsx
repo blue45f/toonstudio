@@ -26,6 +26,12 @@ import { StudioDrawingClarityMore } from "./StudioDrawingClarityMore";
 import { requestStudioDrawingReliability } from "./studio-drawing-assistance-channel";
 import { requestStudioShellFloatingLayoutManagerOpen } from "../studio-shell/studio-shell-floating-layout-events";
 import { useStudioDrawingClarity, type StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
+import { createStudioDrawingOptionCommandBindings, type StudioDrawingOptionActions } from "./studio-drawing-option-commands";
+import { StudioDrawingDocumentPopover, type StudioDrawingDocumentStageAction } from "./StudioDrawingDocumentPopover";
+import { studioUiDensityAllows } from "../studio-ui-density";
+import { StudioDrawingClarityMenuPopover } from "./StudioDrawingClarityMenuPopover";
+import { useStudioCanvasOnlyKey } from "./use-studio-canvas-only-key";
+import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
 import {
   StudioDrawingPreviewContext,
   useStudioDrawingPreviewContext,
@@ -147,7 +153,7 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
     });
   };
   const outputRef = useRef<HTMLElement | null>(null);
-  const shareTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const shareTriggerRef = useRef<HTMLElement | null>(null);
   const previewTriggerRef = useRef<HTMLElement | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
   const [previewOverlayOpen, setPreviewOverlayOpen] = useState(false);
@@ -158,7 +164,7 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
     setPreviewOverlayOpen((open) => !open);
   };
   const closePreviewOverlay = () => setPreviewOverlayOpen(false);
-  const openShare = (trigger: HTMLButtonElement) => {
+  const openShare = (trigger: HTMLElement) => {
     shareTriggerRef.current = trigger;
     setShareOpen(true);
   };
@@ -224,10 +230,14 @@ function StudioDrawingClarityDesktopBar({
   onExportTrigger,
 }: {
   readonly session: StudioCuttoonEditorViewSession;
-  readonly onOpenShare: (trigger: HTMLButtonElement) => void;
+  readonly onOpenShare: (trigger: HTMLElement) => void;
   readonly onExportTrigger: (trigger: HTMLElement | null) => void;
 }) {
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
+  const peerCount = useStudioLiveCollaboration().peers.length;
+  // `캔버스만 보기`(기본 `) — 메뉴의 같은 항목을 불러 페이지 단축키·메뉴와 같은 길로 들어간다.
+  const canvasOnlyItem = s.studioMainMenuGroups.flatMap((group) => group.items).find((menuItem) => menuItem.id === "canvas-only" && !menuItem.disabled);
+  useStudioCanvasOnlyKey(s.appSettings?.shortcuts?.["toggle-chrome"], canvasOnlyItem ? () => canvasOnlyItem.onSelect() : () => s.setCanvasOnlyMode(true));
   const previewCtx = useStudioDrawingPreviewContext();
   const searchReady = useSyncExternalStore(subscribeStudioCommandSearchHostReadiness, hasStudioCommandSearchHost, () => false);
   const [searchOrigin, setSearchOrigin] = useState<string | null>(null);
@@ -259,12 +269,19 @@ function StudioDrawingClarityDesktopBar({
       return reveal && !item.disabled ? { ...item, onSelect: () => { reveal(); item.onSelect(); } } : item;
     });
   }, [s.studioMainMenuGroups, commandPresentation]);
+  // 행2에서 옮긴 옵션 토글도 검색(F1·⌘K)에서 바로 실행되도록 같은 설치에 붙인다.
+  const [optionActions, setOptionActions] = useState<StudioDrawingOptionActions | null>(null);
   useEffect(() => {
     if (!commandPresentation) return;
-    return installStudioCommandExecutionBindings(createStudioDrawingClarityCommandBindings(s.studioMainMenuGroups, commandPresentation));
-  }, [s.studioMainMenuGroups, commandPresentation]);
+    return installStudioCommandExecutionBindings([
+      ...createStudioDrawingClarityCommandBindings(s.studioMainMenuGroups, commandPresentation),
+      ...createStudioDrawingOptionCommandBindings(optionActions, langCode),
+    ]);
+  }, [s.studioMainMenuGroups, commandPresentation, optionActions, langCode]);
   if (!clarity) return null;
+  // 대기 검색 호스트가 있으면 바로 연다. 호스트가 아직 없을 때만 예전처럼 레이어 패널(인스펙터 호스트)을 열고 기다린다.
   const openSearch = (trigger: HTMLElement) => {
+    if (requestStudioCommandSearch({ scope: "all" })) return;
     clarity.reveal("layers", trigger);
     setSearchOrigin(documentScope);
   };
@@ -272,19 +289,48 @@ function StudioDrawingClarityDesktopBar({
     s.setHistoryPanelOpen?.(true);
   };
   const drawingBlocked = s.activeSurfaceReviewLocked || s.pageEditLocked || (s.canvasInteractionBlocked && s.scopedCanvasDrawingAvailable !== true);
+  // 간단히: 상시 보조 버튼(미리보기·수정이력·저장·더보기·페이지 칩)은 제목 팝오버·메뉴·검색으로. 집중: 메뉴·검색·옵션 줄까지 접는다.
+  const extras = studioUiDensityAllows(s.uiDensityMode, "chrome-extras");
+  const working = studioUiDensityAllows(s.uiDensityMode, "working-rows");
+  const stagesInHeader = studioUiDensityAllows(s.uiDensityMode, "workflow-stages");
+  // 7메뉴 펼침은 '전체'만. 간단히는 `메뉴` 하나(같은 메뉴를 팝오버로), 집중은 메뉴 없음.
+  const menusInline = working && studioUiDensityAllows(s.uiDensityMode, "header-menus-inline");
+  const pageLabel = s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim()
+    ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`;
+  const openLayers = (trigger: HTMLElement) => {
+    clarity.open("layers", trigger);
+    s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" });
+  };
+  const documentStages: readonly StudioDrawingDocumentStageAction[] = stagesInHeader ? [] : [
+    { id: "story", label: pageLabel, pressed: clarity.panel === "pages", run: (trigger) => clarity.open("pages", trigger) },
+    { id: "bg3d", label: bt("3D 배경", "3D background"), pressed: Boolean(s.bg3dOpen), run: () => s.studioLeftToolRailHandlers?.toggleBg3dEditor?.() },
+    { id: "draw", label: bt("그리기", "Draw"), pressed: s.tool === "draw", disabled: drawingBlocked, run: () => s.activatePrimaryCanvasTool?.("draw", "pen") },
+    { id: "lettering", label: bt("말풍선·식자", "Bubbles and text"), pressed: s.menu === "bubble", run: () => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); } },
+  ];
+  const densityMenuItem = (id: string) => s.studioMainMenuGroups.flatMap((group) => group.items).find((menuItem) => menuItem.id === id && !menuItem.disabled)?.onSelect;
+  const densityFocus = densityMenuItem("density-focus"), densityFull = densityMenuItem("density-full");
   return <>
     <div id="studio-menubar" role="region" tabIndex={-1} aria-label={bt("드로잉 도구와 저장", "Drawing tools and save")}
       data-studio-app-menubar="true" data-studio-drawing-clarity-header="true" data-studio-single-bar-height="44" className="studio-drawing-clarity-header">
       <div className="studio-drawing-header-zone studio-drawing-header-zone--brand" data-studio-header-zone="identity">
         <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
-        <div className="studio-drawing-clarity-title"><h1 title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1><StudioDocumentChromeSlot /></div>
+        <div className="studio-drawing-clarity-title">
+          <h1 className="sr-only" title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1>
+          <StudioDrawingDocumentPopover session={s} stages={documentStages} onTroubleshoot={requestStudioDrawingReliability}
+            densityFallback={{ focus: densityFocus ? () => densityFocus() : undefined, full: densityFull ? () => densityFull() : undefined }} />
+          <StudioDocumentChromeSlot />
+        </div>
+        {/* 되돌리기·다시는 모든 화면 구성에서 제목 오른쪽 같은 자리 */}
+        <StudioDrawingClarityHistory session={s} />
       </div>
-      <nav className="studio-drawing-classic-menubar" data-studio-standard-seven-menu="true" data-studio-header-zone="menubar" onFocusCapture={(event) => {
+      {/* 전체에서도 펼친 7메뉴가 숨는 좁은 폭(1180px 아래)에서는 같은 `메뉴` 단추가 입구가 된다(CSS로만 드러남). */}
+      {working ? <StudioDrawingClarityMenuPopover groups={standardSevenGroups} ariaLabel={bt("표준 7대 메뉴", "Standard 7 menus")} onFocusFileTrigger={onExportTrigger} narrowOnly={menusInline} /> : null}
+      {menusInline ? <nav className="studio-drawing-classic-menubar" data-studio-standard-seven-menu="true" data-studio-header-zone="menubar" onFocusCapture={(event) => {
         if (event.target instanceof HTMLElement && event.target.dataset.studioMainMenuTrigger === "file") onExportTrigger(event.target);
       }} aria-label={bt("표준 7대 메뉴", "Standard 7 menus")}>
         <StudioMainMenu groups={standardSevenGroups} presentation="quick" surface="action" ariaLabel={bt("표준 7대 메뉴", "Standard 7 menus")} />
-      </nav>
-      <div className="studio-drawing-workflow-switcher" role="group" data-studio-workflow-switcher="true" aria-label={bt("5단계 제작 공정", "5-stage production workflow")}>
+      </nav> : null}
+      {stagesInHeader ? <div className="studio-drawing-workflow-switcher" role="group" data-studio-workflow-switcher="true" aria-label={bt("5단계 제작 공정", "5-stage production workflow")}>
         <button type="button" data-studio-workflow-stage="story" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={clarity.panel === "pages"} onClick={(event) => {
           const trigger = event.currentTarget;
           runStageViewTransition(() => clarity.open("pages", trigger));
@@ -296,7 +342,8 @@ function StudioDrawingClarityDesktopBar({
         </button>
         <button type="button" data-studio-workflow-stage="draw" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" disabled={drawingBlocked} aria-pressed={s.tool === "draw"} onClick={() => runStageViewTransition(() => s.activatePrimaryCanvasTool?.("draw", "pen"))}
           data-unavailable-reason={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : undefined}
-          title={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : bt("작화·채색 도구로 전환", "Switch to drawing and coloring")}>
+          data-studio-disabled-reason={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : undefined}
+          data-tooltip={bt("작화·채색", "Draw")} data-tooltip-description={drawingBlocked ? undefined : bt("작화·채색 도구로 바꿔요.", "Switches to drawing and coloring tools.")}>
           <span>{bt("3 작화/채색", "3 Draw")}</span>
         </button>
         <button type="button" data-studio-workflow-stage="lettering" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={s.menu === "bubble"} onClick={() => runStageViewTransition(() => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); })}>
@@ -308,12 +355,15 @@ function StudioDrawingClarityDesktopBar({
         }}>
           <span>{bt("5 검수/출고", "5 Export")}</span>
         </button>
-      </div>
+      </div> : null}
       <div className="studio-drawing-header-utility-cluster" role="group" data-studio-header-zone="utilities" aria-label={bt("빠른 검색과 미리보기", "Quick search and preview")}>
-        <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox" onClick={(event) => openSearch(event.currentTarget)} title={bt("도구 검색 (⌘K)", "Search tools (⌘K)")}>
-          <StudioToolArtwork tool="search" /><span>{bt("검색", "Search")}</span><kbd aria-hidden="true">⌘K</kbd>
-        </button>
-        <button
+        {working ? <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox"
+          aria-label={bt("도구나 기능 찾기", "Find a tool or feature")} aria-keyshortcuts="Control+K Meta+K" aria-haspopup="dialog"
+          data-tooltip={bt("도구나 기능 찾기", "Find a tool or feature")} data-tooltip-shortcut="⌘K" data-tooltip-description={bt("이름이나 하고 싶은 일로 찾아 바로 실행해요.", "Search by name or task and run it.")}
+          onClick={(event) => openSearch(event.currentTarget)}>
+          <StudioToolArtwork tool="search" /><span className="studio-drawing-omnibox-placeholder">{bt("도구나 기능 찾기", "Find a tool or feature")}</span><kbd aria-hidden="true">⌘K</kbd>
+        </button> : null}
+        {extras ? <button
           type="button"
           data-studio-clarity-preview-btn="true"
           aria-expanded={Boolean(previewCtx?.previewOverlayOpen)}
@@ -326,25 +376,31 @@ function StudioDrawingClarityDesktopBar({
             }
             s.studioMenubarContentHandlers?.openScrollPreview?.();
           }}
-          title={bt("세로 스크롤·독자 뷰·스토리보드·조명 미리보기", "Open scroll, reader, storyboard & lighting preview")}
+          data-tooltip={bt("미리보기", "Preview")}
+          data-tooltip-description={bt("세로 스크롤·독자 화면·조명을 미리 봐요.", "Preview scroll, reader view and lighting.")}
         >
           <StudioToolArtwork tool="frame" /><span>{bt("미리보기", "Preview")}</span>
-        </button>
-        <button type="button" data-studio-clarity-history-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn" onClick={openHistory} title={bt("이전 저장 기록 보기", "View save history")}>
+        </button> : null}
+        {extras ? <button type="button" data-studio-clarity-history-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn" onClick={openHistory} data-tooltip={bt("수정이력", "History")} data-tooltip-description={bt("저장해 둔 이전 기록을 봐요.", "Shows earlier saved versions.")}>
           <StudioToolArtwork tool="history" /><span>{bt("수정이력", "History")}</span>
-        </button>
+        </button> : null}
       </div>
       <span role="separator" aria-orientation="vertical" className="studio-drawing-header-divider" aria-hidden="true" />
       <div className="studio-drawing-header-action-cluster" role="group" data-studio-header-zone="actions" aria-label={bt("저장, 공유 및 출고", "Save, share, and export")}>
-        <StudioDrawingClaritySaveButton session={s} />
+        {extras ? <StudioDrawingClaritySaveButton session={s} /> : null}
         <StudioMenubarStatusSlots ids={["endurance"]} />
-        <button type="button" data-studio-share-invite-trigger="true" className="studio-drawing-clarity-button studio-drawing-clarity-share" onClick={(event) => onOpenShare(event.currentTarget)}>
-          <StudioToolArtwork tool="share" /><span>{bt("공유·초대", "Share & Invite")}</span>
+        {working && !extras ? <button type="button" data-studio-clarity-layers-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn" aria-expanded={clarity.panel === "layers"} onClick={(event) => openLayers(event.currentTarget)} data-tooltip={bt("레이어", "Layers")} data-tooltip-description={bt("레이어와 속성 패널을 열어요.", "Opens the layers and properties panel.")}>
+          <StudioToolArtwork tool="layers" /><span>{bt("레이어", "Layers")}</span>
+        </button> : null}
+        {working ? <button type="button" data-studio-share-invite-trigger="true" className="studio-drawing-clarity-button studio-drawing-clarity-share" aria-label={`${bt("함께", "Together")}${peerCount > 0 ? ` ${peerCount}` : ""} · ${bt("공유·초대", "Share & Invite")}${peerCount > 0 ? ` · ${bt(`동료 ${peerCount}명 접속 중`, `${peerCount} collaborators here`)}` : ""}`} onClick={(event) => onOpenShare(event.currentTarget)} data-studio-peer-count={peerCount}
+          data-tooltip={bt("함께", "Together")} data-tooltip-description={bt("링크로 초대하고 같이 그려요.", "Invite by link and draw together.")}>
+          <StudioToolArtwork tool="share" /><span>{bt("함께", "Together")}</span>{peerCount > 0 ? <span className="studio-drawing-share-peers" aria-hidden="true">{peerCount}</span> : null}
+        </button> : null}
+        <button type="button" data-studio-clarity-export-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-export" onClick={(event) => { onExportTrigger(event.currentTarget); s.setExportMenuOpen(true); }}
+          data-tooltip={bt("내보내기", "Export")} data-tooltip-description={bt("원고를 PNG·PSD로 내보내요.", "Exports the draft as PNG or PSD.")}>
+          <StudioToolArtwork tool="export" /><span>{bt("내보내기", "Export")}</span>
         </button>
-        <button type="button" data-studio-clarity-export-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-export" onClick={(event) => { onExportTrigger(event.currentTarget); s.setExportMenuOpen(true); }} title={bt("원고 내보내기 (PNG·PSD)", "Export draft (PNG·PSD)")}>
-          <StudioToolArtwork tool="export" /><span>{bt("출고", "Export")}</span>
-        </button>
-        <StudioDrawingClarityMore id="studio-drawing-clarity-more-menu" hostId="studio-drawing-clarity-desktop-more-slot" purpose={bt("작업 설정과 도움말", "Work settings and help")} presentation="tasks" triggerRef={moreRef} filterItems={filterItems} panel={clarity.panel} actions={[
+        {extras ? <StudioDrawingClarityMore id="studio-drawing-clarity-more-menu" hostId="studio-drawing-clarity-desktop-more-slot" purpose={bt("작업 설정과 도움말", "Work settings and help")} presentation="tasks" triggerRef={moreRef} filterItems={filterItems} panel={clarity.panel} actions={[
           { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: (trigger) => { clarity.open("layers", trigger); s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }); } },
           { id: "brush", label: bt("펜·브러시 설정", "Pen and brush settings"), run: (trigger) => clarity.open("brush", trigger) },
           { id: "pages", label: bt("페이지 보기", "View pages"), run: (trigger) => clarity.open("pages", trigger) },
@@ -358,14 +414,14 @@ function StudioDrawingClarityDesktopBar({
           { id: "help", label: bt("사용 방법", "How to use"), run: () => openStudioHelpCenter({ section: "current-tool" }) },
           { id: "view", label: bt("화면과 작업 환경", "Display and workspace"), run: requestStudioShellFloatingLayoutManagerOpen },
           { id: "status", label: bt("저장·화면 문제 해결", "Save and display troubleshooting"), run: requestStudioDrawingReliability },
-        ]} />
+        ]} /> : null}
       </div>
     </div>
-    <div tabIndex={-1} className="studio-drawing-clarity-context-row" data-studio-floating-context-strip="true">
-      <button type="button" className="studio-drawing-page-position" data-studio-instrument-pod="page" onClick={(event) => clarity.open("pages", event.currentTarget)}>
-        {s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim()
-          ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`}<span aria-hidden>⌄</span>
-      </button>
+    {/* 집중: 옵션 줄은 비우되 선택 작업·빠른 모드 포털 자리는 남긴다(비면 CSS로 접힘). */}
+    <div tabIndex={-1} className="studio-drawing-clarity-context-row" data-studio-floating-context-strip="true" data-studio-context-row-quiet={working ? undefined : "true"}>
+      {extras ? <button type="button" className="studio-drawing-page-position" data-studio-instrument-pod="page" onClick={(event) => clarity.open("pages", event.currentTarget)}>
+        {pageLabel}<span aria-hidden>⌄</span>
+      </button> : null}
       <span id="studio-document-quick-mode-slot" className="shrink-0 empty:hidden" />
       <div className="studio-drawing-selected-tools">
         <button type="button" className="studio-drawing-ergonomics-chip" onClick={event => clarity.open("brush", event.currentTarget)}>
@@ -373,10 +429,7 @@ function StudioDrawingClarityDesktopBar({
         </button>
       </div>
       <div ref={clarity.setSelectionHost} className="studio-drawing-selection-slot" />
-      <Suspense fallback={null}><LazyStudioDrawingQuickErgonomicsBar session={s} /></Suspense>
-      <div className="studio-drawing-clarity-context-actions" data-studio-instrument-pod="history">
-        <StudioDrawingClarityHistory session={s} />
-      </div>
+      {working ? <Suspense fallback={null}><LazyStudioDrawingQuickErgonomicsBar session={s} onOptionActions={setOptionActions} /></Suspense> : null}
     </div>
     {searchOrigin === documentScope && inspectorVisible ? <p role="status" className="px-3 py-1 text-xs text-fg-2">{bt("검색을 여는 중", "Opening search")}</p> : null}
   </>;
@@ -391,13 +444,15 @@ export function StudioDrawingClarityPaneHeading({ panel }: { readonly panel: Stu
 export function StudioDrawingClarityRail({ session: s, pinnedHostRef }: { readonly session: StudioCuttoonEditorViewSession; readonly pinnedHostRef?: (host: HTMLDivElement | null) => void }) {
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity"), isTablet = useIsTablet();
   if (!clarity?.active || (s.isMobile && !isTablet)) return null;
+  // 간단히·집중: 레일 7(선택·펜·지우개·채우기·컷 분할·말풍선·모든 도구). 색은 옵션 줄, 레이어는 행1, 3D·핀 댓글은 메뉴·검색으로.
+  const compactRail = !studioUiDensityAllows(s.uiDensityMode, "chrome-extras");
   const openLayers = (trigger: HTMLElement) => {
     clarity.open("layers", trigger);
     s.studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" });
   };
   return <nav tabIndex={-1} className="studio-drawing-clarity-rail" data-studio-rail-width="48" aria-label={bt("기본 그리기", "Basic drawing")}>
     <StudioDrawingClarityCoreTools
-      session={{ ...s, clarityPanel: clarity.panel }} pinnedHostRef={pinnedHostRef}
+      session={{ ...s, clarityPanel: clarity.panel }} pinnedHostRef={pinnedHostRef} compact={compactRail}
       onOpenLayers={openLayers}
       v4Actions={{
         onSelectTool: () => s.activatePrimaryCanvasTool?.("select"),

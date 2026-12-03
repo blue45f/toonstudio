@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
 import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
 import { defaultStudioAppSettings } from "../studio-app-settings";
+import { isStudioMultiTouchTap } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 
 import {
   installStudioCanvasSpacePanInput,
@@ -178,16 +179,19 @@ describe("Studio 캔버스 viewport DOM 입력 adapter", () => {
     input.appSettingsRef.current.touch.twoFinger = "pan-zoom";
     retain(installStudioCanvasTouchInput(input));
     touch(node, "touchstart", pair(100));
-    touch(node, "touchmove", pair(200));
+    // 기준선은 문턱 경계(100 + 2px)다: 204 / 102 = 2배. 중심도 문턱(12px)만큼만 덜 따라온다.
+    touch(node, "touchmove", pair(204));
     expect(targets).toEqual([2]);
-    expect(step).toHaveBeenLastCalledWith(expect.any(Function), 200, 100, {
-      followClient: true, originClientX: 150, originClientY: 100,
+    expect(step).toHaveBeenLastCalledWith(expect.any(Function), 202, 100, {
+      followClient: true, originClientX: 162, originClientY: 100,
     });
-    touch(node, "touchmove", [...pair(200), { identifier: 3, clientX: 400, clientY: 100 }]);
+    touch(node, "touchmove", [...pair(204), { identifier: 3, clientX: 400, clientY: 100 }]);
     input.zoomGestureRef.current = { targetZoom: 2 };
+    // 두 손가락으로 돌아온 첫 프레임은 새 기준선(250)만 잡는다.
     touch(node, "touchmove", pair(250));
     expect(step).toHaveBeenCalledTimes(1);
-    touch(node, "touchmove", pair(300));
+    // 새 기준선의 문턱 경계는 250 + 2.5px: 2 × 303 / 252.5 = 2.4배.
+    touch(node, "touchmove", pair(303));
     expect(targets[1]).toBeCloseTo(2.4);
     touch(node, "touchend", [pair(100)[0]]);
     expect(input.settleZoomGestureRef.current).toHaveBeenCalledTimes(1);
@@ -217,6 +221,114 @@ describe("Studio 캔버스 viewport DOM 입력 adapter", () => {
     touch(node, "touchmove", pair(200));
     touch(node, "touchcancel", []);
     expect(input.settleZoomGestureRef.current).toHaveBeenCalledTimes(1);
+  });
+
+  it("1~2px 흔들린 두 손가락 톡은 배율·스크롤을 바꾸지 않고 정착도 만들지 않는다", () => {
+    const { node, input, step } = viewport();
+    input.appSettingsRef.current.touch.twoFinger = "pan-zoom";
+    retain(installStudioCanvasTouchInput(input));
+    const start = pair(200);
+    const jitter: TouchPoint[][] = [
+      [{ identifier: 1, clientX: 101, clientY: 99 }, { identifier: 2, clientX: 301, clientY: 101 }],
+      [{ identifier: 1, clientX: 102, clientY: 101 }, { identifier: 2, clientX: 301, clientY: 102 }],
+      [{ identifier: 1, clientX: 99, clientY: 102 }, { identifier: 2, clientX: 300, clientY: 98 }],
+    ];
+    touch(node, "touchstart", start);
+    for (const frame of jitter) {
+      // 브라우저 페이지 확대는 계속 막는다.
+      expect(touch(node, "touchmove", frame).defaultPrevented).toBe(true);
+    }
+    touch(node, "touchend", []);
+    expect(step).not.toHaveBeenCalled();
+    expect(input.settleZoomGestureRef.current).not.toHaveBeenCalled();
+    expect([node.scrollLeft, node.scrollTop]).toEqual([100, 50]);
+    // 같은 접촉을 되돌리기 쪽 판정도 톡으로 본다 — 톡과 확대가 함께 일어나지 않는다.
+    const toPoints = (points: TouchPoint[]) => points.map((p) => ({ x: p.clientX, y: p.clientY }));
+    const spreadOf = (points: TouchPoint[]) => Math.hypot(points[1]!.clientX - points[0]!.clientX, points[1]!.clientY - points[0]!.clientY);
+    expect(isStudioMultiTouchTap({
+      durationMs: 120,
+      start: toPoints(start),
+      maxTravelPx: Math.max(...jitter.flatMap((frame) => frame.map((p, i) => Math.hypot(p.clientX - start[i]!.clientX, p.clientY - start[i]!.clientY)))),
+      maxSpreadChangePx: Math.max(...jitter.map((frame) => Math.abs(spreadOf(frame) - spreadOf(start)))),
+    })).toBe(true);
+  });
+
+  it("문턱을 천천히 넘는 핀치는 문턱 경계에서 이어져 튀지 않고 계속 확대된다", () => {
+    const { node, input, step, targets } = viewport();
+    input.appSettingsRef.current.touch.twoFinger = "pan-zoom";
+    retain(installStudioCanvasTouchInput(input));
+    touch(node, "touchstart", pair(200));
+    touch(node, "touchmove", pair(201));
+    touch(node, "touchmove", pair(202));
+    expect(step).not.toHaveBeenCalled();
+    // 203px에서 거리 변화(3px)가 문턱(2px)을 넘는다. 기준선은 문턱 경계 202px이고 이 프레임부터 확대한다.
+    const spreads = [203, 204, 206, 210, 230, 260];
+    for (const spread of spreads) touch(node, "touchmove", pair(spread));
+    expect(targets).toHaveLength(spreads.length);
+    spreads.forEach((spread, index) => expect(targets[index]).toBeCloseTo(spread / 202, 10));
+    // 첫 단계의 배율 변화가 손가락 1px만큼(0.5%)이라 화면이 튀지 않는다.
+    expect(Math.abs(targets[0]! - 1)).toBeLessThan(0.01);
+    for (let index = 1; index < targets.length; index += 1) expect(targets[index]!).toBeGreaterThan(targets[index - 1]!);
+    expect(step.mock.calls[0]![3]).toEqual({ followClient: true, originClientX: 201.5, originClientY: 100 });
+    touch(node, "touchend", [pair(260)[0]!]);
+    expect(input.settleZoomGestureRef.current).toHaveBeenCalledTimes(1);
+  });
+
+  it("한 프레임에 크게 벌리거나 오므린 빠른 핀치도 문턱만큼만 덜 따라온다", () => {
+    const wide = viewport();
+    wide.input.appSettingsRef.current.touch.twoFinger = "pan-zoom";
+    retain(installStudioCanvasTouchInput(wide.input));
+    touch(wide.node, "touchstart", pair(100));
+    // 손가락 비 3.0 → 300 / (100 + 2) ≈ 2.94배. 넘는 프레임을 버리면 이 확대가 통째로 사라진다.
+    touch(wide.node, "touchmove", pair(300));
+    expect(wide.targets).toHaveLength(1);
+    expect(wide.targets[0]).toBeCloseTo(300 / 102, 10);
+    touch(wide.node, "touchend", []);
+    expect(wide.input.settleZoomGestureRef.current).toHaveBeenCalledTimes(1);
+
+    const narrow = viewport();
+    narrow.input.appSettingsRef.current.touch.twoFinger = "pan-zoom";
+    retain(installStudioCanvasTouchInput(narrow.input));
+    touch(narrow.node, "touchstart", pair(300));
+    // 문턱은 거리의 1%(3px): 100 / (300 − 3) ≈ 0.337배(손가락 비 0.333).
+    touch(narrow.node, "touchmove", pair(100));
+    expect(narrow.targets[0]).toBeCloseTo(100 / 297, 10);
+  });
+
+  it("두 손가락을 함께 끌면 중심이 12px을 넘는 순간부터 넘은 만큼 화면을 옮긴다", () => {
+    const { node, input, step, targets } = viewport();
+    input.appSettingsRef.current.touch.twoFinger = "pan-zoom";
+    retain(installStudioCanvasTouchInput(input));
+    const shifted = (dy: number): TouchPoint[] => pair(200).map((p) => ({ ...p, clientY: p.clientY + dy }));
+    touch(node, "touchstart", shifted(0));
+    touch(node, "touchmove", shifted(12));
+    expect(step).not.toHaveBeenCalled();
+    // 13px에서 넘는다. 기준 중심은 시작점에서 12px 간 자리라 이 프레임은 1px만 옮긴다(튀지 않음).
+    touch(node, "touchmove", shifted(13));
+    expect(step).toHaveBeenLastCalledWith(expect.any(Function), 200, 113, {
+      followClient: true, originClientX: 200, originClientY: 112,
+    });
+    touch(node, "touchmove", shifted(40));
+    expect(targets).toEqual([1, 1]);
+    expect(step).toHaveBeenLastCalledWith(expect.any(Function), 200, 140, {
+      followClient: true, originClientX: 200, originClientY: 112,
+    });
+  });
+
+  it("한 프레임에 멀리 끈 빠른 두 손가락 이동도 문턱 12px만 덜 따라온다", () => {
+    const { node, input, step, targets } = viewport();
+    input.appSettingsRef.current.touch.twoFinger = "pan-zoom";
+    retain(installStudioCanvasTouchInput(input));
+    const shifted = (dx: number, dy: number): TouchPoint[] =>
+      pair(200).map((p) => ({ ...p, clientX: p.clientX + dx, clientY: p.clientY + dy }));
+    touch(node, "touchstart", shifted(0, 0));
+    // 중심이 (30, 40) = 50px 움직였다. 기준 중심은 그 방향으로 12px 간 (207.2, 109.6).
+    touch(node, "touchmove", shifted(30, 40));
+    expect(targets).toEqual([1]);
+    const [, clientX, clientY, options] = step.mock.calls[0]!;
+    expect([clientX, clientY]).toEqual([230, 140]);
+    expect(options?.originClientX).toBeCloseTo(207.2, 10);
+    expect(options?.originClientY).toBeCloseTo(109.6, 10);
   });
 
   it("기존 passive 옵션과 cleanup 대상을 유지하며 cleanup은 추가 zoom 정착을 만들지 않는다", () => {

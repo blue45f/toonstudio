@@ -115,7 +115,8 @@ describe("Studio 가져오기 — 원고 이미지 도우미 진입 구역", () 
     await screen.findByRole("heading", { name: "1. 원고 권리 확인과 이미지 선택" });
     act(() => { useI18n.getState().setLang("en"); });
     expect(await screen.findByRole("heading", { name: "1. Confirm rights and choose the image" })).toBeTruthy();
-    expect(screen.getByText("MANUSCRIPT HELPER")).toBeTruthy();
+    // 구역 짧은 이름은 머리말 글자가 아니라 영역 이름(aria-label)으로 바뀐다.
+    expect(screen.getByRole("region", { name: "MANUSCRIPT HELPER" })).toBeTruthy();
     expect(screen.getByText(/This tool processes images only on this device and does not send them to a server/)).toBeTruthy();
     // 진입 구역과 열린 작업대(재배열 1단계)가 같은 한정을 각자 보여 준다.
     expect(screen.getAllByText(/Studio’s own saving and sync rules apply/)).toHaveLength(2);

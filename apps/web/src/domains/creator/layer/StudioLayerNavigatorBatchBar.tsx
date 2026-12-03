@@ -76,7 +76,7 @@ export function StudioLayerNavigatorBatchBar({
     <div
       aria-label="선택 레이어 일괄 작업"
       role="toolbar"
-      className="flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain border-b border-line/70 bg-accent-soft/20 px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0"
+      className="flex max-w-full flex-wrap items-center gap-1 border-b border-line/70 bg-accent-soft/20 px-2 py-1.5"
     >
       <span
         className={cn(

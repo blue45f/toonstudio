@@ -2,7 +2,9 @@
  * `/studio/canvas` 라이브 드로잉 포인터 루프와 물리 Foley 오디오(`studio-procedural-foley-audio`)·
  * 스테레오 바이노럴 캔버스 팬·Wave 60 경량 햅틱 브리지·필압 감도 커브·Coalesced Pointer 샘플을 연결한다.
  * - `studio-procedural-foley-audio`는 첫 포인터 제스처 시점 동적 `import()`로 지연 로드하며 브라우저 영속 저장소를 쓰지 않는다.
+ * - 필기음은 처음엔 꺼져 있고(무음), 사용자가 고른 프리셋만 `input-settings/studio-stroke-sound-preference`로 기억한다.
  */
+import { readStudioStrokeSoundPreset, writeStudioStrokeSoundPreset } from "../input-settings/studio-stroke-sound-preference";
 import type { StudioWritingSubstrateId } from "../vibrant-studio-fx/studio-live-friction-voice";
 import type { StudioPaperTextureId } from "../vibrant-studio-fx/studio-paper-and-pigment-physics";
 import { LIVE_FOLEY_BRIDGE_SYMBOL } from "./studio-foley-tool-gesture";
@@ -387,7 +389,8 @@ export class StudioLiveStrokeFoleyController {
   }
 }
 
-export const studioLiveStrokeFoley = new StudioLiveStrokeFoleyController();
+export const studioLiveStrokeFoley = new StudioLiveStrokeFoleyController({ initialPreset: readStudioStrokeSoundPreset() });
+studioLiveStrokeFoley.subscribe((state) => writeStudioStrokeSoundPreset(state.preset));
 export const getStudioLiveStrokeFoleyController = (): StudioLiveStrokeFoleyController => studioLiveStrokeFoley;
 export const getLiveFoleyState = (): StudioLiveFoleyState => studioLiveStrokeFoley.getState();
 export const setLiveFoleyPreset = (preset: StudioFoleyPresetId): StudioLiveFoleyState => studioLiveStrokeFoley.setPreset(preset);

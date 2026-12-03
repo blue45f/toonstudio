@@ -26,7 +26,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-content.ts",
-      "sha256": "0b3b0e86a93651ed5b1bb76e76ec1f78d3b16664889c2de0a70ed65faa67cdae"
+      "sha256": "8848812ec038a704307edf41e9889e942e206887c2aa821daf9349b8a14916ba"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-asset.generated.ts",
@@ -34,7 +34,7 @@
     },
     {
       "path": "tools/media/ir-present/narration.ko.json",
-      "sha256": "ab79b1a6bf52dcb43afbdd09eb76973134436207b9d7b74a96560ba3ebc25d6f"
+      "sha256": "cfb355568ab9bbb1570c4809021dfcc4cf5cade55ecb26516734afe17e76ad68"
     },
     {
       "path": "apps/web/public/brand/product-tour/03-draw.png",

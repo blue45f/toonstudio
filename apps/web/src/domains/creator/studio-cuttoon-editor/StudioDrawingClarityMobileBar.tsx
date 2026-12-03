@@ -1,4 +1,4 @@
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { Eye, Maximize2, Minimize2, Search, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -16,27 +16,37 @@ import { preloadStudioAssetToolPopoverBody } from "../studio-tool-belt-lazy-ui";
 import { preloadStudioInspectorDrawingSurface } from "../studio-inspector-aside-loader";
 import { useStudioDrawingCommandPresentation } from "./useStudioDrawingCommandPresentation";
 import { createStudioDrawingClarityCommandBindings } from "./StudioDrawingClarityCommands";
-import { StudioDrawingClaritySaveButton, type StudioDrawingClaritySaveSession } from "./StudioDrawingClaritySaveButton";
 import { StudioDrawingClarityMobileHelp } from "./StudioDrawingClarityMobileHelp";
 import { StudioDrawingClarityMore } from "./StudioDrawingClarityMore";
+import type { StudioDrawingClarityQuickAction } from "./StudioDrawingClarityMore";
+import { StudioDrawingMobileDocumentSheet } from "./StudioDrawingMobileDocumentSheet";
+import type { StudioDrawingDocumentPopoverSession } from "./StudioDrawingDocumentPopover";
 import { requestStudioDrawingReliability } from "./studio-drawing-assistance-channel";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { useStudioDrawingPreviewContext } from "./studio-drawing-preview-context";
+import { useStudioMobileOptionCommandBindings } from "./use-studio-mobile-option-command-bindings";
+import type { StudioMobileOptionCommandSession } from "./use-studio-mobile-option-command-bindings";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import "./StudioDrawingMobileWorkspace.css";
 
-export type StudioDrawingClarityMobileSession = StudioDrawingClaritySaveSession & Pick<StudioCuttoonEditorViewSession,
+export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopoverSession, "studioMenubarContentHandlers"> & Pick<StudioCuttoonEditorViewSession,
   "title" | "studioMenubarActivePageLabel" | "studioMainMenuGroups" | "setMobileSheet" | "setMenu" | "location" | "activePageIndex"
   | "mobileSheet" | "setHistoryPanelOpen" | "setExportMenuOpen" | "setTeamPanelOpen" | "setTutorialHubOpen" | "appSettings" | "saveSyncStore"
   | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide">
+  & Omit<StudioMobileOptionCommandSession, "studioOptionsBarsHandlers">
   & {
+    readonly studioOptionsBarsHandlers?: StudioMobileOptionCommandSession["studioOptionsBarsHandlers"];
     readonly studioMobileEditingDockHandlers: Pick<StudioCuttoonEditorViewSession["studioMobileEditingDockHandlers"], "openInspectorRoute">;
-    readonly studioMenubarContentHandlers: Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"], "changeMobileImmersiveMode">
+    readonly studioMenubarContentHandlers: StudioDrawingDocumentPopoverSession["studioMenubarContentHandlers"]
+      & Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"], "changeMobileImmersiveMode">
       & Partial<Pick<StudioCuttoonEditorViewSession["studioMenubarContentHandlers"],
         "openScrollPreview" | "openReaderPreview" | "openStoryboardGrid" | "openContinuityCheck" | "openTimelapse" | "toggleAnimationTimeline" | "zoomToFit">>;
   };
 
-/** 하단 도구·모바일 시트는 그대로 두고 문서와 실제 저장 상태·빠른 검색·공유를 표시한다. */
+/**
+ * 폰 상단은 `← 제목 ●저장 점 … 내보내기` 세 가지만 둔다. 저장·페이지·이름은 제목을 눌러 여는 '원고 정보' 시트,
+ * 검색·미리보기·공유·전체 화면·퀵 메뉴는 하단 독 더보기 시트 맨 위 한 줄에 있다.
+ */
 export function StudioDrawingClarityMobileBar({
   session: s,
   onOpenExpandedTools,
@@ -45,7 +55,8 @@ export function StudioDrawingClarityMobileBar({
 }: {
   readonly session: StudioDrawingClarityMobileSession;
   readonly onOpenExpandedTools: (trigger: HTMLElement) => void;
-  readonly onOpenShare?: (trigger: HTMLButtonElement) => void;
+  /** 공유 창을 닫으면 이 트리거(폰에서는 더보기)로 초점이 돌아간다. 초점만 쓰므로 단추가 아니어도 된다. */
+  onOpenShare?(trigger: HTMLElement): void;
   readonly onExportTrigger?: (trigger: HTMLElement) => void;
 }) {
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
@@ -53,7 +64,6 @@ export function StudioDrawingClarityMobileBar({
   const moreRef = useRef<HTMLElement>(null);
   const route = parseStudioWorkspaceRoute(s.location), guideSurface = route.valid ? route.surface : null;
   const [helpOpen, setHelpOpen] = useState(false);
-  const [editBarExpanded, setEditBarExpanded] = useState(false);
   const poseCommand = s.studioMainMenuGroups.find((group) => group.id === "3d")?.items.find((item) => item.commandId === "insert.character-3d");
   const brushLibrary = s.studioMainMenuGroups.flatMap(group => group.items).find(item => item.commandId === "brush.saved-library");
   const commandPresentation = useStudioDrawingCommandPresentation(s, true);
@@ -70,10 +80,15 @@ export function StudioDrawingClarityMobileBar({
     }
     studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" }, "props");
   }, [setMenu, studioMobileEditingDockHandlers]);
+  // 옵션 줄 명령(손떨림·도형 스냅·화면 넓게 등)도 같은 설치에 넣어 검색 Enter가 도움말 대신 실행되게 한다.
+  const optionBindings = useStudioMobileOptionCommandBindings(s, bt("ko", "en") === "en" ? "en" : "ko");
   useEffect(() => {
     if (!commandPresentation) return;
-    return installStudioCommandExecutionBindings(createStudioDrawingClarityCommandBindings(s.studioMainMenuGroups, commandPresentation));
-  }, [s.studioMainMenuGroups, commandPresentation]);
+    return installStudioCommandExecutionBindings([
+      ...createStudioDrawingClarityCommandBindings(s.studioMainMenuGroups, commandPresentation),
+      ...optionBindings,
+    ]);
+  }, [s.studioMainMenuGroups, commandPresentation, optionBindings]);
   const searchReady = useSyncExternalStore(subscribeStudioCommandSearchHostReadiness, hasStudioCommandSearchHost, () => false);
   const [searchRequested, setSearchRequested] = useState(false);
   const openSearch = () => {
@@ -86,7 +101,18 @@ export function StudioDrawingClarityMobileBar({
     else if (searchReady && requestStudioCommandSearch({ scope: "all" })) setSearchRequested(false);
   }, [s.mobileSheet, searchReady, searchRequested]);
   const closeHelp = () => { setHelpOpen(false); moreRef.current?.focus({ preventScroll: true }); };
-  const quickActions = <span data-studio-clarity-mobile-quick-actions="true" className="shrink-0">{s.mobileQuickActionsButton}</span>;
+  const pageLabel = s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim()
+    ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`;
+  const quick: StudioDrawingClarityQuickAction[] = [
+    { id: "search", icon: Search, label: bt("기능 검색", "Find a feature"), run: openSearch },
+    { id: "preview", icon: Eye, label: bt("미리보기", "Preview"), dataAttributes: { "data-studio-clarity-preview-btn": "true" },
+      run: (trigger) => { if (previewCtx) previewCtx.togglePreviewOverlay(trigger); else s.studioMenubarContentHandlers.openScrollPreview?.(); } },
+    { id: "share", icon: Share2, label: bt("공유", "Share"), dataAttributes: { "data-studio-mobile-share-invite": "true" },
+      run: (trigger) => { if (onOpenShare) onOpenShare(trigger); else s.setTeamPanelOpen(true); } },
+    { id: "app-mode", icon: s.mobileImmersive ? Minimize2 : Maximize2, pressed: s.mobileImmersive, dataAttributes: { "data-studio-mobile-app-mode": "true" },
+      label: s.mobileImmersive ? bt("전체 화면 끄기", "Exit full screen") : bt("전체 화면", "Full screen"),
+      run: () => s.studioMenubarContentHandlers.changeMobileImmersiveMode(!s.mobileImmersive) },
+  ];
   if (!clarity) return null;
   return <>
     <div id="studio-menubar" role="region" tabIndex={-1} aria-label={bt("원고와 저장", "Draft and save")}
@@ -94,8 +120,12 @@ export function StudioDrawingClarityMobileBar({
       data-studio-device-guide-entry={guideSurface ?? undefined}
       className="studio-drawing-clarity-header studio-drawing-clarity-mobile-header">
       <StudioEditorReturnButton variant="lane" onReturn={returnFromStudioEditorInBrowser} />
-      <div className="studio-drawing-clarity-title flex-1 min-w-0 leading-tight"><h1 title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1><StudioDocumentChromeSlot /></div>
-      <StudioDrawingClaritySaveButton session={s} />
+      <div className="studio-drawing-clarity-title flex-1 min-w-0 leading-tight">
+        <h1 className="sr-only" title={s.title}>{s.title.trim() || bt("제목 없는 원고", "Untitled draft")}</h1>
+        <StudioDrawingMobileDocumentSheet session={s} pageLabel={pageLabel} onTroubleshoot={requestStudioDrawingReliability}
+          onOpenPages={() => s.setMobileSheet("pages")} />
+        <StudioDocumentChromeSlot />
+      </div>
       <button
         type="button"
         data-studio-clarity-export-btn="true"
@@ -107,19 +137,13 @@ export function StudioDrawingClarityMobileBar({
         }}
         title={bt("원고 내보내기 (PNG·PSD)", "Export draft (PNG·PSD)")}
       >
-        <span>{bt("출고", "Export")}</span>
+        <span>{bt("내보내기", "Export")}</span>
       </button>
-      <button type="button" className="studio-drawing-compact-edit-toggle"
-        aria-controls="studio-mobile-edit-options" aria-expanded={editBarExpanded}
-        title={bt("페이지, 검색, 공유 열기", "Open page, search, and share")}
-        onClick={() => setEditBarExpanded(value => !value)}>
-        {bt("편집", "Edit")}<span aria-hidden="true">{editBarExpanded ? "▴" : "▾"}</span>
-      </button>
-      <StudioDrawingClarityMore id="studio-drawing-clarity-mobile-menu" hostId="studio-drawing-clarity-mobile-more-slot" purpose={bt("도구와 도움말", "Tools and help")} presentation="tasks" triggerRef={moreRef} filterItems={s.studioMainMenuGroups.find(group => group.id === "filter")?.items} actions={[
+      <StudioDrawingClarityMore id="studio-drawing-clarity-mobile-menu" hostId="studio-drawing-clarity-mobile-more-slot" purpose={bt("도구와 도움말", "Tools and help")} presentation="tasks" triggerRef={moreRef} filterItems={s.studioMainMenuGroups.find(group => group.id === "filter")?.items}
+        quick={quick} quickNode={s.mobileQuickActionsButton} quickModeSlot actions={[
         { id: "pages", label: bt("페이지 보기", "View pages"), run: () => s.setMobileSheet("pages") },
-        { id: "preview", label: bt("미리보기 · 독자 뷰", "Previews & reader view"), run: (trigger) => { s.setMobileSheet(null); if (previewCtx) { previewCtx.togglePreviewOverlay(trigger); } else { s.studioMenubarContentHandlers.openScrollPreview?.(); } } },
         { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: openInspector },
-        { id: "history", label: bt("수정이력", "Revision history"), run: () => { s.setMobileSheet(null); s.setHistoryPanelOpen?.(true); } },
+        { id: "history", label: bt("저장 기록", "Save history"), run: () => { s.setMobileSheet(null); s.setHistoryPanelOpen?.(true); } },
         { id: "bubble", label: bt("말풍선·대사", "Speech bubbles and dialogue"), run: () => { s.setMobileSheet(null); s.setMenu("bubble"); } },
         { id: "assets", label: bt("소재 찾기", "Find assets"), run: () => { s.setMobileSheet(null); preloadStudioAssetToolPopoverBody(); s.setMenu("asset"); } },
         { id: "export", label: bt("원고 내보내기", "Export draft"), run: (trigger) => { s.setMobileSheet(null); onExportTrigger?.(trigger); s.setExportMenuOpen(true); } },
@@ -127,7 +151,6 @@ export function StudioDrawingClarityMobileBar({
         ...(poseCommand && !poseCommand.disabled ? [{ id: "character3d", label: bt("3D 캐릭터 작업실", "3D Character Studio"), run: () => { s.setMobileSheet(null); poseCommand.onSelect(); } }] : []),
         { id: "all", label: bt("전체 도구", "All tools"), run: (trigger) => { s.setMobileSheet(null); requestStudioAllTools(trigger); } },
         { id: "expanded", label: bt("확장 전문 도구", "Expanded tools"), run: (trigger) => { if (trigger === moreRef.current) onOpenExpandedTools(trigger); } },
-        { id: "search", label: bt("도구·기능 검색", "Search tools and features"), run: openSearch },
         { id: "team", label: bt("함께 작업", "Work together"), run: () => s.setTeamPanelOpen(true) },
         { id: "windows", label: bt("프로젝트·창 도구", "Project and window tools"), run: (trigger) => clarity.reveal("commands", trigger) },
         { id: "help", label: bt("그리기·손가락 안내", "Drawing and touch guide"), run: () => setHelpOpen(true) },
@@ -139,49 +162,6 @@ export function StudioDrawingClarityMobileBar({
         } },
         { id: "status", label: bt("저장·화면 문제 해결", "Save and display troubleshooting"), run: requestStudioDrawingReliability },
       ]} />
-    </div>
-    <div id="studio-mobile-edit-options" data-compact-expanded={editBarExpanded}
-      className="studio-drawing-clarity-context-row studio-drawing-clarity-mobile-context">
-      {s.workspaceControlSide === "left" ? quickActions : null}
-      <button type="button" className="studio-drawing-page-position" title={s.studioMenubarActivePageLabel} onClick={() => s.setMobileSheet("pages")}>{s.studioMenubarActivePageLabel.trim() && s.studioMenubarActivePageLabel.trim() !== s.title.trim() ? s.studioMenubarActivePageLabel : `${bt("페이지", "Page")} ${s.activePageIndex + 1}`}<span aria-hidden>⌄</span></button>
-      <div id="studio-drawing-clarity-history-slot" className="studio-drawing-clarity-history" role="toolbar" aria-label={bt("편집 기록", "Edit history")} />
-      <span id="studio-document-quick-mode-slot" className="shrink-0 empty:hidden" />
-      <div className="studio-drawing-clarity-context-actions">
-        <button type="button" data-studio-mobile-find-tools="true" className="studio-drawing-ergonomics-chip" onClick={openSearch}>
-          <StudioToolArtwork tool="search" /><span>{bt("검색", "Search")}</span>
-        </button>
-        <button
-          type="button"
-          data-studio-clarity-preview-btn="true"
-          aria-expanded={Boolean(previewCtx?.previewOverlayOpen)}
-          aria-haspopup="dialog"
-          className="studio-drawing-ergonomics-chip studio-drawing-clarity-preview-btn"
-          onClick={(event) => {
-            if (previewCtx) {
-              previewCtx.togglePreviewOverlay(event.currentTarget);
-              return;
-            }
-            s.studioMenubarContentHandlers.openScrollPreview?.();
-          }}
-        >
-          <StudioToolArtwork tool="frame" /><span>{bt("미리보기", "Preview")}</span>
-        </button>
-        <button type="button" data-studio-mobile-share-invite="true" className="studio-drawing-ergonomics-chip" onClick={(event) => {
-          if (onOpenShare) {
-            onOpenShare(event.currentTarget);
-            return;
-          }
-          s.setTeamPanelOpen(true);
-        }}>
-          <StudioToolArtwork tool="share" /><span>{bt("공유·초대", "Share")}</span>
-        </button>
-        <button type="button" data-studio-mobile-app-mode="true" className="studio-drawing-ergonomics-chip"
-          aria-pressed={s.mobileImmersive}
-          onClick={() => s.studioMenubarContentHandlers.changeMobileImmersiveMode(!s.mobileImmersive)}>
-          {s.mobileImmersive ? bt("전체 화면 드로잉 종료", "Exit full-screen drawing") : bt("전체 화면 드로잉", "Full-screen drawing")}
-        </button>
-        {s.workspaceControlSide === "right" ? quickActions : null}
-      </div>
     </div>
     {helpOpen ? <StudioDrawingClarityMobileHelp touch={s.appSettings.touch} onClose={closeHelp} onTutorial={() => { setHelpOpen(false); s.setTutorialHubOpen(true); }} /> : null}
   </>;

@@ -73,10 +73,16 @@ export function studioLivePresenceHudLabel(
   return `라이브 · ${n}`;
 }
 
+/**
+ * 캔버스 위 협업 조작(커서 설정·프레즌스 독)은 동료가 한 명 이상 들어왔을 때만 띄운다.
+ * 문서를 열 때마다 탭별 즉석 방이 생겨 연결 상태는 늘 connecting/ready라서, 연결 상태만으로
+ * 띄우면 혼자 그리는 사람에게도 협업 버튼 묶음이 항상 원고를 덮는다. 초대·공유는 상단
+ * "공유·초대"와 협업 메뉴 "팀 · 공유 권한"에서 닿고, 동기화 상태는 저장 센터가 보여 준다.
+ */
 export function studioLivePresenceAlwaysVisible(
   availability: "idle" | "connecting" | "ready" | "unsupported" | "error",
   peerCount: number
 ): boolean {
-  if (peerCount > 0) return true;
-  return availability === "connecting" || availability === "ready" || availability === "error";
+  if (availability === "unsupported") return false;
+  return Math.floor(peerCount) > 0;
 }

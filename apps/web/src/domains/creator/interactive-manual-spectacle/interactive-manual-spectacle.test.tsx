@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioVirtualExperienceArtPreview } from "../virtual-space/StudioVirtualExperienceArtPreview";
+import { StudioVirtualSpaceManualDisclosure } from "../virtual-space/StudioVirtualSpaceManualDisclosure";
 import {
   ATELIER_GENRE_THEMES,
   DEFAULT_IP_VALUATION_INPUT,
@@ -478,8 +479,8 @@ describe("5. StudioManualSpectaclePanel UI 인터랙션 · CSS 계약 · 지연 
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
-  it("StudioVirtualExperienceArtPreview의 접이식 패널은 닫혀 있을 때 미마운트, 열었을 때만 lazyRetry로 마운트하며 SVG 중첩 모드(x/y 지정)에서는 생략한다", async () => {
-    // 1) SVG 중첩 모드(x/y 지정)에서는 순수 SVG만 반환
+  it("썸네일(StudioVirtualExperienceArtPreview)은 그림만 그리고, 사용 설명 패널은 하나뿐인 진입점을 열 때만 lazyRetry로 마운트한다", async () => {
+    // 1) 썸네일은 SVG 중첩 모드(x/y 지정)든 일반 모드든 접이를 품지 않는다(단추 안에 대화형 요소가 겹치지 않게).
     const nested = render(
       <svg>
         <StudioVirtualExperienceArtPreview kind="furniture" artStyle="ink" frame={0} x={-20} y={-20} width={40} height={40} />
@@ -488,8 +489,14 @@ describe("5. StudioManualSpectaclePanel UI 인터랙션 · CSS 계약 · 지연 
     expect(nested.queryByTestId("studio-manual-spectacle-disclosure")).toBeNull();
     nested.unmount();
 
-    // 2) 일반 미리보기 모드에서는 접이식 패널 제공 및 열 때 lazyRetry 마운트
-    render(<StudioVirtualExperienceArtPreview kind="landmarks" artStyle="ink" frame={0} />);
+    const plain = render(<StudioVirtualExperienceArtPreview kind="landmarks" artStyle="ink" frame={0} />);
+    expect(plain.container.querySelector("svg")).toBeTruthy();
+    expect(plain.queryByTestId("studio-manual-spectacle-disclosure")).toBeNull();
+    expect(plain.container.querySelector("details, summary, button, a")).toBeNull();
+    plain.unmount();
+
+    // 2) 진입점은 닫혀 있는 동안 패널을 마운트하지 않고, 열었을 때만 불러온다.
+    render(<StudioVirtualSpaceManualDisclosure />);
     const disclosure = screen.getByTestId("studio-manual-spectacle-disclosure") as HTMLDetailsElement;
     expect(disclosure.open).toBe(false);
     expect(screen.queryByTestId("studio-manual-spectacle-panel")).toBeNull();
@@ -499,6 +506,6 @@ describe("5. StudioManualSpectaclePanel UI 인터랙션 · CSS 계약 · 지연 
 
     await waitFor(() => {
       expect(screen.getByTestId("studio-manual-spectacle-panel")).toBeTruthy();
-    });
+    }, { timeout: 5000 });
   });
 });

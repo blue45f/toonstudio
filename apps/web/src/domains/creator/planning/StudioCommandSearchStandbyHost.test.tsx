@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { StudioCommandSearchHost } from "../StudioCommandSearchHost";
+import {
+  deferStudioCommandSearchAction,
+  hasStudioCommandSearchHost,
+  requestStudioCommandSearch,
+  takeDeferredStudioCommandSearchAction,
+} from "../studio-help-center-channel";
+
+import {
+  requestStudioCommandSearchFromAppShell,
+  resetStudioCommandSearchBridgeForTests,
+  studioCommandSearchBridgeListenerCount,
+} from "@/shared/lib/studio-command-search-bridge";
+
+afterEach(() => {
+  cleanup();
+  resetStudioCommandSearchBridgeForTests();
+  takeDeferredStudioCommandSearchAction();
+  vi.useRealTimers();
+});
+
+const pressF1 = () => fireEvent.keyDown(window, { key: "F1" });
+
+describe("StudioCommandSearchHost 대기 호스트(간단 그리기 화면)", () => {
+  it("화면에 아무것도 그리지 않지만 F1·⌘K 브리지를 받아 원고 명령 검색을 연다", async () => {
+    const { container } = render(<StudioCommandSearchHost standby hideTrigger />);
+    expect(container.childElementCount).toBe(0);
+    expect(hasStudioCommandSearchHost()).toBe(true);
+    // 전역 팔레트가 F1을 가로채지 않도록 앱 셸 브리지 구독자로 잡힌다.
+    expect(studioCommandSearchBridgeListenerCount()).toBe(1);
+
+    pressF1();
+    const dialog = await screen.findByRole("dialog", { name: "기능·설정 찾기" }, { timeout: 30_000 });
+    // 열리면 입력에 바로 초점이 간다(B-16: F1 직후 입력 초점 없음).
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox")));
+    expect(dialog).toBeTruthy();
+  });
+
+  it("⌘K(앱 셸 브리지) 요청도 같은 에디터 검색으로 받는다", async () => {
+    render(<StudioCommandSearchHost standby hideTrigger />);
+    let accepted = false;
+    act(() => {
+      accepted = requestStudioCommandSearchFromAppShell({ scope: "all" });
+    });
+    expect(accepted).toBe(true);
+    expect(await screen.findByRole("dialog", { name: "기능·설정 찾기" }, { timeout: 30_000 })).toBeTruthy();
+  });
+
+  it("인스펙터 호스트가 붙으면 요청을 양보해 검색창이 하나만 뜬다", async () => {
+    render(<>
+      <StudioCommandSearchHost standby hideTrigger />
+      <StudioCommandSearchHost hideTrigger />
+    </>);
+    pressF1();
+    await screen.findByRole("dialog", { name: "기능·설정 찾기" }, { timeout: 30_000 });
+    expect(screen.getAllByRole("dialog", { name: "기능·설정 찾기" })).toHaveLength(1);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    act(() => {
+      requestStudioCommandSearch({ scope: "all" });
+    });
+    expect(await screen.findAllByRole("dialog", { name: "기능·설정 찾기" }, { timeout: 30_000 })).toHaveLength(1);
+  });
+
+  it("대기 호스트에서 고른 인스펙터 이동은 인스펙터 호스트가 마운트되며 이어 간다", () => {
+    const onNavigateInspector = vi.fn();
+    deferStudioCommandSearchAction({ type: "inspector", route: { primary: "layers" } });
+    render(<StudioCommandSearchHost hideTrigger onNavigateInspector={onNavigateInspector} />);
+    expect(onNavigateInspector).toHaveBeenCalledWith({ primary: "layers" });
+    expect(takeDeferredStudioCommandSearchAction()).toBeNull();
+  });
+
+  it("대기 호스트가 창을 연 뒤 인스펙터가 붙고, 그 창에서 고른 이동은 인스펙터가 바로 이어 간다", async () => {
+    // 행1 '검색' 버튼 첫 사용: 대기 호스트만 있을 때 요청이 와서 대기 호스트가 창을 연다.
+    const onNavigateInspector = vi.fn();
+    const standby = (
+      <StudioCommandSearchHost
+        standby
+        hideTrigger
+        onNavigateInspector={(route, focusTarget) =>
+          deferStudioCommandSearchAction(
+            focusTarget ? { type: "inspector", route, focusTarget } : { type: "inspector", route },
+          )}
+      />
+    );
+    const { rerender } = render(<>{standby}</>);
+    act(() => {
+      requestStudioCommandSearch({ scope: "all" });
+    });
+    await screen.findByRole("dialog", { name: "기능·설정 찾기" }, { timeout: 30_000 });
+
+    // 창이 열려 있는 동안 레이어 패널(인스펙터 호스트)이 마운트된다. 마운트 시점엔 맡긴 이동이 없다.
+    rerender(<>{standby}<StudioCommandSearchHost hideTrigger onNavigateInspector={onNavigateInspector} /></>);
+    expect(onNavigateInspector).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("dialog", { name: "기능·설정 찾기" })).toHaveLength(1);
+
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "위치 크기" } });
+    fireEvent.click(await screen.findByText("위치·크기"));
+    expect(onNavigateInspector).toHaveBeenCalledWith({ primary: "properties" }, "selection.geometry");
+    expect(takeDeferredStudioCommandSearchAction()).toBeNull();
+  });
+
+  it("대기 호스트 자신은 맡겨 둔 이동을 꺼내지 않는다", () => {
+    const onNavigateInspector = vi.fn();
+    deferStudioCommandSearchAction({ type: "palette", paletteId: "tool-properties" });
+    render(<StudioCommandSearchHost standby hideTrigger onNavigateInspector={onNavigateInspector} />);
+    expect(onNavigateInspector).not.toHaveBeenCalled();
+    expect(takeDeferredStudioCommandSearchAction()).toEqual({ type: "palette", paletteId: "tool-properties" });
+  });
+
+  it("오래된 이동은 버린다(나중에 레이어를 열었을 때 유령 이동 방지)", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T00:00:00Z"));
+    deferStudioCommandSearchAction({ type: "inspector", route: { primary: "properties" } });
+    vi.setSystemTime(new Date("2026-12-03T00:01:00Z"));
+    expect(takeDeferredStudioCommandSearchAction()).toBeNull();
+  });
+});

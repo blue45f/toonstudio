@@ -468,21 +468,20 @@ describe("홈 치수 토큰화 계약 (L5)", () => {
     expect(homeDashboardCss).not.toContain("1600px");
   });
 
-  it("홈 섹션 리듬은 토큰 참조 5곳·밴드 리듬 2곳이고 구 리터럴이 없다", () => {
-    expect(homeDashboardCss.match(/margin-top: var\(--layout-home-section-gap\);/gu)).toHaveLength(5);
-    expect(homeDashboardCss.match(/margin-top: var\(--layout-home-band-gap\);/gu)).toHaveLength(2);
+  // 홈 밴드 규칙은 home-bands/·home-scene-reel/로 옮겨 갔고, 이 파일에는 바깥 틀과 토큰만 남았다
+  // (예전 아이디어 입력·Luna·빠른 시작·예시 선반 규칙은 화면에서 사라져 함께 지웠다).
+  it("홈 바깥 틀에 섹션 리듬 구 리터럴이 없다", () => {
     expect(homeDashboardCss).not.toContain("margin-top: 44px");
     expect(homeDashboardCss).not.toContain("margin-top: 36px");
+    expect(homeDashboardCss).not.toMatch(/\.rd-[a-z]/u);
   });
 
-  it("조작 최소 크기는 --site-control-size 참조이고 헤더 폴백은 60px 단일 높이와 일치한다", () => {
+  it("조작 최소 크기는 --site-control-size 참조다", () => {
     expect(homeDashboardCss).toContain(
       "min-height: var(--site-control-size); min-width: var(--site-control-size);",
     );
-    expect(homeDashboardCss).toContain("min-height: var(--site-control-size); padding: 10px 0;");
     expect(homeDashboardCss).not.toContain("min-height: 44px; min-width: 44px");
     expect(assignments(sitewide, "--site-control-size")).toEqual(["44px"]);
-    expect(homeDashboardCss).toContain("scroll-margin-top: calc(var(--site-header-height, 60px) + 12px);");
     expect(homeDashboardCss).not.toContain("72px");
   });
 
@@ -635,7 +634,7 @@ describe("브레이크포인트 표준 경계 계약 (BP)", () => {
     "workspace-task-frame.css": [600],
     "studio-manual.css": [1100],
     "learning-hub.css": [],
-    "reference-creator-dashboard.css": [599, 899, 1199, 1200],
+    "reference-creator-dashboard.css": [],
     "market-library-experience.css": [700, 1150],
     "studio-route.css": [],
   };

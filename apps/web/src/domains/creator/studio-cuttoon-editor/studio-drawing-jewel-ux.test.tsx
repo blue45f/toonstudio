@@ -218,7 +218,7 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
 
     render(<ZenHarness />);
     const shell = document.getElementById("studio-app-shell");
-    const zenBtn = screen.getByRole("button", { name: "Zen 캔버스 집중 모드 켜기" });
+    const zenBtn = screen.getByRole("button", { name: "화면 넓게 · Zen 캔버스 집중 모드 켜기" });
     expect(zenBtn.getAttribute("aria-pressed")).toBe("false");
     expect(shell?.hasAttribute("data-studio-zen-focus")).toBe(false);
 
@@ -268,7 +268,11 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
     // 보조 도구 카운트 & 기본 펼침 유지 (기존 버튼 전수 접근 가능)
     const auxToggle = document.querySelector<HTMLButtonElement>('[data-studio-aux-tools-toggle="true"]')!;
     expect(auxToggle.getAttribute("aria-expanded")).toBe("true");
-    expect(auxToggle.getAttribute("data-studio-aux-active-count")).toBe("5");
+    // 보정·반전·대칭·가이드·도형 스냅 5개 + 팝오버 안에서 눌림으로 보이는 필기음·펜촉 효과·실물 질감.
+    const livePressed = ["[data-studio-foley-preset]", "[data-studio-nib-vfx-mode]", "[data-studio-tactile-relief-mode]"]
+      .filter((selector) => document.querySelector(selector)?.getAttribute("aria-pressed") === "true").length;
+    expect(auxToggle.getAttribute("data-studio-aux-active-count")).toBe(String(5 + livePressed));
+    expect(auxToggle.textContent).toContain(`옵션 · ${5 + livePressed}개 켜짐`);
     expect(toolbar.getAttribute("data-studio-compact-aux-collapsed")).toBe("false");
     fireEvent.click(auxToggle);
     expect(auxToggle.getAttribute("aria-expanded")).toBe("false");

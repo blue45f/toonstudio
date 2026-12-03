@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Compass, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Search } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { cx } from "@/shared/lib/cx";
@@ -10,7 +10,6 @@ import Link from "@/shared/navigation/router-link";
 
 import {
   CREATOR_JOURNEY_STAGES,
-  accentToneBadgeClasses,
   accentToneChipClasses,
   resolvePageRoleJourney,
 } from "./page-role-journey-map";
@@ -137,19 +136,9 @@ export function PageRoleAndJourneyNavigator({
                   accentToneChipClasses(stage.accentTone, isCurrent),
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className={cx(
-                    "grid size-6 shrink-0 place-items-center rounded-lg border font-mono text-[11px] font-bold tabular-nums",
-                    isCurrent
-                      ? accentToneBadgeClasses(stage.accentTone)
-                      : isCompleted
-                        ? "border-success/40 bg-success-soft text-success"
-                        : "border-line bg-panel text-fg-3",
-                  )}
-                >
-                  {isCompleted ? <Check size={12} strokeWidth={2.25} /> : stage.stepCode}
-                </span>
+                {isCompleted ? (
+                  <Check aria-hidden="true" size={14} strokeWidth={2.25} className="shrink-0 text-success" />
+                ) : null}
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-semibold leading-tight text-fg">
                     {stageLabel}
@@ -168,17 +157,8 @@ export function PageRoleAndJourneyNavigator({
 
       <div className="mt-2.5 flex flex-col gap-2.5 border-t border-line/80 pt-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 flex-1">
+          {/* 단계 배지(알약)는 그리지 않는다: 여러 화면에서 화면 뜻과 어긋났다(알림·서재에 'AI 고객센터'). 현재 단계는 위 목록이 말한다. */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              data-accent-tone={entry.accentTone}
-              className={cx(
-                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all]",
-                accentToneBadgeClasses(entry.accentTone),
-              )}
-            >
-              <Compass size={12} strokeWidth={1.8} aria-hidden="true" />
-              <span>{isKo ? entry.stageBadgeKo : entry.stageBadgeEn}</span>
-            </span>
             <span className="text-[11px] font-semibold text-fg-3 [word-break:keep-all]">
               {bt("이 페이지에서 할 일", "What you do here")} · {isKo ? entry.pageLabelKo : entry.pageLabelEn}
             </span>
@@ -195,7 +175,7 @@ export function PageRoleAndJourneyNavigator({
                 accentToneChipClasses("market", paletteOpen),
               )}
             >
-              <Search size={14} strokeWidth={2} aria-hidden="true" className="shrink-0 text-warning" />
+              <Search size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-fg-3" />
               <span>
                 {bt("소재 검색", "Assets")}
                 <span className="hidden sm:inline"> (⌘⇧K)</span>
@@ -276,16 +256,6 @@ export function PageRoleAndJourneyNavigator({
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3 py-1.5 text-xs font-semibold text-fg-2 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2">
-            <span
-              data-accent-tone={entry.accentTone}
-              className={cx(
-                "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all]",
-                accentToneBadgeClasses(entry.accentTone),
-              )}
-            >
-              <Compass size={12} strokeWidth={1.8} aria-hidden="true" />
-              <span>{isKo ? entry.stageBadgeKo : entry.stageBadgeEn}</span>
-            </span>
             <span className="truncate text-fg [word-break:keep-all]">
               {isKo ? entry.pageLabelKo : entry.pageLabelEn}
             </span>

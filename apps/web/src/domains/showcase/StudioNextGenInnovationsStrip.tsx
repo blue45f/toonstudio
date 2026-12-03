@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Code2, Layers } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Code2 } from "lucide-react";
 import { useState } from "react";
 
 import type { BilingualText } from "./competitor-benchmark-data";
@@ -13,13 +13,9 @@ export interface StudioNextGenInnovationsStripProps {
 
 interface NextGenInnovationCardSpec {
   readonly id: "neural-memory" | "crossmedia-ip" | "rights-ledger" | "live-palette";
-  readonly ordinal: string;
-  readonly spriteSrc: string;
-  readonly fallbackSpriteSrc: string;
   readonly statusToneClass: "ts-status-good" | "ts-status-cool" | "ts-status-accent";
   readonly statusBadge: BilingualText;
   readonly title: BilingualText;
-  readonly spriteAlt: BilingualText;
   readonly summary: BilingualText;
   readonly technicalNote: BilingualText;
   readonly modules: readonly string[];
@@ -30,13 +26,9 @@ interface NextGenInnovationCardSpec {
 const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
   {
     id: "neural-memory",
-    ordinal: "01",
-    spriteSrc: "/assets/studio/vibrant-sprites/innov-neural-memory.webp",
-    fallbackSpriteSrc: "/assets/studio/vibrant-sprites/emblem-studio.webp",
     statusToneClass: "ts-status-good",
     statusBadge: { ko: "구현 완료 · OPFS WAL", en: "Live · OPFS WAL" },
     title: { ko: "시각 기억 기반 무한 캔버스 히스토리", en: "Visual-Memory Infinite Canvas History" },
-    spriteAlt: { ko: "무한 캔버스 히스토리 OPFS WAL 스프라이트", en: "Infinite canvas history OPFS WAL sprite" },
     summary: {
       ko: "최근 20단계는 RAM에서 즉시 되돌리고 초과 이력은 델타 압축해 OPFS WAL로 무제한 스필해요. 강제 새로고침 뒤에도 CRC-32·SHA-256 검증으로 0손실 복구해요.",
       en: "Keeps 20 hot undo steps in RAM and spills older deltas to OPFS WAL indefinitely, recovering with zero loss after forced reloads via CRC-32 and SHA-256 verification.",
@@ -54,13 +46,9 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
   },
   {
     id: "crossmedia-ip",
-    ordinal: "02",
-    spriteSrc: "/assets/studio/vibrant-sprites/innov-crossmedia-ip.webp",
-    fallbackSpriteSrc: "/assets/studio/vibrant-sprites/tech-remotion.webp",
     statusToneClass: "ts-status-cool",
     statusBadge: { ko: "구현 완료 · 6방향 엔진", en: "Live · 6-Way Engine" },
     title: { ko: "크로스-미디어 IP 자동 변환기", en: "Cross-Media IP Auto-Transformer" },
-    spriteAlt: { ko: "크로스-미디어 IP 변환 파이프라인 스프라이트", en: "Cross-media IP transformer pipeline sprite" },
     summary: {
       ko: "웹툰 원고 한 편을 Remotion 숏폼 트레일러, 3D 씬, Unity·Unreal·Godot·Phaser 게임 소재로 자동 변환해요. 3단계 LOD, 4/8방향 아틀라스, Ink·Yarn 대사 JSON을 생성해요.",
       en: "Transforms one webtoon episode into Remotion trailers, 3D scenes, and Unity, Unreal, Godot and Phaser assets with 3-tier LODs, 4/8-way atlases, and Ink/Yarn dialogue JSON.",
@@ -78,13 +66,9 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
   },
   {
     id: "rights-ledger",
-    ordinal: "03",
-    spriteSrc: "/assets/studio/vibrant-sprites/innov-rights-ledger.webp",
-    fallbackSpriteSrc: "/assets/studio/vibrant-sprites/emblem-benchmark.webp",
     statusToneClass: "ts-status-accent",
     statusBadge: { ko: "구현 완료 · 출고 게이트", en: "Live · Export Gate" },
     title: { ko: "작화 증명 · 권리 BOM 저작권 원장", en: "Human Craft Proof & Rights BOM Ledger" },
-    spriteAlt: { ko: "작화 증명과 권리 BOM 저작권 원장 스프라이트", en: "Human craft proof and Rights BOM ledger sprite" },
     summary: {
       ko: "수작업 획 비중을 기록하는 인간 작화 증명서, 외주·시사 유출을 추적하는 비가시적 포렌식 워터마크, 출고 전 소재 라이선스를 검증하는 권리 BOM 원장을 통합했어요.",
       en: "Combines Human Craft Certificates for hand-drawn stroke share, Stealth Forensic Watermarks for leak tracing, and pre-export Rights BOM license verification.",
@@ -102,13 +86,9 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
   },
   {
     id: "live-palette",
-    ordinal: "04",
-    spriteSrc: "/assets/studio/vibrant-sprites/innov-live-palette.webp",
-    fallbackSpriteSrc: "/assets/studio/vibrant-sprites/tech-webgpu.webp",
     statusToneClass: "ts-status-good",
     statusBadge: { ko: "구현 완료 · WGSL SIMD", en: "Live · WGSL SIMD" },
     title: { ko: "실시간 7밴드 분광 안료 혼색(KM7)", en: "Real-Time 7-Band Spectral Pigment Mixing (KM7)" },
-    spriteAlt: { ko: "실시간 7밴드 분광 안료 팔레트 스프라이트", en: "Real-time 7-band spectral pigment palette sprite" },
     summary: {
       ko: "420–670nm 7밴드를 vec4<f32> 2레지스터로 패킹한 100% 클린룸 Kubelka-Munk WGSL 커널이에요. 외부 독점 LUT 없이 감산 혼색과 광학 글레이징을 실시간 연산해요.",
       en: "Clean-room 420-670nm 7-band Kubelka-Munk WGSL kernel packed into two vec4<f32> SIMD registers, computing subtractive pigment mixing and glazing without proprietary LUTs.",
@@ -128,7 +108,6 @@ const INNOVATION_CARDS: readonly NextGenInnovationCardSpec[] = [
 
 const STRIP_COPY = {
   ko: {
-    eyebrow: "CORE STUDIO ARCHITECTURE",
     heading: "저장소 구현 4대 핵심 아키텍처",
     subtitle: "저장소에 실제 구현·연결된 4대 핵심 엔진이에요. 카드별 상세 보기로 실제 모듈 경로와 구현 구조를 바로 확인할 수 있어요.",
     toggleOpen: "구현 모듈·구조 보기",
@@ -137,7 +116,6 @@ const STRIP_COPY = {
     architectureLabel: "핵심 구현 구조",
   },
   en: {
-    eyebrow: "CORE STUDIO ARCHITECTURE",
     heading: "4 Core Implemented Studio Engines",
     subtitle: "Four core engines implemented and wired in this repository. Toggle any card to inspect real repository module paths, architecture notes and live links.",
     toggleOpen: "Inspect modules & architecture",
@@ -150,7 +128,6 @@ const STRIP_COPY = {
 export function StudioNextGenInnovationsStrip({ locale }: StudioNextGenInnovationsStripProps) {
   const copy = STRIP_COPY[locale];
   const [expandedIds, setExpandedIds] = useState<Readonly<Record<string, boolean>>>({});
-  const [failedSprites, setFailedSprites] = useState<Readonly<Record<string, boolean>>>({});
   const toggleDetail = (id: NextGenInnovationCardSpec["id"]) =>
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
 
@@ -160,10 +137,6 @@ export function StudioNextGenInnovationsStrip({ locale }: StudioNextGenInnovatio
       aria-labelledby="benchmark-nextgen-innovations-heading"
       className="ts-showcase-reveal space-y-4"
     >
-      <div className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-accent uppercase">
-        <Layers size={14} aria-hidden="true" />
-        <span>{copy.eyebrow}</span>
-      </div>
       <h2 id="benchmark-nextgen-innovations-heading" className="text-xl font-bold text-fg sm:text-2xl">
         {copy.heading}
       </h2>
@@ -172,41 +145,21 @@ export function StudioNextGenInnovationsStrip({ locale }: StudioNextGenInnovatio
       <div className="grid gap-4 md:grid-cols-2">
         {INNOVATION_CARDS.map((card) => {
           const isOpen = Boolean(expandedIds[card.id]);
-          const spriteSrc = failedSprites[card.id] ? card.fallbackSpriteSrc : card.spriteSrc;
           const panelId = `nextgen-innov-detail-${card.id}`;
 
           return (
             <article
               key={card.id}
               data-testid={`nextgen-innov-card-${card.id}`}
-              className="ts-showcase-sprite-card flex flex-col justify-between rounded-3xl p-5"
+              className="ts-showcase-sprite-card flex flex-col justify-between rounded-xl p-5"
             >
               <div>
-                <div className="flex items-start gap-4">
-                  <div className="ts-showcase-emblem-frame h-18 w-18 shrink-0 rounded-2xl p-2">
-                    <img
-                      src={spriteSrc}
-                      alt={card.spriteAlt[locale]}
-                      width={60}
-                      height={60}
-                      loading="lazy"
-                      decoding="async"
-                      onError={() =>
-                        setFailedSprites((prev) => (prev[card.id] ? prev : { ...prev, [card.id]: true }))
-                      }
-                      className="h-14 w-14 object-contain"
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-fg-3">#{card.ordinal}</span>
-                      <span className={cn("ts-status-pill", card.statusToneClass)}>
-                        <CheckCircle2 size={12} aria-hidden="true" />
-                        {card.statusBadge[locale]}
-                      </span>
-                    </div>
-                    <h3 className="mt-1.5 text-base font-bold text-fg">{card.title[locale]}</h3>
-                  </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-bold text-fg">{card.title[locale]}</h3>
+                  <span className={cn("ts-status-pill", card.statusToneClass)}>
+                    <CheckCircle2 size={12} aria-hidden="true" />
+                    {card.statusBadge[locale]}
+                  </span>
                 </div>
                 <p className="mt-3 text-xs leading-5 text-fg-2 sm:text-sm sm:leading-6">{card.summary[locale]}</p>
               </div>

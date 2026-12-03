@@ -27,7 +27,7 @@ export function FortuneStoryPortal({ onNavigate, compact = false, cast = "ara", 
     <div className="fo-comic-cover" aria-label="달빛 작업실의 오리지널 웹툰 일러스트">
       <div className="fo-comic-caption"><span>EP. 01</span><span>달빛 아래, 나의 첫 장</span><BookOpen size={15} /></div>
       <div className="fo-cover-art"><FortuneSceneArt theme={intent.theme} /><span className="fo-comic-sfx" aria-hidden="true">반짝!</span><div className="fo-cover-dialogue" aria-live="polite"><strong>{intent.title}</strong><p>{intent.line}</p></div></div>
-      <div className="fo-comic-ending"><span>TO BE CONTINUED</span><span>결말은, 당신의 손끝에서. ↗</span></div>
+      <div className="fo-comic-ending"><span>다음 이야기는</span><span>결말은, 당신의 손끝에서. ↗</span></div>
     </div>
     <section className="fo-intent-picker" aria-labelledby="fo-intent-title">
       <div className="fo-intent-title"><h2 id="fo-intent-title">어떤 장면이 필요한가요?</h2><span>지금의 마음으로 골라요</span></div>

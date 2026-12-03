@@ -7,7 +7,6 @@
   width: min(100%, 76rem);
 }
 .sitemap-menu-header { margin-block: 0 1.25rem; }
-.sitemap-menu-eyebrow { color: var(--color-accent); font-size: .8125rem; font-weight: 700; }
 .sitemap-menu-header h1 { margin-block: .4rem .6rem; color: var(--color-fg); font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 750; letter-spacing: -.035em; line-height: 1.35; word-break: keep-all; }
 .sitemap-menu-header > p:last-child { color: var(--color-fg-2); font-size: .9375rem; line-height: 1.6; }
 .sitemap-menu-start, .sitemap-menu-sections, .sitemap-menu-destinations { display: grid; gap: .625rem; }
@@ -92,7 +91,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid var(--color-line);
-  border-radius: 999px;
+  border-radius: .5rem;
   padding: .4rem .875rem;
   background: var(--color-panel);
   color: var(--color-fg-2);
@@ -100,9 +99,9 @@
   font-weight: 650;
 }
 .sitemap-v4-chip.is-active {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--color-fg-2);
+  background: var(--color-raised);
+  color: var(--color-fg);
 }
 
 .sitemap-v4-grid {
@@ -152,11 +151,7 @@
 }
 .sitemap-v4-domain-count {
   flex-shrink: 0;
-  border-radius: 999px;
-  border: 1px solid var(--color-line);
-  padding: .2rem .625rem;
-  background: var(--color-card);
-  color: var(--color-accent);
+  color: var(--color-fg-3);
   font-size: .75rem;
   font-weight: 700;
 }
@@ -174,10 +169,10 @@
   align-items: flex-start;
   justify-content: center;
   gap: .3rem;
-  border: 1px solid var(--color-line);
-  border-radius: .75rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
   padding: .55rem .75rem;
-  background: var(--color-card);
+  background: transparent;
   color: var(--color-fg);
   text-decoration: none;
   transition: border-color 120ms, background-color 120ms;
@@ -185,17 +180,6 @@
 .sitemap-v4-direct-link > span { width: 100%; min-width: 0; }
 .sitemap-v4-direct-link strong { font-size: .8125rem; line-height: 1.35; word-break: keep-all; }
 .sitemap-v4-direct-link small { margin-top: .125rem; font-size: .72rem; line-height: 1.35; word-break: keep-all; }
-.sitemap-v4-direct-link > code {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border-radius: .375rem;
-  padding: .1rem .375rem;
-  background: var(--color-panel);
-  color: var(--color-fg-2);
-  font-size: .6875rem;
-}
 .sitemap-v4-empty {
   display: flex;
   flex-wrap: wrap;

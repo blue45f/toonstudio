@@ -1,5 +1,7 @@
 import { MoreHorizontal } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import type { LucideIcon } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -14,8 +16,15 @@ export interface StudioDrawingClarityAction {
   readonly run: (trigger: HTMLElement) => void;
 }
 
+/** 더보기 시트 맨 위 한 줄에 아이콘과 함께 두는 명령. */
+export interface StudioDrawingClarityQuickAction extends StudioDrawingClarityAction {
+  readonly icon: LucideIcon;
+  readonly pressed?: boolean;
+  readonly dataAttributes?: Readonly<Record<`data-${string}`, string>>;
+}
+
 /** 화면 크기가 달라져도 같은 이름과 실제 명령을 가진 더보기 하나를 유지한다. */
-export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterItems, triggerRef, panel, presentation = "menu" }: {
+export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterItems, triggerRef, panel, presentation = "menu", quick, quickNode, quickModeSlot }: {
   readonly id: string;
   readonly hostId: string;
   readonly purpose: string;
@@ -24,6 +33,10 @@ export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterI
   readonly triggerRef?: RefObject<HTMLElement | null>;
   readonly panel?: string | null;
   readonly presentation?: "menu" | "tasks";
+  /** tasks 시트 맨 위 한 줄. */
+  readonly quick?: readonly StudioDrawingClarityQuickAction[];
+  readonly quickNode?: ReactNode;
+  readonly quickModeSlot?: boolean;
 }) {
   const bt = useBilingual("studio.drawingClarity"), host = useStudioChromePortalTarget(hostId);
   const ownTrigger = useRef<HTMLElement>(null), trigger = triggerRef ?? ownTrigger;
@@ -121,10 +134,11 @@ export function StudioDrawingClarityMore({ id, hostId, purpose, actions, filterI
   return <>{host ? createPortal(menu, host) : menu}
     {open && presentation === "tasks" && typeof document !== "undefined" ? createPortal(<StudioDrawingClarityTaskDialog id={id}
       title={bt("원고 도구", "Draft tools")} kind="tools" returnFocus={() => trigger.current} onClose={() => setOpen(false)}>
-      {(finish) => <StudioDrawingClarityTaskActions actions={actions} filterItems={filterItems} run={(action) => {
-        const source = trigger.current;
-        if (source) finish(() => action.run(source), action.id === "character3d" || action.id === "expanded");
-      }} />}
+      {(finish) => <StudioDrawingClarityTaskActions actions={actions} filterItems={filterItems} quick={quick} quickNode={quickNode} quickModeSlot={quickModeSlot}
+        onQuickNode={() => finish()} run={(action) => {
+          const source = trigger.current;
+          if (source) finish(() => action.run(source), action.id === "character3d" || action.id === "expanded");
+        }} />}
     </StudioDrawingClarityTaskDialog>, document.body) : null}
   </>;
 }

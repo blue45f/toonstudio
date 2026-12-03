@@ -71,49 +71,39 @@ describe("통합 랭킹 페이지", () => {
     expect(heading.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("여덟 가지 관점으로 작품을 찾아보세요.")).toBeTruthy();
     expect(screen.queryByText("현재 축:")).toBeNull();
-    expect(screen.getByTestId("ranking-quick-axes")).toBeTruthy();
-    const simulator = screen.getByTestId("ranking-rea-formula-simulator-bar");
-    expect(simulator).toBeTruthy();
-    expect(simulator.closest("details")?.open).toBe(false);
-    expect(within(simulator.closest("details") as HTMLElement).getByText("집계 기준 보기")).toBeTruthy();
-    expect(screen.getByTestId("ranking-rea-formula-status").textContent).toContain("조회·완독·관심 변화를 반영한 순위 기준");
-    expect(simulator.textContent).not.toMatch(/Score =|REA|빌리빌리|AniList/u);
+    // 순위를 바꾸지 않는 가짜 조작(집계 기준 시뮬레이터)과 보드 탭을 되풀이하는 바로가기는 두지 않는다.
+    expect(screen.queryByTestId("ranking-rea-formula-simulator-bar")).toBeNull();
+    expect(screen.queryByTestId("ranking-rea-stream-modes")).toBeNull();
+    expect(screen.queryByTestId("ranking-quick-axes")).toBeNull();
+    // 장식 엠블럼과 숫자 머리말 안내는 걷어 냈다.
+    expect(screen.queryByTestId("ranking-hero-emblem-strip")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/4초|4s Ranking/u);
   });
 
-  it("영어 로케일(en)에서 스트림·빠른 관점·산식 시뮬레이터에 한글이 누수되지 않고 44px 최소 높이를 지킨다", () => {
+  it("영어 로케일(en)에서 보조 메뉴에 한글이 누수되지 않고 44px 최소 높이를 지킨다", () => {
     useI18n.setState({ lang: "en" });
     renderPage();
 
-    const streamModes = screen.getByTestId("ranking-rea-stream-modes");
-    const quickAxes = screen.getByTestId("ranking-quick-axes");
-    const simulator = screen.getByTestId("ranking-rea-formula-simulator-bar");
-
-    expect(streamModes.textContent).not.toMatch(/[가-힣]/u);
-    expect(quickAxes.textContent).not.toMatch(/[가-힣]/u);
-    expect(simulator.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("ranking-create-bridge").textContent).not.toMatch(/[가-힣]/u);
-
-    for (const axisLink of within(quickAxes).getAllByRole("link")) {
-      expect(axisLink.className).toContain("min-h-11");
-      expect(axisLink.className).not.toContain("min-h-8");
-    }
-    for (const btn of within(simulator).getAllByRole("button")) {
-      expect(btn.className).toContain("min-h-11");
+    const createBridge = screen.getByTestId("ranking-create-bridge");
+    expect(createBridge.textContent).not.toMatch(/[가-힣]/u);
+    expect(createBridge.className).toContain("min-h-11");
+    const disclosures = Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-site-disclosure]"));
+    for (const disclosure of disclosures) {
+      expect(disclosure.querySelector("summary")?.textContent ?? "").not.toMatch(/[가-힣]/u);
     }
   });
 });
 
 
-it("보드 뒤에 스트림과 산식 도구를 접어 두고 기존 도구를 유지한다", () => {
+it("보드 뒤의 보조 메뉴는 접어 두고, 채운 강조색 단추를 더하지 않는다", () => {
   renderPage();
   const board = screen.getByTestId("ranking-board");
-  const tools = screen.getByTestId("ranking-rea-formula-simulator-bar");
-  const disclosure = tools.closest("details");
+  const createBridge = screen.getByTestId("ranking-create-bridge");
+  const disclosure = createBridge.closest("details");
   expect(disclosure?.open).toBe(false);
-  expect(board.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(tools.querySelectorAll('[data-testid^="ranking-rea-engine-"]')).toHaveLength(4);
-  expect(tools.querySelectorAll('[data-testid^="ranking-rea-window-"]')).toHaveLength(3);
-  expect(screen.getByTestId("ranking-rea-stream-modes").querySelectorAll("a")).toHaveLength(4);
+  expect(board.compareDocumentPosition(createBridge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  // 상태 접두사(hover:·active:) 없는 바탕 채움만 본다.
+  expect(createBridge.className.split(/\s+/u)).not.toContain("bg-accent");
 });
 
 it("다음 행동은 카드 대신 간결한 링크로 제공하고 상세 설명을 접근성 이름에 보존한다", () => {
@@ -157,12 +147,19 @@ it("상위 3편 스포트라이트 카드가 세로 플렉스+2열 본문(.ranki
   expect(pageSource).toContain('className="ranking-top3-grid ink-cascade mb-5 w-full"');
 });
 
-it("산식 설명과 집계 기준 시뮬레이터를 중첩 없는 단일 SiteDisclosure로 통합한다", () => {
+it("산식 설명은 중첩 없는 단일 SiteDisclosure에 둔다", () => {
   const { container } = renderPage();
   const disclosures = Array.from(container.querySelectorAll<HTMLDetailsElement>("details[data-site-disclosure]"));
   expect(disclosures).toHaveLength(2);
   const formulaDisclosure = disclosures[0];
   expect(formulaDisclosure?.querySelector("details")).toBeNull();
   expect(within(formulaDisclosure as HTMLElement).getByText("산식 본문")).toBeTruthy();
-  expect(within(formulaDisclosure as HTMLElement).getByTestId("ranking-rea-formula-simulator-bar")).toBeTruthy();
+});
+
+it("영어 화면에서는 제목·숨은 보드 제목을 영어로 보여 준다", () => {
+  useI18n.setState({ lang: "en" });
+  renderPage();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Rankings");
+  expect(screen.getByRole("heading", { level: 2, name: "Ranking board" })).toBeTruthy();
+  expect(screen.queryByText("통합 랭킹")).toBeNull();
 });

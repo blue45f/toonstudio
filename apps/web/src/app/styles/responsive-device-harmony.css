@@ -108,27 +108,17 @@ body,
   object-fit: cover;
 }
 
-/* 태블릿·모바일(<= 1023px): 터치 타깃 바닥선과 히어로 삽화 과점유 방지 */
+/* 태블릿·모바일(<= 1023px): 터치 타깃 바닥선 */
 @media (max-width: 1023px) {
   [data-responsive-action] {
     min-inline-size: var(--touch-target-min);
     min-block-size: var(--touch-target-min);
     touch-action: manipulation;
   }
-
-  #main-content :where([data-home-band="hero"] img, .public-footer-invitation__art, [data-responsive-hero-media]) {
-    max-block-size: var(--media-hero-max-block);
-    object-fit: cover;
-  }
 }
 
-/* 모바일(<= 639px): 대형 장식 일러스트·배지 아이콘 밀집 완화 */
+/* 모바일(<= 639px): 배지 아이콘 밀집 완화 */
 @media (max-width: 639px) {
-  #main-content :where(.public-footer-invitation) {
-    min-block-size: 17.5rem;
-    border-radius: var(--media-thumb-radius);
-  }
-
   #main-content :where(svg.lucide) {
     max-inline-size: var(--icon-lg);
     max-block-size: var(--icon-lg);
@@ -255,41 +245,11 @@ body,
     touch-action: manipulation;
   }
 
-  .reference-dashboard,
-  .vivid-hero,
-  .vivid-hero-actions,
-  .vivid-hero-kpis,
-  .vivid-hero-cues,
-  .vivid-task-grid,
-  .vivid-journey ol,
-  .atelier-stage-modes,
-  .atelier-stage-controls-dock,
-  .atelier-lighting-pills,
-  .atelier-journey-steps,
-  .atelier-journey-preview,
-  .hip-proof-grid,
-  .hip-scene-stages,
-  .hip-devices-grid,
-  .home-wow-showcase,
-  .hwow-workspace,
-  .hwow-mood-swatches,
-  .hwow-curtain-steps,
-  .hwow-pigment-grid,
-  .hwow-lighting-grid,
-  .hwow-tailor-grid,
-  .hwow-demo-secondary-row,
-  .rd-core-grid,
-  .rd-core-card,
-  .rd-v2-bento-grid,
-  .rd-quick-grid {
+  .reference-dashboard {
     grid-template-columns: minmax(0, 1fr) !important;
     min-width: 0;
     max-inline-size: 100%;
     gap: 0.5rem;
-  }
-
-  .atelier-stage-medallion-dock {
-    display: none;
   }
 }
 

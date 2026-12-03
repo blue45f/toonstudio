@@ -5,7 +5,6 @@ import { type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioPublishVisualJourney } from "../StudioPublishVisualJourney";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { StudioProjectLibraryEmptyVisual } from "./StudioProjectLibraryEmptyVisual";
@@ -50,21 +49,5 @@ describe("Studio visual guidance", () => {
     view.unmount();
     render(<StudioWorkspaceContextCoach surface="bg3d" />);
     expect(screen.queryByText("3D 배경은 세 가지만 기억하면 돼요.")).toBeNull();
-  });
-});
-
-describe("Studio publish visual journey", () => {
-  it("lets the visual journey select the existing publish state-machine step", () => {
-    const onSelect = vi.fn();
-    render(
-      <StudioPublishVisualJourney
-        activeStep="content"
-        onSelect={onSelect}
-      />,
-    );
-
-    expect(screen.getByRole("button", { name: /원고를 독자가 볼 순서로 정리/ }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: /공개 범위와 시점을 결과 기준으로 선택/ }));
-    expect(onSelect).toHaveBeenCalledWith("distribution");
   });
 });

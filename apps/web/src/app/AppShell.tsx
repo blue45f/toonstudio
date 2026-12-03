@@ -4,7 +4,6 @@ import { useLocation } from "react-router-dom";
 import { RouteEnterMotion } from "./RouteEnterMotion";
 import { RouteScrollRestoration } from "./RouteScrollRestoration";
 import { AppRouter } from "./routes/AppRouter";
-import { shouldShowEntryIntro } from "./entry-intro-policy";
 import { resolveShellChrome, usesFloatingServiceNotice } from "./shell-chrome-policy";
 import { SpatialCampusFrame } from "./spatial-campus/SpatialCampusFrame";
 import {
@@ -112,11 +111,6 @@ const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/St
 const PwaConnectionPulse = lazy(() =>
   import("@/shared/pwa/PwaConnectionPulse").then((mod) => ({
     default: mod.PwaConnectionPulse,
-  })),
-);
-const EntryIntro = lazy(() =>
-  import("@/shared/components/EntryIntro").then((mod) => ({
-    default: mod.EntryIntro,
   })),
 );
 const SiteConnectionNotice = lazy(() =>
@@ -297,8 +291,6 @@ export function AppShell({
       <RouteScrollRestoration />
       <RouteEnterMotion enabled={taskRoute === null && !immersiveVirtualExperience && !immersiveReader} />
       <CreatorContinuityTracker />
-      {/* 진입 브랜드 인트로(단일 시스템) — 본문 위에 입력 비차단 오버레이로만 얹힌다. */}
-      <Suspense fallback={null}>{shouldShowEntryIntro(pathname, search) ? <EntryIntro /> : null}</Suspense>
       <SiteExperienceFrame enabled={enhancedSite}>
         {/* main의 형제로 두어 콘텐츠 뒤(음수 z-index) 배경에만 그린다. */}
         {ambientBackdrop ? (

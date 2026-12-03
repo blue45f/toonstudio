@@ -31,9 +31,20 @@ html[data-studio-canvas-only="true"] body {
 /* 창작 편집기는 작은 버튼의 눌림 축소가 시선을 캔버스에서 떼고 펜/터치 조작의
    정밀 피드백과도 충돌한다. Studio 범위에서만 transform 기반 클릭 효과를 끄고,
    일반 사이트의 버튼·카드 피드백은 그대로 유지한다. 필요한 특수 조작은 명시적으로
-   data-studio-allow-press-feedback="true"를 달아 다시 허용할 수 있다. */
-[data-studio-editor="true"] button:active:not([data-studio-allow-press-feedback="true"]) {
+   data-studio-allow-press-feedback="true"를 달아 다시 허용할 수 있다.
+   사이트 공통 눌림(atelier-motion.css)은 transform이 아니라 독립 속성 scale을 쓰므로
+   둘 다 끈다. 버튼만이 아니라 더보기(<summary>, atelier-motion의 details > summary:active)와
+   role="button"·role="tab" 누름 대상도 같은 이유로 줄이지 않는다. */
+[data-studio-editor="true"] :is(button, summary, [role="button"], [role="tab"]):active:not([data-studio-allow-press-feedback="true"]) {
   transform: none !important;
+  scale: none !important;
+}
+
+/* 혼자 그리는 쉬는 상태에서는 캔버스 위에 떠 있는 조작을 가장자리 굵기·불투명도만 남긴다.
+   데스크톱·태블릿 심플 크롬은 상단 바에 배율 칩이 있으므로 왼쪽 아래 배율 알약(확대·축소·맞춤)을
+   겹쳐 띄우지 않는다. 확대·축소·화면 맞춤은 보기 메뉴와 =·-·Home 단축키로 그대로 닿는다. */
+[data-studio-drawing-clarity="true"]:not([data-studio-drawing-clarity-mobile="true"]) [data-studio-status-bar="true"] {
+  display: none !important;
 }
 
 /* ============================================================

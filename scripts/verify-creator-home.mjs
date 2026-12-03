@@ -5,6 +5,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { chromium, expect } from "@playwright/test";
 
+import { assertPublicHomeReelPause } from "./lib/public-home-browser-contract.mjs";
+
 const origin = process.env.CREATOR_HOME_ORIGIN || "http://127.0.0.1:4173";
 const output = "artifacts/creator-home";
 mkdirSync(output, { recursive: true });
@@ -75,7 +77,7 @@ try {
     const errors = [];
     const videoRequests = [];
     page.on("pageerror", (error) => errors.push(String(error)));
-    page.on("request", (request) => { if (/\.mp4(?:\?|$)/.test(request.url())) videoRequests.push(request.url()); });
+    page.on("request", (request) => { if (/\.mp4(?:\?|$)|\/brand\/home-scene-reel\//.test(request.url())) videoRequests.push(request.url()); });
     await page.goto(`${origin}/about/studio`, { waitUntil: "domcontentloaded", timeout: 60000 });
     await page.locator('[data-creator-home="production-first"]').waitFor({ timeout: 60000 });
     await page.evaluate(() => document.fonts.ready);
@@ -113,11 +115,54 @@ try {
     );
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: `${output}/${name}.png`, fullPage: true, animations: "disabled" });
+
+    // 공개 홈(/): 움직임 줄이기에서는 영상 요소도 mp4 요청도 없고, 밴드는 등장 연출 없이 끝 상태로 그린다.
+    await page.goto(`${origin}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    await page.locator('[data-reference-dashboard="true"]').waitFor({ timeout: 60000 });
+    assert.equal(await page.locator("h1").count(), 1, `Home must keep one h1: ${name}`);
+    assert.deepEqual(
+      await page.locator("[data-home-band]").evaluateAll((bands) => bands.map((band) => band.getAttribute("data-home-band"))),
+      ["hero", "start", "try", "proof", "finale"],
+      `Home bands: ${name}`,
+    );
+    for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += height) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await page.waitForTimeout(120);
+    }
+    assert.equal(await page.locator("video").count(), 0, `Reduced-motion home must not mount video: ${name}`);
+    assert.equal(videoRequests.length, 0, `Reduced-motion home must not download video: ${name}`);
+    // 히어로 원고 무대: 움직임 줄이기에서는 애니메이션 없이 끝 그림으로 서 있고, 예전 AI 영상 경로는 요청하지 않는다.
+    assert.equal(
+      await page.evaluate(() => document.getAnimations().filter((animation) => animation.effect?.target?.closest?.(".home-reel-scene")).length),
+      0,
+      `Reduced-motion home stage must not animate: ${name}`,
+    );
+    assert.equal(await page.locator(".home-reel__stage img, .home-reel__stage video").count(), 0, `Home stage is inline SVG only: ${name}`);
+    assert.deepEqual(
+
+      [...new Set(await page.locator("[data-reveal]").evaluateAll((bands) => bands.map((band) => band.getAttribute("data-reveal"))))],
+      ["static"],
+      `Reduced-motion home bands must render their end state: ${name}`,
+    );
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `Home overflow: ${name}`);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: `${output}/home-${name}.png`, fullPage: true, animations: "disabled" });
     assert.deepEqual(errors, [], `Uncaught page errors: ${name}`);
     results.push({ check: name, viewport: [width, height], locale, theme, noHorizontalOverflow: true, headlineWithinViewport: true, footerBrandVerified: true, uncaughtErrors: errors });
     await context.close();
     currentPage = undefined;
   }
+  // 움직임을 켠 방문자: 멈춤을 누르면 장면 하나 길이보다 오래 기다려도 장면이 넘어가지 않는다.
+  currentName = "motion-pause";
+  const motionContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "ko-KR", reducedMotion: "no-preference" });
+  const motionPage = await motionContext.newPage();
+  currentPage = motionPage;
+  await motionPage.goto(`${origin}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await motionPage.locator(".home-reel-scene").first().waitFor({ state: "attached", timeout: 60000 });
+  await assertPublicHomeReelPause(motionPage);
+  results.push({ check: "motion-pause", viewport: [1440, 900], pausedSceneHeld: true });
+  await motionContext.close();
+  currentPage = undefined;
 } catch (error) {
   failure = String(error);
   if (currentPage && !currentPage.isClosed()) {

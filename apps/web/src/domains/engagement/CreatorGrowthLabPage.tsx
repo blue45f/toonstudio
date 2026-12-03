@@ -7,11 +7,9 @@ import {
   FlaskConical,
   Play,
   Plus,
-  ShieldCheck,
   Trash2,
   UserPlus,
   UsersRound,
-  Wallet,
 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -26,7 +24,6 @@ import {
 import { useEngagement, useEngagementHydrated } from "./engagement-store";
 
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -45,6 +42,15 @@ const EVENT_BUTTONS: readonly { event: GrowthMetricEvent; label: string }[] = [
   { event: "starts", label: "읽기 시작" },
   { event: "completes", label: "완독" },
   { event: "subscribes", label: "구독" },
+];
+
+const GROWTH_LINKS: readonly (readonly [string, string])[] = [
+  ["/studio/analytics", "창작자 애널리틱스"],
+  ["/creator/revenue", "수익·정산 대시보드"],
+  ["/creator/membership", "멤버십 설정"],
+  ["/creator/early-access", "유료 미리보기"],
+  ["/showcase/promo", "홍보 영상 만들기"],
+  ["/studio/growth-ip", "작가 성장·IP 확장"],
 ];
 
 function percent(value: number): string {
@@ -109,7 +115,7 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
   const summary = useMemo(() => summarizeGrowthExperiments(experiments), [experiments]);
   const subscribeRate = summary.opens > 0 ? summary.subscribes / summary.opens : 0;
   return (
-    <section aria-label="프로젝트 지표 요약" className="rounded-3xl border border-line bg-card p-5 sm:p-6">
+    <section aria-label="프로젝트 지표 요약">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-black text-fg">프로젝트 지표 요약</h2>
@@ -118,14 +124,12 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
             {summary.experimentCount === 0 ? " 실험을 만들면 합계가 쌓여요." : null}
           </p>
         </div>
-        <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.65rem] font-bold text-fg-3">
-          집계 데이터만 표시
-        </span>
+        <span className="text-xs text-fg-3">집계 데이터만 표시</span>
       </div>
-      <dl className="mt-4 grid gap-2 sm:grid-cols-3">
+      <dl className="mt-4 grid gap-2 sm:grid-cols-2">
         <div className="rounded-2xl border border-line bg-panel p-4">
           <dt className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
-            <Eye size={14} className="text-accent" aria-hidden="true" /> 조회
+            <Eye size={14} className="text-fg-3" aria-hidden="true" /> 조회
           </dt>
           <dd className="numeral mt-2 text-2xl text-fg">{summary.opens.toLocaleString("ko-KR")}</dd>
           <dd className="mt-1 text-[0.68rem] leading-5 text-fg-3">
@@ -134,26 +138,11 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
         </div>
         <div className="rounded-2xl border border-line bg-panel p-4">
           <dt className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
-            <UserPlus size={14} className="text-accent" aria-hidden="true" /> 구독
+            <UserPlus size={14} className="text-fg-3" aria-hidden="true" /> 구독
           </dt>
           <dd className="numeral mt-2 text-2xl text-fg">{summary.subscribes.toLocaleString("ko-KR")}</dd>
           <dd className="mt-1 text-[0.68rem] leading-5 text-fg-3">
             구독 합계 · 상세 열기 대비 {percent(subscribeRate)}
-          </dd>
-        </div>
-        <div className="rounded-2xl border border-line bg-panel p-4">
-          <dt className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
-            <Wallet size={14} className="text-accent" aria-hidden="true" /> 수익·멤버십
-          </dt>
-          <dd className="mt-2">
-            <Link to="/creator/revenue" className="inline-flex items-center gap-1 text-base font-black text-accent hover:underline">
-              수익 대시보드 열기 →
-            </Link>
-          </dd>
-          <dd className="mt-1.5 flex flex-wrap gap-2 text-[0.68rem] leading-5 text-fg-3">
-            <Link to="/creator/membership" className="font-semibold text-fg-2 hover:text-accent hover:underline">멤버십 티어 설정</Link>
-            <span aria-hidden="true">·</span>
-            <Link to="/creator/early-access" className="font-semibold text-fg-2 hover:text-accent hover:underline">유료 미리보기</Link>
           </dd>
         </div>
       </dl>
@@ -258,7 +247,8 @@ export function CreatorGrowthLabPage() {
   useDocumentTitle("Creator Growth Lab");
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
   const [searchParams] = useSearchParams();
-  const projectId = searchParams.get("projectId")?.trim() || "local-project";
+  const linkedProjectId = searchParams.get("projectId")?.trim() || null;
+  const projectId = linkedProjectId ?? "local-project";
   const hydrated = useEngagementHydrated();
   const experiments = useEngagement((state) => state.growthExperiments)
     .filter((experiment) => experiment.projectId === projectId);
@@ -287,34 +277,17 @@ export function CreatorGrowthLabPage() {
   return (
     <Container size="wide" className="py-8 sm:py-12">
       <header>
-        <div className="flex gap-6">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="eyebrow text-accent">CREATOR GROWTH LAB</p>
-                <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">성장 실험과 독자 퍼널</h1>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-                  썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않아요.
-                  실험 문서는 현재 브라우저 작업 공간에 저장돼요. 현재 프로젝트: <strong className="font-semibold text-fg">{projectId}</strong>
-                </p>
-              </div>
-              <div className="flex items-center gap-2 rounded-xl border border-good/30 bg-good/10 px-3 py-2 text-xs text-fg-2">
-                <ShieldCheck size={15} className="text-good" aria-hidden="true" /> 집계 데이터만 표시
-              </div>
-            </div>
-            <nav aria-label="창작자 성장·수익 바로가기" className="mt-4 flex flex-wrap gap-2">
-              <Link to="/studio/analytics" className={buttonClass({ variant: "outline", size: "sm" })}>창작자 애널리틱스</Link>
-              <Link to="/creator/revenue" className={buttonClass({ variant: "outline", size: "sm" })}>수익·정산 대시보드</Link>
-              <Link to="/creator/membership" className={buttonClass({ variant: "outline", size: "sm" })}>멤버십 설정</Link>
-              <Link to="/creator/early-access" className={buttonClass({ variant: "outline", size: "sm" })}>유료 미리보기</Link>
-              <Link to="/showcase/promo" className={buttonClass({ variant: "outline", size: "sm" })}>홍보 영상 만들기</Link>
-              <Link to="/studio/growth-ip" className={buttonClass({ variant: "outline", size: "sm" })}>작가 성장·IP 확장</Link>
-            </nav>
-          </div>
-          <div className="hidden w-60 shrink-0 self-center lg:block xl:w-72" aria-hidden="true">
-            <SectionArt image="explore" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
-          </div>
-        </div>
+        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">성장 실험과 독자 퍼널</h1>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
+          썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않아요.
+          실험 기록은 이 브라우저에 저장돼요.
+          {linkedProjectId ? <> 연결된 작품: <strong className="font-semibold text-fg">{linkedProjectId}</strong></> : null}
+        </p>
+        <nav aria-label="창작자 성장·수익 바로가기" className="mt-3 flex flex-wrap gap-x-5 text-sm">
+          {GROWTH_LINKS.map(([href, label]) => (
+            <Link key={href} to={href} className="inline-flex min-h-11 items-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{label}</Link>
+          ))}
+        </nav>
       </header>
 
       <div className="mt-8">

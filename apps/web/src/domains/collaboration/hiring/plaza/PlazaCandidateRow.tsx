@@ -1,0 +1,159 @@
+/**
+ * 사람 탭의 후보 한 줄: 도장 · 이름 / 직군 · 상태 · 미터 + 가장 안 맞는 축 한 마디 · 금액 · [자리에 넣기].
+ * 줄을 누르면 펼침: 24시간 띠(시간대를 알 때만) · 신뢰 기록(서버 사람, 확인된 인계 3회 이상만) · 맞는/안 맞는 이유 · [말 걸기] [바닥에서 보기].
+ * 점수 숫자는 없다. 줄 순서가 적합 순서다.
+ */
+
+import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
+
+import { PlazaAssignControl } from "./PlazaAssignControl";
+import { PlazaDayBand } from "./PlazaDayBand";
+import { PlazaFitMeter } from "./PlazaFitMeter";
+import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
+import { availabilityCopyKey, reasonCopyKey, usePlazaCopy, worstCopyKey } from "./plaza-copy";
+import { pickRowReasons, showsTrust } from "./plaza-people-model";
+import type { FitAxis, InviteGate, PlazaFit, PlazaPerson, PlazaPrimaryId } from "./plaza-types";
+
+export interface PlazaCandidateRowProps {
+  readonly person: PlazaPerson;
+  readonly fit: PlazaFit | undefined;
+  readonly axes: readonly FitAxis[];
+  readonly gate: InviteGate;
+  /** 넣을 자리(내 모집에서 고른 빈자리). */
+  readonly target: { readonly postId: string; readonly slotId: string } | null;
+  readonly expanded: boolean;
+  readonly primaryId: PlazaPrimaryId | null;
+  readonly onToggle: (personId: string) => void;
+  readonly onTalk: (personId: string) => void;
+  readonly onShowOnFloor: (personId: string) => void;
+  readonly onAssign: (personId: string) => Promise<void>;
+  /** 화면 시각. 시험에서 고정한다. */
+  readonly nowMs?: number;
+}
+
+const BTN =
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line-strong px-3 text-sm text-fg [word-break:keep-all] hover:border-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+export function PlazaCandidateRow({
+  person,
+  fit,
+  axes,
+  gate,
+  target,
+  expanded,
+  primaryId,
+  onToggle,
+  onTalk,
+  onShowOnFloor,
+  onAssign,
+  nowMs,
+}: PlazaCandidateRowProps) {
+  const { pc, krw, roleLabel } = usePlazaCopy();
+  const detailsId = useId();
+  const isExample = person.provenance === "example";
+  const [mountedAtMs] = useState(() => Date.now());
+  const minutesAgo = Math.max(1, Math.round(((nowMs ?? mountedAtMs) - person.updatedAtMs) / 60_000));
+  const status =
+    person.freshness === "recent"
+      ? `${pc(availabilityCopyKey(person.availability))} · ${pc("av.recent", { n: minutesAgo })}`
+      : pc(availabilityCopyKey(person.availability));
+  const worst = fit && fit.worst && axes.includes(fit.worst.axis) ? fit.worst : undefined;
+  const worstText = worst
+    ? pc(worstCopyKey(worst), worst.amount === undefined ? undefined : { d: krw(worst.amount) })
+    : null;
+  const trust = showsTrust(person) ? person.trust : undefined;
+  const reasons = fit ? pickRowReasons(fit, axes) : [];
+
+  return (
+    <li
+      data-plaza-person-row={person.id}
+      data-provenance={person.provenance}
+      data-expanded={expanded ? "true" : "false"}
+      className={`border-b border-line last:border-b-0 ${isExample ? "border-dashed" : ""}`}
+    >
+      <div className="flex min-h-16 flex-col gap-1 py-2">
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          onClick={() => onToggle(person.id)}
+          className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <PlazaPersonGlyph
+            roleCode={person.roleCode}
+            availability={person.availability}
+            kind={isExample ? "example" : "person"}
+            freshness={person.freshness}
+            size={28}
+          />
+          <span className="flex min-w-0 flex-col">
+            <span className="flex items-center gap-2">
+              <span className="truncate text-sm font-semibold text-fg" data-user-content={isExample ? undefined : ""}>
+                {person.name}
+              </span>
+              {isExample ? <span className="shrink-0 text-xs text-fg-3">{pc("ex.tag")}</span> : null}
+            </span>
+            <span className="text-xs text-fg-2 [word-break:keep-all]">
+              {roleLabel(person.roleCode)} · {status}
+            </span>
+            {fit && axes.length > 0 ? (
+              <span className="mt-1 flex items-center gap-2">
+                <PlazaFitMeter fit={fit} axes={axes} />
+                {worstText ? <span className="text-xs text-fg-2 tabular-nums [word-break:keep-all]">{worstText}</span> : null}
+              </span>
+            ) : null}
+          </span>
+          <ChevronDown
+            size={16}
+            strokeWidth={1.5}
+            aria-hidden="true"
+            className={`ml-auto shrink-0 text-fg-3 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
+          />
+        </button>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 pl-10">
+          {person.cutRateKrw !== undefined ? (
+            <span className="text-sm text-fg-2 tabular-nums">{pc("card.rate", { amount: krw(person.cutRateKrw) })}</span>
+          ) : null}
+          <PlazaAssignControl personId={person.id} gate={gate} target={target} primaryId={primaryId} onAssign={onAssign} />
+        </div>
+      </div>
+
+      <div id={detailsId} hidden={!expanded} className="flex flex-col gap-3 pb-3 pl-10">
+        {expanded ? (
+          <>
+            {person.utcOffsetHours !== undefined ? <PlazaDayBand utcOffsetHours={person.utcOffsetHours} example={isExample} /> : null}
+            {trust ? (
+              <div data-plaza-trust="" className="flex flex-col gap-0.5">
+                <p className="text-sm text-fg tabular-nums">
+                  {trust.handoffs < 10
+                    ? pc("trust.few", { k: trust.handoffs, j: Math.round((trust.onTimePct / 100) * trust.handoffs) })
+                    : pc("trust.many", { p: Math.round(trust.onTimePct), q: Math.round(trust.cleanPassPct), k: trust.handoffs })}
+                </p>
+                <p className="text-xs text-fg-3 [word-break:keep-all]">{pc("trust.source")}</p>
+              </div>
+            ) : null}
+            {reasons.length > 0 ? (
+              <ul className="flex flex-col gap-0.5" data-plaza-reasons="">
+                {reasons.map((reason) => (
+                  <li key={reason.code} className="text-sm text-fg-2 tabular-nums [word-break:keep-all]">
+                    {pc(reasonCopyKey(reason.code), reason.amount === undefined ? undefined : { d: krw(reason.amount) })}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {isExample ? <p className="text-xs text-fg-3 [word-break:keep-all]">{pc("card.exampleNote")}</p> : null}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => onTalk(person.id)} className={BTN}>
+                {pc("card.talk")}
+              </button>
+              <button type="button" onClick={() => onShowOnFloor(person.id)} className={`${BTN} border-line text-fg-2`}>
+                {pc("people.showOnFloor")}
+              </button>
+            </div>
+          </>
+        ) : null}
+      </div>
+    </li>
+  );
+}

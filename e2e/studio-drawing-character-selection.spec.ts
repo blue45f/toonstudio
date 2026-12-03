@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
 import { enterStudioCharacterAdvancedEditing, openStudioLayerNavigator, runStudioClarityAction } from "../scripts/lib/studio-shell-interactions";
 
+import { revealStudioClarityMenuTrigger } from "./helpers/studio-clarity-menu";
 import { runStudioEightCutTask } from "./helpers/studio-eight-cut-character-task";
 
 for (const width of [1440, 390]) {
@@ -27,7 +28,7 @@ for (const width of [1440, 390]) {
     if (width === 390) {
       await runStudioClarityAction(page, "character3d");
     } else {
-      const trigger = header.locator('[data-studio-main-menu-trigger="3d"]');
+      const trigger = await revealStudioClarityMenuTrigger(page, "3d");
       await trigger.focus();
       await page.keyboard.press("Enter");
       const menu = page.getByRole("menu").filter({ visible: true }).last();
@@ -121,7 +122,8 @@ test("WebGL 준비 직후 작업실을 닫고 다시 열 때 이전 캔버스에
   });
   await page.goto("/studio/draft/poser-pending-frame?workspace=draw", { waitUntil: "commit" });
   const header = page.locator("[data-studio-drawing-clarity-header]:visible");
-  const trigger = header.locator('[data-studio-main-menu-trigger="3d"]');
+  await header.first().waitFor({ state: "visible", timeout: 90_000 });
+  const trigger = await revealStudioClarityMenuTrigger(page, "3d");
   await trigger.focus({ timeout: 90_000 });
   await trigger.press("Enter");
   await page.getByRole("menu").filter({ visible: true }).last().getByText("3D 캐릭터 작업실", { exact: true }).click();

@@ -47,6 +47,11 @@ const AUTO_EXECUTE_COMMAND_IDS = new Set([
   "edit.pen-pressure",
   "edit.redo",
   "edit.undo",
+  // 패널·창만 여는 항목 — 간단 화면이 숨긴 조작을 F1·⌘K로 바로 실행한다.
+  "collaboration.comments",
+  "collaboration.team",
+  "comic.scroll-preview",
+  "file.checkpoints",
   "file.copy-image-to-clipboard",
   "file.export",
   "file.project-tools",

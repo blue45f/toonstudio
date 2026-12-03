@@ -3,7 +3,7 @@
 // 결과를 캐시하면, 나중에 도착하는 런타임 번역(번역 번들 갱신)이 열려 있는 화면에 반영되지 않는다. 그래서 이 화면의 컴포넌트 파일은 메모이제이션에서 뺀다.
 
 import { GalleryVertical, LayoutGrid, Lock } from "lucide-react";
-import { Component, Suspense, lazy, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { Component, Suspense, lazy, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -74,7 +74,6 @@ const MODES: ReadonlyArray<{
  */
 export function PanelImportEntry({ environment, loadWorkbench: loader = loadWorkbench }: PanelImportEntryProps): ReactElement {
   const t = usePanelT();
-  const headingId = useId().replace(/:/gu, "");
   const [mode, setMode] = useState<PanelImportMode | null>(null);
   // lazy 자원은 실패를 기억하므로, 사용자가 다시 시도할 때만 새로 만든다.
   const [attempt, setAttempt] = useState(() => ({ sequence: 0, Workbench: lazy(loader) }));
@@ -92,14 +91,12 @@ export function PanelImportEntry({ environment, loadWorkbench: loader = loadWork
   return (
     <section
       ref={sectionRef}
-      aria-labelledby={headingId}
+      // 구역 이름(짧은 이름)은 영역 표지로만 쓰고, 화면에는 하는 일을 말하는 제목 하나만 둔다.
+      aria-label={t("panelImport.entry.eyebrow")}
       data-panel-import-entry="true"
-      className="mt-8 rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6"
+      className="mt-2 border-t border-line pt-6"
     >
-      <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
-        {t("panelImport.entry.eyebrow")}
-      </p>
-      <h2 id={headingId} className="mt-1 text-xl font-black text-fg">
+      <h2 className="text-lg font-semibold text-fg [word-break:keep-all]">
         {t("panelImport.entry.title")}
       </h2>
       <p className="mt-2 flex items-start gap-1.5 text-sm leading-6 text-fg-3">
@@ -112,18 +109,16 @@ export function PanelImportEntry({ environment, loadWorkbench: loader = loadWork
       {mode === null ? (
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {MODES.map(({ mode: value, Icon, titleKey, bodyKey, actionKey }) => (
-            <article key={value} className="flex flex-col gap-3 rounded-2xl border border-line bg-panel/55 p-4">
+            <article key={value} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
               <div className="flex items-center gap-2.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/30 bg-accent-soft text-accent">
-                  <Icon size={19} aria-hidden="true" />
-                </span>
-                <h3 className="text-base font-black text-fg">{t(titleKey)}</h3>
+                <Icon size={18} strokeWidth={1.75} className="shrink-0 text-fg-3" aria-hidden="true" />
+                <h3 className="text-base font-semibold text-fg">{t(titleKey)}</h3>
               </div>
               <p className="flex-1 text-sm leading-6 text-fg-3">{t(bodyKey)}</p>
               <button
                 type="button"
                 onClick={() => open(value)}
-                className={cn("min-h-11 self-start rounded-xl bg-accent px-4 text-sm font-black text-on-accent transition-colors hover:bg-accent-2", PANEL_FOCUS_RING)}
+                className={cn(buttonClass({ variant: "outline", size: "md" }), "min-h-11 self-start rounded-lg", PANEL_FOCUS_RING)}
               >
                 {t(actionKey)}
               </button>

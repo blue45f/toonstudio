@@ -166,7 +166,9 @@ describe("CreateStartContinueSection · 기존 작업 복귀 사용성 검증", 
     expect(screen.getByRole("link", { name: /Import my file/u }).getAttribute("href")).toBe(
       "/studio/import",
     );
-    expect(screen.getByText(/syncs to your account/u)).toBeTruthy();
+    // 서버에는 작품 목록 항목만 저장된다(studio-project-library). 원고 내용까지 옮겨진다고 말하지 않는다.
+    expect(screen.getByText(/work list is saved to your account/u)).toBeTruthy();
+    expect(screen.getByText(/Manuscript contents may not move/u)).toBeTruthy();
   });
 
   it("방금 작업 강조 배지, ko-KR 마지막 위치 요약, 원고 캔버스 vs 작품 홈 분리 이동, 위·아래 방향키 탐색을 지원한다", () => {

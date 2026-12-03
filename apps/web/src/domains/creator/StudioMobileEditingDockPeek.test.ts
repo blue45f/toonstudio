@@ -22,6 +22,8 @@ describe("studio mobile dock essential action geometry", () => {
       DOCK_SOURCE.indexOf('<section id={`${scrollDescriptionId}-colors`}'),
     );
     expect(row).toContain("grid-cols-6");
+    // 간단한 그리기 화면은 브러시 칸을 빼고 되돌리기·다시를 넣은 7칸이다.
+    expect(row).toContain('mobileClarity ? "grid-cols-7" : "grid-cols-6"');
     expect(row).toContain("gap-1");
     expect(row).not.toContain("overflow-x-auto");
     expect(DOCK_SOURCE).toContain("[&_button]:min-h-[44px] [&_button]:min-w-[44px]");
@@ -40,4 +42,14 @@ describe("studio mobile dock essential action geometry", () => {
       expect(right).toBeLessThanOrEqual(viewport - SIDE_PADDING + 0.01);
     }
   });
+
+  // 떠 있는 7칸 독: 바깥 여백 8px(311~339px는 2px)·안쪽 6px(1px)·테두리 1px, 칸 사이 0~4px.
+  it.each([[320, 2 + 1 + 1], [360, 8 + 6 + 1], [375, 8 + 6 + 1], [412, 8 + 6 + 1]])(
+    "fits seven 44px simple-dock slots in one row at %ipx",
+    (viewport, sideInset) => {
+      const available = viewport - sideInset * 2;
+      const gap = Math.min(4, Math.max(0, (available - 308) / 6));
+      expect(7 * 44 + gap * 6).toBeLessThanOrEqual(available + 0.01);
+    },
+  );
 });

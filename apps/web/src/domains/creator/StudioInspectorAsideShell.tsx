@@ -41,6 +41,7 @@ import { StudioDetachablePanelSlot } from "./StudioDetachablePanelSlot";
 import { StudioInspectorCanvasControls } from "./StudioInspectorCanvasControls";
 import { StudioInspectorNavigator } from "./StudioInspectorNavigator";
 import { StudioInspectorSceneEditActions } from "./studio-cuttoon-editor/StudioInspectorSceneEditActions";
+import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   StudioInspectorDisabledReasons,
   StudioInspectorPageGradeSurface,
@@ -125,6 +126,9 @@ export function StudioInspectorAsideShell({
     loadStudioDetachablePanelState("inspector")
   );
   const desktopDetached = !isMobile && detached;
+  // 간단한 그리기 화면의 레이어 시트는 머리 영역을 줄인 만큼 중간 높이(58dvh)로 열어, 시트를 연 채로 원고의 변화가 보이게 한다.
+  const clarityActive = useStudioDrawingClarity()?.active === true;
+  const tallLayersSheet = inspectorLayout.primary === "layers" && mobileInspectorSnap !== "compact" && !clarityActive;
   const setInspectorDetached = (next: boolean): void => {
     setDetached(next);
     saveStudioDetachablePanelState("inspector", next);
@@ -177,7 +181,7 @@ export function StudioInspectorAsideShell({
                   ...studioMobileSheetSizeStyle(
                     mobileInspectorSnap,
                     safeMobileKeyboardInset,
-                    inspectorLayout.primary === "layers" && mobileInspectorSnap !== "compact" ? "min(38rem, calc(100dvh - env(safe-area-inset-top) - 0.75rem))" : undefined,
+                    tallLayersSheet ? "min(38rem, calc(100dvh - env(safe-area-inset-top) - 0.75rem))" : undefined,
                   ),
                 }
               : desktopDetached

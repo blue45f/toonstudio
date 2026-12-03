@@ -313,6 +313,9 @@ describe("research command center", () => {
     const backgroundRecipe = within(recipes).getByRole("heading", { name: "3D 배경 세트" }).closest("article")!;
     expect(within(backgroundRecipe).getByRole("link", { name: /HDRI 조명/u }).getAttribute("href")).toBe("/research/3d-assets?q=sunset&page=1");
     expect(within(backgroundRecipe).getByRole("link", { name: /3D 배경에서 조립/u }).getAttribute("href")).toBe("/studio/bg3d");
+    // 추천 조합 카드에는 생성형 예시 그림·장식 머리표가 없다.
+    expect(recipes.querySelectorAll("img")).toHaveLength(0);
+    expect(screen.queryByText("제작 연결 흐름")).toBeNull();
 
     // 예전 섹션 앵커(#saved-board)로 들어오면 저장 보드 탭이 열린다.
     const boardTab = await screen.findByRole("tab", { name: /저장 보드/u });

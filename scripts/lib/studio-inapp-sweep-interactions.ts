@@ -1,5 +1,5 @@
 import { visibleStudioControl } from "./studio-shell-interactions";
-import { showStudioMobileEditOptions, studioDocumentHistoryButtons } from "./studio-verifier-entry-points";
+import { studioDocumentHistoryButtons } from "./studio-verifier-entry-points";
 
 import type { Locator, Page } from "playwright";
 
@@ -48,7 +48,7 @@ export async function waitForStudioSweepDrawingCommit(page: Page, before: number
 
 /** 현재 문서 기록 버튼을 눌러 undo 깊이가 줄고 redo로 복구되는지 확인한다. */
 export async function verifyStudioSweepUndoRedo(page: Page): Promise<"ok"> {
-  await showStudioMobileEditOptions(page);
+  // 폰 독의 되돌리기·다시는 늘 보인다. 펼칠 행 없이 보이는 문서 기록 단추를 그대로 누른다.
   const depth = await studioSweepHistoryDepth(page);
   if (depth === 0) throw new Error("undo/redo 검사에는 실제 편집 기록이 필요합니다.");
   for (const [label, expected] of [["실행취소", depth - 1], ["다시실행", depth]] as const) {

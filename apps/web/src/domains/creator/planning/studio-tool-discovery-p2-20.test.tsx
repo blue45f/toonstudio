@@ -69,7 +69,8 @@ function createClaritySession(isMobile: boolean) {
     canvasOnlyMode: false,
     workspaceState: state,
     workMode: "all",
-    uiDensityMode: "simple",
+    // 데스크톱 더보기는 '전체' 화면 구성의 입구다(간단히는 행1 검색·함께 버튼과 메뉴로 닿는다).
+    uiDensityMode: isMobile ? "simple" : "full",
     appSettings: defaultStudioAppSettings(),
     location: { pathname: "/studio/canvas", search: "?uiMode=basic", hash: "", state: null, key: "p2-20" },
     studioDrawingClarityBaseline: { ownerScope: "guest", source: "default" as const, state },
@@ -334,8 +335,13 @@ describe("P2-20 도구 발견 — 한국어 별칭·초보 안내·기본 메뉴
     try {
       render(<EditorMenus />);
       fireEvent.click(screen.getByLabelText(moreLabel));
-      fireEvent.click(screen.getByRole("button", { name: /그리기 도구/ }));
-      fireEvent.click(screen.getByRole("button", { name: "도구·기능 검색" }));
+      if (isMobile) {
+        // 폰: 검색은 더보기 시트 맨 위 줄의 '기능 검색'이다(편집 행이 없어지며 옮겨 옴).
+        fireEvent.click(screen.getByRole("button", { name: "기능 검색" }));
+      } else {
+        fireEvent.click(screen.getByRole("button", { name: /그리기 도구/ }));
+        fireEvent.click(screen.getByRole("button", { name: "도구·기능 검색" }));
+      }
       const query = await screen.findByRole("combobox");
       fireEvent.change(query, { target: { value: "틈 닫기" } });
       const match = await screen.findByRole("option", { name: /참조 레이어 · 틈 닫기 채우기/ });

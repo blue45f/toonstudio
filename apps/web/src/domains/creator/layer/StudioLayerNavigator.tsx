@@ -70,8 +70,9 @@ import {
 import { StudioLayerNavigatorTree } from "./StudioLayerNavigatorTree";
 import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
-
-
+import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
+import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
+import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "../studio-layers";
 
 import { cn } from "@/shared/lib/utils";
@@ -348,7 +349,7 @@ export function StudioLayerNavigator({
   const keyboardRangeAnchorRef = useRef<string | null>(null);
   const typeaheadRef = useRef<StudioLayerTypeaheadState | null>(null);
   const dragPayloadRef = useRef<StudioLayerDragPayload | null>(null);
-  const dropIntentRef = useRef<StudioLayerDropIntent | null>(null);
+  const dropIntentRef = useRef<StudioLayerDropIntent | null>(null), dragSelectOnDropRef = useRef<(() => void) | null>(null);
 
   const displayItems = stableFrontToBack(items);
   const displayItemById = new Map(displayItems.map((item) => [item.id, item]));
@@ -742,6 +743,24 @@ export function StudioLayerNavigator({
     );
   }
 
+  /** 키보드(⌘[ ]·Alt+↑↓)·행 메뉴 공용 재정렬. 순서가 바뀔 때만 '이동했어요'를 낭독. "item"=메뉴 한 항목(move-item, 그룹 자식은 그룹 안 한 칸). */
+  function reorderLayerTargets(reorderIds: readonly string[], reorderDirection: LayerItemReorderDirection, animate: boolean, mode: "item" | "selection" = "selection") {
+    if (filterActive) {
+      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderFilterFirst", "검색·필터를 지운 뒤 레이어 순서를 바꿀 수 있어요."));
+      return;
+    }
+    const reorderGate = studioLiveSelectionEditGate({ selectedIds: reorderIds, ownershipByItemId: liveOwnershipByItemId });
+    if (readOnly || reorderGate.allowed === false || reorderIds.length === 0) {
+      setDragAnnouncement(reorderGate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.reorderFallback", "현재 상태에서는 레이어 순서를 바꿀 수 없어요."));
+      return;
+    }
+    const edgeMessage = studioLayerReorderBlockedMessage(displayItems, reorderIds, reorderDirection, mode);
+    if (edgeMessage && animate) return void setDragAnnouncement(edgeMessage); // 메뉴(animate)는 멈추고, 키보드는 기존대로 보내되 사실만 낭독
+    if (animate) reorderMotion.capture();
+    onAction(mode === "item" ? { type: "move-item", id: reorderIds[0]!, direction: reorderDirection === "forward" ? "up" : "down" } : { type: "reorder-items", ids: [...reorderIds], direction: reorderDirection });
+    setDragAnnouncement(edgeMessage ?? frozenStatus3Text("studio.frozenStatus3.layer.reorderMoved", { count: reorderIds.length, direction: studioLayerOrderDirectionLabel(reorderDirection) }, "{count}개 레이어를 {direction} 이동했어요."));
+  }
+
   function handleTreeItemKeyDown(event: ReactKeyboardEvent<HTMLElement>, target: FocusTarget) {
     if (event.target !== event.currentTarget) return;
     const tag = event.target instanceof HTMLElement ? event.target.tagName : "";
@@ -798,25 +817,7 @@ export function StudioLayerNavigator({
     if (reorderDirection) {
       event.preventDefault();
       event.stopPropagation();
-      const reorderIds = target.kind === "group"
-        ? target.itemIds
-        : selectedIdSet.has(target.entry.item.id)
-          ? selectedIds
-          : [target.entry.item.id];
-      if (filterActive) {
-        setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderFilterFirst", "검색·필터를 지운 뒤 레이어 순서를 바꿀 수 있어요."));
-        return;
-      }
-      const reorderGate = studioLiveSelectionEditGate({
-        selectedIds: reorderIds,
-        ownershipByItemId: liveOwnershipByItemId,
-      });
-      if (readOnly || reorderGate.allowed === false || reorderIds.length === 0) {
-        setDragAnnouncement(reorderGate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.reorderFallback", "현재 상태에서는 레이어 순서를 바꿀 수 없어요."));
-        return;
-      }
-      onAction({ type: "reorder-items", ids: [...reorderIds], direction: reorderDirection });
-      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderMoved", { count: reorderIds.length, direction: studioLayerOrderDirectionLabel(reorderDirection) }, "{count}개 레이어를 {direction} 이동했어요."));
+      reorderLayerTargets(target.kind === "group" ? target.itemIds : selectedIdSet.has(target.entry.item.id) ? selectedIds : [target.entry.item.id], reorderDirection, false);
       return;
     }
     if ((event.shiftKey && event.key === "F10") || event.key === "ContextMenu") {
@@ -947,13 +948,15 @@ export function StudioLayerNavigator({
   }
 
 
+  function dragSelectOnDrop(select: () => void) { dragSelectOnDropRef.current = select; }
   function updateLayerDropIntent(next: StudioLayerDropIntent | null) {
     dropIntentRef.current = next;
     setDropIntent((current) => (studioLayerDropIntentEqual(current, next) ? current : next));
   }
 
   function finishLayerDrag() {
-    dragPayloadRef.current = null;
+    dragPayloadRef.current = dragSelectOnDropRef.current = null;
+    reorderMotion.settle();
     setDraggingLabel(null);
     updateLayerDropIntent(null);
   }
@@ -963,6 +966,7 @@ export function StudioLayerNavigator({
     payload: StudioLayerDragPayload
   ) {
     dragPayloadRef.current = payload;
+    reorderMotion.lift(payload.ids);
     setDraggingLabel(payload.label);
     updateLayerDropIntent(null);
     event.dataTransfer.effectAllowed = "move";
@@ -999,10 +1003,8 @@ export function StudioLayerNavigator({
       setDragAnnouncement(gate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.otherEditingLayer", "다른 참가자가 편집 중인 레이어예요."));
       return;
     }
-    if (!selectedIdSet.has(itemId)) {
-      onSelectionChange(ids);
-      setSelectionAnchorId(itemId);
-    }
+    // 선택은 놓은 뒤에 바꾼다: 끌기 시작에 선택하면 행·일괄 막대가 커져 목록이 포인터 아래에서 밀려난다.
+    if (!selectedIdSet.has(itemId)) dragSelectOnDrop(() => { onSelectionChange(ids); setSelectionAnchorId(itemId); });
     seedNativeLayerDrag(event, {
       kind: "items",
       ids,
@@ -1030,7 +1032,7 @@ export function StudioLayerNavigator({
       setDragAnnouncement(gate.reason ?? frozenStatus3Text("studio.frozenStatus3.layer.otherEditingGroup", "다른 참가자가 편집 중인 그룹이에요."));
       return;
     }
-    if (!itemIds.every((id) => selectedIdSet.has(id))) replaceWithGroupItems(itemIds);
+    const deferGroupSelection = !itemIds.every((id) => selectedIdSet.has(id));
     seedNativeLayerDrag(event, {
       kind: "group",
       ids: [...itemIds],
@@ -1038,6 +1040,7 @@ export function StudioLayerNavigator({
       sourceGroupId: groupId,
       label: `${groupName} 그룹 · ${itemIds.length}개`,
     });
+    if (deferGroupSelection) dragSelectOnDrop(() => replaceWithGroupItems(itemIds));
   }
 
   function updateItemLayerDrop(
@@ -1115,6 +1118,8 @@ export function StudioLayerNavigator({
     }
     event.preventDefault();
     event.stopPropagation();
+    reorderMotion.capture();
+    dragSelectOnDropRef.current?.();
     if (intent.kind === "into-group") {
       onAction({ type: "assign-items-to-group", ids: [...payload.ids], groupId: intent.groupId });
       setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.movedIntoGroup", { label: payload.label }, "{label}를 그룹 안으로 이동했어요."));
@@ -1140,15 +1145,19 @@ export function StudioLayerNavigator({
         side: intent.side,
         mode: intent.mode,
       });
-      setDragAnnouncement(
-        intent.mode === "to-root"
-          ? `${payload.label}를 그룹 밖으로 이동했어요.`
-          : `${payload.label}의 레이어 순서를 변경했어요.`
-      );
+      setDragAnnouncement(intent.mode === "to-root" ? `${payload.label}를 그룹 밖으로 이동했어요.` : `${payload.label}의 레이어 순서를 변경했어요.`);
     }
     finishLayerDrag();
   }
 
+  // 터치 길게 눌러 끌기도 마우스와 같은 드래그 경로(시작 → 놓일 자리 → 놓기)를 탄다.
+  const reorderMotion = useStudioLayerRowReorderMotion(rowRefs, {
+    enabled: !readOnly && !filterActive && renameTarget === null,
+    begin: (key, event) => { const t = focusTargets.find((c) => c.key === key); if (t?.kind === "item") beginItemLayerDrag(event, t.entry.item.id); else if (t) beginGroupLayerDrag(event, t.group.id, t.group.name, t.itemIds); else event.preventDefault(); },
+    over: (key, event) => { const t = focusTargets.find((c) => c.key === key); if (t?.kind === "item") updateItemLayerDrop(event, t.entry.item.id, key); else if (t) updateGroupLayerDrop(event, t.group.id, key, t.itemIds); },
+    drop: commitLayerDrop,
+    cancel: finishLayerDrag,
+  });
   // 행 memo 를 깨지 않는 identity-stable 이벤트 브리지 — 이벤트 시점에 최신 클로저를 읽는다.
   const rowHandlers = useStudioStableHandlers<LayerNavigatorRowHandlers>({
     onRowFocus: (key) => setFocusedKey(key),
@@ -1463,7 +1472,7 @@ export function StudioLayerNavigator({
         ) : null}
         <p
           id={dragHelpId}
-          data-studio-layer-help={filterActive || draggingLabel ? "active" : "idle"}
+          data-studio-layer-help={filterActive ? "active" : "idle" /* 끌기 중엔 'idle' 유지: 좁은 화면에서 안내가 나타나 목록이 손가락 아래로 밀리지 않게 */}
           className={cn(
             "mt-1.5 flex min-h-5 items-center gap-1 text-[0.58rem] leading-relaxed",
             filterActive ? "text-warning" : draggingLabel ? "text-accent" : "text-fg-3"
@@ -1475,9 +1484,9 @@ export function StudioLayerNavigator({
               ? "검색·필터를 지우면 끌어서 순서를 바꿀 수 있어요"
               : draggingLabel
                 ? `${draggingLabel} 이동 중 · 위·아래 선은 순서, 레이어 중앙은 클리핑`
-                : "핸들로 순서 변경 · 레이어 중앙은 클리핑, 그룹 중앙은 소속"}
+                : <StudioLayerReorderIdleHint />}
           </span>
-          <kbd className="shrink-0 rounded border border-line bg-card px-1 py-0.5 font-mono text-[0.52rem]">
+          <kbd className="shrink-0 rounded border border-line bg-card px-1 py-0.5 font-mono text-[0.52rem] [@media(pointer:coarse)]:hidden">
             ⌘[ / ⌘]
           </kbd>
         </p>
@@ -1892,24 +1901,14 @@ export function StudioLayerNavigator({
                   ) : null}
                 </>
               ) : null}
-              <button
-                type="button"
+              <StudioLayerMoveButtons
+                label={activeItem.label}
+                edges={selectedIdSet.has(activeItem.id) && selectionCount > 1 ? studioLayerReorderEdges(displayItems, selectedIds, "selection") : studioLayerReorderEdges(displayItems, [activeItem.id], "item")}
                 disabled={mutationDisabled || filterActive}
-                onClick={() => onAction({ type: "move-item", id: activeItem.id, direction: "up" })}
+                disabledReason={filterActive ? "검색·필터를 지우면 전체 레이어 순서를 바꿀 수 있어요" : undefined}
                 className={compactControl}
-                title={filterActive ? "검색·필터를 지우면 전체 레이어 순서를 바꿀 수 있어요" : "앞으로 이동"}
-              >
-                <ArrowUp size={13} /> 앞으로
-              </button>
-              <button
-                type="button"
-                disabled={mutationDisabled || filterActive}
-                onClick={() => onAction({ type: "move-item", id: activeItem.id, direction: "down" })}
-                className={compactControl}
-                title={filterActive ? "검색·필터를 지우면 전체 레이어 순서를 바꿀 수 있어요" : "뒤로 이동"}
-              >
-                <ArrowDown size={13} /> 뒤로
-              </button>
+                onMove={(direction) => selectedIdSet.has(activeItem.id) && selectionCount > 1 ? reorderLayerTargets(selectedIds, direction, true) : reorderLayerTargets([activeItem.id], direction, true, "item")}
+              />
 
               {filterActive ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-[0.6rem] leading-relaxed text-warning">

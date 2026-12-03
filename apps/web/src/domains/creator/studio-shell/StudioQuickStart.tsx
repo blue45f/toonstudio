@@ -8,42 +8,19 @@ import { useNavigate } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
-import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
+import { useStudioHistoryEntrySessionKey } from "./studio-mode-project-create-session";
 import {
-  createStudioProjectWithInitialDocument,
-  reuseOrCreateStudioProjectWithInitialDocument,
-} from "../studio-project-creation";
-import {
-  readStudioQuickStartReceipt,
-  useStudioHistoryEntrySessionKey,
-  writeStudioQuickStartReceipt,
-} from "./studio-mode-project-create-session";
+  launchStudioQuickStart,
+  STUDIO_QUICK_START_DEFINITIONS,
+  type StudioQuickStartDefinition,
+  type StudioQuickStartId,
+} from "./studio-quick-start-launch";
+import { STUDIO_QUICK_START_UNSAVED_HREF } from "./use-studio-quick-start-link";
 
-const QUICK_STARTS = [
-  {
-    id: "webtoon",
-    kind: "webtoon",
-    templateId: "webtoon-vertical",
-    icon: PanelsTopLeft,
-    labelKo: "웹툰 시작하기",
-    labelEn: "Start a webtoon",
-    titleKo: "새 웹툰",
-    titleEn: "New webtoon",
-  },
-  {
-    id: "draw",
-    kind: "illustration",
-    templateId: "quick-sketch",
-    icon: PencilLine,
-    labelKo: "그림 시작하기",
-    labelEn: "Start drawing",
-    titleKo: "빠른 스케치",
-    titleEn: "Quick sketch",
-  },
-] as const;
+const QUICK_START_ICONS = { webtoon: PanelsTopLeft, draw: PencilLine } satisfies Record<StudioQuickStartId, typeof PencilLine>;
+const QUICK_STARTS = STUDIO_QUICK_START_DEFINITIONS;
 
-type QuickStart = (typeof QUICK_STARTS)[number];
+type QuickStart = StudioQuickStartDefinition;
 
 /** A deliberate click creates a real, recoverable project; mounting/prefetching never does. */
 export function StudioQuickStart({ locale, presentation = "section" }: {
@@ -85,29 +62,7 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
     setBusyId(item.id);
     setError(null);
     try {
-      const plan = resolveStudioModeCreationPlan(item.kind, item.templateId);
-      const existingReceipt = readStudioQuickStartReceipt(sessionKey, item.id);
-      const payload = {
-        title: copy(item.titleKo, item.titleEn),
-        kind: item.kind,
-        templateId: item.templateId,
-        primaryLocale: locale,
-        document: {
-          kind: plan.document.kind,
-          defaultWorkspace: plan.document.workspace,
-          width: plan.document.width,
-          height: plan.document.height,
-          pageCount: plan.document.pageCount,
-        },
-      };
-      const result = existingReceipt
-        ? reuseOrCreateStudioProjectWithInitialDocument(window.localStorage, existingReceipt, payload, window)
-        : createStudioProjectWithInitialDocument(window.localStorage, payload, window);
-      writeStudioQuickStartReceipt(sessionKey, item.id, {
-        projectId: result.project.id,
-        documentId: result.document.id,
-      });
-      navigate(buildStudioModeLaunchHref(result, plan), { replace: false });
+      navigate(launchStudioQuickStart({ id: item.id, locale, sessionKey }), { replace: false });
     } catch {
       starting.current = false;
       setBusyId(null);
@@ -121,68 +76,47 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
         className="create-start-choice create-start-choice-drawing ink-frame"
         data-ink-enter="panel"
         style={{ "--ink-i": 1, "--ink-radius": "16px" } as CSSProperties}
-        onPointerMove={(event) => {
-          if (event.pointerType !== "mouse") return;
-          const stage = event.currentTarget.querySelector<HTMLElement>("[data-tilt-stage]");
-          if (!stage) return;
-          const rect = event.currentTarget.getBoundingClientRect();
-          const nx = (event.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
-          const ny = (event.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-          stage.style.setProperty("--tilt-rx", `${(-ny * 5).toFixed(2)}deg`);
-          stage.style.setProperty("--tilt-ry", `${(nx * 5).toFixed(2)}deg`);
-        }}
-        onPointerLeave={(event) => {
-          const stage = event.currentTarget.querySelector<HTMLElement>("[data-tilt-stage]");
-          stage?.style.setProperty("--tilt-rx", "0deg");
-          stage?.style.setProperty("--tilt-ry", "0deg");
-        }}
       >
         <div className="create-start-choice-copy">
           <div className="create-start-choice-text">
-            <p className="create-start-choice-kind">
-              <PencilLine size={16} strokeWidth={1.6} aria-hidden="true" />
-              {copy("그리며 떠올리기", "Think through drawing")}
-            </p>
-            <h2>{copy("바로 그리기", "Draw right away")}</h2>
+            <h2>{copy("그림부터 시작", "Start with drawing")}</h2>
             <p className="create-start-choice-description">
-              {copy("빈 캔버스에서 첫 선부터 자유롭게 시작해요", "Start sketching freely on a blank canvas")}
+              {copy("새 세로 웹툰 원고를 바로 열어요. 이름과 크기는 그리면서 바꿔도 돼요", "Opens a new vertical webtoon right away. Rename or resize it later")}
             </p>
           </div>
           <div>
+            {/* "바로 그리기"는 어느 화면에서나 같은 일: 새 웹툰 원고를 마법사 없이 연다. 가로 스케치는 "다른 규격" 안의 보조 선택. */}
             <button
               type="button"
               disabled={busyId !== null}
-              onClick={() => start(QUICK_STARTS[1])}
+              onClick={() => start(QUICK_STARTS[0])}
               className="create-start-choice-action ink-arrow"
               aria-busy={busyId !== null}
               aria-describedby={error ? errorId : undefined}
             >
-              {busyId ? copy("새 캔버스 여는 중…", "Opening a new canvas…") : copy("캔버스 열기", "Open canvas")}
+              {busyId ? copy("새 웹툰 여는 중…", "Opening a new webtoon…") : copy("바로 그리기", "Start drawing")}
               <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
             </button>
             {error ? (
               <p id={errorId} role="alert" className="create-start-choice-error">
-                <span>{error}</span>
-                <Link href="/studio/canvas" className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-accent underline underline-offset-4">
-                  {copy("저장 없이 빈 캔버스 열기", "Open blank canvas without saving")}
+                <span className="block">{error}</span>
+                <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-accent underline underline-offset-4">
+                  {copy("저장 없이 그려 보기", "Draw without saving")}
                   <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </p>
             ) : null}
           </div>
         </div>
-        <div data-tilt-stage="true" className="create-start-choice-media ink-cover ink-sheen ink-stage-tilt" aria-hidden="true">
+        {/* 직접 그린 원고 카드 그림(홈 시작 카드와 같은 파일). 기울기·광택 같은 장식 움직임은 두지 않는다. */}
+        <div className="create-start-choice-media" aria-hidden="true">
           <img
             className="create-start-choice-art"
-            data-ink-enter="zoom"
-            src="/brand/lobby-hq-20261003/canvas-noir-768.webp"
-            srcSet="/brand/lobby-hq-20261003/canvas-noir-480.webp 480w, /brand/lobby-hq-20261003/canvas-noir-768.webp 768w"
-            sizes="(min-width: 640px) 24vw, 120px"
+            src="/brand/manuscript-cards/start-tall.svg"
             alt=""
             loading="eager"
             decoding="async"
           />
-          <StudioToolArtwork tool="pen" className="create-start-choice-tool" />
         </div>
       </article>
     );
@@ -210,7 +144,7 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
         </div>
         <div className="flex flex-wrap gap-2">
           {QUICK_STARTS.map((item) => {
-            const Icon = item.icon;
+            const Icon = QUICK_START_ICONS[item.id];
             const busy = busyId === item.id;
             return (
               <button

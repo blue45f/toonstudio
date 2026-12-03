@@ -26,7 +26,7 @@ export function MySpaceModuleChrome({ className }: { className?: string }) {
     >
       <Link
         href="/my"
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card/60 px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
       >
         <ArrowLeft size={14} aria-hidden="true" />
         {t("내 공간", "My space")}

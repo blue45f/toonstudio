@@ -246,8 +246,9 @@ describe("Wave 46A · 드로잉 1차 크롬 어려운 용어·장황한 설명 �
       </>,
     );
 
-    const zenBtn = screen.getByRole("button", { name: "Zen 캔버스 집중 모드 켜기" });
-    expect(zenBtn.textContent?.trim()).toBe("집중");
+    // 보이는 글자는 메뉴·검색과 같은 이름 '화면 넓게'(화면 구성 '집중'과 겹치지 않게), 접근 이름 맨 앞에 둔다.
+    const zenBtn = screen.getByRole("button", { name: "화면 넓게 · Zen 캔버스 집중 모드 켜기" });
+    expect(zenBtn.textContent?.trim()).toBe("화면 넓게");
 
     const nibBtn = document.querySelector<HTMLButtonElement>("[data-studio-nib-vfx-mode]");
     expect(nibBtn?.textContent).toContain("펜촉 효과");

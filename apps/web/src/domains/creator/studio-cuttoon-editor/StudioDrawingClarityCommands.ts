@@ -7,6 +7,8 @@ import {
 export interface StudioDrawingCommandPresentation {
   readonly showSavedLayout: () => void;
   readonly openInspector: () => void;
+  /** 레이어 탭을 바로 연다(검색 "레이어"·창 › 오른쪽 패널). 없으면 인스펙터만 연다. */
+  readonly openLayers?: () => void;
   readonly openPages: () => void;
   readonly closePanels: () => void;
 }
@@ -16,7 +18,7 @@ export function studioDrawingCommandDestination(id: string | undefined, ui: Stud
   switch (id) {
     case "window.left-panel":
     case "window.page-sequence": return ui.openPages;
-    case "window.right-panel":
+    case "window.right-panel": return ui.openLayers ?? ui.openInspector;
     case "canvas.document-settings":
     case "view.navigator":
     case "filter.levels":

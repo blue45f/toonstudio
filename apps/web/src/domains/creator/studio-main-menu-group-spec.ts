@@ -516,9 +516,11 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     rows: [
       part(
         "Workspace Profile",
-        "UI 밀도 2종과 보조 창만. §15.2 프로파일 12종 전환은 메뉴 밖이다.",
+        "UI 밀도 3종(간단히·집중·전체)과 보조 창만. §15.2 프로파일 12종 전환은 메뉴 밖이다.",
+        "window/density-simple",
         "window/density-focus",
         "window/density-full",
+        "window/all-tools",
         "window/tools-companion",
       ),
       part(

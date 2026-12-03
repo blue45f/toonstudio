@@ -38,7 +38,7 @@ function GuestEntryVisual({
       className={cn(
         "group inline-flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold outline-none transition-[background-color,border-color,box-shadow,transform] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.99]",
         variant === "primary"
-          ? "border border-accent bg-accent px-5 text-on-accent shadow-lg shadow-accent/15 hover:bg-accent-2"
+          ? "border border-accent bg-accent px-5 text-on-accent hover:bg-accent-2"
           : "w-full border border-line bg-card px-4 text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
         className,
       )}

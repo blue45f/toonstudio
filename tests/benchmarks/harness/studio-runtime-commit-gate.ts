@@ -452,6 +452,24 @@ async function main(): Promise<void> {
       await page.waitForTimeout(400);
     }
 
+    /* ---- tool switch (rail click) ---------------------------------------- */
+    if (!failure) {
+      await blurActiveInput(page);
+      await page.keyboard.press("b");
+      await page.waitForTimeout(400);
+      const eraser = page.locator('[data-studio-rail-tool-id="eraser"]:visible').first();
+      const toolSwitch = await measure(page, "tool:switch", async () => {
+        await eraser.click();
+        // The rail paints on pointerdown; the window has to outlast the host settle.
+        await page.waitForTimeout(600);
+        return { from: "pen", to: "eraser", eraserPressed: await eraser.getAttribute("aria-pressed") };
+      });
+      readings.push(toolSwitch);
+      if (toolSwitch.evidence.eraserPressed !== "true") failure = "rail click did not hold the eraser; tool switch reading is invalid";
+      await page.keyboard.press("b");
+      await page.waitForTimeout(300);
+    }
+
     await context.close().catch(() => undefined);
   } catch (error) {
     failure = error instanceof Error ? (error.stack ?? error.message) : String(error);

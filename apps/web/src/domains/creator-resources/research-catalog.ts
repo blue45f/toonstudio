@@ -179,8 +179,6 @@ export interface ResearchRecipe {
   readonly id: string;
   readonly title: Bilingual;
   readonly outcome: Bilingual;
-  /** 카드 썸네일 — 브랜드 일러스트(실제 결과물이 아님을 카드에 함께 적는다). */
-  readonly art: string;
   readonly steps: readonly ResearchRecipeStep[];
   /** 자료를 모은 뒤 이어지는 제작 화면. Studio 경로는 문서 이동으로 연다. */
   readonly finish: { readonly label: Bilingual; readonly href: string };
@@ -197,7 +195,6 @@ export const RESEARCH_RECIPES: readonly ResearchRecipe[] = [
     id: "bg3d",
     title: ["3D 배경 세트", "3D background set"],
     outcome: ["HDRI 조명 + PBR 재질 + 소품 모델로 배경 컷의 바탕을 만들어요.", "HDRI light, PBR materials and prop models for a background base."],
-    art: "/brand/illustrated-20260928/background-city-320.webp",
     steps: [
       { label: ["HDRI 조명", "HDRI light"], href: search("/research/3d-assets", "sunset") },
       { label: ["PBR 재질", "PBR material"], href: search("/research/material-assets", "brick") },
@@ -209,7 +206,6 @@ export const RESEARCH_RECIPES: readonly ResearchRecipe[] = [
     id: "period",
     title: ["시대극 장면 고증", "Period scene research"],
     outcome: ["복식·직물·장소 근거를 모아 의상과 배경의 시대감을 맞춰요.", "Match costume and setting to the era with sourced evidence."],
-    art: "/brand/illustrated-20260928/canvas-noir-320.webp",
     steps: [
       { label: ["복식 레퍼런스", "Costume reference"], href: search("/research/assets", "costume") },
       { label: ["직물·장식", "Textile & décor"], href: search("/research/vam", "textile") },
@@ -221,7 +217,6 @@ export const RESEARCH_RECIPES: readonly ResearchRecipe[] = [
     id: "lettering",
     title: ["말풍선·타이틀 레터링", "Balloon & title lettering"],
     outcome: ["대사 톤에 맞는 한글 글꼴과 말투 어휘를 함께 골라요.", "Pick Korean fonts and wording that fit each voice."],
-    art: "/brand/illustrated-20260928/character-pink-320.webp",
     steps: [
       { label: ["손글씨 글꼴", "Handwritten fonts"], href: search("/research/fonts", "손글씨") },
       { label: ["말투 어휘", "Voice vocabulary"], href: search("/research/open-data/korean", "능청스럽다") },
@@ -232,7 +227,6 @@ export const RESEARCH_RECIPES: readonly ResearchRecipe[] = [
     id: "creature",
     title: ["판타지 크리처 설계", "Fantasy creature design"],
     outcome: ["실제 생물의 형태와 서식 환경을 섞어 설득력 있는 크리처를 만들어요.", "Blend real anatomy and habitat into a believable creature."],
-    art: "/brand/illustrated-20260928/character-blue-320.webp",
     steps: [
       { label: ["생물 도감", "Species guide"], href: search("/research/creatures", "여우") },
       { label: ["서식지 빛·날씨", "Habitat light"], href: search("/research/weather-light", "제주") },

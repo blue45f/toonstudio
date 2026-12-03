@@ -156,7 +156,7 @@ describe("sanitizeBrushSnapshot", () => {
   it("객체가 아니면 전부 기본값으로 채우고 각 필드를 adjustedFields에 기록한다", () => {
     const { snapshot, adjustedFields } = sanitizeBrushSnapshot(null);
     expect(snapshot.brushId).toBe("pen");
-    expect(snapshot.color).toBe("#7c5cfc");
+    expect(snapshot.color).toBe("#16100c");
     // 2026-08-14: 기본 선 보정이 속도 적응 3으로 바뀌었다(느린 장선 손떨림 통과율 100%→48%).
     expect(snapshot.stabilizer).toBe(3);
     expect(snapshot.postCorrection).toBe(0);
@@ -218,7 +218,7 @@ describe("sanitizeBrushSnapshot", () => {
 
   it("유효하지 않은 색은 기본 색으로 대체한다", () => {
     const { snapshot, adjustedFields } = sanitizeBrushSnapshot({ ...validSnapshot, color: "not-a-color" });
-    expect(snapshot.color).toBe("#7c5cfc");
+    expect(snapshot.color).toBe("#16100c");
     expect(adjustedFields).toEqual(["color"]);
   });
 
@@ -1124,7 +1124,7 @@ describe("writeBrushJson / importBrushFromJson 왕복", () => {
     );
     expect(imported.name).toBe("깨진 파일");
     expect(imported.strokeWidth).toBe(BRUSH_STROKE_WIDTH_RANGE[1]);
-    expect(imported.color).toBe("#7c5cfc");
+    expect(imported.color).toBe("#16100c");
     expect(adjustedFields).toEqual(expect.arrayContaining(["strokeWidth", "color"]));
   });
 

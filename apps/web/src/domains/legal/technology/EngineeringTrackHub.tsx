@@ -60,7 +60,7 @@ function QuickCourseCard({
         )}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-3 py-1 text-xs font-black text-accent">
+          <span className="inline-flex items-center gap-1.5 text-xs font-black text-fg-2">
             <Clock3 size={13} aria-hidden="true" />
             {bi(course.durationBadge.ko, course.durationBadge.en)}
           </span>
@@ -211,9 +211,8 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
       aria-labelledby="engineering-track-hub-title"
       data-engineering-track-hub=""
     >
-      <div className="grid gap-4 rounded-[2rem] border border-line/70 bg-panel/70 p-5 shadow-sm sm:p-7">
+      <div className="grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:p-7">
         <div className="grid gap-2">
-          <p className="eyebrow text-accent">UNIFIED TECH HUB · 4 TRACKS</p>
           <h2 id="engineering-track-hub-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
             {formatI18nTemplate(
               String(bi("{value0}개 기술 문서를 4개 트랙으로 정리했습니다", "{value0} engineering pages organized into 4 clear tracks")),
@@ -239,9 +238,9 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
               aria-pressed={selectedRole === "all"}
               onClick={() => setSelectedRole("all")}
               className={cx(
-                "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 selectedRole === "all"
-                  ? "border-accent bg-accent text-on-accent"
+                  ? "border-accent bg-card text-fg"
                   : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg",
               )}
             >
@@ -256,9 +255,9 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
                   aria-pressed={active}
                   onClick={() => setSelectedRole(active ? "all" : role.id)}
                   className={cx(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                     active
-                      ? "border-accent bg-accent text-on-accent"
+                      ? "border-accent bg-card text-fg"
                       : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg",
                   )}
                 >

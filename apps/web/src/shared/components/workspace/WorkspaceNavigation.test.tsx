@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WorkspaceNavigation } from "./WorkspaceNavigation";
 
@@ -14,7 +14,18 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
+
+/** 폰 폭(767px 이하)만 참으로 답하는 matchMedia. */
+function stubPhoneViewport() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width: 767px)",
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
 
 function renderAt(pathname: string) {
   return render(
@@ -143,5 +154,70 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(within(shortcuts).getByRole("link", { name: "팀" }).getAttribute("aria-current")).toBe("page");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     expect(within(nav).getByRole("link", { name: "커뮤니티" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("폰에서는 공개 셸과 같은 하단 탭 4칸(홈·만들기·내 작업·더보기)을 같은 순서로 그린다", () => {
+    stubPhoneViewport();
+    renderAt("/studio");
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute("href")])).toEqual([
+      ["홈", "/"],
+      ["만들기", "/create"],
+      ["내 작업", "/studio"],
+      ["더보기", "/sitemap"],
+    ]);
+    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBe("page");
+    expect(nav.getAttribute("data-workspace-mobile-tabs")).toBe("true");
+  });
+
+  it("폰의 시작 시트에서는 만들기 탭이 현재 위치다", () => {
+    stubPhoneViewport();
+    renderAt("/create");
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(within(nav).getByRole("link", { name: "만들기" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it.each(["/production", "/studio/assets"])("폰의 %s(내 작업 아래)에서는 내 작업 탭이 현재 위치다", (pathname) => {
+    stubPhoneViewport();
+    renderAt(pathname);
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  // 홈·만들기·내 작업 어디에도 속하지 않아 더보기로만 닿는 화면은 '더보기'를 켠다. 작업 홈(/home)도 여기에 든다.
+  it.each(["/home", "/creator-support", "/automation", "/now", "/my", "/opportunities"])("폰의 %s처럼 더보기로만 닿는 화면에서는 더보기 탭이 현재 위치다", (pathname) => {
+    stubPhoneViewport();
+    renderAt(pathname);
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(within(nav).getByRole("link", { name: "더보기" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBeNull();
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it("실제 앱처럼 더보기가 시트를 여는 단추일 때도 그 단추에 현재 위치를 붙인다", () => {
+    stubPhoneViewport();
+    render(
+      <MemoryRouter initialEntries={["/my"]}>
+        <WorkspaceNavigation onOpenMenu={() => undefined} menuId="workspace-menu" />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(within(nav).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBe("page");
+    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBeNull();
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it("폰의 내 작업 화면에서는 더보기 단추가 켜지지 않는다", () => {
+    stubPhoneViewport();
+    render(
+      <MemoryRouter initialEntries={["/studio"]}>
+        <WorkspaceNavigation onOpenMenu={() => undefined} menuId="workspace-menu" />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    expect(within(nav).getByRole("button", { name: "더보기" }).getAttribute("aria-current")).toBeNull();
+    expect(within(nav).getByRole("link", { name: "내 작업" }).getAttribute("aria-current")).toBe("page");
   });
 });

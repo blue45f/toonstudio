@@ -2,13 +2,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Compass } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SiteFilterChips } from "./site-filter-chips";
 import { SiteLinkCard } from "./site-link-card";
 import { SiteDisclosure } from "./site-disclosure";
 import { SitePageHeader } from "./site-page-header";
-import { sitePageHeaderArtFor } from "./site-page-header-art";
 import { SiteStepList } from "./site-step-list";
 
 afterEach(cleanup);
@@ -70,7 +69,7 @@ describe("public page primitives", () => {
 
   it("shows the assigned header art as decoration when no aside is given", () => {
     const { container } = render(
-      <SitePageHeader eyebrow="NEWS" title="소식" art={sitePageHeaderArtFor("/news")} />,
+      <SitePageHeader eyebrow="NEWS" title="소식" art="canvas-noir" />,
     );
     const art = container.querySelector<HTMLImageElement>("[data-site-page-header-art]");
     expect(art?.getAttribute("data-site-page-header-art")).toBe("canvas-noir");
@@ -96,7 +95,7 @@ describe("public page primitives", () => {
         eyebrow="DISCOVER"
         title="작품 탐색"
         description="배너 위 설명"
-        art={sitePageHeaderArtFor("/discover")}
+        art="hero"
         artPlacement="banner"
       />,
     );
@@ -203,6 +202,46 @@ describe("public page primitives", () => {
     const compact = screen.getByRole("link", { name: /통합 랭킹/ });
     expect(compact.getAttribute("data-site-link-card")).toBe("compact");
     expect(compact.textContent).not.toContain("열기");
+  });
+
+  it("passes click, hover, focus, touch and aria props through to the card link for cards that act on press", () => {
+    const onClick = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+    const onMouseEnter = vi.fn();
+    const onFocus = vi.fn();
+    const onTouchStart = vi.fn();
+    render(
+      <MemoryRouter>
+        <p id="card-note">저장하지 못했어요</p>
+        <SiteLinkCard
+          href="/create"
+          prefetch={false}
+          icon={Compass}
+          title="바로 그리기"
+          description="새 원고 열기"
+          cta="여는 중…"
+          aria-busy
+          aria-describedby="card-note"
+          onClick={onClick}
+          onMouseEnter={onMouseEnter}
+          onFocus={onFocus}
+          onTouchStart={onTouchStart}
+        />
+      </MemoryRouter>,
+    );
+    const card = screen.getByRole("link", { name: /바로 그리기/ });
+    expect(card.getAttribute("href")).toBe("/create");
+    expect(card.getAttribute("data-site-link-card")).toBe("default");
+    expect(card.getAttribute("aria-busy")).toBe("true");
+    expect(card.getAttribute("aria-describedby")).toBe("card-note");
+    expect(card.hasAttribute("prefetch")).toBe(false);
+    fireEvent.mouseEnter(card);
+    fireEvent.focus(card);
+    fireEvent.touchStart(card);
+    fireEvent.click(card);
+    expect(onMouseEnter).toHaveBeenCalledTimes(1);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onTouchStart).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a tile card's description for screen readers while showing only icon and name on phones", () => {

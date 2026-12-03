@@ -28,11 +28,5 @@
   "page.events.hero.secondary": "Համայնքի միջոցառումների տախտակ",
   "page.events.hero.title": "Միջոցառումների տախտակ",
   "page.notFound.home": "Վերադառնալ գլխավոր էջ",
-  "page.notFound.message": "Կրկին ստուգեք URL-ը կամ ուսումնասիրեք վերնագրերը գլխավոր էջից։",
-  "page.notFound.quip.1": "Հը՞։ Այս կադրը դեռ չի նկարվել։",
-  "page.notFound.quip.2": "Դուք շեղվեցիք, մինչև թանաքը նույնիսկ չէր չորացել։",
-  "page.notFound.quip.3": "Կհանդիպենք հաջորդ դրվագում… հավանաբար։",
-  "page.notFound.quip.4": "Նկարիչը հենց հիմա է նկարում այս էջը։",
-  "page.notFound.tapHint": "Հպեք թվերին",
   "page.notFound.title": "Էջը չի գտնվել"
 }

@@ -5,7 +5,6 @@ import {
   BookOpen,
   ChevronDown,
   PenLine,
-  Sparkles,
   Trophy,
   UserCheck,
   X,
@@ -28,7 +27,6 @@ import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObj
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useApp } from "@/shared/lib/store";
 import { formatCount } from "@/shared/lib/utils";
-import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 import Link from "@/shared/navigation/router-link";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import {
@@ -45,7 +43,6 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 const SERIES_INITIAL = 6;
 
 // root-relative 자산은 정적 경로 헬퍼를 거쳐 렌더링합니다.
-const CREATOR_BOARD_EMPTY = "/assets/create/creator-board-empty.png";
 
 /** 서버에 닿지 못했을 때도 지금 할 수 있는 다음 행동을 함께 둔다. */
 function GalleryUnavailable({ title, detail, onRetry }: { title: string; detail: string; onRetry: () => void }) {
@@ -96,7 +93,7 @@ function LoginPrompt({ icon, title, description, source }: {
   );
 }
 
-// 일러스트 기반(전체 작품) 빈 상태 — 보드 일러스트를 카드에 프레이밍하고 다음 행동을 함께 둔다.
+// 전체 작품 빈 상태 — 그림 없이 제목·설명·다음 행동만 둔다.
 function IllustratedEmptyState({ title, description, onResetFilters }: {
   title: string;
   description: string;
@@ -104,39 +101,19 @@ function IllustratedEmptyState({ title, description, onResetFilters }: {
 }) {
   const bt = useBilingual("CreateGalleryPage");
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-line bg-panel/40 px-6 py-11 text-center">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-40 opacity-60 blur-3xl"
-        style={{ background: "radial-gradient(60% 100% at 50% 0%, color-mix(in oklch, var(--color-accent) 26%, transparent), transparent 75%)" }}
-      />
-      <div className="relative mx-auto mb-5 w-40 max-w-[60%]">
-        <span aria-hidden className="absolute -left-3 -top-2 z-10 text-accent drop-shadow">
-          <Sparkles size={20} />
-        </span>
-        {/* 흰 배경 일러스트는 밝은 종이 프레임으로 감싸 남색 표면과 분리한다. */}
-        <div className="overflow-hidden rounded-2xl bg-[oklch(0.97_0.012_85)] shadow-lg ring-1 ring-line/70">
-          <img
-            src={resolveAssetUrl(CREATOR_BOARD_EMPTY)}
-            alt=""
-            className="aspect-square w-full object-cover"
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-      </div>
-      <p className="relative text-base font-semibold text-fg">{title}</p>
-      <p className="relative mx-auto mt-1.5 max-w-sm text-pretty text-[0.8125rem] leading-relaxed text-fg-2">
+    <div className="rounded-xl border border-line bg-panel px-6 py-10 text-center">
+      <p className="text-base font-semibold text-fg">{title}</p>
+      <p className="mx-auto mt-1.5 max-w-sm text-pretty text-[0.8125rem] leading-relaxed text-fg-2">
         {description}
       </p>
-      <div className="relative mt-5 flex flex-wrap justify-center gap-2">
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
         {onResetFilters ? (
           <button type="button" onClick={onResetFilters} className={buttonClass({ size: "md", variant: "outline", className: "gap-1.5" })}>
             <X size={15} aria-hidden />
             {bt("필터 모두 지우기", "Clear all filters")}
           </button>
         ) : null}
-        <Link href="/studio" className={buttonClass({ size: "md", variant: "solid", className: "gap-1.5 shadow-lg shadow-accent/20" })}>
+        <Link href="/studio" className={buttonClass({ size: "md", variant: "solid", className: "gap-1.5" })}>
           <PenLine size={15} aria-hidden />
           {bt("창작 스튜디오로 만들기", "Create in the Studio")}
         </Link>

@@ -17,6 +17,8 @@ beforeEach(() => { window.localStorage.clear(); useI18n.setState({ lang: "ko" })
 afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 function seedResume() {
+  // 목록 찾기 칸은 작품이 여섯 개 이상일 때 보인다(화면이 심는 기본 예제 둘 + 개인 작품). 검색어와 겹치지 않는 작품으로 채운다.
+  for (let i = 0; i < 4; i += 1) createStudioProject(window.localStorage, { id: `filler-${i}`, title: `채움 작품 ${i}`, kind: "webtoon", createdAt: DATE });
   const project = createStudioProject(window.localStorage, { id: "resume-regression", title: "이어하기 회귀", kind: "webtoon", createdAt: DATE });
   const document = ensureInitialStudioProjectDocument(window.localStorage, { projectId: project.id, projectTitle: project.title, projectKind: project.kind, createdAt: DATE });
   markStudioProjectOpened(window.localStorage, project.id, document.id, { at: DATE });
@@ -41,7 +43,7 @@ describe("회수한 홈 후보의 이어하기 캐시", () => {
     const { project, document } = seedResume();
     showLibrary();
     const before = readStudioProjectLibrary(window.localStorage);
-    const link = card().getByRole("link", { name: "이어서 작업" });
+    const link = card().getByRole("link", { name: "이어서 작업: 이어하기 회귀" });
     expect(link.getAttribute("href")).not.toContain("focus=cut%3A9");
     await act(async () => {
       writeStudioExactResumeContext(window.localStorage, { projectId: project.id, documentId: document.id, workspace: "comic", pageId: "page-9", focus: "cut:9", zoom: 1.5, updatedAt: DATE }, window);
@@ -56,9 +58,9 @@ describe("회수한 홈 후보의 이어하기 캐시", () => {
     showLibrary();
     const workspace = document.defaultWorkspace === "comic" ? "draw" : "comic";
     act(() => { setStudioProjectDocumentWorkspace(window.localStorage, project.id, document.id, workspace, { target: window }); });
-    await waitFor(() => expect(card().getByRole("link", { name: "이어서 작업" }).getAttribute("href")).toContain(`workspace=${workspace}`));
+    await waitFor(() => expect(card().getByRole("link", { name: "이어서 작업: 이어하기 회귀" }).getAttribute("href")).toContain(`workspace=${workspace}`));
     act(() => { trashStudioProjectDocument(window.localStorage, project.id, document.id, { target: window }); });
-    await waitFor(() => expect(card().getByRole("link", { name: "이어서 작업" }).getAttribute("href")).toBe(`/studio/p/${project.id}/overview`));
+    await waitFor(() => expect(card().getByRole("link", { name: "이어서 작업: 이어하기 회귀" }).getAttribute("href")).toBe(`/studio/p/${project.id}/overview`));
   });
 
   it.each(["exact", "documents", "clear"] as const)("다른 탭의 %s 저장소 변경도 다시 렌더링한다", async (kind) => {
@@ -85,7 +87,7 @@ describe("회수한 홈 후보의 이어하기 캐시", () => {
       expect(card().getByText("최근 페이지 · 확대 150%")).toBeTruthy();
       expect(readStudioExactResumeContext(window.localStorage, project.id, document.id)).toMatchObject({ pageId: "page-new", zoom: 1.5 });
     }
-    if (kind === "documents") expect(card().getByRole("link", { name: "이어서 작업" }).getAttribute("href")).toBe(`/studio/p/${project.id}/overview`);
+    if (kind === "documents") expect(card().getByRole("link", { name: "이어서 작업: 이어하기 회귀" }).getAttribute("href")).toBe(`/studio/p/${project.id}/overview`);
     if (kind === "clear") expect(readStudioExactResumeContext(window.localStorage, project.id, document.id)).toBeNull();
   });
 });
@@ -147,7 +149,7 @@ describe("기존 검색·전체 선택 계약", () => {
     fireEvent.keyDown(search, { key: "Escape", isComposing: true });
     expect((search as HTMLInputElement).value).toBe("회귀");
     fireEvent.keyDown(search, { key: "Enter", isComposing: false });
-    expect(document.activeElement).toBe(card().getByRole("link", { name: "이어서 작업" }));
+    expect(document.activeElement).toBe(card().getByRole("link", { name: "이어서 작업: 이어하기 회귀" }));
     fireEvent.keyDown(search, { key: "Escape", isComposing: false });
     expect((search as HTMLInputElement).value).toBe("");
   });

@@ -11,8 +11,8 @@ const vibrantBannerTsx = readFileSync(
   new URL("../../shared/ui/vibrant-identity/VibrantPageIdentityBanner.tsx", import.meta.url),
   "utf8",
 );
-const homeAtelierStageCss = readFileSync(
-  new URL("../../domains/marketing/home-atelier-stage.css", import.meta.url),
+const homeBandsCss = readFileSync(
+  new URL("../../domains/marketing/home-bands/home-bands.css", import.meta.url),
   "utf8",
 );
 const homeIdentityProofCss = readFileSync(
@@ -377,10 +377,10 @@ describe("Atelier 전 페이지 촉각 마이크로-인터랙션 계약", () => 
     expect(cleanAtelier).toContain(".atelier-scroll-progress");
   });
 
-  it("홈 아틀리에 무대·10초 증명·3D/도메인 벤치마크 CSS 4종에 원시 hex/rgb/hsl과 transition-all이 0건이다", () => {
+  it("홈 밴드·10초 체험·3D/도메인 벤치마크 CSS 4종에 원시 hex/rgb/hsl과 transition-all이 0건이다", () => {
     const rawColorRegex = /#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(/iu;
     for (const [label, css] of [
-      ["home-atelier-stage.css", stripComments(homeAtelierStageCss)],
+      ["home-bands.css", stripComments(homeBandsCss)],
       ["home-identity-proof.css", stripComments(homeIdentityProofCss)],
       ["three-d-competitor-benchmark.css", stripComments(threeDBenchmarkCss)],
       ["domain-peer-benchmark.css", stripComments(domainPeerBenchmarkCss)],

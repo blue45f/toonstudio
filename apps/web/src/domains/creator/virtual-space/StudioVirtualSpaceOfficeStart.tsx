@@ -90,12 +90,12 @@ export function StudioVirtualSpaceOfficeStart({ snapshot, workId, personal = fal
   const count = Number.isFinite(peerCount) ? Math.max(0, Math.floor(peerCount)) : 0;
 
   return <section className="studio-vspace-office-start" aria-label={bt("스튜디오에서 작업 시작", "Start work in the studio")} data-space-interactive="true">
-    {showHeader ? <header><div><p>{bt("나의 웹툰 작업실", "Your webtoon office")}</p><h2>{bt("무엇부터 할까요?", "What will you work on?")}</h2></div>
+    {showHeader ? <header><h2>{bt("무엇부터 할까요?", "What will you work on?")}</h2>
       {onDismiss ? <button type="button" className="studio-vspace-office-dismiss" onClick={onDismiss} aria-label={bt("작업 시작 안내 접기", "Collapse work start guide")}><X size={18} aria-hidden /></button> : null}
     </header> : null}
     {nextTask && project ? <NextTaskCard key={JSON.stringify([project.projectId, nextTask.id])}
       task={nextTask} projectId={project.projectId} assigned={assignedTasks.length > 0} onGuide={onGuide} />
-      : personal ? <p>{bt("내 작품을 열어 원고 작업을 시작하세요. 이곳은 혼자 사용하는 로컬 작업실이에요.", "Open a work to start your manuscript. This is your personal local office.")}</p>
+      : personal ? <p>{bt("이 기기에서 혼자 쓰는 작업실이에요.", "A personal office on this device.")}</p>
       : snapshot.phase === "loading" || scopeChanged ? <p role="status">{bt("오늘의 작업을 확인하고 있어요. 작업함은 바로 열 수 있어요.", "Checking today's tasks. You can open your work inbox now.")}</p>
         : snapshot.phase === "unavailable" || snapshot.error ? <div className="studio-vspace-office-unavailable"><p role="status">{bt("오늘의 작업을 확인하지 못했어요. 작업함에서 작품 연결과 작업을 확인할 수 있어요.", "Today's tasks could not be confirmed. Check the work connection and tasks in your inbox.")}</p><button type="button" onClick={onRefresh}><RefreshCw size={16} aria-hidden />{bt("다시 확인", "Try again")}</button></div>
           : <p>{bt("지금 표시할 진행 작업이 없어요. 작업함에서 다음 작업을 선택하세요.", "There are no open tasks to show. Choose your next task in the inbox.")}</p>}
@@ -108,7 +108,6 @@ export function StudioVirtualSpaceOfficeStart({ snapshot, workId, personal = fal
         showHyperAutomationDisclosure={false}
       />
     ) : null}
-    <HyperAutomationOsDisclosure />
     <div className="studio-vspace-office-actions">
       {personal ? <Link href="/studio"><ClipboardList size={19} aria-hidden /><strong>{bt("내 작품 열기", "Open my works")}</strong><span>{bt("원고 작업 시작", "Start a manuscript")}</span></Link>
         : <button type="button" onClick={onOpenWork}><ClipboardList size={19} aria-hidden /><strong>{bt("내 작업 열기", "Open my work")}</strong><span>{bt("원고·검수 확인", "Manuscripts & reviews")}</span></button>}
@@ -116,5 +115,7 @@ export function StudioVirtualSpaceOfficeStart({ snapshot, workId, personal = fal
       <button type="button" onClick={onOpenSeats}><Armchair size={19} aria-hidden /><strong>{bt("작업 자리", "Work desk")}</strong><span>{personal ? bt("작업 위치로 이동", "Go to your workspace") : bt("빈 자리 확인·이동", "Find an available desk")}</span></button>
     </div>
     <footer><Link href={personal ? "/studio/new" : `/studio/p/${encodeURIComponent(workId)}/production?view=documents`}>{personal ? bt("새 작품 만들기", "Create a work") : bt("원고 목록 바로 열기", "Open manuscript list")}<ArrowUpRight size={15} aria-hidden /></Link></footer>
+    {/* 보조 도구라 주 행동(작품 열기·자리 찾기) 뒤에 접어 둔다. */}
+    <HyperAutomationOsDisclosure />
   </section>;
 }

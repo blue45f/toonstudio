@@ -63,12 +63,16 @@ describe("StudioQuickStart", () => {
   });
 });
 
-it("시작 화면 카드도 한 번의 클릭으로 새 그림을 열고 기존 작품을 보존한다", () => {
+it("시작 화면의 \"바로 그리기\"는 마법사 없이 새 웹툰 원고를 한 번에 열고 기존 작품을 보존한다", () => {
   const existing = createStudioProject(window.localStorage, { id: "existing", title: "이어 그릴 작품", kind: "webtoon" });
   render(<StrictMode><MemoryRouter initialEntries={["/create"]}>
     <StudioQuickStart locale="ko" presentation="drawing-card" /><LocationProbe />
   </MemoryRouter></StrictMode>);
-  const button = screen.getByRole("button", { name: "캔버스 열기" });
+  // 카드 안에서 "바로 그리기"라는 이름의 조작은 하나뿐이다(같은 이름은 같은 일).
+  expect(screen.getAllByRole("button")).toHaveLength(1);
+  const button = screen.getByRole("button", { name: "바로 그리기" });
+  fireEvent.pointerEnter(button);
+  fireEvent.mouseOver(button);
   button.focus();
   expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(1);
   fireEvent.click(button);
@@ -76,10 +80,12 @@ it("시작 화면 카드도 한 번의 클릭으로 새 그림을 열고 기존 
   const projects = readStudioProjectLibrary(window.localStorage).projects;
   expect(projects).toHaveLength(2);
   expect(projects.find((project) => project.id === existing.id)).toEqual(existing);
-  const next = projects.find((project) => project.id !== existing.id);
-  expect(next).toMatchObject({ kind: "illustration", templateId: "quick-sketch" });
-  expect(screen.getByLabelText("location").textContent).toContain("workspace=draw&startTool=draw");
-  expect(new URL(screen.getByLabelText("location").textContent!, "http://local.test").searchParams.has("uiMode")).toBe(false);
+  const next = projects.find((project) => project.id !== existing.id)!;
+  expect(next).toMatchObject({ kind: "webtoon", templateId: "webtoon-vertical" });
+  const document = readStudioProjectDocuments(window.localStorage, next.id).documents[0]!;
+  expect(document.defaultWorkspace).toBe("comic");
+  expect(screen.getByLabelText("location").textContent)
+    .toBe(`/studio/p/${next.id}/d/${document.id}?workspace=comic&uiMode=basic&startTool=draw`);
 });
 
 
@@ -99,7 +105,7 @@ it("그리기 이미지 카드의 저장 실패는 기존 작업과 시작 위�
   render(<StrictMode><MemoryRouter initialEntries={["/create"]}>
     <StudioQuickStart locale="ko" presentation="drawing-card" /><LocationProbe />
   </MemoryRouter></StrictMode>);
-  const button = screen.getByRole("button", { name: "캔버스 열기" });
+  const button = screen.getByRole("button", { name: "바로 그리기" });
   const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
     throw new DOMException("Blocked test storage", "QuotaExceededError");
   });
@@ -109,6 +115,8 @@ it("그리기 이미지 카드의 저장 실패는 기존 작업과 시작 위�
   expect(button.hasAttribute("disabled")).toBe(false);
   expect(screen.getByLabelText("location").textContent).toBe("/create");
   expect(readStudioProjectLibrary(window.localStorage).projects).toEqual([existing]);
+  // 조용히 저장 안 되는 캔버스로 보내지 않고, 저장 없이 그려 보는 길을 안내와 함께 권한다.
+  expect(screen.getByRole("link", { name: "저장 없이 그려 보기" }).getAttribute("href")).toBe("/studio/canvas");
   write.mockRestore();
   fireEvent.click(button);
   fireEvent.click(button);
@@ -116,8 +124,7 @@ it("그리기 이미지 카드의 저장 실패는 기존 작업과 시작 위�
   expect(projects).toHaveLength(2);
   expect(projects.find((project) => project.id === existing.id)).toEqual(existing);
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.getByLabelText("location").textContent).toContain("workspace=draw&startTool=draw");
-  expect(new URL(screen.getByLabelText("location").textContent!, "http://local.test").searchParams.has("uiMode")).toBe(false);
+  expect(screen.getByLabelText("location").textContent).toContain("workspace=comic&uiMode=basic&startTool=draw");
 });
 
 it("빠른 시작 후 뒤로 가기로 돌아와 다시 눌러도 더미 작품을 중복 생성하지 않는다", () => {
@@ -136,7 +143,7 @@ it("빠른 시작 후 뒤로 가기로 돌아와 다시 눌러도 더미 작품�
       </MemoryRouter>
     </StrictMode>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "캔버스 열기" }));
+  fireEvent.click(screen.getByRole("button", { name: "바로 그리기" }));
   const firstProjects = readStudioProjectLibrary(window.localStorage).projects;
   expect(firstProjects).toHaveLength(1);
   const firstId = firstProjects[0]!.id;
@@ -144,7 +151,7 @@ it("빠른 시작 후 뒤로 가기로 돌아와 다시 눌러도 더미 작품�
   fireEvent.click(screen.getByRole("button", { name: "뒤로" }));
   expect(screen.getByLabelText("location").textContent).toBe("/create");
 
-  fireEvent.click(screen.getByRole("button", { name: "캔버스 열기" }));
+  fireEvent.click(screen.getByRole("button", { name: "바로 그리기" }));
   const afterRetryProjects = readStudioProjectLibrary(window.localStorage).projects;
   expect(afterRetryProjects).toHaveLength(1);
   expect(afterRetryProjects[0]!.id).toBe(firstId);

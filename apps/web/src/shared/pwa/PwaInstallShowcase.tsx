@@ -51,7 +51,6 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const APP_ICON_URL = resolveAssetUrl("/brand/jewel-atelier-v1/icon-192.png");
 /** 기존 고화질 브랜드 이미지 재활용 — 히어로 배경용. */
-const HERO_BACKDROP_URL = resolveAssetUrl("/brand/atelier-20260927/creation-world.webp");
 
 interface FeatureCard {
   readonly icon: "offline" | "fast" | "fullscreen" | "sync";
@@ -147,8 +146,8 @@ function StandaloneWindowPreview({
         </SectionTitleTag>
         <p className="pwa-window-section__caption">
           {bi(
-            "브라우저 주소창과 탭 바를 비우고, 화면의 85% 이상을 온전히 작업 캔버스로 사용합니다.",
-            "Browser tabs and address bars stay out of sight, leaving over 85% of the window for your canvas.",
+            "브라우저 주소창과 탭 바 없이 창을 캔버스에 더 많이 써요.",
+            "Without the address bar and tabs, more of the window goes to your canvas.",
           )}
         </p>
       </div>
@@ -206,9 +205,6 @@ function StandaloneWindowPreview({
             <div className="pwa-window-preview__canvas-hud">
               <span className="pwa-window-preview__doc-chip">
                 {bi("제12화 · 콘티 & 펜선", "Ep. 12 · Storyboard & Ink")}
-              </span>
-              <span className="pwa-window-preview__ratio-pill">
-                {bi("작업 캔버스 85%+", "Canvas area 85%+")}
               </span>
             </div>
 
@@ -395,13 +391,6 @@ export function PwaInstallShowcase({
   const content = (
     <div className="pwa-showcase" data-trigger={trigger ?? "manual"}>
       <div className="pwa-showcase__hero">
-        <img
-          src={HERO_BACKDROP_URL}
-          alt=""
-          aria-hidden="true"
-          className="pwa-showcase__hero-backdrop"
-          decoding="async"
-        />
         {!page && (
           <button
             type="button"
@@ -423,23 +412,20 @@ export function PwaInstallShowcase({
             className="pwa-showcase__icon"
             decoding="async"
           />
-          <span className="pwa-showcase__eyebrow">
-            {bi("독립 실행형 웹툰 작업실", "Standalone webtoon atelier")}
-          </span>
         </div>
         <TitleTag id={titleId} className="pwa-showcase__title">
           {bi("툰스튜디오를 앱으로 설치하세요", "Install ToonStudio as an app")}
         </TitleTag>
         <p id={descriptionId} className="pwa-showcase__subtitle">
           {bi(
-            "홈 화면에서 바로 열리는 나만의 창작 스튜디오. 오프라인에서도 멈추지 않아요.",
-            "Your own creative studio, one tap from the home screen — it keeps going even offline.",
+            "홈 화면에서 바로 열고, 인터넷이 끊겨도 작업을 이어 갈 수 있어요.",
+            "Open it from your home screen and keep working when you go offline.",
           )}
         </p>
         <div className="pwa-showcase__cta-row">
           <button
             type="button"
-            className="pwa-showcase__cta fx-press fx-sheen fx-ripple"
+            className="pwa-showcase__cta fx-press fx-ripple"
             onPointerDown={triggerRipple}
             onClick={isIos ? () => {
               setInstallState("manual");

@@ -278,22 +278,18 @@ export function productTourIsoDuration(seconds: number): string {
 /** 영상 길이·챕터 수는 PRODUCT_TOUR 에서 계산한다. 영상을 다시 렌더해 값이 바뀌면 화면 문구가 함께 바뀐다. */
 const TOUR_DURATION_KO = formatProductTourDuration(PRODUCT_TOUR.duration, "ko");
 const TOUR_DURATION_EN = formatProductTourDuration(PRODUCT_TOUR.duration, "en");
-const TOUR_DURATION_EN_LONG = formatProductTourDuration(PRODUCT_TOUR.duration, "en", "long");
 const TOUR_CHAPTER_COUNT = PRODUCT_TOUR.chapters.length;
 
 export const PRODUCT_TOUR_COPY = {
   ko: {
     pageTitle: "툰스튜디오 전체 제품 투어",
     metaDescription: `기획, 드로잉, 컷 연출, 3D, AI 보조, 협업, 학습과 게시 준비까지 툰스튜디오 전체 창작 흐름을 ${TOUR_DURATION_KO} Remotion 제품 투어로 살펴보세요. 제품 화면 캡처와 개념 도해로 구성했습니다.`,
-    eyebrow: `PRODUCT TOUR · ${formatProductTourTime(PRODUCT_TOUR.duration)}`,
-    eyebrowSr: `제품 투어, 재생 시간 ${TOUR_DURATION_KO}`,
     title: ["아이디어에서 연재·운영까지,", `${TOUR_DURATION_KO} 투어로 한눈에.`],
     intro: `실제 제작 순서대로 기획·드로잉·컷 연출·3D·AI 보조·협업·게시 준비를 ${TOUR_CHAPTER_COUNT}개 챕터로 보여 드립니다. 챕터마다 해당 기능을 바로 열 수 있어요.`,
     watch: "제품 투어 재생",
     start: "새 작품 시작하기",
     facts: [TOUR_DURATION_KO, `${TOUR_CHAPTER_COUNT}개 제작 챕터`, "한국어 합성 내레이션 · AI 생성 오리지널 OST", "한·영 자막"],
     factsLabel: "제품 투어 정보",
-    videoEyebrow: "WATCH THE TOUR",
     videoTitle: "보고 싶은 장면부터, 바로 그 기능까지.",
     videoBody: "챕터를 누르면 그 장면부터 재생되고, 지금 보는 장면의 기능을 곧바로 열 수 있습니다.",
     audioNote: "합성 음성으로 제작한 한국어 내레이션과, AI로 생성한 툰스튜디오 오리지널 BGM 2곡이 포함되어 있습니다. 한·영 자막을 선택할 수 있습니다.",
@@ -305,11 +301,9 @@ export const PRODUCT_TOUR_COPY = {
     related: "함께 쓰는 기능",
     chaptersLabel: "제품 투어 챕터",
     keyboardHint: "키보드: Space 재생·정지 · ← → 챕터 이동 · F 전체화면 · C 자막",
-    featuresEyebrow: "OPEN WHAT YOU SAW",
     featuresTitle: "영상 속 기능, 바로 열어 보세요.",
-    featuresBody: "각 챕터의 기능으로 곧장 들어가거나 그 장면부터 다시 볼 수 있습니다. 카드 이미지는 대부분 영상 제작 시점의 제품 화면 캡처이며, '개념 도해'로 표시한 카드는 기능 구성을 설명하는 그림입니다.",
+    featuresBody: "각 챕터의 기능으로 곧장 들어가거나 그 장면부터 다시 볼 수 있어요. 카드 그림은 영상을 만들 때의 제품 화면 캡처예요. 영상에서 개념 도해로 보여 준 장면은 그림 없이 시작 시간만 적었어요.",
     captureBadge: "제품 화면 캡처",
-    conceptBadge: "개념 도해",
     rolesEyebrow: "BUILT AROUND YOUR ROLE",
     rolesTitle: "같은 작품을 공유하되, 역할마다 시작점은 다르게.",
     rolesBody: "글작가, 그림작가, 어시스턴트·3D 작업자, 프로듀서가 한 프로젝트를 공유하면서도 각자 필요한 도구와 상태에 집중할 수 있는 흐름을 지향합니다.",
@@ -325,15 +319,12 @@ export const PRODUCT_TOUR_COPY = {
   en: {
     pageTitle: "ToonStudio full product tour",
     metaDescription: `Explore ToonStudio's whole creative flow, from planning and drawing to 3D, AI help, teamwork and publishing prep, in a ${TOUR_DURATION_EN} Remotion tour of product captures and concept illustrations.`,
-    eyebrow: `PRODUCT TOUR · ${formatProductTourTime(PRODUCT_TOUR.duration)}`,
-    eyebrowSr: `Product tour, running time ${TOUR_DURATION_EN_LONG}`,
     title: ["From the first idea to a running series,", `explore the studio in a ${TOUR_DURATION_EN} tour.`],
     intro: `Follow the real production order—planning, drawing, panels, 3D, AI assistance, collaboration and publishing—across ${TOUR_CHAPTER_COUNT} chapters. Every chapter opens the matching workspace.`,
     watch: "Play the product tour",
     start: "Start a new work",
     facts: [TOUR_DURATION_EN, `${TOUR_CHAPTER_COUNT} production chapters`, "Synthesized Korean narration · AI-generated original OST", "KO · EN captions"],
     factsLabel: "Product tour facts",
-    videoEyebrow: "WATCH THE TOUR",
     videoTitle: "Start from any scene, then open that feature.",
     videoBody: "Choose a chapter to play from that scene, and open the workspace you are watching right away.",
     audioNote: "Includes Korean narration made with a synthesized voice and two original ToonStudio music tracks generated with AI. Korean and English captions are available.",
@@ -345,11 +336,9 @@ export const PRODUCT_TOUR_COPY = {
     related: "Works well with",
     chaptersLabel: "Product tour chapters",
     keyboardHint: "Keyboard: Space play/pause · ← → chapters · F fullscreen · C captions",
-    featuresEyebrow: "OPEN WHAT YOU SAW",
     featuresTitle: "Open the features from the film.",
-    featuresBody: "Open each chapter's feature directly or replay that scene. Most card images are product captures from when the tour was produced; cards marked 'Concept illustration' explain the feature with a drawing.",
+    featuresBody: "Open each chapter's feature directly or replay that scene. Card images are product captures from when the tour was made. Scenes shown in the film as Concept illustrations list only their start time, without an image.",
     captureBadge: "Product capture",
-    conceptBadge: "Concept illustration",
     rolesEyebrow: "BUILT AROUND YOUR ROLE",
     rolesTitle: "Share one work while each role starts in the right place.",
     rolesBody: "Writers, artists, assistants and 3D creators, and producers can share one project while staying focused on the tools and states relevant to their role.",

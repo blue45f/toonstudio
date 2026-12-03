@@ -1,6 +1,6 @@
-/* /learn 1초 막힘 구간 맞춤 스프린트 처방기 · OKLCH 토큰 전용(하드코딩 HEX 금지) */
+/* /learn 막힌 구간 고르기 · OKLCH 토큰 전용(하드코딩 HEX 금지) */
 .learn-sprint-bar {
-  --sprint-tone: var(--domain-tint, var(--color-accent));
+  --sprint-tone: var(--color-accent);
   position: relative;
   overflow: hidden;
   margin: 0 0 28px;
@@ -9,21 +9,6 @@
   border-radius: 16px;
   background-color: var(--color-panel);
   color: var(--color-fg);
-}
-
-.learn-sprint-bar::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--color-good) 0%,
-    var(--color-cool) 34%,
-    var(--color-accent) 68%,
-    var(--color-warn) 100%
-  );
-  pointer-events: none;
 }
 
 .learn-sprint-bar__head {
@@ -73,24 +58,7 @@
   cursor: pointer;
   transition:
     background-color 150ms ease,
-    border-color 150ms ease,
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.learn-sprint-btn[data-tone="good"] {
-  --btn-tone: var(--color-good);
-}
-
-.learn-sprint-btn[data-tone="cool"] {
-  --btn-tone: var(--color-cool);
-}
-
-.learn-sprint-btn[data-tone="accent"] {
-  --btn-tone: var(--color-accent);
-}
-
-.learn-sprint-btn[data-tone="warn"] {
-  --btn-tone: var(--color-warn);
+    border-color 150ms ease;
 }
 
 .learn-sprint-btn:hover {
@@ -101,29 +69,6 @@
 .learn-sprint-btn[aria-pressed="true"] {
   border-color: var(--btn-tone);
   background-color: color-mix(in oklch, var(--btn-tone) 16%, var(--color-panel));
-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--btn-tone) 45%, transparent);
-  transform: translateY(-1px);
-}
-
-.learn-sprint-btn__tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  border: 1px solid color-mix(in oklch, var(--btn-tone) 36%, var(--color-line));
-  background-color: color-mix(in oklch, var(--btn-tone) 12%, var(--color-panel));
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-fg);
-}
-
-.learn-sprint-btn__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background-color: var(--btn-tone);
-  flex-shrink: 0;
 }
 
 .learn-sprint-btn__prompt {
@@ -138,17 +83,15 @@
   color: var(--color-fg-3);
 }
 
-/* 처방 결과 바: OKLCH 진행 링 + 실제 계산 세션 지표 + 2원클릭 동선 */
+/* 고른 구간의 다음 강좌: 진행 링 + 실제 계산 세션 지표 + 두 동선. 카드 안 카드 대신 구분선 하나 */
 .learn-sprint-rx {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px 20px;
-  margin-top: 14px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in oklch, var(--sprint-tone) 38%, var(--color-line));
-  border-radius: 12px;
-  background-color: color-mix(in oklch, var(--sprint-tone) 8%, var(--color-canvas));
+  margin-top: 16px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--learn-line, var(--color-line));
 }
 
 .learn-sprint-ring {
@@ -202,12 +145,6 @@
 }
 
 .learn-sprint-rx__pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  background-color: color-mix(in oklch, var(--sprint-tone) 16%, var(--color-panel));
-  font-size: 11px;
   font-weight: 700;
   color: var(--color-fg);
 }
@@ -251,15 +188,15 @@
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
+/* 채움 강조는 아래 '오늘의 강좌' 시작하기 하나만 — 여기서는 테두리 단추로 둔다. */
 .learn-sprint-cta-primary {
   border: 1px solid var(--color-accent);
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
+  background-color: transparent;
+  color: var(--color-fg);
 }
 
 .learn-sprint-cta-primary:hover {
-  background-color: var(--color-accent-2);
-  border-color: var(--color-accent-2);
+  background-color: var(--color-raised);
 }
 
 .learn-sprint-cta-secondary {
@@ -300,7 +237,6 @@
   .learn-sprint-rx {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    padding: 14px;
   }
 
   .learn-sprint-rx__actions {
@@ -327,19 +263,10 @@
   .learn-sprint-cta-primary,
   .learn-sprint-cta-secondary {
     transition: none;
-    transform: none;
-  }
-
-  .learn-sprint-btn[aria-pressed="true"] {
-    transform: none;
   }
 }
 
 @media (forced-colors: active) {
-  .learn-sprint-bar::before {
-    display: none;
-  }
-
   .learn-sprint-btn[aria-pressed="true"] {
     border: 2px solid Highlight;
   }

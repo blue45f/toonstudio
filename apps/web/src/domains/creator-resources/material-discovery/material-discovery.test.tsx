@@ -39,14 +39,14 @@ afterEach(() => {
 });
 
 describe("material discovery components", () => {
-  it("어드밴티지 배너가 핵심 수치·장점·상업 라이선스 자동 검증·빠른 유형 점프 칩을 보여준다", () => {
+  it("어드밴티지 배너가 실제 소재 수·제공처 수·CC0 조건과 빠른 유형 점프 칩을 보여준다", () => {
     render(<MaterialAdvantageBanner assetCount={141} providerCount={2} />);
-    expect(screen.getByRole("heading", { name: /배경·소품 고민은 여기서 끝내세요/ })).toBeTruthy();
-    expect(screen.getByRole("list", { name: /핵심 수치/ })).toBeTruthy();
-    expect(screen.getByText(/유료 생성 API 없이 바로 쓰는/)).toBeTruthy();
-    expect(screen.getByText(/한글 검색 지원/)).toBeTruthy();
-    expect(screen.getByText(/클릭 한 번으로 장면 보드에/)).toBeTruthy();
-    expect(screen.getByText(/상업 라이선스 자동 검증 · CC0/)).toBeTruthy();
+    const banner = screen.getByTestId("material-advantage-banner");
+    expect(screen.getByRole("heading", { name: "CC0 배경·소품 찾기" })).toBeTruthy();
+    expect(banner.textContent).toContain("141개");
+    expect(banner.textContent).toContain("제공처 2곳");
+    expect(banner.textContent).toMatch(/모두 CC0라 상업 작품에도 쓸 수 있고/u);
+    expect(banner.querySelector(".md-advantage-ribbon")).toBeNull();
 
     const jumpGroup = screen.getByRole("group", { name: "빠른 소재 유형 점프" });
     expect(within(jumpGroup).getByRole("link", { name: /3D 배경·소품/ }).getAttribute("href")).toBe(

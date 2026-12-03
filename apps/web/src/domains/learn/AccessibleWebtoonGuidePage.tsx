@@ -449,7 +449,6 @@ export function AccessibleWebtoonGuidePage() {
       data-own-control-size=""
     >
       <header className="rounded-3xl border border-line bg-panel p-6 sm:p-10">
-        <p className="text-xs font-bold tracking-[.16em] text-accent">ACCESSIBLE WEBTOON</p>
         <h1 id={titleId} className="mt-4 max-w-3xl text-3xl font-bold leading-tight sm:text-5xl">
           {t("접근성 있는 웹툰 만들기", "Making webtoons accessible")}
         </h1>

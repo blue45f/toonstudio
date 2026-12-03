@@ -1,11 +1,11 @@
 /* Scoped creative playground: warm ink UI, original artwork, no global Studio overrides. */
 .play-page { padding-top: 28px; padding-bottom: 42px; color: var(--color-fg); }
-.play-page h1:focus { outline: none; }
+.play-page h1[tabindex="-1"]:is(:focus, :focus-visible) { outline: none; }
 .play-page :is(button, a, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 .play-page button { cursor: pointer; }
 .play-page button:disabled { opacity: .45; cursor: not-allowed; }
 .play-page :is(input, textarea, select) { accent-color: var(--color-accent); }
-.play-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display), sans-serif; font-size: 11px; font-weight: 600; line-height: 1.7; letter-spacing: .13em; color: var(--color-fg-2); }
+.play-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--color-fg-2); }
 .play-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
 .play-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--color-line-strong); border-radius: 10px; background: var(--color-panel); color: var(--color-fg); font-size: 13px; font-weight: 600; line-height: 1.45; transition: background 180ms, border-color 180ms; text-decoration: none; }
 .play-button:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-raised); }

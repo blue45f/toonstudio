@@ -20,6 +20,10 @@ const mobileCss = fs.readFileSync(
   path.resolve(__dirname, "StudioDrawingMobileWorkspace.css"),
   "utf8",
 );
+const tabletCss = fs.existsSync(path.resolve(__dirname, "StudioDrawingClarityTablet.css"))
+  ? fs.readFileSync(path.resolve(__dirname, "StudioDrawingClarityTablet.css"), "utf8")
+  : "";
+const viewSrc = fs.readFileSync(path.resolve(__dirname, "StudioCuttoonEditorView.tsx"), "utf8");
 const canvasViewportSrc = fs.readFileSync(
   path.resolve(__dirname, "../canvas/StudioCanvasViewport.tsx"),
   "utf8",
@@ -108,6 +112,23 @@ describe("exclusive panel mutex and responsive layout rules", () => {
     expect(clarityCss).toContain("@media (pointer: coarse), (hover: none), (max-width: 1023px)");
     expect(clarityCss).toContain("[data-studio-layer-keyboard-help=\"true\"]");
     expect(mobileCss).not.toContain("padding-bottom: max(1px");
+  });
+
+  it("태블릿 셸 속성은 공용 useIsTablet이 아니라 clarity 전용 판정으로 켜고, 태블릿 CSS를 함께 싣는다", () => {
+    // 1024~1366 굵은 포인터(아이패드 가로)에서도 태블릿 셸이어야 하므로 768~1023만 아는 useIsTablet으로 켜면 안 된다.
+    expect(viewSrc).toContain('data-studio-drawing-clarity-tablet={clarityTablet ? "true" : undefined}');
+    expect(viewSrc).not.toMatch(/data-studio-drawing-clarity-tablet=\{[^}]*isTablet/);
+    expect(viewSrc).toContain("useStudioClarityTabletShell()");
+    expect(viewSrc).toContain('import "./StudioDrawingClarityTablet.css";');
+    // 폰 셸 판정(768 미만)은 그대로 공용 훅을 쓴다.
+    expect(viewSrc).toContain("const clarityMobileChrome = Boolean(clarity?.active && isMobile && !isTablet);");
+  });
+
+  it("태블릿 셸은 44px 조작을 지키고, 이상 없는 세션 진단·혼자일 때의 '함께 작업' 칩을 캔버스 위에 띄우지 않는다", () => {
+    expect(tabletCss).toMatch(/\[data-studio-drawing-clarity-tablet=true\] :is\(\.studio-drawing-clarity-header,\.studio-drawing-clarity-context-row,\.studio-drawing-clarity-rail\) :is\(button,\[role=button\],summary,select\)\{\s*min-height:44px;\s*min-width:44px;/u);
+    expect(tabletCss).toContain("[data-studio-drawing-clarity-tablet=true] [data-studio-endurance-guard][data-endurance-status=healthy]{display:none}");
+    expect(tabletCss).toContain("[data-studio-collaboration-mobile=true]:not([data-studio-collaboration-following=true]){display:none}");
+    expect(tabletCss).not.toMatch(/backdrop-filter|transition:\s*all|#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/iu);
   });
 
   it("removes hardcoded <1024px 11rem viewport height cap on StudioCanvasViewport", () => {

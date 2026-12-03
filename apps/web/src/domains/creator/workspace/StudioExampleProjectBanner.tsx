@@ -31,7 +31,14 @@ type BannerState =
  * compact 표시는 목록 뒤에서 단계를 접어도 시딩과 진행 상태를 유지한다.
  * 시딩 실패(저장소 접근 불가 등)는 라이브러리 전체를 막지 않고 이 배너 안에서만 알린다.
  */
-export function StudioExampleProjectBanner({ compact = false }: { readonly compact?: boolean } = {}) {
+/**
+ * presentation="seed-only": 시딩·초안 저장만 하고 안내는 그리지 않는다(내 작업 첫 방문 — 예제는 예제 카드로만 말한다).
+ * 준비 실패 안내는 이때도 숨기지 않는다.
+ */
+export function StudioExampleProjectBanner({
+  compact = false,
+  presentation = "panel",
+}: { readonly compact?: boolean; readonly presentation?: "panel" | "seed-only" } = {}) {
   const bt = useBilingual("StudioExampleProjectBanner");
   const [state, setState] = useState<BannerState>({ kind: "loading" });
   const [journeyError, setJourneyError] = useState(false);
@@ -70,6 +77,8 @@ export function StudioExampleProjectBanner({ compact = false }: { readonly compa
       setState({ kind: "error" });
     }
   }, [attempt, ownerReady, persist]);
+
+  if (presentation === "seed-only" && state.kind !== "error") return null;
 
   if (state.kind === "loading") {
     return (

@@ -7,20 +7,10 @@ import {
   type HeaderSectionId,
 } from "./site-header-navigation";
 import { siteNavigationText } from "./site-navigation";
-import {
-  accentToneBadgeClasses,
-  resolveShellJourneySummary,
-} from "./workspace/page-role-journey-shell-lite";
+import { resolveShellJourneySummary } from "./workspace/page-role-journey-shell-lite";
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
-
-const resolveSpectrumDomainForNav = (k: string) =>
-  /3d|three-d|research|grow|reference/.test(k) ? "3d"
-  : /character|shaper|support|rest|personal/.test(k) ? "character"
-  : /market|discover/.test(k) ? "market"
-  : /collab|connect|social|destination|workspace/.test(k) ? "collab"
-  : "draw";
 
 /** One top-level header destination, with an optional hover/focus panel.
  * The panel opens on pointer hover and on keyboard focus-within, and open
@@ -48,7 +38,6 @@ export function HeaderPrimaryNavigationEntry({
   const hasPanel = children.length > 0;
   const activeChild = highlighted ? children.find((child) => isActive(child.href, child.exact)) : undefined;
   const label = siteNavigationText(item.label, locale);
-  const isKo = locale.toLowerCase().startsWith("ko");
   const itemRole = resolveShellJourneySummary(item.href);
   const [open, setOpen] = useState(false);
   const submenuId = useId();
@@ -82,7 +71,7 @@ export function HeaderPrimaryNavigationEntry({
       aria-haspopup={hasPanel ? "true" : undefined}
       aria-expanded={hasPanel ? open : undefined}
       aria-controls={hasPanel ? submenuId : undefined}
-      title={`${isKo ? itemRole.stageBadgeKo : itemRole.stageBadgeEn} · ${siteNavigationText(item.description, locale)}`}
+      title={siteNavigationText(item.description, locale)}
       data-navigation-entry={item.id}
       data-journey-stage={itemRole.stageNumber}
       data-accent-tone={itemRole.accentTone}
@@ -148,30 +137,12 @@ export function HeaderPrimaryNavigationEntry({
                         data-accent-tone={childRole.accentTone}
                         className={cx("site-header__panel-link", childActive && "is-current")}
                       >
+                        {/* 아이콘은 중립색 선 하나, 이름 옆 단계 배지는 그리지 않는다(항목 뜻과 어긋나는 장식). */}
                         <span className="site-header__panel-icon" aria-hidden="true">
-                          <span
-                            data-spectrum-domain={resolveSpectrumDomainForNav(childRole.accentTone)}
-                            data-duotone-icon={resolveSpectrumDomainForNav(childRole.accentTone)}
-                            style={{ "--spectrum-duotone-box": "23px" } as CSSProperties}
-                            aria-hidden="true"
-                            className="spectrum-duotone-icon spectrum-duotone-icon--bare"
-                          >
-                            <ChildIcon size={16} strokeWidth={1.5} aria-hidden="true" />
-                          </span>
+                          <ChildIcon size={16} strokeWidth={1.5} aria-hidden="true" />
                         </span>
                         <span className="min-w-0">
-                          <span className="flex items-center gap-1.5">
-                            <span className="site-header__panel-label">{siteNavigationText(child.label, locale)}</span>
-                            <span
-                              aria-hidden="true"
-                              className={cx(
-                                "shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
-                                accentToneBadgeClasses(childRole.accentTone),
-                              )}
-                            >
-                              {isKo ? childRole.stageBadgeKo : childRole.stageBadgeEn}
-                            </span>
-                          </span>
+                          <span className="site-header__panel-label">{siteNavigationText(child.label, locale)}</span>
                           <span className="site-header__panel-description">{siteNavigationText(child.description, locale)}</span>
                         </span>
                       </Link>

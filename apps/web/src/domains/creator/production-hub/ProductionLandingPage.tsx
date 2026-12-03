@@ -38,7 +38,6 @@ import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabH
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
 import { openProductionDemoSession } from "./production-demo-adapter";
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
-import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { PRODUCTION_PROCESS_LABELS } from "./production-labels";
 import { reviewInboxItemHref } from "./review-request-model";
 import { ProductionMetric, ProductionPill, ProductionSampleBadge, type ProductionTone } from "./production-ui";
@@ -84,7 +83,6 @@ interface FlowStep {
   readonly title: Copy;
   readonly copy: Copy;
   readonly href: string;
-  readonly art: string;
 }
 
 /** 샘플 진입 뒤 바로 선택할 수 있는 세 가지 제작 목적. */
@@ -95,7 +93,6 @@ const FLOW_STEPS: readonly FlowStep[] = [
     title: { ko: "공정 정리", en: "Organize production" },
     copy: { ko: "담당과 마감을 정하고 진행 상태를 확인하세요.", en: "Set owners and deadlines, then follow progress." },
     href: `${SAMPLE_BASE}/production?boardLayout=process`,
-    art: "storyboard",
   },
   {
     id: "room",
@@ -103,7 +100,6 @@ const FLOW_STEPS: readonly FlowStep[] = [
     title: { ko: "원고 피드백", en: "Give manuscript feedback" },
     copy: { ko: "원고 위에 수정할 곳을 표시하세요.", en: "Mark the places that need changes on the page." },
     href: `${SAMPLE_BASE}/episodes/episode-12`,
-    art: "canvas-noir",
   },
   {
     id: "approve",
@@ -111,7 +107,6 @@ const FLOW_STEPS: readonly FlowStep[] = [
     title: { ko: "검수·승인", en: "Review and approve" },
     copy: { ko: "수정 요청과 승인 상태를 확인하세요.", en: "Check requested changes and approvals." },
     href: `${SAMPLE_BASE}/review`,
-    art: "project-crimson",
   },
 ];
 
@@ -143,19 +138,6 @@ const INBOX_BUCKETS: Readonly<Record<ProductionPersonalInboxItem["bucket"], { re
   blockingOthers: { label: { ko: "다른 작업 차단", en: "Blocking others" }, tone: "danger" },
 };
 
-
-/** 브랜드 원고 한 장으로 제작 흐름을 안내하며 실제 프로젝트 화면과 구분한다. */
-function HeroPreview() {
-  const bt = useBilingual("ProductionLandingPage");
-  return (
-    <figure className="production-front-preview" aria-label={bt("선화에서 채색으로 이어지는 제작 안내 이미지", "Production artwork from line art to color")}>
-      <img src="/brand/workflow-20260928/create-640.webp"
-        srcSet="/brand/workflow-20260928/create-320.webp 320w, /brand/workflow-20260928/create-640.webp 640w, /brand/workflow-20260928/create-960.webp 960w"
-        sizes="(min-width: 1024px) 32rem, 90vw" width={960} height={600} alt="" aria-hidden="true" loading="eager" decoding="async" />
-      <figcaption>{bt("제작 안내용 브랜드 아트", "Brand artwork illustrating production")}</figcaption>
-    </figure>
-  );
-}
 
 function FlowCards() {
   const bt = useBilingual("ProductionLandingPage");
@@ -240,7 +222,6 @@ function ModuleGrid() {
             );
           })}
         </ul>
-        <SiteArtSurfaceSpotlight cardId="nb-production-control" compact collapsible={false} className="mt-4" />
       </details>
       <p className="mt-2 px-1 text-xs text-fg-3">{bt("원고·버전, 사람·권한, 구인·의뢰는 더 보기에서 찾으세요.", "Find manuscripts, people, access and hiring in More tools.")}</p>
     </section>
@@ -529,15 +510,12 @@ export function ProductionLandingPage() {
   const IntroHeading = userId ? "h2" : "h1";
   const intro = (
     <header className="creator-workflow-intro production-front-intro relative overflow-hidden rounded-2xl border border-line bg-panel p-4 sm:p-8 lg:p-10">
-          <div className="relative grid items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+          <div className="relative grid items-center gap-10">
             <div>
-              <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-accent">
-                <span>ToonStudio</span><span aria-hidden="true">/</span><span>{directoryMode ? bt("제작 프로젝트", "Production projects") : bt("웹툰 제작 관리", "Webtoon production")}</span>
-              </p>
-              <IntroHeading className="mt-4 max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-5xl">
+              <IntroHeading className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight text-fg [text-wrap:balance] [word-break:keep-all] sm:text-5xl">
                 {directoryMode
                   ? bt("제작 프로젝트를 찾고 바로 운영하세요", "Find a production project and run it")
-                  : bt("웹툰 제작을 한 흐름으로", "Webtoon production in one flow")}
+                  : bt("웹툰 팀 제작 관리", "Webtoon team production")}
               </IntroHeading>
               <p className="mt-4 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">
                 {bt(
@@ -600,9 +578,6 @@ export function ProductionLandingPage() {
                 {bt("로그인 없이 보는 예시예요. 바꾼 내용은 이 탭에서만 남고, 새로고침하면 처음 상태로 돌아가요.", "A sample without sign-in. Changes last in this tab and reset on reload.")}
               </p>
             </div>
-            <div className="pb-6">
-              <HeroPreview />
-            </div>
           </div>
         </header>
   );
@@ -634,7 +609,7 @@ export function ProductionLandingPage() {
           </>
         ) : directoryMode ? (
           <section className="creator-workflow-panel mt-8 rounded-2xl border border-line bg-card p-5" aria-labelledby="production-directory-title">
-            <h2 id="production-directory-title" className="text-base font-semibold text-fg">{bt("제작 프로젝트를 한곳에서 관리하세요", "Manage production projects in one place")}</h2>
+            <h2 id="production-directory-title" className="text-base font-semibold text-fg">{bt("로그인하면 팀 제작 프로젝트가 여기에 보여요", "Sign in to see your team production projects here")}</h2>
             <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">{bt("로그인하면 팀 프로젝트를 일정, 담당, 검수 상태와 함께 볼 수 있어요. 이 기기에 있는 개인 작품은 작품 라이브러리에서 이어서 작업하세요.", "Sign in to see team projects with schedule, owners and review status. Personal works stay in your library.")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link className={buttonClass({ className: "min-h-11" })} to="/studio">{bt("내 작품 라이브러리", "My library")}</Link>
@@ -693,7 +668,7 @@ export function ProductionLandingPage() {
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-semibold text-fg outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex flex-wrap items-center gap-2 [word-break:keep-all]">
               <span>{bt("공동 작업과 핀 검수 체험실 열기", "Open live collaboration & pin review lab")}</span>
-              <ProductionSampleBadge label={bt("합성 데모 · 5개 기능", "Synthetic demo · 5 tools")} />
+              <ProductionSampleBadge label={bt("예시 데이터", "Example data")} />
             </span>
             <ChevronDown className="size-4 shrink-0 transition-transform group-open/collab-demo:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
           </summary>

@@ -5,8 +5,8 @@
  * 즉시 실행하고, 독자·창작·계정 3대 영역의 실측 요약과 1탭 역할 필터 전환을 제공한다.
  */
 
-import { ArrowRight, BookOpen, Compass, Layers, SlidersHorizontal, Sparkles } from "lucide-react";
-import { useMemo, type CSSProperties } from "react";
+import { ArrowRight, BookOpen, Compass, Layers, SlidersHorizontal } from "lucide-react";
+import { useMemo } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRecentDestination } from "@/shared/lib/creator-continuity";
@@ -79,24 +79,21 @@ export function MySpaceDailyPulseRibbon({
       data-testid="my-space-daily-pulse-ribbon"
       aria-labelledby="my-space-daily-pulse-heading"
       className="daily-pulse-ribbon mt-3 p-3.5 sm:p-4 [word-break:keep-all]"
-      style={{ "--pulse-lead-tone": pulse.topAction.toneVar } as CSSProperties}
     >
-      <span className="daily-pulse-ribbon__spectrum" aria-hidden="true" />
-
       {/* 상단 행: 오늘의 작업 리듬 + 1순위 다음 행동 즉시 실행 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2
               id="my-space-daily-pulse-heading"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-accent"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-fg-2"
             >
               <Compass size={13} strokeWidth={1.7} aria-hidden="true" />
               <span>{bi("오늘의 작업 리듬", "Today's work rhythm")}</span>
             </h2>
             <span
               data-testid="my-space-pulse-top-badge"
-              className="inline-flex items-center rounded-full border border-line bg-card/85 px-2 py-0.5 text-[11px] font-semibold text-fg-2"
+              className="text-xs text-fg-3"
             >
               {isKorean ? pulse.topAction.badgeKo : pulse.topAction.badgeEn}
             </span>
@@ -117,7 +114,7 @@ export function MySpaceDailyPulseRibbon({
           data-testid="my-space-pulse-top-cta"
           className={buttonClass({
             size: "sm",
-            variant: "solid",
+            variant: "outline",
             className: "min-h-11 shrink-0 gap-1.5 px-4 text-xs",
           })}
         >
@@ -142,20 +139,18 @@ export function MySpaceDailyPulseRibbon({
               data-testid={`my-space-pulse-mode-${domain.role}`}
               aria-pressed={pressed}
               onClick={() => onSelectCategory(normalizedActive === domain.role ? "all" : domain.role)}
-              style={{ "--pulse-tone": domain.toneVar } as CSSProperties}
               className="daily-pulse-mode-btn flex min-h-11 w-full flex-col items-start rounded-xl px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
-                  <Icon size={13} strokeWidth={1.7} aria-hidden="true" style={{ color: domain.toneVar }} />
+                  <Icon size={13} strokeWidth={1.7} aria-hidden="true" className="text-fg-3" />
                   <span>{bi(domain.modeLabelKo, domain.modeLabelEn)}</span>
                 </span>
                 {domain.isRecommended ? (
                   <span
                     data-testid={`my-space-pulse-recommended-${domain.role}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold leading-none text-fg"
+                    className="text-[11px] font-semibold text-fg-2"
                   >
-                    <Sparkles size={10} aria-hidden="true" className="text-accent" />
                     {bi("추천", "Suggested")}
                   </span>
                 ) : null}

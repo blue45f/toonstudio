@@ -2,24 +2,18 @@ import { formatI18nTemplate, translateBilingualValueForActiveLocale, useBilingua
 import {
   AlertTriangle,
   Check,
-  Cloud,
-  Copy,
-  Download,
   FolderOpen,
   RotateCcw,
-  Save,
   Trash2,
   X,
 } from "lucide-react";
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
 import type { StudioSaveProfile } from "../save-first/studio-save-profile";
 import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
-import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
 import { useStudioModalSheet } from "../useStudioModalSheet";
 import {
   studioProjectIsTemporaryWork,
@@ -111,6 +105,87 @@ export function StudioProjectSelectionCheckbox({
   );
 }
 
+/** 작품 이름 최대 길이(저장소 normalizedTitle과 같다). */
+const STUDIO_PROJECT_TITLE_MAX = 120;
+
+/**
+ * 작품 이름 바꾸기 입력. 카드의 ⋯(작업 관리) 메뉴 첫 줄 '이름 바꾸기'가 카드 안에 연다.
+ * Enter 저장, Esc 취소, 빈 이름은 받지 않는다. 닫히면 onClose가 초점을 ⋯ 단추로 돌려놓는다.
+ * 저장은 라이브러리의 rename 한 곳에서만 한다(원고 문서는 건드리지 않는다).
+ */
+export function StudioProjectRenameForm({
+  title,
+  onRename,
+  onClose,
+}: {
+  readonly title: string;
+  readonly onRename: (nextTitle: string) => boolean;
+  readonly onClose: () => void;
+}) {
+  useBilingualI18nRevision();
+  const [value, setValue] = useState(title);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+  const errorId = `${inputId}-error`;
+
+  useEffect(() => {
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, []);
+
+  const save = () => {
+    const next = value.trim().replace(/\s+/gu, " ");
+    if (!next) {
+      setError(bi("이름을 비워 둘 수 없어요.", "The name can't be empty."));
+      inputRef.current?.focus();
+      return;
+    }
+    if (next === title) {
+      onClose();
+      return;
+    }
+    if (onRename(next)) onClose();
+    else setError(bi("이름을 바꾸지 못했어요. 다시 시도해 주세요.", "Couldn't rename the work. Please try again."));
+  };
+
+  return (
+    <form
+      data-studio-project-rename-form="true"
+      noValidate
+      onSubmit={(event) => { event.preventDefault(); save(); }}
+      className="relative z-[2] flex w-full flex-wrap items-center gap-2"
+    >
+      <label htmlFor={inputId} className="sr-only">{bi("작품 이름", "Work name")}</label>
+      <input
+        ref={inputRef}
+        id={inputId}
+        value={value}
+        maxLength={STUDIO_PROJECT_TITLE_MAX}
+        enterKeyHint="done"
+        autoComplete="off"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        onChange={(event) => { setValue(event.target.value); if (error) setError(null); }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }}
+        className="min-h-11 min-w-0 flex-1 basis-40 rounded-lg border border-line bg-panel px-3 text-base text-fg outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
+      />
+      <button type="submit" className={buttonClass({ size: "sm", className: "min-h-11 rounded-lg" })}>
+        {bi("저장", "Save")}
+      </button>
+      <button type="button" onClick={onClose} className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 rounded-lg" })}>
+        {bi("취소", "Cancel")}
+      </button>
+      {error ? <p id={errorId} role="alert" className="w-full text-xs text-danger">{error}</p> : null}
+    </form>
+  );
+}
+
 export function StudioProjectLibraryModal({
   title,
   description,
@@ -180,215 +255,6 @@ export function StudioProjectLibraryModal({
         <div className="mt-5">{children}</div>
       </section>
     </div>
-  );
-}
-
-export function StudioProjectLibraryCard({
-  project,
-  profile,
-  locale,
-  authUserId,
-  checked,
-  temporary,
-  isMostRecent = false,
-  localFileSaved,
-  busy,
-  continueHref,
-  resumeSummary,
-  resumeExact,
-  overviewHref,
-  storageHref,
-  onToggle,
-  onTouch,
-  onOpenSave,
-  onSavePackage,
-  onDuplicate,
-  onArchive,
-  onTrash,
-}: {
-  readonly project: StudioProjectLibraryEntry;
-  readonly profile: StudioSaveProfile;
-  readonly locale: StudioProjectLibraryLocale;
-  readonly authUserId: string | null;
-  readonly checked: boolean;
-  readonly temporary: boolean;
-  readonly isMostRecent?: boolean;
-  readonly localFileSaved: boolean;
-  readonly busy: boolean;
-  readonly continueHref: string;
-  readonly resumeSummary: string | null;
-  readonly resumeExact: boolean;
-  readonly overviewHref: string;
-  readonly storageHref: string;
-  readonly onToggle: () => void;
-  readonly onTouch: () => void;
-  readonly onOpenSave: () => void;
-  readonly onSavePackage: () => void;
-  readonly onDuplicate: () => void;
-  readonly onArchive: () => void;
-  readonly onTrash: () => void;
-}) {
-  useBilingualI18nRevision();
-  return (
-    <article
-      data-studio-project-card="true"
-      data-selected={checked || undefined}
-      data-recent-primary={isMostRecent || undefined}
-      className={cn(
-        "group relative min-w-0 overflow-hidden rounded-2xl border bg-card p-3.5 transition-[border-color,background-color] duration-150 hover:border-accent/45 motion-reduce:transition-none sm:p-4",
-        checked ? "border-accent ring-2 ring-accent/20" : isMostRecent ? "border-accent/40" : "border-line",
-      )}
-    >
-      <div
-        aria-hidden="true"
-        data-studio-card-accent-bar="true"
-        className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 h-0.5",
-          isMostRecent
-            ? "bg-accent/70"
-            : temporary
-              ? "bg-warning/55"
-              : "bg-line",
-        )}
-      />
-      <StudioProjectCardThumbnail
-        authUserId={authUserId}
-        locale={locale}
-        project={project}
-      />
-      <div className="mt-3.5 flex items-start gap-2.5 sm:mt-4 sm:gap-3">
-        <StudioProjectSelectionCheckbox
-          checked={checked}
-          label={formatI18nTemplate(String(bi("{value0} 선택", "Select {value0}")), { value0: project.title })}
-          onChange={onToggle}
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {isMostRecent ? (
-              <span
-                data-studio-recent-badge="true"
-                className="inline-flex items-center rounded-full border border-accent/40 bg-accent-soft px-2.5 py-1 text-[0.66rem] font-black text-accent"
-              >
-                {bi("최근 작업", "Most recent")}
-              </span>
-            ) : null}
-            <span className="rounded-full border border-line/80 bg-panel px-2.5 py-1 text-[0.66rem] font-bold text-fg-2">
-              {studioProjectLibraryTypeLabel(project)}
-            </span>
-            <StudioProjectSaveBadge profile={profile} locale={locale} />
-          </div>
-          <h3
-            title={project.title}
-            data-studio-project-title="true"
-            className="mt-2.5 line-clamp-2 break-words text-base font-black leading-snug text-fg [overflow-wrap:anywhere] sm:mt-3 sm:text-lg"
-          >
-            <Link
-              href={continueHref}
-              onClick={onTouch}
-              data-studio-card-title-link="true"
-              className="rounded-sm transition-colors hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              {project.title}
-            </Link>
-          </h3>
-          <p className="mt-1 text-xs text-fg-3">
-            {bi("마지막 작업", "Last opened")}{" "}
-            {studioProjectLibraryDateLabel(project.lastOpenedAt, locale)}
-          </p>
-          {resumeSummary ? (
-            <div className={cn(
-              "mt-2 rounded-xl border px-3 py-2 text-[0.68rem] leading-5",
-              resumeExact
-                ? "border-accent/30 bg-accent-soft/20 text-fg-2"
-                : "border-line bg-panel/55 text-fg-3",
-            )}>
-              <p className="font-black text-fg">
-                {resumeExact
-                  ? locale === "ko" ? "최근 위치 기억됨" : "Recent position remembered"
-                  : locale === "ko" ? "최근 문서로 이동" : "Continue in recent document"}
-              </p>
-              <p className="mt-0.5 break-words [overflow-wrap:anywhere]">{resumeSummary}</p>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="mt-3.5 grid grid-cols-1 gap-2 rounded-xl border border-line/60 bg-panel/70 p-2.5 text-[0.68rem] sm:mt-4 sm:grid-cols-2 sm:p-3">
-        <div className="min-w-0">
-          <p className="font-semibold text-fg-3">{bi("작업 상태", "Work status")}</p>
-          <p className="mt-0.5 font-black text-fg sm:mt-1">
-            {temporary
-              ? bi("임시 작업", "Temporary work")
-              : bi("프로젝트", "Project")}
-          </p>
-        </div>
-        <div className="min-w-0">
-          <p className="font-semibold text-fg-3">{bi("저장 정보 업데이트", "Save information updated")}</p>
-          <p className="mt-0.5 font-black text-fg sm:mt-1">
-            {studioProjectLibraryDateLabel(profile.updatedAt, locale)}
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-3.5 flex flex-wrap gap-2 border-t border-line pt-3 sm:mt-4">
-        <Link
-          href={continueHref}
-          onClick={onTouch}
-          data-studio-card-continue="true"
-          className={buttonClass({ variant: "outline", size: "sm", className: "ink-arrow min-h-11 min-w-28 flex-1 gap-1.5 rounded-lg" })}
-        >
-          <FolderOpen size={15} strokeWidth={1.6} aria-hidden="true" />
-          {bi("이어서 작업", "Continue")}
-        </Link>
-        {temporary ? (
-          <button
-            type="button"
-            onClick={onOpenSave}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}
-          >
-            <Save size={15} strokeWidth={1.6} aria-hidden="true" />
-            {bi("정식 저장", "Save")}
-          </button>
-        ) : localFileSaved ? (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onSavePackage}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}
-          >
-            <Download size={15} strokeWidth={1.6} aria-hidden="true" />
-            {bi("파일 다시 저장", "Save file again")}
-          </button>
-        ) : (
-          <Link
-            href={storageHref}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}
-          >
-            <Cloud size={15} strokeWidth={1.6} aria-hidden="true" />
-            {bi("저장·백업", "Save & backup")}
-          </Link>
-        )}
-        <button
-          type="button"
-          onClick={onDuplicate}
-          aria-label={formatI18nTemplate(String(bi("{value0} 복제", "Duplicate {value0}")), { value0: project.title })}
-          className={buttonClass({ variant: "quiet", size: "icon", className: "min-h-11 min-w-11 rounded-lg" })}
-        >
-          <Copy size={15} strokeWidth={1.6} aria-hidden="true" />
-        </button>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
-        <Link href={overviewHref} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-xs font-medium text-accent hover:bg-accent-soft/30">
-          {bi("프로젝트 관리", "Manage project")}
-        </Link>
-        <button type="button" onClick={onArchive} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg">
-          {bi("보관", "Archive")}
-        </button>
-        <button type="button" onClick={onTrash} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-xs font-medium text-danger hover:bg-danger-soft/20">
-          {bi("휴지통", "Trash")}
-        </button>
-      </div>
-    </article>
   );
 }
 

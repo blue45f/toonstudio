@@ -67,12 +67,13 @@ describe("sitemap output shape", () => {
 
 describe("home creator funnel", () => {
   // "/"는 marketing/UnifiedHomePage → creator-resources/CreatorHomePage →
-  // marketing/CreatorHomeExperience 체인으로 렌더링되고, 첫 화면의 이동 링크는 HomeVividHero 가 그린다.
-  const home = readFileSync(join(process.cwd(), "apps/web/src/domains/marketing/HomeVividHero.tsx"), "utf8");
+  // marketing/CreatorHomeExperience 체인으로 렌더링되고, 첫 화면의 이동 링크는 HomeSceneReelHero 가 그린다.
+  const home = readFileSync(join(process.cwd(), "apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.tsx"), "utf8");
 
   it("offers exactly the creation and discovery links in the home hero", () => {
-    // 내 작업은 전체 메뉴에서 연다. 첫 화면은 작품 시작과 둘러보기를 각각 한 번 제공한다.
+    // 내 작업은 전체 메뉴에서 연다. 첫 화면은 바로 그리기(스크립트가 없으면 /create)와 둘러보기를 각각 한 번 제공한다.
     const homeDestinations = [...home.matchAll(/\bhref="([^"]+)"/gu)].map((match) => match[1]);
-    expect(homeDestinations).toEqual(["/create", "/discover"]);
+    expect(homeDestinations).toEqual(["/discover"]);
+    expect(home).toContain('const START_FALLBACK_HREF = "/create";');
   });
 });

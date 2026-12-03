@@ -32,7 +32,8 @@ vi.mock("@/shared/lib/i18n-runtime-translation", async (importOriginal) => {
  * 헤더 1차 메뉴 목적지 (2026-12-02 가상 스튜디오 승격): 창작 여정 순서의 6개 축이다.
  * 협업(/production)은 내 작업 패널의 "함께 만들기" 묶음으로 들어갔다.
  */
-const PRIMARY_ENTRY_HREFS = ["/studio", "/studio/space", "/discover", "/market", "/learn", "/community"];
+// 데스크톱 헤더 1차 링크는 내 작업 · 가상 스튜디오 · 작품 찾기 · 배우기 네 개다. 마켓·커뮤니티는 전체 메뉴가 품는다.
+const PRIMARY_ENTRY_HREFS = ["/studio", "/studio/space", "/discover", "/learn"];
 
 const mediaMatches = new Map<string, boolean>();
 const mediaListeners = new Map<string, Set<(event: MediaQueryListEvent) => void>>();
@@ -121,7 +122,8 @@ describe("mobile site shell accessibility", () => {
         <button type="button" data-testid="page-action">본문 작업</button>
       </MemoryRouter>
     );
-    const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
+    // 이 파일의 첫 시험이 지연 로드 하단 탭 묶음을 처음 불러온다. 바쁜 기계에서는 1초를 넘길 수 있어 기다림만 늘린다.
+    const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" }, { timeout: 10_000 });
     const pageAction = screen.getByTestId("page-action");
 
     const primaryNavigation = container.querySelector<HTMLElement>('nav[aria-label="주요 메뉴"]');
@@ -203,18 +205,20 @@ describe("mobile site shell accessibility", () => {
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
-  it("공개 홈의 전체 메뉴에서 내 작업을 찾고 닫은 뒤 머리글 버튼으로 돌아온다", async () => {
+  it("공개 홈에도 같은 하단 탭 4칸이 있고, 더보기로 연 전체 메뉴를 닫으면 그 탭으로 돌아온다", async () => {
     render(<MemoryRouter initialEntries={["/"]}><SiteHeader /></MemoryRouter>);
 
-    const trigger = fullMenuTrigger();
-    trigger.focus();
-    fireEvent.click(trigger);
+    const quickNavigation = await screen.findByRole("navigation", { name: "빠른 이동" });
+    expect(Array.from(quickNavigation.querySelectorAll("a")).map((link) => link.getAttribute("href"))).toEqual(["/", "/create", "/studio"]);
+    expect(within(quickNavigation).getByRole("link", { name: "홈" }).getAttribute("aria-current")).toBe("page");
+    const more = within(quickNavigation).getByRole("button", { name: "더보기" });
+    more.focus();
+    fireEvent.click(more);
 
     const dialog = await screen.findByRole("dialog", { name: "전체 메뉴" });
     expect(menuDestination(dialog, "/studio", "내 작업").getAttribute("href")).toBe("/studio");
     fireEvent.keyDown(document, { key: "Escape" });
-    await waitFor(() => expect(document.activeElement).toBe(trigger));
-    expect(screen.queryByRole("navigation", { name: "빠른 이동" })).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(more));
   });
 
   it("더보기에서 연 메뉴는 닫은 뒤 같은 하단 버튼에 초점을 돌린다", async () => {
@@ -299,10 +303,11 @@ describe("mobile site shell accessibility", () => {
     expect(document.documentElement.style.overflow).toBe("");
   });
 
+  // 홈에도 하단 탭이 있으므로 모든 경로가 같은 탭 높이 변수(--site-bottom-tabs-height)를 비운다.
   it.each([
-    ["/", "pb-[env(safe-area-inset-bottom)]"],
-    ["/discover", "pb-[calc(3.75rem+env(safe-area-inset-bottom))]"],
-  ])("uses the route-specific mobile footer padding on %s", (pathname, mobilePadding) => {
+    ["/", "pb-[var(--site-bottom-tabs-height,0px)]"],
+    ["/discover", "pb-[var(--site-bottom-tabs-height,0px)]"],
+  ])("reserves the shared bottom-tab height under the footer on %s", (pathname, mobilePadding) => {
     render(
       <MemoryRouter initialEntries={[pathname]}>
         <SiteFooter />

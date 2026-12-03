@@ -172,12 +172,6 @@ export function StudioUnifiedBrushPicker({
                   : "border-line/70 bg-card text-fg-2 hover:bg-raised hover:text-fg",
               )}
             >
-              <StudioVibrantToolArtwork
-                spriteId={chip.spriteId}
-                accent={chip.accent}
-                size={22}
-                active={isFamilyActive}
-              />
               <span>{chip.labelKo}</span>
             </button>
           );

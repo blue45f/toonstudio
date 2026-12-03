@@ -554,4 +554,28 @@ describe("StudioLayerNavigatorItemRow", () => {
     expect(badge).not.toBeNull();
     expect(badge?.getAttribute("data-studio-layer-expression-preview-rgb")).toMatch(/^rgb\(/);
   });
+
+  it("draws the insertion line inside the row so content-visibility paint containment cannot clip it", () => {
+    const { rerender } = renderRow(rowProps({ dropSide: "front", dragEnabled: true }));
+    const line = screen.getByRole("treeitem").querySelector<HTMLElement>('[data-studio-layer-drop-indicator="front"]');
+    expect(line?.className).toMatch(/(^|\s)top-0(\s|$)/);
+    expect(line?.className).not.toMatch(/-top-|-bottom-|shadow-\[/);
+    rerender(<ul role="tree"><StudioLayerNavigatorItemRow {...rowProps({ dropSide: "back", dragEnabled: true })} /></ul>);
+    expect(screen.getByRole("treeitem").querySelector<HTMLElement>('[data-studio-layer-drop-indicator="back"]')?.className).toMatch(/(^|\s)bottom-0(\s|$)/);
+  });
+
+  it("uses the whole row as the drag image and styles the lifted and make-room states from data attributes", () => {
+    const onItemDragStart = vi.fn();
+    renderRow(rowProps({ dragEnabled: true, stableHandlers: rowHandlers({ onItemDragStart }) }));
+    const row = screen.getByRole("treeitem");
+    const setDragImage = vi.fn();
+    fireEvent.dragStart(screen.getByRole("button", { name: /끌어 순서 변경/ }), { dataTransfer: { setDragImage, setData: vi.fn() } });
+    expect(setDragImage).toHaveBeenCalledWith(row, 16, expect.any(Number));
+    expect(onItemDragStart).toHaveBeenCalledTimes(1);
+    expect(row.className).toContain("data-[studio-layer-lifted=true]:opacity-60");
+    expect(row.className).toContain("data-[studio-layer-lifted=true]:after:opacity-100");
+    const primary = row.querySelector<HTMLElement>("[data-studio-layer-row-primary]");
+    expect(primary?.className).toContain("in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1");
+  });
 });
+

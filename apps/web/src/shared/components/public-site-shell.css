@@ -7,16 +7,13 @@
   top: 0;
   z-index: 50;
   border-bottom: 1px solid var(--color-line);
-  background: color-mix(in oklch, var(--color-panel) 90%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  /* 평평한 면 하나. 흐림 유리(backdrop blur)는 쓰지 않는다. */
+  background: var(--color-panel);
   transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .site-header[data-scrolled] {
   border-bottom-color: var(--color-line-strong);
-  background: color-mix(in oklch, var(--color-panel) 96%, transparent);
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.08);
 }
 
 .site-header__inner {
@@ -53,18 +50,18 @@
 }
 
 .site-header__brand-copy { min-width: 0; }
+/* 상태 표시라 강조색을 쓰지 않는다(강조색은 화면의 주 행동 하나). */
 .site-header__beta {
-  border: 1px solid color-mix(in oklch, var(--color-accent) 44%, var(--color-line-strong));
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  border: 1px solid var(--color-line-strong);
+  background: transparent;
+  color: var(--color-fg-2);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
 :root[data-design-theme="contrast"] .site-header__beta {
   border-width: 1.5px;
-  border-color: var(--color-accent);
-  background: var(--color-card);
-  color: var(--color-accent);
+  border-color: var(--color-fg);
+  color: var(--color-fg);
 }
 @media (forced-colors: active) {
   .site-header__beta {
@@ -193,31 +190,33 @@
 .site-header__search-label,
 .site-header__search-shortcut { display: none; }
 .site-header__search { width: 44px; padding-inline: 0; border-radius: var(--site-control-radius); }
+/* 채움 강조는 화면마다 본문 주 행동 하나다. 머리줄 시작 버튼은 어느 화면에서나 테두리형 보조 행동이다. */
 .site-header__create {
   border-radius: var(--site-control-radius);
-  border-color: transparent;
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
-  box-shadow: none;
-}
-.site-header__create:hover {
-  background-color: var(--color-accent-2, var(--color-accent));
-}
-/* 첫 화면(/)에는 히어로 주 행동 버튼이 이미 있으므로 상단바 버튼은 테두리형으로 낮춰 중복 강조를 피한다. */
-:root:has(.creator-home) .site-header__create {
   border-color: var(--color-line);
   background-color: var(--color-card);
   color: var(--color-fg);
+  box-shadow: none;
 }
-:root:has(.creator-home) .site-header__create:hover {
+.site-header__create:hover {
   border-color: var(--color-line-strong);
   background-color: var(--color-raised);
 }
+/* 채움 버튼용 빛 훑기(atelier-motion.css)는 테두리형에는 쓰지 않는다. */
+.site-header .site-header__create::after { content: none; }
 :root[data-design-theme="contrast"] .site-header__create {
-  background-color: var(--color-accent);
+  border-color: var(--color-fg);
   box-shadow: none;
 }
 .site-header :is(a, button):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+/* 로그인 단추는 다른 머리줄 아이콘 단추와 같은 한 겹: 바깥 테두리만 두고 안쪽 강조색 칸은 비운다. */
+.site-header [data-auth-trigger="signed-out"] { box-shadow: none; }
+.site-header [data-auth-trigger="signed-out"] > span:first-child,
+.site-header [data-auth-trigger="signed-out"]:hover > span:first-child {
+  background: transparent;
+  color: currentColor;
+  box-shadow: none;
+}
 
 .site-menu-navigation { max-width: var(--site-content-max, var(--layout-content-standard, 82.5rem)); margin-inline: auto; padding: 20px var(--site-page-gutter, var(--layout-gutter, 1rem)) max(32px, env(safe-area-inset-bottom)); }
 .site-menu-actions { display: flex; align-items: stretch; gap: 12px; margin-bottom: 24px; }
@@ -243,48 +242,6 @@
 .site-menu-group[data-current-journey="true"] { border-radius: var(--site-control-radius); background: var(--color-accent-soft); }
 .site-menu-group__current { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; color: var(--color-on-accent); background: var(--color-accent); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em; vertical-align: 2px; }
 
-.public-footer-invitation {
-  /* Artwork always uses a dark stage, independently of the surrounding theme. */
-  --color-panel: oklch(0.185 0.009 68);
-  --color-fg: oklch(0.95 0.01 85);
-  --color-fg-2: oklch(0.8 0.012 78);
-  --color-line: oklch(0.305 0.012 64);
-  --color-line-strong: oklch(0.42 0.013 64);
-  /* 아트 표면의 중립색과 별개로 행동색은 사용자가 선택한 문서 테마를 따른다. */
-  --color-accent: var(--unified-accent);
-  --color-accent-2: var(--unified-accent-2);
-  --color-on-accent: var(--unified-on-accent);
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  align-items: center;
-  min-height: 310px;
-  overflow: hidden;
-  padding: clamp(24px, 5vw, 64px);
-  border: 1px solid var(--color-line);
-  border-radius: 24px;
-  background: var(--color-panel);
-}
-
-.public-footer-invitation__art {
-  position: absolute;
-  z-index: -2;
-  inset: 0 0 0 auto;
-  width: 68%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-.public-footer-invitation::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  content: "";
-  background: linear-gradient(90deg, var(--color-panel) 22%, oklch(0.185 0.009 68 / 0.96) 40%, oklch(0.185 0.009 68 / 0.15));
-}
-
-.public-footer-invitation__content { max-width: 590px; word-break: keep-all; }
 .public-support-panel { scroll-margin-top: calc(var(--site-header-sticky-offset, 4.5rem) + 0.75rem); }
 
 /* LAYOUT_SITE_NAVIGATION: 하단 탐색이 끝나는 1180px에서 같은 목적의 상단 주 메뉴와 데스크톱 간격을 함께 시작한다. */
@@ -317,9 +274,6 @@
   .site-header__inner { gap: 8px; }
   .site-header__utilities { gap: 6px; }
   .site-header__tagline { display: none; }
-  .public-footer-invitation { min-height: 200px; align-items: end; }
-  .public-footer-invitation__art { width: 100%; }
-  .public-footer-invitation::after { background: linear-gradient(0deg, var(--color-panel) 8%, oklch(0.185 0.009 68 / 0.94) 42%, oklch(0.185 0.009 68 / 0.25)); }
 }
 
 @media (width < 640px) {
@@ -330,8 +284,10 @@
 
 @media (width < 400px) {
   .site-header__inner { gap: 4px; padding-inline: 10px; }
-  .site-header__brand { gap: 6px; min-width: 0; }
-  .site-header__brand-mark { width: 24px; height: 24px; border-radius: 7px; }
+  .site-header__brand { gap: 8px; min-width: 0; }
+  /* 상자보다 큰 마크가 글자에 붙지 않게 마크를 상자 크기로 맞춘다. */
+  .site-header__brand-mark { width: 28px; height: 28px; border-radius: 7px; }
+  .site-header__brand-mark > * { width: 100%; height: 100%; }
   .site-header__beta { padding: 2px 5px; font-size: 9px; letter-spacing: 0.04em; }
   .site-header__utilities { gap: 4px; }
   .site-header :is(.site-header__search, [data-auth-trigger], [data-site-mobile-menu-trigger]) {
@@ -357,8 +313,9 @@
     box-shadow: none;
   }
   .site-header__create {
-    background: Highlight;
-    color: HighlightText;
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
     box-shadow: none;
   }
 }

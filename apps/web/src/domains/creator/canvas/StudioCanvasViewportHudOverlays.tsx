@@ -1,19 +1,15 @@
-import { CircleHelp } from "lucide-react";
 import { Suspense } from "react";
 
 import { BRUSH_PRESETS } from "../studio-brush";
 import { QuickStartPanel } from "../studio-page-lazy-ui";
 
-import { STUDIO_CANVAS_BOTTOM_HUD_CLASS, studioCanvasBottomHudStyle } from "./studio-canvas-bottom-hud";
-import { localizeText } from "./studio-canvas-viewport-primitives";
 import { StudioCanvasControls } from "./StudioCanvasControls";
 import { StudioCanvasModalsOverlay } from "./StudioCanvasModalsOverlay";
+import { StudioCanvasQuickStartHudButton } from "./StudioCanvasQuickStartHudButton";
 import { StudioDrawingShortcutNoticeLayer } from "./StudioDrawingShortcutNoticeLayer";
 
 import type { StudioCanvasViewportInteraction } from "./studio-canvas-viewport-interaction";
 import type { StudioCanvasViewportProps } from "./StudioCanvasViewportTypes";
-
-import { cn } from "@/shared/lib/utils";
 
 export function StudioCanvasViewportHudOverlays({
   viewport,
@@ -241,21 +237,13 @@ export function StudioCanvasViewportHudOverlays({
             tool={tool}
           />
 
-          <button
-            type="button"
-            onClick={() => setQuickStartOpen(true)}
-            className={cn(
-              "absolute right-3 z-30 hidden size-11 place-items-center rounded-lg border border-line bg-panel/90 text-xs font-bold text-fg-2 shadow-md backdrop-blur transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:grid",
-              STUDIO_CANVAS_BOTTOM_HUD_CLASS,
-              canvasOnlyMode && "!hidden"
-            )}
-            style={studioCanvasBottomHudStyle(tool === "draw" && !canvasOnlyMode)}
-            aria-label={localizeText(t, "도구 빠른 실행", "studio.canvas.openQuickStart")}
-            aria-expanded={Boolean(showQuickStart)}
-            title={localizeText(t, "도구 빠른 실행", "studio.canvas.openQuickStart")}
-          >
-            <CircleHelp size={16} aria-hidden />
-          </button>
+          <StudioCanvasQuickStartHudButton
+            tool={tool}
+            canvasOnlyMode={canvasOnlyMode}
+            showQuickStart={showQuickStart}
+            onOpen={() => setQuickStartOpen(true)}
+            t={t}
+          />
 
           <StudioCanvasModalsOverlay
             tutorialHubOpen={tutorialHubOpen}

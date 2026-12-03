@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Import, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -207,7 +207,7 @@ export function StudioCreationModeLauncher({
         onClick={toggle}
       >
         <span className="studio-creation-mode-trigger__art" aria-hidden="true">
-          <StudioVibrantToolArtwork spriteId="emblem-studio" accent="ink" size={28} active={open} />
+          <StudioVibrantToolArtwork spriteId="emblem-studio" accent="ink" size={24} active={open} />
         </span>
         <span className="studio-creation-mode-trigger__copy">
           <strong>{bt("만들기", "Create")}</strong>
@@ -260,7 +260,7 @@ export function StudioCreationModeLauncher({
                     <StudioVibrantToolArtwork
                       spriteId={sprite.spriteId}
                       accent={sprite.accent}
-                      size={36}
+                      size={28}
                     />
                   </span>
                   <span className="studio-creation-mode-palette__copy">
@@ -284,7 +284,7 @@ export function StudioCreationModeLauncher({
               className="studio-vibrant-touch-target studio-vibrant-press flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-line-strong bg-raised px-3.5 py-2.5 text-left text-xs font-medium text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
             >
               <span className="flex items-center gap-2">
-                <StudioVibrantToolArtwork spriteId="tech-webgpu" accent="ai" size={20} />
+                <StudioVibrantToolArtwork spriteId="tech-webgpu" icon={Import} accent="ai" size={20} />
                 <span>
                   {bt(
                     "다른 앱 단축키·브러시 가져오기",

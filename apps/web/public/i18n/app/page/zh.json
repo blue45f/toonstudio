@@ -28,11 +28,5 @@
   "page.events.hero.secondary": "社区活动公告板",
   "page.events.hero.title": "活动公告板",
   "page.notFound.home": "回家吧",
-  "page.notFound.message": "再次检查 URL 或从主页浏览标题。",
-  "page.notFound.quip.1": "咦？这一格还没画出来呢！",
-  "page.notFound.quip.2": "墨水还没干，你就迷路了。",
-  "page.notFound.quip.3": "下一话见……大概吧！",
-  "page.notFound.quip.4": "作者正在画这一页。",
-  "page.notFound.tapHint": "点一点这些数字",
   "page.notFound.title": "找不到页面"
 }

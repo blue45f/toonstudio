@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
-import { readHomeContentHrefs } from "./public-home-content-hrefs.mjs";
 import { assertPublicSiteNavigation } from "./public-navigation-browser-contract.mjs";
 
 const hrefsOf = (locator) => locator.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+
+/** 히어로 아래 밴드 순서. 히어로 장면 릴 → 시작 → 10초 체험 → 증거 → 마지막 한 번 더. */
+export const PUBLIC_HOME_BANDS = ["hero", "start", "try", "proof", "finale"];
+/** 히어로 아래(푸터 제외)에 보이는 조작 요소 상한. 로그인한 사람의 "이어서 하기" 한 줄을 포함한다. */
+export const PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET = 12;
 
 async function assertHomeTouchTarget(control) {
   await control.scrollIntoViewIfNeeded();
@@ -14,8 +18,81 @@ async function assertHomeTouchTarget(control) {
   }).toBeGreaterThanOrEqual(44);
 }
 
+/** 문서를 천천히 끝까지 내려 지연 마운트·등장 연출을 깨운 뒤 맨 위로 돌아온다. */
+async function scrollThroughHome(page) {
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const step = await page.evaluate(() => Math.round(innerHeight * 0.6));
+  for (let y = step; y < height + step; y += step) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(150);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 /**
- * 공개 홈은 히어로 · 작업 시작 · 작품 발견 · 작업실 소개 순으로 보여 준다.
+ * 영상 계약. 홈 배경은 직접 그린 인라인 SVG 원고 무대이고 시작 카드는 정적 SVG다.
+ * 그래서 홈의 <video>는 움직임 설정과 상관없이 늘 0개다(mp4 요청은 호출한 쪽이 센다).
+ */
+export async function assertPublicHomeVideoBudget(page) {
+  assert.equal(await page.locator("video").count(), 0, "홈에는 영상 요소를 만들지 않는다");
+}
+
+/**
+ * 히어로 무대 계약: 지금 장면 SVG 하나, 장식(aria-hidden), 무대 안 영상·이미지 0.
+ * 움직임 줄이기에서는 무대 애니메이션 0(끝 그림)이다.
+ */
+export async function assertPublicHomeStage(page) {
+  const stage = page.locator(".home-reel__stage");
+  await expect(stage).toHaveAttribute("aria-hidden", "true");
+  await expect(stage.locator('.home-reel-scene[data-state="active"], .home-reel-scene[data-state="backdrop"]').first()).toBeAttached();
+  assert(await stage.locator('.home-reel-scene[data-state="active"]').count() <= 1, "지금 장면 SVG는 하나다");
+  assert.equal(await stage.locator("img, picture, video").count(), 0, "무대에는 이미지·영상을 쓰지 않는다");
+  const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (reduced) {
+    const running = await page.evaluate(() => document.getAnimations()
+      .filter((animation) => animation.effect?.target?.closest?.(".home-reel-scene")).length);
+    assert.equal(running, 0, "움직임 줄이기에서는 무대 애니메이션이 없다");
+  }
+}
+
+/**
+ * 멈춤 계약(움직임을 켠 방문자 전용): 멈춤을 누르면 진행 막대와 무대가 그 자리에 서고, 장면 하나 길이보다
+ * 오래 기다려도 장면이 넘어가지 않는다. 다시 누르면 이어서 돈다. 진행 막대의 animation 단축 속성이
+ * 멈춤 규칙을 덮어 장면이 몰래 넘어가던 회귀를 막는다.
+ */
+export async function assertPublicHomeReelPause(page, { holdMs = 7000 } = {}) {
+  const reel = page.locator(".home-reel");
+  await expect(reel).toHaveAttribute("data-reel-auto", "true");
+  await expect(reel).toHaveAttribute("data-reel-running", "true", { timeout: 15000 });
+  const snapshot = () => page.evaluate(() => {
+    const root = document.querySelector(".home-reel");
+    const fill = document.querySelector('.home-reel__scene[data-state="active"] .home-reel__fill')?.getAnimations()[0];
+    const stage = [...document.querySelectorAll('.home-reel-scene[data-state="active"] *')].flatMap((element) => element.getAnimations());
+    return {
+      scene: root?.getAttribute("data-reel-scene"),
+      fill: fill?.playState ?? "none",
+      fillTime: Math.round(Number(fill?.currentTime ?? -1)),
+      stageRunning: stage.filter((animation) => animation.playState === "running").length,
+    };
+  });
+  const pause = page.locator(".home-reel__pause");
+  await pause.click();
+  await expect(pause).toHaveAttribute("aria-pressed", "true");
+  await expect(reel).toHaveAttribute("data-reel-running", "false");
+  const before = await snapshot();
+  await page.waitForTimeout(holdMs);
+  const after = await snapshot();
+  assert.equal(after.scene, before.scene, `멈춘 뒤 장면이 넘어가면 안 된다: ${before.scene} → ${after.scene}`);
+  assert.equal(after.fill, "paused", "멈춘 동안 진행 막대는 paused다");
+  assert.equal(after.fillTime, before.fillTime, "멈춘 동안 진행 막대가 차오르지 않는다");
+  assert.equal(after.stageRunning, 0, "멈춘 동안 무대 애니메이션은 돌지 않는다");
+  await pause.click();
+  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await expect(reel).toHaveAttribute("data-reel-running", "true");
+}
+
+/**
+ * 공개 홈은 히어로 아래 밴드 넷(시작 · 10초 체험 · 증거 · 마지막 한 번 더)만 보여 준다.
  * 개인 작업공간(/home)과 다른 실제 동선을 검증하며, 이 함수는 홈을 벗어나는 이동을 하지 않는다.
  */
 export async function assertPublicCreatorHome(page) {
@@ -24,191 +101,45 @@ export async function assertPublicCreatorHome(page) {
   await expect(dashboard).toBeVisible({ timeout: 30000 });
   await expect(page.locator("main h1")).toHaveCount(1);
   await expect(dashboard.locator("#creator-hero-title")).toBeVisible();
-  await expect(page.locator('[data-workspace-surface="home"], video')).toHaveCount(0);
+  await expect(page.locator('[data-workspace-surface="home"]')).toHaveCount(0);
+  await assertPublicHomeVideoBudget(page);
+  await assertPublicHomeStage(page);
   await assertPublicSiteNavigation(page, "/");
   assert.deepEqual(await dashboard.locator("[data-home-band]").evaluateAll((bands) => bands.map((band) => band.getAttribute("data-home-band"))),
-    ["hero", "continue", "discover", "more"], "홈은 히어로·작업 시작·작품 발견·작업실 소개 순서다");
-  await assertPublicHomeStart(dashboard);
-  await assertPublicHomeInput(dashboard);
-  await assertPublicHomeLuna(dashboard);
-  await assertPublicHomeDiscover(dashboard);
-  await assertPublicHomeMore(dashboard);
-  // 시작 카드가 여러 구간으로 옮겨져도 기존 여섯 목적지는 모두 키보드와 터치로 들어갈 수 있어야 한다.
-  for (const href of readHomeContentHrefs("HOME_QUICK_STARTS")) {
-    const link = dashboard.locator(`a[href="${href}"]`).filter({ visible: true }).first();
+    PUBLIC_HOME_BANDS, "홈은 히어로·시작·10초 체험·증거·마지막 밴드 순서다");
+  await expect(dashboard.locator("details")).toHaveCount(0);
+
+  const heroStart = dashboard.locator(".home-reel__start");
+  await expect(heroStart).toHaveAttribute("href", "/create");
+  await assertHomeTouchTarget(heroStart);
+
+  const start = dashboard.locator('[data-home-band="start"]').getByRole("link");
+  assert.deepEqual(await hrefsOf(start), ["/create", "/create?intent=my-story", "/production"]);
+  for (const link of await start.all()) {
     await assertHomeTouchTarget(link);
-    await link.click({ trial: true });
     await link.focus();
     await expect(link).toBeFocused();
   }
-  await assertPublicHomeSamples(dashboard);
+
+  const finale = dashboard.locator('[data-home-band="finale"]');
+  await expect(finale.locator(".hb-finale-start")).toHaveAttribute("href", "/create");
+  await expect(finale.locator('[data-service-flow-next="home"]')).toHaveAttribute("href", "/about");
+  for (const link of await finale.getByRole("link").all()) await assertHomeTouchTarget(link);
+
+  await scrollThroughHome(page);
+  await expect(dashboard.locator('[data-home-try-pad="mounted"] canvas')).toHaveCount(1, { timeout: 15000 });
+  await assertPublicHomeVideoBudget(page);
+  const belowHero = await page.evaluate(() => {
+    const hero = document.querySelector('[data-home-band="hero"]');
+    const heroBottom = hero ? hero.getBoundingClientRect().bottom + scrollY : 0;
+    const visible = (element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return rect.width > 1 && rect.height > 1 && style.visibility !== "hidden" && style.display !== "none";
+    };
+    return [...document.querySelectorAll('[data-reference-dashboard] :is(a[href], button, input, select, textarea, summary)')]
+      .filter((element) => visible(element) && element.getBoundingClientRect().top + scrollY >= heroBottom).length;
+  });
+  assert(belowHero <= PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET, `히어로 아래 조작 요소는 ${PUBLIC_HOME_BELOW_HERO_CONTROL_BUDGET}개 이하여야 한다: ${belowHero}`);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Public home must not overflow horizontally");
-}
-
-async function assertPublicHomeStart(dashboard) {
-  const hero = dashboard.locator(".vivid-hero-actions").getByRole("link");
-  const artwork = dashboard.getByRole("img", { name: "선화에 색을 더하며 완성하는 웹툰 원고 예시", exact: true });
-  await expect(artwork).toBeVisible();
-  await expect.poll(() => artwork.evaluate((image) => image.complete && image.naturalWidth > 0), { timeout: 15000 }).toBe(true);
-  const tasks = dashboard.locator("#creator-start").getByRole("link");
-  const journey = dashboard.getByRole("navigation", { name: "작품을 만드는 순서", exact: true }).getByRole("link");
-  assert.deepEqual(await hrefsOf(hero), ["/create", "/studio"]);
-  assert.deepEqual(await hrefsOf(tasks), ["/studio/new?lane=blank", "/create?intent=my-story", "/production"]);
-  assert.deepEqual(await hrefsOf(journey), ["/create?intent=my-story", "/studio/new?lane=blank", "/studio?view=exports"]);
-  for (const link of await hero.or(tasks).or(journey).all()) await assertHomeTouchTarget(link);
-}
-
-/** 접힌 아이디어 입력을 실제 summary 키보드 동작으로 연다. 뒤로 가기로 열린 상태가 복원되면 그대로 둔다. */
-export async function openPublicHomeIdeaInput(dashboard) {
-  const help = dashboard.locator("details.rd-idea-help");
-  const summary = help.locator(":scope > summary");
-  const input = help.locator("#rd-idea-input");
-  await expect(help).toBeVisible();
-  if (await help.getAttribute("open") === null) {
-    await expect(summary).toBeVisible();
-    await summary.scrollIntoViewIfNeeded();
-    await summary.focus();
-    await expect(summary).toBeFocused();
-    await summary.press("Enter");
-  }
-  await expect(help).toHaveAttribute("open");
-  await expect(input).toBeVisible();
-  return input;
-}
-
-/** 통합 입력은 접힌 채 시작하며 모드 전환과 Escape/Enter에서 입력을 보존한다. */
-async function assertPublicHomeInput(dashboard) {
-  const help = dashboard.locator("details.rd-idea-help");
-  const summary = help.locator(":scope > summary");
-  const modes = help.locator(".rd-idea-modes button");
-  const input = help.locator("#rd-idea-input");
-  await expect(help).not.toHaveAttribute("open");
-  await expect(input).toBeHidden();
-  await expect(summary).toHaveText(/아이디어 쓰기.*작품 찾기/u);
-  await assertHomeTouchTarget(summary);
-  await openPublicHomeIdeaInput(dashboard);
-  await expect(modes).toHaveCount(2);
-  await expect(modes.nth(0)).toHaveAttribute("aria-pressed", "true");
-  await expect(modes.nth(1)).toHaveAttribute("aria-pressed", "false");
-  await expect(input).toHaveRole("textbox");
-  await expect(input).toHaveAccessibleName("아이디어 입력");
-  await expect(input).toHaveAttribute("placeholder", "예: 비 오는 날의 첫사랑");
-  await expect(input).toHaveAttribute("maxlength", "200");
-  await input.fill("비 오는 날의 첫사랑");
-  await modes.nth(1).click();
-  await expect(modes.nth(1)).toHaveAttribute("aria-pressed", "true");
-  await expect(modes.nth(0)).toHaveAttribute("aria-pressed", "false");
-  await expect(input).toHaveAccessibleName("작품 검색");
-  await expect(input).toHaveAttribute("placeholder", "작품명, 작가, 태그");
-  await expect(input).toHaveAttribute("enterkeyhint", "search");
-  await expect(input).toHaveValue("비 오는 날의 첫사랑");
-  await modes.nth(0).click();
-  await expect(modes.nth(0)).toHaveAttribute("aria-pressed", "true");
-  await expect(input).toHaveValue("비 오는 날의 첫사랑");
-  await input.press("Escape");
-  await expect(help).not.toHaveAttribute("open");
-  await expect(summary).toBeFocused();
-  await summary.press("Enter");
-  await expect(help).toHaveAttribute("open");
-  await expect(input).toHaveValue("비 오는 날의 첫사랑");
-  await input.fill("");
-  for (const control of await modes.or(help.locator(".rd-idea-submit")).all()) await assertHomeTouchTarget(control);
-}
-
-/** Luna 제안 칩은 기본 접힘으로 홈 노이즈를 줄이며, 열었을 때 실제 시작 동선으로 가는 링크를 제공한다. */
-async function assertPublicHomeLuna(dashboard) {
-  const help = dashboard.locator("details.rd-luna-help");
-  const summary = help.locator(":scope > summary");
-  const luna = help.getByRole("complementary", { name: "Luna 창작 안내" });
-  await expect(help).not.toHaveAttribute("open");
-  await expect(luna).toBeHidden();
-  await expect(summary).toHaveText(/시작이 막막한가요/u);
-  await assertHomeTouchTarget(summary);
-  await summary.focus();
-  await summary.press("Enter");
-  await expect(help).toHaveAttribute("open");
-  await expect(luna).toBeVisible();
-  await expect(luna.getByRole("log", { name: "Luna와의 대화" })).toBeVisible();
-  assert.deepEqual(await hrefsOf(luna.locator(".rd-luna-chips a")), readHomeContentHrefs("HOME_LUNA_SUGGESTIONS"));
-  await summary.press("Escape");
-  await expect(help).not.toHaveAttribute("open");
-  await expect(luna).toBeHidden();
-  await expect(summary).toBeFocused();
-  await summary.press("Enter");
-  await expect(help).toHaveAttribute("open");
-  await expect(luna).toBeVisible();
-}
-
-async function assertPublicHomeDiscover(dashboard) {
-  const discover = dashboard.locator("details.rd-discover");
-  const summary = discover.locator(":scope > summary");
-  const browse = discover.locator(".vivid-disclosure-link");
-  await expect(discover).not.toHaveAttribute("open");
-  await expect(browse).toBeHidden();
-  await expect(summary).toContainText("다른 이야기가 궁금하다면");
-  await assertHomeTouchTarget(summary);
-  await summary.focus();
-  await expect(summary).toBeFocused();
-  await summary.press("Enter");
-  await expect(discover).toHaveAttribute("open");
-  await expect(browse).toHaveAccessibleName("작품 둘러보기");
-  await expect(browse).toHaveAttribute("href", "/discover");
-  await assertHomeTouchTarget(browse);
-  await browse.click({ trial: true });
-  await summary.press("Enter");
-  await expect(discover).not.toHaveAttribute("open");
-  await expect(browse).toBeHidden();
-  await expect(summary).toBeFocused();
-  await summary.press("Enter");
-  await expect(discover).toHaveAttribute("open");
-  await expect(browse).toBeVisible();
-}
-
-/** 예시 작품·핵심 작업실·편집기 미리보기는 접힌 작업실 소개를 키보드로 연 다음 확인한다. */
-async function assertPublicHomeMore(dashboard) {
-  const more = dashboard.locator("details.rd-more");
-  await expect(more).not.toHaveAttribute("open");
-  const summary = more.locator(":scope > summary");
-  const examples = more.getByRole("region", { name: "예시 작품", exact: true });
-  await expect(examples).toBeHidden();
-  await expect(summary).toContainText("작업실 더 둘러보기");
-  await assertHomeTouchTarget(summary);
-  await summary.focus();
-  await expect(summary).toBeFocused();
-  await summary.press("Enter");
-  await expect(more).toHaveAttribute("open");
-  await summary.press("Enter");
-  await expect(more).not.toHaveAttribute("open");
-  await summary.press("Enter");
-  await expect(more).toHaveAttribute("open");
-  await expect(examples).toBeVisible();
-  await expect(examples.locator("figure")).toHaveCount(3);
-  const projects = examples.getByRole("link", { name: "내 프로젝트", exact: true });
-  await expect(projects).toHaveAttribute("href", "/studio");
-  const studios = more.locator(".rd-core-card");
-  await expect(studios).toHaveCount(4);
-  const studioLinks = studios.locator(".rd-core-primary, .rd-core-secondary");
-  await expect(studioLinks).toHaveCount(8);
-  const editor = more.locator(".rd-editor-heading a");
-  await expect(editor).toHaveAttribute("href", "/studio/canvas");
-  const sample = studios.getByRole("link", { name: "샘플 프로젝트 체험", exact: true });
-  await expect(sample).toHaveAttribute("href", "/production/projects/sample-project/overview");
-  await expect(more.locator("#rd-editor-caption")).toContainText("편집기 콘셉트");
-  for (const control of await projects.or(studioLinks).or(editor).all()) await assertHomeTouchTarget(control);
-  await editor.click({ trial: true });
-  await sample.click({ trial: true });
-}
-
-/** 시안의 편집기 미리보기는 실제 프로젝트를 건드리지 않고 로컬 예시만 바꾼다. */
-async function assertPublicHomeSamples(dashboard) {
-  const frames = dashboard.getByRole("group", { name: "예시 컷 선택" });
-  await expect(frames.getByRole("button")).toHaveCount(5);
-  await frames.getByRole("button", { name: "예시 컷 3 선택" }).click();
-  await expect(dashboard.locator("[data-editor-selected-frame]")).toHaveAttribute("src", /character-blue-640\.webp$/u);
-  await expect(frames.getByRole("button", { name: "예시 컷 3 선택" })).toHaveAttribute("aria-pressed", "true");
-  const dialogue = dashboard.getByLabel("예시 대사 편집");
-  await dialogue.fill("새로운 장면을 함께 그려요.");
-  await expect(dashboard.locator(".rd-editor-bubble")).toHaveText("새로운 장면을 함께 그려요.");
-  await frames.getByRole("button", { name: "예시 컷 1 선택" }).click();
-  await dialogue.fill("…아직 끝나지 않았어.");
 }

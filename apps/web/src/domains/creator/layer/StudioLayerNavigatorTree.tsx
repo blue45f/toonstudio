@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Eye, EyeOff, Folder, GripVertical, Lock, LockOpen, MoreHorizontal, Search, Layers3, Check, Minus } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, EyeOff, Folder, GripVertical, Lock, LockOpen, MoreHorizontal, PenLine, Search, Layers3, Check, Minus } from "lucide-react";
 
 import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
@@ -258,7 +258,8 @@ export function StudioLayerNavigatorTree({
               onDrop={(event) => onGroupDrop?.(event)}
               data-studio-layer-group-drop={groupDropPosition ?? undefined}
               className={cn(
-                "relative flex min-h-9 items-center gap-1 rounded-lg px-1 py-0.5 [contain-intrinsic-size:44px] [content-visibility:auto] max-lg:min-h-11 pointer-coarse:min-h-11",
+                // 좁은 패널(데스크톱 271px)에서는 개수·선택 수 칩을 접고 '그리기 대상'은 아이콘으로 줄여 '⋯'이 행 밖으로 밀리지 않게 한다.
+                "@container/grouprow relative flex min-h-9 items-center gap-1 rounded-lg px-1 py-0.5 [contain-intrinsic-size:44px] [content-visibility:auto] max-lg:min-h-11 pointer-coarse:min-h-11",
                 allChildrenSelected
                   ? "bg-accent-soft/25 hover:bg-accent-soft/40"
                   : partiallySelected
@@ -353,6 +354,7 @@ export function StudioLayerNavigatorTree({
                 // string, `병합 e6659cca2`.
                 <>
                   <span
+                    title={`${node.group.name} · ${memberCountLabel}`}
                     className={cn(
                       "min-w-0 flex-1 truncate text-[0.7rem] font-bold",
                       selectedChildCount > 0 ? "text-fg" : "text-fg-2",
@@ -363,16 +365,19 @@ export function StudioLayerNavigatorTree({
                   </span>
                   <span
                     aria-hidden
-                    className="shrink-0 rounded bg-raised px-1 py-0.5 text-[0.62rem] font-normal tabular-nums text-fg-3 lg:text-[0.56rem]"
+                    className="shrink-0 rounded bg-raised px-1 py-0.5 text-[0.62rem] font-normal tabular-nums text-fg-3 @max-[22rem]/grouprow:hidden lg:text-[0.56rem]"
                   >
                     {memberCountLabel}
                   </span>
                   {isActiveDrawingTarget ? (
                     <span
                       data-studio-layer-drawing-target-badge="true"
-                      className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[0.58rem] font-bold text-on-accent [word-break:keep-all]"
+                      title="그리기 대상"
+                      // 좁은 행에서는 글자 대신 펜 아이콘으로 남겨, 그리기 대상이 테두리 색만으로 구분되지 않게 한다.
+                      className="inline-flex shrink-0 items-center rounded-md bg-accent px-1.5 py-0.5 text-[0.58rem] font-bold text-on-accent [word-break:keep-all] @max-[22rem]/grouprow:px-1"
                     >
-                      그리기 대상
+                      <PenLine size={12} aria-hidden className="hidden @max-[22rem]/grouprow:block" />
+                      <span className="@max-[22rem]/grouprow:hidden">그리기 대상</span>
                     </span>
                   ) : null}
                 </>
@@ -381,7 +386,7 @@ export function StudioLayerNavigatorTree({
                 <span
                   aria-hidden
                   className={cn(
-                    "shrink-0 rounded-full px-1.5 py-0.5 text-[0.58rem] font-bold tabular-nums",
+                    "shrink-0 rounded-md px-1.5 py-0.5 text-[0.58rem] font-bold tabular-nums @max-[22rem]/grouprow:hidden",
                     allChildrenSelected ? "bg-accent text-on-accent" : "bg-cool/15 text-cool"
                   )}
                 >

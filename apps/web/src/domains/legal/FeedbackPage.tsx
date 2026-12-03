@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUpRight, Bug, Check, Lightbulb, MessageSquarePlus, RefreshCw, Search, Sparkles, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { FeedbackComposer } from "./feedback/FeedbackComposer";
 import { FeedbackPostCard } from "./feedback/FeedbackPostCard";
 import { useFeedbackFeed } from "./feedback/use-feedback-feed";
 import { feedbackRouteState } from "./feedback/feedback-route-state";
+import { withUnsentDraftNotice } from "./feedback/feedback-draft-notice";
 import "./feedback/feedback-community.css";
 
 import type { FeedbackFilters } from "./feedback/use-feedback-feed";
@@ -60,6 +61,18 @@ export function FeedbackPage() {
   const composer = useRef<HTMLDetailsElement | null>(null);
   const board = useRef<HTMLElement | null>(null);
   const feed = useFeedbackFeed(filters, userId);
+  // 보내지 않은 제보·댓글이 있는 입력창. 목록 읽기 실패에 "입력한 내용은 그대로 유지돼요"를 붙일지 정한다.
+  const [draftSources, setDraftSources] = useState<ReadonlySet<string>>(() => new Set());
+  const markDraft = useCallback((source: string, hasDraft: boolean) => setDraftSources((previous) => {
+    if (previous.has(source) === hasDraft) return previous;
+    const next = new Set(previous);
+    if (hasDraft) next.add(source); else next.delete(source);
+    return next;
+  }), []);
+  const composerDraftChange = useCallback((hasDraft: boolean) => markDraft("composer", hasDraft), [markDraft]);
+  const threadDraftChange = useCallback((postId: string, hasDraft: boolean) => markDraft(`thread:${postId}`, hasDraft), [markDraft]);
+  const hasUnsentDraft = draftSources.size > 0;
+  const listError = withUnsentDraftNotice(feed.error, hasUnsentDraft);
   const chooseKind = (selected: FeedbackKind) => {
     setKind(selected); setComposerOpen(true);
     window.requestAnimationFrame(() => { composer.current?.scrollIntoView({ block: "nearest" }); composer.current?.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true }); });
@@ -116,14 +129,14 @@ export function FeedbackPage() {
         {createdNotice && <p className="fb-success fb-confirmation" role="status"><Check size={17} aria-hidden="true" />{bi("제보를 등록했어요. 운영자의 검토와 다른 사용자의 의견을 여기서 확인할 수 있어요.", "Your feedback was posted. Follow the operator's review and other users' opinions right here.")}<button type="button" className="fb-icon-button" aria-label={bi("등록 알림 닫기", "Dismiss the confirmation")} onClick={() => setCreatedNotice(false)}><X size={15} aria-hidden="true" /></button></p>}
         <div aria-busy={feed.loading}>
           {feed.loading && (feed.items.length
-            ? <p className="fb-caption" role="status">{bi("최신 제보를 확인하고 있어요. 작성 중인 내용은 그대로 있어요.", "Fetching the latest feedback. Your draft is preserved.")}</p>
+            ? <p className="fb-caption" role="status">{hasUnsentDraft ? bi("최신 제보를 확인하고 있어요. 작성 중인 내용은 그대로 있어요.", "Fetching the latest feedback. Your draft is preserved.") : bi("최신 제보를 확인하고 있어요.", "Fetching the latest feedback.")}</p>
             : <div className="fb-skeletons" role="status" aria-label={bi("제보 목록을 불러오는 중", "Loading the feedback list")}>{[0, 1, 2].map((key) => <div key={key} className="fb-skeleton skeleton" />)}</div>)}
           {feed.error && <MotionEmptyState
             kind="error"
             title={bi("제보 목록을 불러오지 못했어요", "Could not load the feedback list")}
             description={feed.items.length > 0
-              ? bi(`${feed.error} 아래는 이전에 불러온 목록이에요. 최신 내용을 확인한 뒤 다시 참여할 수 있어요.`, `${feed.error} Below is the previously loaded list. You can join again after checking for updates.`)
-              : feed.error}
+              ? bi(`${listError} 아래는 이전에 불러온 목록이에요. 최신 내용을 확인한 뒤 다시 참여할 수 있어요.`, `${listError} Below is the previously loaded list. You can join again after checking for updates.`)
+              : listError}
             action={
               <button type="button" className="fb-button" onClick={feed.refresh}>{bi("다시 불러오기", "Reload")}</button>
             }
@@ -131,7 +144,7 @@ export function FeedbackPage() {
           {/* Keep this list at a stable position while refreshing; inline drafts must not unmount. */}
           {feed.items.length > 0 && <>
             <p className="fb-list-count" role="status">{bi(`현재 ${feed.items.length}개의 제보를 보고 있어요${feed.hasMore ? " · 더 불러올 수 있어요" : ""}`, `Currently showing ${feed.items.length} posts${feed.hasMore ? " · more available" : ""}`)}</p>
-            <ul className="fb-posts">{feed.items.map((post) => <FeedbackPostCard key={`${post.id}:${userId ?? "guest"}`} post={post} userId={userId} canManage={feed.canManage} readOnly={!feed.apiReady} expanded={expandedId === post.id} onToggle={() => setExpandedId((previous) => previous === post.id ? null : post.id)} onUpdated={(patch) => feed.update(post.id, patch)} onTag={(tag) => setFilters((previous) => ({ ...previous, tag }))} />)}</ul>
+            <ul className="fb-posts">{feed.items.map((post) => <FeedbackPostCard key={`${post.id}:${userId ?? "guest"}`} post={post} userId={userId} canManage={feed.canManage} readOnly={!feed.apiReady} expanded={expandedId === post.id} onToggle={() => setExpandedId((previous) => previous === post.id ? null : post.id)} onUpdated={(patch) => feed.update(post.id, patch)} onTag={(tag) => setFilters((previous) => ({ ...previous, tag }))} onDraftChange={threadDraftChange} />)}</ul>
           </>}
           {!feed.loading && !feed.error && feed.items.length === 0 && <MotionEmptyState
             kind={filtered ? "search" : "empty"}
@@ -144,13 +157,13 @@ export function FeedbackPage() {
             }
           />}
         </div>
-        {feed.moreError && <p className="fb-error" role="alert">{feed.moreError}</p>}
+        {feed.moreError && <p className="fb-error" role="alert">{withUnsentDraftNotice(feed.moreError, hasUnsentDraft)}</p>}
         {feed.hasMore && !feed.loading && <button className="fb-button fb-more" type="button" onClick={() => { void feed.loadMore(); }} disabled={feed.loadingMore}>{feed.loadingMore ? bi("불러오는 중…", "Loading…") : feed.moreError ? bi("다음 제보 다시 불러오기", "Reload the next posts") : bi("제보 더보기", "Show more posts")}<ArrowDown size={15} aria-hidden="true" /></button>}
       </section>
       <aside className="fb-sidebar">
         <details ref={composer} className="fb-composer" open={composerOpen} onToggle={(event) => setComposerOpen(event.currentTarget.open)}>
           <summary><span><MessageSquarePlus size={18} aria-hidden="true" />{bi("새 제보 작성", "Write a new post")}</span><span className="fb-caption">{bi("열기 / 접기", "Open / close")}</span></summary>
-          <div className="fb-composer-content"><FeedbackComposer key={userId ?? "guest"} kind={kind} onKindChange={setKind} userId={userId} hydrated={hydrated} apiReady={feed.apiReady} onCreated={created} onSearch={searchExisting} /></div>
+          <div className="fb-composer-content"><FeedbackComposer key={userId ?? "guest"} kind={kind} onKindChange={setKind} userId={userId} hydrated={hydrated} apiReady={feed.apiReady} onCreated={created} onSearch={searchExisting} onDraftChange={composerDraftChange} /></div>
         </details>
         <section className="fb-guidelines" aria-labelledby="fb-guidelines-title"><h2 id="fb-guidelines-title">{bi("제보 작성 안내", "Posting guidelines")}</h2><p><b>{bi("하나의 글에는 하나의 주제", "One post, one topic")}</b><br />{bi("관련 기능과 원하는 결과를 구체적으로 알려주세요.", "Describe the related feature and the outcome you want, concretely.")}</p><p><b>{bi("같은 의견에는 공감과 댓글", "Empathy and comments on similar posts")}</b><br />{bi("중복 제보 대신 경험을 보태면 검토에 도움이 돼요.", "Adding your experience instead of duplicating helps the review.")}</p><p><b>{bi("답변과 실제 반영은 달라요", "Answers and real resolutions are different")}</b><br />{bi("‘운영자 답변’은 응답 여부, ‘처리 상태’는 개선 진행 상황이에요.", "'Operator answer' means a response; 'progress' shows how the fix is going.")}</p><a href="/contact" className="fb-text-button">{bi("문의·제휴 안내", "Contact & partnership guide")} <ArrowUpRight size={14} aria-hidden="true" /></a></section>
       </aside>

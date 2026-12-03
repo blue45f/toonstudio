@@ -28,7 +28,6 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
   --space-surface-raised: color-mix(in srgb, var(--color-raised) 88%, transparent);
   --space-border: color-mix(in srgb, var(--color-line-strong) 45%, transparent);
   --space-shadow: 0 18px 42px color-mix(in srgb, var(--color-canvas) 70%, transparent), 0 2px 8px color-mix(in srgb, var(--color-canvas) 45%, transparent);
-  --space-glow: 0 0 26px color-mix(in srgb, var(--color-accent) 32%, transparent);
   /* 기존 패널이 쓰는 vs2 변수를 테마 토큰에 연결한다. */
   --vs2-bg: var(--color-canvas);
   --vs2-panel: var(--color-panel);
@@ -54,14 +53,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
 .space-hud *,
 .space-hud *::before,
 .space-hud *::after { box-sizing: border-box; }
-@media (forced-colors: none) {
-  :root:not([data-design-theme="contrast"]) .space-hud[data-studio-live-shell="true"] {
-    --color-accent: var(--spectrum-pigment-collab);
-    --color-accent-2: color-mix(in oklch, var(--spectrum-pigment-collab) 88%, var(--color-fg));
-    --color-accent-soft: var(--spectrum-pigment-collab-soft);
-    --color-on-accent: var(--spectrum-pigment-collab-on);
-  }
-}
+/* 조작 크롬(단추·선택 표시)은 사이트 강조색을 그대로 쓴다. 이 화면만의 청록 강조는 걷었다 — 게임 세계 안의 색은 그림이 정한다. */
 .space-hud :is(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -283,7 +275,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
 .space-avatar--sm { width: 36px; height: 36px; }
 .space-avatar--md { width: 42px; height: 42px; }
 .space-avatar--lg { width: 56px; height: 56px; }
-.space-avatar--self { border-color: var(--color-accent); }
+.space-avatar--self { border-color: var(--color-fg-2); }
 .space-avatar--npc { border-style: dashed; border-color: var(--color-accent-2); background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--color-accent-2) 28%, var(--color-card)), var(--color-card) 72%); }
 .space-avatar[data-activity="away"] { filter: saturate(.4); opacity: .8; }
 
@@ -373,10 +365,10 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
   gap: 10px;
   width: min(330px, 100%);
   padding: 12px 4px 12px 12px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 50%, transparent);
-  border-radius: 18px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 20%, var(--color-panel)), var(--space-surface-solid) 70%);
-  box-shadow: var(--space-shadow), var(--space-glow);
+  border: 1px solid var(--space-border);
+  border-radius: 16px;
+  background: var(--space-surface-solid);
+  box-shadow: var(--space-shadow);
   animation: space-rise .28s ease-out both;
 }
 .space-coach__icon {
@@ -385,12 +377,12 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 14px;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-radius: 12px;
+  background: var(--color-raised);
+  color: var(--color-fg);
 }
 .space-coach__body { flex: 1; min-width: 0; }
-.space-coach__progress { margin: 0; color: var(--color-accent); font-size: 11px; font-weight: 900; letter-spacing: .04em; }
+.space-coach__progress { margin: 0; color: var(--color-fg-2); font-size: 11px; font-weight: 700; }
 .space-coach__title { margin: 2px 0 0; color: var(--color-fg); font-size: 15px; font-weight: 700; line-height: 1.35; }
 .space-coach__text { margin: 2px 0 8px; color: var(--color-fg-2); font-size: 13px; font-weight: 700; line-height: 1.5; }
 .space-coach__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 8px; }
@@ -412,7 +404,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
 /* 접힌 미니 투어 칩: 단계만 보이고, 누르면 코치 카드가 펼쳐진다. */
 .space-coach--chip { align-items: center; width: auto; padding: 4px 4px 4px 6px; gap: 4px; }
 .space-coach__chip-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--color-fg); font: 700 13px/1.4 var(--font-sans); white-space: nowrap; cursor: pointer; }
-.space-coach__chip-open > svg { color: var(--color-accent); }
+.space-coach__chip-open > svg { color: var(--color-fg-2); }
 
 /* ── 상단: 배너·근접 스트립·알림 ──────────────────────────── */
 .space-banner,
@@ -594,7 +586,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-minimap__current {
   margin-left: auto;
   overflow: hidden;
-  color: var(--color-accent-2);
+  color: var(--color-fg);
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -786,7 +778,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 16px;
   background: var(--space-surface-solid);
   color: var(--color-fg);
-  box-shadow: var(--space-shadow), var(--space-glow);
+  box-shadow: var(--space-shadow);
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
@@ -852,7 +844,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 16px;
   background: var(--space-surface-solid);
   color: var(--color-fg);
-  box-shadow: var(--space-shadow), var(--space-glow);
+  box-shadow: var(--space-shadow);
   animation: space-rise .2s ease-out both;
 }
 .space-chat-input__channel {
@@ -1473,7 +1465,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 22px;
   background: linear-gradient(165deg, color-mix(in srgb, var(--color-accent) 12%, var(--color-panel)), var(--space-surface-solid) 60%);
   color: var(--color-fg);
-  box-shadow: var(--space-shadow), var(--space-glow);
+  box-shadow: var(--space-shadow);
   animation: space-rise .22s ease-out both;
 }
 .space-hud[data-panel-open][data-hud-layout="desktop"] .space-npc-dialogue { right: calc(var(--space-panel-width) + var(--space-gutter) * 2 + var(--space-safe-right)); }
@@ -1671,7 +1663,6 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   margin-top: -14px;
   padding: 6px 4px;
   border-radius: 18px;
-  box-shadow: var(--space-glow);
   font-size: 11px;
 }
 /* 휴대폰 도크의 가운데 버튼은 아이콘 아래에 글자가 보이도록 설계됐다(위 좁은 도크의 숨김 규칙을 되돌린다).
@@ -1737,9 +1728,9 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 }
 .space-zoom__preset:hover { background: var(--space-surface-raised); color: var(--color-fg); }
 .space-zoom__preset[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  border-color: var(--color-line-strong);
+  background: var(--color-raised);
+  color: var(--color-fg);
 }
 @media (pointer: coarse) {
   .space-zoom__level { min-height: var(--site-control-size, 44px); }
@@ -1753,6 +1744,32 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 @media (max-width: 1023.98px) {
   .space-hud { --space-gutter: 10px; }
   .space-hud__slot--top-left { right: calc(var(--space-gutter) + var(--space-safe-right)); max-width: none; }
+  /* 작업 시작 안내 카드는 이동 패드 윗선에서 끝나고 안쪽에서 스크롤한다(폰에서 패드가 카드 아래쪽을 덮던 문제). */
+  .space-hud:has(.space-joystick) .space-hud__slot--top-left:has(> .studio-vspace-office-start) {
+    bottom: calc(var(--immersive-dock-clearance, var(--space-dock-fallback)) + var(--space-gutter) * 2 + 7.5rem);
+  }
+  .space-hud:has(.space-joystick) .space-hud__slot--top-left:has(> .studio-vspace-office-start) > * { flex-shrink: 0; }
+  .space-hud:has(.space-joystick) .space-hud__slot--top-left > .studio-vspace-office-start {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-bottom: 28px;
+  }
+  /* 높이가 잘리는 폰에서는 줄 사이 여백을 줄여 375×812에서 카드가 다 들어오게 한다. */
+  .space-hud:has(.space-joystick) .studio-vspace-office-start p { margin: 2px 0 8px; }
+  .space-hud:has(.space-joystick) .studio-vspace-office-start footer { margin-top: 4px; }
+  .space-hud:has(.space-joystick) .studio-vspace-office-start > .hyper-auto-os__disclosure { margin-top: 4px; }
+  /* 더 짧은 화면에서 안쪽 스크롤이 남으면 아래 가장자리를 흐려 '아래에 더 있음'을 보인다.
+     흐림 폭은 남은 스크롤 거리만큼(최대 28px)이라 거의 다 들어오면 글자를 가리지 않고, 끝까지 내리면 0이 된다. */
+  @supports (animation-timeline: scroll()) {
+    .space-hud:has(.space-joystick) .space-hud__slot--top-left > .studio-vspace-office-start {
+      mask-image: linear-gradient(to bottom, black calc(100% - var(--office-start-fade)), transparent);
+      animation: office-start-scroll-fade linear both;
+      animation-timeline: scroll(self);
+      animation-range: calc(100% - 28px) 100%;
+    }
+  }
   .space-hud__slot--top-center {
     top: calc(var(--space-safe-top) + 72px);
     right: calc(var(--space-gutter) + var(--space-safe-right));
@@ -1836,7 +1853,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border: 1px solid var(--space-border);
   border-radius: 18px;
   background: var(--space-surface);
-  box-shadow: var(--space-shadow), var(--space-glow);
+  box-shadow: var(--space-shadow);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   text-align: center;
@@ -1929,8 +1946,8 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   font-weight: 700;
   cursor: pointer;
 }
-.space-chat__open-button > svg { color: var(--color-accent); }
-.space-chat__open-button:hover { border-color: var(--color-accent); }
+.space-chat__open-button > svg { color: var(--color-fg-2); }
+.space-chat__open-button:hover { border-color: var(--color-line-strong); }
 /* 위에서 40px로 선언한 칩들도 터치 기기에서는 44px 이상으로(위 선언들과 특이도가 같아 뒤에 둔다). */
 @media (pointer: coarse) {
   .space-minimap__gate-chip, .space-chat-input__hint, .space-chat__open-button { min-height: var(--site-control-size, 44px); }
@@ -2216,7 +2233,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .studio-vspace-action-backdrop[data-modal="false"] .studio-vspace-action-sheet {
   width: min(36rem, 100%);
   pointer-events: auto;
-  box-shadow: var(--space-shadow), var(--space-glow);
+  box-shadow: var(--space-shadow);
 }
 .space-hud[data-panel-open][data-hud-layout="desktop"] .studio-vspace-action-backdrop[data-modal="false"] {
   padding-right: calc(var(--space-panel-width) + var(--space-gutter) * 2);
@@ -2382,9 +2399,9 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   gap: 6px;
   min-height: 30px;
   padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 42%, var(--space-border));
+  border: 1px solid var(--space-border);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-accent-soft) 72%, var(--color-card));
+  background: var(--color-card);
   color: var(--color-fg);
   font-size: 11.5px;
   font-weight: 800;
@@ -2407,9 +2424,8 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 }
 span.space-location__pulse { cursor: default; }
 button.space-location__pulse:hover {
-  transform: translateY(-1px);
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent-soft) 95%, var(--color-card));
+  border-color: var(--color-line-strong);
+  background: var(--color-raised);
 }
 .space-location__pulse[data-tempo="creative-surge"] {
   border-color: color-mix(in srgb, var(--color-warn) 58%, var(--space-border));
@@ -2421,7 +2437,7 @@ button.space-location__pulse:hover {
 }
 .space-location__pulse > svg {
   flex: none;
-  color: var(--color-accent);
+  color: var(--color-fg-2);
 }
 .space-location__pulse[data-tempo="creative-surge"] > svg { color: var(--color-warn); }
 .space-location__pulse[data-tempo="ensemble-sync"] > svg { color: var(--color-good); }
@@ -2440,9 +2456,9 @@ button.space-location__pulse:hover {
   padding: 2px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-canvas) 55%, transparent);
-  color: var(--color-accent);
+  color: var(--color-fg);
   font-size: 10.5px;
-  font-weight: 900;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .space-location__engine-toggle {
@@ -2677,4 +2693,13 @@ button.space-location__pulse:hover {
   }
 }
 
-
+/* 작업 시작 카드 아래 흐림 폭. 스크롤이 없으면(타임라인 비활성) 초깃값 0이라 흐림이 없다. */
+@property --office-start-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes office-start-scroll-fade {
+  from { --office-start-fade: 28px; }
+  to { --office-start-fade: 0px; }
+}

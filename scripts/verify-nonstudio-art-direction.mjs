@@ -19,7 +19,7 @@ try {
       const result = await page.evaluate(() => ({ title: document.querySelector("h1")?.textContent, width: innerWidth, contentWidth: document.documentElement.scrollWidth, compass: !!document.querySelector(".site-creation-compass"), hero: !!document.querySelector(".public-story-hero") }));
       results.push({ route, ...result });
       if (result.contentWidth > result.width + 1) failures.push(`${route}: horizontal overflow`);
-      if (route === "/" && result.compass) failures.push("Home duplicated its creation guide");
+      if (result.compass) failures.push(`${route}: creation band came back`);
       console.log(JSON.stringify(results.at(-1)));
     } catch (error) { failures.push(`${route}: ${error.message}`); }
   }
@@ -34,9 +34,8 @@ try {
     await page.locator('.public-story-hero__views button').nth(2).focus();
     await page.keyboard.press("Enter");
     if (await page.locator('.public-story-hero [data-artwork-view="composition"]').count() !== 1) failures.push(`${width}: keyboard composition failed`);
-    await page.locator('.site-creation-compass summary').click();
-    if (!await page.locator('.site-creation-compass details').evaluate(el => el.open)) failures.push(`${width}: creation brief failed`);
-    await page.locator('.site-creation-compass summary').click();
+    // '창작 연결' 띠는 걷어 냈다(화면의 일과 무관한 홍보). 다시 생기면 실패한다.
+    if (await page.locator('.site-creation-compass').count() !== 0) failures.push(`${width}: creation band came back`);
     await page.screenshot({ path: `${output}/about-${width}.png`, fullPage: false });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
     if (overflow) failures.push(`${width}: mobile overflow`);

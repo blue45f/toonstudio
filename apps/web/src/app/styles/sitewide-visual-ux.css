@@ -67,6 +67,8 @@
  *    페이지를 끝까지 내려도 마지막 콘텐츠가 스택 뒤에 갇히지 않는다.
  * 휴대폰의 기준선(--site-float-base)은 하단 탭 위 5.75rem, 하단 탭이 없는 화면은 1rem이다. */
 :root {
+  /* 하단 탭 높이(탭이 없으면 0). 탭이 있는 셸이 mobile-first-shell.css 에서 값을 정한다. */
+  --site-bottom-tabs-height: 0px;
   --site-float-base: calc(1rem + env(safe-area-inset-bottom));
   --site-float-slot: 3.5rem;
   --site-float-column: 0px;
@@ -83,6 +85,7 @@
 }
 @media (max-width: 767px) {
   :root:has(.workspace-nav) { --site-float-base: calc(5.75rem + env(safe-area-inset-bottom)); }
+  :root:has(.workspace-nav) { --site-bottom-tabs-height: calc(4rem + env(safe-area-inset-bottom)); }
 }
 :root {
   --site-float-voice-bottom: calc(var(--site-float-base) + var(--site-float-controls-slot));
@@ -95,6 +98,14 @@
   --floating-stack-clearance: max(
     var(--service-status-overlay-clearance, 0px),
     calc(max(var(--site-float-base), var(--service-status-overlay-clearance, 0px)) + var(--site-ost-pill-height, 0px))
+  );
+}
+/* 베타 오픈 홍보 카드도 자기 높이(--beta-open-compact-height, BetaOpenEventGate)를 게시하고 여기에 더한다.
+ * 베타 확인이 함께 있으면 홍보는 숨으므로 아래 규칙이 이긴다. */
+:root:has([data-beta-open-prompt="engaged"]) {
+  --floating-stack-clearance: calc(
+    max(var(--site-float-base), var(--service-status-overlay-clearance, 0px))
+    + var(--beta-open-compact-height, 0px) + 0.75rem
   );
 }
 :root:has([data-studio-beta-notice-host="true"]) {
@@ -612,10 +623,17 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
       calc(var(--site-beta-open-wide-bottom) + var(--beta-open-compact-height, 0px) + 0.75rem)
     );
   }
-  /* 좌측 작업공간 사이드바(.workspace-sidebar)가 있는 화면에서는 고정형 OST 알약과 홍보 카드가
+  /* 좌측 작업공간 사이드바(.workspace-sidebar)가 있는 화면에서는 홍보 카드가
      하단 도움말·⚙ 설정 링크를 덮지 않도록 레일 폭 뒤쪽으로 비켜 놓는다. */
-  :root:has(.workspace-sidebar) :is([data-site-ost="mounted"]:has([data-site-ost-pill]), [data-beta-open-prompt="engaged"]) {
+  :root:has(.workspace-sidebar) [data-beta-open-prompt="engaged"] {
     left: calc(var(--layout-rail-icon) + 1rem);
+  }
+  /* 접힌 OST 알약은 떠 있는 열을 레일 아래 칸으로 쓴다: 작품 카드 위에 뜨지 않고, 레일은 그 높이만큼 아래를 비운다. */
+  :root:has(.workspace-sidebar) [data-site-ost="mounted"]:has([data-site-ost-pill]) {
+    left: 0.5rem;
+  }
+  :root:has([data-site-ost="mounted"] [data-site-ost-pill]) .workspace-sidebar {
+    padding-block-end: calc(var(--site-ost-pill-height, 3.5rem) + 1.25rem);
   }
   :root:has(.workspace-statusbar) [data-site-ost="mounted"]:has([data-site-ost-pill]) {
     bottom: calc(max(1rem, var(--service-status-overlay-clearance, 0px)) + 4.5rem);
@@ -631,7 +649,7 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
 }
 
 @media (min-width: 1280px) {
-  :root:has(.workspace-sidebar) :is([data-site-ost="mounted"]:has([data-site-ost-pill]), [data-beta-open-prompt="engaged"]) {
+  :root:has(.workspace-sidebar) [data-beta-open-prompt="engaged"] {
     left: calc(var(--layout-rail-row) + 1rem);
   }
 }

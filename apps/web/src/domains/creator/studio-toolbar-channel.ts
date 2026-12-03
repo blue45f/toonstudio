@@ -25,6 +25,19 @@ export function requestStudioAllTools(trigger: HTMLElement): void {
   }, options);
 }
 
+/**
+ * 메뉴·F1·⌘K의 '모든 도구 보기' — 레일 '모든 도구' 버튼을 트리거로 같은 창을 연다. 레일 버튼이 없는
+ * 폰 화면은 원고의 상단 바(없으면 원고 자체)를 트리거로 쓴다. 원고가 없으면 false.
+ */
+export function requestStudioAllToolsFromCommand(root: Pick<Document, "querySelector"> | undefined = globalThis.document): boolean {
+  const trigger = root?.querySelector<HTMLElement>("[data-studio-rail-all-tools]")
+    ?? root?.querySelector<HTMLElement>(`${EDITOR} #studio-menubar`)
+    ?? root?.querySelector<HTMLElement>(EDITOR);
+  if (!trigger) return false;
+  requestStudioAllTools(trigger);
+  return true;
+}
+
 export function subscribeStudioAllTools(
   scope: HTMLElement,
   open: (trigger: HTMLElement) => void,

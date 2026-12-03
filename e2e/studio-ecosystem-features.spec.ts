@@ -17,6 +17,9 @@ test.describe("ToonStudio 신규 에코시스템 기능 E2E", () => {
 
   test("/collaborate 에서 MMORPG 구인 광장 파티 개설·매칭과 RBAC 역할 변경이 동작한다", async ({ page }) => {
     await page.goto("/collaborate");
+    // 광장과 권한 패널은 접혀 있다. 협업 도구의 빠른 이동 단추로 펼친다.
+    await page.getByTestId("collab-suite-jump-recruitment-plaza").click();
+    await page.getByTestId("collab-suite-jump-security-rbac").click();
     const plaza = page.getByRole("region", { name: "MMORPG 구인 광장 실시간 매칭" });
     await expect(plaza).toBeVisible();
 

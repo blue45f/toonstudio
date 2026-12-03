@@ -1,4 +1,4 @@
-import { translateCurrentStaticSourceText, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
   BookOpen,
@@ -60,7 +60,7 @@ const VALUE_CHIPS = [
 const ABOUT_CORE_FEATURES = [
   {
     id: "drawing",
-    image: "/brand/illustrated-20260928/canvas-noir-640.webp",
+    image: "/brand/manuscript-cards/start-wide.svg",
     href: "/studio/canvas",
     secondary: "/studio/comic",
     ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시와 레이어, 보정, 컷과 말풍선, 식자를 하나의 캔버스에서 다룹니다.", points: ["브러시 226종과 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
@@ -68,7 +68,6 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "three-d",
-    image: "/brand/atelier-editorial/pose-studio-character-card.webp",
     href: "/studio/assets/characters/new",
     secondary: "/studio/bg3d",
     ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 연결합니다.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 만들기", secondaryCta: "3D 배경 스튜디오" },
@@ -76,7 +75,6 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "collaboration",
-    image: "/brand/workflow-20260928/collaborate-640.webp",
     href: "/production",
     secondary: "/production/projects/sample-project/overview",
     ko: { tab: "협업", title: "협업·제작 관리", body: "회차와 담당자, 마감, 수정 요청, 승인을 결과물 파일이 아니라 실제 원고에 바로 연결합니다. 만드는 과정이 곧 협업 기록이 됩니다.", points: ["공정 보드에서 카드로 진행 관리", "담당자와 마감, 검토 상태를 함께 보기", "수정 요청과 승인 기록"], cta: "제작 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
@@ -84,7 +82,7 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "virtual-studio",
-    image: "/assets/virtual-studio/cinematic-v9/campus-social-480.webp",
+    image: "/brand/manuscript-cards/together-wide.svg",
     href: "/studio/space",
     secondary: "/collaborate",
     ko: { tab: "가상 스튜디오", title: "가상 스튜디오", body: "내 캐릭터로 걷고 만나며, 같은 공간에서 팀과 이야기하고 함께 작업합니다.", points: ["내 캐릭터로 공간을 걸어 다니기", "가까이 다가가면 대화", "팀이 모이는 작업실·회의 공간"], cta: "가상 스튜디오 입장", secondaryCta: "함께할 사람 찾기" },
@@ -92,7 +90,7 @@ const ABOUT_CORE_FEATURES = [
   },
   {
     id: "ai",
-    image: "/brand/illustrated-20260928/luna-640.webp",
+    image: "/brand/manuscript-cards/story-wide.svg",
     href: "/studio/ai-lab",
     secondary: "/about/principles",
     ko: { tab: "AI 보조", title: "AI 보조", body: "반복 작업과 아이디어 탐색을 돕고, 결과 적용과 최종 판단은 창작자가 결정합니다.", points: ["장면 구도·대사 아이디어 제안", "내 API 키로, 내가 고른 도구", "적용 여부는 항상 창작자가 선택"], cta: "AI 도구 보기", secondaryCta: "AI 원칙 보기" },
@@ -142,7 +140,6 @@ const MORE_LINKS = [
 
 export function AboutPage() {
   const bi = useBilingualLocalizer(SCOPE);
-  const eyebrow = (text: string) => translateCurrentStaticSourceText(SCOPE, "en", text);
 
   useDocumentTitle(bi("ToonStudio 서비스 소개 · 웹툰 제작을 잇는 작업실", "About ToonStudio · A connected webtoon production studio"));
 
@@ -150,9 +147,8 @@ export function AboutPage() {
     <DocumentToneSurface kind="explanation">
       <Container size="wide" className={`about-overview ${INTRO_PAGE}`}>
         <HeroBlock
-          eyebrow="ABOUT · TOONSTUDIO"
-          title={bi("아이디어부터 완성된 웹툰까지, 하나의 작업실에서.", "From the first idea to a finished webtoon, in one studio.")}
-          lede={bi("기획과 드로잉, 3D, 협업, 발행을 한 작품의 흐름으로 잇는 브라우저 웹툰 작업실입니다.", "A browser webtoon studio that connects planning, drawing, 3D, collaboration and publishing in one flow.")}
+          title={bi("웹툰을 기획하고 그리고 내보내는 브라우저 작업실.", "A browser studio for planning, drawing and publishing webtoons.")}
+          lede={bi("기획, 드로잉, 3D, 협업, 발행을 한 작품 안에서 이어서 해요.", "Plan, draw, add 3D, review with your team and publish, all within one work.")}
           actions={(
             <IntroActions
               primary={{ href: "/studio/new", label: bi("새 작품 시작하기", "Start a new work") }}
@@ -166,8 +162,8 @@ export function AboutPage() {
                 {VALUE_CHIPS.map((chip) => {
                   const Icon = chip.icon;
                   return (
-                    <li key={chip.en} className="flex min-h-10 min-w-0 items-center gap-2 rounded-xl border border-line/70 bg-card/60 px-3 py-2 text-sm font-semibold leading-5 text-fg-2">
-                      <Icon size={16} className="shrink-0 text-accent" aria-hidden="true" /><span>{bi(chip.ko, chip.en)}</span>
+                    <li key={chip.en} className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg border border-line bg-card px-3 py-2 text-sm font-semibold leading-5 text-fg-2">
+                      <Icon size={16} className="shrink-0 text-fg-3" aria-hidden="true" /><span>{bi(chip.ko, chip.en)}</span>
                     </li>
                   );
                 })}
@@ -181,10 +177,9 @@ export function AboutPage() {
         <nav className="about-overview__jump-nav" aria-label={bi("이 페이지 바로가기", "On this page")}>
           <p className="text-sm font-bold text-fg">{bi("궁금한 내용으로 바로 가기", "Explore what matters to you")}</p>
           <ol className="about-overview__jumps">
-            {PAGE_JUMPS.map((item, index) => (
+            {PAGE_JUMPS.map((item) => (
               <li key={item.target}>
                 <a href={`#${item.target}`}>
-                  <span className="about-overview__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                   <span>{bi(item.ko, item.en)}</span>
                   <ArrowRight size={15} aria-hidden="true" />
                 </a>
@@ -196,7 +191,6 @@ export function AboutPage() {
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="about-features-title">
           <IntroSectionHeading
             id="about-features-title"
-            eyebrow={eyebrow("CORE FEATURES")}
             title={bi("다섯 가지 핵심 기능, 눌러서 바로 보기.", "Five core features. Tap to see each one.")}
           />
           <div className="mt-5">
@@ -207,26 +201,22 @@ export function AboutPage() {
         <section className={INTRO_SECTION} aria-labelledby="about-how-title">
           <IntroSectionHeading
             id="about-how-title"
-            eyebrow={eyebrow("HOW IT WORKS")}
             title={bi("하나의 작품이 네 단계로 이어집니다.", "One work moves through four connected stages.")}
             action={(
-              <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:text-accent-2">
+              <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-fg-2 hover:text-fg hover:underline">
                 {bi("일곱 단계 자세히 보기", "See all seven stages")}<ArrowRight size={15} aria-hidden="true" />
               </Link>
             )}
           />
           <ol className="about-overview__steps mt-5" aria-label={bi("작품이 지나는 네 단계", "Four stages of a work")}>
-            {HOW_IT_WORKS.map((step, index) => {
+            {HOW_IT_WORKS.map((step) => {
               const Icon = step.icon;
               const copy = bi(step.ko, step.en);
               return (
                 <li key={step.id}>
                   <Link href={step.href} className="about-overview__step">
-                    <span className="flex items-center justify-between gap-3 text-accent">
-                      <Icon size={21} aria-hidden="true" />
-                      <span className="about-overview__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                    </span>
-                    <span className="mt-4 flex items-center justify-between gap-2 font-bold text-fg">{copy.title}<ArrowRight size={15} className="shrink-0 text-accent" aria-hidden="true" /></span>
+                    <Icon size={21} className="text-fg-2" aria-hidden="true" />
+                    <span className="mt-4 flex items-center justify-between gap-2 font-bold text-fg">{copy.title}<ArrowRight size={15} className="shrink-0 text-fg-3" aria-hidden="true" /></span>
                     <span className="mt-1 text-sm leading-6 text-fg-2">{copy.output}</span>
                   </Link>
                 </li>
@@ -238,7 +228,6 @@ export function AboutPage() {
         <section className={INTRO_SECTION} aria-labelledby="about-audience-title">
           <IntroSectionHeading
             id="about-audience-title"
-            eyebrow={eyebrow("START BY ROLE")}
             title={bi("내 역할에 맞는 곳에서 바로 시작할 수 있습니다.", "Start from your role.")}
           />
           <ul className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label={bi("역할별 시작점", "Starting points by role")}>
@@ -247,11 +236,11 @@ export function AboutPage() {
               const copy = bi(audience.ko, audience.en);
               return (
                 <li key={audience.href} className="min-w-0">
-                  <Link href={audience.href} className="about-overview__audience group flex h-full min-h-16 flex-col items-start gap-3 rounded-2xl border border-line/70 bg-card/65 p-3 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:p-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
+                  <Link href={audience.href} className="about-overview__audience group flex h-full min-h-16 flex-col items-start gap-3 rounded-xl border border-line bg-card p-3 transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:p-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2"><Icon size={19} aria-hidden="true" /></span>
                     <span className="min-w-0">
                       <span className="block break-keep text-sm font-bold text-fg sm:text-base">{copy.title}</span>
-                      <span className="mt-0.5 flex items-center gap-1 break-keep text-sm font-semibold text-accent">{copy.cta}<ArrowRight size={13} className="shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" /></span>
+                      <span className="mt-0.5 flex items-center gap-1 break-keep text-sm font-semibold text-fg-2">{copy.cta}<ArrowRight size={13} className="shrink-0" aria-hidden="true" /></span>
                     </span>
                   </Link>
                 </li>
@@ -263,7 +252,6 @@ export function AboutPage() {
         <section className={INTRO_SECTION} aria-labelledby="about-explore-title">
           <IntroSectionHeading
             id="about-explore-title"
-            eyebrow={eyebrow("WATCH FIRST")}
             title={bi("읽기보다 보고 싶다면, 영상으로.", "Prefer watching? Start with a film.")}
           />
           <ul className="about-overview__films mt-5" aria-label={bi("소개 영상", "Introduction films")}>
@@ -271,11 +259,11 @@ export function AboutPage() {
               const copy = bi(film.ko, film.en);
               return (
                 <li key={film.href} className="min-w-0">
-                  <Link href={film.href} className="about-overview__film group grid overflow-hidden rounded-2xl border border-line/70 bg-card/65 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+                  <Link href={film.href} className="about-overview__film group grid overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
                     <span className="about-overview__poster relative block overflow-hidden bg-panel">
-                      <img src={film.poster} alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
-                      <span className="absolute inset-0 grid place-items-center bg-gradient-to-t from-canvas/60 via-transparent to-transparent">
-                        <span className="grid size-10 place-items-center rounded-full bg-accent text-on-accent shadow-lg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
+                      <img src={film.poster} alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover" />
+                      <span className="absolute inset-0 grid place-items-center">
+                        <span className="grid size-10 place-items-center rounded-full bg-canvas/85 text-fg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
                       </span>
                       <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">{film.time}</span>
                     </span>
@@ -284,7 +272,7 @@ export function AboutPage() {
                         <span className="block break-keep font-bold text-fg">{copy.title}</span>
                         <span className="mt-0.5 block break-keep text-sm text-fg-2">{copy.meta}</span>
                       </span>
-                      <ArrowRight size={17} className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                      <ArrowRight size={17} className="shrink-0 text-fg-3" aria-hidden="true" />
                     </span>
                   </Link>
                 </li>
@@ -299,7 +287,7 @@ export function AboutPage() {
                 return (
                   <li key={link.href}>
                     <Link href={link.href} className="flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-6 text-fg-2 hover:bg-raised hover:text-fg">
-                      <Icon size={15} className="shrink-0 text-accent" aria-hidden="true" /><span>{bi(link.ko, link.en)}</span><ArrowRight size={13} className="ml-auto shrink-0" aria-hidden="true" />
+                      <Icon size={15} className="shrink-0 text-fg-3" aria-hidden="true" /><span>{bi(link.ko, link.en)}</span><ArrowRight size={13} className="ml-auto shrink-0" aria-hidden="true" />
                     </Link>
                   </li>
                 );

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cancelPendingStudioAllTools, requestStudioAllTools, subscribeStudioAllTools } from "../studio-toolbar-channel";
+import { cancelPendingStudioAllTools, requestStudioAllTools, requestStudioAllToolsFromCommand, subscribeStudioAllTools } from "../studio-toolbar-channel";
 
 function editor(parent: HTMLElement = document.body) {
   const scope = parent.appendChild(document.createElement("section"));
@@ -63,4 +63,27 @@ it("다른 원고의 레일이 먼저 준비되어도 최초 요청은 같은 �
   expect(openNext).not.toHaveBeenCalled();
   subscribeStudioAllTools(previous.scope, openPrevious);
   expect(openPrevious).toHaveBeenCalledExactlyOnceWith(previous.button);
+});
+
+it("메뉴·F1·⌘K의 '모든 도구 보기'는 화면의 레일 버튼을 트리거로 같은 창을 연다", () => {
+  const { scope, button } = editor();
+  button.dataset.studioRailAllTools = "true";
+  const open = vi.fn();
+  subscribeStudioAllTools(scope, open);
+  expect(requestStudioAllToolsFromCommand()).toBe(true);
+  expect(open).toHaveBeenCalledExactlyOnceWith(button);
+});
+
+it("레일 버튼이 없는 폰 화면은 원고 상단 바를 트리거로 같은 창을 연다", () => {
+  const { scope } = editor();
+  const menubar = scope.appendChild(document.createElement("div"));
+  menubar.id = "studio-menubar";
+  const open = vi.fn();
+  subscribeStudioAllTools(scope, open);
+  expect(requestStudioAllToolsFromCommand()).toBe(true);
+  expect(open).toHaveBeenCalledExactlyOnceWith(menubar);
+});
+
+it("원고가 없는 화면에서는 아무것도 열지 않고 false를 돌려준다", () => {
+  expect(requestStudioAllToolsFromCommand()).toBe(false);
 });

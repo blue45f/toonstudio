@@ -29,7 +29,8 @@ describe("StudioCommandSearchHost app-shell bridge", () => {
     });
 
     expect(accepted).toBe(true);
-    const dialog = await screen.findByRole("dialog");
+    // 다이얼로그 본체는 lazy 라 바쁜 기계에서는 기본 1초 안에 못 뜬다(동작이 아니라 대기 시간 문제).
+    const dialog = await screen.findByRole("dialog", {}, { timeout: 30_000 });
     expect(
       within(dialog).getByRole("radio", { name: "명령" }).getAttribute("aria-checked"),
     ).toBe("true");

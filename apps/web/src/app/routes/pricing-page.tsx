@@ -12,7 +12,6 @@ import {
 } from "@/domains/marketing/pricing-workstyle-matcher";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { HeroBlock, PageShell, SectionContainer } from "@/shared/components/layout";
-import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cx } from "@/shared/lib/cx";
 import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -222,12 +221,6 @@ export function PricingPage() {
           eyebrow={t(COPY.eyebrow)}
           title={title}
           lede={description}
-          media={
-            <SectionArt
-              image="studio-lobby"
-              className="aspect-[16/10] w-full rounded-2xl border border-line object-cover"
-            />
-          }
         />
       }
     >
@@ -379,7 +372,7 @@ export function PricingPage() {
       </SectionContainer>
 
       <div className="flex flex-wrap justify-center gap-3 py-10 sm:py-12">
-        <Link href="/studio/new" className={buttonClass({ className: "min-h-11 gap-2" })}>{t(COPY.startCta)}</Link>
+        <Link href="/studio/new" className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}>{t(COPY.startCta)}</Link>
         <Link href="/about/compare" className={buttonClass({ variant: "outline", className: "min-h-11" })}>{t(COPY.competitorCompareCta)}</Link>
         <Link href="/membership" className={buttonClass({ variant: "quiet", className: "min-h-11" })}>{t(COPY.membershipPolicyCta)}</Link>
         <Link href="/support-us" className={buttonClass({ variant: "quiet", className: "min-h-11" })}>{t(COPY.supportCta)}</Link>

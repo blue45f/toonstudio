@@ -36,7 +36,7 @@ function home(session: SessionContextValue) {
   return (
     <MemoryRouter>
       <SessionContext.Provider value={session}>
-        <HomeNowCard><input aria-label="아이디어 입력" defaultValue="살려 둘 입력" /></HomeNowCard>
+        <HomeNowCard />
       </SessionContext.Provider>
     </MemoryRouter>
   );
@@ -59,29 +59,25 @@ afterEach(() => {
   useApp.setState({ userId: null });
 });
 
-describe("홈 개인 작업 카드의 계정 범위", () => {
-  it("두 계정이 바로 전환되어도 이전 원고를 지우고 같은 소개 입력과 초점을 유지한다", async () => {
+describe("홈 이어서 하기 줄의 계정 범위", () => {
+  it("두 계정이 바로 전환되면 이전 계정의 원고를 바로 지우고 새 계정의 원고만 보여 준다", async () => {
     const resolveFirst = pendingProjects();
     const resolveSecond = pendingProjects();
     useApp.setState({ userId: "actor-a" });
     const page = render(home(signedIn("actor-a")));
-    const input = screen.getByRole("textbox", { name: "아이디어 입력" });
-    input.focus();
     await act(async () => { resolveFirst(projects("actor-a")); });
     expect(screen.getByText(/원고 actor-a/u)).toBeTruthy();
+    expect(document.querySelector('[data-now-card="resume"]')).not.toBeNull();
 
     act(() => {
       useApp.setState({ userId: "actor-b" });
       page.rerender(home(signedIn("actor-b")));
     });
     expect(screen.queryByText(/원고 actor-a/u)).toBeNull();
-    expect(screen.getByRole("textbox", { name: "아이디어 입력" })).toBe(input);
-    expect(document.activeElement).toBe(input);
 
     await act(async () => { resolveSecond(projects("actor-b")); });
     expect(screen.getByText(/원고 actor-b/u)).toBeTruthy();
     expect(screen.queryByText(/원고 actor-a/u)).toBeNull();
-    expect(document.activeElement).toBe(input);
   });
 
   it("서로 다른 세션·앱 계정과 준비되지 않은 세션에서는 예전 응답을 적용하지 않는다", async () => {
@@ -106,6 +102,6 @@ describe("홈 개인 작업 카드의 계정 범위", () => {
 
     page.rerender(home(guest));
     expect(screen.queryByText(/원고 actor-b/u)).toBeNull();
-    expect(screen.getByRole("textbox", { name: "아이디어 입력" })).toBeTruthy();
+    expect(document.querySelector("[data-now-card]")).toBeNull();
   });
 });

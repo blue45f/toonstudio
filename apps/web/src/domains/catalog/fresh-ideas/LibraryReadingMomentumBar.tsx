@@ -1,12 +1,12 @@
 /**
- * LibraryReadingMomentumBar.tsx — /library 내 서재 읽기 모멘텀 & 완독 마라톤 바.
+ * LibraryReadingMomentumBar.tsx — /library 내 서재 완독 현황 바.
  *
  * 실제 서재 상태(reading · want · done[completed] · hiatus) 카운트만 사용해
  * 오늘 이어 볼 추천 작품 1건, 완독률 진행 바(tabular-nums), 상태별 1탭 필터 전환,
  * 빈 서재일 때 /discover · /random 원클릭 이동 안내를 제공한다.
  */
 
-import { ArrowRight, BookOpen, Compass, Flame, Shuffle } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, Shuffle } from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -105,16 +105,13 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
       data-testid="library-reading-momentum-bar"
       className="catalog-w4-card mb-6 p-4 sm:p-5"
     >
-      <span aria-hidden="true" className="catalog-w4-spectrum-strip" />
-
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="library-momentum-heading"
             className="flex items-center gap-1.5 text-sm font-semibold text-fg [word-break:keep-all]"
           >
-            <Flame size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
-            {bt("읽기 모멘텀 · 완독 마라톤", "Reading momentum & completion marathon")}
+            {bt("완독 현황", "Reading progress")}
           </h2>
           <p
             data-testid="library-momentum-ratio"
@@ -155,8 +152,8 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
               </p>
               <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
                 {bt(
-                  "첫 작품을 담으면 완독률과 오늘 이어 볼 추천이 자동으로 채워져요.",
-                  "Save your first story to unlock completion tracking and your daily continue pick.",
+                  "작품을 담으면 완독률과 이어 볼 작품이 여기에 보여요.",
+                  "Save a story to see your completion rate and what to read next here.",
                 )}
               </p>
             </div>
@@ -167,8 +164,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
                 className="catalog-w4-action inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-accent-2 [word-break:keep-all]"
               >
                 <Compass size={14} strokeWidth={1.6} aria-hidden="true" />
-                {bt("작품 발견하기", "Explore Discover")}
-                <ArrowRight size={13} strokeWidth={1.6} aria-hidden="true" />
+                {bt("작품 찾기", "Find stories")}
               </Link>
               <Link
                 href="/random"
@@ -176,7 +172,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
                 className="catalog-w4-action inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent [word-break:keep-all]"
               >
                 <Shuffle size={14} strokeWidth={1.6} aria-hidden="true" />
-                {bt("랜덤 한 편 뽑기", "Random pick")}
+                {bt("아무 작품 보기", "Random pick")}
               </Link>
             </div>
           </div>

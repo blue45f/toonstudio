@@ -154,7 +154,6 @@ describe("MySpaceHubPage next-action center", () => {
     // 명시적인 전체 보기에서는에서는 상시 검색창·보조 건수 문구·오류 배너를 노출하지 않는다
     expect(screen.queryByTestId("my-space-destination-search")).toBeNull();
     expect(screen.queryByTestId("my-space-filter-status")).toBeNull();
-    expect(screen.queryByTestId("my-space-cover-fallback")).toBeNull();
     expect(screen.queryByTestId("my-space-filter-empty")).toBeNull();
     expect(screen.getByRole("link", { name: /AI 연결 설정/ }).getAttribute("href")).toBe("/settings/ai");
     expect(screen.getByRole("link", { name: /포인트·정산/ }).getAttribute("href")).toBe("/asset-points");
@@ -198,7 +197,7 @@ describe("MySpaceHubPage next-action center", () => {
     expect(screen.getByRole("link", { name: /이어서 작업/ }).getAttribute("href")).toBe("/studio/p/recovered-project");
   });
 
-  it("recovers gracefully when a cover/spotlight image fails to load and preserves long Korean/English titles without truncation", () => {
+  it("shows no decorative artwork and preserves long Korean/English titles without truncation", () => {
     const longBilingualTitle =
       "초장편 판타지 스튜디오 프로젝트 · UltraLongWebtoonEpisodeProductionWorkflowWithBilingualDirectorCutEdition2026_Chapter99_FinalRevision";
     const longBilingualDescription =
@@ -218,19 +217,11 @@ describe("MySpaceHubPage next-action center", () => {
     expect(titleEl.className).not.toContain("truncate");
     expect(descEl.textContent).toBe(longBilingualDescription);
     expect(descEl.className).toContain("break-words");
-    expect(screen.queryByTestId("my-space-cover-fallback")).toBeNull();
 
+    // 복도 그림·스포트라이트 카드 같은 장식 그림을 걷었다: 내 공간 본문에는 그림이 없다.
     const root = screen.getByTestId("my-space-hub-root");
-    const firstImg = root.querySelector("img");
-    expect(firstImg).toBeTruthy();
-    if (firstImg) {
-      fireEvent.error(firstImg);
-    }
-    expect(screen.getByTestId("my-space-cover-fallback").textContent).toContain(
-      "일부 표지 이미지를 불러오지 못해 텍스트 카드로 대신 보여 드려요.",
-    );
-    expect(firstImg?.getAttribute("alt")).toContain("텍스트 카드로 대신 보여 드려요");
-    expect(root.getAttribute("data-broken-image-recovered")).toBe("true");
+    expect(root.querySelectorAll("img")).toHaveLength(0);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("내 작업과 기록");
   });
 
   it("shows a 0-result filter state with a 44px reset button and reveals search only on demand ('/' or URL query) with Escape recovery", async () => {

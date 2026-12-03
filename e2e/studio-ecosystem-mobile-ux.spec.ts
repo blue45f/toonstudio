@@ -19,6 +19,9 @@ test.describe("ToonStudio 신규 에코시스템 모바일(375px) UI/UX 검증",
 
   test("/collaborate 에서 구인 광장·RBAC 패널이 가로 넘침 없이 44px 터치 타겟을 충족한다", async ({ page }) => {
     await page.goto("/collaborate");
+    // 광장과 권한 패널은 접혀 있다. 협업 도구의 빠른 이동 단추로 펼친다.
+    await page.getByTestId("collab-suite-jump-recruitment-plaza").click();
+    await page.getByTestId("collab-suite-jump-security-rbac").click();
     const plaza = page.getByRole("region", { name: "MMORPG 구인 광장 실시간 매칭" });
     await expect(plaza).toBeVisible();
 

@@ -98,7 +98,9 @@ const READ_TOTAL_TIMEOUT_MS = 30_000;
  */
 export const WRITE_TIMEOUT_MS = 75_000;
 const WRITE_TOTAL_TIMEOUT_MS = 90_000;
-const READ_RETRY: NonNullable<Options["retry"]> = {
+/** 읽기 요청 기본 재시도. 무료 Core API 절전 해제를 Retry-After 만큼(최대 30초) 기다린다. 화면별 변형은 이 값을 펼쳐 쓴다. */
+export type ApiReadRetryOptions = Exclude<NonNullable<Options["retry"]>, number>;
+export const READ_RETRY: Readonly<ApiReadRetryOptions> = {
   limit: 2,
   methods: ["get"],
   statusCodes: [408, 425, 429, 502, 503, 504],
@@ -247,7 +249,7 @@ export async function apiFetch(
     // Browser responses always support clone(). Minimal fetch doubles used by tests or embedded
     // hosts may not; preserving the response contract is more important than optional observation.
     if (typeof response.clone === "function") {
-      await observeApiResponse(response.clone());
+      await observeApiResponse(response.clone(), undefined, { method });
     }
     return response;
   } finally {

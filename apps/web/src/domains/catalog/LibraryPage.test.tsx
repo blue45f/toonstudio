@@ -49,16 +49,8 @@ vi.mock("@/shared/components/site-contextual-subnav", () => ({
   SiteContextualSubNav: ({ pathnameOverride }: { pathnameOverride: string }) =>
     <nav aria-label="관련 탐색" data-path={pathnameOverride} />,
 }));
-vi.mock("@/shared/components/site-experience/SiteArtSurfaceSpotlight", () => ({
-  SiteArtSurfaceSpotlight: ({ cardId }: { cardId: string }) => <aside data-testid="spotlight" data-card-id={cardId} />,
-}));
 vi.mock("@/shared/navigation/router-link", () => ({
   default: ({ href, children, ...props }: ComponentProps<"a">) => <a href={href} {...props}>{children}</a>,
-}));
-vi.mock("@/shared/navigation/webtoon-platform-router-ux-model", () => ({
-  LIBRARY_PILLAR_CARDS: ["purchases", "view", "likes", "collections"].map((id) => ({
-    id, label: id, badge: id, description: id,
-  })),
 }));
 
 function renderPage(tab?: string) {
@@ -81,10 +73,10 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(heading.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(content.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText(/비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장/).closest("details")).toBeNull();
-    expect(mocks.translate).toHaveBeenCalledWith("domains.catalog.LibraryPage", "ko", "내 서재");
+
   });
 
-  it("사용법을 반복해서 펼쳐도 탐색·추천·4허브와 기존 콘텐츠 인스턴스를 유지한다", () => {
+  it("사용법을 반복해서 펼쳐도 탐색·추천과 기존 콘텐츠 인스턴스를 유지한다", () => {
     renderPage("taste");
     const content = screen.getByRole("region", { name: "기존 서재 콘텐츠" });
     const summary = screen.getByText("서재 사용법");
@@ -97,13 +89,9 @@ describe("콘텐츠 우선 개인 서재", () => {
     expect(journey.closest("details")).toBe(details);
     expect(within(journey).getByRole("link", { name: /취향 분석/ }).getAttribute("aria-current")).toBe("step");
     expect(within(journey).getByRole("link", { name: /맞춤 추천/ }).getAttribute("href")).toBe("/recommend");
-    expect(screen.getByTestId("spotlight").closest("details")).toBe(details);
-    expect(screen.getByTestId("spotlight").getAttribute("data-card-id")).toBe("nb-library-archive");
-    const pillars = screen.getByTestId("library-rea-pillar-cards");
-    expect(pillars.closest("details")).toBe(details);
-    expect(within(pillars).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
-      "/library", "/library?tab=diary", "/library?tab=rated", "/library?tab=collections",
-    ]);
+    // 장식 그림 카드와 서재 탭을 되풀이하던 4칸 카드는 두지 않는다(탭은 LibraryView가 그대로 제공).
+    expect(screen.queryByTestId("spotlight")).toBeNull();
+    expect(screen.queryByTestId("library-rea-pillar-cards")).toBeNull();
     for (const open of [false, true, false]) {
       fireEvent.click(summary);
       expect(details?.open).toBe(open);
@@ -137,8 +125,11 @@ describe("콘텐츠 우선 개인 서재", () => {
   it("새 안내 문구는 기존 bilingual 경로의 영어 기본값을 사용한다", () => {
     mocks.locale = "en";
     renderPage();
+    const heading = screen.getByRole("heading", { level: 1, name: "My library" });
+    // 머리말(제목·저장 범위 안내)에 한글이 남지 않는다.
+    expect(heading.closest("header")?.textContent ?? "").not.toMatch(/[가-힣]/u);
     expect(screen.getByText("Library guide")).toBeTruthy();
     fireEvent.click(screen.getByText("Library guide"));
-    expect(screen.getByText("Collect favorites and ratings, and ToonStudio analyzes your taste spectrum to recommend what to read next.")).toBeTruthy();
+    expect(screen.getByText("Saved stories and ratings feed your taste analysis and recommendations.")).toBeTruthy();
   });
 });

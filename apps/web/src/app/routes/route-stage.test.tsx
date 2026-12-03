@@ -126,6 +126,11 @@ describe("route stage semantic and recovery guarantees", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(8_100); });
     expect(document.querySelector("[data-route-recovery]")).not.toBeNull();
     expect(screen.getByRole("link", { name: /전체 메뉴|Directory/u }).getAttribute("href")).toBe("/sitemap");
+    // 내부 주소 대신 화면 이름을 보인다.
+    const recovery = document.querySelector("[data-route-recovery]");
+    expect(recovery?.textContent).not.toContain("/market/browse");
+    expect(recovery?.textContent).not.toContain("?type=brush");
+    expect(recovery?.querySelector("[data-route-recovery-screen]")?.textContent).toBe("Browse assets");
   });
 
   it("does not treat its own semantic heading or recovery UI as page content", () => {

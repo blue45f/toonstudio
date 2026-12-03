@@ -23,10 +23,10 @@ export function StudioSupportLinks() {
               <Link href={tile.href} className={`${INTRO_CARD} group grid h-full grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 p-3 md:grid-cols-1 md:p-4`}>
                 <WorkflowIllustration kind={tile.art} decorative sizes="(max-width: 767px) 104px, 360px" />
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5 text-xs font-bold tracking-[0.08em] text-accent"><Icon size={14} aria-hidden="true" />{copy.tag}</span>
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-fg-2"><Icon size={14} aria-hidden="true" />{copy.tag}</span>
                   <span className="mt-1 block break-keep font-bold leading-snug text-fg">{copy.title}</span>
                   <span className="mt-1 hidden break-keep text-sm leading-6 text-fg-2 md:block">{copy.body}</span>
-                  <span className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-accent">{bi("열기", "Open")}<ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" /></span>
+                  <span className="mt-1.5 flex items-center gap-1 text-sm font-semibold text-fg-2 group-hover:text-fg">{bi("열기", "Open")}<ArrowRight size={13} aria-hidden="true" /></span>
                 </span>
               </Link>
             </li>
@@ -37,7 +37,7 @@ export function StudioSupportLinks() {
         {STUDIO_DEPTH_LINKS.map((link) => (
           <li key={link.href}>
             <Link href={link.href} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2 hover:text-fg">
-              {bi(link.ko, link.en)}<ArrowRight size={13} className="text-accent" aria-hidden="true" />
+              {bi(link.ko, link.en)}<ArrowRight size={13} className="text-fg-3" aria-hidden="true" />
             </Link>
           </li>
         ))}

@@ -1,10 +1,13 @@
 /**
- * Procreate급 모바일 터치 제스처 Undo/Redo (T1) 및 팜 리젝션 (T5) 상태 머신 (AC-005).
+ * 모바일 손바닥 오입력 가드(T5)와 여러 손가락 홀드 스크럽(T1) 상태 머신 (AC-005).
  *
- * - T5 팜 리젝션: 스타일러스(`pen`) 활성 중이거나 펜을 뗀 직후 쿨다운(350ms) 내의 터치,
+ * - T5 손바닥 가드: 스타일러스(`pen`) 활성 중이거나 펜을 뗀 직후 쿨다운(350ms) 내의 터치,
  *   또는 접촉 면적(width/height >= 28px)이 손바닥에 해당하는 터치를 잉크 입력에서 차단한다.
- * - T1 제스처 Undo/Redo: 2핑거 탭 = Undo, 3핑거 탭 = Redo, 500ms 이상 홀드 시 120ms 간격 연속 스크럽.
- *   이동 거리가 임계치(14px)를 넘으면 핀치/팬으로 간주해 오동작 Undo/Redo를 방지한다.
+ * - T1 홀드 스크럽: 두/세 손가락을 움직이지 않고 500ms 이상 누르면 120ms 간격으로 연속 되돌리기/다시.
+ *   이동 거리가 임계치(14px)를 넘으면 핀치/팬으로 간주해 취소한다.
+ * - 짧은 톡(두 손가락=되돌리기, 세 손가락=다시)은 여기서 판정하지 않는다. 톡 처리기는 사용자 설정을
+ *   읽는 `studio-mobile-history-touch-gesture-host` 하나뿐이다 — 둘이 같은 톡에 각각 되돌리기와 다시를
+ *   실행하던 충돌(B-26)을 막는다. `onPointerUp`은 그래서 터치에 대해 늘 `none`을 돌려준다.
  */
 
 export type TouchPointerType = "pen" | "touch" | "mouse";
@@ -21,8 +24,8 @@ export interface TouchPointerSample {
 
 export type TouchGestureAction =
   | { readonly type: "none" }
-  | { readonly type: "undo"; readonly source: "tap" | "scrub" }
-  | { readonly type: "redo"; readonly source: "tap" | "scrub" };
+  | { readonly type: "undo"; readonly source: "scrub" }
+  | { readonly type: "redo"; readonly source: "scrub" };
 
 export interface PalmRejectionDecision {
   readonly rejected: boolean;
@@ -32,7 +35,6 @@ export interface PalmRejectionDecision {
 export interface TouchGestureGuardConfig {
   readonly penCooldownMs?: number;
   readonly palmContactThresholdPx?: number;
-  readonly tapMaxDurationMs?: number;
   readonly tapMaxMovementPx?: number;
   readonly scrubHoldDelayMs?: number;
   readonly scrubRepeatIntervalMs?: number;
@@ -48,7 +50,6 @@ interface ActiveFinger {
 const DEFAULTS: Required<TouchGestureGuardConfig> = {
   penCooldownMs: 350,
   palmContactThresholdPx: 28,
-  tapMaxDurationMs: 280,
   tapMaxMovementPx: 14,
   scrubHoldDelayMs: 500,
   scrubRepeatIntervalMs: 120,
@@ -177,13 +178,8 @@ export class StudioTouchGestureGuard {
     }
     this.activeFingers.delete(sample.pointerId);
 
-    if (this.activeFingers.size > 0) {
-      return { type: "none" };
-    }
-
-    const action = this.finalizeTap(sample.timestampMs);
-    this.resetGesture();
-    return action;
+    if (this.activeFingers.size === 0) this.resetGesture();
+    return { type: "none" };
   }
 
   onPointerCancel(pointerId: number): void {
@@ -194,27 +190,6 @@ export class StudioTouchGestureGuard {
     } else {
       this.gestureCancelled = true;
     }
-  }
-
-  private finalizeTap(endMs: number): TouchGestureAction {
-    if (
-      this.gestureCancelled ||
-      this.gestureStartMs === null ||
-      this.lastScrubAtMs !== null
-    ) {
-      return { type: "none" };
-    }
-    const duration = endMs - this.gestureStartMs;
-    if (duration > this.cfg.tapMaxDurationMs) {
-      return { type: "none" };
-    }
-    if (this.peakFingerCount === 2) {
-      return { type: "undo", source: "tap" };
-    }
-    if (this.peakFingerCount === 3) {
-      return { type: "redo", source: "tap" };
-    }
-    return { type: "none" };
   }
 
   private resetGesture(): void {

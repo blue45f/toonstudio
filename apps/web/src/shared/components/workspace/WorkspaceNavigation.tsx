@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown, Palette } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cx } from "@/shared/lib/cx";
 import { useI18n } from "@/shared/lib/i18n";
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
@@ -15,7 +16,6 @@ import {
 } from "../site-navigation";
 import {
   CREATOR_JOURNEY_STAGES,
-  accentToneBadgeClasses,
   accentToneChipClasses,
   resolveShellJourneySummary,
 } from "./page-role-journey-shell-lite";
@@ -58,6 +58,22 @@ const WORKSPACE_SHORTCUTS: readonly SiteNavigationItem[] = [
     id: "shortcut-team",
   },
 ];
+
+/**
+ * 폰 하단 탭은 공개 셸(site-header-mobile-nav)과 한 벌이다: 홈 · 만들기 · 내 작업 · 더보기.
+ * 다섯 개 주 목적지(데스크톱 레일)는 그대로 두고, 767px 이하 렌더만 이 네 칸으로 바꾼다.
+ */
+const WORKSPACE_MOBILE_TABS: readonly SiteNavigationItem[] = [
+  SITE_NAVIGATION_ITEMS.home,
+  SITE_NAVIGATION_ITEMS.make,
+  SITE_NAVIGATION_ITEMS.studio,
+  SITE_NAVIGATION_ITEMS.allMenu,
+];
+const MOBILE_TAB_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
+  home: { ko: "홈", en: "Home" },
+  make: { ko: "만들기", en: "Create" },
+  "all-menu": { ko: "더보기", en: "More" },
+};
 
 /** 바로가기 목적지별 경로 접두사. 구체적인 것(캐릭터)이 넓은 것(에셋)보다 먼저 와야 한다. */
 const SHORTCUT_MATCHERS: readonly {
@@ -188,6 +204,17 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
     ? null
     : autoSelected;
   const detailsOpen = shortcutsExpanded || shortcutActive !== null;
+  const mobileTabs = useMediaQuery("(max-width: 767px)");
+  const primaryItems = mobileTabs ? WORKSPACE_MOBILE_TABS : TOONSTUDIO_PRIMARY_NAVIGATION;
+  // 폰 탭의 현재 위치(공개 셸 하단 탭과 같은 규칙): 시작 시트는 만들기, 내 작업(/studio 아래·제작 관리)은 내 작업,
+  // 홈·만들기·내 작업 어디에도 속하지 않아 더보기로만 닿는 화면(작업 홈·창작자 지원·자동화·내 정보 등)은 더보기.
+  const mobilePath = canonicalSitePath(pathname);
+  const inMyWork = ["/studio", "/production"].some((prefix) => mobilePath === prefix || mobilePath.startsWith(`${prefix}/`));
+  const current = !mobileTabs ? selected
+    : mobilePath === "/create" ? "make"
+      // 폰에는 제작 바로가기 묶음이 없으므로 바로가기가 물린 주 메뉴 판정(autoSelected)을 그대로 쓴다.
+      : autoSelected === "studio" && inMyWork ? "studio"
+        : "all-menu";
   const ink = useWorkspaceRailInk(railRef, shortcutActive, selected, detailsOpen);
 
   return (
@@ -201,18 +228,19 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
         ref={navigationRef}
         className="workspace-nav"
         data-slot="workspace-nav"
+        data-workspace-mobile-tabs={mobileTabs ? "true" : undefined}
         data-site-mobile-utilities={onOpenMenu ? "available" : undefined}
         aria-label={isKo ? "주 메뉴" : "Main navigation"}
       >
-        {TOONSTUDIO_PRIMARY_NAVIGATION.map((item) => {
+        {primaryItems.map((item) => {
           const Icon = item.icon;
           const entryRole = resolveShellJourneySummary(item.href);
-          const entryTitle = `${isKo ? entryRole.stageBadgeKo : entryRole.stageBadgeEn} · ${siteNavigationText(item.description, locale)}`;
+          const entryTitle = siteNavigationText(item.description, locale);
           const href = item.id === "workspace-home"
             ? studioHref ?? workspaceNavigationHref(item.href, navigationContext)
             : item.id === "workspace-team"
               ? teamHref ?? workspaceNavigationHref(item.href, navigationContext)
-              : workspaceNavigationHref(item.href, navigationContext);
+              : mobileTabs ? item.href : workspaceNavigationHref(item.href, navigationContext);
 
           const content = (
             <>
@@ -223,7 +251,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
                   strokeWidth={1.6}
                 />
               </span>
-              <span>{siteNavigationText(item.label, locale)}</span>
+              <span>{mobileTabs && MOBILE_TAB_LABELS[item.id] ? (isKo ? MOBILE_TAB_LABELS[item.id]!.ko : MOBILE_TAB_LABELS[item.id]!.en) : siteNavigationText(item.label, locale)}</span>
             </>
           );
           if (item.id === "all-menu" && onOpenMenu) {
@@ -239,6 +267,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
                 aria-haspopup="dialog"
                 aria-expanded={menuOpen ?? false}
                 aria-controls={menuOpen ? menuId : undefined}
+                aria-current={current === item.id ? "page" : undefined}
                 title={entryTitle}
                 onClick={(event) => onOpenMenu(event.currentTarget)}
               >
@@ -250,7 +279,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
             <Link
               key={item.id}
               href={href}
-              aria-current={selected === item.id ? "page" : undefined}
+              aria-current={current === item.id ? "page" : undefined}
               data-navigation-entry={item.id}
               data-journey-stage={entryRole.stageNumber}
               data-accent-tone={entryRole.accentTone}
@@ -288,7 +317,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
                 data-navigation-entry={item.id}
                 data-journey-stage={shortcutRole.stageNumber}
                 data-accent-tone={shortcutRole.accentTone}
-                title={`${isKo ? shortcutRole.stageBadgeKo : shortcutRole.stageBadgeEn} · ${isKo ? shortcutRole.roleHeadlineKo : shortcutRole.roleHeadlineEn}`}
+                title={siteNavigationText(item.description, locale)}
               >
                 <span className="workspace-nav-visual" aria-hidden="true">
                   <Icon
@@ -310,20 +339,7 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
         aria-label={isKo ? "5단계 창작 여정" : "5-stage creation journey"}
         className="mt-3 hidden border-t border-line pt-3 xl:block"
       >
-        <div className="mb-2 px-2">
-          <span
-            data-accent-tone={currentJourney.accentTone}
-            className={cx(
-              "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums [word-break:keep-all]",
-              accentToneBadgeClasses(currentJourney.accentTone),
-            )}
-          >
-            {isKo ? currentJourney.stageBadgeKo : currentJourney.stageBadgeEn}
-          </span>
-          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-fg-3 [word-break:keep-all]">
-            {isKo ? currentJourney.roleHeadlineKo : currentJourney.roleHeadlineEn}
-          </p>
-        </div>
+        {/* 단계 배지와 한 줄 설명은 그리지 않는다(화면 뜻과 어긋나는 곳이 많았다). 현재 단계는 목록의 표시가 말한다. */}
         <ol className="flex flex-col gap-1" aria-label={isKo ? "창작 여정 단계 이동" : "Jump by journey stage"}>
           {CREATOR_JOURNEY_STAGES.map((stage) => {
             const isCurrentStage = stage.stageNumber === currentJourney.stageNumber;
@@ -341,9 +357,6 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
                     accentToneChipClasses(stage.accentTone, isCurrentStage),
                   )}
                 >
-                  <span aria-hidden="true" className="font-mono text-[10px] font-bold tabular-nums text-fg-3">
-                    {stage.stepCode}
-                  </span>
                   <span className="min-w-0 flex-1 truncate">
                     {isKo ? stage.shortLabelKo : stage.shortLabelEn}
                   </span>
@@ -357,10 +370,10 @@ export function WorkspaceNavigation({ activeId, studioHref, teamHref, context, o
           href="/creator-support"
           data-journey-stage={5}
           data-accent-tone="support"
-          className="mt-1.5 flex min-h-11 items-center justify-between rounded-lg border border-success/35 bg-success-soft/55 px-2.5 py-1 text-[11px] font-semibold text-fg transition-[border-color,background-color] duration-150 hover:border-success hover:bg-success-soft motion-reduce:transition-none [word-break:keep-all]"
+          className="mt-1.5 flex min-h-11 items-center justify-between rounded-lg border border-line px-2 py-1 text-xs font-medium text-fg-2 transition-[border-color,background-color,color] duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
         >
           <span>{isKo ? "창작자 지원 프로그램" : "Creator support"}</span>
-          <ArrowRight size={12} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-success" />
+          <ArrowRight size={12} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3" />
         </Link>
       </section>
       <span

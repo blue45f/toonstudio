@@ -31,12 +31,12 @@ describe("studio start entry wiring (A5)", () => {
     }
   });
 
-  it("라이브러리 로비의 주 행동은 정문이고, 템플릿 의도 카드는 직행을 유지한다", () => {
-    const source = read("./studio-shell/StudioCreatorLobby.tsx");
+  it("내 작업 첫 작품 블록의 보조 행동은 정문이고, 빠른 시작의 템플릿 의도 칸은 직행을 유지한다", () => {
+    const source = read("./studio-shell/StudioProjectLibraryManagementContent.tsx");
     expect(source).toContain("STUDIO_START_GATEWAY_HREF");
     expect(source).not.toMatch(BARE_FORM_LINK);
     // 의도 딥링크(템플릿 프리셋)는 관문으로 돌리면 의도가 깨져 그대로 둔다.
-    expect(source).toContain("/studio/new?kind=webtoon&template=webtoon-vertical");
+    expect(read("./studio-shell/StudioProjectLibraryFastStartStrip.tsx")).toContain("/studio/new?kind=webtoon&template=webtoon-vertical");
   });
 
   it("온보딩 완료 기본 CTA는 양식 직행이 아니라 정문이다", () => {

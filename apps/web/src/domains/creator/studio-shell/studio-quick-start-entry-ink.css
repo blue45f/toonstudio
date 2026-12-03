@@ -1,0 +1,48 @@
+/*
+ * "바로 그리기"를 손가락·마우스로 누르면 누른 자리에서 잉크가 번져 화면을 덮고, 그 뒤에 캔버스가 열린다.
+ * 눌렀다는 확인을 즉시 주고, 문서가 바뀌는 사이를 한 장면으로 잇기 위한 것이다.
+ * 번짐은 transform 하나로만 움직인다. 색은 테마 바탕색을 쓴다(에디터가 같은 바탕에서 뜬다).
+ */
+[data-studio-entry-ink] {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: clip;
+  /* 번지는 동안 뒤 화면을 다시 누르지 못하게 받는다. */
+  pointer-events: auto;
+  contain: strict;
+}
+
+[data-studio-entry-ink-blot] {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--color-bg);
+  transform: scale(0);
+  transition: transform 320ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+  will-change: transform;
+}
+
+[data-studio-entry-ink][data-covering="true"] [data-studio-entry-ink-blot] { transform: scale(1); }
+
+/* 문서를 받는 데 1초 가까이 걸리면 그때 한 줄을 보여 준다. */
+[data-studio-entry-ink-label] {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  margin: 0;
+  padding-inline: 1.5rem;
+  color: var(--color-fg-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-align: center;
+  word-break: keep-all;
+  opacity: 0;
+  transition: opacity 200ms ease-out 700ms;
+}
+
+[data-studio-entry-ink][data-covering="true"] [data-studio-entry-ink-label] { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-studio-entry-ink-blot],
+  [data-studio-entry-ink-label] { transition: none; }
+}

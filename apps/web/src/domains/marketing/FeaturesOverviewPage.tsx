@@ -33,10 +33,10 @@ const text = (value: FeatureOverviewText): string => bi(value.ko, value.en);
 
 const PAGE_COPY = {
   ko: {
-    eyebrow: "TOONSTUDIO FEATURES",
-    title: "툰스튜디오 기능을 한곳에 모았어요.",
+    eyebrow: "기능",
+    title: "툰스튜디오로 할 수 있는 일",
     description:
-      "기획과 스토리부터 2D 작화, 3D 배경, AI 보조, 제작 관리, 작품 발견과 커뮤니티까지 웹툰 한 편이 독자에게 닿는 흐름을 영역별로 정리했어요. 세부 페이지와 실험 도구 전체는 사이트맵에서 바로 찾을 수 있어요.",
+      "기획과 스토리, 2D 작화, 3D 배경, AI 보조, 제작 관리, 작품 발견과 커뮤니티까지 영역별로 나눠 적었어요. 모든 페이지는 사이트맵에서 찾을 수 있어요.",
     start: "새 작품 시작하기",
     sitemap: "전체 사이트맵",
     pageTitle: "ToonStudio 전체 기능 지도 · 기획에서 발견까지",
@@ -56,10 +56,9 @@ const PAGE_COPY = {
     ctaBody: "여기에는 영역별 핵심 기능만 추렸어요. 실험 도구와 세부 페이지까지 모두 찾으려면 사이트맵에서 검색해 보세요.",
     ctaSitemap: "사이트맵에서 전체 찾기",
     ctaSupport: "문의하기",
-    workflowEyebrow: "SEVEN PRODUCTION STAGES",
     workflowTitle: "기획에서 연재 운영까지 일곱 단계",
     workflowBody:
-      "기능은 영역별로 나뉘어 있지만, 한 편의 웹툰은 일곱 단계를 순서대로 거칩니다. 각 단계는 실제 작업공간 한 곳으로 이어지고, 단계의 결과물이 다음 담당자와 다음 작업공간의 입력이 돼요. 지금 있는 단계를 골라 바로 시작하세요.",
+      "한 편의 웹툰은 일곱 단계를 차례로 거쳐요. 단계마다 여는 화면이 하나 있고, 앞 단계의 결과물을 다음 단계에서 이어 써요.",
     workflowOutputs: "결과물",
     workflowStageCta: "제작 과정에서 보기",
     workflowMore: "제작 과정 자세히 보기",
@@ -68,10 +67,10 @@ const PAGE_COPY = {
       "이 페이지의 영역별 기능과 제작 7단계, 사업계획서 기준(요금제·제품 규모·검증 목표)을 PDF·DOCX·Markdown 정리본으로 저장합니다.",
   },
   en: {
-    eyebrow: "TOONSTUDIO FEATURES",
-    title: "Every ToonStudio feature at a glance.",
+    eyebrow: "Features",
+    title: "What you can do in ToonStudio",
     description:
-      "From planning and story to drawing, 3D, AI, production management, learning, discovery and community — the whole journey of a webtoon, from first idea to readers, in one place. This page is a summary map of the main features by area; the sitemap owns the complete list of every page you can open.",
+      "Planning and story, drawing, 3D backgrounds, AI help, production management, discovery and community, grouped by area. Every page is listed in the sitemap.",
     start: "Start a new work",
     sitemap: "Full sitemap",
     pageTitle: "ToonStudio features at a glance · From planning to discovery",
@@ -91,10 +90,9 @@ const PAGE_COPY = {
     ctaBody: "This page is a curated summary of the main features. The sitemap lets you search the complete directory, including experimental tools and detail pages.",
     ctaSitemap: "Search the full sitemap",
     ctaSupport: "Contact support",
-    workflowEyebrow: "SEVEN PRODUCTION STAGES",
     workflowTitle: "Seven stages from planning to release",
     workflowBody:
-      "Features are grouped by area, but one webtoon moves through seven stages in order. Each stage leads to one real workspace, and each stage's output becomes the next owner's input. Pick the stage you are in and start there.",
+      "A webtoon moves through seven stages in order. Each stage opens one screen, and its output carries into the next stage.",
     workflowOutputs: "Outputs",
     workflowStageCta: "See it in the production flow",
     workflowMore: "See the full production flow",
@@ -145,7 +143,7 @@ function ConditionBadges({
           key={badge.key}
           data-condition={badge.key}
           data-tone={badge.tone}
-          className="inline-flex min-h-5 items-center rounded-full border border-line bg-panel px-2 text-xs font-bold leading-none text-fg-3 data-[tone=accent]:border-accent/30 data-[tone=accent]:text-accent data-[tone=warning]:border-warn/40 data-[tone=warning]:bg-warning-soft data-[tone=warning]:text-fg"
+          className="inline-flex min-h-5 items-center rounded border border-line bg-panel px-2 text-xs font-bold leading-none text-fg-3 data-[tone=accent]:border-accent/30 data-[tone=accent]:text-accent data-[tone=warning]:border-warn/40 data-[tone=warning]:bg-warning-soft data-[tone=warning]:text-fg"
         >
           {labels[badge.key]}
         </small>
@@ -220,7 +218,7 @@ export function FeaturesOverviewPage() {
       <section className="mt-8 sm:mt-10" aria-label={copy.factsLabel}>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {facts.map((fact) => (
-            <div key={fact.label} className="rounded-3xl border border-line bg-card/75 px-5 py-4">
+            <div key={fact.label} className="rounded-xl border border-line bg-card px-5 py-4">
               <dd className="font-display text-2xl font-bold tabular-nums tracking-[-0.03em] text-fg sm:text-3xl">
                 {fact.value}
               </dd>
@@ -237,12 +235,9 @@ export function FeaturesOverviewPage() {
       {/* 제작 7단계: 영역별 기능 지도를 한 편의 제작 흐름으로 이어 읽는다.
           단계·결과물·바로가기는 /about/workflow의 WORKFLOW_STAGES와 같은 원본이다. */}
       <section className="mt-12 sm:mt-16" aria-labelledby="features-workflow-title">
-        <p className="font-display text-xs font-bold uppercase tracking-[0.12em] text-accent">
-          {copy.workflowEyebrow}
-        </p>
         <h2
           id="features-workflow-title"
-          className="mt-1 break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
+          className="break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
         >
           {copy.workflowTitle}
         </h2>
@@ -250,18 +245,15 @@ export function FeaturesOverviewPage() {
           {copy.workflowBody}
         </p>
         <ol className="mt-5 flex flex-nowrap gap-3 overflow-x-auto snap-x pb-2 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-4">
-          {WORKFLOW_STAGES.map((stage, index) => {
+          {WORKFLOW_STAGES.map((stage) => {
             const stageCopy = bi(stage.ko, stage.en);
             return (
               <li
                 key={stage.id}
                 data-testid={`features-workflow-stage-${stage.id}`}
-                className="flex w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col rounded-3xl border border-line bg-card/75 p-4 sm:w-auto sm:max-w-none"
+                className="flex w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col rounded-xl border border-line bg-card p-4 sm:w-auto sm:max-w-none"
               >
-                <p className="font-display text-xs font-bold tracking-[0.12em] text-accent">
-                  {String(index + 1).padStart(2, "0")}
-                </p>
-                <h3 className="mt-1 break-keep text-sm font-bold leading-6 text-fg sm:text-base">
+                <h3 className="break-keep text-sm font-bold leading-6 text-fg sm:text-base">
                   {stageCopy.title}
                 </h3>
                 <p className="mt-1 break-keep text-xs leading-5 text-fg-2 sm:text-sm">
@@ -273,7 +265,7 @@ export function FeaturesOverviewPage() {
                 </p>
                 <Link
                   href={`/about/workflow?stage=${stage.id}`}
-                  className="fx-press mt-2 -mx-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-accent [word-break:keep-all] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  className="mt-2 -mx-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-fg-2 [word-break:keep-all] hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
                   {copy.workflowStageCta}
                   <ArrowRight size={13} aria-hidden="true" />
@@ -281,13 +273,10 @@ export function FeaturesOverviewPage() {
               </li>
             );
           })}
-          <li className="flex w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col justify-between rounded-3xl border border-accent/40 bg-panel p-4 sm:w-auto sm:max-w-none">
-            <p className="break-keep text-sm font-bold leading-6 text-fg">
-              {copy.workflowMore}
-            </p>
+          <li className="flex w-[82vw] max-w-[19rem] shrink-0 snap-start flex-col justify-between rounded-xl border border-line bg-panel p-4 sm:w-auto sm:max-w-none">
             <Link
               href="/about/workflow"
-              className={buttonClass({ variant: "outline", size: "md", className: "fx-press mt-3 min-h-11 self-start [word-break:keep-all]" })}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 self-start [word-break:keep-all]" })}
             >
               {copy.workflowMore}
               <ArrowRight size={15} aria-hidden="true" />
@@ -297,21 +286,21 @@ export function FeaturesOverviewPage() {
       </section>
 
       <nav
-        className="sticky top-[calc(var(--site-header-height,64px)+8px)] z-10 mt-8 flex flex-nowrap gap-2 overflow-x-auto snap-x rounded-2xl border border-line bg-canvas/95 p-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+        className="sticky top-[calc(var(--site-header-height,64px)+8px)] z-10 mt-8 flex flex-nowrap gap-2 overflow-x-auto snap-x rounded-xl border border-line bg-canvas p-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
         aria-label={copy.jumpLabel}
       >
         {FEATURE_OVERVIEW_CATEGORIES.map((category) => (
           <a
             key={category.id}
             href={`#features-${category.id}`}
-            className="fx-press inline-flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-full border border-line bg-panel/70 px-4 text-sm font-semibold text-fg-2 [word-break:keep-all] transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            className="inline-flex min-h-11 shrink-0 snap-start items-center whitespace-nowrap rounded-lg border border-line bg-panel px-4 text-sm font-semibold text-fg-2 [word-break:keep-all] transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             {text(category.title)}
           </a>
         ))}
       </nav>
 
-      {FEATURE_OVERVIEW_CATEGORIES.map((category, categoryIndex) => {
+      {FEATURE_OVERVIEW_CATEGORIES.map((category) => {
         const Icon = category.icon;
         const titleId = `features-${category.id}-title`;
         return (
@@ -321,23 +310,20 @@ export function FeaturesOverviewPage() {
             className="mt-12 scroll-mt-32 sm:mt-16"
             aria-labelledby={titleId}
           >
-            <div className="rounded-3xl border border-line/70 bg-panel/65 px-4 py-4 sm:px-5 sm:py-5">
+            <div className="rounded-xl border border-line bg-panel px-4 py-4 sm:px-5 sm:py-5">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="flex max-w-3xl items-start gap-4">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-line bg-card text-accent">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-2">
                     <Icon size={20} aria-hidden="true" />
                   </span>
                   <div>
-                    <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent">
-                      {String(categoryIndex + 1).padStart(2, "0")}
-                    </p>
-                    <h2 id={titleId} className="mt-1 font-display text-2xl font-bold tracking-[-0.035em] text-fg [text-wrap:balance] [word-break:keep-all] sm:text-3xl">
+                    <h2 id={titleId} className="font-display text-2xl font-bold tracking-[-0.035em] text-fg [text-wrap:balance] [word-break:keep-all] sm:text-3xl">
                       {text(category.title)}
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">{text(category.summary)}</p>
                   </div>
                 </div>
-                <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold tabular-nums text-fg-2">
+                <span className="text-xs font-bold tabular-nums text-fg-2">
                   {category.items.length}
                   {copy.itemsUnit}
                 </span>
@@ -349,7 +335,7 @@ export function FeaturesOverviewPage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="fx-lift fx-press group flex h-full min-h-[5.5rem] items-start gap-3 rounded-2xl border border-line bg-card/85 p-4 transition-[border-color,background-color] duration-150 hover:border-accent/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
+                    className="group flex h-full min-h-[5.5rem] items-start gap-3 rounded-xl border border-line bg-card p-4 transition-[border-color,background-color] duration-150 hover:border-accent/40 hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
                   >
                     <span className="min-w-0 flex-1 pt-0.5">
                       <strong className="block text-sm font-bold text-fg [word-break:keep-all] transition-colors group-hover:text-accent">
@@ -378,7 +364,7 @@ export function FeaturesOverviewPage() {
       })}
 
       <section
-        className="mt-14 flex flex-col gap-4 rounded-3xl border border-line/70 bg-panel/75 p-5 sm:mt-20 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+        className="mt-14 flex flex-col gap-4 rounded-xl border border-line bg-panel p-5 sm:mt-20 sm:flex-row sm:items-center sm:justify-between sm:p-6"
         aria-labelledby="features-overview-cta-title"
       >
         <div>
@@ -388,7 +374,7 @@ export function FeaturesOverviewPage() {
           <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{copy.ctaBody}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/sitemap" className={buttonClass({ size: "md", className: "min-h-11" })}>
+          <Link href="/sitemap" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
             <MapIcon size={16} aria-hidden="true" />
             {copy.ctaSitemap}
           </Link>

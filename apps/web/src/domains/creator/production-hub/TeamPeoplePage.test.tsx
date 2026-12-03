@@ -91,12 +91,13 @@ describe("people & access surface (wave 5 T2)", () => {
 });
 
 describe("people & access surface (wave 6 T1)", () => {
-  it("shows the team scene art on the people list and detail routes", async () => {
+  it("opens the people list and detail routes on the heading, without scene art or an English eyebrow", async () => {
     for (const path of ["/team/people", "/team/people/team-a"]) {
       const view = render(<App path={path} />);
-      const banner = screen.getByTestId("team-scene-art");
-      expect(banner.querySelector("img")?.getAttribute("src")).toBe("/assets/production-workspace/creator-workspace.webp");
       await screen.findByRole("heading", { name: "사람·권한 관리" });
+      expect(screen.queryByTestId("team-scene-art")).toBeNull();
+      expect(view.container.textContent).not.toContain("TEAM · PEOPLE & ACCESS");
+      expect(view.container.querySelector('img[src*="creator-workspace"]')).toBeNull();
       view.unmount();
     }
   });
@@ -118,7 +119,8 @@ describe("people & access surface (wave 6 T1)", () => {
     render(<App />);
     const empty = await screen.findByTestId("team-people-empty");
     expect(empty.textContent).toContain("아직 참여한 팀이 없어요");
-    expect(empty.querySelector("img")?.getAttribute("src")).toBe("/assets/production-workspace/creator-workspace.webp");
+    // 빈 상태는 그림 없이 문장과 다음 행동만 둔다.
+    expect(empty.querySelector("img")).toBeNull();
     expect(screen.getByRole("link", { name: "새 팀 만들기" }).getAttribute("href")).toBe("#team-create-workspace");
     expect(screen.getByRole("link", { name: "초대 코드로 참여" }).getAttribute("href")).toBe("/team/people/join");
     expect(screen.queryByRole("alert")).toBeNull();

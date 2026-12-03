@@ -59,9 +59,6 @@ export function IntegrationsTopologyDiagram({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
-            LIVE SYSTEM TOPOLOGY
-          </p>
           <h3 className="text-base font-bold text-fg sm:text-lg">
             {ko
               ? "ToonStudio 캔버스 ⇄ 외부 런타임·도구 데이터 경로"
@@ -95,8 +92,8 @@ export function IntegrationsTopologyDiagram({
             stroke="var(--color-accent)"
             strokeWidth="2"
           />
-          <text x="28" y="96" fill="var(--color-accent)" fontSize="11" fontWeight="700">
-            LOCAL AUTHORITY
+          <text x="28" y="96" fill="var(--color-fg-2)" fontSize="11" fontWeight="700">
+            {ko ? "원본은 이 기기에" : "Source on this device"}
           </text>
           <text x="28" y="120" fill="var(--color-fg)" fontSize="15" fontWeight="700">
             ToonStudio Canvas

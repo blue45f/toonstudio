@@ -1,7 +1,7 @@
 import { cn } from "@/shared/lib/utils";
 
 /**
- * 벤토 패널 — eyebrow + 제목 + (차트) + 하단 "인사이트" 캡션.
+ * 패널 — 제목 + (차트) + 하단 해석 한 줄.
  * 대시보드 모든 칸의 공통 셸. surface-hl + 라인 보더로 다크 깊이감.
  * span* props 로 그리드 칸 크기를 가변(에디토리얼 리듬).
  */
@@ -14,7 +14,8 @@ export function Panel({
   action,
   className,
 }: {
-  eyebrow: string;
+  /** 제목 위 작은 분류 이름. 장식용 영문 대문자 머리말은 쓰지 않는다. */
+  eyebrow?: string;
   title: React.ReactNode;
   children: React.ReactNode;
   /** 하단 한 줄 인사이트 (데이터 해석). */
@@ -34,7 +35,7 @@ export function Panel({
     >
       <header className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="eyebrow mb-1.5 text-accent">{eyebrow}</p>
+          {eyebrow ? <p className="mb-1.5 text-xs font-medium text-fg-3">{eyebrow}</p> : null}
           <h2 className="text-pretty text-base font-bold leading-tight tracking-tight text-fg sm:text-lg">
             {title}
           </h2>
@@ -44,7 +45,6 @@ export function Panel({
       <div className="min-w-0 flex-1">{children}</div>
       {insight != null && (
         <p className="mt-4 border-t border-line pt-3 text-[0.8rem] leading-relaxed text-fg-3">
-          <span className="eyebrow mr-1.5 text-fg-2">인사이트</span>
           {insight}
         </p>
       )}

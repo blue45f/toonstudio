@@ -146,7 +146,7 @@ export function AuthModal({
         tabIndex={-1}
         data-app-tooltip-exclude="true"
         onClick={onClose}
-        className="absolute inset-0 bg-[oklch(0.12_0.012_70/0.64)] backdrop-blur-sm"
+        className="absolute inset-0 bg-[var(--color-overlay)]"
       />
       <div
         ref={panelRef}
@@ -155,7 +155,7 @@ export function AuthModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         data-auth-modal="true"
-        className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-line-strong bg-panel shadow-2xl shadow-[oklch(0.1_0.02_70/0.46)] motion-safe:animate-[fade-up_0.22s_var(--ease-out-expo)_both] sm:max-h-[calc(100dvh-5rem)]"
+        className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-line-strong bg-panel shadow-[var(--elevation-3)] motion-safe:animate-[fade-up_0.22s_var(--ease-out-expo)_both] sm:max-h-[calc(100dvh-5rem)]"
       >
         <AuthForm
           variant="dialog"

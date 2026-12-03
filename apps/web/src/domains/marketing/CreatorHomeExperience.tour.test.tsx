@@ -49,13 +49,13 @@ describe("/about/studio 소개 서사", () => {
     expect(root?.classList.contains("creator-experience")).toBe(false);
     expect(root?.classList.contains("creator-flagship")).toBe(false);
     expect(document.querySelector("[data-reference-dashboard]")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("기획부터 연재까지, 웹툰 제작의 모든 것을 한곳에서.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("한 프로젝트에서 기획부터 연재까지.");
     // 탭으로 나누지 않고 한 번에 읽히는 서사다.
     expect(screen.queryByRole("tablist")).toBeNull();
     const hero = document.querySelector(".cf-hero");
     expect(hrefs(hero ?? document)).toEqual(["/studio/new", "/studio"]);
-    // 히어로 아트 아래에 마감 카피 1줄이 붙는다.
-    expect(hero?.querySelector("figcaption")?.textContent).toContain("작은 아이디어가 하나의 세계가 될 때까지.");
+    // 히어로는 평평한 면 하나다. 생성형 배경 그림·캡션·영상이 없다.
+    expect(hero?.querySelectorAll("img, video, figcaption")).toHaveLength(0);
   });
 
   it("서사 섹션이 순서대로 모두 있다: 시작 → 흐름 → 브리지 → 둘러보기 → 지원 → 마감", async () => {
@@ -70,15 +70,9 @@ describe("/about/studio 소개 서사", () => {
     expect(document.getElementById("creator-closing-title")).not.toBeNull();
     // 제작 흐름 단계 카드 6개.
     expect(document.querySelectorAll("#creator-flow ol > li")).toHaveLength(6);
-    // 기능 브리지 5개에는 기능별 브랜드 아트 썸네일이 붙는다.
-    const bridgeArts = [...document.querySelectorAll("#creator-bridge li img")].map((img) => img.getAttribute("src"));
-    expect(bridgeArts).toEqual([
-      "/brand/illustrated-20260928/canvas-noir-640.webp",
-      "/brand/illustrated-20260928/character-blue-640.webp",
-      "/brand/atelier-process-640.webp",
-      "/brand/illustrated-20260928/background-classroom-640.webp",
-      "/brand/illustrated-20260928/luna-640.webp",
-    ]);
+    // 기능 브리지 5개는 선 아이콘과 글로만 그린다(생성형 썸네일 없음). 흐름·마감에도 그림·영상이 없다.
+    expect(document.querySelectorAll("#creator-bridge li")).toHaveLength(5);
+    expect(document.querySelectorAll("#creator-bridge img, #creator-flow img, #creator-flow video")).toHaveLength(0);
   });
 
   it("화면 구성 둘러보기는 서사 아래에 바로 보이고, 번호 버튼·핀·설명이 같은 선택을 따른다", async () => {
@@ -162,8 +156,7 @@ describe("/about/studio 소개 서사", () => {
   it("영어 선택 시 제목·마감 카피·영역 설명을 영어로 보여 준다", async () => {
     useI18n.setState({ lang: "en" });
     await renderAt("/about/studio");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From planning to publishing, make the whole webtoon in one place.");
-    expect(document.querySelector(".cf-hero figcaption")?.textContent).toContain("From a Small Idea to a World of Your Own.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("From planning to publishing, in one project.");
     const tour = document.querySelector("#creator-tour") as HTMLElement;
     expect(within(tour).getByRole("heading", { level: 3 }).textContent).toBe(STUDIO_REGIONS[0]?.en.title);
     expect(document.querySelector('[data-home-view="introduction"]')?.getAttribute("lang")).toBe("en");
@@ -171,28 +164,19 @@ describe("/about/studio 소개 서사", () => {
 });
 
 describe("/ 공개 홈", () => {
-  it("처음에는 시작 동선을 보여주고 작업실 소개를 펼치면 서비스 소개와 제품 투어로 이어진다", async () => {
+  it("히어로 아래 네 밴드를 보여 주고 마지막 밴드에서 서비스 소개로 이어진다", async () => {
     await renderAt("/");
     const root = document.querySelector('[data-home-view="dashboard"]');
     expect(root?.classList.contains("creator-experience")).toBe(true);
     expect(root?.querySelector("[data-reference-dashboard]")).not.toBeNull();
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(document.querySelector('nav[data-service-flow="home"]')).toBeNull();
-    expect(screen.queryByRole("navigation", { name: "서비스 더 알아보기" })).toBeNull();
-    const more = document.querySelector<HTMLDetailsElement>("details.rd-more");
-    expect(more?.open).toBe(false);
-    const summary = more?.querySelector("summary");
-    if (!summary) throw new Error("작업실 소개를 펼치는 summary가 필요합니다.");
-    fireEvent.click(summary);
-
-    const flow = await screen.findByRole("navigation", { name: "처음 둘러보는 순서" });
-    expect(more?.open).toBe(true);
-    expect(flow.getAttribute("data-service-flow")).toBe("home");
-    expect(flow.querySelector('a[aria-current="step"]')?.getAttribute("href")).toBe("/");
-    const next = [...flow.querySelectorAll("a")].find((link) => link.textContent?.startsWith("다음"));
+    expect(root?.querySelectorAll("details")).toHaveLength(0);
+    expect([...(root?.querySelectorAll("[data-home-band]") ?? [])].map((band) => band.getAttribute("data-home-band")))
+      .toEqual(["hero", "start", "try", "proof", "finale"]);
+    const next = document.querySelector('[data-home-band="finale"] a[data-service-flow-next="home"]');
     expect(next?.getAttribute("href")).toBe("/about");
-    const learnMore = screen.getByRole("navigation", { name: "서비스 더 알아보기" });
-    expect(within(learnMore).getByRole("link", { name: "4분 52초 제품 투어" }).getAttribute("href")).toBe("/product-tour");
+    // 홈 체험 접기·광장 스포트라이트는 더 이상 홈에 붙지 않는다.
+    expect(document.querySelector(".home-playground")).toBeNull();
     for (const sectionId of ["creator-flow", "creator-principles", "creator-support", "creator-bridge"]) {
       expect(document.getElementById(sectionId)).toBeNull();
     }

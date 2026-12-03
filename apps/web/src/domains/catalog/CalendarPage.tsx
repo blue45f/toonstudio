@@ -379,8 +379,8 @@ export function CalendarPage() {
           <h1 data-ink="line" className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
             {bt("연재 캘린더", "Release Calendar")}
           </h1>
-          <p className="mt-1.5 text-sm text-fg-2 [word-break:keep-all]">
-            {bt("오늘은", "Today is")} <span className="font-medium text-accent">{todayLabel}</span>{" · "}
+          <p className="mt-4 text-sm text-fg-2 [word-break:keep-all]">
+            {bt("오늘은", "Today is")} <span className="font-medium text-fg">{todayLabel}</span>{" · "}
             {loading
               ? bt("연재 정보를 확인하고 있어요.", "Checking release information.")
               : countsReady

@@ -40,16 +40,16 @@ async function seedGuestSession(page: Page) {
 const DESKTOP_CONTROL_FLOOR_WIDTH = 768;
 
 /**
- * 작업 우선 진입(/studio 로비)이 좁은 화면과 노트북 폭에서 잘리거나 쪼개져 읽기 어려운 곳을 실제 치수로 모은다.
+ * 작업 우선 진입(/studio 첫 작품 블록 — 지운 로비를 대신한다)이 좁은 화면과 노트북 폭에서 잘리거나 쪼개져 읽기 어려운 곳을 실제 치수로 모은다.
  * 입력칸의 고유 폭이 히어로 열을 넓혀 오른쪽 조작이 카드 밖으로 잘렸던 결함과, 빠른 시작 카드의 글 열이 좁아
  * 제목이 글자 단위로 쪼개졌던 결함을 그대로 잡는다.
  * (가시성만 보는 toBeVisible 은 조상의 overflow 로 잘린 요소도 "보임"으로 판정하므로 경계를 직접 비교한다.)
  * 라이브러리가 늦게 채워져 밀도(full/compact)가 바뀌는 순간을 재지 않도록 호출부가 문제 목록이 빌 때까지 다시 잰다.
  */
 async function collectStudioLobbyProblems(page: Page, width: number): Promise<string[]> {
-  const lobby = page.locator('[data-studio-creator-lobby="true"]');
+  const lobby = page.locator('[data-studio-first-work="true"]');
   const frame = await lobby.boundingBox();
-  if (!frame) return ["로비 경계를 측정하지 못했습니다."];
+  if (!frame) return ["첫 작품 블록 경계를 측정하지 못했습니다."];
   const problems: string[] = [];
   if (frame.x < -1) problems.push("로비가 왼쪽으로 넘칩니다.");
   if (frame.x + frame.width > width + 1) problems.push("로비가 화면 오른쪽으로 넘칩니다.");
@@ -60,7 +60,7 @@ async function collectStudioLobbyProblems(page: Page, width: number): Promise<st
     const label = node.getAttribute("aria-label") ?? node.getAttribute("placeholder") ?? node.textContent ?? "";
     return { label: label.trim().slice(0, 30), left: rect.left, right: rect.right, height: rect.height };
   }));
-  if (controls.length <= 10) problems.push(`조작 요소가 ${controls.length}개뿐입니다(로비가 다 그려지지 않았습니다).`);
+  if (controls.length === 0) problems.push("조작 요소가 없습니다(첫 작품 블록이 다 그려지지 않았습니다).");
   for (const control of controls) {
     if (control.left < frame.x - 1) problems.push(`${control.label}: 왼쪽 경계 밖으로 잘렸습니다.`);
     if (control.right > frame.x + frame.width + 1) problems.push(`${control.label}: 오른쪽 경계 밖으로 잘렸습니다.`);
@@ -71,7 +71,7 @@ async function collectStudioLobbyProblems(page: Page, width: number): Promise<st
 
   // 빠른 시작 카드 제목은 어절 단위로 두 줄 안에서 읽혀야 한다(글 열이 좁아 세로로 쪼개지면 안 된다).
   // 줄 수만으로는 "스튜디오"가 "스튜디/오"로 끊긴 두 줄짜리를 놓치므로 어절마다 글자 범위가 한 줄에 놓였는지도 잰다.
-  const titles = await lobby.locator(".studio-lobby-quick__copy strong").evaluateAll((nodes) => nodes.map((node) => {
+  const titles = await lobby.locator("#studio-library-first-work-title").evaluateAll((nodes) => nodes.map((node) => {
     const lineHeight = Number.parseFloat(getComputedStyle(node).lineHeight);
     const brokenWords: string[] = [];
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -92,7 +92,7 @@ async function collectStudioLobbyProblems(page: Page, width: number): Promise<st
       brokenWords,
     };
   }));
-  if (titles.length === 0) problems.push("빠른 시작 카드가 없습니다.");
+  if (titles.length === 0) problems.push("첫 작품 블록 제목이 없습니다.");
   for (const { title, lines, brokenWords } of titles) {
     if (lines > 2) problems.push(`${title}: 제목이 ${lines}줄로 쪼개졌습니다.`);
     if (brokenWords.length > 0) problems.push(`${title}: 어절이 줄 중간에서 끊겼습니다(${brokenWords.join(", ")}).`);
@@ -412,15 +412,16 @@ for (const width of [320, 390, 912, 1024, 1280]) {
     );
     expect(hasNoHorizontalOverflow).toBe(true);
 
-    // 접힌 보조 안내도 실제 사용자 동작으로 열고 기존의 모든 조작·치수 검사를 그대로 수행한다.
-    const startGuide = library.locator("details").filter({ has: page.locator("summary", { hasText: "시작 가이드와 추천 도구" }) });
-    await expect(startGuide).not.toHaveAttribute("open", "");
-    await startGuide.locator("summary").click();
-    await expect(page.locator('[data-studio-creator-lobby="true"]')).toBeVisible();
+    // 시작 가이드 로비는 지웠다. 시작 안내는 첫 작품 블록의 '실습 과정으로 배우기' 링크 하나다(폰에서는 더보기의 배우기).
+    const firstWork = page.locator('[data-studio-first-work="true"]');
+    await expect(firstWork).toBeVisible();
+    if (width >= DESKTOP_CONTROL_FLOOR_WIDTH) {
+      await expect(firstWork.locator('[data-studio-library-practice-course="true"]')).toHaveAttribute("href", "/learn/studio");
+    }
 
     // 문서 폭만으로는 overflow 가 숨겨진 조상 안에서 잘린 조작을 놓치므로 로비 경계와 터치 영역을 직접 잰다.
     await expect.poll(async () => (await collectStudioLobbyProblems(page, width)).join("\n"), {
-      message: "작업 우선 진입(로비)이 좁은 화면에서 잘리거나 쪼개졌습니다.",
+      message: "작업 우선 진입(첫 작품 블록)이 좁은 화면에서 잘리거나 쪼개졌습니다.",
       timeout: 15_000,
     }).toBe("");
 

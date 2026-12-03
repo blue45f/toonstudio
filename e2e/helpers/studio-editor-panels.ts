@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { revealStudioClarityMenuTrigger } from "./studio-clarity-menu";
+
 /**
  * 열린 편집기에서 점검하는 대표 패널의 열기·닫기 절차.
  * 데스크톱(1440×900)과 모바일(390×844)은 화면 구성이 달라서 목록을 따로 둔다.
@@ -98,7 +100,7 @@ export const DESKTOP_PANEL_STEPS: readonly PanelStep[] = [
     id: "assets",
     label: "소재 — 템플릿·소재 창",
     open: async (page) => {
-      await page.locator('[data-studio-main-menu-trigger="view-help"]').click();
+      await (await revealStudioClarityMenuTrigger(page, "view-help")).click();
       await page.locator('[data-studio-menu-item-id="template"]').click();
       await expect(toolPopover(page, "asset-group")).toBeVisible();
       await waitForNoBusySurface(page);
@@ -173,7 +175,7 @@ export const DESKTOP_PANEL_STEPS: readonly PanelStep[] = [
     id: "file-menu",
     label: "파일 메뉴",
     open: async (page) => {
-      await page.locator('[data-studio-main-menu-trigger="file"]').click();
+      await (await revealStudioClarityMenuTrigger(page, "file")).click();
       await expect(page.getByRole("menu", { name: "파일" })).toBeVisible();
     },
     close: async (page) => closeWithEscape(page, page.getByRole("menu", { name: "파일" })),
@@ -182,7 +184,7 @@ export const DESKTOP_PANEL_STEPS: readonly PanelStep[] = [
     id: "properties",
     label: "속성 — 텍스트를 고른 작업 패널(선택 동작 줄 포함)",
     open: async (page) => {
-      await page.locator('[data-studio-main-menu-trigger="webtoon-lettering"]').click();
+      await (await revealStudioClarityMenuTrigger(page, "webtoon-lettering")).click();
       await page.locator('[data-studio-menu-item-id="text"]').click();
       await ensureDesktopInspectorOpen(page);
       await expect(inspector(page).getByRole("spinbutton", { name: "불투명도" })).toBeVisible();

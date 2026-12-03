@@ -61,9 +61,12 @@ describe("CommunityPage 대화 우선 배치", () => {
     page();
     const feed = screen.getByTestId("fan-cafe-boundary");
     expect(precedes(screen.getByRole("heading",{name:"어떤 이야기부터 나눌까요?"}), feed)).toBe(true);
-    for (const label of ["커뮤니티 빠른 길잡이","승격 리그 · 활동","작품 홍보 · 예고편","작품 감상·팬카페 커뮤니티 아틀리에 일러스트"]) {
+    for (const label of ["커뮤니티 빠른 길잡이","승격 리그 · 활동","작품 홍보 · 예고편"]) {
       const details = disclosure(label); expect(details.open).toBe(false); expect(precedes(feed,details)).toBe(true);
     }
+    // 장식 그림만 담던 접힘 영역과 그림 카드는 걷어 냈다.
+    expect(screen.queryByText("작품 감상·팬카페 커뮤니티 아틀리에 일러스트")).toBeNull();
+    expect(screen.queryByTestId("brand-art-boundary")).toBeNull();
   });
   it("네 범주와 참여 행동은 명시 보조 메뉴에 보존하고 문맥 안내는 길잡이에 보존한다", () => {
     page();

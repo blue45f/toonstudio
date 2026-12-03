@@ -13,13 +13,10 @@
  * shortcut or a behaviour, the disagreement is recorded in `COMMAND_CONFLICTS`
  * rather than resolved by picking a winner here.
  *
- * Wave C (2026-08-08) regrouped the main menu to V5 §15.3. The regroup itself
- * added and dropped nothing (116 items) — but the qualified menu
- * `nativeId`s moved with their groups (`edit/select-all` → `select/select-all`,
- * `draw/pen` → `brush/pen`, and so on) and `view/app-settings` was renamed to
- * `window/app-settings-window` to make menu item ids globally unique
- * (conflict `menu-item-id-collision`). Which §15.3 rows we cover lives in
- * `studio-main-menu-group-spec.ts`.
+ * Wave C (2026-08-08) regrouped the main menu to V5 §15.3 (116 items, none added or dropped);
+ * qualified menu `nativeId`s moved with their groups (`edit/select-all` → `select/select-all`,
+ * `draw/pen` → `brush/pen`, …) and `view/app-settings` became `window/app-settings-window`
+ * (conflict `menu-item-id-collision`). §15.3 coverage lives in `studio-main-menu-group-spec.ts`.
  *
  * 후속 메뉴 진입점 확장으로 카탈로그가 166개까지 늘어난 뒤, 툴벨트 전용이던
  * 검수·미리보기 3종은 View 중복이 제거되어 Animation/Comic 메뉴의 단일 행과
@@ -56,7 +53,8 @@ export type StudioCommandSource =
   | "quick-access"
   | "radial"
   | "keymap"
-  | "help";
+  | "help"
+  | "drawing-options";
 
 /**
  * `wired` — a reachable execution path exists.
@@ -201,35 +199,16 @@ function defineCommand(spec: CommandSpec): StudioCommandCatalogEntry {
   };
 }
 
-const menu = (
-  nativeId: string,
-  extra: Omit<StudioCommandOrigin, "source" | "nativeId"> = {},
-): StudioCommandOrigin => ({ source: "menu", nativeId, ...extra });
-
-const editMenu = (
-  nativeId: string,
-  extra: Omit<StudioCommandOrigin, "source" | "nativeId"> = {},
-): StudioCommandOrigin => ({ source: "edit-menu", nativeId, ...extra });
-
-const quickAccess = (
-  nativeId: string,
-  extra: Omit<StudioCommandOrigin, "source" | "nativeId"> = {},
-): StudioCommandOrigin => ({ source: "quick-access", nativeId, ...extra });
-
-const radial = (
-  nativeId: string,
-  extra: Omit<StudioCommandOrigin, "source" | "nativeId"> = {},
-): StudioCommandOrigin => ({ source: "radial", nativeId, ...extra });
-
-const keymap = (
-  nativeId: string,
-  extra: Omit<StudioCommandOrigin, "source" | "nativeId"> = {},
-): StudioCommandOrigin => ({ source: "keymap", nativeId, ...extra });
-
-const help = (
-  nativeId: string,
-  extra: Omit<StudioCommandOrigin, "source" | "nativeId"> = {},
-): StudioCommandOrigin => ({ source: "help", nativeId, ...extra });
+type OriginExtra = Omit<StudioCommandOrigin, "source" | "nativeId">;
+const origin = (source: StudioCommandSource) => (nativeId: string, extra: OriginExtra = {}): StudioCommandOrigin => ({ source, nativeId, ...extra });
+const menu = origin("menu");
+const editMenu = origin("edit-menu");
+const quickAccess = origin("quick-access");
+const radial = origin("radial");
+const keymap = origin("keymap");
+const help = origin("help");
+/** 그리기 옵션 줄(행2) 토글. 간단히에서는 `옵션 · N개 켜짐` 팝오버로 옮기므로 검색에서도 닿아야 한다. */
+const drawingOption = origin("drawing-options");
 
 /* ------------------------------------------------------------- inventories */
 
@@ -255,16 +234,8 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     ],
     declarationRef:
       "studio-main-menu-item-routing.ts (STUDIO_MENU_ITEM_BUILDERS) + studio-main-menu-items-*.ts",
-    // 2026-08-25: 크리에이티브 모드 해체 → 메뉴 재배치 5행 (188 → 193).
-    // 2026-08-27: View 중복 검수·미리보기 3행 + 참고 이미지/앱 설정 중복 2행 제거 (193 → 188).
-    // 2026-09-03: 웹툰 창작 보조 센터 + AI 슈퍼 스위트 추가 (188 → 190).
-    // 2026-09-03: 텍스트 ▸ 현지화 QA(넘침·문체·MQM 점수) 추가 (190 → 191).
-    // 2026-09-04: 3D ▸ 캐릭터 셰이퍼(프리셋 우선 캐릭터 작업실) 추가 (191 → 192).
-    // 2026-09-08: editable recent-stroke correction.
-    // 2026-09-17: 독립 Canvas 메뉴의 규격 가이드 + 현재 캔버스 플랫폼 규격 4행 추가 (194 → 199).
-    // 2026-10-15: 협업 ▸ 현재 페이지를 비교 검수로 보내기 추가 (199 → 200).
-    // 3D 캐릭터의 기본·고급 편집을 한 작업실 안에서 연다.
-    measuredCount: 199,
+    // 08-25 메뉴 재배치 +5 · 08-27 View 중복 −5 · 09-03 보조·AI·현지화 +3 · 09-17 규격 +5 · 10-15 비교 검수 +1 · 3D 캐릭터 통합 −1 · 간단히/모든도구 +2.
+    measuredCount: 201,
   },
   "edit-menu": {
     label: "편집 메뉴 명령 테이블",
@@ -290,6 +261,12 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     file: "apps/web/src/domains/creator/studio-app-settings.ts",
     declarationRef: "studio-app-settings.ts:82-117 (STUDIO_SHORTCUT_ACTIONS)",
     measuredCount: 43,
+  },
+  "drawing-options": {
+    label: "그리기 옵션 줄(행2)",
+    file: "apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-option-commands.ts",
+    declarationRef: "studio-drawing-option-commands.ts (STUDIO_DRAWING_OPTION_CATALOG_ROWS)",
+    measuredCount: 12,
   },
   help: {
     label: "단축키 도움말",
@@ -511,11 +488,11 @@ export const STUDIO_MENU_ITEM_INVENTORY: readonly string[] = Object.freeze([
   "collaboration/page-review",
   "collaboration/send-to-compare",
   "collaboration/ephemeral-board",
-  // window (13) — lifted out of view and insert; the command bar toggle (§15.3
+  // window (15) — lifted out of view and insert; the command bar toggle (§15.3
   // Action Bar, CSP 커맨드 바) joined when the menubar history cluster became a
   // user-configurable slotted strip (186 → 187).
-  "window/density-focus",
-  "window/density-full",
+  "window/density-simple", "window/density-focus",
+  "window/density-full", "window/all-tools",
   "window/left-panel",
   "window/right-panel",
   "window/wide",
@@ -600,7 +577,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "file.save-draft",
       labels: [ko("초안 저장", "지금 원고를 서버에 초안으로 저장해요."), en("Save draft")],
-      aliases: [csp("저장"), cspEn("Save"), ps("Save"), krita("Save"), procreate("자동 저장", "Procreate saves continuously; no explicit command.")],
+      aliases: [csp("저장"), cspEn("Save"), ps("Save"), krita("Save"), procreate("자동 저장", "Procreate saves continuously; no explicit command."), ours("지금 저장")],
       shortcut: "⌘S",
       origins: [
         menu("file/save-draft", {
@@ -644,7 +621,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "file.export",
       labels: [ko("내보내기 / 다운로드"), en("Export / download")],
-      aliases: [csp("내보내기"), cspEn("Export"), ps("Export As"), krita("Export"), procreate("Share")],
+      aliases: [csp("내보내기"), cspEn("Export"), ps("Export As"), krita("Export"), procreate("Share"), ours("출고")],
       origins: [
         menu("file/export", {
           note: "메뉴는 setExportMenuOpen(true), 메뉴바는 토글 — 같은 명령이 다른 의미(DUP-LOGIC 4사이트).",
@@ -674,7 +651,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "edit.undo",
       labels: [ko("실행취소"), en("Undo")],
-      aliases: [csp("실행 취소"), cspEn("Undo"), ps("Undo"), krita("Undo"), procreate("두 손가락 탭")],
+      aliases: [csp("실행 취소"), cspEn("Undo"), ps("Undo"), krita("Undo"), procreate("두 손가락 탭"), ours("되돌리기"), ours("취소")],
       shortcut: "⌘Z",
       origins: [
         menu("edit/undo", { shortcut: "⌘Z" }),
@@ -692,7 +669,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "edit.redo",
       labels: [ko("다시실행"), en("Redo")],
-      aliases: [csp("다시 실행"), cspEn("Redo"), ps("Redo"), krita("Redo"), procreate("세 손가락 탭")],
+      aliases: [csp("다시 실행"), cspEn("Redo"), ps("Redo"), krita("Redo"), procreate("세 손가락 탭"), ours("다시 하기"), ours("다시"), ours("재실행")],
       shortcut: "⌘⇧Z",
       origins: [
         menu("edit/redo", { shortcut: "⌘⇧Z" }),
@@ -1254,7 +1231,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       // 우리 레거시 별칭으로 남긴다.
       labels: [ko("작업 패널 표시 전환"), en("Toggle work panel")],
       aliases: [
-        ours("속성 패널"),
+        ours("속성 패널"), ours("레이어 패널"), ours("레이어 창"), ours("레이어"),
         ps("Properties Panel"),
         krita("Tool Options Docker"),
       ],
@@ -1278,18 +1255,15 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       aliases: [csp("페이지 관리"), ps("Artboards")],
       origins: [menu("comic/page-sequence")],
     }),
-    defineCommand({
-      id: "window.density-focus",
-      labels: [ko("슈퍼심플 레이아웃"), en("Focus layout")],
-      aliases: [ours("슈퍼심플"), procreate("Minimal UI")],
-      origins: [menu("window/density-focus")],
-    }),
-    defineCommand({
-      id: "window.density-full",
-      labels: [ko("전체 레이아웃"), en("Full layout")],
-      aliases: [ours("전체 레이아웃")],
-      origins: [menu("window/density-full")],
-    }),
+    // 화면 구성 세 단계(간단히·집중·전체). 문서 팝오버의 '화면 구성'과 같은 이름으로도 찾힌다.
+    defineCommand({ id: "window.density-simple", labels: [ko("간단히 레이아웃", "기본 화면 구성으로 돌아가요."), en("Simple layout")],
+      aliases: [ours("화면 구성 간단히"), ours("간단히"), ours("기본 화면")], origins: [menu("window/density-simple")] }),
+    defineCommand({ id: "window.density-focus", labels: [ko("슈퍼심플 레이아웃"), en("Focus layout")],
+      aliases: [ours("슈퍼심플"), ours("화면 구성 집중"), ours("집중"), procreate("Minimal UI")], origins: [menu("window/density-focus")] }),
+    defineCommand({ id: "window.density-full", labels: [ko("전체 레이아웃"), en("Full layout")],
+      aliases: [ours("전체 레이아웃"), ours("화면 구성 전체")], origins: [menu("window/density-full")] }),
+    defineCommand({ id: "window.all-tools", labels: [ko("모든 도구 보기", "레일에 없는 도구까지 한 창에서 골라요."), en("All tools")],
+      aliases: [ours("모든 도구"), ours("전체 도구"), ours("도구 목록")], origins: [menu("window/all-tools")] }),
     defineCommand({
       id: "window.collapse-side-panels",
       labels: [ko("패널 접어 넓게"), en("Collapse side panels")],
@@ -2249,7 +2223,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "file.checkpoints",
       labels: [ko("저장 기록", "이름 붙인 복구 지점을 만들고, 이전 시점과 비교하거나 되돌려요."), en("Version checkpoints")],
-      aliases: [csp("작품 이력"), ps("History Snapshot"), krita("Save Incremental Version"), ours("버전")],
+      aliases: [csp("작품 이력"), ps("History Snapshot"), krita("Save Incremental Version"), ours("버전"), ours("수정이력"), ours("수정 이력")],
       origins: [menu("file/checkpoints")],
     }),
     defineCommand({
@@ -2461,14 +2435,14 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "collaboration.team",
       labels: [ko("팀 · 공유 권한", "멤버, 초대, 권한과 라이브 세션을 관리하는 창을 열어요."), en("Team and sharing")],
-      aliases: [ps("Share"), ours("팀 작업공간")],
+      aliases: [ps("Share"), ours("팀 작업공간"), ours("함께"), ours("공유·초대"), ours("초대")],
       origins: [menu("collaboration/team")],
       note: "데스크톱에서 라이브 세션이 없으면 이 패널은 메뉴 이전까지 열 방법이 없었다.",
     }),
     defineCommand({
       id: "collaboration.comments",
       labels: [ko("댓글 패널"), en("Comments panel")],
-      aliases: [ps("Comments"), ours("댓글")],
+      aliases: [ps("Comments"), ours("댓글"), ours("핀 댓글"), ours("위치 댓글")],
       origins: [menu("collaboration/comments")],
       note: "위치 댓글 핀 배치는 별도 명령(`tool.comment`, ⌥C)이다.",
     }),
@@ -2491,6 +2465,26 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       aliases: [ours("휘발 보드")],
       origins: [menu("collaboration/ephemeral-board")],
     }),
+    /* ---------------------------------------------- drawing options (행2 옵션 팝오버) */
+    defineCommand({ id: "brush.stabilizer-strength", labels: [ko("손떨림 보정 강도", "누를 때마다 꺼짐, 약함, 표준, 강함 순서로 바뀌어요."), en("Stroke stabilizer strength")],
+      aliases: [ours("보정"), csp("손떨림 보정"), ps("Smoothing"), krita("Stabilizer"), procreate("StreamLine")], origins: [drawingOption("stabilizer")] }),
+    defineCommand({ id: "brush.quickshape-snap", labels: [ko("도형 스냅", "그린 뒤 잠깐 멈추면 직선, 사각형, 타원으로 정리해요."), en("QuickShape snap")],
+      aliases: [ours("스냅"), ours("그린 뒤 멈추면 도형"), csp("도형 보정")], origins: [drawingOption("quickshape")] }),
+    defineCommand({ id: "brush.size-lock", labels: [ko("브러시 크기 고정", "브러시를 바꿔도 지금 두께를 유지해요."), en("Lock brush size")],
+      aliases: [ours("크기 고정"), ours("두께 고정")], origins: [drawingOption("size-lock")] }),
+    defineCommand({ id: "brush.stroke-sound", labels: [ko("필기음", "종이에 쓰는 소리를 차분함, 생생함, 무음 순서로 바꿔요."), en("Drawing sound")],
+      aliases: [ours("소리"), ours("ASMR")], origins: [drawingOption("foley")] }),
+    defineCommand({ id: "brush.nib-effect", labels: [ko("펜촉 효과", "그릴 때 펜촉 반응 효과를 바꿔요."), en("Nib feel effect")], origins: [drawingOption("nib-vfx")] }),
+    defineCommand({ id: "brush.tactile-relief", labels: [ko("실물 질감", "획에 종이·물감 같은 입체 질감을 더해요."), en("Tactile relief")], origins: [drawingOption("tactile")] }),
+    defineCommand({ id: "view.symmetry-guide", labels: [ko("대칭 그리기", "누를 때마다 꺼짐, 수직, 수평, 방사, 만화경, 실크 순서로 바뀌어요."), en("Symmetry guide")],
+      aliases: [csp("대칭자"), ps("Symmetry"), krita("Mirror Tools"), procreate("Drawing Guide Symmetry")], origins: [drawingOption("symmetry")] }),
+    defineCommand({ id: "view.quick-wheel", labels: [ko("퀵 휠 열기", "캔버스 위에 자주 쓰는 동작 바퀴를 열어요. 그리는 중에는 Q로도 열려요."), en("Open quick wheel")],
+      aliases: [procreate("QuickMenu"), ours("방사형 메뉴")], origins: [drawingOption("quick-wheel")] }),
+    defineCommand({ id: "view.mini-dock", labels: [ko("빠른 조절 바", "화면 아래에 두께·불투명도 조절 바를 열거나 닫아요."), en("Quick adjustment dock")], origins: [drawingOption("mini-dock")] }), defineCommand({ id: "color.primary-picker", labels: [ko("색", "선과 채우기에 쓸 주 색을 골라요."), en("Color")], aliases: [ours("색상"), ours("컬러"), ours("주 색")], origins: [drawingOption("color")] }),
+    defineCommand({ id: "view.canvas-focus", labels: [ko("화면 넓게", "옵션 줄과 보조 버튼을 숨기고 원고를 넓게 봐요. Esc로 돌아와요."), en("Widen canvas view")],
+      aliases: [ours("Zen 집중"), ours("집중 모드"), procreate("Full screen")], origins: [drawingOption("zen")] }),
+    defineCommand({ id: "view.rail-handedness", labels: [ko("도구 레일 좌우 바꾸기", "왼손잡이라면 도구 레일을 오른쪽으로 옮겨요."), en("Swap tool rail side")],
+      aliases: [ours("왼손잡이"), ours("손잡이 전환")], origins: [drawingOption("handedness")] }),
   ]);
 
 /* --------------------------------------------------------------- conflicts */

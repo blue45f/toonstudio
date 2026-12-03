@@ -71,7 +71,7 @@ describe("날씨·빛 참고판 (S4-05)", () => {
   it("보드는 정적이고, 아래 예보 검색의 기존 빈 상태 구성을 그대로 유지한다", async () => {
     mount("metweather");
     expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
-    expect(screen.getByText(/외부 API는 검색할 때만 호출해요/u)).toBeTruthy();
+    expect(screen.getByText(/검색할 때만 제공처에서 결과를 가져와요/u)).toBeTruthy();
     expect(searchCalls()).toHaveLength(0);
   });
 

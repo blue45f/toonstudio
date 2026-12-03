@@ -73,17 +73,25 @@ afterEach(() => {
 });
 
 describe("StudioProjectLibraryPage", () => {
-  it("핵심 생성과 가져오기는 유지하고 부가 관리 도구만 접는다", () => {
+  it("첫 방문의 시작은 본문 블록이 맡고, 작품이 모이면 부가 관리 도구를 목록 뒤에 접어 둔다", () => {
+    const first = render(<MemoryRouter initialEntries={["/studio"]}><StudioProjectLibraryPage /></MemoryRouter>);
+    // 첫 방문: 머리의 새 작업·파일 가져오기 대신 본문의 '바로 그리기'와 '다른 방법으로 시작'(/create — 가져오기 포함).
+    const firstWork = screen.getByRole("region", { name: /세로 웹툰 캔버스를 바로 열어요|Open a vertical webtoon canvas/u });
+    expect(within(firstWork).getByRole("link", { name: /^바로 그리기|^Start drawing/u })).toBeTruthy();
+    expect(within(firstWork).getByRole("link", { name: /^다른 방법으로 시작$|^Other ways to start$/u }).getAttribute("href")).toBe("/create");
+    expect(screen.queryByRole("link", { name: /^새 작업$|^New work$/u })).toBeNull();
+    expect(screen.queryByText(/^보관함·저장·제작 관리$|^Archive, storage & production$/u)).toBeNull();
+    first.unmount();
+
+    for (let index = 0; index < 6; index += 1) {
+      createStudioProject(window.localStorage, { id: `gathered-${index}`, title: `모인 작품 ${index + 1}`, kind: "webtoon", createdAt: "2026-09-12T00:00:00.000Z" });
+    }
     render(<MemoryRouter initialEntries={["/studio"]}><StudioProjectLibraryPage /></MemoryRouter>);
     const title = screen.getByRole("heading", { level: 1, name: /내 작업|My work/u });
     const toolbar = title.closest("section");
     if (!toolbar) throw new Error("내 작업 도구 영역이 없습니다.");
     const tools = within(toolbar);
-    const create = tools.getByRole("link", { name: /^새 작업$|^New work$/u });
-    const importFiles = tools.getByRole("link", { name: /^파일 가져오기$|^Import files$/u });
-    expect(create.closest("details")).toBeNull();
-    expect(importFiles.closest("details")).toBeNull();
-    expect(create.compareDocumentPosition(importFiles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tools.getByRole("link", { name: /^새 작업$|^New work$/u }).closest("details")).toBeNull();
     const label = screen.getByText(/^보관함·저장·제작 관리$|^Archive, storage & production$/u);
     const summary = label.closest("summary");
     if (!summary) throw new Error("부가 관리 도구의 공개 접기 제목이 없습니다.");
@@ -104,7 +112,12 @@ describe("StudioProjectLibraryPage", () => {
     expect(within(details).getByRole("link", { name: /^작업 복구$|^Recover work$/u }).getAttribute("href")).toBe("/studio/recovery");
     fireEvent.click(summary);
     expect(details.open).toBe(false);
-    expect(tools.getByRole("textbox", { name: /프로젝트 검색|Search projects/u }).closest("details")).toBeNull();
+    // 찾기 줄은 접지 않고, 가장 최근 작품 다음(목록 바로 위)에 둔다.
+    const search = screen.getByRole("textbox", { name: /프로젝트 검색|Search projects/u });
+    expect(search.closest("details")).toBeNull();
+    expect(search.closest('[data-studio-project-sections="true"]')).not.toBeNull();
+    const recent = screen.getByRole("region", { name: /최근 작업 빠른 이어하기|Quick resume recent work/u });
+    expect(recent.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("예제 시딩은 유지하면서 두 연습 안내보다 실제 작업을 먼저 보여 준다", async () => {
@@ -136,30 +149,23 @@ describe("StudioProjectLibraryPage", () => {
     expect(screen.getByRole("heading", { name: /완성 원고를 뜯어보고, 따라 그려 보세요|Take a finished manuscript apart, then trace it/u })).toBe(sample);
   });
 
-  it("기본 접힌 시작 안내보다 작업과 핵심 동선을 먼저 보여 준다", () => {
-    render(
+  it("시작 안내는 접이 패널 대신 첫 작품 블록의 실습 과정 링크 하나로 둔다", () => {
+    const { container } = render(
       <MemoryRouter initialEntries={["/studio"]}>
         <StudioProjectLibraryPage />
       </MemoryRouter>,
     );
 
     const title = screen.getByRole("heading", { level: 1, name: /내 작업|My work/u });
-    const summary = screen.getByText(/시작 가이드와 추천 도구|Getting started and recommended tools/u);
-    const guide = summary.closest("details");
-    expect(guide?.open).toBe(false);
-    expect(title.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const toolbar = title.closest("section");
-    if (!toolbar) throw new Error("내 작업 제목을 포함한 도구 영역이 없습니다.");
-    expect(within(toolbar).getByRole("link", { name: /^새 작업$|^New work$/u }).getAttribute("href")).toBe("/create");
-    expect(within(toolbar).getByRole("link", { name: /^파일 가져오기$|^Import files$/u }).getAttribute("href")).toBe("/studio/import");
-
-    fireEvent.click(summary);
-    expect(guide?.open).toBe(true);
-    expect(screen.getByRole("heading", { level: 2, name: /오늘은 어떤 이야기를 만들까요|What story will you create today/u })).toBeTruthy();
-    fireEvent.click(summary);
-    expect(guide?.open).toBe(false);
-    fireEvent.click(summary);
-    expect(guide?.open).toBe(true);
+    expect(screen.queryByText(/시작 가이드와 추천 도구|Getting started and recommended tools/u)).toBeNull();
+    expect(screen.queryByText(/작업 방식과 시작 가이드 설정|Work preferences and getting started/u)).toBeNull();
+    expect(container.querySelector("[data-studio-creator-lobby]")).toBeNull();
+    const firstWork = screen.getByRole("region", { name: /세로 웹툰 캔버스를 바로 열어요|Open a vertical webtoon canvas/u });
+    expect(title.compareDocumentPosition(firstWork) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const practice = within(firstWork).getByRole("link", { name: /실습 과정으로 배우기|Learn with practice lessons/u });
+    expect(practice.getAttribute("href")).toBe("/learn/studio");
+    // 강조 채움은 '바로 그리기' 하나다.
+    expect(container.querySelectorAll("[data-studio-library-quick-draw]")).toHaveLength(1);
   });
 
   it("separates temporary autosaves and opens destination choice on the first explicit save", async () => {
@@ -242,8 +248,11 @@ describe("StudioProjectLibraryPage", () => {
       expect(preview?.getAttribute("data-project-preview-state")).toBe("autosave");
       expect(preview?.querySelector('svg rect[x="80"][y="90"][width="560"][height="720"]')).toBeTruthy();
     });
-    // 표지는 장식으로 두되 실제 저장된 컷을 그리며 작품 이름은 제목 링크로 전달한다.
-    expect(within(card).getByRole("link", { name: project.title })).toBeTruthy();
+    // 표지는 장식으로 두되 실제 저장된 컷을 그린다. 카드의 링크는 '이어서 작업' 하나이고 이름에 작품 제목이 들어간다
+    // (목록의 카드 링크가 모두 같은 이름이면 화면 읽기 프로그램의 링크 목록에서 구별되지 않는다).
+    const links = within(card).getAllByRole("link").filter((link) => !link.closest(".studio-library-card-menu-panel"));
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("aria-label")).toBe(`이어서 작업: ${project.title}`);
   });
 
   it("continues from the exact document page, selection and viewport context", async () => {
@@ -291,7 +300,7 @@ describe("StudioProjectLibraryPage", () => {
     if (!card) throw new Error("이어보기 작품 카드가 없습니다.");
     const context = within(card).getByText("최근 페이지 · 확대 140% · 선택 1개");
     expect(context.closest("details")).toBeNull();
-    const continueWork = within(card).getByRole("link", { name: "이어서 작업" });
+    const continueWork = within(card).getByRole("link", { name: "이어서 작업: 이어보기 작품" });
     const destination = `/studio/p/${project.id}/d/${document.id}?focus=cut%3A44&language=ko-KR&resume=latest&version=approved-9&workspace=comic`;
     expect(continueWork.getAttribute("href")).toBe(destination);
     expect(continueWork.closest("details")).toBeNull();
@@ -306,27 +315,24 @@ describe("StudioProjectLibraryPage", () => {
       .toBe(document.id);
   });
 
-  it("seeds the example project and the sample manuscript on first entry and lists them as recent work in the lobby", async () => {
+  it("seeds the example project and the sample manuscript on first entry and lists them as work cards", async () => {
     render(
       <MemoryRouter initialEntries={["/studio"]}>
         <StudioProjectLibraryPage />
       </MemoryRouter>,
     );
 
-    // 빈 기기의 첫 진입: 예제 프로젝트와 샘플 원고가 한 번씩 심긴다(StudioCreatorLobby.test.tsx 는 이 시딩을 꺼서 로비 규칙만 본다).
+    // 빈 기기의 첫 진입: 예제 프로젝트와 샘플 원고가 한 번씩 심긴다(안내 패널은 그리지 않고 시딩만 한다).
     await waitFor(() => {
       expect(readStudioProjectLibrary(window.localStorage).projects.map((project) => project.id).sort())
         .toEqual([EXAMPLE_PROJECT_ID, SAMPLE_PROJECT_ID].sort());
     });
-    // 로비는 심긴 작품도 같은 규칙으로 "최근 프로젝트"에 올린다.
-    fireEvent.click(screen.getByText(/시작 가이드와 추천 도구|Getting started and recommended tools/u));
-    const lobby = screen.getByRole("region", { name: /툰스튜디오 크리에이터 로비|ToonStudio creator lobby/u });
-    const recent = await within(lobby).findByRole("region", { name: /최근 프로젝트|Recent projects/u });
+    // 심긴 두 원고는 '모든 작업' 목록에 카드로 오른다. 카드마다 '이어서 작업' 링크가 그 원고를 연다.
     await waitFor(() => {
-      const labels = within(recent).getAllByRole("link", { name: /이어서 작업$|^Continue /u })
+      const descriptions = [...document.querySelectorAll('[data-studio-project-grid="active"] [data-studio-card-continue]')]
         .map((link) => link.getAttribute("aria-label") ?? "");
-      expect(labels.some((label) => label.includes(EXAMPLE_PROJECT_TITLE))).toBe(true);
-      expect(labels.some((label) => label.includes(SAMPLE_PROJECT_TITLE))).toBe(true);
+      expect(descriptions.some((label) => label.includes(EXAMPLE_PROJECT_TITLE))).toBe(true);
+      expect(descriptions.some((label) => label.includes(SAMPLE_PROJECT_TITLE))).toBe(true);
     });
   });
 
@@ -408,6 +414,10 @@ describe("StudioProjectLibraryPage", () => {
       kind: "webtoon",
       createdAt: "2026-09-12T00:00:00.000Z",
     });
+    // 목록 찾기 칸은 작품이 여섯 개 이상일 때 보인다(기본 예제 둘 포함).
+    for (let index = 0; index < 3; index += 1) {
+      createStudioProject(window.localStorage, { id: `search-filler-${index}`, title: `채움 작품 ${index}`, kind: "webtoon", createdAt: "2026-09-11T00:00:00.000Z" });
+    }
 
     render(
       <MemoryRouter initialEntries={["/studio"]}>
@@ -417,7 +427,7 @@ describe("StudioProjectLibraryPage", () => {
 
     expect(await screen.findByRole("heading", { name: "검색 대상 작품" })).toBeTruthy();
 
-    const searchInput = screen.getByRole("textbox", { name: /프로젝트 검색|Search projects/u });
+    const searchInput = await screen.findByRole("textbox", { name: /프로젝트 검색|Search projects/u });
     fireEvent.change(searchInput, { target: { value: "일치하지않는검색어" } });
 
     expect(await screen.findByRole("heading", { name: /검색 결과가 없어요|No matching projects/u })).toBeTruthy();
@@ -605,7 +615,7 @@ describe("StudioProjectLibraryPage", () => {
     const recentBar = await screen.findByRole("region", { name: /최근 작업 빠른 이어하기|Quick resume recent work/u });
     expect(recentBar.getAttribute("data-studio-recent-work-bar")).toBe("true");
     expect(within(recentBar).getByText(longTitle).getAttribute("title")).toBe(longTitle);
-    const openRecentLink = within(recentBar).getByRole("link", { name: /^이어서 작업$|^Continue$/u });
+    const openRecentLink = within(recentBar).getByRole("link", { name: `이어서 작업: ${longTitle}` });
     expect(openRecentLink.getAttribute("href")).toContain("/studio/p/series-recent/");
     expect(within(recentBar).queryByRole("link", { name: /\.toonstudio 파일 열기|Open \.toonstudio file/u })).toBeNull();
 
@@ -614,13 +624,15 @@ describe("StudioProjectLibraryPage", () => {
     expect(recentHeading.getAttribute("title")).toBe(longTitle);
     expect(recentHeading.className).toContain("line-clamp-2");
     expect(recentHeading.className).toContain("break-words");
-    const titleLink = within(recentHeading).getByRole("link", { name: longTitle });
-    expect(titleLink.getAttribute("href")).toContain("/studio/p/series-recent/");
+    // 제목은 글자이고, 카드 면 전체를 여는 링크는 '이어서 작업: {제목}' 하나다.
+    expect(within(recentHeading).queryByRole("link")).toBeNull();
+    expect(openRecentLink.textContent).toBe("이어서 작업");
 
     const recentCard = recentHeading.closest("article") as HTMLElement | null;
     expect(recentCard).not.toBeNull();
     expect(recentCard?.getAttribute("data-recent-primary")).toBe("true");
-    expect(recentCard?.querySelector('[data-studio-recent-badge="true"]')).not.toBeNull();
+    // 맨 위 큰 카드라는 자리와 영역 이름이 '최근 작업'을 말한다. 표지 위에 같은 말의 표지를 또 붙이지 않는다.
+    expect(recentCard?.querySelector('[data-studio-recent-badge="true"]')).toBeNull();
 
     const coverImg = recentCard?.querySelector('img[src^="data:image/png"]') as HTMLImageElement | null;
     expect(coverImg).not.toBeNull();

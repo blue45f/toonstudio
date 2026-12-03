@@ -1,0 +1,198 @@
+/**
+ * 대화 탭: 공개 대화(모집 하나 또는 광장 전체). 1:1은 없다 — '말 걸기'는 공개 대화에 이름을 불러 남기는 일이다.
+ * 머리(범위 · 더 보기) → 목록(오래된 것 위, 최근 50개까지) → 입력 줄 → 통화 전 카메라·마이크 확인.
+ */
+
+import { Clock, MoreHorizontal } from "lucide-react";
+import { useId, useState } from "react";
+
+import { DeviceTest } from "../CreatorMeetingDeviceTest";
+import { PLAZA_LANGUAGE_OPTIONS, getPlazaLanguageOption, translatePlazaChatSnippet } from "../plaza-global-sourcing-bridge";
+import type { PlazaLanguageCode } from "../plaza-global-sourcing-bridge";
+
+import { usePlazaCopy } from "./plaza-copy";
+import { usePlazaStore } from "./plaza-store";
+import type { PlazaActor, PlazaData, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId } from "./plaza-types";
+import { PlazaTalkComposer } from "./PlazaTalkComposer";
+import { usePlazaMessages } from "./use-plaza-messages";
+import type { PlazaTalkMessage } from "./use-plaza-messages";
+
+export interface PlazaTalkTabProps {
+  readonly posts: readonly PlazaPost[];
+  readonly selectedPostId: string | null;
+  readonly actor: PlazaActor;
+  readonly liveness: PlazaLiveness;
+  readonly streamEvents: PlazaData["streamEvents"];
+  readonly primaryId: PlazaPrimaryId | null;
+  /** 초안 대상 이름·예시 여부 확인용. */
+  readonly people: readonly PlazaPerson[];
+}
+
+const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
+const SMALL_BUTTON = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm ${FOCUS}`;
+
+function MessageRow({ message, preview, onResend, onDiscard }: { message: PlazaTalkMessage; preview: string | null; onResend: () => void; onDiscard: () => void }) {
+  const { pc, isKo } = usePlazaCopy();
+  const time = message.createdAtMs > 0 ? new Intl.DateTimeFormat(isKo ? "ko-KR" : "en-US", { hour: "2-digit", minute: "2-digit" }).format(message.createdAtMs) : null;
+  const pending = message.sync === "pending" || message.sync === "slow";
+  return (
+    <li className="flex flex-col gap-0.5 py-2" data-provenance={message.provenance} data-sync={message.sync}>
+      <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
+        {message.senderName ? (
+          <span className="font-medium text-fg" data-user-content>
+            {message.senderName}
+          </span>
+        ) : (
+          <span className="font-medium text-fg-2">{pc("talk.noName")}</span>
+        )}
+        {message.roleLabel ? (
+          <span className="text-fg-3" data-user-content>
+            {message.roleLabel}
+          </span>
+        ) : null}
+        {message.provenance === "example" ? <span className="rounded-sm border border-dashed border-line-strong px-1 text-fg-3">{pc("ex.tag")}</span> : null}
+        {time && !pending ? <span className="text-fg-3 tabular-nums">{time}</span> : null}
+      </p>
+      <p className={`text-sm [word-break:keep-all] ${pending ? "text-fg-3" : "text-fg"}`} data-user-content>
+        {message.text}
+      </p>
+      {preview ? <p className="text-xs text-fg-3">{preview}</p> : null}
+      {pending ? (
+        <p className="flex items-center gap-1 text-xs text-fg-3">
+          <Clock className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          {pc(message.sync === "slow" ? "talk.slow" : "talk.sending")}
+        </p>
+      ) : null}
+      {message.sync === "failed" ? (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-bad" role="alert">
+          {pc("talk.fail")}
+          <button type="button" className={`${SMALL_BUTTON} border border-line text-fg hover:bg-card`} onClick={onResend}>
+            {pc("sync.resend")}
+          </button>
+          <button type="button" className={`${SMALL_BUTTON} text-fg-2 hover:text-fg`} onClick={onDiscard}>
+            {pc("sync.discard")}
+          </button>
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEvents, primaryId }: PlazaTalkTabProps) {
+  const { pc, isKo } = usePlazaCopy();
+  const exampleMode = usePlazaStore((state) => state.exampleMode);
+  const baseId = useId();
+  const selectedPost = posts.find((post) => post.postId === selectedPostId);
+  const postScopeOk = selectedPost !== undefined && selectedPost.provenance === "server" && selectedPost.sync === "synced";
+
+  const [scopeFor, setScopeFor] = useState<{ postId: string | null; scope: "post" | "all" }>({ postId: selectedPostId, scope: "post" });
+  let scopeState = scopeFor;
+  if (scopeFor.postId !== selectedPostId) {
+    scopeState = { postId: selectedPostId, scope: "post" };
+    setScopeFor(scopeState);
+  }
+  const scope: "post" | "all" = postScopeOk && scopeState.scope === "post" ? "post" : "all";
+  const partyId = scope === "post" && selectedPost ? selectedPost.postId : null;
+
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [previewOn, setPreviewOn] = useState(false);
+  const [previewLang, setPreviewLang] = useState<PlazaLanguageCode>("en");
+  const [deviceOpen, setDeviceOpen] = useState(false);
+
+  const talk = usePlazaMessages({ partyId, streamEvents, includeExamples: exampleMode });
+
+  const previewOf = (text: string): string | null => {
+    if (!previewOn) return null;
+    const result = translatePlazaChatSnippet(text, previewLang);
+    return result.parts.length > 0 ? `${getPlazaLanguageOption(previewLang).shortCode} · ${result.parts.join(" · ")}` : null;
+  };
+
+  const segment = (value: "post" | "all", label: string) => (
+    <button
+      type="button"
+      aria-pressed={scope === value}
+      onClick={() => setScopeFor({ postId: selectedPostId, scope: value })}
+      className={`min-h-11 flex-1 rounded-md px-3 text-sm ${FOCUS} ${scope === value ? "border border-fg font-medium text-fg" : "border border-transparent text-fg-2 hover:text-fg"}`}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="flex flex-col gap-3 p-3" data-testid="plaza-talk-tab" data-plaza-talk-scope={scope}>
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {postScopeOk ? (
+            <div role="group" aria-label={pc("tab.talk")} className="flex rounded-lg border border-line p-0.5">
+              {segment("post", pc("talk.scopePost"))}
+              {segment("all", pc("talk.scopeAll"))}
+            </div>
+          ) : (
+            <p className="flex min-h-11 items-center text-sm font-medium text-fg">{pc("talk.scopeAll")}</p>
+          )}
+          {scope === "post" && selectedPost ? (
+            <p className="truncate text-xs text-fg-2" data-user-content>
+              {selectedPost.title}
+            </p>
+          ) : null}
+        </div>
+        <button type="button" aria-expanded={moreOpen} aria-controls={`${baseId}-more`} aria-label={pc("more.menu")} onClick={() => setMoreOpen((open) => !open)} className={`${SMALL_BUTTON} border border-line text-fg-2 hover:text-fg`}>
+          <MoreHorizontal className="size-4" strokeWidth={1.5} aria-hidden="true" />
+        </button>
+      </div>
+      {moreOpen ? (
+        <div id={`${baseId}-more`} className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-fg">
+            <input type="checkbox" checked={previewOn} onChange={(e) => setPreviewOn(e.target.checked)} className="size-5 accent-[var(--color-fg)]" />
+            {pc("talk.preview")}
+          </label>
+          {previewOn ? (
+            <select aria-label={pc("talk.preview")} value={previewLang} onChange={(e) => setPreviewLang(e.target.value as PlazaLanguageCode)} className={`min-h-11 rounded-lg border border-line bg-canvas px-3 text-sm text-fg ${FOCUS}`}>
+              {PLAZA_LANGUAGE_OPTIONS.filter((option) => option.code !== "ko").map((option) => (
+                <option key={option.code} value={option.code}>
+                  {isKo ? option.labelKo : option.labelEn}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <p className="text-xs text-fg-3">{pc("talk.previewNote")}</p>
+        </div>
+      ) : null}
+
+      {talk.atLimit ? <p className="text-xs text-fg-3">{pc("talk.limit")}</p> : null}
+      {talk.status === "loading" && talk.messages.length === 0 ? <p className="text-sm text-fg-2">{pc("live.loading")}</p> : null}
+      {talk.status === "error" ? (
+        <p className="flex flex-wrap items-center gap-2 text-sm text-fg-2" role="alert">
+          {pc("err.server")}
+          <button type="button" className={`${SMALL_BUTTON} border border-line text-fg hover:bg-card`} onClick={talk.reload}>
+            {pc("act.retry")}
+          </button>
+        </p>
+      ) : null}
+      {talk.status === "ready" && talk.messages.length === 0 ? <p className="text-sm text-fg-2">{pc("talk.empty")}</p> : null}
+      {talk.messages.length > 0 ? (
+        <ol aria-label={pc("tab.talk")} className="flex flex-col divide-y divide-line">
+          {talk.messages.map((message) => (
+            <MessageRow key={message.id} message={message} preview={previewOf(message.text)} onResend={() => talk.resend(message.id)} onDiscard={() => talk.discard(message.id)} />
+          ))}
+        </ol>
+      ) : null}
+
+      <PlazaTalkComposer scope={scope} actor={actor} liveness={liveness} primaryId={primaryId} onSend={talk.send} />
+
+      <div className="border-t border-line pt-2">
+        <button type="button" aria-expanded={deviceOpen} aria-controls={`${baseId}-device`} onClick={() => setDeviceOpen((open) => !open)} className={`${SMALL_BUTTON} -mx-3 w-[calc(100%+1.5rem)] justify-start text-fg-2 hover:text-fg`}>
+          {pc("device.link")}
+        </button>
+        {deviceOpen ? (
+          <div id={`${baseId}-device`} className="flex flex-col gap-2 text-sm text-fg-2">
+            <p data-testid="plaza-webrtc-zero-cost-guard" className="text-xs text-fg-3">
+              {pc("device.note")}
+            </p>
+            <DeviceTest />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

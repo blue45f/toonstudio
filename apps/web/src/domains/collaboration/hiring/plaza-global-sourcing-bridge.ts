@@ -49,6 +49,8 @@ export interface MultiCurrencyRateDisplay {
   readonly krwLabel: string;
   readonly referenceLabel: string;
   readonly fullLabel: string;
+  /** 다른 언어 지시서에 넣는 영어 표기(한글 없음). */
+  readonly fullLabelEn: string;
 }
 
 /**
@@ -65,7 +67,8 @@ export function formatMultiCurrencyCutRate(
   if (lang.referenceCurrency === "KRW") {
     const usdApprox = (safeKrw * 0.00074).toFixed(1);
     const referenceLabel = `참고 약 ${usdApprox} USD`;
-    return { krwLabel, referenceLabel, fullLabel: `${krwLabel} (${referenceLabel})` };
+    const fullLabelEn = `KRW ${safeKrw.toLocaleString("en-US")} (approx. ${usdApprox} USD)`;
+    return { krwLabel, referenceLabel, fullLabel: `${krwLabel} (${referenceLabel})`, fullLabelEn };
   }
 
   const converted = safeKrw * lang.approxPerKrw;
@@ -78,7 +81,9 @@ export function formatMultiCurrencyCutRate(
   const usdPart =
     lang.referenceCurrency === "USD" ? "" : ` · 약 ${(safeKrw * 0.00074).toFixed(1)} USD`;
   const referenceLabel = `참고 약 ${formattedLocal}${usdPart}`;
-  return { krwLabel, referenceLabel, fullLabel: `${krwLabel} (${referenceLabel})` };
+  const usdPartEn = lang.referenceCurrency === "USD" ? "" : ` · approx. ${(safeKrw * 0.00074).toFixed(1)} USD`;
+  const fullLabelEn = `KRW ${safeKrw.toLocaleString("en-US")} (approx. ${formattedLocal}${usdPartEn})`;
+  return { krwLabel, referenceLabel, fullLabel: `${krwLabel} (${referenceLabel})`, fullLabelEn };
 }
 
 export interface TimezoneOverlapResult {
@@ -217,7 +222,7 @@ export function translateWebtoonWorkOrder(
 
   const translatedBrief = [
     `${headerByLang[input.targetLang]} Scope: ${targetTasks}`,
-    `Volume: ${safeCuts} cuts · Rate: ${rateDisplay.fullLabel}`,
+    `Volume: ${safeCuts} cuts · Rate: ${rateDisplay.fullLabelEn}`,
     `Deadline: ${deadlineText} (Local offset vs KST: ${overlap.diffHours >= 0 ? `+${overlap.diffHours}h` : `${overlap.diffHours}h`}, overlap ${overlap.overlapHours}h/day)`,
     `Spec: 300dpi · sRGB · 0% broker fee (direct peer settlement)`,
     ...(note ? [`Studio Note (KO original): ${note}`] : []),
@@ -238,6 +243,8 @@ export interface PlazaChatGlossaryPreview {
   readonly detectedCount: number;
   readonly detectedCuts: number | null;
   readonly translatedSummary: string;
+  /** 찾아 바꾼 조각(컷 수 + 용어 번역). 화면이 제 언어로 머리를 붙일 때 쓴다. */
+  readonly parts: readonly string[];
 }
 
 /**
@@ -249,7 +256,7 @@ export function translatePlazaChatSnippet(
 ): PlazaChatGlossaryPreview {
   const clean = textKo.trim();
   if (!clean) {
-    return { targetLang, detectedCount: 0, detectedCuts: null, translatedSummary: "" };
+    return { targetLang, detectedCount: 0, detectedCuts: null, translatedSummary: "", parts: [] };
   }
 
   const cutMatch = /(\d{1,3})\s*컷/u.exec(clean);
@@ -270,7 +277,7 @@ export function translatePlazaChatSnippet(
       ? `[${langOpt.shortCode} 공정 변환] ${parts.join(" · ")}`
       : `[${langOpt.shortCode} 원문 참고] 공정 키워드 입력 시 자동 변환 (예: 밑색 분리, 펜선 정리, 12컷)`;
 
-  return { targetLang, detectedCount: matched.length, detectedCuts, translatedSummary };
+  return { targetLang, detectedCount: matched.length, detectedCuts, translatedSummary, parts };
 }
 
 export type ObjectiveTrustTierId =

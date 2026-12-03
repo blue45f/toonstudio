@@ -91,6 +91,19 @@ export const STUDIO_HOT_PATH_COMMIT_BUDGETS: readonly StudioHotPathGestureBudget
         "the zoom level, once for the anchor scroll correction it performs.",
     }),
     Object.freeze({
+      gesture: "tool:switch",
+      input: "one rail click from pen to eraser",
+      maxEditorRenders: 2,
+      maxCanvasRenders: 2,
+      maxReactCommits: 16,
+      rationale:
+        "Switching the held tool is the most frequent chrome action. The rail paints the new " +
+        "selection on pointerdown by itself (a rail-only commit), so the editor shell may render " +
+        "only for the switch and its settle. This is the redesign target, not yet a measured " +
+        "ceiling: the dev reference run showed 3 editor renders per switch (5 on the first), " +
+        "so a production run decides whether the host transition needs trimming.",
+    }),
+    Object.freeze({
       gesture: "stroke:pen-paced",
       input: "pen brush, 60 pointermove drag at ~60Hz",
       maxEditorRenders: 2,

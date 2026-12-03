@@ -201,7 +201,7 @@ export function NowVariationLab({
           </div>
           <div className="rounded-2xl border border-accent/30 bg-canvas/70 px-4 py-3 text-right">
             <strong className="font-display text-2xl tabular-nums text-fg">256</strong>
-            <span className="ml-1 text-xs font-bold text-fg-3">COMBINATIONS</span>
+            <span className="ml-1 text-xs font-bold text-fg-3">가지</span>
             <p className="mt-1 text-xs text-fg-3">4개 축 × 각 4개 선택지</p>
           </div>
         </div>
@@ -241,7 +241,6 @@ export function NowVariationLab({
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-canvas/55 p-4">
           <div>
-            <p className="text-xs font-bold tracking-[0.14em] text-accent">VARIATION SET</p>
             <p className="mt-1 text-sm font-semibold text-fg">
               세트 {dayState.shuffle + 1} · 선택 규칙을 기준으로 펼친 3개 경로
             </p>
@@ -286,7 +285,6 @@ export function NowVariationLab({
           <article className="rounded-2xl border border-accent/30 bg-accent-soft p-5 sm:p-6" aria-labelledby="selected-route-title">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold tracking-[0.14em] text-accent">SELECTED ROUTE</p>
                 <h3 id="selected-route-title" className="mt-2 text-xl font-bold text-fg">
                   {selectedCandidate.title}
                 </h3>

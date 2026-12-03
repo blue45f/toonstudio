@@ -4,10 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { openStudioMainMenu } from "./studio-shell-interactions";
 import {
   openStudioMobileDrawSettings,
+  openStudioMobileMoreQuickRow,
   openStudioProjectCenter,
-  showStudioMobileEditOptions,
   studioDocumentHistoryButtons,
   studioPinnedToolButton,
+  toggleStudioMobileImmersive,
 } from "./studio-verifier-entry-points";
 
 import type { Locator, Page } from "playwright";
@@ -155,26 +156,49 @@ describe("이동한 실제 Studio 진입점의 회귀", () => {
     expect(f.events).toHaveLength(active ? 1 : 2);
   });
 
-  it("작은 화면의 편집 행을 실제 버튼으로 펼친 뒤 같은 행을 다시 접지 않는다", async () => {
-    const f = fixture('<button id="edit" aria-controls="studio-mobile-edit-options" aria-expanded="false">편집</button><div id="studio-mobile-edit-options" hidden><button data-studio-primary-action="undo">되돌리기</button></div>');
-    document.getElementById("edit")!.onclick = () => {
-      document.getElementById("edit")!.setAttribute("aria-expanded", "true");
-      document.getElementById("studio-mobile-edit-options")!.hidden = false;
-    };
-    expect(await (await showStudioMobileEditOptions(f.page)).isVisible()).toBe(true);
-    await showStudioMobileEditOptions(f.page);
-    expect(f.events).toEqual(["edit"]);
+  const MORE_SHEET = '<nav data-studio-mobile-editing-dock="true"><details><summary id="more" data-studio-clarity-more-trigger="true" aria-expanded="false">더보기</summary></details></nav>'
+    + '<dialog id="sheet" hidden><div role="group" data-studio-more-quick-row="true"><button id="app-mode" data-studio-mobile-app-mode="true" aria-pressed="false">전체 화면</button></div></dialog>';
+  function moreSheet(onAppMode: () => void = () => {}) {
+    const f = fixture('<main data-studio-editor="true" data-studio-mobile-immersive="false">' + MORE_SHEET + '</main>');
+    const more = document.getElementById("more")!, sheet = document.getElementById("sheet")!;
+    more.onclick = () => { more.setAttribute("aria-expanded", "true"); sheet.hidden = false; };
+    document.getElementById("app-mode")!.onclick = () => { sheet.hidden = true; more.setAttribute("aria-expanded", "false"); onAppMode(); };
+    return f;
+  }
+
+  it("폰 더보기를 실제 단추로 열고 이미 열린 시트는 다시 누르지 않는다", async () => {
+    const f = moreSheet();
+    expect(await (await openStudioMobileMoreQuickRow(f.page)).isVisible()).toBe(true);
+    await openStudioMobileMoreQuickRow(f.page);
+    expect(f.events).toEqual(["more"]);
   });
 
-  it("이미 보이는 큰 화면의 편집 행은 숨겨진 펼침 버튼 없이 사용한다", async () => {
-    const f = fixture('<button aria-controls="studio-mobile-edit-options" aria-expanded="false" hidden>편집</button><div id="studio-mobile-edit-options"><button>되돌리기</button></div>');
-    expect(await (await showStudioMobileEditOptions(f.page)).isVisible()).toBe(true);
+  it("독이 없는 큰 화면에서는 숨은 더보기를 누르지 않고 실패한다", async () => {
+    const f = fixture('<details hidden><summary data-studio-clarity-more-trigger="true">더보기</summary></details><div data-studio-more-quick-row="true" hidden></div>');
+    await expect(openStudioMobileMoreQuickRow(f.page)).rejects.toThrow();
     expect(f.events).toEqual([]);
   });
 
-  it("펼치기 클릭 뒤 실제 행이 계속 숨겨져 있으면 성공으로 처리하지 않는다", async () => {
-    const f = fixture('<button id="broken" aria-controls="studio-mobile-edit-options" aria-expanded="false">편집</button><div id="studio-mobile-edit-options" hidden></div>');
-    await expect(showStudioMobileEditOptions(f.page)).rejects.toThrow("visible");
-    expect(f.events).toEqual(["broken"]);
+  it("더보기를 눌러도 맨 위 줄이 계속 숨겨져 있으면 성공으로 처리하지 않는다", async () => {
+    const f = fixture(MORE_SHEET);
+    await expect(openStudioMobileMoreQuickRow(f.page)).rejects.toThrow();
+    expect(f.events).toEqual(["more"]);
+  });
+
+  it("전체 화면 전환은 더보기 맨 위 줄의 실제 단추를 누르고 원고 표식이 바뀐 것까지 확인한다", async () => {
+    const f = moreSheet(() => document.querySelector("main")!.setAttribute("data-studio-mobile-immersive", "true"));
+    await expect(toggleStudioMobileImmersive(f.page)).resolves.toBe(true);
+    expect(f.events).toEqual(["more", "app-mode"]);
+  });
+
+  it("전체 화면 단추가 원고 상태를 바꾸지 않으면 실패한다", async () => {
+    const f = moreSheet();
+    await expect(toggleStudioMobileImmersive(f.page)).rejects.toThrow("몰입 상태가 바뀌지 않았습니다");
+  });
+
+  it("폰 독의 늘 보이는 되돌리기·다시를 문서 기록 명령으로 찾는다", async () => {
+    const f = fixture('<nav data-studio-mobile-editing-dock="true"><button id="undo" data-studio-primary-action="undo" aria-label="되돌리기">되돌리기</button><button id="redo" data-studio-primary-action="redo" aria-label="다시 하기">다시</button></nav>');
+    expect(await (await studioDocumentHistoryButtons(f.page, "실행취소")).getAttribute("id")).toBe("undo");
+    expect(await (await studioDocumentHistoryButtons(f.page, "다시실행")).getAttribute("id")).toBe("redo");
   });
 });

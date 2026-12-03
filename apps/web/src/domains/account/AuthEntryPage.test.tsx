@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
+import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY } from "./account-data-portability";
+
 import type { SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
+
+import { endGuestSession, getGuestIdentity } from "@/domains/auth/public/session/guest-session";
 
 import { AuthEntryPage } from "./AuthEntryPage";
 
@@ -16,7 +22,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/domains/auth/public/account-auth-form", () => ({
   AuthForm: ({ initialMode, variant }: { readonly initialMode?: "login" | "signup"; readonly variant?: string }) => (
     <div data-testid="auth-form" data-mode={initialMode ?? "login"} data-variant={variant ?? "dialog"}>
-      <h1>{initialMode === "signup" ? "새 창작 여정을 시작해요" : "다시 만나 반가워요"}</h1>
+      <h1>{initialMode === "signup" ? "계정 만들기" : "다시 만나 반가워요"}</h1>
     </div>
   ),
 }));
@@ -25,15 +31,40 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
 }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
+function LocationProbe() {
+  const location = useLocation();
+  return <output aria-label="location">{location.pathname}{location.search}</output>;
+}
+
 function entry(mode: "login" | "signup") {
   return (
     <MemoryRouter initialEntries={[`/auth/${mode}`]}>
       <AuthEntryPage mode={mode} />
+      <LocationProbe />
     </MemoryRouter>
   );
 }
 
-afterEach(cleanup);
+/** 이 기기에 저장된 작품 목록(스튜디오 작품 보관소)을 다른 도메인 내부 모듈 없이 읽는다. */
+type StoredProject = { readonly kind?: string; readonly templateId?: string };
+function storedProjects(): readonly StoredProject[] {
+  const raw = window.localStorage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY);
+  return raw ? (JSON.parse(raw) as { readonly projects?: readonly StoredProject[] }).projects ?? [] : [];
+}
+
+/** 늦게 받는 생성 코드와 그 뒤의 화면 갱신이 끝날 때까지 기다린다. */
+const settle = async () => {
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+};
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  window.localStorage.clear();
+  useI18n.setState({ lang: "ko" });
+});
 
 describe("AuthEntryPage", () => {
   it("shows a skeleton instead of the form until the session check finishes, then renders the form in the page body", () => {
@@ -51,7 +82,60 @@ describe("AuthEntryPage", () => {
     expect(form.getAttribute("data-variant")).toBe("page");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "로그인 없이 바로 해 볼 수 있어요" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/studio/new?lane=blank");
+    // 마법사 주소가 아니라 홈과 같은 폴백(/create). 누르면 원탭으로 새 웹툰을 연다(아래 시험).
+    expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/create");
+  });
+
+  it("게스트 시작은 '로그인 없이' 묶음의 첫 행 하나로만 있고, 누르면 게스트 세션을 열고 작업 홈으로 간다", () => {
+    window.localStorage.clear();
+    mocks.session = { data: null, ready: true, status: "unauthenticated", update: async () => null };
+    render(entry("login"));
+    const section = screen.getByRole("heading", { level: 2, name: "로그인 없이 바로 해 볼 수 있어요" }).closest("section") as HTMLElement;
+    const rows = within(section).getAllByRole("link");
+    expect(rows[0]?.textContent).toContain("게스트로 시작하기");
+    expect(screen.getAllByText("게스트로 시작하기")).toHaveLength(1);
+    expect(getGuestIdentity()).toBeNull();
+    fireEvent.click(rows[0] as HTMLElement);
+    expect(getGuestIdentity()).not.toBeNull();
+    expect(screen.getByLabelText("location").textContent).toBe("/home");
+    endGuestSession();
+  });
+
+  it("\"바로 그리기\"는 홈과 같이 한 번에 새 웹툰 원고를 열고, 호버·포커스만으로는 만들지 않는다", async () => {
+    window.localStorage.clear();
+    mocks.session = { data: null, ready: true, status: "unauthenticated", update: async () => null };
+    render(entry("login"));
+    const start = screen.getByRole("link", { name: /바로 그리기/ });
+    fireEvent.mouseEnter(start);
+    start.focus();
+    await settle();
+    expect(storedProjects()).toHaveLength(0);
+    fireEvent.click(start);
+    fireEvent.click(start);
+    await settle();
+    const projects = storedProjects();
+    expect(projects).toHaveLength(1);
+    expect(projects[0]).toMatchObject({ kind: "webtoon", templateId: "webtoon-vertical" });
+    expect(screen.getByLabelText("location").textContent).toMatch(/\?workspace=comic&uiMode=basic&startTool=draw$/u);
+  });
+
+  it("저장하지 못하면 로그인 화면에 머물며 이유와 \"저장 없이 그려 보기\"를 알린다(영어도 같다)", async () => {
+    window.localStorage.clear();
+    useI18n.setState({ lang: "en" });
+    mocks.session = { data: null, ready: true, status: "unauthenticated", update: async () => null };
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Blocked test storage", "QuotaExceededError");
+    });
+    render(entry("signup"));
+    const start = screen.getByRole("link", { name: /Start drawing/ });
+    fireEvent.click(start);
+    await settle();
+    expect(screen.getByLabelText("location").textContent).toBe("/auth/signup");
+    const alert = screen.getByRole("alert");
+    expect(start.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(within(alert).getByRole("link", { name: /Draw without saving/ }).getAttribute("href")).toBe("/studio/canvas");
+    expect(alert.textContent).not.toMatch(/[가-힣]/u);
+    expect(start.textContent).not.toMatch(/[가-힣]/u);
   });
 
   it("uses the sign-up mode for the sign-up address", () => {
@@ -60,7 +144,7 @@ describe("AuthEntryPage", () => {
     const form = screen.getByTestId("auth-form");
     expect(form.getAttribute("data-mode")).toBe("signup");
     expect(form.getAttribute("data-variant")).toBe("page");
-    expect(screen.getByRole("heading", { level: 1, name: "새 창작 여정을 시작해요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "계정 만들기" })).toBeTruthy();
   });
 
   it("never renders the form for a signed-in account and offers the next places instead", () => {

@@ -374,18 +374,18 @@ export function FanCafeStarterEmpty() {
       <div className="flex items-start gap-3">
         <MessageCircle size={18} className="mt-0.5 shrink-0 text-fg-3" aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold text-fg">첫 대화를 기다리고 있어요</p>
+          <p className="text-sm font-semibold text-fg">{bi("아직 글이 없어요", "No posts yet")}</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            사용자 글을 꾸며 채우지 않아요. 운영 주제에서 시작하거나 원하는 보드로 이동해 첫 기록을 남기세요.
+            {bi("아래 주제로 첫 글을 남기거나 원하는 보드로 가 보세요.", "Start with a topic below or open the board you want.")}
           </p>
         </div>
       </div>
       <p className="mt-4 text-xs font-medium text-fg-3">{bi("첫 대화 주제", "Starter topics")}</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         {[
-          { href: "/community/cafes?topic=work-checkin", icon: BookOpenText, title: "오늘 작업 인증", body: "막힌 컷과 다음 한 걸음을 나눠요." },
-          { href: "/showcase/challenges", icon: ImagePlus, title: "3컷 챌린지", body: "작은 결과물로 첫 작품을 공개해요." },
-          { href: "/collaborate", icon: UsersRound, title: "피드백 파트너", body: "구도·대사·배경을 함께 검토할 사람을 찾아요." },
+          { href: "/community/cafes?topic=work-checkin", icon: BookOpenText, title: bi("오늘 작업 인증", "Today's progress"), body: bi("막힌 컷과 다음 한 걸음을 나눠요.", "Share a stuck panel and your next step.") },
+          { href: "/showcase/challenges", icon: ImagePlus, title: bi("3컷 챌린지", "3-panel challenge"), body: bi("작은 결과물로 첫 작품을 공개해요.", "Publish a first small piece.") },
+          { href: "/collaborate", icon: UsersRound, title: bi("피드백 파트너", "Feedback partner"), body: bi("구도·대사·배경을 함께 검토할 사람을 찾아요.", "Find someone to review layout, dialogue and backgrounds with you.") },
         ].map(({ href, icon: Icon, title, body }) => (
           <Link key={href} href={href} className="rounded-lg border border-line bg-card/65 p-3 transition-colors duration-150 hover:border-accent/40 hover:bg-raised motion-reduce:transition-none">
             <Icon size={15} className="text-fg-2" aria-hidden="true" />

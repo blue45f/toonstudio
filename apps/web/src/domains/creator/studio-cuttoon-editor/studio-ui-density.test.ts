@@ -15,6 +15,8 @@ import {
   STUDIO_UI_DENSITY_MATRIX,
   STUDIO_UI_DENSITY_MODES,
   STUDIO_UI_DENSITY_POLICY,
+  STUDIO_UI_EDITOR_CHROME_MATRIX,
+  STUDIO_UI_EDITOR_CHROME_REGIONS,
   studioUiAdvancedToolsToggleAccessibleName,
   studioUiAdvancedToolsToggleLabel,
   studioUiAdvancedToolsToggleTooltip,
@@ -150,6 +152,31 @@ describe("studio ui density policy declaration (BLUEPRINT §4.1)", () => {
         expect(studioUiDensityAllows(mode, region)).toBe(EXPECTED_MATRIX[mode][region]);
         expect(STUDIO_UI_DENSITY_MATRIX[mode][region]).toBe(EXPECTED_MATRIX[mode][region]);
       }
+    }
+  });
+
+  it("judges editor-chrome regions (option toggles, 5-stage shortcuts) through the same function", () => {
+    expect(STUDIO_UI_EDITOR_CHROME_REGIONS).toEqual(["context-aux", "workflow-stages", "chrome-extras", "working-rows", "header-menus-inline"]);
+    // 7메뉴 펼침은 전체만. 간단히는 `메뉴` 하나로 접고(같은 메뉴를 팝오버에서), 집중은 메뉴 자체가 없다.
+    expect(studioUiDensityAllows("full", "header-menus-inline")).toBe(true);
+    expect(studioUiDensityAllows("simple", "header-menus-inline")).toBe(false);
+    expect(studioUiDensityAllows("focus", "header-menus-inline")).toBe(false);
+    // 메뉴·검색·옵션 줄은 간단히에도 있고, 집중에서만 접는다(제목·되돌리기·내보내기·레일만 남김).
+    expect(studioUiDensityAllows("full", "working-rows")).toBe(true);
+    expect(studioUiDensityAllows("simple", "working-rows")).toBe(true);
+    expect(studioUiDensityAllows("focus", "working-rows")).toBe(false);
+    // 옵션 토글·5단계 바로가기·상시 보조 버튼은 전체에서만 펼쳐 둔다. 간단히·집중에서는 팝오버·메뉴·검색으로 닿는다.
+    for (const region of STUDIO_UI_EDITOR_CHROME_REGIONS.filter((region) => region !== "working-rows")) {
+      expect(studioUiDensityAllows("full", region)).toBe(true);
+      expect(studioUiDensityAllows("simple", region)).toBe(false);
+      expect(studioUiDensityAllows("focus", region)).toBe(false);
+      for (const mode of STUDIO_UI_DENSITY_MODES) {
+        expect(studioUiDensityAllows(mode, region)).toBe(STUDIO_UI_EDITOR_CHROME_MATRIX[mode][region]);
+      }
+    }
+    // 작업 단계 노출 표(StudioUiChromeRegion)에는 섞이지 않는다.
+    for (const region of STUDIO_UI_EDITOR_CHROME_REGIONS) {
+      expect((STUDIO_UI_CHROME_REGIONS as readonly string[]).includes(region)).toBe(false);
     }
   });
 

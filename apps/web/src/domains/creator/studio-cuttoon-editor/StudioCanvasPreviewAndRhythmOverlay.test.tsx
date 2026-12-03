@@ -124,23 +124,35 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
     expect(src).not.toMatch(/\b(?:bg|text|border)-(?:white|black|slate|amber|rose|sky|emerald|violet|purple|indigo)-/u);
   });
 
-  it("StudioToolArtwork가 기본 일러스트 art 변형·명시적 glyph 변형·고대비 폴백 및 원시색 0건을 지킨다", () => {
+  it("StudioToolArtwork는 어떤 변형 인자에도 선 글리프만 그리고, 고대비 폴백·원시색 0건·아틀라스 0건을 지킨다", () => {
     const { container, rerender } = render(<StudioToolArtwork tool="pen" />);
     const node = container.querySelector('[data-studio-tool-art="pen"]');
-    expect(node?.getAttribute("data-studio-tool-art-variant")).toBe("art");
-
-    rerender(<StudioToolArtwork tool="pen" variant="glyph" />);
     expect(node?.getAttribute("data-studio-tool-art-variant")).toBe("glyph");
+    expect(node?.querySelector("svg")).not.toBeNull();
+    expect(node?.querySelector("img")).toBeNull();
+    const penOutline = node?.innerHTML;
+
+    rerender(<StudioToolArtwork tool="pen" variant="art" />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector('[data-studio-tool-art="pen"] > svg')).not.toBeNull();
+    rerender(<StudioToolArtwork tool="eraser" />);
+    expect(container.querySelector('[data-studio-tool-art="eraser"]')?.innerHTML).not.toBe(penOutline);
 
     const artCss = readFileSync(
       resolve(process.cwd(), "apps/web/src/domains/creator/studio-tool-art/StudioToolArtwork.css"),
       "utf8",
     );
-    expect(artCss).toContain(':root[data-studio-icon-style="glyph"]');
+    const artTsx = readFileSync(
+      resolve(process.cwd(), "apps/web/src/domains/creator/studio-tool-art/StudioToolArtwork.tsx"),
+      "utf8",
+    );
     expect(artCss).toContain(':root[data-design-theme="contrast"]');
     expect(artCss).toContain("@media (prefers-contrast: more)");
     expect(artCss).toContain("(forced-colors: active)");
-    expect(artCss.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(/gu)).toBeNull();
+    expect(artCss).not.toContain("data-studio-icon-style");
+    expect(artCss).not.toMatch(/\bimg\b/u);
+    expect(artCss.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(|oklch\(/gu)).toBeNull();
+    expect(artTsx).not.toMatch(/\.webp|<img/u);
   });
 
   it("StudioDrawingProjectTools가 직접 검수·미리보기 런처를 노출하고 핸들러 없는 최소 목업에서도 안전하다", () => {
@@ -188,7 +200,8 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
       canvasOnlyMode: false,
       workspaceState: state,
       workMode: "all",
-      uiDensityMode: "simple",
+      // 미리보기 버튼과 옵션 줄 미리보기·조명 토글은 전체 화면 구성에서 상시 보인다(간단히는 내보내기·보기 메뉴·검색).
+      uiDensityMode: "full",
       appSettings: defaultStudioAppSettings(),
       location: { pathname: "/studio/canvas", search: "?uiMode=basic", hash: "", state: null, key: "desktop" },
       studioDrawingClarityBaseline: { ownerScope: "guest", source: "default", state },
@@ -264,7 +277,8 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
     expect(screen.queryByTestId("studio-canvas-preview-rhythm-overlay")).toBeNull();
 
     fireEvent.click(previewBtn);
-    const overlay = await screen.findByTestId("studio-canvas-preview-rhythm-overlay");
+    // 전체 화면 구성은 옵션 줄 지연 청크도 함께 읽어 첫 오버레이 청크가 늦게 올 수 있다.
+    const overlay = await screen.findByTestId("studio-canvas-preview-rhythm-overlay", {}, { timeout: 8000 });
     expect(overlay).toBeTruthy();
 
     fireEvent.click(overlay.querySelector('[data-studio-preview-launcher="scroll"]')!);
@@ -304,7 +318,8 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
     expect(clarityCss).toMatch(/z-index:\s*25;/u);
     expect(clarityCss).toContain('@media(min-width:1660px){.studio-drawing-workflow-switcher{display:inline-flex}}');
     expect(clarityCss).toContain('[data-studio-rail-tool-id="frame-anim"]');
-    expect(clarityCss).toContain("oklch(0.68 0.19 34)");
+    // 도구 계열별 보석색은 강조색 하나로 모았다(SPEC §6): 셀렉터는 남고 값은 --color-accent.
+    expect(clarityCss).toMatch(/\[data-studio-rail-tool-id="frame-anim"\]\{\s*--studio-jewel-ink:var\(--color-accent\);/u);
     expect(artCss).toContain("display: inline-flex;");
     expect(artCss).toContain("isolation: isolate;");
 

@@ -2,24 +2,18 @@ import { Compass } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
-import { sitePageHeaderArtFor, sitePageHeaderArtPlacementFor } from "@/domains/legal/public/site-page-header-art";
 import { DiscoveryWorkspaceNav } from "@/shared/components/discovery-workspace-nav";
 import { RecommendView } from "@/shared/components/recommend-view";
 import { Container } from "@/shared/components/section";
 import { parseCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
-import {
-  translateCurrentStaticSourceText,
-  useBilingualI18nRevision,
-} from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useEngagement } from "@/domains/engagement/public/engagement-store";
 
-const SCOPE = "domains.catalog.RecommendPage";
-const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
-const txEn = (source: string): string => translateCurrentStaticSourceText(SCOPE, "en", source);
 
 export function RecommendPage() {
   useBilingualI18nRevision();
+  const bt = useBilingual("RecommendPage");
   const [searchParams] = useSearchParams();
   const state = parseCatalogDiscoveryState(searchParams);
   const savedTaste = useEngagement((engagement) => engagement.tastePreferences);
@@ -34,11 +28,9 @@ export function RecommendPage() {
       <SitePageHeader
         className="mb-6 sm:mb-8"
         icon={Compass}
-        eyebrow={`${txEn("RECOMMENDATIONS")} · ${tx("추천")}`}
-        title={tx("오늘 뭐 볼까")}
-        description={tx("취향을 고르면 바로 추천이 나와요. 평가를 남길수록 추천이 내 취향에 가까워져요.")}
-        art={sitePageHeaderArtFor("/recommend")}
-        artPlacement={sitePageHeaderArtPlacementFor("/recommend")}
+        eyebrow={bt("맞춤 추천", "For you")}
+        title={bt("오늘 뭐 볼까", "What to read today")}
+        description={bt("취향을 고르면 바로 추천이 나와요. 평가를 남길수록 추천이 내 취향에 가까워져요.", "Pick what you like and recommendations appear right away. The more you rate, the closer they get.")}
       />
 
       <SiteContextualSubNav pathnameOverride="/recommend" className="mb-5" />

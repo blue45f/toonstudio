@@ -11,7 +11,6 @@ import {
   applyBottleneckSprintToProfile,
   buildBottleneckSprintSnapshot,
   computeSprintRingMetrics,
-  getBottleneckSprintPath,
   type BottleneckSprintPreset,
 } from "./learning-bottleneck-sprint";
 
@@ -26,9 +25,9 @@ export interface LearningBottleneckSprintBarProps {
 }
 
 /**
- * 1초 "지금 막힌 구간" 맞춤 스프린트 처방기.
+ * "지금 막힌 구간" 고르기.
  *
- * 초보 웹툰 창작자가 겪는 4가지 실전 막힘 구간을 1탭으로 `LearningProfile`에 반영해
+ * 초보 웹툰 창작자가 겪는 4가지 막힘 구간을 한 번 눌러 `LearningProfile`에 반영해
  * 실제 `recommendLearningPath` · `buildSessionPlan` · `store.progress` 기반의
  * 완료율 링과 바로 실행 동선을 제시한다(임의 수치 0건).
  */
@@ -54,33 +53,24 @@ export function LearningBottleneckSprintBar({
       style={pathTintStyle}
     >
       <div className="learn-sprint-bar__head">
-        <div>
-          <span className="learn-kicker [word-break:keep-all]">
-            {bt("1초 막힘 해소 처방", "1-second bottleneck prescription")}
-          </span>
-          <h2 id="learn-bottleneck-sprint-title" className="[word-break:keep-all]">
-            {bt(
-              "지금 막힌 구간을 고르면 오늘의 스프린트를 바로 처방해요",
-              "Pick where you feel stuck to prescribe today's focused sprint",
-            )}
-          </h2>
-        </div>
+        <h2 id="learn-bottleneck-sprint-title" className="[word-break:keep-all]">
+          {bt("지금 어디에서 막혔나요?", "Where are you stuck right now?")}
+        </h2>
         <p className="learn-sprint-bar__sub [word-break:keep-all]">
           {bt(
-            "1번 탭으로 추천 경로와 오늘의 강좌가 즉시 바뀌어요",
-            "One tap updates your recommended path and today's lesson immediately",
+            "고르면 추천 경로와 다음 강좌가 바뀌어요",
+            "Pick one and your path and next lesson change to match",
           )}
         </p>
       </div>
 
       <div
         role="group"
-        aria-label={bt("지금 막힌 구간 1초 선택", "Select your current bottleneck")}
+        aria-label={bt("막힌 구간 고르기", "Choose where you are stuck")}
         className="learn-sprint-grid"
       >
         {BOTTLENECK_SPRINT_PRESETS.map((preset) => {
           const pressed = snapshot.activePreset?.id === preset.id;
-          const matchedPath = getBottleneckSprintPath(preset);
           return (
             <button
               key={preset.id}
@@ -91,15 +81,11 @@ export function LearningBottleneckSprintBar({
               onClick={() => handleSelectPreset(preset)}
               className="learn-sprint-btn min-h-11 [word-break:keep-all]"
             >
-              <span className="learn-sprint-btn__tag tabular-nums">
-                <span aria-hidden="true" className="learn-sprint-btn__dot" />
-                <span>{bt(preset.sprintTagKo, preset.sprintTagEn)}</span>
-              </span>
               <span className="learn-sprint-btn__prompt">
                 {bt(preset.promptKo, preset.promptEn)}
               </span>
-              <span className="learn-sprint-btn__path">
-                {matchedPath.title}
+              <span className="learn-sprint-btn__path tabular-nums">
+                {bt(preset.sprintTagKo, preset.sprintTagEn)}
               </span>
             </button>
           );
@@ -186,7 +172,7 @@ export function LearningBottleneckSprintBar({
             data-testid="learn-bottleneck-start-lesson"
             className="learn-sprint-cta-primary min-h-11 [word-break:keep-all]"
           >
-            <span>{bt("이 강좌 바로 시작", "Start this lesson now")}</span>
+            <span>{bt("강좌 시작", "Start lesson")}</span>
             <ArrowRight size={15} aria-hidden="true" />
           </Link>
           <Link
@@ -195,7 +181,7 @@ export function LearningBottleneckSprintBar({
             className="learn-sprint-cta-secondary min-h-11 [word-break:keep-all]"
           >
             <PenTool size={15} aria-hidden="true" />
-            <span>{bt("안전한 연습 캔버스 열기", "Open safe practice canvas")}</span>
+            <span>{bt("연습 캔버스 열기", "Open practice canvas")}</span>
           </Link>
         </div>
       </div>

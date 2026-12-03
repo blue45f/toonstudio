@@ -113,7 +113,7 @@ export function StudioVirtualSpaceJoystick({
     <span className="pointer-events-none absolute size-[86%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-black/10"
       style={{ left: "var(--studio-joystick-anchor-x)", top: "var(--studio-joystick-anchor-y)" }} aria-hidden />
     <span
-      className="pointer-events-none absolute grid size-12 place-items-center rounded-full border border-white/20 bg-accent text-on-accent shadow-lg transition-[left,top,transform] duration-75"
+      className="pointer-events-none absolute grid size-12 place-items-center rounded-full border border-line-strong bg-fg text-canvas shadow-lg transition-[left,top,transform] duration-75"
       style={{
         left: "var(--studio-joystick-anchor-x)",
         top: "var(--studio-joystick-anchor-y)",

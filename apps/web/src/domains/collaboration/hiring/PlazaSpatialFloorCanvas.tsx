@@ -20,6 +20,8 @@ import {
   type MouseEvent,
 } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import {
   PLAZA_FLOOR_ZONES,
   calculateTimezoneOverlap,
@@ -30,6 +32,7 @@ import {
 import { getDetailedWebtoonRole, type PlazaAssistantAvatar } from "./mmorpg-plaza-matching";
 
 const BROADCAST_CHANNEL_NAME = "toonstudio-global-plaza-v1";
+const SCOPE = "collaboration.PlazaSpatialFloorCanvas";
 const STEP_PCT = 6;
 
 interface LiveTabPeer {
@@ -84,10 +87,12 @@ function detectZoneForPoint(x: number, y: number): PlazaFloorZoneSpec {
 export function PlazaSpatialFloorCanvas({
   avatars,
   streamConnected,
-  playerNickname = "내 아바타(PD·작가)",
+  playerNickname: playerNicknameProp,
   onFocusBoothChat,
   onQuickInviteBooth,
 }: PlazaSpatialFloorCanvasProps) {
+  const bt = useBilingual(SCOPE);
+  const playerNickname = playerNicknameProp ?? bt("내 아바타(PD·작가)", "My avatar");
   const [playerPos, setPlayerPos] = useState<{ readonly x: number; readonly y: number }>({
     x: 24,
     y: 34,
@@ -199,7 +204,7 @@ export function PlazaSpatialFloorCanvas({
       if (data.type === "presence") {
         const peer: LiveTabPeer = {
           peerId: data.peerId,
-          nickname: data.nickname || "실시간 접속 동료",
+          nickname: data.nickname || "",
           x: clampCoord(data.x),
           y: clampCoord(data.y),
           zoneId: data.zoneId,
@@ -266,7 +271,10 @@ export function PlazaSpatialFloorCanvas({
         setCamEnabled(false);
         setMicEnabled(false);
         setMediaErrorKo(
-          "이 브라우저·환경에서는 카메라/마이크 장치를 지원하지 않아 텍스트 광장 모드로 동작해요.",
+          bt(
+            "이 브라우저·환경에서는 카메라/마이크 장치를 지원하지 않아 텍스트 광장 모드로 동작해요.",
+            "This browser can't use a camera or mic, so the plaza works in text mode.",
+          ),
         );
         return;
       }
@@ -288,11 +296,14 @@ export function PlazaSpatialFloorCanvas({
         setCamEnabled(false);
         setMicEnabled(false);
         setMediaErrorKo(
-          "카메라·마이크 권한이 허용되지 않았거나 장치를 찾지 못했어요. 텍스트 채팅과 부스 매칭은 그대로 이용할 수 있어요.",
+          bt(
+            "카메라·마이크 권한이 허용되지 않았거나 장치를 찾지 못했어요. 텍스트 채팅과 부스 매칭은 그대로 이용할 수 있어요.",
+            "Camera or mic access was blocked or no device was found. Text chat and booth matching still work.",
+          ),
         );
       }
     },
-    [stopMediaTracks],
+    [bt, stopMediaTracks],
   );
 
   const moveBy = useCallback((dx: number, dy: number) => {
@@ -330,7 +341,7 @@ export function PlazaSpatialFloorCanvas({
   return (
     <section
       data-testid="plaza-spatial-floor-canvas"
-      aria-label="실시간 글로벌 인력 소싱 2D 광장"
+      aria-label={bt("구인 광장 지도", "Recruiting plaza map")}
       className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs text-fg [word-break:keep-all] sm:p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -338,34 +349,44 @@ export function PlazaSpatialFloorCanvas({
           <Compass className="size-4 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
           <div className="min-w-0">
             <h4 className="text-xs font-semibold text-fg">
-              글로벌 2D 아바타 소싱 광장 · 근접 부스 탐색
+              {bt("광장 지도", "Plaza map")}
             </h4>
             <p className="text-[11px] text-fg-3">
-              광장을 클릭하거나 방향키·WASD로 이동해 주변 예시 부스·실시간 접속 동료에게 바로 말을 걸어 보세요.
+              {bt(
+                "광장을 누르거나 방향키·WASD로 움직여 가까운 부스에 말을 걸어요. 부스는 예시예요.",
+                "Click the map or use the arrow keys or WASD to walk up to a booth. Booths are examples.",
+              )}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span
             data-testid="plaza-webrtc-zero-cost-guard"
-            className="inline-flex items-center gap-1 rounded-md border border-good/35 bg-good/10 px-2 py-1 text-[11px] font-medium text-good"
+            className="inline-flex items-center gap-1 px-1 py-1 text-[11px] text-fg-3"
           >
             <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-            WebRTC STUN 무료 직결 · 과금 0원 가드
+            {bt("카메라·마이크는 이 기기 안에서만 써요", "Camera and mic stay on this device")}
           </span>
           <span
             data-testid="plaza-presence-honest-badge"
             className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-1 text-[11px] tabular-nums text-fg-2"
           >
             <Radio className="size-3 shrink-0 text-accent" aria-hidden="true" />
-            예시 부스 {booths.length}곳 · 실시간 접속 {livePeers.length + 1}명
-            {streamConnected ? " (스트림 연결)" : broadcastActive ? " (다중탭 동기화)" : " (로컬 단독)"}
+            {bt(
+              `예시 부스 ${booths.length}곳 · 실시간 접속 ${livePeers.length + 1}명`,
+              `${booths.length} example booths · ${livePeers.length + 1} online`,
+            )}
+            {streamConnected
+              ? bt(" (스트림 연결)", " (stream connected)")
+              : broadcastActive
+                ? bt(" (다중탭 동기화)", " (synced across tabs)")
+                : bt(" (로컬 단독)", " (this device only)")}
           </span>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel p-2.5">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="광장 구역 빠른 이동">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("광장 구역 빠른 이동", "Jump to a zone")}>
           {PLAZA_FLOOR_ZONES.map((zone) => {
             const active = currentZone.id === zone.id;
             return (
@@ -381,13 +402,13 @@ export function PlazaSpatialFloorCanvas({
                     : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg"
                 }`}
               >
-                {zone.labelKo}
+                {bt(zone.labelKo, zone.labelEn)}
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="캠 및 마이크 미리보기">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bt("캠 및 마이크 미리보기", "Camera and mic preview")}>
           <button
             type="button"
             data-testid="plaza-toggle-cam-btn"
@@ -400,7 +421,7 @@ export function PlazaSpatialFloorCanvas({
             }`}
           >
             {camEnabled ? <Camera className="size-3.5" aria-hidden="true" /> : <CameraOff className="size-3.5" aria-hidden="true" />}
-            {camEnabled ? "캠 끄기" : "캠 미리보기"}
+            {camEnabled ? bt("캠 끄기", "Turn camera off") : bt("캠 미리보기", "Preview camera")}
           </button>
           <button
             type="button"
@@ -414,7 +435,7 @@ export function PlazaSpatialFloorCanvas({
             }`}
           >
             {micEnabled ? <Mic className="size-3.5" aria-hidden="true" /> : <MicOff className="size-3.5" aria-hidden="true" />}
-            {micEnabled ? "마이크 음소거" : "마이크 켜기"}
+            {micEnabled ? bt("마이크 음소거", "Mute mic") : bt("마이크 켜기", "Turn mic on")}
           </button>
         </div>
       </div>
@@ -432,7 +453,7 @@ export function PlazaSpatialFloorCanvas({
             <button
               type="button"
               data-testid="plaza-spatial-map-surface"
-              aria-label={`글로벌 소싱 광장 지도 · 현재 위치 ${currentZone.labelKo} (${playerPos.x}%, ${playerPos.y}%) · 클릭 또는 방향키·WASD로 이동`}
+              aria-label={`${bt("광장 지도 · 현재 위치", "Plaza map · You are in")} ${bt(currentZone.labelKo, currentZone.labelEn)} (${playerPos.x}%, ${playerPos.y}%) · ${bt("클릭 또는 방향키·WASD로 이동", "Click or use arrow keys or WASD to move")}`}
               onClick={handleFloorClick}
               onKeyDown={handleFloorKeyDown}
               className="absolute inset-0 z-0 size-full cursor-crosshair bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
@@ -453,10 +474,10 @@ export function PlazaSpatialFloorCanvas({
                   >
                     <div className="border-b border-line/55 pb-1">
                       <span className="block truncate text-[11px] font-semibold leading-tight text-fg">
-                        {zone.shortLabelKo}
+                        {bt(zone.shortLabelKo, zone.shortLabelEn)}
                       </span>
                       <span className="mt-0.5 block truncate text-[10px] leading-[1.25] text-fg-3">
-                        {zone.descriptionKo}
+                        {bt(zone.descriptionKo, zone.descriptionEn)}
                       </span>
                     </div>
                   </div>
@@ -506,10 +527,10 @@ export function PlazaSpatialFloorCanvas({
                           ? "z-20 border-accent bg-accent text-on-accent"
                           : "z-10 border-line bg-card text-fg-2 hover:border-accent/50 hover:text-fg"
                       }`}
-                      title={`${booth.avatar.nickname} (${booth.geo?.cityLabelKo ?? "서울"} · 예시 부스)`}
+                      title={`${booth.avatar.nickname} (${booth.geo?.cityLabelKo ?? bt("서울", "Seoul")} · ${bt("예시 부스", "example booth")})`}
                     >
                       <span className="max-w-20 truncate">{booth.avatar.nickname.split("_")[0]}</span>
-                      <span className="rounded bg-fg/15 px-1 text-[9px]">예시</span>
+                      <span className="rounded bg-fg/15 px-1 text-[9px]">{bt("예시", "Example")}</span>
                     </button>
                   ))}
 
@@ -522,8 +543,8 @@ export function PlazaSpatialFloorCanvas({
                       style={{ left: `${mapVisualX(peer.x)}%`, top: `${mapVisualY(peer.y)}%` }}
                       className="pointer-events-none absolute z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-good bg-good/15 px-2 py-0.5 text-[10px] font-semibold text-good"
                     >
-                      <span>{peer.nickname}</span>
-                      <span className="text-[9px]">실시간 접속</span>
+                      <span>{peer.nickname || bt("실시간 접속 동료", "Live visitor")}</span>
+                      <span className="text-[9px]">{bt("실시간 접속", "Live")}</span>
                     </div>
                   ))}
 
@@ -534,7 +555,7 @@ export function PlazaSpatialFloorCanvas({
                     className="pointer-events-none absolute z-30 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center transition-[left,top] duration-150 motion-reduce:transition-none"
                   >
                     <span className="rounded-full border-2 border-card bg-fg px-2 py-0.5 text-[10px] font-semibold text-canvas shadow">
-                      나 · {currentZone.shortLabelKo}
+                      {bt("나", "Me")} · {bt(currentZone.shortLabelKo, currentZone.shortLabelEn)}
                     </span>
                   </div>
                 </>
@@ -544,19 +565,19 @@ export function PlazaSpatialFloorCanvas({
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-3">
             <span data-testid="plaza-player-coords" className="tabular-nums">
-              현재 구역: <strong className="font-semibold text-fg">{currentZone.labelKo}</strong> · 좌표 ({playerPos.x}%, {playerPos.y}%)
+              {bt("현재 구역:", "Zone:")} <strong className="font-semibold text-fg">{bt(currentZone.labelKo, currentZone.labelEn)}</strong> · {bt("좌표", "Position")} ({playerPos.x}%, {playerPos.y}%)
             </span>
             <label className="inline-flex items-center gap-2">
-              <span>근접 반경</span>
+              <span>{bt("근접 반경", "Nearby range")}</span>
               <input
                 type="range"
                 min={16}
                 max={36}
                 step={2}
                 value={proximityRadius}
-                aria-label="근접 반경 조절"
+                aria-label={bt("근접 반경 조절", "Adjust nearby range")}
                 onChange={(e) => setProximityRadius(Number(e.target.value))}
-                className="w-24 accent-accent"
+                className="h-11 w-28 cursor-pointer accent-accent"
               />
               <span className="w-8 text-right tabular-nums text-fg-2">{proximityRadius}%</span>
             </label>
@@ -566,7 +587,7 @@ export function PlazaSpatialFloorCanvas({
         <aside className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-3">
           {camEnabled ? (
             <div className="overflow-hidden rounded-lg border border-line bg-card p-2">
-              <p className="mb-1 text-[11px] font-medium text-fg-2">내 웹캠 미리보기 (로컬 전용 · 미전송)</p>
+              <p className="mb-1 text-[11px] font-medium text-fg-2">{bt("내 웹캠 미리보기 (로컬 전용 · 미전송)", "My camera preview (stays on this device)")}</p>
               <video
                 ref={videoRef}
                 autoPlay
@@ -580,16 +601,19 @@ export function PlazaSpatialFloorCanvas({
           <div className="flex items-center justify-between gap-2">
             <h5 className="flex items-center gap-1.5 text-xs font-semibold text-fg">
               <Users className="size-3.5 text-accent" aria-hidden="true" />
-              근접 반경 내 감지 부스 ({nearbyBooths.length}곳)
+              {bt(`근접 반경 내 감지 부스 (${nearbyBooths.length}곳)`, `Booths nearby (${nearbyBooths.length})`)}
             </h5>
             <span className="text-[10px] tabular-nums text-fg-3">
-              실시간 접속 피어 {nearbyLivePeers.length}명
+              {bt(`실시간 접속 피어 ${nearbyLivePeers.length}명`, `${nearbyLivePeers.length} visitors nearby`)}
             </span>
           </div>
 
           {nearbyBooths.length === 0 ? (
             <p className="rounded-lg border border-dashed border-line bg-card px-3 py-4 text-center text-[11px] text-fg-3">
-              근접 반경에 부스가 없어요. 위 구역 버튼을 누르거나 광장을 클릭해 부스 근처로 이동해 보세요.
+              {bt(
+                "근접 반경에 부스가 없어요. 위 구역 버튼을 누르거나 광장을 클릭해 부스 근처로 이동해 보세요.",
+                "No booths nearby. Pick a zone above or click the map to move closer.",
+              )}
             </p>
           ) : (
             <ul
@@ -605,7 +629,7 @@ export function PlazaSpatialFloorCanvas({
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <span className="font-semibold text-fg">{booth.avatar.nickname}</span>
                     <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] text-fg-3">
-                      예시 부스 · {booth.geo?.cityLabelKo ?? "서울"}
+                      {bt("예시 부스", "Example booth")} · {booth.geo?.cityLabelKo ?? bt("서울", "Seoul")}
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-fg-3">
@@ -619,7 +643,7 @@ export function PlazaSpatialFloorCanvas({
                         className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[11px] font-medium text-fg-2 hover:border-accent/50 hover:text-fg sm:min-h-8"
                       >
                         <MessageSquare className="size-3" aria-hidden="true" />
-                        대화 연결
+                        {bt("대화 연결", "Message")}
                       </button>
                     ) : null}
                     {onQuickInviteBooth ? (
@@ -629,7 +653,7 @@ export function PlazaSpatialFloorCanvas({
                         className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg bg-accent px-2.5 text-[11px] font-medium text-on-accent hover:opacity-90 sm:min-h-8"
                       >
                         <UserPlus className="size-3" aria-hidden="true" />
-                        바로 초대
+                        {bt("바로 초대", "Invite")}
                       </button>
                     ) : null}
                   </div>

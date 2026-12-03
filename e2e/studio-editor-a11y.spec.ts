@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { readBrushTextContrast } from "./helpers/studio-brush-contrast";
+import { revealStudioClarityMenuTrigger } from "./helpers/studio-clarity-menu";
 import {
   auditAccessibleNames,
   compareTabDirections,
@@ -138,7 +139,7 @@ test.describe("열린 편집기 접근성 — 데스크톱 1440×900", () => {
 
     await expectOpenCloseRestoresFocus(page, {
       label: "파일 메뉴",
-      opener: page.locator('[data-studio-main-menu-trigger="file"]'),
+      opener: await revealStudioClarityMenuTrigger(page, "file"),
       surface: page.getByRole("menu", { name: "파일" }),
       open: pressEnter,
     });

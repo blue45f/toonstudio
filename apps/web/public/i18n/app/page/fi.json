@@ -28,11 +28,5 @@
   "page.events.hero.secondary": "Yhteisön tapahtumataulu",
   "page.events.hero.title": "Tapahtumataulu",
   "page.notFound.home": "Mene kotiin.",
-  "page.notFound.message": "Tarkista URL-osoite uudelleen tai tutki teoksia etusivulta.",
-  "page.notFound.quip.1": "Häh? Tätä ruutua ei ole vielä piirretty!",
-  "page.notFound.quip.2": "Harhauduit pois ennen kuin muste edes kuivui.",
-  "page.notFound.quip.3": "Nähdään seuraavassa jaksossa… todennäköisesti!",
-  "page.notFound.quip.4": "Taiteilija piirtää tätä sivua juuri nyt.",
-  "page.notFound.tapHint": "Napauta numeroita",
   "page.notFound.title": "Sivua ei löytynyt"
 }

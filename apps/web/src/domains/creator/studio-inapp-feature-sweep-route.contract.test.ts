@@ -94,11 +94,16 @@ it("45개 실제 검사 범위와 필터·기록·레이어의 결과 단언을 
   expect(routes).toHaveLength(10);
   expect(steps.match(/createStudioQuickBrushStep\(/gu)).toHaveLength(1);
   expect(staticCount + routes.length + 1).toBe(45);
-  expect(entry).toContain('button[aria-controls="studio-mobile-edit-options"]');
-  expect(steps.match(/await showStudioMobileEditOptions\(page\)/gu)).toHaveLength(3);
+  // 폰 상단 편집 행은 없어졌다. 전체 화면·퀵 메뉴는 하단 독 더보기 시트 맨 위 줄의 실제 단추로 연다.
+  expect(entry).not.toContain("studio-mobile-edit-options");
+  expect(entry).toContain('[data-studio-mobile-editing-dock="true"] [data-studio-clarity-more-trigger="true"]');
+  expect(entry).toContain('[data-studio-more-quick-row="true"]');
+  expect(sweep).not.toContain("showStudioMobileEditOptions");
+  expect(steps.match(/await openStudioMobileMoreQuickRow\(page\)/gu)).toHaveLength(1);
+  expect(steps.match(/await toggleStudioMobileImmersive\(page\)/gu)).toHaveLength(4);
   const history = interactions.slice(interactions.indexOf("export async function verifyStudioSweepUndoRedo"), interactions.indexOf("export async function verifyStudioSweepZoom"));
   expect(steps).toContain("run: verifyStudioSweepUndoRedo");
-  expect(history).toContain("await showStudioMobileEditOptions(page)");
+  expect(history).not.toContain("showStudioMobileEditOptions");
   expect(history).toContain("await studioDocumentHistoryButtons(page, label)");
   expect(history).toContain('[["실행취소", depth - 1], ["다시실행", depth]]');
   expect(history).toContain("await page.waitForFunction");

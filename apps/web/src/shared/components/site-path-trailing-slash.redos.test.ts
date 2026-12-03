@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { canonicalSitePath } from "../lib/site-route-authority";
 import { isCreatorOnboardingEntry } from "../lib/creator-adaptive-onboarding-policy";
-import { atelierChapterForPath } from "./site-experience/site-atelier-content";
-import { siteArtDirection } from "./site-experience/site-art-direction";
 import { nextExperienceDestinations } from "./site-experience/site-experience-model";
+import { publicSiteNextSteps } from "./public-site-pathways";
 import {
   isDiscoverPurposeRoute,
   isPublicCreativeRoute,
@@ -31,9 +30,8 @@ function elapsedMs(run: () => unknown): number {
 
 describe("경로 끝 슬래시 정리의 선형 시간(공유 화면 모델)", () => {
   it.each([
-    ["atelierChapterForPath", () => atelierChapterForPath(`/about${SLASH_RUN}x`)],
     ["nextExperienceDestinations", () => nextExperienceDestinations(`/about${SLASH_RUN}x`)],
-    ["siteArtDirection", () => siteArtDirection(`/about${SLASH_RUN}x`)],
+    ["publicSiteNextSteps", () => publicSiteNextSteps(`/learn${SLASH_RUN}x`)],
     ["isPublicCreativeRoute", () => isPublicCreativeRoute(`/create${SLASH_RUN}x`)],
     ["supportsPublicSiteOnwardJourney", () => supportsPublicSiteOnwardJourney(`/create${SLASH_RUN}x`)],
     ["isDiscoverPurposeRoute", () => isDiscoverPurposeRoute(`/search${SLASH_RUN}x`)],

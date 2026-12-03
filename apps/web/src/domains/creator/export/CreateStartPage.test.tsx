@@ -83,25 +83,25 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     openMoreStartMethods();
 
     expect(screen.getByRole("heading", { level: 1, name: "다른 시작 방법" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "캔버스 열기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "바로 그리기" })).toBeNull();
     expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(0);
     expect(screen.getByRole("link", { name: /템플릿으로 시작하기/ }).getAttribute("href")).toBe("/studio/templates");
     // 콘티 레인은 레인을 명시해 넘긴다(S2-7) — 양식 시작점 초기값은 storyboard, 생성 뒤 에디터에 착지한다.
     expect(screen.getByRole("link", { name: /콘티부터 시작하기/ }).getAttribute("href")).toBe("/studio/new?lane=storyboard&start=storyboard");
     // 이야기 레인도 레인을 명시한다 — 시작점 초기값은 아이디어, 생성 뒤 기획 섹션에 착지한다.
     expect(screen.getByRole("link", { name: /이야기부터 시작하기/ }).getAttribute("href")).toBe("/studio/new?lane=idea&start=idea");
-    // 빈 캔버스 레인 — 구조 선택을 강제하지 않는 시작점이 관문에 있어야 하고(F3.2),
-    // bare /studio/new(레인 없는 딥링크)와 구분되도록 ?lane=blank로 명시한다(S2-7).
-    expect(screen.getByRole("link", { name: /빈 캔버스로 시작하기/ }).getAttribute("href")).toBe("/studio/new?lane=blank");
+    // 빈 원고 레인은 "바로 그리기"와 같은 일(원탭 새 웹툰)을 한다. href는 새 탭·스크립트 실패 때의 폴백으로
+    // bare /studio/new(레인 없는 딥링크)와 구분되도록 ?lane=blank를 유지한다(S2-7).
+    expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/studio/new?lane=blank");
     // 가져오기 레인 — 가진 파일로 이어 시작하는 길도 관문의 레인 중 하나다.
     expect(screen.getByRole("link", { name: /가져와서 시작하기/ }).getAttribute("href")).toBe("/studio/import");
     fireEvent.click(screen.getByRole("link", { name: "작품 시작으로 돌아가기" }));
     fireEvent.click(screen.getByTestId("create-start-section-continue"));
     expect(screen.getByRole("heading", { name: "이어서 작업하기" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /새 작품 만들기/ }).getAttribute("href")).toBe("/studio/new?lane=blank");
+    expect(screen.getByRole("link", { name: /바로 그리기/ }).getAttribute("href")).toBe("/studio/new?lane=blank");
   });
 
-  it("모바일 뷰포트에서도 장르 프리셋·4단계 제작 흐름 펼침을 보여 준다", () => {
+  it("모바일 뷰포트에서도 장르 프리셋·제작 순서 펼침을 보여 준다", () => {
     // 접힌 <details>라 화면을 차지하지 않지만, 모바일에서는 아예 렌더링되지
     // 않던 누락을 막는다. 뷰포트와 무관하게 같은 펼침을 보여 줘야 한다.
     // jsdom에는 matchMedia가 없어 직접 할당하고 테스트 뒤 원래대로 돌린다.
@@ -119,13 +119,13 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     try {
       renderStartSheet("/create");
 
-      expect(screen.getByText("장르 프리셋 · 4단계 제작 흐름 보기")).toBeTruthy();
+      expect(screen.getByText("장르 프리셋과 제작 순서 보기")).toBeTruthy();
     } finally {
       window.matchMedia = originalMatchMedia;
     }
   });
 
-  it("최근 작품이 없으면 비어 있음을 알리고 새 작품 만들기로 먼저 안내한다", () => {
+  it("최근 작품이 없으면 비어 있음을 알리고 바로 그리기로 먼저 안내한다", () => {
     renderStartSheet("/create?section=continue");
 
     expect(screen.getByText(/아직 작업한 작품이 없어요/)).toBeTruthy();
@@ -208,30 +208,42 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     const atelierSummary = within(atelierDisclosure).getByText("다른 규격과 도구 보기");
     fireEvent.click(atelierSummary);
     const atelierPresets = await screen.findByTestId("create-grand-atelier-presets");
-    expect(within(atelierPresets).getByRole("link", { name: "바로 그리기" }).getAttribute("href"))
+    // 규격을 고르는 카드는 마법사로 가며, 이름도 "바로 그리기"가 아니라 하는 일대로 짓는다.
+    expect(within(atelierPresets).queryByRole("link", { name: /바로 그리기/ })).toBeNull();
+    expect(within(atelierPresets).getByRole("link", { name: "이 규격으로 만들기" }).getAttribute("href"))
       .toContain("/studio/new?lane=blank&preset=webtoon-standard");
-    expect(within(atelierPresets).getByRole("link", { name: "4컷 캔버스 열기" }).getAttribute("href"))
+    expect(within(atelierPresets).getByRole("link", { name: "4컷 규격으로 만들기" }).getAttribute("href"))
       .toContain("/studio/new?lane=blank&preset=instatoon-square");
+    // 가로 스케치는 보조 선택으로 남고, 받지 않는 형식(CLIP)을 약속하지 않는다.
+    expect(within(atelierPresets).getByRole("link", { name: "가로 스케치 열기" })).toBeTruthy();
+    expect(atelierPresets.textContent).not.toMatch(/CLIP|클튜/u);
+    // 규격 카드는 실제로 만들어지는 크기를 쓰고, 확인할 수 없는 플랫폼 이름·장수·자동 기능을 말하지 않는다.
+    expect(within(atelierPresets).getByText("세로 웹툰 800×12,800")).toBeTruthy();
+    expect(atelierPresets.textContent).not.toMatch(/네이버|카카오|최대 10장|자동/u);
+    // 펼친 영역에 근거 없는 개수 표기·단계 번호 머리말이 없다.
+    const atelier = screen.getByTestId("create-grand-atelier");
+    expect(atelier.textContent).not.toMatch(/\d+종|STEP|30초|70%/u);
+    expect(atelier.querySelector('a[href="/studio/ai-lab"]')).toBeNull();
 
     const proDisclosure = screen.getByTestId("create-pro-tools-disclosure") as HTMLDetailsElement;
     expect(proDisclosure.open).toBe(false);
-    expect(within(proDisclosure).getByText("세부 캔버스 규격·전문 도구 열기")).toBeTruthy();
+    expect(within(proDisclosure).getByText("규격 직접 정하기 · 전문 도구")).toBeTruthy();
 
     const aiDisclosure = screen.getByTestId("create-ai-blueprint-disclosure") as HTMLDetailsElement;
     expect(aiDisclosure.open).toBe(false);
     expect(within(aiDisclosure).getByText("글 한 줄로 콘티 초안 만들기")).toBeTruthy();
 
-    fireEvent.click(within(proDisclosure).getByText("세부 캔버스 규격·전문 도구 열기"));
+    fireEvent.click(within(proDisclosure).getByText("규격 직접 정하기 · 전문 도구"));
     const specBuilder = screen.getByTestId("create-inline-spec-builder");
     fireEvent.change(within(specBuilder).getByLabelText("캔버스 가로 폭 픽셀"), { target: { value: "1080" } });
     expect(within(specBuilder).getByTestId("create-inline-spec-submit").getAttribute("href"))
       .toBe("/studio/new?lane=blank&width=1080&height=12800&dpi=300&collab=team");
-    expect(within(proDisclosure).getByText("브러시 실험실")).toBeTruthy();
-    const wizardTitle = screen.getByLabelText("내 첫 4컷 제목 (1줄)") as HTMLInputElement;
+    expect(within(proDisclosure).getByText("브러시 만들기")).toBeTruthy();
+    const wizardTitle = screen.getByLabelText("제목") as HTMLInputElement;
     fireEvent.change(wizardTitle, { target: { value: "다시 펼쳐도 남는 내 이야기" } });
     fireEvent.click(atelierSummary);
     expect(atelierDisclosure.open).toBe(false);
-    expect(screen.getByLabelText("내 첫 4컷 제목 (1줄)")).toBe(wizardTitle);
+    expect(screen.getByLabelText("제목")).toBe(wizardTitle);
     fireEvent.click(atelierSummary);
     expect(atelierDisclosure.open).toBe(true);
     expect(wizardTitle.value).toBe("다시 펼쳐도 남는 내 이야기");
@@ -240,13 +252,18 @@ describe("CreateStartPage (작품 시작 시트)", () => {
 
     const guide = screen.getByTestId("create-start-persona-guide");
     expect(within(guide).getByRole("heading", { name: "이야기부터 시작" })).toBeTruthy();
-    expect(within(guide).getByRole("heading", { name: "바로 그리기" })).toBeTruthy();
+    expect(within(guide).getByRole("heading", { name: "그림부터 시작" })).toBeTruthy();
     expect(within(guide).getAllByRole("link")).toHaveLength(1);
     expect(within(guide).getAllByRole("button")).toHaveLength(1);
     expect(screen.getByTestId("create-rea-story-pipeline")).toBeTruthy();
     expect(screen.getByTestId("create-start-genre-starters")).toBeTruthy();
     expect(within(guide).getByRole("link", { name: "이야기 시작하기" }).getAttribute("href")).toBe("/create?intent=my-story");
-    expect(within(guide).getByRole("button", { name: "캔버스 열기" })).toBeTruthy();
+    expect(within(guide).getByRole("button", { name: "바로 그리기" })).toBeTruthy();
+    // 주 행동 "바로 그리기"가 먼저(폰에서 위) 오고, 이야기 카드는 외곽선 보조로 표시된다.
+    const choiceCards = guide.querySelectorAll(":scope > article");
+    expect(choiceCards).toHaveLength(2);
+    expect(choiceCards[0]?.classList.contains("create-start-choice-drawing")).toBe(true);
+    expect(choiceCards[1]?.classList.contains("create-start-choice-story")).toBe(true);
     expect(screen.getByRole("link", { name: "템플릿 고르기" }).getAttribute("href")).toBe("/studio/templates");
     expect(screen.getByRole("link", { name: "파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
     expect(screen.queryByText(/가입 없이 이 기기에 자동 저장/)).toBeNull();
@@ -324,7 +341,7 @@ describe("CreateStartPage (작품 시작 시트)", () => {
     const atelierDisclosure = screen.getByTestId("create-atelier-disclosure");
     expect(atelierDisclosure.textContent).not.toMatch(/[가-힣]/u);
     fireEvent.click(within(atelierDisclosure).getByText("More formats & tools"));
-    expect((await screen.findByTestId("create-grand-atelier-v4")).textContent).not.toMatch(/[가-힣]/u);
+    expect((await screen.findByTestId("create-grand-atelier")).textContent).not.toMatch(/[가-힣]/u);
     const guide = screen.getByTestId("create-start-persona-guide");
     expect(guide.textContent).not.toMatch(/[가-힣]/u);
     fireEvent.click(screen.getByTestId("create-start-section-pipeline"));
@@ -586,5 +603,94 @@ describe("CreateStartPage — 내 이야기 의도 카드", () => {
 
     expect(screen.getByRole("heading", { name: "새 웹툰·원고 시작" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 1, name: "내 이야기를 웹툰으로" })).toBeNull();
+  });
+});
+
+describe("CreateStartPage — \"바로 그리기\"는 어디서나 같은 일", () => {
+  /** 늦게 받는 생성 코드와 그 뒤의 화면 갱신이 끝날 때까지 기다린다. */
+  const settle = async () => {
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+  };
+  const location = () => screen.getByTestId("location").textContent ?? "";
+  const projects = () => readStudioProjectLibrary(window.localStorage).projects;
+
+  it("첫 화면과 펼친 규격 목록을 통틀어 \"바로 그리기\" 이름의 조작은 새 웹툰을 여는 하나뿐이다", async () => {
+    renderStartSheet("/create");
+    fireEvent.click(screen.getByText("다른 규격과 도구 보기"));
+    await screen.findByTestId("create-grand-atelier-presets");
+    const named = [...screen.queryAllByRole("button"), ...screen.queryAllByRole("link")]
+      .filter((control) => /바로 그리기/u.test(control.textContent ?? ""));
+    expect(named).toHaveLength(1);
+    expect(named[0]?.tagName).toBe("BUTTON");
+    expect(projects()).toHaveLength(0);
+    fireEvent.click(named[0]!);
+    expect(projects()).toHaveLength(1);
+    expect(projects()[0]).toMatchObject({ kind: "webtoon", templateId: "webtoon-vertical" });
+    expect(location()).toMatch(/^\/studio\/p\/[^/]+\/d\/[^?]+\?workspace=comic&uiMode=basic&startTool=draw$/u);
+  });
+
+  it("다른 시작 방법의 빈 원고 카드도 마법사 없이 새 웹툰을 열고, 호버·포커스만으로는 만들지 않는다", async () => {
+    renderStartSheet("/create?section=lanes");
+    const card = screen.getByRole("link", { name: /바로 그리기/ });
+    fireEvent.mouseEnter(card);
+    card.focus();
+    fireEvent.touchStart(card);
+    await settle();
+    expect(projects()).toHaveLength(0);
+    fireEvent.click(card);
+    fireEvent.click(card);
+    await settle();
+    expect(projects()).toHaveLength(1);
+    expect(projects()[0]).toMatchObject({ kind: "webtoon", templateId: "webtoon-vertical" });
+    expect(location()).toContain("?workspace=comic&uiMode=basic&startTool=draw");
+    expect(location()).not.toContain("/studio/new");
+  });
+
+  it("저장하지 못하면 이동하지 않고 이유와 \"저장 없이 그려 보기\"를 알린다", async () => {
+    renderStartSheet("/create?section=continue");
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Blocked test storage", "QuotaExceededError");
+    });
+    const start = screen.getByRole("link", { name: /바로 그리기/ });
+    fireEvent.click(start);
+    await settle();
+    expect(location()).toBe("/create?section=continue");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("이 브라우저에 새 작품을 저장하지 못했어요");
+    expect(start.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(within(alert).getByRole("link", { name: /저장 없이 그려 보기/ }).getAttribute("href")).toBe("/studio/canvas");
+    write.mockRestore();
+    fireEvent.click(start);
+    await settle();
+    expect(projects()).toHaveLength(1);
+    expect(location()).toContain("?workspace=comic&uiMode=basic&startTool=draw");
+  });
+
+  it("펼친 규격의 가로 스케치는 보조 선택으로 1600×1200 그림을 바로 연다", async () => {
+    renderStartSheet("/create");
+    fireEvent.click(screen.getByText("다른 규격과 도구 보기"));
+    const presets = await screen.findByTestId("create-grand-atelier-presets");
+    fireEvent.click(within(presets).getByRole("link", { name: "가로 스케치 열기" }));
+    await settle();
+    expect(projects()).toHaveLength(1);
+    expect(projects()[0]).toMatchObject({ kind: "illustration", templateId: "quick-sketch" });
+    expect(location()).toContain("?workspace=draw&startTool=draw");
+  });
+
+  it("영어 모드의 원탭 시작 문구와 저장 실패 안내에 한글이 남지 않는다", async () => {
+    useI18n.setState({ lang: "en" });
+    renderStartSheet("/create?section=lanes");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Blocked test storage", "QuotaExceededError");
+    });
+    const card = screen.getByRole("link", { name: /Start drawing/ });
+    expect(card.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(card);
+    await settle();
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Draw without saving");
+    expect(alert.textContent).not.toMatch(/[가-힣]/u);
   });
 });

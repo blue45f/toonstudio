@@ -44,36 +44,23 @@
 [data-studio-illustrated-surface] :where([data-studio-library-toolbar] > header) :is(h1, h2) { font-size: 1.35rem; }
 [data-studio-illustrated-surface] :where([data-studio-library-toolbar] > header) p { font-size: .8125rem; line-height: 1.65; }
 [data-studio-illustrated-surface="library"]::before { display: none; }
-/* 새 작품 형식 카드는 안내 아트와 실제 문서 구조를 함께 보여준다. */
+/* 새 작품 형식 카드는 실제 문서 구조 도식을 보여준다. */
 [data-studio-illustrated-surface="new"] [data-studio-create-format] { position: relative; min-width: 0; padding: .625rem; }
 [data-studio-illustrated-surface="new"] [data-studio-create-format] > [data-studio-format-visual] { height: 4.25rem; margin-top: .5rem; }
 [data-studio-illustrated-surface="new"] [data-studio-create-format] > [data-studio-format-visual] > div { transform: scale(.46); transform-origin: center top; }
-[data-studio-illustrated-surface] .studio-format-illustration { display: flex; min-height: 7.5rem; align-items: flex-end; padding: .375rem; border-radius: .5rem; background: center 35% / cover url('/brand/illustrated-20260928/canvas-noir.webp'); }
-[data-studio-illustrated-surface] .studio-format-illustration[data-format="cuttoon"] { background-image: url('/brand/illustrated-20260928/project-romance.webp'); }
-[data-studio-illustrated-surface] .studio-format-illustration[data-format="page-comic"] { background-image: url('/brand/illustrated-20260928/project-crimson.webp'); }
-[data-studio-illustrated-surface] .studio-format-illustration[data-format="motion-toon"] { background-image: url('/brand/illustrated-20260928/character-blue.webp'); }
-[data-studio-illustrated-surface] .studio-format-illustration[data-format="illustration"] { background-image: url('/brand/illustrated-20260928/character-pink.webp'); }
-[data-studio-illustrated-surface] .studio-format-illustration > span { padding: .25rem .45rem; border-radius: .25rem; color: var(--art-on, var(--color-fg)); background: color-mix(in oklch, var(--color-canvas) 88%, transparent); font-size: .75rem; }
 [data-studio-illustrated-surface="new"] [data-studio-create-format][aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 -2px var(--color-accent); }
 [data-studio-illustrated-surface="templates"] > [data-page-container] > header h1 { font-size: clamp(1.5rem, 3vw, 2.15rem); }
 [data-studio-illustrated-surface="templates"] > [data-page-container] > header p { max-width: 72ch; font-size: .8125rem; line-height: 1.7; }
 [data-studio-illustrated-surface="templates"] :where(button.min-h-10, button.size-9) { min-height: 44px; min-width: 44px; }
 [data-studio-illustrated-surface="templates"] article { min-width: 0; }
 [data-studio-illustrated-surface="templates"] [data-studio-template-selected="true"] { background: color-mix(in srgb, var(--illustrated-card) 91%, var(--color-accent)); }
-[data-studio-illustrated-surface] .studio-front-door-card { gap: 0; padding: .75rem; border-radius: .625rem; }
-[data-studio-illustrated-surface] .studio-front-door-card__art { display: block; width: 100%; height: 8rem; margin-bottom: .75rem; border-radius: .375rem; object-fit: cover; object-position: center 35%; }
-/* 안내 영역은 파일 선택·소재 탐색보다 커지지 않게 제한한다. */
-[data-studio-illustrated-surface] :is(.studio-asset-visual-intro, .studio-import-visual-guide) { min-width: 0; padding: 1rem; border-color: var(--illustrated-line); border-radius: .75rem; background: var(--illustrated-panel); box-shadow: none; }
+/* 안내 영역은 소재 탐색보다 커지지 않게 제한한다. */
+[data-studio-illustrated-surface] .studio-asset-visual-intro { min-width: 0; padding: 1rem; border-color: var(--illustrated-line); border-radius: .75rem; background: var(--illustrated-panel); box-shadow: none; }
 [data-studio-illustrated-surface] .studio-asset-visual-intro__hero { grid-template-columns: minmax(0, .65fr) minmax(0, 1fr); border-radius: .5rem; }
 [data-studio-illustrated-surface] .studio-asset-visual-intro__hero > figure { min-height: 0; height: 17rem; aspect-ratio: auto; }
 [data-studio-illustrated-surface] .studio-asset-visual-intro__copy { min-width: 0; padding: 1.25rem; background: var(--illustrated-card); }
-[data-studio-illustrated-surface] :is(.studio-asset-visual-intro__copy, .studio-import-visual-guide__copy) h2 { font-size: clamp(1.25rem, 2vw, 1.65rem); line-height: 1.35; }
+[data-studio-illustrated-surface] .studio-asset-visual-intro__copy h2 { font-size: clamp(1.25rem, 2vw, 1.65rem); line-height: 1.35; }
 [data-studio-illustrated-surface] .studio-asset-visual-intro__actions { margin-top: 1rem; }
-[data-studio-illustrated-surface] .studio-import-visual-guide__hero { grid-template-columns: minmax(0, 1fr) minmax(0, .65fr); gap: 1.5rem; }
-[data-studio-illustrated-surface] .studio-import-visual-guide__hero > figure { min-height: 0; height: 17rem; border-radius: .5rem; }
-[data-studio-illustrated-surface] .studio-import-visual-guide__hero img { min-height: 0; height: 100%; object-fit: cover; }
-[data-studio-illustrated-surface] .studio-import-visual-guide__sources { gap: .375rem; margin-top: 1rem; }
-[data-studio-illustrated-surface] .studio-import-visual-guide__steps { margin-top: 1rem; }
 [data-studio-illustrated-surface] [data-studio-project-card][data-recent-primary="true"]:not([data-selected="true"]) {
   border-color: color-mix(in srgb, var(--color-accent) 48%, var(--illustrated-line));
 }
@@ -187,15 +174,13 @@
 }
 @media (max-width: 600px) {
   [data-studio-illustrated-surface] > [data-page-container] { padding-block: .75rem 1.5rem; }
-  [data-studio-illustrated-surface] :is(.studio-asset-visual-intro__hero, .studio-import-visual-guide__hero) { grid-template-columns: minmax(0, 1fr); }
-  [data-studio-illustrated-surface] :is(.studio-asset-visual-intro__hero, .studio-import-visual-guide__hero) > figure { height: 10rem; min-height: 0; }
-  [data-studio-illustrated-surface] .studio-import-visual-guide__hero > figure { order: -1; }
+  [data-studio-illustrated-surface] .studio-asset-visual-intro__hero { grid-template-columns: minmax(0, 1fr); }
+  [data-studio-illustrated-surface] .studio-asset-visual-intro__hero > figure { height: 10rem; min-height: 0; }
   [data-studio-illustrated-surface] .studio-asset-visual-intro__copy { padding: 1rem; }
   [data-studio-illustrated-surface] [data-studio-project-grid] { gap: .875rem; }
 }
 :root[data-design-theme="contrast"] [data-studio-illustrated-surface] { --illustrated-line: var(--color-line-strong); }
 @media (prefers-reduced-motion: reduce) {
-  [data-studio-illustrated-surface] .studio-front-door-card { transition: none; transform: none; }
 }
 @media (forced-colors: active) {
   [data-studio-illustrated-surface] { --illustrated-panel: Canvas; --illustrated-card: Canvas; --illustrated-line: CanvasText; background: Canvas; color: CanvasText; }

@@ -480,7 +480,6 @@ export function TechnologyStackShowcase() {
 
   return (
     <section className="py-14 sm:py-20" aria-labelledby="technology-stack-title">
-      <p className="eyebrow text-accent">TECH STACK, EXPLAINED SIMPLY</p>
       <h2 id="technology-stack-title" className="mt-3 max-w-3xl text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
         {bi("전문가가 아니어도 읽히는 기술 지도", "A technical map readable without expertise")}
       </h2>

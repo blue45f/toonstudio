@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync, statSync } from "node:fs";
 
-import { siteArtDirection, artworkSources, DESTINATION_ART } from "./site-art-direction";
+import { artworkSources, DESTINATION_ART } from "./site-art-direction";
 import { SiteCreationCompass } from "./SiteCreationCompass";
 import { PublicStoryHero } from "../public-story-hero";
 import { useTheme } from "@/shared/lib/theme";
@@ -20,21 +20,6 @@ beforeEach(() => useTheme.setState({ resolvedTheme: "dark" }));
 afterEach(() => { cleanup(); vi.restoreAllMocks(); useTheme.setState({ resolvedTheme: originalTheme }); });
 
 describe("public creative art direction", () => {
-  it.each(["/discover", "/explore", "/ranking", "/search", "/calendar", "/library", "/compare", "/research", "/references", "/insights/resources", "/learn", "/help", "/market", "/make", "/showcase", "/community", "/reviews", "/about", "/support", "/contact"])("connects %s to a supported next action", (path) => {
-    const direction = siteArtDirection(path);
-    expect(direction).not.toBeNull();
-    expect(direction?.href).toMatch(/^\/(?:studio(?:\?uiMode=simple)?|research|showcase\/promo)$/u);
-    expect(direction?.ko.every(Boolean)).toBe(true);
-    expect(direction?.en.every(Boolean)).toBe(true);
-  });
-  it.each(["/", "/studio", "/studio/draw", "/studio/projects", "/shaper", "/brush-lab", "/music", "/admin", "/login", "/auth/callback", "/settings", "/my", "/market/checkout", "/market/publish", "/market/manage", "/create", "/CREATE/", "/create/promo", "/create/work/example", "/showcase/series/example", "/fortune", "/play", "/privacy", "/terms", "/unknown"])("does not interrupt %s", (path) => {
-    expect(siteArtDirection(path)).toBeNull();
-  });
-  it("normalizes route boundaries without treating unrelated names as editor paths", () => {
-    expect(siteArtDirection("/LEARN///")).toEqual(siteArtDirection("/learn"));
-    expect(siteArtDirection("/studio-other")).toBeNull();
-    expect(siteArtDirection("https://example.com/research")).toBeNull();
-  });
   it("provides local responsive assets within a 160 KB per-derivative budget", () => {
     for (const kind of new Set(Object.values(DESTINATION_ART))) {
       expect(artworkSources(kind)).toContain("640w");
@@ -44,10 +29,9 @@ describe("public creative art direction", () => {
   });
   it("keeps artwork CSS inside the public frame, with reduced-motion and contrast rules", () => {
     const css = readFileSync("apps/web/src/shared/components/site-experience/site-art-direction.css", "utf8");
-    const continuityCss = readFileSync("apps/web/src/shared/components/public-site-continuity.css", "utf8");
     expect(css).toContain("[data-site-experience]");
-    expect(css).toContain("details:not([open]) .site-creation-compass__brief { display: none; }");
-    expect(continuityCss).toContain(".public-site-demo:not([open]) > :not(summary) { display: none; }");
+    // 걷어 낸 '창작 연결' 띠·다음 작업 카드의 규칙이 다시 생기지 않는다.
+    expect(css).not.toMatch(/site-creation-compass|site-next-steps/u);
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain("forced-colors: active");
     expect(css).not.toMatch(/(?:^|\n)(?:body|html|:root)[\s{]/u);
@@ -78,33 +62,9 @@ describe("artwork study controls", () => {
   });
 });
 
-describe("contextual creation compass", () => {
-  it.each(["/sitemap", "/sitemap/all", "/sitemap/create", "/SITEMAP/REST/"])("메뉴 선택 %s 뒤에 다른 창작 안내를 쌓지 않는다", (path) => {
+describe("removed creation compass band", () => {
+  it.each(["/learn", "/discover", "/calendar", "/community", "/showcase", "/help", "/sitemap", "/create", "/studio/comic"])("%s 아래에 '창작 연결' 띠를 그리지 않는다", (path) => {
     const result = render(<MemoryRouter initialEntries={[path]}><SiteCreationCompass /></MemoryRouter>);
-    expect(result.container.innerHTML).toBe("");
-  });
-  it("다음 작업 행동을 기본 접힘 안내 안에 둔다", () => {
-    const result = render(<MemoryRouter initialEntries={["/learn"]}><SiteCreationCompass /></MemoryRouter>);
-    const details = result.container.querySelector("details");
-    expect(details?.hasAttribute("open")).toBe(false);
-    expect(details?.contains(screen.getByRole("link", { name: "캔버스에서 연습하기" }))).toBe(true);
-    const summary = result.container.querySelector("summary");
-    if (!summary) throw new Error("창작 활용 안내를 여는 요약이 없습니다");
-    fireEvent.click(summary);
-    expect(result.container.querySelector("details")?.hasAttribute("open")).toBe(true);
-    expect(screen.getByRole("link", { name: "캔버스에서 연습하기" }).getAttribute("href")).toBe("/studio?uiMode=simple");
-    expect(result.container.querySelector(".site-creation-compass__image img")?.getAttribute("sizes"))
-      .toBe("(max-width: 767px) calc(100vw - 58px), 150px");
-    expect(result.container.querySelector("video")).toBeNull();
-    fireEvent.click(summary);
-    expect(details?.hasAttribute("open")).toBe(false);
-  });
-  it.each(["/create", "/create?intent=my-story", "/CREATE/?intent=my-story"])("작품 시작 입력 %s 위에 다른 작업의 홍보를 표시하지 않는다", (path) => {
-    const result = render(<MemoryRouter initialEntries={[path]}><SiteCreationCompass /></MemoryRouter>);
-    expect(result.container.innerHTML).toBe("");
-  });
-  it("renders nothing on a studio route", () => {
-    const result = render(<MemoryRouter initialEntries={["/studio/comic"]}><SiteCreationCompass /></MemoryRouter>);
     expect(result.container.innerHTML).toBe("");
   });
 });

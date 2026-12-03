@@ -7,7 +7,7 @@
  * 4) 작업 환경 3종(1인 연재 / 5인 팀 / iPad+데스크톱) 툴 체인 전환 플로우
  */
 
-import { ArrowLeftRight, CheckCircle2, Grid3X3, ShieldCheck, Star } from "lucide-react";
+import { ArrowLeftRight, CheckCircle2, ShieldCheck, Star } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import { BenchmarkCoverageAndWorkflowPanels } from "./BenchmarkCoverageAndWorkflowPanels";
@@ -150,10 +150,6 @@ export function BenchmarkVisualMatrixSection(
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-              <Grid3X3 size={14} aria-hidden="true" />
-              <span>{copy.eyebrowHeatmap}</span>
-            </div>
             <h2 id="visual-heatmap-heading" className="mt-1.5 text-xl font-bold text-fg sm:text-2xl">
               {copy.heatmapHeading}
             </h2>
@@ -367,10 +363,6 @@ export function BenchmarkVisualMatrixSection(
         aria-labelledby="head-to-head-heading"
         className="ts-showcase-reveal rounded-3xl border border-line bg-panel p-5 sm:p-6"
       >
-        <div className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-          <ArrowLeftRight size={14} aria-hidden="true" />
-          <span>{copy.eyebrowH2h}</span>
-        </div>
         <h2 id="head-to-head-heading" className="mt-1.5 text-xl font-bold text-fg sm:text-2xl">
           {copy.h2hHeading}
         </h2>

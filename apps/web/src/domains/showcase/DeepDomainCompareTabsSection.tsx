@@ -9,8 +9,17 @@
  */
 
 import {
-  Box, Brush, Columns3, FileCode2, PenTool, RotateCcw,
-  Search, ShieldCheck, SlidersHorizontal, Table2, Users, X,
+  Box,
+  Brush,
+  Columns3,
+  FileCode2,
+  PenTool,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Users,
+  X,
 } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { useInRouterContext, useSearchParams } from "react-router-dom";
@@ -227,10 +236,6 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
       )}
     >
       <div className="space-y-2">
-        <div className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-          <Table2 size={14} aria-hidden="true" />
-          <span>{copy.eyebrow}</span>
-        </div>
         <h2 id="deep-domain-compare-heading" className="text-xl font-bold text-fg sm:text-2xl">
           {copy.heading}
         </h2>

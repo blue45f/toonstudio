@@ -100,15 +100,14 @@ export function StudioAssetHubPage() {
 
   return (
     <div data-studio-illustrated-surface="assets" data-route-ready="studio-assets" data-studio-asset-hub={view}>
-      <div className="border-b border-line bg-panel/75 backdrop-blur">
+      <div className="border-b border-line bg-panel">
         <Container size="wide" className="py-3">
           <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-3 lg:max-w-xs">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line text-fg-2">
                 <CurrentViewIcon size={18} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">TOONSTUDIO MATERIALS</p>
                 <p className="text-sm font-bold text-fg">{currentLabel}</p>
                 {projectId ? (
                   <p className="mt-0.5 truncate text-xs text-fg-3" title={projectId}>
@@ -132,7 +131,7 @@ export function StudioAssetHubPage() {
                         "inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-bold transition-colors",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                         active
-                          ? "bg-accent text-on-accent"
+                          ? "bg-raised text-fg ring-1 ring-line-strong"
                           : "text-fg-2 hover:bg-raised hover:text-fg",
                       )}
                     >

@@ -1,4 +1,5 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Box, FileUp, LayoutGrid, PenLine } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import Link from "@/shared/navigation/router-link";
 import {
@@ -7,8 +8,6 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
-
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioProjectLibraryFastStartStrip", ko, en);
 
@@ -16,48 +15,42 @@ const FAST_START_ITEMS = [
   {
     id: "webtoon-vertical",
     href: "/studio/new?kind=webtoon&template=webtoon-vertical",
-    tool: "pen",
-    domain: "draw",
+    icon: PenLine,
     labelKo: "세로 웹툰 시작",
     labelEn: "Start a webtoon",
     hintKo: "위아래로 읽는 웹툰",
     hintEn: "A story readers scroll through",
-    primary: true,
   },
   {
     id: "four-cut-classic",
     href: "/studio/new?kind=four-cut&template=four-cut-classic",
-    tool: "frame",
-    domain: "character",
+    icon: LayoutGrid,
     labelKo: "4컷 만화 시작",
     labelEn: "Start a 4-panel comic",
     hintKo: "네 칸으로 만드는 이야기",
     hintEn: "Tell a story in four panels",
-    primary: false,
   },
   {
     id: "bg3d-stage",
     href: "/studio/bg3d",
-    tool: "bg3d",
-    domain: "3d",
+    icon: Box,
     labelKo: "3D 장면 만들기",
     labelEn: "Build a 3D scene",
     hintKo: "배경과 캐릭터 배치",
     hintEn: "Arrange backgrounds and characters",
-    primary: false,
   },
   {
-    id: "psd-clip-import",
+    // 가져오기 화면(`/studio/import`)은 .clip을 받지 않는다(StudioImportIntake: ".clip 직접 가져오기는 아직 지원하지 않아요").
+    // 그래서 여기서도 CLIP을 약속하지 않는다.
+    id: "psd-image-import",
     href: "/studio/import",
-    tool: "layers",
-    domain: "collab",
+    icon: FileUp,
     labelKo: "원고 파일 불러오기",
     labelEn: "Import a manuscript",
-    hintKo: "PSD·CLIP 파일 가져오기",
-    hintEn: "Bring in a PSD or CLIP file",
-    primary: false,
+    hintKo: "PSD·이미지 파일 가져오기",
+    hintEn: "Bring in a PSD or image file",
   },
-] as const;
+] as const satisfies readonly { readonly icon: LucideIcon }[];
 
 export function StudioProjectLibraryFastStartStrip({
   className,
@@ -79,19 +72,16 @@ export function StudioProjectLibraryFastStartStrip({
       )}
     >
       {FAST_START_ITEMS.map((item) => {
+        const Icon = item.icon;
         return (
           <Link
             key={item.id}
             href={item.href}
             data-studio-fast-start-item={item.id}
-            data-spectrum-domain={item.domain}
-            className={cn(
-              "studio-vivid-start-tile group min-h-11 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              item.primary && "studio-vivid-start-tile--primary",
-            )}
+            className="studio-vivid-start-tile group min-h-11 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span className="studio-vivid-start-icon" aria-hidden="true">
-              <StudioToolArtwork tool={item.tool} variant="art" className="studio-library-start-tool" />
+              <Icon size={20} strokeWidth={1.6} />
             </span>
             <span className="studio-vivid-start-copy">
               <span className="studio-vivid-start-label">

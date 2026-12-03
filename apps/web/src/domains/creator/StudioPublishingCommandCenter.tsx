@@ -60,7 +60,6 @@ import {
   StudioPublishContextBanner,
   type PublishContext,
 } from "./StudioPublishContextBanner";
-import { StudioPublishVisualJourney } from "./StudioPublishVisualJourney";
 import { StudioPublishAccountReviewCard } from "./StudioPublishAccountReviewCard";
 import { StudioPublishResultReceipt } from "./StudioPublishResultReceipt";
 import { projectStudioPublishReceiptCommunity } from "./studio-publish-receipt-data";
@@ -234,7 +233,7 @@ export function StudioPublishingCommandCenter({
   const routeSeriesId = params.get("seriesId");
   const routeChallengeId = params.get("challengeId");
   const routeTitleId = params.get("titleId");
-  useDocumentTitle(workId ? "게시 설정 및 수정" : "게시 명령 센터");
+  useDocumentTitle(workId ? "게시 설정 및 수정" : "회차 게시");
 
   const [step, setStep] = useState<CommandStep>("content");
   const [publisherConfirmed, setPublisherConfirmed] = useState(false);
@@ -1531,37 +1530,25 @@ export function StudioPublishingCommandCenter({
         )}
       </div>
 
-      <header className="creator-workflow-topbar mb-5 overflow-hidden rounded-2xl border border-line bg-panel/50 p-5 sm:p-6">
-        <div className="flex flex-wrap items-start gap-4 md:flex-nowrap md:items-center md:justify-between">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {workId ? "게시 설정 및 작품 수정" : "게시 명령 센터"}
-            </h1>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
-              원고 준비부터 공개 범위, 예약 시각, 독자 정책, 공유 카드, 최종 사전검사까지 한 흐름에서 확인해요.
-            </p>
+      <header className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {workId ? "게시 설정 및 작품 수정" : "회차 게시"}
+        </h1>
+        <dl className="flex gap-5 text-sm text-fg-3">
+          <div className="flex items-baseline gap-1.5">
+            <dt>페이지</dt>
+            <dd className="numeral font-semibold text-fg">{pages.length}</dd>
           </div>
-          <div className="grid min-w-40 grid-cols-2 gap-2 rounded-xl border border-line bg-canvas/65 p-2 text-center text-xs">
-            <span className="rounded-lg bg-card/70 px-2 py-2 text-fg-3">
-              페이지 <strong className="numeral block text-base text-fg">{pages.length}</strong>
-            </span>
-            <span className="rounded-lg bg-card/70 px-2 py-2 text-fg-3">
-              검사 상태
-              <strong className={cn("numeral block text-base", pages.length === 0 ? "text-fg-2" : preflight.errors.length ? "text-bad" : "text-good")}>
-                {pages.length === 0 ? "준비 전" : `${preflight.errors.length}건`}
-              </strong>
-            </span>
+          <div className="flex items-baseline gap-1.5">
+            <dt>검사</dt>
+            <dd className={cn("font-semibold", pages.length === 0 ? "text-fg-2" : preflight.errors.length ? "text-bad" : "text-good")}>
+              {pages.length === 0 ? "준비 전" : `오류 ${preflight.errors.length}건`}
+            </dd>
           </div>
-        </div>
+        </dl>
       </header>
 
       <PublishSurfaceGuide surface="studio" />
-
-      <StudioPublishVisualJourney
-        activeStep={step}
-        disabled={workspaceLocked}
-        onSelect={(nextStep) => setStep(nextStep)}
-      />
 
       <StudioPublishContextBanner context={publishContext} />
       {handoffLoading ? (

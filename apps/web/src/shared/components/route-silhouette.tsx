@@ -78,26 +78,20 @@ function LearnSilhouette() {
   );
 }
 
+/** 홈 첫 화면은 전면 장면 릴이다: 위에 진행 막대 네 칸, 아래에 헤드라인 두 줄과 주 행동 하나. */
 function SiteHomeSilhouette() {
   return (
-    <div className="grid gap-5">
-      <div className="overflow-hidden rounded-[20px] border border-line bg-panel">
-        <div className="grid min-h-[420px] content-end gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:items-end">
-          <div className="grid max-w-[680px] content-end gap-3">
-            <S c="h-10 w-56" /><S c="h-4 w-72 max-w-full opacity-80" /><S c="mt-1 h-11 w-full max-w-lg" /><S c="h-11 w-2/3 max-w-sm" /><S c="h-4 w-full max-w-md opacity-80" />
-            <div className="mt-2 flex gap-2"><S c="h-8 w-28 rounded-full" /><S c="h-8 w-28 rounded-full opacity-80" /></div>
-            <S c="block h-[58px] w-full rounded-full" />
-          </div>
-          <div className="hidden rounded-2xl border border-line bg-card p-3.5 lg:block">
-            <div className="flex items-center gap-2.5"><S c="size-11 shrink-0 rounded-xl" /><S c="h-4 w-1/2" /></div>
-            <S c="mt-3 block h-4 w-full opacity-80" /><S c="mt-2 block h-4 w-5/6 opacity-80" /><S c="mt-3 block h-24 w-full rounded-xl opacity-90" /><S c="mt-3 block h-10 w-full rounded-xl" />
-          </div>
+    <div className="grid gap-6">
+      <div className="relative grid min-h-[calc(100svh-3.75rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-6 overflow-hidden bg-panel p-4 sm:p-6">
+        <div className="grid grid-cols-4 gap-1.5">{range(4).map((i) => <S key={i} c="block h-[3px] w-full rounded-full" />)}</div>
+        {/* 히어로 원고 무대: 폰은 글자 위 기운 종이 한 장, 넓은 화면은 오른쪽에 종이 한 장. */}
+        <S c="block aspect-square w-[min(100%,24rem)] -rotate-[5deg] self-start rounded-none md:absolute md:top-40 md:right-0 md:w-[min(46vw,40rem)]" />
+        <div className="grid max-w-[46rem] gap-3">
+          <S c="block h-11 w-3/4 sm:h-16" /><S c="block h-11 w-2/3 sm:h-16" /><S c="block h-4 w-2/3 max-w-sm opacity-80" />
+          <S c="mt-3 block h-14 w-full rounded-2xl sm:w-44" />
         </div>
       </div>
-      <S c="block h-12 w-full rounded-2xl" />
-      <div><S c="block h-5 w-44" /><div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-6">{range(6).map((i) => <S key={i} c="block aspect-[3/4] w-full rounded-xl" />)}</div></div>
-      <div><S c="block h-5 w-48" /><div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">{range(6).map((i) => <div key={i} className="overflow-hidden rounded-xl border border-line bg-card"><S c="block h-[76px] w-full rounded-none" /><S c="mx-2.5 mt-2.5 block h-3.5 w-4/5" /><S c="mx-2.5 mb-3 mt-1.5 block h-3 w-3/5 opacity-80" /></div>)}</div></div>
-      <div><S c="block h-5 w-32" /><div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">{range(6).map((i) => <S key={i} c="block h-[120px] w-full rounded-[10px]" />)}</div></div>
+      <div className="grid gap-3 px-4 sm:grid-cols-3 sm:px-6">{range(3).map((i) => <S key={i} c="block h-40 w-full rounded-2xl" />)}</div>
     </div>
   );
 }

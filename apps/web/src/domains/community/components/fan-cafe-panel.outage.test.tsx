@@ -52,7 +52,7 @@ describe("FanCafePanel outage states", () => {
     renderPanel();
 
     await waitFor(() => {
-      expect(screen.getByText("첫 대화를 기다리고 있어요")).toBeTruthy();
+      expect(screen.getByText("아직 글이 없어요")).toBeTruthy();
     });
     expect(screen.queryByRole("alert")).toBeNull();
   });

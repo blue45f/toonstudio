@@ -1,5 +1,7 @@
 import { Download, Loader2, RotateCcw, Trash2 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { createPortal } from "react-dom";
 
 import { createStudioRecoveryNewDrawingHref } from "./studio-recovery-notice-model";
 
@@ -20,6 +22,53 @@ export interface StudioRecoveryNoticeProps {
   readonly onDelete: () => void | Promise<void>;
 }
 
+const TITLE_SLOT_SELECTOR = "[data-studio-drawing-clarity-header]:not([data-studio-menubar-loading]) .studio-drawing-clarity-title";
+
+/** 자동 이어 열기 동안 제목 자리를 찾는다(뼈대가 실제 크롬으로 바뀌면 따라간다). */
+function useTitleSlot(active: boolean): HTMLElement | null {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!active) return;
+    const sync = () => setSlot(document.querySelector<HTMLElement>(TITLE_SLOT_SELECTOR));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.getElementById("studio-app-shell") ?? document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [active]);
+  return active ? slot : null;
+}
+
+const TITLE_TRIGGER_SELECTOR = "[data-studio-document-popover-trigger]";
+
+/**
+ * 점을 제목 단추 오른쪽 끝에 붙인다. 폰에서는 제목 자리가 내보내기 앞까지 늘어나 있어
+ * 자리 끝에 붙이면 내보내기 단추의 배지처럼 보인다. 단추를 못 찾으면 자리 끝(기본 클래스)에 둔다.
+ */
+function useTitleDotPlacement(slot: HTMLElement | null, dotRef: RefObject<HTMLSpanElement | null>) {
+  useLayoutEffect(() => {
+    const dot = dotRef.current;
+    if (!slot || !dot) return;
+    const place = () => {
+      const trigger = slot.querySelector<HTMLElement>(TITLE_TRIGGER_SELECTOR);
+      if (!trigger) {
+        dot.style.removeProperty("left");
+        dot.style.removeProperty("inset-inline-end");
+        return;
+      }
+      const slotBox = slot.getBoundingClientRect(), triggerBox = trigger.getBoundingClientRect();
+      dot.style.setProperty("inset-inline-end", "auto");
+      dot.style.left = `${Math.round(triggerBox.right - slotBox.left - 10)}px`;
+    };
+    place();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(place);
+    observer.observe(slot);
+    const trigger = slot.querySelector(TITLE_TRIGGER_SELECTOR);
+    if (trigger) observer.observe(trigger);
+    return () => observer.disconnect();
+  }, [slot, dotRef]);
+}
+
 const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50";
 
 export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, onBackup, onDelete }: StudioRecoveryNoticeProps) {
@@ -36,6 +85,10 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
   const automaticRestoreAttemptedRef = useRef(false);
   const busyRef = useRef(false);
   const safeActionRef = useRef<HTMLButtonElement>(null);
+  const automaticRestoreActive = blockedReason === null && autoRestore && !automaticRestoreSettled;
+  const titleSlot = useTitleSlot(automaticRestoreActive);
+  const titleDotRef = useRef<HTMLSpanElement>(null);
+  useTitleDotPlacement(titleSlot, titleDotRef);
 
   useEffect(() => {
     if (blockedReason !== null || !autoRestore || automaticRestoreAttemptedRef.current) return;
@@ -83,27 +136,26 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
     }
   }
 
-  const automaticRestoreActive = blockedReason === null && autoRestore && !automaticRestoreSettled;
   if (automaticRestoreActive) {
-    return (
-      <section
+    // 전폭 띠 대신 제목 자리의 작은 점(움직임 없음). 자리가 없으면 한 줄로.
+    const heading = t("studio.brushCanvasStatus.canvas.recoveryLoadingHeading", "마지막 작업을 이어 여는 중이에요");
+    const status = (
+      <span
+        ref={titleSlot ? titleDotRef : undefined}
         data-studio-recovery-notice
         data-studio-auto-resume="true"
-        aria-labelledby={titleId}
+        role="status"
+        aria-live="polite"
         aria-busy="true"
-        className="mb-3 min-w-0 rounded-xl border border-accent/20 bg-panel p-3 text-xs text-fg"
+        className={titleSlot
+          ? "pointer-events-none absolute end-0.5 top-1 z-[2] block size-2 rounded-full bg-accent"
+          : "mb-2 inline-flex w-fit max-w-full items-center gap-2 text-xs text-fg-2"}
       >
-        <div className="flex min-w-0 items-center gap-3" role="status" aria-live="polite">
-          <Loader2 size={17} className="shrink-0 animate-spin text-accent motion-reduce:animate-none" aria-hidden />
-          <div className="min-w-0">
-            <h2 id={titleId} className="font-bold">{t("studio.brushCanvasStatus.canvas.recoveryLoadingHeading", "마지막 작업을 이어 여는 중이에요")}</h2>
-            <p className="mt-1 leading-relaxed text-fg-2">
-              {bt("안전하게 저장된 같은 그림이면 묻지 않고 자동으로 이어서 열어요.", "The same drawing reopens automatically once its saved copy is verified.")}
-            </p>
-          </div>
-        </div>
-      </section>
+        {titleSlot ? null : <span aria-hidden className="size-2 shrink-0 rounded-full bg-accent" />}
+        <span className={titleSlot ? "sr-only" : "min-w-0 truncate"}>{heading}</span>
+      </span>
     );
+    return titleSlot ? createPortal(status, titleSlot) : status;
   }
 
   const blockedDescription = blockedReason === "revision-mismatch"

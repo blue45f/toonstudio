@@ -24,7 +24,7 @@ export function LearningRecordsPage() {
   return (
     <div className="learn-page" lang="ko">
       <header className="learn-lesson-header">
-        <p className="learn-eyebrow">LEARNING RECORDS</p><h1>배운 과정도,<br />내 기록으로 남기세요.</h1>
+        <h1>배운 과정도,<br />내 기록으로 남기세요.</h1>
         <p className="learn-intro">진행률·메모·북마크를 직접 백업하고 다른 브라우저에서도 이어 가세요. 계정 동기화가 아닌 파일 기반 복원이에요.</p>
       </header>
       {/* 페이지 레벨 학습 현황 요약 */}

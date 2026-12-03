@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { useState } from "react";
@@ -249,21 +249,18 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     }
     expect(symmetryBtn.getAttribute("aria-pressed")).toBe("false");
 
-    // 브러시 랩 (펜·잉크 아이콘 18x18 aria-hidden 포함)
+    // 브러시 랩: 작은 조작이라 그림(webp) 대신 선 아이콘(aria-hidden svg)만 쓴다.
     const brushLabBtn = screen.getByRole("button", { name: "브러시 랩" });
-    const brushIcon = brushLabBtn.querySelector("img");
-    expect(brushIcon?.getAttribute("src")).toBe(
-      "/brand/luminous-atelier-20261114/icon-studio-pen-ink.webp",
-    );
-    expect(brushIcon?.getAttribute("width")).toBe("18");
-    expect(brushIcon?.getAttribute("height")).toBe("18");
-    expect(brushIcon?.getAttribute("aria-hidden")).toBe("true");
+    expect(brushLabBtn.querySelector("img")).toBeNull();
+    expect(brushLabBtn.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(brushLabBtn.hasAttribute("title")).toBe(false);
     fireEvent.click(brushLabBtn);
     expect(openBrushStudio).toHaveBeenCalledWith(brushLabBtn);
 
-    // 모바일 폭 가이드 (690·720px title 안내)
+    // 모바일 폭 가이드 (690·720px 안내는 툴팁 설명 한 줄, title 속성 없음)
     const guideBtn = screen.getByRole("button", { name: "모바일 폭 가이드" });
-    expect(guideBtn.getAttribute("title")).toContain("690·720px");
+    expect(guideBtn.getAttribute("data-tooltip-description")).toContain("690·720px");
+    expect(guideBtn.hasAttribute("title")).toBe(false);
     expect(guideBtn.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(guideBtn);
     expect(guideBtn.getAttribute("aria-pressed")).toBe("true");
@@ -356,7 +353,10 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
 
     const increase = screen.getByRole("button", { name: "브러시 크기 키우기" });
     expect(increase.getAttribute("aria-keyshortcuts")).toBe("Alt+J");
-    expect(increase.title).toBe("브러시 크기 키우기 · Alt+J");
+    // 툴팁은 이름 + 키캡(title 속성 없이). 낭독은 aria-keyshortcuts가 맡는다.
+    expect(increase.getAttribute("data-tooltip")).toBe("브러시 크기 키우기");
+    expect(increase.getAttribute("data-tooltip-shortcut")).toBe("Alt+J");
+    expect(increase.hasAttribute("title")).toBe(false);
     expect(screen.getByRole("button", { name: "브러시 크기 줄이기" }).hasAttribute("aria-keyshortcuts")).toBe(false);
     const colorPicker = screen.getByLabelText("주 색 선택") as HTMLInputElement;
     expect(colorPicker.value).toBe("#1e293b");
@@ -428,7 +428,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(quickShapeBtn.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("비활성화된 두께·배율·편집 잠금 컨트롤이 모두 명시적 사유(title·aria-describedby)를 제공한다", () => {
+  it("비활성화된 두께·배율·편집 잠금 컨트롤이 모두 명시적 사유(툴팁·aria-describedby)를 제공한다", () => {
     const session = createErgonomicsSession({
       activeSurfaceReviewLocked: true,
       strokeWidth: 1,
@@ -440,7 +440,9 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     for (const button of [shrink, zoom]) {
       expect(button.matches(":disabled")).toBe(true);
       expect(button.getAttribute("data-studio-disabled-reason")).toBeTruthy();
-      expect(button.getAttribute("title")).toBeTruthy();
+      // 이유는 툴팁(data-studio-disabled-reason이 설명 자리)과 aria-describedby로 닿는다. title 속성은 쓰지 않는다.
+      expect(button.getAttribute("data-tooltip")).toBeTruthy();
+      expect(button.hasAttribute("title")).toBe(false);
       const descId = button.getAttribute("aria-describedby");
       expect(descId).toBeTruthy();
       expect(document.getElementById(descId!)?.textContent?.trim()).toBeTruthy();
@@ -517,5 +519,190 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     });
     expect(pill.textContent).toContain("일반 지우개");
     expect(pill.textContent).not.toContain("매끈한 펜");
+  });
+
+  describe("간단히 밀도 — 옵션 줄은 손에 든 도구 것만", () => {
+    it("펜: 브러시·색·`옵션 · N개 켜짐`·배율만 남기고 보조 토글·두께 스테퍼·5단계·보기 도우미는 줄에서 뺀다", () => {
+      render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({ uiDensityMode: "simple", setColor: vi.fn(), color: "#111111", stabilizer: 2 })} />);
+      const bar = document.querySelector<HTMLElement>("[data-studio-quick-ergonomics='true']")!;
+      expect(bar.dataset.studioContextAux).toBe("popover");
+      expect(bar.dataset.studioActiveDrawMode).toBe("pen");
+      expect(screen.getByRole("button", { name: /^현재 도구 / })).toBeTruthy();
+      expect(screen.getByLabelText("주 색 선택")).toBeTruthy();
+      const options = screen.getByRole("button", { name: /^옵션 · \d+개 켜짐 · 보조 도구 펼치기/ });
+      expect(options.textContent).toContain("옵션 ·");
+      expect(screen.getByRole("button", { name: /^배율 150% · 캔버스 배율 150%/ })).toBeTruthy();
+      for (const gone of [/브러시 크기 줄이기/, /손떨림 보정/, /도형 스냅/, /① 콘티·컷/, /퀵 휠/, /Zen 캔버스/, /미리보기·조명/, /오른손잡이/, /미니 독/]) {
+        expect(screen.queryByRole("button", { name: gone }), String(gone)).toBeNull();
+      }
+    });
+
+    it("`옵션`을 누르면 같은 토글이 팝오버로 뜨고 Esc로 닫으며 초점을 돌려준다", () => {
+      const onToggleQuickShapeSnap = vi.fn();
+      const session = createErgonomicsSession({ uiDensityMode: "simple", onToggleQuickShapeSnap });
+      render(<StudioDrawingQuickErgonomicsBar session={session} />);
+      const options = screen.getByRole("button", { name: /^옵션 · / });
+      expect(options.getAttribute("aria-expanded")).toBe("false");
+      fireEvent.click(options);
+      const popover = screen.getByRole("group", { name: "그리기 옵션" });
+      expect(options.getAttribute("aria-expanded")).toBe("true");
+      expect(options.getAttribute("aria-controls")).toBe(popover.id);
+      fireEvent.click(screen.getByRole("button", { name: /도형 스냅/ }));
+      expect(onToggleQuickShapeSnap).toHaveBeenCalledWith(false);
+      fireEvent.click(screen.getByRole("button", { name: /크기 고정/ }));
+      expect(session.studioOptionsBarsHandlers?.toggleSizeLock).toHaveBeenCalledTimes(1);
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("group", { name: "그리기 옵션" })).toBeNull();
+      expect(document.activeElement).toBe(options);
+    });
+
+    it("선택 도구: 그리기 옵션이 없으니 브러시·색·옵션을 보이지 않고 배율만 남긴다", () => {
+      render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({ uiDensityMode: "simple", tool: "select", setColor: vi.fn() })} />);
+      expect(document.querySelector("[data-studio-quick-ergonomics='true']")?.getAttribute("data-studio-active-draw-mode")).toBe("inactive");
+      expect(screen.queryByRole("button", { name: /^현재 도구 / })).toBeNull();
+      expect(screen.queryByLabelText("주 색 선택")).toBeNull();
+      expect(screen.queryByRole("button", { name: /^옵션 · / })).toBeNull();
+      expect(screen.getByRole("button", { name: /^배율 150%/ })).toBeTruthy();
+    });
+
+    it("채우기(선택 도구 위 채우기 모드): 색을 쓰니 색 칩만 보이고 브러시·옵션은 없다", () => {
+      render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({ uiDensityMode: "simple", tool: "select", advancedFillArmed: true, setColor: vi.fn() })} />);
+      expect(screen.getByLabelText("주 색 선택")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /^현재 도구 / })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^옵션 · / })).toBeNull();
+    });
+
+    it("`배율 ⌄` 메뉴가 원고 전체 보기·100%·확대·축소를 부른다", () => {
+      const zoomToFit = vi.fn();
+      const session = createErgonomicsSession({ uiDensityMode: "simple", studioMenubarContentHandlers: { zoomToFit } });
+      render(<StudioDrawingQuickErgonomicsBar session={session} />);
+      const open = () => fireEvent.click(screen.getByRole("button", { name: /^배율 150%/ }));
+      open();
+      fireEvent.click(screen.getByRole("button", { name: /원고 전체 보기/ }));
+      expect(zoomToFit).toHaveBeenCalledTimes(1);
+      open();
+      fireEvent.click(screen.getByRole("button", { name: /실제 크기 100%/ }));
+      expect(session.studioToolBeltContentHandlers?.setActualPixelView).toHaveBeenCalledTimes(1);
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "확대" }));
+      open();
+      fireEvent.click(screen.getByRole("button", { name: "축소" }));
+      const updates = vi.mocked(session.setZoom).mock.calls.map(([action]) => (typeof action === "function" ? action(1) : action));
+      expect(updates).toEqual([1.25, 0.8]);
+    });
+
+    it("줄에서 뺀 토글을 검색 실행용 처리기로 올려 보내고, 잠금 중에는 그대로 막는다", () => {
+      const onOptionActions = vi.fn();
+      const session = createErgonomicsSession({ uiDensityMode: "simple", stabilizer: 1 });
+      const view = render(<StudioDrawingQuickErgonomicsBar session={session} onOptionActions={onOptionActions} />);
+      const actions = onOptionActions.mock.calls.at(-1)?.[0];
+      expect(actions.blocked).toBe(false);
+      expect(actions.run("stabilizer")).toBe(true);
+      expect(session.setStabilizer).toHaveBeenCalledTimes(1);
+      expect(actions.run("size-lock")).toBe(true);
+      expect(session.studioOptionsBarsHandlers?.toggleSizeLock).toHaveBeenCalledTimes(1);
+      expect(actions.run("symmetry")).toBe(true);
+      expect(session.changeStudioSymmetryType).toHaveBeenCalledTimes(1);
+      view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, activeSurfaceReviewLocked: true }} onOptionActions={onOptionActions} />);
+      expect(onOptionActions.mock.calls.at(-1)?.[0].blocked).toBe(true);
+      view.unmount();
+      expect(onOptionActions.mock.calls.at(-1)?.[0]).toBeNull();
+    });
+
+    it("`옵션` 팝오버의 값 고르기는 누를 때마다 도는 칩 대신 값이 모두 보이는 분절 단추이고 방향키로 고른다", () => {
+      const session = createErgonomicsSession({ uiDensityMode: "simple", stabilizer: 1, symmetryType: "none" });
+      render(<StudioDrawingQuickErgonomicsBar session={session} />);
+      fireEvent.click(screen.getByRole("button", { name: /^옵션 · / }));
+      const popover = screen.getByRole("group", { name: "그리기 옵션" });
+      const stabilizer = within(popover).getByRole("radiogroup", { name: "손떨림 보정" });
+      expect(within(stabilizer).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["꺼짐", "약함", "표준", "강함"]);
+      const checked = within(stabilizer).getByRole("radio", { checked: true });
+      expect(checked.textContent).toBe("약함");
+      // 고른 칸 하나만 Tab 자리(로빙 tabindex). 오른쪽 방향키로 다음 값을 바로 고른다.
+      expect(within(stabilizer).getAllByRole("radio").map((radio) => radio.tabIndex)).toEqual([-1, 0, -1, -1]);
+      fireEvent.keyDown(checked, { key: "ArrowRight" });
+      expect(session.setStabilizer).toHaveBeenLastCalledWith(2);
+      fireEvent.keyDown(checked, { key: "Home" });
+      expect(session.setStabilizer).toHaveBeenLastCalledWith(0);
+      const symmetry = within(popover).getByRole("radiogroup", { name: "대칭" });
+      expect(within(symmetry).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["끔", "좌우", "상하", "방사", "만화경", "실크"]);
+      fireEvent.click(within(symmetry).getByRole("radio", { name: "상하" }));
+      expect(session.changeStudioSymmetryType).toHaveBeenLastCalledWith("horizontal");
+      for (const name of ["필압", "필기음", "펜촉 효과", "실물 질감"]) {
+        expect(within(popover).getByRole("radiogroup", { name }), name).toBeTruthy();
+      }
+      // 같은 값을 두 번 내보이지 않는다: 도는 칩(대칭·보정·필압·필기음)은 팝오버에 없고, 켬/끔 칩과 엔진 상태는 그대로다.
+      expect(within(popover).queryByRole("button", { name: "대칭" })).toBeNull();
+      expect(popover.querySelector("[data-studio-foley-preset], [data-studio-pressure-preset], .studio-drawing-stabilizer-slider")).toBeNull();
+      expect(within(popover).getByRole("button", { name: "도형 스냅" })).toBeTruthy();
+      expect(within(popover).getByRole("button", { name: "엔진 상태" })).toBeTruthy();
+    });
+
+    it("잠금 중에는 보정·필압 분절 단추가 비활성이고 이유를 가리킨다", () => {
+      render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({ uiDensityMode: "simple", activeSurfaceReviewLocked: true })} />);
+      fireEvent.click(screen.getByRole("button", { name: /^옵션 · / }));
+      const stabilizer = screen.getByRole("radiogroup", { name: "손떨림 보정" });
+      expect(within(stabilizer).getAllByRole("radio").every((radio) => (radio as HTMLButtonElement).disabled)).toBe(true);
+      expect(document.getElementById(stabilizer.getAttribute("aria-describedby") ?? "")?.textContent).toContain("검수 잠금");
+    });
+
+    it("퀵 휠 새 슬롯(보정·도형 스냅·크기 고정·대칭·웹툰 폭 가이드)이 옵션 줄과 같은 처리기를 부른다", async () => {
+      const setShowWebtoonGuides = vi.fn();
+      const onToggleQuickShapeSnap = vi.fn();
+      const session = createErgonomicsSession({
+        uiDensityMode: "simple",
+        setShowWebtoonGuides,
+        onToggleQuickShapeSnap,
+        quickMenuSlots: [
+          { index: 0, actionId: "cycle-stabilizer", labelKo: "손떨림 보정 바꾸기" },
+          { index: 1, actionId: "toggle-quickshape", labelKo: "도형 스냅" },
+          { index: 2, actionId: "toggle-size-lock", labelKo: "크기 고정" },
+          { index: 3, actionId: "cycle-symmetry", labelKo: "대칭 바꾸기" },
+          { index: 4, actionId: "toggle-webtoon-guides", labelKo: "웹툰 폭 가이드" },
+          { index: 5, actionId: "fit-canvas", labelKo: "화면 맞춤" },
+        ],
+      });
+      render(<StudioDrawingQuickErgonomicsBar session={session} />);
+      const pick = async (name: string) => {
+        fireEvent.keyDown(window, { key: "q" });
+        const slot = await screen.findByRole("menuitem", { name });
+        // 옵션 줄에서 온 슬롯은 그림 스프라이트 없이 선 아이콘만 쓴다.
+        expect(slot.querySelector("img")).toBeNull();
+        fireEvent.click(slot);
+      };
+      await pick("1. 손떨림 보정 바꾸기");
+      expect(session.setStabilizer).toHaveBeenCalledTimes(1);
+      await pick("2. 도형 스냅");
+      expect(onToggleQuickShapeSnap).toHaveBeenLastCalledWith(false);
+      await pick("3. 크기 고정");
+      expect(session.studioOptionsBarsHandlers?.toggleSizeLock).toHaveBeenCalledTimes(1);
+      await pick("4. 대칭 바꾸기");
+      expect(session.changeStudioSymmetryType).toHaveBeenLastCalledWith("vertical");
+      await pick("5. 웹툰 폭 가이드");
+      expect(setShowWebtoonGuides).toHaveBeenCalledTimes(1);
+    });
+
+    it("영어 화면에서는 휠 슬롯 이름도 영어다", async () => {
+      useI18n.setState({ lang: "en" });
+      render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession({
+        uiDensityMode: "simple",
+        quickMenuSlots: [
+          { index: 0, actionId: "cycle-symmetry", labelKo: "대칭 바꾸기" },
+          { index: 1, actionId: "flip-canvas-h", labelKo: "좌우 반전" },
+          { index: 2, actionId: "undo", labelKo: "실행 취소" },
+          { index: 3, actionId: "redo", labelKo: "다시 실행" },
+          { index: 4, actionId: "eyedropper", labelKo: "스포이드" },
+          { index: 5, actionId: "fit-canvas", labelKo: "화면 맞춤" },
+        ],
+      })} />);
+      fireEvent.keyDown(window, { key: "q" });
+      expect(await screen.findByRole("menuitem", { name: "1. Change symmetry" })).toBeTruthy();
+      expect(screen.getByRole("menuitem", { name: "2. Flip view" })).toBeTruthy();
+    });
+
+    it("퀵 휠 '화면 맞춤'은 100%가 아니라 원고 전체 보기로 간다", () => {
+      const src = readFileSync(resolve(__dirname, "StudioDrawingQuickErgonomicsBar.tsx"), "utf8");
+      expect(src).toContain('actionId === "fit-canvas") { fitCanvas(); }');
+    });
   });
 });

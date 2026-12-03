@@ -144,9 +144,12 @@ export function MobileHeaderNavigation({
   const mobileTabs = [...mobileSiteTabsForPath(pathname), SITE_NAVIGATION_ITEMS.allMenu];
   const resolvedPurposeHref = currentPurposeHref === undefined ? siteMobilePurposeHref(pathname) : currentPurposeHref;
   const canonicalPath = canonicalSitePath(pathname);
+  // 자료·성장(창작 기회 등)과 쉬어가기(오늘의 영감 등) 묶음의 화면은 더보기 시트로만 닿는다.
+  // 경로 분류가 만들기 목적으로 잡혀 있어도 '내 작업'을 켜지 않고, 다른 더보기 안쪽 화면과 같이 '더보기'를 켠다.
+  const browseGroup = currentGroupId === "grow" || currentGroupId === "rest";
   const activeTabId = canonicalPath === "/" ? "home"
     : canonicalPath === "/create" ? "make"
-      : resolvedPurposeHref === "/studio" ? "studio"
+      : !browseGroup && resolvedPurposeHref === "/studio" ? "studio"
         : canonicalPath === "/sitemap" || canonicalPath.startsWith("/sitemap/") || resolvedPurposeHref !== null || currentGroupId !== null ? "all-menu"
           : null;
   const activeTabIndex = mobileTabs.findIndex((item) => item.id === activeTabId);
@@ -243,7 +246,7 @@ export function MobileHeaderNavigation({
             aria-hidden="true"
             data-mobile-menu-backdrop="true"
             onPointerDown={closeMenu}
-            className="absolute inset-0 bg-canvas/75 backdrop-blur-md motion-safe:animate-fade-up"
+            className="absolute inset-0 bg-canvas/75 motion-safe:animate-fade-up"
           />
           <div
             ref={panelRef}
@@ -256,9 +259,9 @@ export function MobileHeaderNavigation({
             data-site-menu-panel="true"
             data-journey-stage={currentRole.stageNumber}
             data-accent-tone={currentRole.accentTone}
-            className="absolute inset-x-0 top-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain border-b border-line-strong bg-canvas/95 shadow-2xl backdrop-blur-2xl motion-safe:animate-fade-up"
+            className="absolute inset-x-0 top-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain border-b border-line-strong bg-canvas shadow-2xl motion-safe:animate-fade-up"
           >
-            <div className="sticky top-0 z-10 border-b border-line/60 bg-canvas/92 backdrop-blur-2xl">
+            <div className="sticky top-0 z-10 border-b border-line bg-canvas">
               <div className="mx-auto flex min-h-[4.5rem] max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <ToonStudioMark className="size-10 rounded-[0.85rem]" />
@@ -310,7 +313,7 @@ export function MobileHeaderNavigation({
                       className={cx(
                         "group flex min-h-12 items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-semibold outline-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                         active
-                          ? "border-accent/40 bg-accent text-on-accent"
+                          ? "border-accent bg-raised text-fg"
                           : "border-line bg-card/70 text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"
                       )}
                     >
@@ -318,20 +321,12 @@ export function MobileHeaderNavigation({
                         size={17}
                         className={
                           active
-                            ? "text-on-accent"
-                            : "text-fg-3 group-hover:text-accent"
+                            ? "text-accent"
+                            : "text-fg-3 group-hover:text-fg-2"
                         }
                       />
                       <span className="min-w-0 break-words">{label}</span>
-                      <span
-                        aria-hidden="true"
-                        className={cx(
-                          "ml-auto text-xs",
-                          active ? "text-on-accent/75" : "text-fg-3"
-                        )}
-                      >
-                        ↗
-                      </span>
+                      <span aria-hidden="true" className="ml-auto text-xs text-fg-3">↗</span>
                     </Link>
                   );
                 })}

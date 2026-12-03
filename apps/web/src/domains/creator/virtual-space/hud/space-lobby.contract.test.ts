@@ -3,21 +3,19 @@ import { describe, expect, it } from "vitest";
 
 const lobbyCss = readFileSync(new URL("./space-lobby.css", import.meta.url), "utf8");
 const spaceCss = readFileSync(new URL("../studio-virtual-space.css", import.meta.url), "utf8");
-const artStyleSource = readFileSync(new URL("../studio-virtual-space-art-style.ts", import.meta.url), "utf8");
+const lobbySource = readFileSync(new URL("../StudioVirtualSpaceEntryLobby.tsx", import.meta.url), "utf8");
 
-describe("입장 로비 구조 계약 (웨이브 2)", () => {
-  it("무대가 주인공인 비율과 월드 아트 장면을 유지한다", () => {
-    expect(lobbyCss).toContain("grid-template-columns: minmax(0, 1.6fr) minmax(330px, .9fr)");
-    expect(lobbyCss).toContain(".space-lobby__scene");
-    expect(lobbyCss).toContain("object-fit: cover");
-    expect(lobbyCss).toContain("object-position: 61% 73%");
-  });
-
-  it("월드 미리보기 초점은 스타일별 실측 레지스트리를 정본으로 한다 (W5-T7)", () => {
-    expect(artStyleSource).toContain("STUDIO_VIRTUAL_LOBBY_PREVIEW_FOCUS");
-    for (const key of ["sky-island", "webtoon", "pastel", "retro", "ink", "neon"]) {
-      expect(artStyleSource).toContain(`"${key}": { x: 61,`);
-    }
+describe("입장 로비 구조 계약", () => {
+  it("두 면 비율을 유지하고, 배경 그림·빛 번짐·유리 효과 없이 평평한 면으로 그린다", () => {
+    expect(lobbyCss).toContain("grid-template-columns: minmax(260px, 400px) minmax(330px, 520px)");
+    // 로비 배경에 월드 그림을 깔던 장면 레이어와 강조색 원형 번짐을 걷었다(생성형 그림 없이 글과 단추로).
+    expect(lobbyCss).not.toContain(".space-lobby__scene");
+    expect(lobbyCss).not.toContain("radial-gradient");
+    expect(lobbyCss).not.toMatch(/backdrop-filter:\s*blur/u);
+    expect(lobbyCss).not.toContain("space-lobby__kicker");
+    // 입력 없이 반복하는 움직임(캐릭터 둥실 반복)도 두지 않는다.
+    expect(lobbyCss).not.toContain("infinite");
+    expect(lobbySource).not.toMatch(/<img\b/u);
   });
 
   it("입력 카드는 뷰포트 높이 안에서 내부 스크롤로 완결되고 입장 버튼이 sticky로 남는다", () => {

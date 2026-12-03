@@ -85,7 +85,9 @@ test("failed new filters never display the preceding filter's rows", async ({ pa
   await expect(page.locator(".fb-post")).toHaveCount(1);
   await page.getByLabel("제보 검색").fill("새로운 조건");
   await page.getByRole("button", { name: "검색", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.");
+  // 초안 없이 검색(읽기)만 실패했으므로 입력 보존 문장은 붙지 않는다.
+  await expect(page.getByRole("alert")).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없어요.");
+  await expect(page.getByRole("alert")).not.toContainText("입력한 내용은 그대로 유지돼요.");
   await expect(page.getByRole("alert")).not.toContainText("검색 실패");
   expect(failedReads).toBe(3);
   await expect(page.locator(".fb-post")).toHaveCount(0);

@@ -174,6 +174,23 @@ export const studioCanvasDropUnsupportedMessage = (): string => translateBilingu
   "This file can't be dropped on the canvas. Drop an image (PNG, JPEG, WebP, SVG, GIF, BMP, TGA, TIFF), a document (PSD, ORA, CBZ, WILL, CLIP), a 3D scene (.glb, .gltf, .obj, .skp), a character/motion (.vrm, .vrma), or a brush pack (.abr, .myb, .kpp, .sut, .sutg, .bundle).",
 );
 
+const upperList = (extensions: ReadonlySet<string>): string => [...extensions].map((ext) => ext.toUpperCase()).join("·");
+
+/**
+ * 끌어 오는 동안 놓을 수 없는 파일이면 바로 보여 줄 짧은 안내. 형식 목록은 위 확장자 집합에서 만든다
+ * (이미지 확장자는 길어서 '이미지'로 묶는다).
+ */
+export const studioCanvasDropRejectHint = (): string => {
+  const documents = [...PSD_EXTENSIONS, ...INTERCHANGE_EXTENSIONS].map((ext) => ext.toUpperCase()).join("·");
+  const scene = upperList(SCENE_3D_EXTENSIONS);
+  const character = upperList(new Set([...CHARACTER_VRM_EXTENSIONS, ...MOTION_VRMA_EXTENSIONS]));
+  return translateBilingualPair(
+    COPY_SCOPE,
+    `이 형식은 놓을 수 없어요 · 이미지, ${documents}, 3D(${scene}), ${character}, 브러시 팩`,
+    `This file type can't be dropped · images, ${documents}, 3D (${scene}), ${character}, brush packs`,
+  );
+};
+
 export const studioCanvasDropEmptyFileMessage = (): string => translateBilingualPair(
   COPY_SCOPE,
   "비어 있는 파일은 불러올 수 없어요. 파일 내용을 확인한 뒤 다시 놓아 주세요.",
@@ -544,7 +561,9 @@ export function handleStudioCanvasDragOver(e: DragEvent): void {
   const target = e.currentTarget;
   if (!(target instanceof HTMLElement)) return;
   if (!canInsert) {
+    // 놓을 수 없는 파일: 놓기 전에 이유를 보이게 한다(표시는 데이터셋만 바꿔 React 렌더 0).
     clearStudioDropIndicator(target);
+    target.dataset.studioAssetDropActive = "reject";
     return;
   }
   const rect = target.getBoundingClientRect();

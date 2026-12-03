@@ -165,7 +165,9 @@ test("같은 원고에서 간단한 그리기와 퀵·일반 모드를 전환하
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/create", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "캔버스 열기", exact: true }).click();
+  // "바로 그리기"는 세로 웹툰 원고를 연다. 이 시험은 그림(draw) 작업공간 원고가 필요하므로 보조 선택인 가로 스케치로 연다.
+  await page.getByText("다른 규격과 도구 보기", { exact: true }).click();
+  await page.getByRole("link", { name: "가로 스케치 열기", exact: true }).click();
   await expect(page).toHaveURL(/\/studio\/p\/[^/]+\/d\/[^?]+\?.*\broom=/, { timeout: 60_000 });
   const ownerUrl = new URL(page.url());
   const manuscript = ownerUrl.pathname;
@@ -306,7 +308,7 @@ test("원고 파일·편집 메뉴에서 실행한 작업과 레이어·출고 �
   await output.getByRole("button", { name: "출력 설정 닫기" }).click();
   await expect(file).toBeFocused();
 
-  const directExport = quick.locator("..").getByRole("button", { name: "출고", exact: true });
+  const directExport = quick.locator("..").getByRole("button", { name: "내보내기", exact: true });
   await directExport.click();
   await expect(output).toBeVisible();
   await page.keyboard.press("Escape");

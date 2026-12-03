@@ -35,7 +35,7 @@ export default function SketchSprint({ seed }: PlayGameProps) {
   };
   return <div className="play-lab-content">
     <div className="play-exercise-heading">
-      <div><span className="play-eyebrow">DRAWING SPRINT · ORIGINAL PROMPT</span><h2>{title}</h2><p>{constraint}</p></div>
+      <div><h2>{title}</h2><p>{constraint}</p></div>
       <button type="button" className="play-button" onClick={() => { setValue({ ...draft, offset: (draft.offset + 1) % 100000 }); setRunId(freshSeed()); setRecorded(false); setMessage("새 주제를 골랐어요. 그리던 그림은 그대로 유지돼요."); }}><Shuffle size={16} />다른 주제</button>
     </div>
     <div className="play-timer-strip">

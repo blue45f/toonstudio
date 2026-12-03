@@ -1,6 +1,8 @@
+import { isHTTPError } from "ky";
 import { useEffect, useState } from "react";
 
-import { api, httpStatus, toAppApiError, type AppApiError } from "@/platform/api";
+import { api, httpStatus, READ_RETRY, toAppApiError } from "@/platform/api";
+import type { ApiReadRetryOptions, AppApiError } from "@/platform/api";
 import { isAbortError } from "@/platform/api-error";
 
 // 404 를 흐름 제어(notFound)로 다루기 위한 센티넬 에러. 일반 에러와 구분한다.
@@ -46,6 +48,54 @@ function initialState<T>(url: string | null): ResourceState<T> {
   };
 }
 
+/** 공개 읽기 화면이 서버의 대기 지시를 기다려 주는 한도. 이보다 길면 기다리지 않고 오류 상태로 넘긴다. */
+const RESOURCE_RETRY_WAIT_LIMIT_MS = 2_000;
+/** reset 계열 헤더 값이 이 초 이상이면 남은 시간이 아니라 시각(epoch 초)이다. ky의 판정과 같다. */
+const RESET_EPOCH_SECONDS_FLOOR = 1_000_000_000;
+
+function retryTimingToMs(value: string, allowEpoch: boolean, now: number): number | null {
+  if (/^\d+$/u.test(value)) {
+    const seconds = Number(value);
+    const ms = allowEpoch && seconds >= RESET_EPOCH_SECONDS_FLOOR ? seconds * 1_000 - now : seconds * 1_000;
+    return Math.max(0, ms);
+  }
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? null : Math.max(0, at - now);
+}
+
+/**
+ * 서버가 응답 헤더로 알린 "다시 물어도 되는 때"까지 남은 시간(ms).
+ * ky가 재시도 대기에 쓰는 헤더와 같은 순서로 읽는다. 헤더가 없거나 읽을 수 없으면 null.
+ */
+export function serverRetryWaitMs(headers: Headers, now: number = Date.now()): number | null {
+  const retryAfter = headers.get("retry-after");
+  if (retryAfter !== null) return retryTimingToMs(retryAfter, false, now);
+  const reset = headers.get("ratelimit-reset");
+  if (reset !== null) return retryTimingToMs(reset, true, now);
+  const retryAfterAlias = headers.get("x-ratelimit-retry-after");
+  if (retryAfterAlias !== null) return retryTimingToMs(retryAfterAlias, false, now);
+  const resetAlias = headers.get("x-ratelimit-reset") ?? headers.get("x-rate-limit-reset");
+  return resetAlias === null ? null : retryTimingToMs(resetAlias, true, now);
+}
+
+/**
+ * 공개 읽기 화면의 재시도 정책.
+ * 기본 읽기 재시도는 503 Retry-After(로컬 API가 꺼져 있으면 30초)를 그대로 기다려서
+ * 작품 상세 같은 화면이 30초 넘게 스켈레톤에 멈췄다. 그래서 서버가 2초 안에 다시 물으라고 한 경우에만
+ * 짧게 두 번 다시 묻는다. 2초보다 오래 기다리라고 했으면(요청 제한 429, 절전 해제 503) 그 안에 다시 물어도
+ * 또 거절되므로 바로 오류 상태(다시 시도 버튼)로 넘긴다. ky의 maxRetryAfter는 대기를 줄일 뿐 재시도를 막지 않아서
+ * shouldRetry로 따로 막는다. 성공·404·그 밖의 오류 흐름은 그대로다.
+ */
+export const RESOURCE_READ_RETRY: Readonly<ApiReadRetryOptions> = {
+  ...READ_RETRY,
+  maxRetryAfter: RESOURCE_RETRY_WAIT_LIMIT_MS,
+  shouldRetry: ({ error }) => {
+    if (!isHTTPError(error)) return undefined;
+    const wait = serverRetryWaitMs(error.response.headers);
+    return wait !== null && wait > RESOURCE_RETRY_WAIT_LIMIT_MS ? false : undefined;
+  },
+};
+
 export async function fetchApiResource<T>(
   url: string,
   errorMessage: string,
@@ -53,7 +103,7 @@ export async function fetchApiResource<T>(
 ): Promise<T> {
   if (!url.startsWith("/data/")) {
     try {
-      return await api.get<T>(url, { signal, errorMessage });
+      return await api.get<T>(url, { signal, errorMessage, retry: RESOURCE_READ_RETRY });
     } catch (error) {
       if (httpStatus(error) === 404) throw new NotFoundError();
       throw error;

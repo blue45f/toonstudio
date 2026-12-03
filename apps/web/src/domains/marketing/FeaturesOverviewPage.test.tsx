@@ -30,7 +30,7 @@ describe("FeaturesOverviewPage", () => {
   it("제목과 규모 수치(작품 정보·플랫폼)를 보여 준다", () => {
     renderPage();
     expect(
-      screen.getByRole("heading", { level: 1, name: "툰스튜디오 기능을 한곳에 모았어요." }),
+      screen.getByRole("heading", { level: 1, name: "툰스튜디오로 할 수 있는 일" }),
     ).toBeTruthy();
     expect(screen.getByText("60,234")).toBeTruthy();
     expect(screen.getByText("외부 플랫폼 작품 정보")).toBeTruthy();

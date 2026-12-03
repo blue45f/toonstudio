@@ -14,7 +14,7 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
     const canvas = node.querySelector<HTMLElement>("[data-studio-canvas-viewport]")?.getBoundingClientRect();
     const toolbar = node.querySelector<HTMLElement>("[data-studio-mobile-editing-dock]")?.getBoundingClientRect();
     if (!canvas || !toolbar) throw new Error("원고와 모바일 도구가 필요합니다.");
-    const controls = [...node.querySelectorAll<HTMLElement>(".studio-drawing-clarity-mobile-header button, .studio-drawing-clarity-mobile-context button, [data-studio-mobile-editing-dock] :is(button,summary)")]
+    const controls = [...node.querySelectorAll<HTMLElement>(".studio-drawing-clarity-mobile-header button, [data-studio-mobile-editing-dock] :is(button,summary)")]
       .map(button => button.getBoundingClientRect()).filter(rect => rect.width > 0 && rect.height > 0);
     return {
       usable: canvas.width * (Math.min(canvas.bottom, toolbar.top) - canvas.top) / (innerWidth * innerHeight),
@@ -27,15 +27,15 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
       bottommost: Math.max(...controls.map(rect => rect.bottom)),
     };
   });
-  const edit = editor.getByRole("button", { name: "편집", exact: true });
-  await expect(edit).toHaveAttribute("aria-expanded", "false");
-  await edit.click();
-  for (const label of ["검색", "공유·초대", "되돌리기 · 실행취소"]) {
-    await expect(editor.getByRole("button", { name: label, exact: true }).filter({ visible: true }).first()).toBeVisible();
-  }
-  await edit.click();
-  await expect(edit).toHaveAttribute("aria-expanded", "false");
-  for (const label of ["펜", "지우개"]) {
+  // 상단은 뒤로·제목·내보내기 세 개. 펼칠 편집 행은 없고, 검색·공유는 하단 더보기 시트 맨 위 줄에 있다.
+  await expect(header.getByRole("button")).toHaveCount(3);
+  await expect(editor.getByRole("button", { name: "편집", exact: true })).toHaveCount(0);
+  await editor.locator('[data-studio-mobile-editing-dock="true"] [data-studio-clarity-more-trigger="true"]').click();
+  const quickRow = page.getByRole("group", { name: "자주 쓰는 작업" });
+  for (const label of ["기능 검색", "공유"]) await expect(quickRow.getByRole("button", { name: label, exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(quickRow).toBeHidden();
+  for (const label of ["펜", "지우개", "되돌리기", "다시 하기"]) {
     await expect(editor.getByRole("button", { name: label, exact: true }).filter({ visible: true }).first()).toBeVisible();
   }
   const normal = await read();
@@ -75,24 +75,18 @@ test("휴대폰·태블릿의 브러시와 필터는 독립된 44px 조작 영�
       await cdp?.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: bottom ? 24 : 0, bottom } });
       await page.evaluate(double => { document.documentElement.style.fontSize = double ? "200%" : ""; }, doubleText);
       if (width === 320 && height === 640) {
-        const edit = page.getByRole("button", { name: "편집", exact: true });
-        await expect(edit).toHaveAttribute("aria-expanded", "false");
         const canvas = await page.locator("[data-studio-canvas-viewport]").first().boundingBox();
         const dockBounds = await dock.boundingBox();
         if (!canvas || !dockBounds) throw new Error("모바일 원고와 하단 도구가 필요합니다.");
         expect(canvas.width * (dockBounds.y - canvas.y) / (width * height)).toBeGreaterThanOrEqual(.82);
-        await edit.click();
-        await expect(page.getByRole("button", { name: "검색", exact: true })).toBeVisible();
-        await expect(page.getByRole("button", { name: "되돌리기 · 실행취소", exact: true })).toBeVisible();
-        await edit.click();
-        await expect(page.locator("#studio-mobile-edit-options")).toBeHidden();
+        await expect(dock.getByRole("button", { name: "되돌리기", exact: true })).toBeVisible();
       }
       if (width === 195) {
         const header = page.locator("[data-studio-drawing-clarity-mobile-header]");
-        const summary = header.locator("button[data-studio-drawing-save-summary]");
-        const save = header.locator("[data-studio-clarity-save]");
-        await expect(summary).toBeVisible();
-        for (const target of [summary, save]) {
+        const title = header.locator("[data-studio-mobile-document-trigger]");
+        const exportButton = header.locator("[data-studio-clarity-export-btn]");
+        await expect(title).toBeVisible();
+        for (const target of [title, exportButton]) {
           expect(await target.evaluate(button => {
             const rect = button.getBoundingClientRect();
             return [0.1, 0.5, 0.9].every(x => [0.15, 0.5, 0.85].every(y =>

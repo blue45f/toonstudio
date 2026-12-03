@@ -1,4 +1,4 @@
-import { translateCurrentStaticSourceText, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   Accessibility,
   ArrowRight,
@@ -109,21 +109,19 @@ function PrincipleGroupPanel({ group }: { readonly group: ProductPrincipleGroup 
   return (
     <div id={`principle-group-${group.id}`} className="grid gap-5">
       <div className="max-w-3xl">
-        <p className="eyebrow text-accent">{copy.eyebrow}</p>
-        <h3 className="mt-2 text-balance break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl">{copy.title}</h3>
+        <h3 className="text-balance break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl">{copy.title}</h3>
         <p className="mt-2 break-keep text-base leading-7 text-fg-2">{copy.body}</p>
       </div>
       <ol className="grid gap-3 lg:grid-cols-3" aria-label={copy.title}>
-        {group.principles.map((principle, index) => {
+        {group.principles.map((principle) => {
           const text = bi(principle.ko, principle.en);
           return (
-            <li key={principle.id} id={`principle-${principle.id}`} className="min-w-0 rounded-2xl border border-line/70 bg-card/65 p-4 sm:p-5">
-              <div className="flex items-start gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-panel font-display text-xs font-black text-accent">{group.index}.{index + 1}</span>
+            <li key={principle.id} id={`principle-${principle.id}`} className="min-w-0 rounded-xl border border-line bg-card p-4 sm:p-5">
+              <div>
                 <div className="min-w-0">
                   <h4 className="break-keep text-lg font-bold text-fg">{text.title}</h4>
                   <p className="mt-1.5 break-keep text-base leading-7 text-fg-2">{text.body}</p>
-                  <p className="mt-3 flex items-start gap-2 rounded-xl border border-line/65 bg-panel/70 px-3 py-2.5 text-sm leading-6 text-fg-2">
+                  <p className="mt-3 flex items-start gap-2 border-t border-line pt-3 text-sm leading-6 text-fg-2">
                     <CheckCircle2 size={15} className="mt-1 shrink-0 text-success" aria-hidden="true" />
                     <span className="break-keep"><strong className="text-fg">{bi("제품 적용 기준", "Product practice")}</strong><br />{text.practice}</span>
                   </p>
@@ -140,7 +138,6 @@ function PrincipleGroupPanel({ group }: { readonly group: ProductPrincipleGroup 
 /** Product decision principles, separate from binding legal terms and privacy policies. */
 export function ProductPrinciplesPage() {
   const bi = useBilingualLocalizer(SCOPE);
-  const eyebrow = (text: string) => translateCurrentStaticSourceText(SCOPE, "en", text);
 
   useDocumentTitle(bi("ToonStudio 제품 원칙 · 창작자의 흐름과 통제권", "ToonStudio product principles · Creative flow and creator control"));
 
@@ -155,7 +152,6 @@ export function ProductPrinciplesPage() {
     <DocumentToneSurface kind="explanation">
       <Container size="wide" className={INTRO_PAGE}>
         <HeroBlock
-          eyebrow="PRODUCT PRINCIPLES · CREATOR FIRST"
           title={bi("창작 흐름은 단순하게, 창작자의 통제권은 강하게.", "Simple creative flow. Strong creator control.")}
           lede={bi("새 기능과 AI 연결, 협업 방식, 수익 모델을 정할 때 쓰는 열두 가지 제품 원칙입니다.", "Twelve principles we use to decide features, AI connections, collaboration and monetisation.")}
           actions={(
@@ -173,8 +169,8 @@ export function ProductPrinciplesPage() {
           className="mt-4"
           action={(
             <span className="flex flex-wrap gap-x-4">
-              <Link href="/terms" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-accent hover:text-accent-2">{bi("이용약관", "Terms")}<ArrowRight size={14} aria-hidden="true" /></Link>
-              <Link href="/privacy" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-accent hover:text-accent-2">{bi("개인정보처리방침", "Privacy")}<ArrowRight size={14} aria-hidden="true" /></Link>
+              <Link href="/terms" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-fg-2 hover:text-fg hover:underline">{bi("이용약관", "Terms")}<ArrowRight size={14} aria-hidden="true" /></Link>
+              <Link href="/privacy" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-fg-2 hover:text-fg hover:underline">{bi("개인정보처리방침", "Privacy")}<ArrowRight size={14} aria-hidden="true" /></Link>
             </span>
           )}
         >
@@ -184,7 +180,6 @@ export function ProductPrinciplesPage() {
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="principles-groups-title">
           <IntroSectionHeading
             id="principles-groups-title"
-            eyebrow={eyebrow("TWELVE PRINCIPLES")}
             title={bi("네 묶음, 열두 가지 원칙.", "Four groups, twelve principles.")}
           />
           <IntroTabs
@@ -207,7 +202,6 @@ export function ProductPrinciplesPage() {
         <section className={INTRO_SECTION} aria-labelledby="principles-live-title">
           <IntroSectionHeading
             id="principles-live-title"
-            eyebrow={eyebrow("VISIBLE IN THE PRODUCT")}
             title={bi("원칙은 실제 화면에서 확인할 수 있습니다.", "See the principles in real screens.")}
           />
           <ul className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4" aria-label={bi("원칙이 드러나는 제품 화면", "Product surfaces that show the principles")}>
@@ -217,11 +211,11 @@ export function ProductPrinciplesPage() {
               return (
                 <li key={item.href} className="min-w-0">
                   <Link href={item.href} className={`${INTRO_CARD} group flex h-full min-h-[4.5rem] items-center gap-3 p-3.5 sm:flex-col sm:items-start sm:gap-2 sm:p-4`}>
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2"><Icon size={19} aria-hidden="true" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block break-keep font-bold text-fg">{copy.title}</span>
                       <span className="mt-1 hidden break-keep text-sm leading-6 text-fg-2 sm:block">{copy.body}</span>
-                      <span className="mt-1 flex items-center gap-1 break-keep text-sm font-semibold text-accent sm:mt-3">{copy.action}<ArrowRight size={13} className="shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" /></span>
+                      <span className="mt-1 flex items-center gap-1 break-keep text-sm font-semibold text-fg-2 sm:mt-3">{copy.action}<ArrowRight size={13} className="shrink-0" aria-hidden="true" /></span>
                     </span>
                   </Link>
                 </li>
@@ -231,11 +225,10 @@ export function ProductPrinciplesPage() {
         </section>
 
         <section className={INTRO_SECTION} aria-labelledby="decision-check-title">
-          <details className="group rounded-2xl border border-line/70 bg-panel/55">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><ListChecks size={19} aria-hidden="true" /></span>
+          <details className="group rounded-xl border border-line bg-panel">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2"><ListChecks size={19} aria-hidden="true" /></span>
               <span className="min-w-0 flex-1">
-                <span className="eyebrow block text-accent">{eyebrow("DECISION FILTER")}</span>
                 <span id="decision-check-title" className="block break-keep font-bold text-fg">{bi("새 기능은 여섯 가지 질문을 통과해야 합니다.", "Every new feature must pass six questions.")}</span>
               </span>
               <ChevronDown size={18} className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -244,8 +237,8 @@ export function ProductPrinciplesPage() {
               <p className="break-keep text-base leading-7 text-fg-2">{bi("최신 기술이거나 기능 수를 늘린다는 이유만으로 우선하지 않습니다. 작품 완성과 창작자의 통제권에 실제로 도움이 되는지를 먼저 확인합니다.", "A feature is not prioritised merely because it is new technology or increases the feature count. It must help creators finish work while retaining control.")}</p>
               <ol className="mt-3 grid gap-2.5 sm:grid-cols-2">
                 {checks.map((check, index) => (
-                  <li key={check} className="flex min-h-14 items-start gap-3 rounded-xl border border-line/70 bg-card/75 p-3 text-base leading-6 text-fg-2">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-xs font-black text-accent">{index + 1}</span>
+                  <li key={check} className="flex min-h-14 items-start gap-3 rounded-lg border border-line bg-card p-3 text-base leading-6 text-fg-2">
+                    <span className="w-5 shrink-0 text-right font-display text-sm font-bold tabular-nums text-fg-3">{index + 1}.</span>
                     <span className="break-keep">{check}</span>
                   </li>
                 ))}

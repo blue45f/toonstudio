@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import type { ChangeEvent } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +11,8 @@ import {
   clearStudioCanvasPending3dDrops,
   consumeStudioCanvasPending3dDrop,
   dispatchStudioCanvasFileDrop,
+  handleStudioCanvasDragLeave,
+  handleStudioCanvasDragOver,
   peekStudioCanvasPending3dDrop,
   planStudioCanvasFileDrop,
   planStudioCanvasMultiFileDrop,
@@ -19,6 +23,7 @@ import {
   studioCanvasDropMimeMismatchMessage,
   studioCanvasDropMultiImageNotice,
   studioCanvasDropProjectBackupGuide,
+  studioCanvasDropRejectHint,
   studioCanvasDropTargetNotice,
   studioCanvasDropUnsupportedMessage,
   studioTransferMayCarryCanvasDocument,
@@ -448,5 +453,48 @@ describe("사용자 문구", () => {
     expect(studioCanvasDropUnsupportedMessage()).toContain("PSD");
     expect(studioCanvasDropUnsupportedMessage()).toContain(".glb");
     expect(studioCanvasDropUnsupportedMessage()).toContain(".vrm");
+  });
+});
+
+describe("끌어 오는 동안의 놓기 표시", () => {
+  function dragEventOver(target: HTMLElement, items: Array<{ kind: string; type: string }>) {
+    const preventDefault = vi.fn();
+    const dataTransfer = { types: ["Files"], items, files: [], dropEffect: "" };
+    const event = { currentTarget: target, clientX: 30, clientY: 40, relatedTarget: null, dataTransfer, preventDefault };
+    return { event: event as unknown as Parameters<typeof handleStudioCanvasDragOver>[0], dataTransfer, preventDefault };
+  }
+
+  it("놓을 수 없는 파일은 놓기 전에 거절 상태를 데이터셋으로만 표시하고 놓기를 막는다", () => {
+    const target = document.createElement("div");
+    target.dataset.studioAssetDropActive = "true";
+    target.style.setProperty("--studio-asset-drop-x", "10px");
+    const { event, dataTransfer, preventDefault } = dragEventOver(target, [{ kind: "file", type: "application/pdf" }]);
+    handleStudioCanvasDragOver(event);
+    expect(preventDefault).toHaveBeenCalled();
+    expect(dataTransfer.dropEffect).toBe("none");
+    expect(target.dataset.studioAssetDropActive).toBe("reject");
+    expect(target.style.getPropertyValue("--studio-asset-drop-x")).toBe("");
+    handleStudioCanvasDragLeave(event as never);
+    expect(target.dataset.studioAssetDropActive).toBeUndefined();
+  });
+
+  it("놓을 수 있는 파일은 복사 표시와 포인터 위치를 그대로 쓴다", () => {
+    const target = document.createElement("div");
+    const { event, dataTransfer } = dragEventOver(target, [{ kind: "file", type: "image/png" }]);
+    handleStudioCanvasDragOver(event);
+    expect(dataTransfer.dropEffect).toBe("copy");
+    expect(target.dataset.studioAssetDropActive).toBe("true");
+    expect(target.style.getPropertyValue("--studio-asset-drop-x")).toBe("30px");
+  });
+
+  it("거절 안내의 형식 목록은 실제 지원 확장자에서 만든다", () => {
+    const hint = studioCanvasDropRejectHint();
+    expect(hint).toContain("놓을 수 없어요");
+    for (const ext of ["PSD", "ORA", "CBZ", "WILL", "CLIP", "GLB", "GLTF", "OBJ", "SKP", "VRM", "VRMA"]) {
+      expect(hint).toContain(ext);
+    }
+    // 목록에 있는 형식은 실제로 받아 준다.
+    expect(classifyStudioCanvasDropFile(file("a.clip")).importTarget).toBe("interchange");
+    expect(classifyStudioCanvasDropFile(file("a.skp")).category).toBe("3d-scene");
   });
 });

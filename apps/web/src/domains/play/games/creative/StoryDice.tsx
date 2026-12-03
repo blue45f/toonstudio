@@ -21,7 +21,7 @@ export default function StoryDice({ seed }: PlayGameProps) {
   const text = `${storyText(value.indices)}\n\n나의 로그라인\n${value.note}`;
   const shareUrl = `${window.location.origin}/play?game=story-dice&idea=${value.indices.join(".")}`;
   return <div className="play-lab-content">
-    <div className="play-exercise-heading"><div><span className="play-eyebrow">STORY DICE · WHAT IF?</span><h2>이 조합, 이야기가 되겠는데?</h2><p>마음에 드는 카드는 잠그고, 나머지만 바꿔 보세요. 모든 소재는 직접 만든 한국어 창작 프롬프트예요.</p></div>
+    <div className="play-exercise-heading"><div><h2>이 조합, 이야기가 되겠는데?</h2><p>마음에 드는 카드는 잠그고, 나머지만 바꿔 보세요. 모든 소재는 직접 만든 한국어 창작 프롬프트예요.</p></div>
       <button className="play-button primary" type="button" disabled={value.locks.every(Boolean)} onClick={() => { setValue({ ...value, indices: rerollStory(value.indices, value.locks, freshSeed()) }); setMessage("잠긴 카드와 메모는 유지하고 새 조합을 만들었어요."); }}><Shuffle size={16} />새 조합 만들기</button>
     </div>
     <div className="play-story-cards">{STORY_DECKS.map((deck, index) => <article className="play-story-card" key={deck.label} data-locked={value.locks[index]}>

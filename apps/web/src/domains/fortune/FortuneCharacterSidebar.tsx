@@ -64,7 +64,7 @@ export function FortuneCharacterSidebar({
       {/* 에이전트 인사말 + 음성 안내 패널 */}
       <div className="flex-1 rounded-2xl border border-line bg-card/40 p-5 flex flex-col gap-4">
         <div>
-          <span className="text-[10px] tracking-wider text-accent uppercase font-bold mb-2 block">AGENT'S VOICE</span>
+          <span className="text-[10px] tracking-wider text-accent font-bold mb-2 block">캐릭터의 한마디</span>
           <p className="font-serif text-sm leading-relaxed text-fg-2 whitespace-pre-wrap">
             {`"${selectedChar.greeting}"`}
           </p>

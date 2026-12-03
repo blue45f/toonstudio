@@ -11,7 +11,8 @@ test.describe("터치 휴대폰", () => {
     const tools = page.getByRole("dialog", { name: "원고 도구", exact: true });
     const categories = tools.getByRole("navigation", { name: "원고 도구 목적 고르기" });
     await expect(categories.getByRole("button")).toHaveCount(4);
-    await expect(categories.locator("img[data-ready]")).toHaveCount(4);
+    await expect(categories.locator(".studio-tool-art > svg")).toHaveCount(4);
+    await expect(categories.locator("img")).toHaveCount(0);
     const geometry = await categories.getByRole("button").evaluateAll(buttons => buttons.map(item => {
       const { x, width, height } = item.getBoundingClientRect();
       return { x, width, height };
@@ -54,14 +55,15 @@ test.describe("터치 휴대폰", () => {
       expect(row.right).toBeLessThanOrEqual(390);
       expect(row.height).toBeGreaterThanOrEqual(44);
     }
-    await expect(suite.locator('img[data-ready]')).toHaveCount(9);
+    await expect(suite.locator('.studio-tool-art > svg')).toHaveCount(9);
+    await expect(suite.locator('.studio-tool-art img')).toHaveCount(0);
     await testInfo.attach("전문-도구-390", { body: await suite.screenshot(), contentType: "image/png" });
     const stage = suite.getByRole("link", { name: "3D 배경 편집기" });
     await stage.tap();
     await expect(page).toHaveURL(/\/studio\/bg3d\?project=art-navigation/u);
     await expect(page.locator('[data-scene-goal="background"]')).toBeVisible({ timeout: 100_000 });
     const goals = page.locator("[data-scene-goal]");
-    await expect(goals.locator('img[data-ready]')).toHaveCount(3);
+    await expect(goals.locator('.studio-tool-art > svg')).toHaveCount(3);
     const badge = page.getByTestId("studio-bg3d-active-engine-badge");
     await expect(badge).toHaveAttribute("data-readiness", "ready", { timeout: 120_000 });
     const steps = page.getByRole("navigation", { name: "장면 제작 단계" });
@@ -72,7 +74,7 @@ test.describe("터치 휴대폰", () => {
     const handle = page.locator(".scene-assistant__sheet-handle");
     if (await handle.isVisible() && (await handle.getAttribute("aria-label"))?.includes("펼치기")) await handle.tap();
     await goals.first().scrollIntoViewIfNeeded();
-    await goals.locator('img[data-ready]').first().waitFor();
+    await goals.locator('.studio-tool-art > svg').first().waitFor();
     await testInfo.attach("배경-소재-390", { body: await page.screenshot(), contentType: "image/png" });
   });
 
@@ -90,7 +92,7 @@ test("태블릿과 PC에서 전문 도구의 순서와 프로젝트가 같고 �
     const character = suite.getByRole("link", { name: "3D 캐릭터 작업실" });
     await expect(character).toBeFocused();
     await expect(character).toHaveAttribute("href", "/studio/assets/characters/new?project=keyboard-art");
-    await expect(character.locator('[data-studio-tool-art="performer"] img[data-ready]')).toBeVisible();
+    await expect(character.locator('[data-studio-tool-art="performer"] > svg')).toBeVisible();
     await testInfo.attach(`전문-도구-${width}`, { body: await page.screenshot(), contentType: "image/png" });
   }
 });

@@ -222,6 +222,13 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(nextLinks).toHaveLength(3);
     expect(nextLinks[0]?.getAttribute("href")).toBe("/team?project=alpha");
     expect(nextLinks[0]?.className).toContain("min-h-11");
+    // 단계 배지(알약)는 그리지 않는다: '분업·협업 / AI 고객센터' 같은 배지가 화면 뜻과 어긋났다.
+    expect(bar?.querySelector(".rounded-full")).toBeNull();
+    expect(bar?.textContent).not.toMatch(/분업 OS|Production OS|AI 고객센터 ·/u);
+    // 단계마다 다른 색 대신 중립 칩: 현재 칩도 강조색·단계 색을 쓰지 않는다.
+    const current = stepList.querySelector('[aria-current="step"]');
+    expect(current?.className).toContain("border-line-strong");
+    expect(current?.className).not.toMatch(/(?:bg|border|text)-(?:accent|info|warning|success)/u);
   });
 
   it("WorkspaceTaskFrame 작업 화면에서 지연 마운트되고 집중 셸에서는 노출하지 않는다", async () => {
@@ -326,6 +333,9 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(hub.querySelector('a[href="/creator-support"]')).not.toBeNull();
     expect(lnbSteps.querySelectorAll('[data-current-stage="true"]')).toHaveLength(1);
     expect(lnbSteps.querySelector('[data-current-stage="true"]')?.getAttribute("data-journey-stage")).toBe("3");
+    // 레일 아래 여정 묶음에도 단계 배지·색 칸을 두지 않는다.
+    expect(hub.querySelector(".rounded-full")).toBeNull();
+    expect(hub.innerHTML).not.toMatch(/success-soft|accent-soft/u);
     lnbView.unmount();
 
     render(

@@ -2,7 +2,7 @@
 // 만들기 갤러리 본체(CreateGalleryPage)는 건드리지 않고, 갤러리 본문은 공유 컴포넌트
 // (GalleryToolbar·GalleryTabPanel)를 그대로 재사용한다.
 import { ArrowRight, ChevronDown, Send } from "lucide-react";
-import { Suspense, useEffect, useRef, type CSSProperties } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import "./showcase/showcase-page.css";
@@ -15,7 +15,6 @@ import { ShowcaseHeader, ShowcaseShortcutLinks, ShowcaseSpotlight } from "./publ
 import { CreativeJourneyLinks } from "@/shared/components/public-creative";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -29,12 +28,6 @@ const LazyCreatorSerializationPaceBoard = lazyRetry(
     })),
   "CreatorSerializationPaceBoard",
 );
-
-const SHOWCASE_TRACK_IMAGES: Readonly<Record<string, string>> = {
-  "portfolio-curation": "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-640.webp",
-  "team-recruiting": "/assets/site-experience/site-art-v1/cards/nb-community-plaza-640.webp",
-  "contest-pitch": "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp",
-};
 
 /** 입력 중인 초안은 네이티브 입력에 두고, 제출한 검색 조건만 주소와 동기화한다. */
 function ShowcaseSearchForm({ searchText, searchable, onFind }: {
@@ -97,7 +90,7 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
         <button
           type="submit"
           disabled={!searchable}
-          className={buttonClass({ variant: "solid", className: "min-h-11 shrink-0 whitespace-nowrap rounded-lg px-4 font-medium" })}
+          className={buttonClass({ variant: "outline", className: "min-h-11 shrink-0 whitespace-nowrap rounded-lg px-4 font-medium" })}
         >
           {bt("찾기", "Find")}
         </button>
@@ -193,48 +186,26 @@ export function ShowcasePage() {
             className="space-y-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-medium text-accent">
-                  {bt("작품 소개 · 팀 모집 · 공모", "Portfolio, recruiting & contests")}
-                </p>
-                <h2 className="mt-0.5 text-sm font-semibold text-fg">
-                  {bt("작품 소개와 협업 시작하기", "Share work and start collaborating")}
-                </h2>
-              </div>
-              <span className="rounded-md border border-line bg-canvas px-2.5 py-0.5 text-xs text-fg-3">
-                {bt("공정별 포트폴리오 · 팀 매칭 · 공모전 연결", "Stage Portfolio · Team Match · Contest")}
-              </span>
+              <h2 className="text-sm font-semibold text-fg">
+                {bt("작품 소개와 협업 시작하기", "Share work and start collaborating")}
+              </h2>
             </div>
             <div
               className="grid gap-3 md:grid-cols-3"
-              data-ink-stagger="panel"
-              style={{ "--ink-radius": "12px" } as CSSProperties}
             >
               {SHOWCASE_COLLABORATION_TRACKS.map((track) => (
                 <div
                   key={track.id}
-                  className="ink-frame flex flex-col justify-between rounded-xl border border-line bg-card/85 p-3.5 transition-colors duration-150 hover:bg-card motion-reduce:transition-none"
+                  className="flex flex-col justify-between rounded-xl border border-line bg-card p-3.5"
                 >
                   <div>
-                    <div className="ink-cover ink-sheen mb-3 aspect-[16/9] w-full overflow-hidden rounded-lg border border-line/60 bg-raised">
-                      <img
-                        src={SHOWCASE_TRACK_IMAGES[track.id] ?? "/assets/site-experience/site-art-v1/cards/nb-showcase-premiere-640.webp"}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <span className="inline-block rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
-                      {track.badge}
-                    </span>
-                    <h3 className="mt-2 text-sm font-semibold text-fg [word-break:keep-all]">{track.label}</h3>
+                    <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">{track.label}</h3>
                     <p className="mt-1 text-xs leading-relaxed text-fg-2">{track.description}</p>
                   </div>
                   <div className="mt-3 border-t border-line/60 pt-2">
                     <Link
                       href={track.id === "portfolio-curation" ? galleryAnchor : track.route}
-                      className="ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-xs font-medium text-accent outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-xs font-medium text-fg-2 outline-none hover:text-fg hover:underline focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       {track.ctaLabel}
                       <ArrowRight size={13} aria-hidden="true" />
@@ -264,7 +235,6 @@ export function ShowcasePage() {
           <Suspense fallback={null}>
             <LazyCreatorSerializationPaceBoard />
           </Suspense>
-          <SiteArtSurfaceSpotlight cardId="nb-showcase-premiere" compact />
           <CreativeJourneyLinks compact />
         </div>
       </details>

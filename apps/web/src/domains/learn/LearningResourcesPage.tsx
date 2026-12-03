@@ -150,7 +150,6 @@ export function LearningResourcesPage() {
     <div className="learn-page academy-resources-page" data-own-control-size="" lang="ko">
       <header className="academy-page-hero">
         <div>
-          <p className="learn-eyebrow">ACADEMY RESOURCE HUB</p>
           <h1>좋은 강의를 찾고,<br />바로 작업으로 연결하세요.</h1>
           <p className="learn-intro">자체 실습 강좌와 공공·공식 교육 자료를 한곳에서 찾아요. 외부 자료는 원문을 존중해 링크 중심으로 제공하고, 가능한 경우 툰스튜디오 실습으로 바로 이어져요.</p>
         </div>
@@ -163,7 +162,7 @@ export function LearningResourcesPage() {
 
       <section className="academy-resource-discovery" aria-labelledby="resource-library-title">
         <div className="learn-section-heading">
-          <div><p className="learn-eyebrow">CURATED LIBRARY</p><h2 id="resource-library-title">웹툰 제작 전 과정을 찾는 자료 라이브러리</h2></div>
+          <div><h2 id="resource-library-title">웹툰 제작 전 과정을 찾는 자료 라이브러리</h2></div>
           <p className="learn-small">스토리 → 콘티 → 작화 → 채색 → 배경 → 게시까지 제작 단계로 좁혀보세요.</p>
         </div>
         <div
@@ -286,7 +285,6 @@ export function LearningResourcesPage() {
 
       <section className="academy-youtube-search" aria-labelledby="academy-youtube-title">
         <div className="academy-youtube-copy">
-          <p className="learn-eyebrow">YOUTUBE DISCOVERY</p>
           <h2 id="academy-youtube-title">공개 영상도 필요할 때만 검색</h2>
           <p>서버에 YouTube Data API 키가 연결되어 있으면 공개 메타데이터 검색 결과를 가져와요. 영상이나 자막을 복제하지 않으며, 검색 결과는 외부 콘텐츠이므로 공식 커리큘럼과 구분해 표시해요.</p>
           <form onSubmit={(event) => void searchYouTube(event)}>
@@ -358,7 +356,6 @@ export function LearningResourcesPage() {
 
       <section className="learn-banner">
         <div>
-          <p className="learn-eyebrow">TEACH WITH IT</p>
           <h2>좋은 자료를 수업 흐름으로 묶으세요.</h2>
           <p>교육기관용 Classroom에서 주차별 자체 강좌와 외부 자료, 과제를 하나의 커리큘럼으로 구성할 수 있어요.</p>
         </div>

@@ -6,12 +6,13 @@ import {
 } from "../studio-command-execution-registry";
 import { createStudioDrawingClarityCommandBindings } from "./StudioDrawingClarityCommands";
 
-function presentation() { return { showSavedLayout: vi.fn(), openInspector: vi.fn(), openPages: vi.fn(), closePanels: vi.fn() }; }
+function presentation() { return { showSavedLayout: vi.fn(), openInspector: vi.fn(), openLayers: vi.fn(), openPages: vi.fn(), closePanels: vi.fn() }; }
 
 describe("간단한 그리기 검색 명령의 목적지", () => {
   it.each([
     ["window.left-panel", "openPages"], ["window.page-sequence", "openPages"],
-    ["window.right-panel", "openInspector"], ["view.navigator", "openInspector"],
+    // 검색 "레이어"는 인스펙터의 지난 탭이 아니라 레이어 탭을 바로 연다.
+    ["window.right-panel", "openLayers"], ["view.navigator", "openInspector"],
     ["canvas.document-settings", "openInspector"],
     ["filter.levels", "openInspector"], ["filter.tone-curve", "openInspector"],
     ["window.collapse-side-panels", "closePanels"], ["window.command-bar", "showSavedLayout"],
@@ -23,6 +24,13 @@ describe("간단한 그리기 검색 명령의 목적지", () => {
     expect(original).toHaveBeenCalledOnce();
     expect(ui[destination]).toHaveBeenCalledOnce();
     expect(ui[destination].mock.invocationCallOrder[0]).toBeLessThan(original.mock.invocationCallOrder[0] ?? 0);
+  });
+
+  it("레이어 탭 열기가 없는 화면은 예전처럼 인스펙터를 연다", () => {
+    const ui = { showSavedLayout: vi.fn(), openInspector: vi.fn(), openPages: vi.fn(), closePanels: vi.fn() }, original = vi.fn();
+    createStudioDrawingClarityCommandBindings([{ items: [{ commandId: "window.right-panel", label: "작업 패널", onSelect: original, searchActivation: "execute" }] }], ui)[0]?.execute();
+    expect(ui.openInspector).toHaveBeenCalledOnce();
+    expect(original).toHaveBeenCalledOnce();
   });
 
   it("검색에서 실행을 허용하지 않은 문서 설정은 메뉴 전용으로 남는다", () => {

@@ -45,8 +45,21 @@ describe("studio commercial residual helpers", () => {
     expect(studioLivePresenceHudLabel("connecting", 0)).toBe("연결 중");
     expect(studioLivePresenceHudLabel("ready", 0)).toBe("라이브");
     expect(studioLivePresenceHudLabel("ready", 3)).toBe("라이브 · 3");
+  });
+
+  it("keeps collaboration controls off the canvas while working alone", () => {
+    // 문서마다 즉석 방이 열려 connecting/ready가 기본값이다 — 연결만으로는 띄우지 않는다.
     expect(studioLivePresenceAlwaysVisible("idle", 0)).toBe(false);
-    expect(studioLivePresenceAlwaysVisible("connecting", 0)).toBe(true);
-    expect(studioLivePresenceAlwaysVisible("ready", 0)).toBe(true);
+    expect(studioLivePresenceAlwaysVisible("connecting", 0)).toBe(false);
+    expect(studioLivePresenceAlwaysVisible("ready", 0)).toBe(false);
+    expect(studioLivePresenceAlwaysVisible("error", 0)).toBe(false);
+    expect(studioLivePresenceAlwaysVisible("unsupported", 2)).toBe(false);
+  });
+
+  it("brings collaboration controls back as soon as a peer joins", () => {
+    expect(studioLivePresenceAlwaysVisible("ready", 1)).toBe(true);
+    expect(studioLivePresenceAlwaysVisible("connecting", 1)).toBe(true);
+    expect(studioLivePresenceAlwaysVisible("error", 3)).toBe(true);
+    expect(studioLivePresenceAlwaysVisible("ready", 0.5)).toBe(false);
   });
 });

@@ -5,16 +5,15 @@ import { subscribeStudioAllTools } from "./studio-toolbar-channel";
 import {
   Box, Boxes, Circle, CircleDashed, Crop, Droplets, Eraser, Film, Hand, ImagePlus,
   Lasso, Maximize2, MessageCircle, MessageSquare, MousePointer2, Move, PaintBucket,
-  Paintbrush, Grid3X3, Pencil, PersonStanding, PictureInPicture2, Pipette, Settings2,
+  Paintbrush, Grid3X3, LayoutGrid, Pencil, PersonStanding, PictureInPicture2, Pipette, Settings2,
   Search, ScanLine, RotateCw, X, Shapes, Square, SquareDashedMousePointer,
   Sun, Triangle, Type as TypeIcon, UsersRound, Wind,
 } from "lucide-react";
-import { Fragment, memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type SetStateAction } from "react";
+import { Fragment, memo, useCallback, useEffect, useId, useRef, useState, type SetStateAction } from "react";
 import { createPortal } from "react-dom";
 
-import { StudioVibrantToolArtwork } from "./canvas-chrome/StudioVibrantToolArtwork";
 import { STUDIO_Z_LAYERS, resolveSafePopoverAnchor } from "./canvas-chrome/studio-hud-collision-guard";
-import { getVibrantSpriteSrc, resolveVibrantSpriteForRailTool } from "./canvas-chrome/studio-vibrant-sprite-catalog";
+import { resolveVibrantSpriteForRailTool } from "./canvas-chrome/studio-vibrant-sprite-catalog";
 import { prepareStudioFoleyOnToolClick } from "./studio-cuttoon-editor/studio-foley-tool-gesture";
 import { StudioEditorClientProvider, useEditorSelector, useStudioEditorClient } from "./editor-client";
 import {
@@ -122,17 +121,12 @@ function measureStudioRailMorePosition(
 
 function buildVibrantRailToolProps(id: StudioRailToolId, def: StudioRailToolDefinition) {
   const sprite = resolveVibrantSpriteForRailTool(id);
-  const style = {
-    ...(def.style ?? {}),
-    "--studio-vibrant-sprite-url": `url("${getVibrantSpriteSrc(sprite.spriteId)}")`,
-  } as CSSProperties;
   return {
     ...def,
     className: cn(def.className, "studio-vibrant-rail-btn studio-vibrant-touch-target studio-vibrant-ink-bloom"),
     "data-vibrant-tool-sprite": sprite.spriteId,
     "data-vibrant-accent": sprite.accent,
     "data-vibrant-active": def.active ? "true" : "false",
-    style,
   };
 }
 
@@ -1067,10 +1061,10 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
             if (rect) setRailMorePosition(measureStudioRailMorePosition(rect));
           }
           setRailMoreOpen((value) => !value);
-        }}><StudioVibrantToolArtwork spriteId="tool-layers" accent="layers" size={18} active={railMoreOpen} fallback={<Search size={18} aria-hidden />} /><span className="text-xs">전체</span></button>
+        }}><LayoutGrid size={22} strokeWidth={1.75} aria-hidden /><span className="text-xs">전체</span></button>
       <button type="button" aria-label="도구막대 구성" data-vibrant-accent="neutral"
         className="studio-vibrant-touch-target studio-vibrant-press studio-vibrant-keep-all flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-lg text-fg-2 hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent"
-        onClick={openConfiguration}><StudioVibrantToolArtwork spriteId="tool-ruler" accent="neutral" size={18} fallback={<Settings2 size={18} aria-hidden />} /><span className="text-xs">구성</span></button>
+        onClick={openConfiguration}><Settings2 size={22} strokeWidth={1.75} aria-hidden /><span className="text-xs">구성</span></button>
       {railMoreOpen && typeof document !== "undefined" ? createPortal(
         <div ref={railMoreDialogRef} id={railMoreDialogId} role="dialog" aria-modal="false"
           aria-labelledby={railMoreTitleId} tabIndex={-1} data-studio-shortcut-boundary="true"
@@ -1079,7 +1073,7 @@ zoom: { icon: Search, label: zoomViewToolLabel, description: zoomViewToolOpen ? 
           style={{ left: railMorePosition.left, top: railMorePosition.top, maxHeight: railMorePosition.maxHeight, zIndex: STUDIO_Z_LAYERS.railMoreDialog }}>
           <header className="mb-2 flex shrink-0 items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <StudioVibrantToolArtwork spriteId="emblem-studio" accent="ink" size={22} active />
+              <LayoutGrid size={22} strokeWidth={1.75} aria-hidden className="shrink-0 text-fg-2" />
               <div><h2 id={railMoreTitleId} className="text-sm font-semibold">전체 도구</h2>
                 <p className="text-xs tabular-nums text-fg-2" aria-live="polite">고정 {visibleRailIds.length} · 전체 {STUDIO_RAIL_TOOL_CATALOG.length}</p></div>
             </div>

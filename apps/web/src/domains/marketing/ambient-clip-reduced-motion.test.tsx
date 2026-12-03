@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HomeCoreStudios } from "./HomeCoreStudios";
+import { HomeStartBand } from "./home-bands/HomeStartBand";
 import { StudioIntroClosing, StudioIntroFlow } from "./StudioIntroNarrative";
 
 /**
@@ -38,35 +38,32 @@ describe("장식 배경 클립과 움직임 최소화", () => {
     expect(container.querySelectorAll("video")).toHaveLength(0);
   });
 
-  it.each(CLIP_SURFACES)("%s: 설정이 없으면 장식 클립 하나가 보조기기에서 숨겨진 채 붙는다", (_name, surface) => {
+  it.each(CLIP_SURFACES)("%s: 움직임 설정과 관계없이 장식 배경 영상·생성형 그림을 붙이지 않는다", (_name, surface) => {
     stubMotionPreference(false);
     const { container } = render(<MemoryRouter>{surface()}</MemoryRouter>);
-    const videos = container.querySelectorAll("video");
-    expect(videos).toHaveLength(1);
-    expect(videos[0]?.getAttribute("preload")).toBe("metadata");
-    expect(videos[0]?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelectorAll("video")).toHaveLength(0);
+    expect(container.querySelectorAll("img")).toHaveLength(0);
+    expect(container.textContent).not.toContain("생성형 AI 배경 영상");
   });
 
-  it.each([false, true])("홈 핵심 작업실: 움직임 최소화 %s에서도 정적 그림과 3D 작업실 진입을 유지한다", (reduce) => {
+  it.each([false, true])("홈 시작 밴드: 움직임 최소화 %s에서도 정적 그림과 세 갈래 진입을 유지한다", (reduce) => {
     stubMotionPreference(reduce);
-    const { container } = render(<MemoryRouter><HomeCoreStudios /></MemoryRouter>);
-    const studios = screen.getByRole("region", { name: "핵심 작업실, 바로 들어가기" });
-    const cards = within(studios).getAllByRole("listitem");
-    expect(cards).toHaveLength(4);
+    const { container } = render(<MemoryRouter><HomeStartBand motionAllowed={!reduce} /></MemoryRouter>);
+    const band = screen.getByRole("region", { name: "어떻게 시작할까요?" });
+    const cards = within(band).getAllByRole("listitem");
+    expect(cards).toHaveLength(3);
+    // 시작 카드는 정적 원고 그림만 쓴다. 영상 요소는 어떤 조건에서도 없다.
     expect(container.querySelectorAll("video")).toHaveLength(0);
     for (const card of cards) {
       const images = card.querySelectorAll("img");
       expect(images).toHaveLength(1);
-      expect(images[0]?.getAttribute("src")).toMatch(/\.webp$/u);
+      expect(images[0]?.getAttribute("src")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-wide\.svg$/u);
       expect(images[0]?.getAttribute("alt")).toBe("");
       expect(images[0]?.getAttribute("loading")).toBe("lazy");
     }
-
-    const character = within(studios).getByRole("link", { name: "3D 캐릭터 만들기" });
-    const background = within(studios).getByRole("link", { name: "3D 배경 스튜디오" });
-    expect(character.getAttribute("href")).toBe("/studio/assets/characters/new");
-    expect(background.getAttribute("href")).toBe("/studio/bg3d");
-    for (const link of [character, background]) {
+    const links = within(band).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/create", "/create?intent=my-story", "/production"]);
+    for (const link of links) {
       expect(link.tabIndex).toBe(0);
       link.focus();
       expect(document.activeElement).toBe(link);

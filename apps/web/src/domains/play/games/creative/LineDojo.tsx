@@ -15,7 +15,7 @@ export default function LineDojo() {
   const [message, setMessage] = useState(""); const [runId, setRunId] = useState(freshSeed);
   const guide = LINE_GUIDES[value.guide];
   return <div className="play-lab-content">
-    <div className="play-exercise-heading"><div><span className="play-eyebrow">LINE DOJO · HAND & EYE</span><h2>좋은 선은, 짧은 연습에서.</h2><p>가이드를 따라 그리며 선의 흐름과 형태를 익혀 보세요. 시간 제한은 없어요.</p></div></div>
+    <div className="play-exercise-heading"><div><h2>좋은 선은, 짧은 연습에서.</h2><p>가이드를 따라 그리며 선의 흐름과 형태를 익혀 보세요. 시간 제한은 없어요.</p></div></div>
     <div className="play-actions" aria-label="선 연습 선택">{LINE_GUIDES.map((item, index) => <button className="play-chip" type="button" key={item.name} aria-pressed={value.guide === index} onClick={() => {
       if (value.guide === index) return;
       if (value.strokes.length && !window.confirm("다른 가이드로 바꾸면 현재 연습 선이 지워져요. 먼저 저장하셨나요?")) return;

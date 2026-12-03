@@ -20,8 +20,6 @@ const canvasStartDockCss = readFileSync(
   new URL("../canvas/studio-canvas-start-dock.css", import.meta.url),
   "utf8",
 );
-const creatorLobby = readFileSync(new URL("./StudioCreatorLobby.tsx", import.meta.url), "utf8");
-const creatorLobbyModel = readFileSync(new URL("./studio-creator-lobby-model.ts", import.meta.url), "utf8");
 const workspaceNavigation = readFileSync(
   new URL("../../../shared/components/workspace/WorkspaceNavigation.tsx", import.meta.url),
   "utf8",
@@ -72,12 +70,8 @@ describe("ToonStudio premium visual flow contract", () => {
     }
   });
 
-  it("uses image-led creation paths in the lobby and global workspace navigation", () => {
-    // 로비 빠른 시작은 파생본이 함께 배포되는 브랜드 예시 일러스트 세트를 쓴다
-    // (로비 전용 고해상도 세트 우선, 없는 아트는 구 세트). 카드 7종 전부 아트를 갖는다.
-    expect(creatorLobby).toContain("studioLobbyArtSource(action.art)");
-    expect(creatorLobbyModel).toContain("/brand/illustrated-20260928");
-    expect(creatorLobby.match(/art: "[^"]+\.webp"/gu)).toHaveLength(7);
+  it("keeps line icons and the ink rail in the global workspace navigation", () => {
+    // 내 작업의 그림 위주 로비(생성 일러스트 카드 7종)는 지웠다. 제작 경로는 선 아이콘 메뉴가 맡는다.
     // 주 메뉴 다섯 목적지와 제작 바로가기 여섯 목적지 전원이 일관된 lucide-react 선 아이콘과 수직 잉크 레일을 갖는다.
     const shortcutDeclarations = [...new Set([...workspaceNavigation.matchAll(/id:\s*"(shortcut-[\w-]+)"/gu)].map((entry) => entry[1]))];
     expect(shortcutDeclarations.sort()).toEqual([...WORKSPACE_SHORTCUT_IDS].sort());

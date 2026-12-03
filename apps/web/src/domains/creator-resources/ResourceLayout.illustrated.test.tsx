@@ -110,15 +110,16 @@ describe("일러스트 리서치 표면", () => {
     expect(screen.getByText("리서치 데스크")).toBeTruthy();
   });
 
-  it("관찰 관점 선택은 기존 검색 경로를 유지하며 안내 아트를 검색 결과로 표현하지 않는다", () => {
+  it("관찰 관점 선택은 기존 검색 경로를 유지하며 생성형 안내 그림을 그리지 않는다", () => {
     // 리서치 데스크는 장면 관찰 카드를 머리말 보조 영역(heroAside)으로 넘긴다.
-    render(<MemoryRouter initialEntries={["/research"]}><ResearchSceneStudy /></MemoryRouter>);
+    const { container } = render(<MemoryRouter initialEntries={["/research"]}><ResearchSceneStudy /></MemoryRouter>);
     const lenses = screen.getByRole("group", { name: "장면 관찰 관점" });
     fireEvent.click(within(lenses).getByRole("button", { name: "복식과 소품" }));
     expect(within(lenses).getByRole("button", { name: "복식과 소품" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(lenses).getByRole("button", { name: "공간과 구도" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("link", { name: "복식과 소품 레퍼런스 찾기" }).getAttribute("href")).toBe("/research/assets?q=costume&page=1");
-    expect(screen.getByText("장면 관찰 예시 · 콘셉트 아트")).toBeTruthy();
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.queryByText(/콘셉트 아트/u)).toBeNull();
   });
 
   it("갤러리 선택 강조와 저장·비교·상세 동작을 함께 유지한다", () => {

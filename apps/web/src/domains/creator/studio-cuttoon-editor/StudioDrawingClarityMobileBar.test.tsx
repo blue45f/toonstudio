@@ -9,6 +9,7 @@ import { defaultStudioAppSettings } from "../studio-app-settings";
 import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
 import { registerStudioCommandSearchHost, subscribeStudioCommandSearchRequests } from "../studio-help-center-channel";
 import { subscribeStudioAllTools } from "../studio-toolbar-channel";
+import { getStudioCommandExecutionBindings } from "../studio-command-execution-registry";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
 import { MobileFullEditNotice } from "../studio-shell/MobileFullEditNotice";
@@ -20,6 +21,7 @@ import { StudioDrawingClarityProvider, type StudioDrawingClaritySession } from "
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { StudioDrawingClarityReceipt } from "./StudioDrawingClarityReceipt";
 import { StudioDrawingClarityBar } from "./StudioDrawingClarityBar";
+import { StudioMobileQuickModeSlot } from "./StudioMobileQuickModeSlot";
 import type { StudioDrawingClarityMobileSession } from "./StudioDrawingClarityMobileBar";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
@@ -28,7 +30,9 @@ vi.mock("../studio-tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBod
 vi.mock("../studio-supergap-runtime-hub", () => new Promise(() => {}));
 afterEach(() => { cleanup(); closeStudioSupergapRuntimeHub(); vi.unstubAllGlobals(); });
 
-type MobileFixture = StudioDrawingClaritySession & StudioDrawingClarityMobileSession & Pick<StudioCuttoonEditorViewSession, "studioAuthUserId">;
+// 저장 권한 필드는 폰 상단이 더는 쓰지 않지만, 같은 값으로 데스크톱 막대로 다시 그리는 시험이 있어 함께 둔다.
+type MobileFixture = StudioDrawingClaritySession & StudioDrawingClarityMobileSession
+  & Pick<StudioCuttoonEditorViewSession, "studioAuthUserId" | "collaborationDocumentLocked" | "collaborationLockMessage" | "sharedDocument">;
 function session(): MobileFixture {
   const state = createStudioWorkspaceDefaultState(null);
   return {
@@ -43,6 +47,7 @@ function session(): MobileFixture {
     studioMenubarContentHandlers: { setStudioUiDensity: vi.fn(), changeMobileImmersiveMode: vi.fn(), handleSave: vi.fn<StudioDrawingClarityMobileSession["studioMenubarContentHandlers"]["handleSave"]>().mockResolvedValue(undefined) },
     workspaceControlSide: "right", mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false}>퀵 메뉴 · 오른쪽 엄지 위치</button>,
     studioMobileEditingDockHandlers: { openInspectorRoute: vi.fn() },
+    studioInspectorAsideHandlers: { setTitle: vi.fn() },
     setMobileSheet: vi.fn(), setMenu: vi.fn(), setExportMenuOpen: vi.fn(), setTeamPanelOpen: vi.fn(), mobileSheet: null, setHistoryPanelOpen: vi.fn(), setTutorialHubOpen: vi.fn(),
   };
 }
@@ -58,6 +63,16 @@ function Surface({ value }: { value: MobileFixture }) {
   </div>;
 }
 function show(value = session()) { return render(<StudioDrawingClarityProvider session={value}><Surface value={value} /></StudioDrawingClarityProvider>); }
+/** 하단 더보기 시트만 연다(분류는 고르지 않는다). */
+function openMore() {
+  const trigger = screen.getByLabelText("더보기 · 도구와 도움말"); fireEvent.click(trigger);
+  return { trigger, row: screen.getByRole("group", { name: "자주 쓰는 작업" }) };
+}
+/** 제목 단추로 원고 정보 시트를 연다. */
+function openDocument() {
+  const trigger = screen.getByRole("button", { name: /^원고 정보 열기: / }); fireEvent.click(trigger);
+  return { trigger, sheet: screen.getByRole("dialog", { name: "원고 정보" }) };
+}
 function more(task: "document" | "drawing" | "output" | "workspace" = "document") {
   const trigger = screen.getByLabelText("더보기 · 도구와 도움말"); fireEvent.click(trigger);
   const labels = { document: "원고와 레이어", drawing: "그리기 도구", output: "내보내기와 협업", workspace: "화면과 도움말" };
@@ -155,7 +170,8 @@ describe("웹 모바일 기본 상단", () => {
       const runner = await within(modal).findByTestId("studio-expanded-tool-runner", {}, { timeout: 10000 });
       const canvas = document.getElementById("studio-canvas-workspace");
 
-      view.rerender(small({ ...value, isMobile: false, mobileImmersive: false }));
+      // 데스크톱 더보기는 '전체' 화면 구성에서 레일 아래에 있다(간단히는 메뉴·검색으로 닿는다).
+      view.rerender(small({ ...value, isMobile: false, mobileImmersive: false, uiDensityMode: "full" }));
       const desktopTrigger = screen.getByLabelText("더보기 · 작업 설정과 도움말");
       expect(mobileTrigger.isConnected).toBe(false);
       expect(within(modal).getByTestId("studio-expanded-tool-runner")).toBe(runner);
@@ -192,14 +208,22 @@ describe("웹 모바일 기본 상단", () => {
     expect(screen.queryByRole("dialog", { name: /^확장 전문 도구$/u })).toBeNull();
   });
 
-  it("동일한 원고·페이지 이름은 반복하지 않고 다른 페이지 문맥은 유지한다", () => {
+  it("원고 정보의 페이지는 제목과 같은 이름을 반복하지 않고 다른 페이지 문맥은 유지한다", () => {
     const value = { ...session(), title: "EP01 원고", studioMenubarActivePageLabel: " EP01 원고 " };
     const view = show(value);
-    expect(screen.getAllByText("EP01 원고")).toHaveLength(1);
-    expect(screen.getByRole("toolbar", { name: "편집 기록" })).toBeTruthy();
+    // 보이는 제목은 제목 단추 하나(나머지는 낭독용 제목).
+    expect(screen.getAllByText("EP01 원고").filter((node) => !node.closest(".sr-only"))).toHaveLength(1);
+    // 되돌리기·다시는 하단 독에 늘 보이므로 상단에 기록 자리를 두지 않는다.
+    expect(screen.queryByRole("toolbar", { name: "편집 기록" })).toBeNull();
+    let { sheet } = openDocument();
+    const pages = within(sheet).getByRole("group", { name: "페이지" });
+    expect(within(pages).getByRole("button").textContent).toBe("페이지 1");
+    fireEvent.click(within(pages).getByRole("button"));
+    expect(value.setMobileSheet).toHaveBeenLastCalledWith("pages");
     view.unmount(); show({ ...value, studioMenubarActivePageLabel: "2페이지 · 첫 만남" });
-    expect(screen.getByText("2페이지 · 첫 만남")).toBeTruthy();
-    expect(screen.getByRole("toolbar", { name: "편집 기록" })).toBeTruthy();
+    ({ sheet } = openDocument());
+    expect(within(sheet).getByRole("button", { name: "2페이지 · 첫 만남" })).toBeTruthy();
+    expect(document.getElementById("studio-drawing-clarity-history-slot")).toBeNull();
   });
   it("상단 제목 안에 실제 저장 요약 자리를 하나 두고 이전 save host를 중복 등록하지 않는다", () => {
     function SlotProbe() { const host = useStudioMenubarStatusSlot("save"); return <output data-testid="저장 상세 자리">{host ? "중복" : "없음"}</output>; }
@@ -239,25 +263,108 @@ describe("웹 모바일 기본 상단", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "기기 안내 접기" }), { key: "Escape" });
     expect(document.activeElement).toBe(trigger);
   });
-  it("원고·뒤로·저장과 실제 상태 슬롯 하나만 두고 하단 도구를 중복 생성하지 않는다", () => {
+  it("상단은 뒤로·제목·내보내기 세 단추와 실제 상태 슬롯 하나만 두고 하단 도구를 중복 생성하지 않는다", () => {
     const { container } = show();
     expect(screen.getByRole("heading", { name: "나의 첫 웹툰" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "이전 화면으로 돌아가기" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "초안 저장" })).toHaveLength(1);
+    const header = screen.getByRole("region", { name: "원고와 저장" });
+    // 더보기(summary)는 실제 화면에서 하단 독 슬롯으로 옮겨 가므로 상단 단추에서 뺀다.
+    expect(within(header).getAllByRole("button").filter((node) => node.tagName === "BUTTON").map((node) => node.getAttribute("aria-label") ?? node.textContent))
+      .toEqual(["이전 화면으로 돌아가기", "원고 정보 열기: 나의 첫 웹툰, 아직 저장 전", "내보내기"]);
+    expect(screen.queryByRole("button", { name: /^(초안 )?저장$/u })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^편집/u })).toBeNull();
+    expect(document.getElementById("studio-mobile-edit-options")).toBeNull();
+    // 선택 작업 포털 자리는 하단 독의 선택 작업 줄로 옮겼다.
+    expect(document.getElementById("studio-document-quick-mode-slot")).toBeNull();
     expect(container.querySelectorAll("#studio-document-chrome-slot")).toHaveLength(1);
     expect(screen.queryByRole("toolbar", { name: "그리기 도구" })).toBeNull();
     expect(screen.queryByRole("button", { name: "원고 내보내기" })).toBeNull();
     expect(screen.queryByText("이 기기에 저장됨")).toBeNull();
   });
-  it("상단 저장이 기존 초안 명령을 한 번 실행하고 출고 버튼과 기본 접힘 편집 행을 제공한다", () => {
-    const value = session(); show(value);
-    fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+  it("제목을 누르면 원고 정보 시트에서 저장 상태를 읽고 지금 저장·저장 기록·파일로 저장을 기존 명령으로 실행한다", () => {
+    const backup = vi.fn();
+    const value = { ...session(), studioMainMenuGroups: [{ id: "file", label: "파일", items: [
+      { id: "export-json", commandId: "file.export-backup", label: "백업 (.json)", onSelect: backup },
+    ] }] };
+    show(value);
+    const opened = openDocument(), trigger = opened.trigger;
+    let sheet = opened.sheet;
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(trigger.getAttribute("data-studio-save-dot-state")).toBe("pending");
+    expect(within(sheet).getByText("아직 저장 전")).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: /^지금 저장/u }));
     expect(value.studioMenubarContentHandlers.handleSave).toHaveBeenCalledExactlyOnceWith("draft");
-    expect(document.getElementById("studio-mobile-edit-options")?.getAttribute("data-compact-expanded")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: "출고" }));
+    expect(screen.queryByRole("dialog", { name: "원고 정보" })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    ({ sheet } = openDocument());
+    fireEvent.click(within(sheet).getByRole("button", { name: "저장 기록" }));
+    expect(value.setHistoryPanelOpen).toHaveBeenCalledWith(true);
+    ({ sheet } = openDocument());
+    fireEvent.click(within(sheet).getByRole("button", { name: "파일로 저장 (.json)" }));
+    expect(backup).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "출고" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "내보내기" }));
     expect(value.setExportMenuOpen).toHaveBeenCalledWith(true);
   });
-  it("편집 옵션에서 기존 전체 화면 모드를 양방향 전환하고 현재 상태를 알린다", () => {
+  it("원고 정보에서 이름을 바꾸고 빈 이름은 막으며 Escape로 닫으면 제목 단추로 돌아간다", () => {
+    const value = session(); show(value);
+    let sheet = openDocument().sheet;
+    const name = within(sheet).getByRole("textbox", { name: "작품 이름" });
+    expect(name).toHaveProperty("value", "나의 첫 웹툰");
+    fireEvent.change(name, { target: { value: "  " } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "이름 바꾸기" }));
+    expect(within(sheet).getByRole("alert").textContent).toBe("이름을 입력하세요");
+    expect(value.studioInspectorAsideHandlers.setTitle).not.toHaveBeenCalled();
+    fireEvent.change(name, { target: { value: "두 번째 이야기" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "이름 바꾸기" }));
+    expect(value.studioInspectorAsideHandlers.setTitle).toHaveBeenCalledExactlyOnceWith("두 번째 이야기");
+    expect(screen.queryByRole("dialog", { name: "원고 정보" })).toBeNull();
+    const reopened = openDocument(); sheet = reopened.sheet;
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "원고 정보" })).toBeNull();
+    expect(document.activeElement).toBe(reopened.trigger);
+  });
+  it("원고 정보 시트는 바깥(위쪽 캔버스) 누름으로 닫혀 제목 단추로 돌아가고, 시트 안에서 시작한 누름은 닫지 않는다", async () => {
+    show();
+    const { trigger, sheet } = openDocument();
+    // ::backdrop 누름은 dialog 자신이 받는다. 시트 상자 안에서 시작해 바깥에서 끝난 누름(끌기)은 닫지 않는다.
+    fireEvent.pointerDown(sheet, { clientX: 0, clientY: 0 });
+    fireEvent.click(sheet, { clientX: 10, clientY: 120 });
+    expect(screen.getByRole("dialog", { name: "원고 정보" })).toBeTruthy();
+    // 시트 안 항목 누름도 닫지 않는다.
+    fireEvent.pointerDown(within(sheet).getByRole("textbox", { name: "작품 이름" }), { clientX: 10, clientY: 120 });
+    fireEvent.click(within(sheet).getByRole("textbox", { name: "작품 이름" }), { clientX: 10, clientY: 120 });
+    expect(screen.getByRole("dialog", { name: "원고 정보" })).toBeTruthy();
+    fireEvent.pointerDown(sheet, { clientX: 10, clientY: 120 });
+    fireEvent.click(sheet, { clientX: 10, clientY: 120 });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "원고 정보" })).toBeNull());
+    expect(document.activeElement).toBe(trigger);
+  });
+  it("더보기 맨 위 줄이 문서 작업공간의 퀵모드 자리를 맡고, 선택 작업 줄과 같은 id를 동시에 만들지 않으며, 누르면 시트를 닫는다", async () => {
+    const slotCount = () => document.querySelectorAll("#studio-document-quick-mode-slot").length;
+    render(<div data-testid="selection-row"><StudioMobileQuickModeSlot /></div>);
+    show();
+    const selectionRow = screen.getByTestId("selection-row");
+    expect(slotCount()).toBe(1);
+    expect(selectionRow.querySelector("#studio-document-quick-mode-slot")).not.toBeNull();
+    const { row } = openMore();
+    // 더보기가 열리면 그쪽이 자리를 맡는다(선택 작업 줄은 모달 뒤라 누를 수 없다).
+    const moreSlot = row.querySelector("#studio-document-quick-mode-slot");
+    expect(moreSlot).not.toBeNull();
+    expect(slotCount()).toBe(1);
+    expect(selectionRow.querySelector("#studio-document-quick-mode-slot")).toBeNull();
+    // Hub가 포털로 넣는 퀵모드 단추를 흉내 낸다. 자기 동작 뒤 시트를 닫는다.
+    const toggled = vi.fn();
+    const quickMode = document.createElement("button");
+    quickMode.type = "button"; quickMode.setAttribute("aria-label", "퀵모드"); quickMode.addEventListener("click", toggled);
+    moreSlot?.append(quickMode);
+    fireEvent.click(within(row).getByRole("button", { name: "퀵모드" }));
+    expect(toggled).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "원고 도구" })).toBeNull());
+    // 닫히면 선택 작업 줄이 다시 자리를 맡는다.
+    expect(slotCount()).toBe(1);
+    expect(selectionRow.querySelector("#studio-document-quick-mode-slot")).not.toBeNull();
+  });
+  it("더보기 맨 위 줄에서 기존 전체 화면 모드를 양방향 전환하고 현재 상태를 알린다", () => {
     const value = session(), changed = vi.fn();
     function StatefulMode() {
       const [mobileImmersive, setMobileImmersive] = useState(true);
@@ -268,41 +375,40 @@ describe("웹 모바일 기본 상단", () => {
       return <StudioDrawingClarityProvider session={live}><Surface value={live} /></StudioDrawingClarityProvider>;
     }
     render(<StatefulMode />);
-    fireEvent.click(screen.getByRole("button", { name: /^편집$/u }));
-    const exit = screen.getByRole("button", { name: "전체 화면 드로잉 종료" });
-    expect(exit.closest("#studio-mobile-edit-options")?.getAttribute("data-compact-expanded")).toBe("true");
+    const exit = within(openMore().row).getByRole("button", { name: "전체 화면 끄기" });
+    expect(exit.hasAttribute("data-studio-mobile-app-mode")).toBe(true);
     expect(exit.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(exit);
     expect(changed).toHaveBeenNthCalledWith(1, false);
-    const enter = screen.getByRole("button", { name: /^전체 화면 드로잉$/u });
+    expect(screen.queryByRole("group", { name: "자주 쓰는 작업" })).toBeNull();
+    const enter = within(openMore().row).getByRole("button", { name: "전체 화면" });
     expect(enter.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(enter);
     expect(changed).toHaveBeenNthCalledWith(2, true);
     expect(changed).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("button", { name: "전체 화면 드로잉 종료" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(openMore().row).getByRole("button", { name: "전체 화면 끄기" }).getAttribute("aria-pressed")).toBe("true");
   });
-  it.each(["left", "right"] as const)("편집 옵션의 %s 엄지 위치에 기존 퀵 메뉴 하나를 배치해 터치 진입과 순서를 보존한다", (side) => {
+  it("더보기 맨 위 줄은 기능 검색·미리보기·공유·전체 화면과 기존 퀵 메뉴 하나이고, 퀵 메뉴는 자기 동작을 실행한 뒤 시트를 닫는다", async () => {
     const open = vi.fn();
-    const label = side === "left" ? "퀵 메뉴 · 왼쪽 엄지 위치" : "퀵 메뉴 · 오른쪽 엄지 위치";
-    show({ ...session(), workspaceControlSide: side, mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false} onClick={open}>{label}</button> });
-    fireEvent.click(screen.getByRole("button", { name: /^편집$/u }));
-    const quick = screen.getByRole("button", { name: label });
+    const label = "퀵 메뉴 · 오른쪽 엄지 위치";
+    show({ ...session(), mobileQuickActionsButton: <button type="button" aria-haspopup="menu" aria-expanded={false} onClick={open}>{label}</button> });
+    const { row } = openMore();
+    expect(within(row).getAllByRole("button").map((node) => node.textContent))
+      .toEqual(["기능 검색", "미리보기", "공유", "전체 화면 끄기", label]);
+    const quick = within(row).getByRole("button", { name: label });
     expect(quick.closest('[data-studio-clarity-mobile-quick-actions="true"]')).toBeTruthy();
     expect(screen.getAllByRole("button", { name: label })).toHaveLength(1);
-    expect(quick.closest("#studio-mobile-edit-options")?.getAttribute("data-compact-expanded")).toBe("true");
-    const buttons = [...document.querySelectorAll("#studio-mobile-edit-options button")];
-    expect(side === "left" ? buttons[0] : buttons.at(-1)).toBe(quick);
     expect(quick.getAttribute("aria-haspopup")).toBe("menu");
-    expect(quick.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(quick);
     expect(open).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "원고 도구" })).toBeNull());
   });
   it("메뉴의 페이지·레이어·소재·출력은 기존 모바일 명령을 사용한다", () => {
     const value = session(); show(value);
     more(); fireEvent.click(screen.getByRole("button", { name: "페이지 보기" })); expect(value.setMobileSheet).toHaveBeenLastCalledWith("pages");
     more(); fireEvent.click(screen.getByRole("button", { name: "레이어·속성 보기" })); expect(value.studioMobileEditingDockHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "layers" }, "props");
     more(); fireEvent.click(screen.getByRole("button", { name: "소재 찾기" })); expect(value.setMenu).toHaveBeenLastCalledWith("asset");
-    more(); fireEvent.click(screen.getByRole("button", { name: "수정이력" })); expect(value.setHistoryPanelOpen).toHaveBeenCalledWith(true);
+    more(); fireEvent.click(screen.getByRole("button", { name: "저장 기록" })); expect(value.setHistoryPanelOpen).toHaveBeenCalledWith(true);
     more("drawing"); fireEvent.click(screen.getByRole("button", { name: "말풍선·대사" })); expect(value.setMenu).toHaveBeenCalledWith("bubble");
     more("output"); fireEvent.click(screen.getByRole("button", { name: "원고 내보내기" })); expect(value.setExportMenuOpen).toHaveBeenCalledWith(true);
   });
@@ -315,7 +421,7 @@ describe("웹 모바일 기본 상단", () => {
       return <StudioDrawingClarityProvider session={live}><Surface value={live} /></StudioDrawingClarityProvider>;
     }
     render(<StatefulSheet />);
-    const search = () => fireEvent.click(screen.getByRole("button", { name: /^검색$/u }));
+    const search = () => fireEvent.click(within(openMore().row).getByRole("button", { name: "기능 검색" }));
     let unregister = () => {};
     try {
       search();
@@ -450,5 +556,49 @@ describe("웹 모바일 기본 상단", () => {
 
     expect(clarityCss).toContain("[data-studio-connection-notice-summary]:empty{display:none}");
     expect(clarityCss).not.toContain("-webkit-line-clamp:1");
+  });
+});
+
+describe("폰 바의 옵션 줄 명령 실행(검색 Enter)", () => {
+  it("손떨림·도형 스냅·캔버스만 보기를 메뉴 바인딩과 같은 설치에 넣어 실행하고, 폰에 대상이 없는 명령은 넣지 않는다", () => {
+    const setStabilizer = vi.fn<(next: number | ((current: number) => number)) => void>();
+    const setCanvasOnlyMode = vi.fn<(next: boolean | ((current: boolean) => boolean)) => void>();
+    const toggleQuickShape = vi.fn();
+    const value = { ...session(), setStabilizer, setCanvasOnlyMode, studioOptionsBarsHandlers: { toggleQuickShape } };
+    show(value as MobileFixture);
+    const bindings = getStudioCommandExecutionBindings();
+    for (const id of ["brush.stabilizer-strength", "brush.quickshape-snap", "view.canvas-focus"]) {
+      expect(bindings.get(id)?.disabled, id).toBe(false);
+    }
+    // 폰에는 퀵 휠·빠른 조절 바·레일 좌우가 없어 실행 바인딩을 만들지 않는다(검색은 도움말로 안내).
+    for (const id of ["view.quick-wheel", "view.mini-dock", "view.rail-handedness"]) expect(bindings.has(id), id).toBe(false);
+
+    act(() => { bindings.get("brush.stabilizer-strength")?.execute(); });
+    const stabilizerUpdate = setStabilizer.mock.calls[0]?.[0];
+    expect(typeof stabilizerUpdate).toBe("function");
+    expect((stabilizerUpdate as (current: number) => number)(0)).not.toBe(0);
+
+    act(() => { bindings.get("brush.quickshape-snap")?.execute(); });
+    expect(toggleQuickShape).toHaveBeenCalledOnce();
+
+    act(() => { bindings.get("view.canvas-focus")?.execute(); });
+    // 검색이 열린 '작업 패널' 시트를 먼저 닫아 바뀐 화면이 바로 보이게 한다.
+    expect(value.setMobileSheet).toHaveBeenCalledWith(null);
+    const zenUpdate = setCanvasOnlyMode.mock.calls[0]?.[0] as (current: boolean) => boolean;
+    expect(zenUpdate(false)).toBe(true);
+    expect(zenUpdate(true)).toBe(false);
+  });
+
+  it.each([
+    ["검수 잠금", { activeSurfaceReviewLocked: true }, "검수 잠금 상태에서는 그리기 옵션을 바꿀 수 없어요"],
+    ["페이지 잠금", { pageEditLocked: true }, "현재 페이지 편집이 잠겨 있어 옵션을 바꿀 수 없어요"],
+    ["편집 권한", { canvasInteractionBlocked: true, scopedCanvasDrawingAvailable: false }, "현재 편집 권한이 잠겨 있어 그리기 옵션을 바꿀 수 없어요"],
+  ] as const)("편집이 잠기면(%s) 옵션 명령은 데스크톱과 같은 이유로 비활성이고 캔버스만 보기는 그대로 실행된다", (_kind, lock, reason) => {
+    const value = { ...session(), ...lock, setStabilizer: vi.fn(), setCanvasOnlyMode: vi.fn() };
+    show(value as MobileFixture);
+    const bindings = getStudioCommandExecutionBindings();
+    expect(bindings.get("brush.stabilizer-strength")?.disabled).toBe(true);
+    expect(bindings.get("brush.stabilizer-strength")?.unavailableReason).toBe(reason);
+    expect(bindings.get("view.canvas-focus")?.disabled).toBe(false);
   });
 });

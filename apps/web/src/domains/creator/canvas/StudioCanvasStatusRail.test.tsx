@@ -229,7 +229,8 @@ describe("StudioCanvasStatusRail", () => {
     render(<StudioCanvasStatusRail {...props} />);
 
     expect(props.onRestoreAutosave).toHaveBeenCalledOnce();
-    expect(screen.getByRole("heading", { name: "마지막 작업을 이어 여는 중이에요" })).toBeTruthy();
+    // 전폭 안내 띠가 아니라 짧은 상태 한 줄(제목 자리가 있으면 그 자리의 점)이다.
+    expect(screen.getByText("마지막 작업을 이어 여는 중이에요").closest("[role='status'][aria-busy='true']")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /이어/ })).toBeNull();
     expect(screen.queryByText(/다른 탭에서 편집 중/u)).toBeNull();
   });

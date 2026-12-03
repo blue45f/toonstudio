@@ -1,4 +1,8 @@
 import { adjustStudioBrushWidthFromWheel } from "../brush/studio-drawing-shortcuts";
+import {
+  STUDIO_MULTI_TOUCH_TAP_SLOP_PX,
+  studioPinchSpreadThresholdPx,
+} from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 import { clampZoom, isStudioViewToolsHudEventTarget } from "../studio-page-shell-runtime";
 import { shouldStartStudioSpacePan } from "../studio-space-pan-shortcut";
 import { stepStudioViewWheelZoom } from "../studio-view-controls";
@@ -127,6 +131,9 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
   let pinchStartCenter = { x: 0, y: 0 };
+  // 두 손가락 톡(되돌리기)과 같은 기준: 거리 변화가 확대로 볼 만큼이거나 중심이 톡 허용 거리를
+  // 넘기 전에는 보기 변환을 건드리지 않는다. 넘은 프레임을 새 기준선으로 삼아 튀지 않게 잇는다.
+  let pinchEngaged = false;
   let pinchGestureActive = false;
   let oneFingerPan: {
     identifier: number;
@@ -181,6 +188,7 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
       pinchStartDist = dist(e.touches);
       pinchStartZoom = zoomGestureRef.current?.targetZoom ?? zoomRef.current;
       pinchStartCenter = center(e.touches);
+      pinchEngaged = false;
     } else {
       pinchStartDist = 0;
     }
@@ -241,13 +249,35 @@ export function installStudioCanvasTouchInput(input: StudioCanvasTouchInput): ((
       pinchStartDist = dist(e.touches);
       pinchStartZoom = zoomGestureRef.current?.targetZoom ?? zoomRef.current;
       pinchStartCenter = center(e.touches);
+      pinchEngaged = false;
       return;
     }
     e.preventDefault(); // 브라우저 페이지 줌 차단
+    const currentDist = dist(e.touches);
+    const currentCenter = center(e.touches);
+    if (!pinchEngaged) {
+      const spreadDelta = currentDist - pinchStartDist;
+      const travelX = currentCenter.x - pinchStartCenter.x;
+      const travelY = currentCenter.y - pinchStartCenter.y;
+      const centerTravel = Math.hypot(travelX, travelY);
+      const spreadThreshold = studioPinchSpreadThresholdPx(pinchStartDist);
+      const spreadCrossed = Math.abs(spreadDelta) > spreadThreshold;
+      if (!spreadCrossed && centerTravel <= STUDIO_MULTI_TOUCH_TAP_SLOP_PX) return;
+      // 문턱을 넘은 프레임: 기준선을 문턱 경계에 둔다. 천천히 넘으면 튀지 않고,
+      // 한 프레임에 크게 움직인 빠른 핀치·끌기도 문턱만큼만 덜 따라온다.
+      pinchEngaged = true;
+      pinchStartDist = spreadCrossed ? pinchStartDist + Math.sign(spreadDelta) * spreadThreshold : currentDist;
+      const dropped = Math.min(centerTravel, STUDIO_MULTI_TOUCH_TAP_SLOP_PX);
+      if (centerTravel > 0) {
+        pinchStartCenter = {
+          x: pinchStartCenter.x + (travelX / centerTravel) * dropped,
+          y: pinchStartCenter.y + (travelY / centerTravel) * dropped,
+        };
+      }
+    }
     const target = zoomLockedRef.current
       ? pinchStartZoom
-      : clampZoom(pinchStartZoom * (dist(e.touches) / pinchStartDist));
-    const currentCenter = center(e.touches);
+      : clampZoom(pinchStartZoom * (currentDist / pinchStartDist));
     // 프레임마다 리렌더하지 않는다. 거리 변화는 줌, 중심점 이동은 두 손가락 팬으로 같은
     // transform에 합쳐 실제 pan-zoom 설정과 경쟁 드로잉 앱의 제스처를 일치시킨다.
     stepZoomGestureRef.current(() => target, currentCenter.x, currentCenter.y, {

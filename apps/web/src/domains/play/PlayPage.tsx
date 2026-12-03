@@ -1,7 +1,7 @@
 import { PlayComicGuide } from "./PlayComicGuide";
 import { comicCast } from "@/shared/components/comic/comic-cast";
 import type { ComicCastId } from "@/shared/components/comic/comic-cast";
-import { ArrowLeft, ArrowRight, Check, Clock3, Heart, Search, Shuffle, Sparkles, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock3, Heart, Search, Shuffle, Trophy } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -14,7 +14,6 @@ import { recordVisit, usePlayJournal } from "./lab/play-storage";
 import "./play-lab.css";
 
 import { Container } from "@/shared/components/section";
-import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { claimMembershipActivity } from "@/platform/membership-wallet-client";
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
@@ -100,7 +99,7 @@ export function PlayPage() {
     const { Component: Game } = active;
     return <Container className="play-page play-active">
       <div className="play-active-navigation"><button type="button" className="play-back min-h-11 px-2" style={{ minHeight: "44px" }} onClick={exitGame}><ArrowLeft size={17} />놀이터</button><Link href="/studio" className="play-text-link min-h-11 inline-flex items-center px-2" style={{ minHeight: "44px" }}>전문 작업실 ↗</Link></div>
-      <header className="play-game-heading"><div><span className="play-eyebrow">TOONSTUDIO PLAY / {active.localOnly ? "CREATIVE LAB" : "ARCADE"}</span><h1 ref={headingRef} tabIndex={-1}><active.Icon className="h-7 w-7" />{active.label}</h1><p>{active.tagline}</p></div>
+      <header className="play-game-heading"><div><h1 ref={headingRef} tabIndex={-1}><active.Icon className="h-7 w-7" />{active.label}</h1><p>{active.tagline}</p></div>
         <button type="button" className="play-button" aria-pressed={journal.favorites.includes(active.id)} onClick={() => toggleFavorite(active.id)}><Heart size={16} fill={journal.favorites.includes(active.id) ? "currentColor" : "none"} />즐겨찾기</button>
       </header>
       {warning && <p className="play-warning" role="status">{warning}</p>}
@@ -113,19 +112,17 @@ export function PlayPage() {
   return <Container className="play-page">
     {activeId && <div className="play-warning" role="status">{playStatusText("play.status.page.contentNotFound", "선택한 콘텐츠를 찾지 못했어요. 아래에서 다른 창작 도구를 골라 주세요.")}</div>}
     <section className="play-hero" aria-labelledby="play-title">
-      <div className="play-hero-copy"><span className="play-eyebrow"><Sparkles size={15} /> TOONSTUDIO / CREATIVE PLAYGROUND</span>
-        <h1 ref={headingRef} tabIndex={-1} id="play-title">놀다 보면,<br /><em>다음 컷</em>이 떠오른다.</h1>
+      <div className="play-hero-copy"><h1 ref={headingRef} tabIndex={-1} id="play-title">놀다 보면,<br /><em>다음 컷</em>이 떠오른다.</h1>
         <p>잘 그리려는 마음은 잠시 내려놓고.<br />선을 긋고, 색을 고르고, 이야기를 굴려 보세요.<br />작은 놀이가 나만의 작품으로 이어지는 창작 놀이터.</p>
         <div className="play-actions"><button type="button" className="play-button primary large" onClick={() => openGame("sketch-sprint", today)}>오늘의 드로잉 시작 <ArrowRight size={18} /></button><a className="play-text-link min-h-11 inline-flex items-center px-1" style={{ minHeight: "44px" }} href="#play-library">모든 콘텐츠 둘러보기 ↓</a></div>
         <div className="play-hero-notes"><span>로그인 없이 시작</span><span>창작 도구 {PLAY_GAMES.filter((game) => game.localOnly).length}종</span><span>브라우저에서 직접 창작</span></div>
       </div>
-      <div className="play-hero-art"><span className="play-art-label">LESS PRESSURE. MORE PLAY.</span><PlayArtwork kind="hero" /><span className="play-art-caption">한 번의 낙서가, 이야기의 시작.</span></div>
+      <div className="play-hero-art"><PlayArtwork kind="hero" /><span className="play-art-caption">한 번의 낙서가, 이야기의 시작.</span></div>
     </section>
     <PlayComicGuide cast={cast} onChange={changeCast} />
-    <SiteArtSurfaceSpotlight cardId="nb-play-fortune" compact className="my-5" />
     <section className="play-daily-row" aria-label="오늘의 창작과 내 기록">
-      <div className="play-daily"><div className="play-daily-label"><span className="play-eyebrow">DAILY CREATIVE PROMPT</span><time dateTime={today}>{today.replaceAll("-", ".") } · KST</time></div><div className="play-daily-body"><div><h2>{daily[0]}</h2><p>{daily[1]}</p></div><button className="play-button" type="button" onClick={() => openGame("sketch-sprint", today)}>{dailyDone ? <Check size={16} /> : <Clock3 size={16} />}{dailyDone ? "다시 그려 보기" : "60초 도전"}</button></div></div>
-      <div className="play-journal"><span className="play-eyebrow"><Trophy size={14} /> MY CREATIVE LOG</span><div className="play-journal-counts"><div><strong>{todayResults.length}</strong><span>오늘 완료</span></div><div><strong>{journal.results.length}</strong><span>완료 기록 · 최근 100개</span></div><div><strong>{journal.favorites.filter((id) => findGame(id)).length}</strong><span>즐겨찾기</span></div></div><p>이 브라우저에만 보관되는 나의 기록</p></div>
+      <div className="play-daily"><div className="play-daily-label"><span className="play-eyebrow">오늘의 제시어</span><time dateTime={today}>{today.replaceAll("-", ".") } · KST</time></div><div className="play-daily-body"><div><h2>{daily[0]}</h2><p>{daily[1]}</p></div><button className="play-button" type="button" onClick={() => openGame("sketch-sprint", today)}>{dailyDone ? <Check size={16} /> : <Clock3 size={16} />}{dailyDone ? "다시 그려 보기" : "60초 도전"}</button></div></div>
+      <div className="play-journal"><span className="play-eyebrow"><Trophy size={14} /> 내 기록</span><div className="play-journal-counts"><div><strong>{todayResults.length}</strong><span>오늘 완료</span></div><div><strong>{journal.results.length}</strong><span>완료 기록 · 최근 100개</span></div><div><strong>{journal.favorites.filter((id) => findGame(id)).length}</strong><span>즐겨찾기</span></div></div><p>이 브라우저에만 보관되는 나의 기록</p></div>
     </section>
     {journal.recent.some((id) => findGame(id)) && <nav className="play-recent" aria-label="최근 즐긴 콘텐츠"><span>다시 이어서</span><div role="group" aria-label="최근 즐긴 콘텐츠 바로가기" className="flex flex-wrap items-center gap-2">{journal.recent.filter((id) => findGame(id)).slice(0, 4).map((id) => <button type="button" key={id} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium leading-snug break-words [overflow-wrap:anywhere] text-fg transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" style={{ minHeight: "44px" }} onClick={() => openGame(id)}><span className="break-words [overflow-wrap:anywhere]">{findGame(id)!.label}</span><ArrowRight size={13} aria-hidden /></button>)}</div></nav>}
     <section
@@ -135,16 +132,16 @@ export function PlayPage() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="play-eyebrow">QUICK START COURSE · 처음 오셨나요?</span>
+          <span className="play-eyebrow">처음 오셨나요?</span>
           <h2 className="mt-0.5 text-sm font-bold text-fg">1분 창작 워밍업 3단계 추천 코스</h2>
         </div>
         <span className="text-xs text-fg-3">클릭하면 로그인 없이 즉시 시작돼요</span>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {[
-          { id: "sketch-sprint", step: "STEP 1 · 손풀기", title: "60초 드로잉 스프린트", desc: "오늘의 제시어를 60초 안에 가볍게 스케치" },
-          { id: "quiz", step: "STEP 2 · 스토리 감각", title: "웹툰 세계관·장르 퀴즈", desc: "인기 작품의 클리셰와 연출 포인트를 퀴즈로 점검" },
-          { id: "rps", step: "STEP 3 · 캐릭터 교감", title: "3D 캐릭터 가위바위보", desc: "실시간 3D 캐릭터 표정·모션 반응과 함께 대결" },
+          { id: "sketch-sprint", step: "손풀기", title: "60초 드로잉 스프린트", desc: "오늘의 제시어를 60초 안에 가볍게 스케치" },
+          { id: "quiz", step: "스토리 감각", title: "웹툰 세계관·장르 퀴즈", desc: "인기 작품의 클리셰와 연출 포인트를 퀴즈로 점검" },
+          { id: "rps", step: "캐릭터 교감", title: "3D 캐릭터 가위바위보", desc: "실시간 3D 캐릭터 표정·모션 반응과 함께 대결" },
         ].map((item) => (
           <button
             key={item.id}
@@ -152,7 +149,7 @@ export function PlayPage() {
             onClick={() => openGame(item.id, item.id === "sketch-sprint" ? today : undefined)}
             className="flex min-h-11 flex-col items-start rounded-xl border border-line bg-panel p-3 text-left transition-colors hover:border-accent/50 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <span className="text-[0.65rem] font-black text-accent">{item.step}</span>
+            <span className="text-xs font-semibold text-fg-3">{item.step}</span>
             <strong className="mt-1 flex items-center gap-1 text-xs font-bold text-fg break-words [overflow-wrap:anywhere]">
               {item.title} <ArrowRight size={13} aria-hidden />
             </strong>
@@ -162,7 +159,7 @@ export function PlayPage() {
       </div>
     </section>
     <section id="play-library" className="play-library" aria-labelledby="play-library-heading">
-      <header className="play-library-heading"><div><span className="play-eyebrow">PICK YOUR PLAY</span><h2 id="play-library-heading">지금, 어떤 걸 해 볼까요?</h2><p>창작 근육을 깨우는 작은 실험부터, 가볍게 즐기는 웹툰 게임까지.</p></div><button className="play-button" type="button" disabled={!filtered.length} onClick={() => openGame(filtered[Math.floor(randomFrom(freshSeed())() * filtered.length)].id)}><Shuffle size={16} />하나 골라 주세요</button></header>
+      <header className="play-library-heading"><div><h2 id="play-library-heading">지금, 어떤 걸 해 볼까요?</h2><p>창작 근육을 깨우는 작은 실험부터, 가볍게 즐기는 웹툰 게임까지.</p></div><button className="play-button" type="button" disabled={!filtered.length} onClick={() => openGame(filtered[Math.floor(randomFrom(freshSeed())() * filtered.length)].id)}><Shuffle size={16} />하나 골라 주세요</button></header>
       <div className="play-filter-row">
         <div
           className="play-filter-tabs flex flex-wrap items-center gap-2"
@@ -213,7 +210,7 @@ export function PlayPage() {
       </article></li>)}</ul>
       {!filtered.length && <div className="play-empty"><Search size={28} /><h3>{tab === "favorites" ? playStatusText("play.status.page.favoritesEmpty", "좋아하는 콘텐츠를 모아 보세요.") : playStatusText("play.status.page.searchEmpty", "검색한 콘텐츠가 없어요.")}</h3><p>{tab === "favorites" ? "카드의 하트 버튼을 누르면 여기에 모여요." : "다른 검색어나 분류로 새 놀이를 찾아 보세요."}</p><button type="button" className="play-button" onClick={() => { setTab("all"); setQuery(""); const next = new URLSearchParams(params); next.delete("tab"); next.delete("q"); next.delete("game"); setParams(next, { replace: true }); }}>전체 콘텐츠 보기</button></div>}
     </section>
-    <section className="play-next-step"><div><span className="play-eyebrow">FROM PLAY TO YOUR NEXT PANEL</span><h2>마음에 드는 낙서 하나,<br />다음 작품의 첫 컷으로.</h2><p>스케치는 PNG·SVG, 팔레트는 CSS, 콘티는 수정 가능한 파일로.<br />놀이의 결과를 작업 자료로 남기고 전문 스튜디오로 이어가세요.</p></div><div className="play-actions"><Link href="/studio" className="play-button primary large">드로잉 스튜디오 열기 <ArrowRight size={17} /></Link><Link href="/learn" className="play-text-link min-h-11 inline-flex items-center px-1" style={{ minHeight: "44px" }}>배우며 이어가기 ↗</Link></div></section>
+    <section className="play-next-step"><div><h2>마음에 드는 낙서 하나,<br />다음 작품의 첫 컷으로.</h2><p>스케치는 PNG·SVG, 팔레트는 CSS, 콘티는 수정 가능한 파일로.<br />놀이의 결과를 작업 자료로 남기고 전문 스튜디오로 이어가세요.</p></div><div className="play-actions"><Link href="/studio" className="play-button primary large">드로잉 스튜디오 열기 <ArrowRight size={17} /></Link><Link href="/learn" className="play-text-link min-h-11 inline-flex items-center px-1" style={{ minHeight: "44px" }}>배우며 이어가기 ↗</Link></div></section>
     <footer className="play-footer"><div><p>{playStatusText("play.status.page.footerLoadingNote", "새 창작 콘텐츠는 로딩 후 서버·AI API 호출 없이 실행돼요. 첫 방문과 아직 열지 않은 도구의 로딩에는 인터넷이 필요해요. 브라우저 데이터 삭제 시 로컬 초안과 기록도 사라지므로 결과 파일을 보관해 주세요.")}</p><p>기존 웹툰 게임은 공개 카탈로그 메타데이터를 사용해요. 표지는 출처·성인 제외·비표시 정책을 따르며 일부 인기 지표는 추정값(≈)이에요. 카드 그림은 오리지널 기능 안내 일러스트예요.</p></div><SharePageButton path="/play" text="ToonStudio 창작 놀이터 — 드로잉·색감·스토리 실험" label="놀이터 공유" /></footer>
   </Container>;
 }

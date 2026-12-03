@@ -58,6 +58,12 @@ vi.mock("@toonstudio/core/fx", () => ({
   }),
 }));
 
+// 경로 분류는 앱 경로표(app-routes)를 통째로 불러오므로 여기서는 결과만 고정한다.
+// 404가 보호 화면으로 분류되는 사실 자체는 spatial-campus 경로 범위 시험이 맡는다.
+vi.mock("@/app/spatial-campus/campus-route-adapter", () => ({
+  resolveCampusLocation: (pathname: string) => (pathname === "/zz-not-here" ? { surface: "protected" } : null),
+}));
+
 vi.mock("@/shared/lib/i18n", () => ({
   useI18n: (selector: (state: { lang: string }) => unknown) => selector({ lang: "ko" }),
 }));
@@ -190,6 +196,22 @@ describe("SiteBackgroundMusicPlayer", () => {
     await waitFor(() => expect(mocks.register).toHaveBeenCalled(), SLOW_MACHINE);
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(mocks.setEnabled).not.toHaveBeenCalledWith(false);
+  });
+
+  it("헤더가 없는 보호 화면(404)에서는 재생 중이 아닐 때 떠 있는 알약을 그리지 않고, 재생 중이면 그린다", async () => {
+    const idle = renderAt("/zz-not-here");
+    await waitFor(() => expect(mocks.register).toHaveBeenCalled(), SLOW_MACHINE);
+    await act(async () => {});
+    expect(screen.queryByTestId("site-background-music-player")).toBeNull();
+    idle.unmount();
+    // 헤더가 있는 공개 화면에서는 그대로 보인다.
+    const publicPage = renderAt("/ranking");
+    await catalogueReady();
+    expect(screen.getByTestId("site-background-music-player")).toBeTruthy();
+    publicPage.unmount();
+    mocks.enabled = true;
+    renderAt("/zz-not-here");
+    await waitFor(() => expect(screen.getByTestId("site-background-music-player")).toBeTruthy(), SLOW_MACHINE);
   });
 
   it("게시된 음악이 켜지고 음소거되지 않았을 때만 공통 메뉴에 설정 켜짐을 알린다", async () => {

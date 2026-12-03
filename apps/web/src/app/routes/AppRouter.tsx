@@ -1,6 +1,6 @@
 import { legacyStudioEditorHref, readInitialDocumentPathname } from "./studio-entry-redirect";
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { matchRoutes, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { appRoutes } from "./groups/app-routes";
 import { CommandPaletteEventBridge } from "./command-palette-event-bridge";
@@ -66,6 +66,8 @@ export function AppRouter() {
   const { pathname, search, hash, state } = useLocation();
   const routeTitle = useRouteTitle(pathname, search);
   useRouteSeoPolicy(pathname);
+  // 라우터가 이 경로를 404로 그리는지. 깊은 404(/library/없는-경로)는 첫 마디만으로 가려낼 수 없다.
+  const notFound = matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found";
 
   const legacyEditorHref = legacyStudioEditorHref(pathname, search, hash);
   if (legacyEditorHref) return <Navigate replace state={state} to={legacyEditorHref} />;
@@ -75,7 +77,7 @@ export function AppRouter() {
   );
   const currentIsStudioEditor = isStudioWorkspaceLocation({ pathname, search });
   const routeTree = (
-    <SiteRouteExperienceBoundary routeTitle={routeTitle}>
+    <SiteRouteExperienceBoundary routeTitle={routeTitle} notFound={notFound}>
       <AppRouteTree pathname={pathname} search={search} title={routeTitle} />
     </SiteRouteExperienceBoundary>
   );

@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchApiResource, NotFoundError } from "./use-api-resource";
+import { READ_RETRY } from "./api";
+import { fetchApiResource, NotFoundError, RESOURCE_READ_RETRY, serverRetryWaitMs } from "./use-api-resource";
+
+function retryableFailure(status: number, headers: Record<string, string>) {
+  return vi.fn(
+    async () => new Response(JSON.stringify({ code: "SERVICE_NOT_READY", retryable: true }), {
+      status,
+      headers: { "content-type": "application/json", ...headers },
+    })
+  );
+}
 
 describe("useApiResource fetch 계약", () => {
   const originalFetch = globalThis.fetch;
@@ -61,5 +71,110 @@ describe("useApiResource fetch 계약", () => {
     await expect(fetchApiResource("/api/home", "홈 데이터를 불러오지 못했습니다.")).rejects.toThrow(
       "일부 온라인 기능을 일시적으로 사용할 수 없어요."
     );
+  });
+
+  it("503 Retry-After가 2초를 넘으면 그 안에 다시 묻지 않고 바로 오류로 끝낸다", async () => {
+    const mockFetch = retryableFailure(503, { "retry-after": "30" });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    const startedAt = Date.now();
+    await expect(fetchApiResource("/api/titles/fog-signal", "작품 상세를 불러오지 못했어요.")).rejects.toThrow(
+      "일부 온라인 기능을 일시적으로 사용할 수 없어요."
+    );
+    // 서버가 30초 뒤에 오라고 했다. 2초 간격으로 다시 물어 봐야 또 거절되므로 한 번으로 끝낸다.
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(Date.now() - startedAt).toBeLessThan(1_500);
+  });
+
+  it("429 Retry-After가 2초를 넘어도 한 번으로 끝낸다(요청 제한 창을 늘리지 않는다)", async () => {
+    const mockFetch = retryableFailure(429, { "retry-after": "30" });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    await expect(fetchApiResource("/api/rankings", "순위를 불러오지 못했어요.")).rejects.toBeInstanceOf(Error);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("Retry-After가 HTTP 날짜여도 2초를 넘으면 한 번으로 끝낸다", async () => {
+    const mockFetch = retryableFailure(503, { "retry-after": new Date(Date.now() + 30_000).toUTCString() });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    await expect(fetchApiResource("/api/home", "홈 데이터를 불러오지 못했습니다.")).rejects.toBeInstanceOf(Error);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("503 Retry-After가 1초면 서버 지시대로 기다려 최대 두 번 더 묻는다", async () => {
+    const mockFetch = retryableFailure(503, { "retry-after": "1" });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    const startedAt = Date.now();
+    await expect(fetchApiResource("/api/titles/fog-signal", "작품 상세를 불러오지 못했어요.")).rejects.toThrow(
+      "일부 온라인 기능을 일시적으로 사용할 수 없어요."
+    );
+    // 최초 1회 + 재시도 2회, 재시도마다 1초를 기다린다.
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    const elapsed = Date.now() - startedAt;
+    expect(elapsed).toBeGreaterThanOrEqual(1_900);
+    expect(elapsed).toBeLessThan(6_000);
+  }, 10_000);
+
+  it("대기 지시가 없는 503은 짧은 간격으로 두 번 더 묻는다", async () => {
+    const mockFetch = retryableFailure(503, {});
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    await expect(fetchApiResource("/api/home", "홈 데이터를 불러오지 못했습니다.")).rejects.toBeInstanceOf(Error);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  }, 10_000);
+
+  it("재시도 끝에 성공하면 데이터를 돌려준다", async () => {
+    let calls = 0;
+    const mockFetch = vi.fn(async () => {
+      calls += 1;
+      return calls === 1
+        ? new Response("{}", { status: 503, headers: { "content-type": "application/json", "retry-after": "1" } })
+        : Response.json({ title: "안개 신호" });
+    });
+    globalThis.fetch = mockFetch as unknown as typeof fetch;
+
+    await expect(fetchApiResource("/api/titles/fog-signal", "실패")).resolves.toEqual({ title: "안개 신호" });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  }, 10_000);
+});
+
+describe("서버 대기 지시 읽기", () => {
+  const now = Date.UTC(2026, 0, 1);
+
+  it("Retry-After 초 값을 ms로 바꾼다", () => {
+    expect(serverRetryWaitMs(new Headers({ "retry-after": "30" }), now)).toBe(30_000);
+    expect(serverRetryWaitMs(new Headers({ "retry-after": "0" }), now)).toBe(0);
+  });
+
+  it("Retry-After HTTP 날짜는 지금부터 남은 시간으로 바꾸고, 지난 시각은 0이다", () => {
+    expect(serverRetryWaitMs(new Headers({ "retry-after": new Date(now + 5_000).toUTCString() }), now)).toBe(5_000);
+    expect(serverRetryWaitMs(new Headers({ "retry-after": new Date(now - 5_000).toUTCString() }), now)).toBe(0);
+  });
+
+  it("Retry-After가 있으면 요청 제한 헤더보다 먼저 따른다", () => {
+    expect(serverRetryWaitMs(new Headers({ "retry-after": "1", "ratelimit-reset": "30" }), now)).toBe(1_000);
+  });
+
+  it("요청 제한 reset 헤더는 남은 초와 epoch 초를 모두 읽는다", () => {
+    expect(serverRetryWaitMs(new Headers({ "ratelimit-reset": "12" }), now)).toBe(12_000);
+    expect(serverRetryWaitMs(new Headers({ "x-ratelimit-reset": String(now / 1_000 + 40) }), now)).toBe(40_000);
+    expect(serverRetryWaitMs(new Headers({ "x-ratelimit-retry-after": "7" }), now)).toBe(7_000);
+  });
+
+  it("헤더가 없거나 읽을 수 없으면 null이다", () => {
+    expect(serverRetryWaitMs(new Headers(), now)).toBeNull();
+    expect(serverRetryWaitMs(new Headers({ "retry-after": "soon" }), now)).toBeNull();
+  });
+});
+
+describe("공개 읽기 재시도 설정", () => {
+  it("기본 읽기 재시도(api.ts READ_RETRY)를 물려받고, 대기 한도 2초와 한도를 넘는 대기 지시를 거절하는 판정만 더한다", () => {
+    expect(READ_RETRY.maxRetryAfter).toBe(30_000);
+    expect(READ_RETRY.shouldRetry).toBeUndefined();
+    expect(RESOURCE_READ_RETRY).toMatchObject({ ...READ_RETRY, maxRetryAfter: 2_000 });
+    expect(typeof RESOURCE_READ_RETRY.shouldRetry).toBe("function");
+    expect(Object.keys(RESOURCE_READ_RETRY).sort()).toEqual([...Object.keys(READ_RETRY), "shouldRetry"].sort());
   });
 });

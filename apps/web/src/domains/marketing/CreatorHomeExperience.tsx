@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 
 import { ReferenceCreatorDashboard } from "./ReferenceCreatorDashboard";
-import { HomeOptionalPlayground } from "./HomeOptionalPlayground";
 import { useCreatorHomeSectionNavigation } from "./use-creator-home-section-navigation";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 import { useTheme } from "@/shared/lib/theme";
@@ -37,7 +36,6 @@ export function CreatorHomeExperience() {
       lang={language}
     >
       {!introduction && <ReferenceCreatorDashboard />}
-      {!introduction && <HomeOptionalPlayground />}
       {introduction && (
         <Suspense fallback={null}>
           <LazyCreatorStudioIntroduction />

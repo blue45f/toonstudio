@@ -97,6 +97,19 @@ function resolveBrowserEntryToken(locationKey: string): string {
 }
 
 /**
+ * 라우터 훅을 쓸 수 없는 곳(클릭 뒤에 늦게 불러온 처리)에서 지금 브라우저 히스토리 엔트리의 세션 키를 읽는다.
+ * 같은 엔트리에서는 `useStudioHistoryEntrySessionKey`의 브라우저 분기와 같은 값을 돌려준다.
+ */
+export function readBrowserHistoryEntrySessionKey(): string {
+  if (typeof window === "undefined") return "ssr";
+  const rawState: unknown = window.history.state;
+  const locationKey = typeof rawState === "object" && rawState !== null && "key" in rawState && typeof rawState.key === "string"
+    ? rawState.key
+    : "default";
+  return `browser:${resolveBrowserEntryToken(locationKey)}:${window.location.pathname}${window.location.search}`;
+}
+
+/**
  * 현재 라우터 히스토리 엔트리의 고유 세션 키를 반환한다.
  * - 브라우저 히스토리에서는 뒤로 가기(`POP`) 시 동일 키가 복원되고 새 진입(`PUSH`) 시 새 키가 발급된다.
  * - 테스트용 `MemoryRouter`에서는 라우터 인스턴스(`navigator`)별로 격리되어 테스트 간 상태 누출이 없다.

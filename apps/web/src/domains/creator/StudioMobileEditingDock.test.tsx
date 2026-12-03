@@ -22,6 +22,7 @@ import {
   type StudioMobileEditingDockProps,
 } from "./StudioMobileEditingDock";
 import { StudioMobileSheetHandle } from "./StudioMobileSheetHandle";
+import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
 import { DrawingClarityContext, type DrawingClarityState } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioDrawingClarityMore } from "./studio-cuttoon-editor/StudioDrawingClarityMore";
 import type { NormalizedStudioBrushDynamicsSettings } from "./brush/studio-brush-dynamics";
@@ -32,6 +33,8 @@ import { i18nDict, registerI18nLocaleEntries, useI18n } from "@/shared/lib/i18n"
 
 interface MockDockButtonProps {
   readonly "aria-controls"?: string;
+  readonly "aria-describedby"?: string;
+  readonly swatch?: import("react").ReactNode;
   readonly "aria-expanded"?: boolean;
   readonly "aria-haspopup"?: "dialog";
   readonly "aria-label"?: string;
@@ -60,6 +63,8 @@ vi.mock("./studio-chrome-ui", () => ({
   ),
   StudioDockButton: ({
     "aria-controls": ariaControls,
+    "aria-describedby": ariaDescribedBy,
+    swatch,
     "aria-expanded": ariaExpanded,
     "aria-label": ariaLabel,
     "aria-pressed": ariaPressed,
@@ -77,6 +82,7 @@ vi.mock("./studio-chrome-ui", () => ({
     <button
       type="button"
       aria-controls={ariaControls}
+      aria-describedby={ariaDescribedBy}
       aria-expanded={ariaExpanded}
       aria-label={ariaLabel ?? label}
       aria-pressed={ariaPressed}
@@ -90,7 +96,7 @@ vi.mock("./studio-chrome-ui", () => ({
       onFocus={onFocus}
       title={hintDescription ? undefined : title}
     >
-      {label}
+      {swatch}{label}
     </button>
   ),
   StudioDockNavButton: ({
@@ -650,16 +656,18 @@ describe("StudioMobileEditingDock", () => {
   });
 
   it("updates the first-use gesture guide when the actual touch settings change", () => {
+    // 문구는 제스처 정책(studioTouchGestureHint)이 정한다. 도크는 그 결과를 그대로 보여 주는지만 본다.
+    const guideText = (hint: string) => new RegExp(hint.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const panZoom = { twoFinger: "pan-zoom", threeFinger: "undo" } as const;
+    const tapUndo = { twoFinger: "undo-redo", threeFinger: "toggle-ui" } as const;
     const view = render(<StudioMobileEditingDock {...createProps({ isMobile: true, showMobileHint: true })} />);
-    expect(screen.getByText(/두 손가락으로 캔버스를 이동·확대해요/)).toBeTruthy();
-    expect(screen.queryByText(/세 손가락.*다시 실행/)).toBeNull();
+    expect(screen.getByText(guideText(studioTouchGestureHint(panZoom)))).toBeTruthy();
     view.rerender(<StudioMobileEditingDock {...createProps({
-      isMobile: true, showMobileHint: true,
-      touchPreferences: { twoFinger: "undo-redo", threeFinger: "toggle-ui" },
+      isMobile: true, showMobileHint: true, touchPreferences: tapUndo,
     })} />);
-    expect(screen.getByText(/두 손가락을 짧게 탭하면 실행 취소해요/)).toBeTruthy();
-    expect(screen.getByText(/세 손가락 탭으로 도구막대를 숨기거나 표시해요/)).toBeTruthy();
-    expect(screen.queryByText(/두 손가락으로 캔버스를 이동·확대해요/)).toBeNull();
+    expect(studioTouchGestureHint(tapUndo)).not.toBe(studioTouchGestureHint(panZoom));
+    expect(screen.getByText(guideText(studioTouchGestureHint(tapUndo)))).toBeTruthy();
+    expect(screen.queryByText(guideText(studioTouchGestureHint(panZoom)))).toBeNull();
   });
 
   it("keeps the comment first and pins the quick menu beside it for a left-hand layout", () => {
@@ -2078,38 +2086,81 @@ describe("모바일 브러시 메뉴 재준비 회귀", () => {
 describe("명료한 그리기의 기존 모바일 도크 재사용", () => {
   const clarity = (active: boolean): DrawingClarityState => ({ active, available: true, panel: null, open: vi.fn(), reveal: vi.fn(), close: vi.fn(), chooseSimple: vi.fn(), showSavedLayout: vi.fn() });
   function surface(props: StudioMobileEditingDockProps, active = true) {
-    return <DrawingClarityContext.Provider value={clarity(active)}><div data-studio-editor="true"><div id="studio-drawing-clarity-history-slot" />
+    return <DrawingClarityContext.Provider value={clarity(active)}><div data-studio-editor="true">
       <StudioMobileEditingDock {...props} /><StudioDrawingClarityMore id="test-drawing-menu" hostId="studio-drawing-clarity-mobile-more-slot" purpose="도구와 도움말" actions={[]} /></div></DrawingClarityContext.Provider>;
   }
-  it("상단 기록 버튼이 원고의 현재 실행취소·다시실행 권한과 동일한 명령을 유지한다", async () => {
+  it("독 한 줄 7칸 안에 되돌리기·다시가 늘 보이고 원고의 현재 기록 명령을 그대로 부른다", async () => {
     const props = createProps({ isMobile: true, undoDisabled: false, redoDisabled: false }); render(surface(props));
-    const history = document.getElementById("studio-drawing-clarity-history-slot"); if (!history) throw new Error("실제 상단 슬롯 누락");
-    await waitFor(() => expect(within(history).getAllByRole("button")).toHaveLength(2));
-    const primary = document.querySelector<HTMLElement>('[data-studio-mobile-primary-actions="true"]'); expect(primary?.children).toHaveLength(6);
-    if (!primary) throw new Error("모바일 기본 도구가 없습니다.");
-    const tools = within(primary), brush = tools.getByRole("button", { name: "브러시" });
-    fireEvent.click(brush);
-    expect(props.stableHandlers.openBrushManager).toHaveBeenCalledExactlyOnceWith(brush);
-    expect(document.querySelector('#studio-drawing-clarity-mobile-more-slot summary')).not.toBeNull(); fireEvent.click(screen.getByRole("button", { name: "레이어 열기" })); expect(props.stableHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "layers" }, "props");
+    await waitFor(() => expect(document.querySelector('#studio-drawing-clarity-mobile-more-slot summary')).not.toBeNull());
+    const primary = document.querySelector<HTMLElement>('[data-studio-mobile-primary-actions="true"]'); if (!primary) throw new Error("모바일 기본 도구가 없습니다.");
+    expect(primary.children).toHaveLength(7); expect(primary.className).toContain("grid-cols-7");
+    expect(primary.closest("nav")?.getAttribute("data-studio-mobile-primary-layout")).toBe("simple");
+    const tools = within(primary), names = [...primary.querySelectorAll("button, summary")].map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim());
+    expect(names.slice(0, 6)).toEqual(["펜", "지우개", "브러시 색상", "되돌리기", "다시 하기", "레이어 열기"]);
+    expect(tools.queryByRole("button", { name: "브러시" })).toBeNull(); expect(document.getElementById("studio-drawing-clarity-history-slot")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "레이어 열기" })); expect(props.stableHandlers.openInspectorRoute).toHaveBeenCalledWith({ primary: "layers" }, "props");
     fireEvent.click(screen.getByRole("button", { name: "브러시 색상" })); expect(document.querySelector('[data-studio-mobile-color-controls="true"]')?.hasAttribute("hidden")).toBe(false);
-    const undo = within(history).getByRole("button", { name: "되돌리기 · 실행취소" }); expect(undo.matches(":disabled")).toBe(false); fireEvent.click(undo);
+    const undo = tools.getByRole("button", { name: "되돌리기" }); expect(undo.matches(":disabled")).toBe(false); expect(undo.textContent).toBe("되돌리기"); fireEvent.click(undo);
     expect(props.stableHandlers.undo).toHaveBeenCalledOnce(); expect(document.querySelector('[data-studio-mobile-color-controls="true"]')?.hasAttribute("hidden")).toBe(true);
+    fireEvent.click(tools.getByRole("button", { name: "다시 하기" })); expect(props.stableHandlers.redo).toHaveBeenCalledOnce();
   });
-  it("공동 문서에서는 내 편집에 허용된 기록 버튼만 실행한다", async () => {
+  it("공동 문서에서는 내 편집에 허용된 기록 버튼만 실행하고, 할 일이 없는 버튼도 자리를 지킨다", async () => {
     const props = createProps({ isMobile: true, collaborationDocumentLocked: true, undoDisabled: false, redoDisabled: true });
     render(surface(props));
-    const undo = await screen.findByRole("button", { name: "되돌리기 · 실행취소" });
+    const undo = await screen.findByRole("button", { name: "되돌리기" });
     expect(undo.matches(":disabled")).toBe(false);
     fireEvent.click(undo);
     expect(props.stableHandlers.undo).toHaveBeenCalledOnce();
-    expect(screen.getByRole("button", { name: "다시 · 다시실행" }).matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "다시 하기" }).matches(":disabled")).toBe(true);
   });
   it("간단한 표시를 끝내면 기존6도구와 원래 작업 메뉴를 돌려준다", async () => {
     const props = createProps({ isMobile: true }), view = render(surface(props));
     await waitFor(() => expect(document.querySelector('[data-studio-mobile-primary-layout="simple"]')).not.toBeNull()); view.rerender(surface(props, false));
     expect(document.querySelector('[data-studio-mobile-primary-actions="true"]')?.children).toHaveLength(6);
     expect(document.querySelector('[data-studio-mobile-workspace-toggle="true"]')).not.toBeNull(); expect(document.getElementById("studio-drawing-clarity-mobile-more-slot")).toBeNull();
-    expect(document.getElementById("studio-drawing-clarity-history-slot")?.querySelectorAll("button")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "되돌리기 · 실행취소" })).toBeTruthy();
+  });
+  it("손가락이 닿는 순간 누름 표시를 붙이고, 팝오버를 닫는 캔버스 첫 탭은 캔버스로 넘기지 않는다", async () => {
+    const props = createProps({ isMobile: true }); render(<>{surface(props)}<div data-studio-canvas-viewport="true"><canvas data-testid="ink" /></div></>);
+    const eraser = screen.getByRole("button", { name: "지우개" });
+    fireEvent.pointerDown(eraser, { button: 0, pointerType: "touch" }); expect(eraser.getAttribute("data-pressed")).toBe("true");
+    fireEvent.pointerUp(eraser, { pointerType: "touch" }); expect(eraser.hasAttribute("data-pressed")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "브러시 색상" })); const controls = () => document.querySelector('[data-studio-mobile-color-controls="true"]');
+    await waitFor(() => expect(controls()?.hasAttribute("hidden")).toBe(false));
+    const inked = vi.fn(); const ink = screen.getByTestId("ink"); ink.addEventListener("pointerdown", inked);
+    fireEvent.pointerDown(ink, { button: 0, pointerType: "touch" });
+    expect(inked).not.toHaveBeenCalled(); await waitFor(() => expect(controls()?.hasAttribute("hidden")).toBe(true));
+    fireEvent.pointerDown(ink, { button: 0, pointerType: "touch" }); expect(inked).toHaveBeenCalledOnce();
+  });
+  it("활성 펜은 다시 누르면 브러시 설정이 열린다는 표시와 낭독 설명을 단다(시트 제목과 같은 이름)", () => {
+    const props = createProps({ isMobile: true, tool: "draw", drawMode: "pen" }); render(surface(props));
+    const pen = screen.getByRole("button", { name: "펜" }); expect(pen.querySelector('[data-studio-pen-retap-cue="true"]')).not.toBeNull();
+    const description = document.getElementById(pen.getAttribute("aria-describedby")?.split(" ")[0] ?? ""); expect(description?.textContent).toBe("다시 누르면 브러시 설정");
+    // 재탭으로 여는 시트의 첫 화면은 굵기·불투명도이고 제목은 "브러시 설정"이다. 안내가 다른 이름("브러시 고르기")을 쓰면 약속과 화면이 어긋난다.
+    expect(description?.textContent).not.toContain("고르기");
+  });
+  it("선택이 있을 때만 뜨는 선택 작업 줄이 문서 빠른 모드 포털 자리를 맡고, 선택이 풀리면 자리도 사라진다", async () => {
+    const props = createProps({ isMobile: true, tool: "select", marqueeIds: ["el-1"] }), view = render(surface(props));
+    const row = await screen.findByRole("toolbar", { name: "선택 항목 빠른 작업" });
+    const slot = document.getElementById("studio-document-quick-mode-slot");
+    expect(slot && row.contains(slot)).toBe(true);
+    expect(document.querySelectorAll("#studio-document-quick-mode-slot")).toHaveLength(1);
+    view.rerender(surface({ ...props, marqueeIds: [] }));
+    expect(screen.queryByRole("toolbar", { name: "선택 항목 빠른 작업" })).toBeNull();
+    expect(document.getElementById("studio-document-quick-mode-slot")).toBeNull();
+    // 간단한 표시가 아니면 데스크톱식 상단 행이 그 자리를 갖고 있어 독은 같은 id를 만들지 않는다.
+    view.rerender(surface(props, false));
+    expect(screen.getByRole("toolbar", { name: "선택 항목 빠른 작업" })).toBeTruthy();
+    expect(document.getElementById("studio-document-quick-mode-slot")).toBeNull();
+  });
+  it("색 칸의 주 색 칩은 어두운 먹색이어도 독 위에서 보이도록 글자색 테두리를 두른다", () => {
+    render(surface(createProps({ isMobile: true, color: "#111111" })));
+    const chip = screen.getByRole("button", { name: "브러시 색상" }).querySelector<HTMLElement>('[data-studio-dock-primary-chip="true"]');
+    expect(chip?.style.backgroundColor).toBe("rgb(17, 17, 17)");
+    // 바깥 링: 독 바탕색(--color-panel) 2px 틈 + 보조 글자색(--color-fg-2) 링. 먹색 칩도 독과 갈라지고, 주·보조 칩이 겹친 곳도 틈으로 나뉜다.
+    // 옅은 선(line-strong)은 3:1을 넘지 못한다.
+    expect(chip?.className).toContain("shadow-[0_0_0_2px_var(--color-panel),0_0_0_3.5px_var(--color-fg-2)]");
+    expect(chip?.className).not.toContain("line-strong");
   });
   it("명료한 표시에서도 첫 펜 선택과 재탭 설정의 원래 차이를 유지한다", () => {
     const props = createProps({ isMobile: true, tool: "select", drawMode: "pen" }), view = render(surface(props)); fireEvent.click(screen.getByRole("button", { name: "펜" }));

@@ -101,7 +101,7 @@ export function FortuneResultPanel({
           <div className="md:col-span-4 flex flex-col items-center justify-center p-4 border border-line/45 rounded-2xl bg-card/30 relative overflow-hidden">
             {/* 고득점 축포 — 컨페티 버스트 */}
             {fortuneResult.today.score >= 85 && <ConfettiBurst count={28} />}
-            <span className="text-[10px] font-bold text-fg-3 uppercase tracking-wider mb-2">FORTUNE SCORE</span>
+            <span className="text-[10px] font-bold text-fg-3 mb-2">오늘의 점수</span>
             <div className="relative flex items-center justify-center w-28 h-28">
               {/* SVG 원형 프로그레스 */}
               <svg className="w-full h-full transform -rotate-90">
@@ -263,7 +263,7 @@ export function FortuneResultPanel({
           <div className="absolute top-2 right-4 text-[10px] font-bold text-warn/40 uppercase tracking-widest font-display">Prescribed by {selectedChar.name}</div>
 
           <div className="space-y-1">
-            <span className="text-[10px] font-bold text-warn/70 uppercase tracking-wider">PRESCRIPTION SLIP</span>
+            <span className="text-[10px] font-bold text-warn/70 ">처방전</span>
             <h4 className="text-sm font-semibold text-fg-2">분석된 고민: "{fortuneResult.query}"</h4>
           </div>
 
@@ -286,7 +286,7 @@ export function FortuneResultPanel({
           {/* 궁합 요약 매칭 바 */}
           <div className="p-5 border border-line/45 bg-card/30 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex flex-col gap-1 text-center md:text-left">
-              <span className="text-[10px] font-bold text-accent uppercase tracking-wider">COMPATIBILITY MATCH</span>
+              <span className="text-[10px] font-bold text-accent ">궁합</span>
               <h4 className="text-lg font-bold text-fg">웹툰 주인공 같은 두 사람의 만남</h4>
               <p className="text-xs text-fg-3">오행의 상생 흐름과 상성 결합도를 분석한 결과예요.</p>
             </div>
@@ -437,7 +437,7 @@ export function FortuneResultPanel({
           {/* 타로 카드 풀이 */}
           <div className="flex-1 space-y-4 text-left">
             <div className="space-y-1">
-              <span className="text-[10px] tracking-wider text-accent uppercase font-bold">CARD OVERVIEW</span>
+              <span className="text-[10px] tracking-wider text-accent font-bold">카드 풀이</span>
               <h4 className="text-lg font-bold text-fg">
                 {fortuneResult.card.name} 카드의 수호 메시지
               </h4>

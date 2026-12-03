@@ -103,8 +103,15 @@ export function StudioLiveCollaborationQuickControls({
     setStudioLiveCursorFocus(followingSessionId);
   }, [followingSessionId]);
 
+  // 마지막 동료가 나가 조작이 숨으면 열린 패널도 닫아 둔다. 동료가 다시 들어왔을 때
+  // 사용자가 열지 않은 패널이 열린 채 나타나지 않게 한다.
   useEffect(() => {
-    if (!open || typeof document === "undefined") return undefined;
+    if (!alwaysOn) setOpen(false);
+  }, [alwaysOn]);
+
+  useEffect(() => {
+    // 숨은 렌더에서는 바로 리스너를 뗀다. 남아 있으면 보이지 않는 패널이 Escape를 먹는다.
+    if (!open || !alwaysOn || typeof document === "undefined") return undefined;
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Node && rootRef.current?.contains(target)) return;
@@ -122,7 +129,7 @@ export function StudioLiveCollaborationQuickControls({
       document.removeEventListener("pointerdown", handlePointerDown, true);
       document.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [open]);
+  }, [open, alwaysOn]);
 
   if (!alwaysOn) return null;
 

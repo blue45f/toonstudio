@@ -278,8 +278,7 @@ export function NotificationCenterPage() {
       <SiteContextualSubNav pathnameOverride="/notifications" className="mb-5" />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow text-accent">NOTIFICATION CENTER</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">알림 센터</h1>
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">알림 센터</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
             연재일, 이 기기에서 관찰한 제공처 변화, 제작 업무를 한곳에서 확인해요.
             플랫폼의 실제 공개 여부와 가격은 이동한 제공처에서 마지막으로 확인해 주세요.
@@ -344,10 +343,10 @@ export function NotificationCenterPage() {
             style={{ minBlockSize: "var(--site-control-size, 2.75rem)" }}
             onClick={() => selectFilter(item.value)}
             className={cn(
-              "min-h-11 max-w-full rounded-full border px-4 py-2 text-sm font-bold transition-colors motion-reduce:transition-none",
+              "min-h-11 max-w-full rounded-lg border px-4 py-2 text-sm font-bold transition-colors motion-reduce:transition-none",
               "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               filter === item.value
-                ? "border-accent bg-accent text-on-accent"
+                ? "border-fg-2 bg-raised text-fg"
                 : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
             )}
           >
@@ -394,7 +393,6 @@ export function NotificationCenterPage() {
       ) : visible.length === 0 ? (
         <ActionableEmptyState
           className="mt-8"
-          art="notifications"
           icon={BellRing}
           title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요") : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")}
           description={filter === "archived"
@@ -403,20 +401,7 @@ export function NotificationCenterPage() {
           primary={{ href: "/library?tab=alerts", label: "연재 알림 설정" }}
           secondary={{ href: "/production/projects", label: "제작 프로젝트 보기" }}
           sample={{ href: "/production/projects/sample-project/overview", label: "샘플 알림 흐름 미리 보기" }}
-        >
-          <div className="grid gap-2 text-xs sm:grid-cols-3">
-            {[
-              ["연재", "요일·공개 일정"],
-              ["제작", "마감·검수·인수인계"],
-              ["마켓", "소재 업데이트·권리 변경"],
-            ].map(([label, detail]) => (
-              <div key={label} className="rounded-xl border border-line bg-panel/70 p-3">
-                <strong className="text-fg">{label}</strong>
-                <p className="mt-1 text-fg-3">{detail}</p>
-              </div>
-            ))}
-          </div>
-        </ActionableEmptyState>
+        />
       ) : (
         <div className="mt-6">
           {grouped.map((group) => (

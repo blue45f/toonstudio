@@ -30,7 +30,6 @@ function SessionPlanner({
               <Timer size={20} aria-hidden="true" />
             </span>
             <div>
-              <p className="text-xs font-bold tracking-[0.14em] text-accent">SESSION PLANNER</p>
               <h2 id="session-plan-title" className="mt-1 text-2xl font-bold text-fg">
                 오늘 쓸 시간만 먼저 고르기
               </h2>
@@ -67,7 +66,6 @@ function SessionPlanner({
         <aside className="rounded-2xl border border-accent/30 bg-accent-soft p-5" aria-label="선택한 제작 세션 결과">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold tracking-[0.14em] text-accent">EXPECTED OUTPUT</p>
               <p className="mt-1 text-lg font-bold text-fg">{sessionPreset.minutes}분 뒤 남길 것</p>
             </div>
             <Target size={22} className="text-accent" aria-hidden="true" />
@@ -114,8 +112,7 @@ function DirectingModePanel({
           <SlidersHorizontal size={20} aria-hidden="true" />
         </span>
         <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">DIRECTING MODE</p>
-          <h2 id="directing-mode-title" className="mt-1 text-2xl font-bold text-fg">
+          <h2 id="directing-mode-title" className="text-2xl font-bold text-fg">
             같은 소재를 내 방식으로 보기
           </h2>
           <p className="mt-2 text-sm leading-7 text-fg-2">
@@ -161,7 +158,6 @@ function DirectingModePanel({
         </div>
 
         <aside aria-label={`${mode.label} 연출 신호`}>
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">MODE SIGNAL</p>
           <div className="mt-4 space-y-4">
             {modeSignals.map((signal) => (
               <div key={signal.label}>

@@ -23,7 +23,8 @@ export interface AboutFeatureCopy {
 
 export interface AboutFeature {
   readonly id: AboutFeatureId;
-  readonly image: string;
+  /** 예시 그림 — 직접 그린 원고 카드 SVG만 쓴다(생성형 그림 금지). 없으면 그림 없이 조작 요소만 그린다. */
+  readonly image?: string;
   readonly href: string;
   readonly secondary: string;
   readonly ko: AboutFeatureCopy;
@@ -44,10 +45,10 @@ type Localize = ReturnType<typeof useBilingualLocalizer>;
 
 const DRAWING_TOOLS: readonly (readonly [string, LucideIcon])[] = [["brush", Brush], ["eraser", Eraser], ["type", Type], ["balloon", MessageSquare]];
 
-function DrawingPreview({ image, bi }: { readonly image: string; readonly bi: Localize }) {
+function DrawingPreview({ image, bi }: { readonly image?: string; readonly bi: Localize }) {
   return (
     <div className="afs-stage afs-stage--drawing">
-      <img src={image} alt="" width={640} height={638} decoding="async" className="afs-art" />
+      {image ? <img src={image} alt="" width={800} height={500} decoding="async" className="afs-art" /> : null}
       <div className="afs-tools" aria-hidden="true">
         {DRAWING_TOOLS.map(([id, Icon]) => <span key={id} data-active={id === "brush" || undefined}><Icon size={14} /></span>)}
       </div>
@@ -65,11 +66,11 @@ function DrawingPreview({ image, bi }: { readonly image: string; readonly bi: Lo
   );
 }
 
-function ThreeDPreview({ image, bi }: { readonly image: string; readonly bi: Localize }) {
+function ThreeDPreview({ image, bi }: { readonly image?: string; readonly bi: Localize }) {
   const poses = [bi("기본", "Idle"), bi("걷기", "Walk"), bi("액션", "Action"), bi("감정", "Emote")];
   return (
     <div className="afs-stage afs-stage--three-d">
-      <div className="afs-turntable" aria-hidden="true"><img src={image} alt="" width={640} height={637} decoding="async" className="afs-art" /></div>
+      {image ? <div className="afs-turntable" aria-hidden="true"><img src={image} alt="" width={800} height={500} decoding="async" className="afs-art" /></div> : null}
       <svg className="afs-gizmo" viewBox="0 0 64 64" aria-hidden="true">
         <line x1="32" y1="32" x2="58" y2="40" data-axis="x" />
         <line x1="32" y1="32" x2="32" y2="6" data-axis="y" />
@@ -110,10 +111,10 @@ function CollaborationPreview({ bi }: { readonly bi: Localize }) {
   );
 }
 
-function VirtualStudioPreview({ image, bi }: { readonly image: string; readonly bi: Localize }) {
+function VirtualStudioPreview({ image, bi }: { readonly image?: string; readonly bi: Localize }) {
   return (
     <div className="afs-stage afs-stage--virtual-studio" aria-hidden="true">
-      <img src={image} alt="" width={480} height={270} decoding="async" className="afs-art" />
+      {image ? <img src={image} alt="" width={800} height={500} decoding="async" className="afs-art" /> : null}
       <span className="afs-chip afs-chip--hud"><MapIcon size={12} />{bi("스튜디오 로비 · 예시", "Studio lobby · sample")}</span>
       <span className="afs-avatar afs-avatar--me">{bi("나", "Me")}</span>
       <span className="afs-avatar afs-avatar--mate">M</span>
@@ -122,11 +123,11 @@ function VirtualStudioPreview({ image, bi }: { readonly image: string; readonly 
   );
 }
 
-function AiPreview({ image, bi }: { readonly image: string; readonly bi: Localize }) {
+function AiPreview({ image, bi }: { readonly image?: string; readonly bi: Localize }) {
   const suggestions = [bi("장면 구도 3안", "3 framing ideas"), bi("대사 다듬기", "Polish dialogue"), bi("배경 톤 제안", "Background mood")];
   return (
     <div className="afs-stage afs-stage--ai" aria-hidden="true">
-      <img src={image} alt="" width={640} height={637} decoding="async" className="afs-art" />
+      {image ? <img src={image} alt="" width={800} height={500} decoding="async" className="afs-art" /> : null}
       <div className="afs-chat">
         <span className="afs-chat-user">{bi("비 오는 날 첫 만남 장면", "A first meeting in the rain")}</span>
         <span className="afs-chat-typing"><i /><i /><i /></span>
@@ -154,8 +155,7 @@ function FeaturePreview({ feature, bi }: { readonly feature: AboutFeature; reado
 export function AboutFeatureShowcase({ features, label }: { readonly features: readonly AboutFeature[]; readonly label: string }) {
   const bi = useBilingualLocalizer(SCOPE);
   const [value, setValue] = useState<AboutFeatureId>(features[0]?.id ?? "drawing");
-  const index = Math.max(0, features.findIndex((feature) => feature.id === value));
-  const active = features[index];
+  const active = features.find((feature) => feature.id === value) ?? features[0];
   if (!active) return null;
   const copy = bi(active.ko, active.en);
   return (
@@ -174,7 +174,6 @@ export function AboutFeatureShowcase({ features, label }: { readonly features: r
             <figcaption className="afs-caption">{bi("예시 미리보기 · 실제 화면을 단순화했어요", "Sample preview · a simplified view of the real screen")}</figcaption>
           </figure>
           <div className="afs-copy">
-            <p className="afs-count">{String(index + 1).padStart(2, "0")} / {String(features.length).padStart(2, "0")}</p>
             <h3>{copy.title}</h3>
             <p className="afs-body">{copy.body}</p>
             <ul className="afs-points">

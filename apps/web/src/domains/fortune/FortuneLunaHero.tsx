@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, BookmarkPlus, Share2 } from "lucide-react";
 import { fortuneKstDate } from "@toonstudio/core/fortune";
+import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useFortuneStore } from "./fortune-store";
 import { fortuneStatusText } from "./fortune-status-i18n";
@@ -22,9 +23,6 @@ const LUNA_MODES: readonly { tab: FortuneTab; label: string }[] = [
   { tab: "compatibility", label: "궁합" },
 ];
 
-const COMPANION_GRADIENT = "linear-gradient(135deg, oklch(0.87 0.13 172), oklch(0.7 0.18 296))";
-const CTA_GRADIENT = "linear-gradient(90deg, oklch(0.87 0.13 172), oklch(0.74 0.16 296))";
-const CTA_INK = "oklch(0.16 0.03 280)";
 
 function TodayCardArt({ card, onOpen }: { card: FortuneTodayCard; onOpen: () => void }) {
   const visual = getTarotVisual(card.id);
@@ -34,7 +32,7 @@ function TodayCardArt({ card, onOpen }: { card: FortuneTodayCard; onOpen: () => 
   const [artFailed, setArtFailed] = useState(false);
   const showArt = artPath !== null && !artFailed;
   return (
-    <article className="overflow-hidden rounded-3xl border border-line bg-panel/75 shadow-[0_18px_44px_-18px_oklch(0.05_0.02_280/0.55)] backdrop-blur-md">
+    <article className="overflow-hidden rounded-2xl border border-line bg-panel">
       <button
         type="button"
         onClick={onOpen}
@@ -116,19 +114,13 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(100deg,oklch(0.11_0.03_280/0.5)_0%,oklch(0.11_0.03_280/0.16)_48%,transparent_75%),linear-gradient(to_top,oklch(0.11_0.03_280/0.42)_0%,transparent_42%)]"
+        className="absolute inset-0 bg-[linear-gradient(100deg,color-mix(in_oklch,var(--color-canvas)_55%,transparent)_0%,color-mix(in_oklch,var(--color-canvas)_20%,transparent)_48%,transparent_75%),linear-gradient(to_top,color-mix(in_oklch,var(--color-canvas)_45%,transparent)_0%,transparent_42%)]"
       />
       <div className="relative mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-5 px-4 py-10 sm:px-6 lg:min-h-[460px] lg:grid-cols-[400px_minmax(0,1fr)] lg:py-12">
         {/* 왼쪽: 루나 패널 — 말풍선·종류 칩·생년월일 입력 카드 1장 (장면 위 유리 섬) */}
-        <div className="flex flex-col gap-4 rounded-3xl border border-line bg-panel/70 p-6 shadow-[0_18px_44px_-18px_oklch(0.05_0.02_280/0.55)] backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <span aria-hidden className="h-12 w-12 shrink-0 rounded-full" style={{ background: COMPANION_GRADIENT }} />
-            <div>
-              <h2 id="fortune-luna-title" className="font-bold text-fg">루나 · 오늘의 운세</h2>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-3">Fortune Companion</p>
-            </div>
-          </div>
-          <p className="rounded-2xl rounded-tl-md border border-accent/25 bg-accent-soft/60 px-4 py-3 leading-relaxed text-fg-2">
+        <div className="flex flex-col gap-4 rounded-2xl border border-line bg-panel p-6">
+          <h2 id="fortune-luna-title" className="font-bold text-fg">루나 · 오늘의 운세</h2>
+          <p className="rounded-xl border border-line bg-card px-4 py-3 leading-relaxed text-fg-2">
             오늘 하루는 어떨까요? 태어난 날을 알려주면, 사주와 별자리로 오늘의 컷을 읽어줄게요.
           </p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="운세 종류">
@@ -139,9 +131,9 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
                 aria-pressed={mode === item.tab}
                 onClick={() => setMode(item.tab)}
                 className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                  "min-h-11 rounded-lg border px-3.5 text-xs font-semibold transition-colors",
                   mode === item.tab
-                    ? "border-accent bg-accent-soft text-accent"
+                    ? "border-fg-2 bg-raised text-fg"
                     : "border-line text-fg-2 hover:text-fg"
                 )}
               >
@@ -167,8 +159,7 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
           <button
             type="button"
             onClick={openReading}
-            className="mt-auto flex w-full items-center justify-center gap-1.5 rounded-xl py-3 font-bold transition-transform hover:-translate-y-0.5"
-            style={{ background: CTA_GRADIENT, color: CTA_INK }}
+            className={buttonClass({ className: "mt-auto min-h-11 w-full gap-1.5" })}
           >
             오늘의 운세 보기 <ArrowRight size={16} />
           </button>
@@ -179,27 +170,26 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
 
         {/* 오른쪽: 오늘의 카드 2×2 + 저장·공유 바 (장면 위 섬) */}
         <div className="flex flex-col gap-4">
-          <h2 className="font-bold text-white [text-shadow:0_1px_14px_oklch(0.05_0.02_280/0.65)]">오늘의 카드</h2>
+          <h2 className="font-bold text-fg">오늘의 카드</h2>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {cards.map((card) => (
               <TodayCardArt key={card.id} card={card} onOpen={() => navigate("/fortune/tarot")} />
             ))}
           </div>
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel/70 px-5 py-4 shadow-[0_18px_44px_-18px_oklch(0.05_0.02_280/0.55)] backdrop-blur-md">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-5 py-4">
             <p className="text-fg-2">결과는 카드 단위로 저장·공유할 수 있어요</p>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => onSaveTodayCards(fortuneTodayCardsText(today, cards))}
-                className="flex items-center gap-1.5 rounded-xl border border-line px-4 py-2 font-semibold text-fg-2 transition-colors hover:text-fg"
+                className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
               >
                 <BookmarkPlus size={15} /> 결과 저장
               </button>
               <button
                 type="button"
                 onClick={shareTodayCards}
-                className="flex items-center gap-1.5 rounded-xl px-4 py-2 font-bold transition-transform hover:-translate-y-0.5"
-                style={{ background: CTA_GRADIENT, color: CTA_INK }}
+                className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
               >
                 <Share2 size={15} /> 공유하기
               </button>

@@ -55,8 +55,8 @@ export function StudioCommandSearchBeginnerGuide({
       data-studio-search-beginner-guide="true"
       className="space-y-3 px-2 pb-2"
     >
-      <section aria-label={bt("초보자 3단계 빠른 시작", "Beginner 3-step quick start")} className="rounded-xl border border-line bg-card/70 p-2.5">
-        <p className="mb-1.5 text-[0.68rem] font-semibold text-fg-2">
+      <section aria-label={bt("초보자 3단계 빠른 시작", "Beginner 3-step quick start")} className="px-0.5">
+        <p className="mb-1.5 text-xs font-semibold text-fg-2">
           {bt("처음 시작한다면 순서대로 눌러 보세요", "New here? Follow these 3 quick steps")}
         </p>
         <div className="grid gap-1.5 sm:grid-cols-3">
@@ -66,12 +66,12 @@ export function StudioCommandSearchBeginnerGuide({
               type="button"
               data-studio-search-step={item.step}
               onClick={() => onPickQuery(item.query)}
-              className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-panel px-2.5 py-1.5 text-left transition-colors hover:border-accent/50 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-panel px-2.5 py-1.5 text-left transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <span className="text-[0.68rem] font-semibold text-fg">
+              <span className="text-xs font-semibold text-fg">
                 {item.step}. {bt(item.ko, item.en)}
               </span>
-              <span className="text-[0.62rem] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {bt(item.hintKo, item.hintEn)}
               </span>
             </button>
@@ -80,8 +80,8 @@ export function StudioCommandSearchBeginnerGuide({
       </section>
 
       <section aria-label={bt("자주 찾는 한국어 별칭", "Popular Korean aliases")} data-studio-search-alias-chips="true" className="px-0.5">
-        <p className="mb-1.5 text-[0.66rem] font-semibold text-fg-3">
-          {bt("자주 찾는 기능 별칭 · 누르면 바로 검색", "Popular aliases · Click to search")}
+        <p className="mb-1.5 text-xs font-semibold text-fg-2">
+          {bt("자주 찾는 기능", "Popular features")}
         </p>
         <div className="flex flex-wrap gap-1">
           {KOREAN_ALIAS_CHIPS.map((chip) => (
@@ -90,7 +90,7 @@ export function StudioCommandSearchBeginnerGuide({
               type="button"
               data-studio-search-alias-chip={chip.query}
               onClick={() => onPickQuery(chip.query)}
-              className="min-h-7 rounded-full border border-line bg-card px-2.5 text-[0.66rem] font-medium text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {bt(chip.ko, chip.en)}
             </button>

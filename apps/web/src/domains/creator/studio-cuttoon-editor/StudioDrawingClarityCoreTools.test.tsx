@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioDrawingClarityCoreTools, StudioDrawingClarityHistory, type StudioDrawingClarityCoreSession } from "./StudioDrawingClarityCoreTools";
@@ -51,7 +51,8 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     expect(byName("레이어").getAttribute("aria-expanded")).toBe("true");
     const stage = byName("3D 배경");
     expect(stage.dataset.studioRailToolId).toBe("bg3d");
-    expect(stage.title).toContain("3D 배경");
+    expect(stage.getAttribute("data-tooltip")).toContain("3D 배경");
+    expect(stage.hasAttribute("title")).toBe(false);
     stage.focus();
     expect(document.activeElement).toBe(stage);
     fireEvent.click(stage);
@@ -67,26 +68,34 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     rerender(row({ ...base, drawMode: "shape" }));
     expect(selected()).toHaveLength(0);
   });
-  it("재지정한 키를 제목·접근성·키캡에 반영하고 해제된 키를 안내하지 않는다", () => {
+  it("재지정한 키를 툴팁 키캡·접근성·레일 키캡에 반영하고 해제된 키를 안내하지 않는다", () => {
     const state = { ...session(), appSettings: { shortcuts: { "tool-pen": "K", "tool-eraser": "", undo: "Mod+Shift+Y" } } };
     render(<><StudioDrawingClarityCoreTools session={state} /><StudioDrawingClarityHistory session={state} /></>);
     const pen = screen.getByRole("button", { name: "펜" });
     expect(pen.getAttribute("aria-keyshortcuts")).toBe("K");
-    expect(pen.title).toBe("펜 · K");
+    // 이름과 키캡을 따로 둔다(" · K" 중복 없음). 브라우저 기본 title 풍선은 쓰지 않는다.
+    expect(pen.getAttribute("data-tooltip")).toBe("펜");
+    expect(pen.getAttribute("data-tooltip-shortcut")).toBe("K");
+    expect(pen.getAttribute("data-tooltip-description")).toBeTruthy();
+    expect(pen.hasAttribute("title")).toBe(false);
     expect(pen.querySelector("kbd")?.textContent).toBe("K");
     const eraser = screen.getByRole("button", { name: "지우개" });
     expect(eraser.hasAttribute("aria-keyshortcuts")).toBe(false);
     expect(eraser.querySelector("kbd")).toBeNull();
-    expect(eraser.title).toBe("지우개");
+    expect(eraser.getAttribute("data-tooltip")).toBe("지우개");
+    expect(eraser.hasAttribute("data-tooltip-shortcut")).toBe(false);
     expect(screen.getByRole("button", { name: /되돌리기/ }).getAttribute("aria-keyshortcuts")).toBe("Control+Shift+Y Meta+Shift+Y");
   });
-  it("기존 비활성 권한과 기록 상태를 우회하지 않고 사유(title·aria-describedby)와 더보기 자리를 유지한다", () => {
+  it("기존 비활성 권한과 기록 상태를 우회하지 않고 사유(툴팁·aria-describedby)와 더보기 자리를 유지한다", () => {
     const value = { ...session(), canvasInteractionBlocked: true, menuEditUndoDisabled: true, menuEditRedoDisabled: true };
     render(<><StudioDrawingClarityCoreTools session={value} /><StudioDrawingClarityHistory session={value} /></>);
     for (const name of ["펜", "지우개", "색상", "되돌리기 · 실행취소", "다시 · 다시실행"]) {
       const button = screen.getByRole("button", { name });
       expect(button.matches(":disabled")).toBe(true);
-      expect(button.getAttribute("title")).toBeTruthy();
+      expect(button.getAttribute("data-tooltip")).toBeTruthy();
+      expect(button.hasAttribute("title")).toBe(false);
+      // 쓸 수 없을 때는 설명 대신 이유가 툴팁 설명이 된다.
+      expect(button.hasAttribute("data-tooltip-description")).toBe(false);
       expect(button.getAttribute("data-studio-disabled-reason")).toBeTruthy();
       const descId = button.getAttribute("aria-describedby");
       expect(descId).toBeTruthy();
@@ -106,6 +115,120 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     const toolbar = screen.getByRole("toolbar", { name: "그리기 도구" });
     expect(toolbar.getAttribute("data-studio-rail-group-count")).toBe("9");
     expect(toolbar.querySelectorAll('[data-studio-rail-core-group="true"]')).toHaveLength(9);
+  });
+  it("누르는 순간 data-pressed로 표시하고 떼면 지운다(크기 변화 없이 색·테두리만)", () => {
+    render(<StudioDrawingClarityCoreTools session={session()} />);
+    const pen = screen.getByRole("button", { name: "펜" });
+    fireEvent.pointerDown(pen);
+    expect(pen.dataset.pressed).toBe("true");
+    fireEvent.pointerUp(pen);
+    expect(pen.dataset.pressed).toBeUndefined();
+    fireEvent.pointerDown(pen);
+    fireEvent.pointerCancel(pen);
+    expect(pen.dataset.pressed).toBeUndefined();
+  });
+  // 실제 브라우저의 마우스·첫 손가락 누름(jsdom의 PointerEvent는 isPrimary 기본값이 false다).
+  const primary = { button: 0, isPrimary: true } as const;
+  it("누르는 순간 레일이 먼저 손에 든 도구를 칠하고, 호스트가 거부하면 다음 프레임에 되돌린다", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    try {
+      const value = session();
+      const { rerender } = render(<StudioDrawingClarityCoreTools session={value} />);
+      const pen = screen.getByRole("button", { name: "펜" });
+      const eraser = screen.getByRole("button", { name: "지우개" });
+      expect(pen.getAttribute("aria-pressed")).toBe("true");
+      // pointerdown: 호스트 반영 전인데도 지우개가 바로 선택으로 보인다(호스트 렌더 없이 레일만).
+      fireEvent.pointerDown(eraser, primary);
+      expect(eraser.getAttribute("aria-pressed")).toBe("true");
+      expect(pen.getAttribute("aria-pressed")).toBe("false");
+      expect(value.activatePrimaryCanvasTool).not.toHaveBeenCalled();
+      // 클릭은 지금처럼 동기로 호스트 전환을 부른다. 이 시험의 호스트는 바꾸지 않는다(거부).
+      fireEvent.pointerUp(eraser);
+      fireEvent.click(eraser);
+      expect(value.activatePrimaryCanvasTool).toHaveBeenCalledExactlyOnceWith("draw", "eraser");
+      act(() => { vi.advanceTimersByTime(16); });
+      expect(pen.getAttribute("aria-pressed")).toBe("true");
+      expect(eraser.getAttribute("aria-pressed")).toBe("false");
+      // 호스트가 받아들이면 다음 프레임 뒤에도 그대로 지우개다.
+      fireEvent.pointerDown(eraser, primary);
+      fireEvent.click(eraser);
+      rerender(<StudioDrawingClarityCoreTools session={{ ...value, drawMode: "eraser" }} />);
+      act(() => { vi.advanceTimersByTime(16); });
+      expect(eraser.getAttribute("aria-pressed")).toBe("true");
+      expect(screen.queryAllByRole("button", { pressed: true })).toEqual([eraser]);
+      // 누른 채 레일 밖으로 나가 취소하면 원래 도구로 돌아온다.
+      fireEvent.pointerDown(pen, primary);
+      expect(pen.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.pointerCancel(pen);
+      act(() => { vi.advanceTimersByTime(16); });
+      expect(eraser.getAttribute("aria-pressed")).toBe("true");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("오른쪽·가운데 버튼 누름은 손에 든 도구 표시를 바꾸지 않는다(click이 오지 않아 되돌릴 때가 없다)", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    try {
+      const value = session();
+      render(<StudioDrawingClarityCoreTools session={value} />);
+      const pen = screen.getByRole("button", { name: "펜" });
+      const eraser = screen.getByRole("button", { name: "지우개" });
+      fireEvent.pointerDown(eraser, { button: 2 });
+      expect(eraser.getAttribute("aria-pressed")).toBe("false");
+      expect(pen.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.contextMenu(eraser);
+      fireEvent.pointerDown(eraser, { button: 1 });
+      fireEvent.pointerUp(eraser, { button: 1 });
+      expect(eraser.getAttribute("aria-pressed")).toBe("false");
+      // 두 번째 손가락(주 포인터가 아님)도 click이 없다.
+      fireEvent.pointerDown(eraser, { button: 0, isPrimary: false });
+      expect(eraser.getAttribute("aria-pressed")).toBe("false");
+      expect(value.activatePrimaryCanvasTool).not.toHaveBeenCalled();
+      // click 없이 끝난 왼쪽 누름(길게 눌러 메뉴 등)도 다음 프레임에 원래 도구로 돌아온다.
+      fireEvent.pointerDown(eraser, primary);
+      expect(eraser.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.pointerUp(eraser, { button: 0 });
+      act(() => { vi.advanceTimersByTime(16); });
+      expect(pen.getAttribute("aria-pressed")).toBe("true");
+      expect(eraser.getAttribute("aria-pressed")).toBe("false");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("도구 아이콘은 설정·위치와 상관없이 선 글리프만 그리고 그림 <img>와 <html> 아이콘 속성을 만들지 않는다", () => {
+    const root = document.documentElement;
+    const glyphs = (host: HTMLElement) => host.querySelectorAll(".studio-tool-art > svg").length;
+    const imgs = (host: HTMLElement) => host.querySelectorAll(".studio-tool-art img").length;
+    // 예전에 '그림'을 저장한 설정이 남아 있어도 선 글리프다.
+    const illustrated = { ...session(), appSettings: { shortcuts: {}, general: { toolIconStyle: "illustrated" } } };
+    const { container, rerender } = render(<div data-studio-editor="true"><StudioDrawingClarityCoreTools session={illustrated} /></div>);
+    expect(glyphs(container)).toBeGreaterThan(0);
+    expect(imgs(container)).toBe(0);
+    expect(root.hasAttribute("data-studio-icon-style")).toBe(false);
+    rerender(<StudioDrawingClarityCoreTools session={illustrated} />);
+    expect(glyphs(container)).toBeGreaterThan(0);
+    expect(imgs(container)).toBe(0);
+    for (const art of container.querySelectorAll(".studio-tool-art")) {
+      expect(art.getAttribute("aria-hidden")).toBe("true");
+      expect(art.querySelector("svg")?.getAttribute("stroke-width")).toBe("1.75");
+    }
+    expect(root.hasAttribute("data-studio-icon-style")).toBe(false);
+  });
+  it("간단히 7칸은 선택·펜·지우개·채우기·컷 분할·말풍선·모든 도구 순서로 서로 다른 선 아이콘을 쓴다", () => {
+    const actions = {
+      onSelectTool: vi.fn(), onOpenFill: vi.fn(), onOpenCutSplit: vi.fn(), onOpenBubble: vi.fn(),
+      onToggleBg3d: vi.fn(), onPlacePinComment: vi.fn(), onOpenAllTools: vi.fn(),
+    };
+    render(<StudioDrawingClarityCoreTools session={session()} v4Actions={actions} compact />);
+    const toolbar = screen.getByRole("toolbar", { name: "그리기 도구" });
+    expect(toolbar.getAttribute("data-studio-rail-group-count")).toBe("7");
+    const buttons = [...toolbar.querySelectorAll("button")];
+    expect(buttons.map((b) => b.querySelector(".studio-drawing-rail-label")?.textContent)).toEqual(
+      ["선택", "펜", "지우개", "채우기", "컷 분할", "말풍선", "모든 도구"],
+    );
+    const glyphs = buttons.map((b) => b.querySelector(".studio-tool-art > svg")?.getAttribute("class") ?? "");
+    expect(new Set(glyphs).size).toBe(7);
+    for (const b of buttons) expect(b.getAttribute("data-tooltip-description")).toBeTruthy();
   });
   it("제한된 담당 획이 허용되는 경우에도 기존 tool 전환을 사용한다", () => {
     const value = { ...session(), canvasInteractionBlocked: true, scopedCanvasDrawingAvailable: true };

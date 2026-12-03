@@ -6,7 +6,11 @@ import { join } from "node:path";
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useStudioMobileHistoryTouchGestures } from "./studio-mobile-history-touch-gesture-host";
+import { defaultStudioAppSettings, normalizeStudioAppSettings } from "./studio-app-settings";
+import {
+  isStudioTouchStartOnControl,
+  useStudioMobileHistoryTouchGestures,
+} from "./studio-mobile-history-touch-gesture-host";
 
 import type { StudioAppSettings } from "./studio-app-settings";
 import type { StudioMobileHistoryGestureActions } from "./studio-mobile-history-touch-gesture-host";
@@ -17,7 +21,7 @@ vi.mock("./studio-page-shell-runtime", () => ({
     target instanceof Element && target.closest("[data-studio-view-tools-hud]") !== null,
 }));
 
-type TouchPoint = { identifier: number; clientX: number; clientY: number };
+type TouchPoint = { identifier: number; clientX: number; clientY: number; target?: Element };
 
 function settings(
   twoFinger: "pan-zoom" | "undo-redo",
@@ -48,6 +52,7 @@ function mount(options?: {
   appSettings?: StudioAppSettings;
   viewportWidth?: number;
   owned?: boolean;
+  withoutRedo?: boolean;
 }) {
   vi.stubGlobal("innerWidth", options?.viewportWidth ?? 390);
   const node = document.createElement("div");
@@ -55,7 +60,9 @@ function mount(options?: {
   workspace.id = "studio-workspace";
   workspace.append(node);
   document.body.append(workspace);
-  const actions: StudioMobileHistoryGestureActions = { undo: vi.fn(), toggleUi: vi.fn() };
+  const actions: StudioMobileHistoryGestureActions = options?.withoutRedo
+    ? { undo: vi.fn(), toggleUi: vi.fn() }
+    : { undo: vi.fn(), redo: vi.fn(), toggleUi: vi.fn() };
   const vibrate = vi.fn();
   Object.defineProperty(globalThis.navigator, "vibrate", { value: vibrate, configurable: true });
   // 훅이 두 번(터치 시작·종료) 읽는 시계를 직접 쥐고 탭과 롱프레스를 갈라 놓는다.
@@ -283,5 +290,210 @@ describe("useStudioMobileHistoryTouchGestures", () => {
     mobile.advance(50);
     fire(mobile.node, "touchend", []);
     expect(mobile.actions.undo).not.toHaveBeenCalled();
+  });
+
+  it("새 사용자 기본값: 세 손가락 톡은 다시 하기 한 번만 실행하고 되돌리기는 함께 실행하지 않는다", () => {
+    const { node, actions, advance } = mount({ appSettings: defaultStudioAppSettings() });
+    fire(node, "touchstart", THREE);
+    advance(90);
+    const end = fire(node, "touchend", []);
+    expect(actions.redo).toHaveBeenCalledTimes(1);
+    expect(actions.undo).not.toHaveBeenCalled();
+    expect(actions.toggleUi).not.toHaveBeenCalled();
+    expect(end.defaultPrevented).toBe(true);
+  });
+
+  it("다시 하기 동작을 받지 못한 호스트에서는 세 손가락 톡이 아무것도 막지 않는다", () => {
+    const { node, actions, advance, vibrate } = mount({ appSettings: defaultStudioAppSettings(), withoutRedo: true });
+    fire(node, "touchstart", THREE);
+    advance(90);
+    const end = fire(node, "touchend", []);
+    expect(actions.undo).not.toHaveBeenCalled();
+    expect(end.defaultPrevented).toBe(false);
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it("두 손가락 이동·확대가 켜져 있어도 캔버스가 아직 움직이지 않은 1px 흔들림 톡은 되돌리기다", () => {
+    const { node, actions, advance } = mount({ appSettings: defaultStudioAppSettings() });
+    // 캔버스 핀치 처리기는 첫 touchmove에서 기준선만 잡고 기본 동작을 막지 않는다.
+    fire(node, "touchstart", TWO);
+    advance(40);
+    fire(node, "touchmove", [
+      { identifier: 1, clientX: 101, clientY: 100 },
+      { identifier: 2, clientX: 160, clientY: 101 },
+    ]);
+    advance(60);
+    fire(node, "touchend", []);
+    expect(actions.undo).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * 실제 캔버스와 같은 조건: Konva 스테이지(래퍼 안쪽 요소)는 캔버스 위 touchstart마다 기본 동작을 막고,
+   * 캔버스 핀치 처리기는 touchmove를 막는다. 래퍼의 처리기는 그 뒤에 불리므로 막힌 이벤트를 받는다.
+   */
+  function mountOverKonvaLikeCanvas(appSettings: StudioAppSettings = defaultStudioAppSettings()) {
+    const mounted = mount({ appSettings });
+    const canvas = document.createElement("div");
+    canvas.className = "konvajs-content";
+    canvas.addEventListener("touchstart", (event) => event.preventDefault());
+    canvas.addEventListener("touchmove", (event) => event.preventDefault());
+    mounted.node.append(canvas);
+    return { ...mounted, canvas };
+  }
+
+  it("캔버스가 touchstart·touchmove 기본 동작을 막아도 흔들린 두 손가락 톡은 되돌리기 한 번이다", () => {
+    const { node, canvas, actions, advance } = mountOverKonvaLikeCanvas();
+    const start = fire(node, "touchstart", TWO, canvas);
+    expect(start.defaultPrevented).toBe(true);
+    advance(40);
+    const move = fire(node, "touchmove", [
+      { identifier: 1, clientX: 101, clientY: 100 },
+      { identifier: 2, clientX: 160, clientY: 101 },
+    ], canvas);
+    expect(move.defaultPrevented).toBe(true);
+    advance(60);
+    const end = fire(node, "touchend", [], canvas);
+    expect(actions.undo).toHaveBeenCalledTimes(1);
+    expect(actions.redo).not.toHaveBeenCalled();
+    expect(end.defaultPrevented).toBe(true);
+  });
+
+  it("캔버스가 기본 동작을 막아도 세 손가락은 다시, 네 손가락은 화면 넓게를 한 번씩만 부른다", () => {
+    const { node, canvas, actions, advance } = mountOverKonvaLikeCanvas();
+    fire(node, "touchstart", THREE, canvas);
+    advance(90);
+    fire(node, "touchend", [], canvas);
+    expect(actions.redo).toHaveBeenCalledTimes(1);
+    fire(node, "touchstart", FOUR, canvas);
+    advance(90);
+    fire(node, "touchend", [], canvas);
+    expect(actions.toggleUi).toHaveBeenCalledTimes(1);
+    expect(actions.undo).not.toHaveBeenCalled();
+    expect(actions.redo).toHaveBeenCalledTimes(1);
+  });
+
+  it("캔버스가 기본 동작을 막아도 벌어진 두 손가락(확대)과 12px 넘는 이동은 되돌리기가 아니다", () => {
+    const pinch = mountOverKonvaLikeCanvas();
+    fire(pinch.node, "touchstart", TWO, pinch.canvas);
+    pinch.advance(40);
+    fire(pinch.node, "touchmove", [
+      { identifier: 1, clientX: 90, clientY: 100 },
+      { identifier: 2, clientX: 170, clientY: 100 },
+    ], pinch.canvas);
+    pinch.advance(60);
+    fire(pinch.node, "touchend", [], pinch.canvas);
+    expect(pinch.actions.undo).not.toHaveBeenCalled();
+    cleanup();
+
+    const pan = mountOverKonvaLikeCanvas();
+    fire(pan.node, "touchstart", TWO, pan.canvas);
+    pan.advance(40);
+    fire(pan.node, "touchmove", [
+      { identifier: 1, clientX: 100, clientY: 120 },
+      { identifier: 2, clientX: 160, clientY: 120 },
+    ], pan.canvas);
+    pan.advance(60);
+    fire(pan.node, "touchend", [], pan.canvas);
+    expect(pan.actions.undo).not.toHaveBeenCalled();
+  });
+
+  it("조작 컨트롤 위에서 시작한 손가락이 하나라도 있으면 톡으로 보지 않는다", () => {
+    const { node, canvas, actions, advance } = mountOverKonvaLikeCanvas();
+    const slider = document.createElement("div");
+    slider.setAttribute("role", "slider");
+    const field = document.createElement("textarea");
+    const floatingButton = document.createElement("button");
+    node.append(slider, field, floatingButton);
+    for (const control of [slider, field, floatingButton]) {
+      fire(node, "touchstart", TWO, control);
+      advance(80);
+      const end = fire(node, "touchend", [], control);
+      expect(end.defaultPrevented).toBe(false);
+    }
+    // 한 손가락은 캔버스, 다른 손가락은 슬라이더 위에 올린 경우도 같다.
+    fire(node, "touchstart", [TWO[0]!, { ...TWO[1]!, target: slider }], canvas);
+    advance(80);
+    fire(node, "touchend", [], canvas);
+    expect(actions.undo).not.toHaveBeenCalled();
+    expect(actions.toggleUi).not.toHaveBeenCalled();
+  });
+
+  it("브라우저가 취소할 수 없다고 준 touchend에서도 명령은 한 번 실행하고 preventDefault는 부르지 않는다", () => {
+    const { node, actions, advance } = mount();
+    fire(node, "touchstart", TWO);
+    advance(100);
+    const end = new Event("touchend", { bubbles: true, cancelable: false });
+    Object.defineProperty(end, "touches", { value: [] });
+    const preventDefault = vi.spyOn(end, "preventDefault");
+    node.dispatchEvent(end);
+    expect(actions.undo).toHaveBeenCalledTimes(1);
+    expect(preventDefault).not.toHaveBeenCalled();
+  });
+
+  it("조작 컨트롤 판정은 캔버스와 스테이지 상자를 컨트롤로 보지 않는다", () => {
+    const stage = document.createElement("div");
+    stage.className = "konvajs-content";
+    const canvas = document.createElement("canvas");
+    stage.append(canvas);
+    const link = document.createElement("a");
+    link.href = "/studio";
+    const label = document.createElement("span");
+    link.append(label);
+    const editable = document.createElement("div");
+    editable.setAttribute("contenteditable", "true");
+    const touches = (...targets: Element[]) =>
+      targets.map((target) => ({ target })) as unknown as TouchList;
+    expect(isStudioTouchStartOnControl({ target: canvas, touches: touches(canvas, stage) })).toBe(false);
+    expect(isStudioTouchStartOnControl({ target: label, touches: touches() })).toBe(true);
+    expect(isStudioTouchStartOnControl({ target: canvas, touches: touches(canvas, editable) })).toBe(true);
+    expect(isStudioTouchStartOnControl({ target: null, touches: touches() })).toBe(false);
+  });
+
+  it("손가락 사이가 확대로 보일 만큼 벌어진 두 손가락 접촉(작은 확대)은 되돌리기가 아니다", () => {
+    const { node, actions, advance } = mount({ appSettings: defaultStudioAppSettings() });
+    fire(node, "touchstart", TWO);
+    advance(40);
+    // 60px 간격이 63px로 → 배율 5% 변화(3px > 2px 흔들림 기준), 어느 손가락도 12px를 넘지 않았다.
+    fire(node, "touchmove", [
+      { identifier: 1, clientX: 98.5, clientY: 100 },
+      { identifier: 2, clientX: 161.5, clientY: 100 },
+    ]);
+    advance(60);
+    const end = fire(node, "touchend", []);
+    expect(actions.undo).not.toHaveBeenCalled();
+    expect(end.defaultPrevented).toBe(false);
+  });
+
+  it("1판 저장값 사용자는 이행 뒤에도 두 손가락 톡과 세 손가락 톡이 모두 되돌리기다", () => {
+    // 1판 저장 형식(스키마 버전 없음). 그리기 도구에서 두 손가락 톡은 설정과 상관없이 되돌리기였다.
+    const legacy = normalizeStudioAppSettings({ touch: { twoFinger: "pan-zoom", threeFinger: "undo" } });
+    const { node, actions, advance } = mount({ appSettings: legacy });
+    fire(node, "touchstart", TWO);
+    advance(80);
+    fire(node, "touchend", []);
+    expect(actions.undo).toHaveBeenCalledTimes(1);
+    fire(node, "touchstart", THREE);
+    advance(80);
+    fire(node, "touchend", []);
+    expect(actions.undo).toHaveBeenCalledTimes(2);
+    expect(actions.redo).not.toHaveBeenCalled();
+  });
+
+  it("두 손가락 톡을 직접 끈 사용자는 두 손가락 톡에 아무 일도 일어나지 않는다", () => {
+    const turnedOff = normalizeStudioAppSettings({
+      schemaVersion: 2,
+      touch: { twoFinger: "pan-zoom", twoFingerTap: "none", threeFinger: "undo" },
+    });
+    const { node, actions, advance } = mount({ appSettings: turnedOff });
+    fire(node, "touchstart", TWO);
+    advance(80);
+    const end = fire(node, "touchend", []);
+    expect(actions.undo).not.toHaveBeenCalled();
+    expect(end.defaultPrevented).toBe(false);
+    fire(node, "touchstart", THREE);
+    advance(80);
+    fire(node, "touchend", []);
+    expect(actions.undo).toHaveBeenCalledTimes(1);
+    expect(actions.redo).not.toHaveBeenCalled();
   });
 });

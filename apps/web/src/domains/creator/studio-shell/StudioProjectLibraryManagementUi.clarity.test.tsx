@@ -1,23 +1,26 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
 import { createDefaultStudioSaveProfile, type StudioSaveProfile } from "../save-first/studio-save-profile";
 import { createStudioProject } from "../studio-project-library-store";
-import { StudioProjectLibraryCard, StudioProjectSaveBadge } from "./StudioProjectLibraryManagementUi";
+import { StudioProjectLibraryCompactCard } from "./StudioProjectLibraryCompactCard";
+import { StudioProjectRenameForm, StudioProjectSaveBadge } from "./StudioProjectLibraryManagementUi";
 import { studioProjectLibraryDateLabel } from "./studio-project-library-management-model";
 
 const MANUAL_AT = "2026-10-01T02:00:00.000Z";
 const METADATA_AT = "2026-11-11T03:00:00.000Z";
+const OPENED_AT = "2026-11-20T05:00:00.000Z";
 const noop = () => {};
 
+// 앱이 실제로 그리는 목록 카드(StudioProjectLibraryCompactCard)로 저장 정보 표현을 확인한다.
 function renderCard(profile: StudioSaveProfile) {
-  const project = createStudioProject(window.localStorage, { id: profile.projectId, title: "메타데이터 확인", kind: "webtoon", createdAt: MANUAL_AT });
-  return render(<MemoryRouter><StudioProjectLibraryCard
+  const project = createStudioProject(window.localStorage, { id: profile.projectId, title: "메타데이터 확인", kind: "webtoon", createdAt: OPENED_AT });
+  return render(<MemoryRouter><StudioProjectLibraryCompactCard
     project={project} profile={profile} locale="ko" authUserId={null} checked={false}
     temporary={false} localFileSaved={false} busy={false}
     continueHref="/studio/test-document" resumeSummary={null} resumeExact={false}
@@ -58,8 +61,10 @@ describe("프로젝트 목록의 저장 정보 표현", () => {
     const base = createDefaultStudioSaveProfile("attention-work", { provider: "local-file", now: METADATA_AT });
     const profile: StudioSaveProfile = { ...base, bindings: base.bindings.map((binding) => ({ ...binding, syncState })) };
     renderCard(profile);
-    expect(screen.getByText(label, { exact: true })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "저장·백업" }).getAttribute("href")).toBe("/studio?view=storage&project=attention-work");
+    // 확인할 문제는 카드 면(⋯ 메뉴 밖)에 저장 상태로 가는 링크로 바로 보인다.
+    const attention = screen.getByRole("link", { name: label });
+    expect(attention.closest("details")).toBeNull();
+    expect(attention.getAttribute("href")).toBe("/studio?view=storage&project=attention-work");
   });
 
   it("연결이 필요한 저장소는 중립 프로필과 구분하여 연결 필요를 표시한다", () => {
@@ -68,15 +73,59 @@ describe("프로젝트 목록의 저장 정보 표현", () => {
     expect(screen.getByText("저장소 연결 필요", { exact: true })).toBeTruthy();
   });
 
-  it("카드는 프로필 정보 갱신 시각을 보여 주며 완료된 정식 저장 시각으로 오인시키지 않는다", () => {
+  it("카드는 마지막으로 연 시각만 보여 주며 프로필의 정식 저장 시각을 완료로 오인시키지 않는다", () => {
     const profile: StudioSaveProfile = {
       ...createDefaultStudioSaveProfile("metadata-only", { provider: "local-file", now: METADATA_AT }),
       lastManualSaveAt: MANUAL_AT,
     };
-    renderCard(profile);
-    const metadata = screen.getByText("저장 정보 업데이트", { exact: true }).parentElement;
-    expect(metadata?.textContent).toContain(studioProjectLibraryDateLabel(METADATA_AT, "ko"));
-    expect(metadata?.textContent).not.toContain(studioProjectLibraryDateLabel(MANUAL_AT, "ko"));
+    const { container } = renderCard(profile);
+    const meta = container.querySelector(".studio-library-row-meta");
+    expect(meta?.textContent).toContain(studioProjectLibraryDateLabel(OPENED_AT, "ko"));
+    expect(container.textContent).not.toContain(studioProjectLibraryDateLabel(MANUAL_AT, "ko"));
+    expect(container.textContent).not.toContain(studioProjectLibraryDateLabel(METADATA_AT, "ko"));
     expect(screen.queryByText("마지막 정식 저장", { exact: true })).toBeNull();
+  });
+});
+
+describe("⋯ 메뉴가 여는 이름 바꾸기 입력", () => {
+  it("열리면 입력에 초점을 두고 Enter로 저장하며 Esc로 취소하고 빈 이름은 거부한다", () => {
+    const onRename = vi.fn(() => true);
+    const onClose = vi.fn();
+    const view = render(<StudioProjectRenameForm title="첫 원고" onRename={onRename} onClose={onClose} />);
+    const input = screen.getByRole<HTMLInputElement>("textbox", { name: "작품 이름" });
+    expect(input.value).toBe("첫 원고");
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: "바뀐 이름" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(onRename).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    view.unmount();
+    render(<StudioProjectRenameForm title="첫 원고" onRename={onRename} onClose={onClose} />);
+    const again = screen.getByRole<HTMLInputElement>("textbox", { name: "작품 이름" });
+    fireEvent.change(again, { target: { value: "" } });
+    fireEvent.submit(again.closest("form")!);
+    expect(onRename).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toBe("이름을 비워 둘 수 없어요.");
+    expect(again.getAttribute("aria-invalid")).toBe("true");
+
+    fireEvent.change(again, { target: { value: " 두 번째 원고 " } });
+    fireEvent.submit(again.closest("form")!);
+    expect(onRename).toHaveBeenCalledWith("두 번째 원고");
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("저장소가 거절하면 입력을 닫지 않고 다시 시도를 안내하며 영어 모드에는 한글이 남지 않는다", () => {
+    useI18n.setState({ lang: "en" });
+    const onClose = vi.fn();
+    render(<StudioProjectRenameForm title="Draft" onRename={() => false} onClose={onClose} />);
+    const input = screen.getByRole("textbox", { name: "Work name" });
+    fireEvent.change(input, { target: { value: "Next" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(screen.getByRole("alert").textContent).toBe("Couldn't rename the work. Please try again.");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("textbox", { name: "Work name" })).toBeTruthy();
+    expect(document.body.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 });

@@ -40,6 +40,10 @@ export async function studioDocumentHistoryButtons(page: Page, label: "실행취
     .getByRole("button", { name }).filter({ visible: true });
   // 이 영역은 PC 정본 handler와 모바일에서 옮긴 원래 도크 버튼을 함께 소유한다.
   if (await current.count() > 0) return current;
+  // 폰 독은 되돌리기·다시를 늘 보이는 칸으로 둔다(이름 "되돌리기"/"다시 하기").
+  const dock = page.locator(`[data-studio-mobile-editing-dock="true"] button[data-studio-primary-action="${label === "실행취소" ? "undo" : "redo"}"]`)
+    .filter({ visible: true });
+  if (await dock.count() > 0) return dock;
   return page.locator(`button[aria-label="${label}"]`).filter({ visible: true });
 }
 
@@ -55,12 +59,31 @@ export async function openStudioMobileDrawSettings(page: Page): Promise<Locator>
   return sheet;
 }
 
-/** 작은 화면에서 접힌 현재 편집 행만 펼친다. 큰 화면의 숨은 토글은 누르지 않는다. */
-export async function showStudioMobileEditOptions(page: Page): Promise<Locator> {
-  const row = page.locator("#studio-mobile-edit-options");
+/**
+ * 폰 하단 독의 더보기 시트를 열고 맨 위 한 줄(기능 검색·미리보기·공유·전체 화면·퀵 메뉴)을 돌려준다.
+ * 이미 열려 있으면 다시 누르지 않고, 독이 없는 큰 화면의 숨은 더보기는 누르지 않는다.
+ */
+export async function openStudioMobileMoreQuickRow(page: Page): Promise<Locator> {
+  const row = page.locator('[data-studio-more-quick-row="true"]');
   if (!await row.isVisible()) {
-    const toggle = await visibleStudioControl(page.locator('button[aria-controls="studio-mobile-edit-options"]'), "모바일 편집 행 펼치기");
-    if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click({ timeout: 5_000 });
+    const trigger = await visibleStudioControl(page.locator('[data-studio-mobile-editing-dock="true"] [data-studio-clarity-more-trigger="true"]'), "모바일 더보기", 5_000);
+    if (await trigger.getAttribute("aria-expanded") !== "true") await trigger.click({ timeout: 5_000 });
   }
-  return visibleStudioControl(row, "모바일 편집 행");
+  return visibleStudioControl(row, "더보기 맨 위 줄", 5_000);
+}
+
+/** 원고의 전체 화면(몰입) 상태. 전환 단추는 더보기 시트 안에 있어 평소에는 보이지 않으므로 편집기 표식을 읽는다. */
+export async function readStudioMobileImmersive(page: Page): Promise<boolean> {
+  return await page.locator('[data-studio-editor="true"]').first().getAttribute("data-studio-mobile-immersive") === "true";
+}
+
+/** 더보기 맨 위 줄의 실제 전체 화면 단추로 몰입 상태를 한 번 바꾸고, 시트가 닫힌 뒤 바뀐 상태를 돌려준다. */
+export async function toggleStudioMobileImmersive(page: Page): Promise<boolean> {
+  const before = await readStudioMobileImmersive(page);
+  const row = await openStudioMobileMoreQuickRow(page);
+  await (await visibleStudioControl(row.locator("[data-studio-mobile-app-mode]"), "전체 화면 전환")).click({ timeout: 5_000 });
+  await row.waitFor({ state: "hidden", timeout: 5_000 });
+  const after = await readStudioMobileImmersive(page);
+  if (after === before) throw new Error("전체 화면 전환 단추를 눌렀지만 원고의 몰입 상태가 바뀌지 않았습니다.");
+  return after;
 }

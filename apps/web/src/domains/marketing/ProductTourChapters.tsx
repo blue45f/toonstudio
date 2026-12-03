@@ -22,7 +22,6 @@ export function ProductTourPlayerHeading() {
   return (
     <header className="product-tour-player__heading">
       <div>
-        <p className="mk-eyebrow">{copy.videoEyebrow}</p>
         <h2 id="product-tour-video-title" className="mk-h2">{copy.videoTitle}</h2>
       </div>
       <div>

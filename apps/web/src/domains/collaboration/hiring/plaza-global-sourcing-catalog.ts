@@ -26,6 +26,8 @@ export interface PlazaLanguageOption {
   readonly code: PlazaLanguageCode;
   readonly shortCode: string;
   readonly labelKo: string;
+  /** 영어 화면에서 쓰는 이름. */
+  readonly labelEn: string;
   readonly nativeLabel: string;
   readonly defaultUtcOffset: number;
   readonly referenceCurrency: "KRW" | "USD" | "JPY" | "IDR" | "VND" | "THB" | "PHP";
@@ -34,21 +36,24 @@ export interface PlazaLanguageOption {
 }
 
 export const PLAZA_LANGUAGE_OPTIONS: readonly PlazaLanguageOption[] = Object.freeze([
-  { code: "ko", shortCode: "KO", labelKo: "한국어 (서울 KST)", nativeLabel: "한국어", defaultUtcOffset: 9, referenceCurrency: "KRW", approxPerKrw: 1 },
-  { code: "en", shortCode: "EN", labelKo: "영어 (글로벌)", nativeLabel: "English", defaultUtcOffset: -8, referenceCurrency: "USD", approxPerKrw: 0.00074 },
-  { code: "ja", shortCode: "JA", labelKo: "일본어 (도쿄)", nativeLabel: "日本語", defaultUtcOffset: 9, referenceCurrency: "JPY", approxPerKrw: 0.112 },
-  { code: "id", shortCode: "ID", labelKo: "인도네시아어 (자카르타)", nativeLabel: "Bahasa Indonesia", defaultUtcOffset: 7, referenceCurrency: "IDR", approxPerKrw: 11.6 },
-  { code: "vi", shortCode: "VI", labelKo: "베트남어 (하노이)", nativeLabel: "Tiếng Việt", defaultUtcOffset: 7, referenceCurrency: "VND", approxPerKrw: 18.4 },
-  { code: "th", shortCode: "TH", labelKo: "태국어 (방콕)", nativeLabel: "ภาษาไทย", defaultUtcOffset: 7, referenceCurrency: "THB", approxPerKrw: 0.0255 },
-  { code: "ph", shortCode: "PH", labelKo: "필리핀어·영어 (마닐라)", nativeLabel: "Filipino / EN", defaultUtcOffset: 8, referenceCurrency: "PHP", approxPerKrw: 0.042 },
-  { code: "es", shortCode: "ES", labelKo: "스페인어 (중남미·스페인)", nativeLabel: "Español", defaultUtcOffset: -6, referenceCurrency: "USD", approxPerKrw: 0.00074 },
+  { code: "ko", shortCode: "KO", labelKo: "한국어 (서울 KST)", labelEn: "Korean (Seoul)", nativeLabel: "한국어", defaultUtcOffset: 9, referenceCurrency: "KRW", approxPerKrw: 1 },
+  { code: "en", shortCode: "EN", labelKo: "영어 (글로벌)", labelEn: "English", nativeLabel: "English", defaultUtcOffset: -8, referenceCurrency: "USD", approxPerKrw: 0.00074 },
+  { code: "ja", shortCode: "JA", labelKo: "일본어 (도쿄)", labelEn: "Japanese (Tokyo)", nativeLabel: "日本語", defaultUtcOffset: 9, referenceCurrency: "JPY", approxPerKrw: 0.112 },
+  { code: "id", shortCode: "ID", labelKo: "인도네시아어 (자카르타)", labelEn: "Indonesian (Jakarta)", nativeLabel: "Bahasa Indonesia", defaultUtcOffset: 7, referenceCurrency: "IDR", approxPerKrw: 11.6 },
+  { code: "vi", shortCode: "VI", labelKo: "베트남어 (하노이)", labelEn: "Vietnamese (Hanoi)", nativeLabel: "Tiếng Việt", defaultUtcOffset: 7, referenceCurrency: "VND", approxPerKrw: 18.4 },
+  { code: "th", shortCode: "TH", labelKo: "태국어 (방콕)", labelEn: "Thai (Bangkok)", nativeLabel: "ภาษาไทย", defaultUtcOffset: 7, referenceCurrency: "THB", approxPerKrw: 0.0255 },
+  { code: "ph", shortCode: "PH", labelKo: "필리핀어·영어 (마닐라)", labelEn: "Filipino & English (Manila)", nativeLabel: "Filipino / EN", defaultUtcOffset: 8, referenceCurrency: "PHP", approxPerKrw: 0.042 },
+  { code: "es", shortCode: "ES", labelKo: "스페인어 (중남미·스페인)", labelEn: "Spanish (Latin America & Spain)", nativeLabel: "Español", defaultUtcOffset: -6, referenceCurrency: "USD", approxPerKrw: 0.00074 },
 ]);
 
 export interface PlazaFloorZoneSpec {
   readonly id: PlazaFloorZoneId;
   readonly labelKo: string;
+  readonly labelEn: string;
   readonly shortLabelKo: string;
+  readonly shortLabelEn: string;
   readonly descriptionKo: string;
+  readonly descriptionEn: string;
   readonly centerX: number;
   readonly centerY: number;
   readonly roleCodes: readonly ExtendedWebtoonRoleCode[];
@@ -58,8 +63,11 @@ export const PLAZA_FLOOR_ZONES: readonly PlazaFloorZoneSpec[] = Object.freeze([
   {
     id: "lineart",
     labelKo: "선화·펜선 존",
+    labelEn: "Line art zone",
     shortLabelKo: "선화·펜선",
+    shortLabelEn: "Line art",
     descriptionKo: "주선·펜선 정리·긴급 마감 선화 대타 부스",
+    descriptionEn: "Booths for line cleanup and last-minute line art",
     centerX: 18,
     centerY: 26,
     roleCodes: ["001.003", "001.027", "001.020"],
@@ -67,8 +75,11 @@ export const PLAZA_FLOOR_ZONES: readonly PlazaFloorZoneSpec[] = Object.freeze([
   {
     id: "coloring",
     labelKo: "채색·보정 존",
+    labelEn: "Color zone",
     shortLabelKo: "채색·보정",
+    shortLabelEn: "Color",
     descriptionKo: "밑색 분리·명암·이펙트·로판 원꾸 부스",
+    descriptionEn: "Booths for flats, shading, effects and costume detail",
     centerX: 50,
     centerY: 26,
     roleCodes: ["001.004", "001.005", "001.011", "001.017", "001.019"],
@@ -76,8 +87,11 @@ export const PLAZA_FLOOR_ZONES: readonly PlazaFloorZoneSpec[] = Object.freeze([
   {
     id: "bg3d",
     labelKo: "3D 배경·포즈 존",
+    labelEn: "3D background zone",
     shortLabelKo: "3D 배경·포즈",
+    shortLabelEn: "3D backgrounds",
     descriptionKo: "3D 건축·인테리어 추출·VRM 포징 부스",
+    descriptionEn: "Booths for 3D sets, interiors and VRM posing",
     centerX: 82,
     centerY: 26,
     roleCodes: ["001.007", "001.008", "001.021", "001.022"],
@@ -85,8 +99,11 @@ export const PLAZA_FLOOR_ZONES: readonly PlazaFloorZoneSpec[] = Object.freeze([
   {
     id: "lettering",
     labelKo: "식자·글로벌 번역 존",
+    labelEn: "Lettering zone",
     shortLabelKo: "식자·번역",
+    shortLabelEn: "Lettering",
     descriptionKo: "말풍선 식자·효과음 리드로잉·다국어 현지화 부스",
+    descriptionEn: "Booths for balloons, sound effects and translation",
     centerX: 18,
     centerY: 74,
     roleCodes: ["001.012", "001.013", "001.014", "001.024"],
@@ -94,8 +111,11 @@ export const PLAZA_FLOOR_ZONES: readonly PlazaFloorZoneSpec[] = Object.freeze([
   {
     id: "sea-onboarding",
     labelKo: "동남아·글로벌 어시 온보딩 존",
+    labelEn: "Overseas assistants zone",
     shortLabelKo: "동남아·글로벌",
+    shortLabelEn: "Overseas",
     descriptionKo: "하노이·자카르타·마닐라·방콕 시차 1~2시간 실시간 협업 부스",
+    descriptionEn: "Booths in Hanoi, Jakarta, Manila and Bangkok, 1–2 hours from Seoul",
     centerX: 50,
     centerY: 74,
     roleCodes: ["001.003", "001.004", "001.011", "001.021"],
@@ -103,8 +123,11 @@ export const PLAZA_FLOOR_ZONES: readonly PlazaFloorZoneSpec[] = Object.freeze([
   {
     id: "pd-lounge",
     labelKo: "PD 오퍼 라운지",
+    labelEn: "PD lounge",
     shortLabelKo: "PD 라운지",
+    shortLabelEn: "PD lounge",
     descriptionKo: "3컷 트라이얼 검수·직접 정산 조건 합의·SHA-256 인계 라운지",
+    descriptionEn: "Review 3-cut trials, agree on direct payment terms, hand off files",
     centerX: 82,
     centerY: 74,
     roleCodes: ["001.015", "001.026"],
@@ -572,6 +595,8 @@ export interface ThreeCutTrialCheckpoint {
   readonly id: "resolution" | "flat-layers" | "source-compat" | "rights-bom";
   readonly labelKo: string;
   readonly detailKo: string;
+  readonly labelEn: string;
+  readonly detailEn: string;
 }
 
 export const THREE_CUT_TRIAL_CHECKLIST: readonly ThreeCutTrialCheckpoint[] = Object.freeze([
@@ -579,21 +604,29 @@ export const THREE_CUT_TRIAL_CHECKLIST: readonly ThreeCutTrialCheckpoint[] = Obj
     id: "resolution",
     labelKo: "해상도 300dpi · 폭 800px 이상 (권장 1440px)",
     detailKo: "국내·글로벌 종스크롤 규격 이탈 여부 확인",
+    labelEn: "300 dpi, at least 800 px wide (1440 px recommended)",
+    detailEn: "Matches the vertical-scroll spec used at home and abroad",
   },
   {
     id: "flat-layers",
     labelKo: "밑색·선화·효과 레이어 폴더 분리",
     detailKo: "수정 핀 반영 시 인접 파츠 침범 없이 즉시 교체 가능",
+    labelEn: "Flats, line art and effects in separate folders",
+    detailEn: "A fix can be swapped in without touching the parts next to it",
   },
   {
     id: "source-compat",
     labelKo: "원본 .clip / .psd 무손실 호환 및 sRGB",
     detailKo: "CMYK 이탈·병합 손실 없는 원본 파일 인계 확인",
+    labelEn: "Original .clip / .psd opens cleanly, in sRGB",
+    detailEn: "Handed over as the source file, not flattened or converted to CMYK",
   },
   {
     id: "rights-bom",
     labelKo: "3D·브러시·폰트 Rights BOM 상업 출처 확인",
     detailKo: "비상업(NC) 소재 혼입 0건 및 출처 명세 첨부",
+    labelEn: "3D models, brushes and fonts cleared for commercial use",
+    detailEn: "No non-commercial assets, with a list of sources attached",
   },
 ]);
 

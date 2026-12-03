@@ -28,9 +28,10 @@ const LazyStudioHyperAutomationOsPanel = lazyRetry(
 );
 
 /**
- * 수동 프로 0% ↔ 99% 원클릭 하이퍼 오토메이션 OS 접이식 진입점.
- * 비로그인 게스트와 직군 미설정 사용자도 /studio/space 작업 시작 팝오버에서
+ * 제작 단계별 자동화 계획 패널의 접이식 진입점.
+ * 비로그인 게스트와 직군 미설정 사용자도 /studio/space 작업 시작 안내에서
  * 1클릭으로 도달할 수 있도록 독립 노출하고, 펼칠 때만 본체를 지연 마운트한다.
+ * 이름표는 사용자가 하는 일(단계마다 자동화 정도 정하기)만 적는다 — 근거 없는 비율·'원클릭 자동 생성' 약속은 쓰지 않는다.
  */
 export function HyperAutomationOsDisclosure() {
   const bt = useBilingual("SpaceRoleGuide");
@@ -44,12 +45,12 @@ export function HyperAutomationOsDisclosure() {
     >
       <summary>
         {bt(
-          "하이퍼 오토메이션 OS: 수동 프로 0% ↔ 99% 원클릭 웹툰 자동 생성",
-          "Hyper Automation OS: Manual Pro 0% ↔ 99% One-Click Webtoon",
+          "제작 단계별 자동화 정도 정하기",
+          "Set how much each production step is automated",
         )}
       </summary>
       {hyperAutoOpen ? (
-        <Suspense fallback={<p>{bt("하이퍼 오토메이션 OS 불러오는 중…", "Loading Hyper Automation OS…")}</p>}>
+        <Suspense fallback={<p>{bt("불러오는 중…", "Loading…")}</p>}>
           <LazyStudioHyperAutomationOsPanel />
         </Suspense>
       ) : null}

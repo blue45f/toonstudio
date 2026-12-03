@@ -1,9 +1,10 @@
 import { ArrowLeft } from "lucide-react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-export type StudioEditorReturnButtonVariant = "lane" | "immersive" | "canvas-only";
+export type StudioEditorReturnButtonVariant = "lane" | "immersive";
 
 export function StudioEditorReturnButton({
   className,
@@ -14,13 +15,14 @@ export function StudioEditorReturnButton({
   readonly onReturn: () => void;
   readonly variant: StudioEditorReturnButtonVariant;
 }) {
-  const canvasOnly = variant === "canvas-only";
+  const bt = useBilingual("studio.editorReturn");
+  const label = bt("이전 화면으로 돌아가기", "Back to the previous screen");
   return (
     <button
       type="button"
-      aria-label="이전 화면으로 돌아가기"
+      aria-label={label}
       data-studio-editor-return={variant}
-      title="이전 화면으로 돌아가기"
+      data-tooltip={label}
       onClick={onReturn}
       className={cn(
         buttonClass({ size: "sm", variant: "quiet" }),
@@ -29,16 +31,11 @@ export function StudioEditorReturnButton({
           "border border-line/70 bg-panel/95 px-2.5",
         variant === "immersive" &&
           "rounded-full border border-line/70 bg-raised/80 px-2.5 max-[429px]:size-11 max-[429px]:px-0",
-        canvasOnly && "rounded-full border border-line bg-panel/95 px-3 shadow-lg backdrop-blur",
         className,
       )}
     >
       <ArrowLeft size={16} aria-hidden="true" />
-      <span
-        className={canvasOnly ? undefined : variant === "lane" ? "hidden lg:inline" : "sr-only"}
-      >
-        {canvasOnly ? "이전 화면" : "이전"}
-      </span>
+      <span className={variant === "lane" ? "hidden lg:inline" : "sr-only"}>{bt("이전", "Back")}</span>
     </button>
   );
 }

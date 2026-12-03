@@ -16,7 +16,11 @@ import {
   type StylusHoverCursorProjection,
 } from "./studio-hover-eyedropper-and-assist";
 import { StudioTouchGestureGuard, type TouchPointerType } from "./studio-touch-gesture-guard";
+import { resolveStudioTouchTapAction } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 
+import type { StudioTouchTapPreferences } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioEdgeQuickSlidersAndHoldEyedropperProps {
@@ -36,6 +40,12 @@ export interface StudioEdgeQuickSlidersAndHoldEyedropperProps {
   readonly onPickColor: (hex: string) => void;
   readonly onUndo?: () => void;
   readonly onRedo?: () => void;
+  /**
+   * 사용자 손가락 설정. 두·세 손가락을 누르고 있으면 그 손가락 수의 톡 동작(되돌리기·다시)을
+   * 이어서 반복한다. 톡이 꺼져 있거나 반복할 수 없는 동작(화면 넓게)이면 반복하지 않는다.
+   * 넘기지 않으면 두 손가락=되돌리기, 세 손가락=다시로 반복한다.
+   */
+  readonly touchTapPreferences?: StudioTouchTapPreferences;
   /** 테스트 또는 커스텀 스테이지용 픽셀 샘플러 (미지정 시 호스트 내부 canvas에서 직접 채집). */
   readonly sampleColorAtClientPoint?: (clientX: number, clientY: number) => string | null;
 }
@@ -103,7 +113,8 @@ function sampleCanvasColorAt(host: HTMLElement | null, clientX: number, clientY:
  * 모바일/태블릿 Procreate급 드로잉 엣지 오버레이 (T1 · T4 · T5 · T12):
  * - T12: 화면 가장자리 굵기(1~200px 비선형)/불투명도(5~100%) 퀵 슬라이더 (`evaluateEdgeQuickSlider`)
  * - T12: 400ms 터치-홀드 스포이드 루페 (`TouchHoldEyedropperController`)
- * - T1/T5: 2/3손가락 탭·홀드 스크럽 Undo/Redo + 팜 리젝션 가드 (`StudioTouchGestureGuard`)
+ * - T1/T5: 2/3손가락 홀드 스크럽(연속 되돌리기·다시) + 팜 리젝션 가드 (`StudioTouchGestureGuard`).
+ *   짧은 톡은 여기서 처리하지 않는다 — `studio-mobile-history-touch-gesture-host`가 유일한 톡 처리기다.
  * - T4: 펜촉 호버 각도·기울기 커서 투영 (`computeStylusHoverCursorProjection`)
  */
 export function StudioEdgeQuickSlidersAndHoldEyedropper({
@@ -121,14 +132,21 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
   onPickColor,
   onUndo,
   onRedo,
+  touchTapPreferences,
   sampleColorAtClientPoint,
 }: StudioEdgeQuickSlidersAndHoldEyedropperProps) {
+  const bt = useBilingual("studio.edgeQuickSliders");
   const dragRef = useRef<ActiveEdgeDrag | null>(null);
   const holdTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const scrubTimerRef = useRef<ReturnType<typeof globalThis.setInterval> | null>(null);
   const hudClearTimerRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
   const eyedropperRef = useRef(new TouchHoldEyedropperController({ holdDelayMs, maxJitterPx: 10 }));
   const gestureGuardRef = useRef(new StudioTouchGestureGuard());
+  // 설정이 바뀌어도 포인터 리스너를 다시 달지 않는다 — 폴링 시점에 최신 값을 읽는다.
+  const touchTapPreferencesRef = useRef(touchTapPreferences);
+  useEffect(() => {
+    touchTapPreferencesRef.current = touchTapPreferences;
+  }, [touchTapPreferences]);
 
   const [draggingKind, setDraggingKind] = useState<"brush-size" | "brush-opacity" | null>(null);
   const [sampling, setSampling] = useState<SamplingOverlayState | null>(null);
@@ -169,7 +187,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     [canvasHostRef, currentColor, sampleColorAtClientPoint],
   );
 
-  // T1(2/3손가락 탭+홀드 스크럽) + T4(펜 호버 투영) + T5(팜 리젝션) + T12(400ms 터치-홀드 스포이드)
+  // T1(2/3손가락 홀드 스크럽) + T4(펜 호버 투영) + T5(팜 리젝션) + T12(400ms 터치-홀드 스포이드)
   useEffect(() => {
     if (!visible) {
       clearHoldTimer();
@@ -207,7 +225,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
       };
       const decision = guard.onPointerDown(sample);
       if (palmRejectionEnabled && decision.rejected) {
-        showGestureHud("손바닥 터치를 무시했어요");
+        showGestureHud(bt("손바닥 터치를 무시했어요", "Ignored a palm touch"));
         return;
       }
       if (pointerType === "pen") {
@@ -243,12 +261,17 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
         if (scrubTimerRef.current === null) {
           scrubTimerRef.current = globalThis.setInterval(() => {
             const action = guard.pollHoldScrub(readMonotonicNowMs());
-            if (action.type === "undo") {
+            if (action.type === "none") return;
+            // 가드는 두 손가락=undo, 세 손가락=redo를 낸다. 실제 동작은 그 손가락 수의 톡 설정을 따른다.
+            const fingers = action.type === "undo" ? 2 : 3;
+            const preferences = touchTapPreferencesRef.current;
+            const repeat = preferences ? resolveStudioTouchTapAction(fingers, preferences) : action.type;
+            if (repeat === "undo") {
               onUndo?.();
-              showGestureHud("연속 실행 취소");
-            } else if (action.type === "redo") {
+              showGestureHud(bt("계속 되돌리는 중", "Undoing repeatedly"));
+            } else if (repeat === "redo") {
               onRedo?.();
-              showGestureHud("연속 다시 실행");
+              showGestureHud(bt("계속 다시 하는 중", "Redoing repeatedly"));
             }
           }, 120);
         }
@@ -297,7 +320,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     const onPointerUp = (event: PointerEvent) => {
       const pointerType = normalizeTouchPointerType(event.pointerType);
       const nowMs = readMonotonicNowMs();
-      const action = guard.onPointerUp({
+      guard.onPointerUp({
         pointerId: event.pointerId,
         pointerType,
         x: event.clientX,
@@ -313,17 +336,10 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
           const picked = resolveSampleColor(prevEyedropper.x, prevEyedropper.y);
           onPickColor(picked);
           setSampling(null);
-          showGestureHud(`스포이드 채집 ${picked.toUpperCase()}`);
+          showGestureHud(`${bt("색을 가져왔어요", "Picked colour")} ${picked.toUpperCase()}`);
         } else {
           setSampling(null);
         }
-      }
-      if (action.type === "undo") {
-        onUndo?.();
-        showGestureHud("두 손가락 실행 취소");
-      } else if (action.type === "redo") {
-        onRedo?.();
-        showGestureHud("세 손가락 다시 실행");
       }
     };
 
@@ -356,6 +372,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
       host.removeEventListener("pointerleave", onPointerLeave);
     };
   }, [
+    bt,
     canvasHostRef,
     clearHoldTimer,
     clearScrubTimer,
@@ -462,17 +479,17 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
     <>
       {/* T12: 화면 가장자리 굵기 · 불투명도 퀵 슬라이더 */}
       <aside
-        aria-label="가장자리 브러시 퀵 슬라이더"
+        aria-label={bt("가장자리 브러시 슬라이더", "Edge brush sliders")}
         data-studio-edge-quick-sliders="true"
         className={cn(
-          "pointer-events-auto absolute top-1/2 z-[32] flex -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-line bg-panel/90 p-1.5 shadow-[var(--atelier-elevation-dock)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]",
+          "pointer-events-auto absolute top-1/2 z-[32] flex -translate-y-1/2 flex-col items-center gap-2 rounded-lg border border-line bg-panel p-1",
           handedness === "left" ? "right-2" : "left-2",
         )}
       >
         <div
           role="slider"
           tabIndex={0}
-          aria-label="가장자리 브러시 굵기 슬라이더"
+          aria-label={bt("가장자리 브러시 굵기 슬라이더", "Edge brush size slider")}
           aria-orientation="vertical"
           aria-valuemin={1}
           aria-valuemax={200}
@@ -485,26 +502,26 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
           onPointerCancel={endEdgeDrag}
           onKeyDown={(event) => handleSliderKeyDown("brush-size", event)}
           className={cn(
-            "relative flex h-28 w-11 cursor-ns-resize touch-none flex-col items-center justify-between rounded-xl border px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            "relative flex h-28 w-11 cursor-ns-resize touch-none flex-col items-center justify-between rounded-md border px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
             draggingKind === "brush-size"
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card/90 text-fg-2 hover:border-line-strong hover:text-fg",
+              ? "border-accent bg-panel text-fg"
+              : "border-transparent bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
           )}
         >
           <SlidersVertical size={12} aria-hidden="true" />
-          <div className="relative h-14 w-1.5 overflow-hidden rounded-full bg-raised">
+          <div className="relative h-14 w-1 overflow-hidden rounded-full bg-line">
             <div
-              className="absolute inset-x-0 bottom-0 rounded-full bg-[linear-gradient(0deg,var(--color-accent),var(--color-accent-2))]"
+              className="absolute inset-x-0 bottom-0 rounded-full bg-accent"
               style={{ height: `${Math.round(sizeRatio * 100)}%` }}
             />
           </div>
-          <span className="text-[0.6rem] font-bold tabular-nums">{Math.round(strokeWidth)}px</span>
+          <span className="text-xs font-medium leading-none tabular-nums">{Math.round(strokeWidth)}px</span>
         </div>
 
         <div
           role="slider"
           tabIndex={0}
-          aria-label="가장자리 브러시 불투명도 슬라이더"
+          aria-label={bt("가장자리 브러시 불투명도 슬라이더", "Edge brush opacity slider")}
           aria-orientation="vertical"
           aria-valuemin={5}
           aria-valuemax={100}
@@ -517,20 +534,20 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
           onPointerCancel={endEdgeDrag}
           onKeyDown={(event) => handleSliderKeyDown("brush-opacity", event)}
           className={cn(
-            "relative flex h-28 w-11 cursor-ns-resize touch-none flex-col items-center justify-between rounded-xl border px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            "relative flex h-28 w-11 cursor-ns-resize touch-none flex-col items-center justify-between rounded-md border px-1 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
             draggingKind === "brush-opacity"
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-card/90 text-fg-2 hover:border-line-strong hover:text-fg",
+              ? "border-accent bg-panel text-fg"
+              : "border-transparent bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
           )}
         >
           <Droplet size={12} aria-hidden="true" />
-          <div className="relative h-14 w-1.5 overflow-hidden rounded-full bg-raised">
+          <div className="relative h-14 w-1 overflow-hidden rounded-full bg-line">
             <div
-              className="absolute inset-x-0 bottom-0 rounded-full bg-[linear-gradient(0deg,var(--color-cool),var(--color-accent))]"
+              className="absolute inset-x-0 bottom-0 rounded-full bg-accent"
               style={{ height: `${opacityPercent}%` }}
             />
           </div>
-          <span className="text-[0.6rem] font-bold tabular-nums">{opacityPercent}%</span>
+          <span className="text-xs font-medium leading-none tabular-nums">{opacityPercent}%</span>
         </div>
       </aside>
 
@@ -549,11 +566,11 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
             style={{ backgroundColor: sampling.sampledColor }}
           />
           <span className="flex flex-col leading-tight">
-            <span className="inline-flex items-center gap-1 text-[0.62rem] text-fg-3">
+            <span className="inline-flex items-center gap-1 text-xs text-fg-3">
               <Pipette size={11} aria-hidden="true" />
-              스포이드
+              {bt("스포이드", "Eyedropper")}
             </span>
-            <span className="font-mono text-[0.68rem] uppercase tabular-nums">
+            <span className="font-mono text-xs uppercase tabular-nums">
               {sampling.sampledColor}
             </span>
           </span>
@@ -561,7 +578,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
             aria-hidden="true"
             className="size-4 rounded-full border border-line"
             style={{ backgroundColor: currentColor }}
-            title="이전 색"
+            title={bt("이전 색", "Previous colour")}
           />
         </div>
       ) : null}

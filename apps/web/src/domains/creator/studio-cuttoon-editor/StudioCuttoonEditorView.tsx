@@ -12,14 +12,14 @@ import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { cancelPendingStudioAllTools } from "../studio-toolbar-channel";
 import { StudioHelpCenterHost } from "../StudioHelpCenterHost";
-import { returnFromStudioEditorInBrowser } from "../studio-editor-return-navigation";
-import { StudioEditorReturnButton } from "../StudioEditorReturnButton";
 import { useStudioDrawingPresentation } from "../studio-drawing-presentation";
+import { studioUiDensityAllows } from "../studio-ui-density";
 import { StudioToolHintPreferencesProvider } from "../StudioToolHint";
 import { StudioWorkspaceNavigator } from "../StudioWorkspaceNavigator";
 import { Container } from "@/shared/components/container";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioOfflineOwnerPreviewVisibility, type StudioOfflinePreviewDisplay } from "../offline/studio-offline-owner-preview-visibility";
 import { StudioCuttoonEditorChrome } from "./StudioCuttoonEditorChrome";
@@ -31,12 +31,14 @@ import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { StudioScopedWriteTargetPicker } from "./StudioScopedWriteTargetPicker";
 import { StudioScopedWriteAuthorityContext } from "../studio-collab/studio-scoped-write-context";
+import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
 import { hasVisibleLegacyMixboxStrokes } from "../brush-lab/brush-studio-v6-legacy-pigment";
 import type { StudioLinkedCutRefreshRequest } from "../character-shaper/StudioCharacterCutRefreshRunner";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 import "../studio-shell/studio-visual-identity.css";
 import "../studio-shell/studio-visual-identity-v2.css";
+import "./StudioDrawingClarityTablet.css";
 
 const StudioCuttoonEditorContextMenu = lazy(() => import("./StudioCuttoonEditorContextMenu").then(module => ({ default: module.StudioCuttoonEditorContextMenu })));
 const StudioCharacterCutRefreshRunner = lazyRetry(() => import("../character-shaper/StudioCharacterCutRefreshRunner"), "StudioCharacterCutRefreshRunner");
@@ -46,6 +48,7 @@ const StudioDrawingAppBar = lazyRetry(
   () => import("./StudioDrawingAppBar").then((module) => ({ default: module.StudioDrawingAppBar })),
   "StudioDrawingAppBar",
 );
+const StudioDrawingTabletPenPrompt = lazy(() => import("./StudioDrawingTabletPenPrompt"));
 const StudioLegacyPigmentStrokeMigration = lazy(() => import("../brush/StudioLegacyPigmentStrokeMigration"));
 const StudioErgonomicsRuntimeHost = lazy(() =>
   import("../ergonomics/StudioErgonomicsRuntimeHost").then((module) => ({
@@ -67,6 +70,7 @@ export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
 
 function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   const clarity = useStudioDrawingClarity();
+  const bt = useBilingual("studio.editorView");
   const [cutRefresh, setCutRefresh] = useState<StudioLinkedCutRefreshRequest | null>(null);
   const [previewDisplay, setPreviewDisplay] = useState<StudioOfflinePreviewDisplay | null>(null);
   const offlinePreviewPhase = previewDisplay && previewDisplay.workId === s.workId && s.sourceHydrationPending
@@ -107,6 +111,8 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   const drawingPresentation = clarity?.presentation ?? "integrated";
   const drawingAppPresentation = drawingPresentation === "app";
   const isTablet = useIsTablet();
+  const tabletShell = useStudioClarityTabletShell();
+  const clarityTablet = Boolean(clarity?.active && tabletShell);
   const clarityMobileChrome = Boolean(clarity?.active && isMobile && !isTablet);
   const legacyPagePigment = hasVisibleLegacyMixboxStrokes(s.elements, s.groups);
   const legacyMasterPigment = !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(s.master.elements, []);
@@ -148,10 +154,12 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       ref={studioRootRef}
       data-studio-mobile-immersive={mobileImmersive ? "true" : "false"}
       data-studio-ui-density={uiDensityMode}
+      data-studio-context-aux={studioUiDensityAllows(uiDensityMode, "context-aux") ? "inline" : "popover"}
+      data-studio-workflow-stages={studioUiDensityAllows(uiDensityMode, "workflow-stages") ? "true" : "false"}
       data-studio-drawing-clarity={clarity?.active ? "true" : undefined}
       data-studio-drawing-clarity-panel={clarity?.active ? clarity.panel ?? undefined : undefined}
       data-studio-drawing-clarity-mobile={clarityMobileChrome ? "true" : undefined}
-      data-studio-drawing-clarity-tablet={clarity?.active && isTablet ? "true" : undefined}
+      data-studio-drawing-clarity-tablet={clarityTablet ? "true" : undefined}
       data-studio-work-mode={workMode ?? "all"}
       data-studio-workspace-layout-source={s.studioDrawingClarityBaseline?.source}
       data-studio-drawing-presentation={drawingPresentation}
@@ -295,16 +303,11 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       </Container>
     {canvasOnlyMode ? (
       <div className="pointer-events-none fixed left-[env(safe-area-inset-left)] right-[env(safe-area-inset-right)] top-[max(0.5rem,env(safe-area-inset-top))] z-[80] flex flex-wrap justify-center gap-2 px-2">
-        <StudioEditorReturnButton
-          variant="canvas-only"
-          onReturn={returnFromStudioEditorInBrowser}
-          className="pointer-events-auto"
-        />
         <button
           type="button"
           onClick={() => setCanvasOnlyMode(false)}
-          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-2 rounded-full border border-line bg-panel/95 px-3 text-xs font-semibold text-fg shadow-lg backdrop-blur transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          title="일반 편집 화면으로 복원 (Esc)"
+          data-studio-canvas-only-restore="true"
+          className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg shadow-[var(--elevation-2)] transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Maximize2
             size={STUDIO_ICON_SIZE.context}
@@ -312,12 +315,14 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
             aria-hidden
             className={studioChromeIconClass({ tone: "accent" })}
           />
-          도구막대 복원
+          {bt("도구막대 복원", "Show toolbars")}
           <kbd className="hidden rounded border border-line bg-card px-1.5 py-0.5 text-[0.65rem] font-medium text-fg-3 lg:inline">Esc</kbd>
         </button>
       </div>
     ) : null}
     <StudioHelpCenterHost />
+    {clarityTablet ? <Suspense fallback={null}><StudioDrawingTabletPenPrompt rootRef={studioRootRef} oneFingerDrag={appSettings.touch.oneFingerDrag}
+      onUseFingerPan={() => s.studioLeftToolRailHandlers.commitAppSettings({ ...appSettings, touch: { ...appSettings.touch, oneFingerDrag: "pan" } })} /></Suspense> : null}
     <Suspense fallback={null}>
       <StudioErgonomicsRuntimeHost
         studioRootRef={studioRootRef}

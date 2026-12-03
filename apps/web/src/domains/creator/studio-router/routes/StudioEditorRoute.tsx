@@ -125,7 +125,7 @@ export function StudioEditorRoute({ resolution }: {
         <StudioOfflinePanelBoundary>
           <Suspense fallback={null}><StudioOfflinePanel /></Suspense>
         </StudioOfflinePanelBoundary>
-        <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.shell.loadingEditor", "Studio 편집기를 여는 중...")} />}>
+        <Suspense fallback={<StudioRouteLoading shape={route.surface === "canvas" ? "drawing" : undefined} label={t("studio.canvas.shell.loadingEditor", "Studio 편집기를 여는 중...")} />}>
           <LegacyStudioEditorAdapter
             remixId={route.remixSourceWorkId}
             studioRoute={route}

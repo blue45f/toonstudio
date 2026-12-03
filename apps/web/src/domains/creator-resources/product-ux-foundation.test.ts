@@ -39,8 +39,8 @@ describe("purpose-first product UX foundation", () => {
     expect(root).not.toContain("<StudioWorkspacePage");
     // 같은 컴포넌트가 홈(대시보드)과 소개(/about/studio)를 그린다. 시작 런처는 두 화면 모두에 있다.
     expect(experience).toContain("{!introduction && <ReferenceCreatorDashboard />}");
-    expect(dashboard).toContain('id="creator-start"');
-    expect(dashboard).toContain('id="creator-toolkit-title"');
+    // 홈은 히어로 바로 아래 시작 밴드(세 갈래)를 둔다. 옛 #creator-start 주소는 /about/studio로 넘어간다.
+    expect(dashboard.indexOf("<HomeSceneReelHero")).toBeLessThan(dashboard.indexOf("<HomeStartBand"));
     const routes = readFileSync("apps/web/src/app/routes/groups/marketing.routes.tsx", "utf8");
     expect(routes).toContain('path: "/about/studio"');
     // 소개 화면에서는 런처가 기능 브리지(상세 안내)보다 앞에 온다.

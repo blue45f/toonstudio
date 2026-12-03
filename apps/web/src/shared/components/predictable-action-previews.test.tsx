@@ -134,12 +134,12 @@ describe("predictable-action-previews 사전 및 순수 매처", () => {
     ["검색 열기", "search", "패널 열기", false, "⌘K"],
     ["새 작품 시작하기", "new-work", "화면 이동", false, undefined],
   ] as const)(
-    "한글 제목 '%s'를 '%s'로 정확히 매칭하고 배지 '%s'를 보강한다",
+    "한글 제목 '%s'를 '%s'로 정확히 매칭하고 배지 '%s'를 보강한다(되돌릴 수 있는 동작은 배지 없음)",
     (title, expectedId, expectedBadge, expectedReversible, expectedShortcut) => {
       const button = document.createElement("button");
       const result = resolvePredictableActionPreview(button, { title, korean: true });
       expect(result.id).toBe(expectedId);
-      expect(result.actionBadge).toBe(expectedBadge);
+      expect(result.actionBadge).toBe(expectedReversible ? undefined : expectedBadge);
       expect(result.reversible).toBe(expectedReversible);
       expect(result.shortcut).toBe(expectedShortcut);
     },
@@ -171,7 +171,9 @@ describe("predictable-action-previews 사전 및 순수 매처", () => {
     withDesc.setAttribute("data-tooltip-description", "현재 컷의 잉크 브러시로 바로 전환합니다.");
     const descResult = resolvePredictableActionPreview(withDesc, { title: "펜", korean: true });
     expect(descResult.description).toBe("현재 컷의 잉크 브러시로 바로 전환합니다.");
-    expect(descResult.actionBadge).toBe("되돌리기 가능 (⌘Z)");
+    // 도구 전환 툴팁에는 '되돌리기 가능' 배지를 붙이지 않는다(범위 정보는 남는다).
+    expect(descResult.actionBadge).toBeUndefined();
+    expect(descResult.actionScope).toBe("undoable");
 
     const withOutcome = document.createElement("button");
     withOutcome.setAttribute("data-tool", "export");
@@ -221,15 +223,12 @@ describe("AccessibleTooltipLayer 리치 액션 프리뷰 DOM 통합", () => {
     const pen = screen.getByRole("button", { name: "펜" });
     const penTooltip = revealByHover(pen);
     expect(penTooltip.textContent).toContain("필압과 손떨림 보정으로 캔버스에 선화와 스케치를 그려요.");
-    expect(penTooltip.textContent).toContain("되돌리기 가능 (⌘Z)");
+    expect(penTooltip.textContent).not.toContain("되돌리기 가능");
+    expect(penTooltip.querySelector('[data-app-tooltip-badge="true"]')).toBeNull();
     expect(penTooltip.textContent).toContain("B");
     expect(penTooltip.getAttribute("data-action-scope")).toBe("undoable");
     expect(penTooltip.getAttribute("data-reversible")).toBe("true");
     expect(pen.getAttribute("aria-describedby")).toContain(penTooltip.id);
-
-    const badge = penTooltip.querySelector('[data-app-tooltip-badge="true"]');
-    expect(badge?.className).toContain("bg-accent-soft");
-    expect(badge?.className).not.toMatch(/#[0-9a-f]{3,8}|rgb\(/iu);
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -268,7 +267,7 @@ describe("AccessibleTooltipLayer 리치 액션 프리뷰 DOM 통합", () => {
 
     const eraserTooltip = revealByHover(screen.getByRole("button", { name: "Eraser" }));
     expect(eraserTooltip.textContent).toContain("Erases strokes and paint on the active layer.");
-    expect(eraserTooltip.textContent).toContain("Undoable (⌘Z)");
+    expect(eraserTooltip.textContent).not.toContain("Undoable");
 
     fireEvent.keyDown(window, { key: "Escape" });
     const saveTooltip = revealByHover(screen.getByRole("button", { name: "Save" }));

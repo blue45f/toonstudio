@@ -217,8 +217,8 @@
 .studio-office2d-pipeline__step--schematic,
 .studio-office2d-pipeline__step--sound {
   padding: 4px 10px;
-  border-color: color-mix(in srgb, var(--color-accent) 42%, var(--space-border, var(--color-line)));
-  background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
+  border-color: var(--color-line-strong);
+  background: var(--color-raised);
 }
 
 .studio-office2d-pipeline__step--schematic[aria-pressed="true"] {

@@ -292,11 +292,14 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         )}
       </p>
     </section>
-    <section className="grid gap-5 rounded-3xl border border-accent/30 bg-gradient-to-br from-accent-soft via-panel to-raised p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_auto]" aria-labelledby="material-free-title">
-      <div className="min-w-0"><p className="text-xs font-bold tracking-widest text-accent">OPEN MATERIALS / API SNAPSHOT</p><h2 id="material-free-title" className="mt-3 text-xl font-bold">유료 생성 API 없이, 실제 제작 자료로</h2>
-        <p className="mt-3 text-sm leading-7 text-fg-2">{catalog.assets.length}개 소재 · 제공처 2곳 · 제작 가이드 {MATERIAL_STUDIES.length}종. 검색·선택·문서 내보내기는 브라우저에서 처리해요. 실시간 전체 검색이 아닌 확인 시점의 선별 목록이에요.</p>
-        <p className="mt-2 text-xs leading-6 text-fg-3">자료 확인: <time dateTime={catalog.fetchedAt}>{catalog.fetchedAt.slice(0, 10)} UTC</time> · 신규 가입·API 키·카드 등록 불필요</p></div>
-      <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-stretch"><a className={RESOURCE_BUTTON} href="#material-board">장면 소재 목록 {selected.length}/{MAX_MATERIAL_SELECTION}</a><Link className={RESOURCE_BUTTON} to="/insights/resources">전체 출처·이용 조건</Link></div>
+    <section className="grid gap-4 rounded-2xl border border-line bg-panel p-5 md:grid-cols-[minmax(0,1fr)_auto]" aria-labelledby="material-free-title">
+      <div className="min-w-0"><h2 id="material-free-title" className="text-lg font-bold">{pickLang("확인 시점의 선별 목록", "A curated snapshot")}</h2>
+        <p className="mt-2 text-sm leading-7 text-fg-2">{pickLang(
+          `실시간 전체 검색이 아니라 확인 시점에 고른 목록이에요. 제작 가이드 ${MATERIAL_STUDIES.length}종이 함께 있고, 검색·선택·문서 내보내기는 브라우저에서 처리해요.`,
+          `Not a live search of every source — a list picked on the check date, with ${MATERIAL_STUDIES.length} making guides. Search, picking and document export run in your browser.`,
+        )}</p>
+        <p className="mt-2 text-xs leading-6 text-fg-3">{pickLang("자료 확인", "Checked")}: <time dateTime={catalog.fetchedAt}>{catalog.fetchedAt.slice(0, 10)} UTC</time> · {pickLang("가입·API 키·카드 등록 없이 써요", "No sign-up, API key or card needed")}</p></div>
+      <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-stretch"><a className={RESOURCE_BUTTON} href="#material-board">{pickLang("장면 소재 목록", "Scene material list")} {selected.length}/{MAX_MATERIAL_SELECTION}</a><Link className={RESOURCE_BUTTON} to="/insights/resources">{pickLang("전체 출처·이용 조건", "All sources and terms")}</Link></div>
     </section>
     <MaterialTrendingCarousel assets={TRENDING} onSelect={(asset) => { saveRecentMaterialSearch(asset.title); changeParams({ q: asset.title, study: "" }); document.querySelector("#material-search")?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }} />
     <MaterialFirstVisitGuide />

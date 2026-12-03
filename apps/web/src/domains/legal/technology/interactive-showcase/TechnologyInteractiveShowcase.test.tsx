@@ -3,8 +3,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 
 import { repoPathExists } from "../engineering-repo-paths-test-kit";
-import { TechnologyVisualGalleryStrip } from "../TechnologyVisualGalleryStrip";
-import rawVisualGallerySource from "../TechnologyVisualGalleryStrip.tsx?raw";
 import {
   ARCHITECTURE_BLUEPRINT_LAYERS,
   FIVE_STAGE_TOUR_ITEMS,
@@ -221,35 +219,5 @@ describe("5개 쇼케이스 위젯 렌더링 · 상호작용 · 접근성 역할
     expect(summary).not.toBeNull();
     fireEvent.click(summary!);
     expect(screen.getByText("pnpm run check:studio-eager-graph")).toBeTruthy();
-  });
-
-  it("TechnologyVisualGalleryStrip: 14개 쇼케이스 에셋(4 메달리온·6 배지·4 장르 플레이트), aria-pressed 전환, 8행 매트릭스 및 무-헥스 규칙을 검증한다", () => {
-    expect(rawVisualGallerySource).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
-    expect(rawVisualGallerySource).not.toMatch(/\brgba?\s*\(/u);
-    expect(rawVisualGallerySource).not.toMatch(/\bhsla?\s*\(/u);
-    expect(rawVisualGallerySource).not.toMatch(/\btransition-all\b/u);
-
-    const { container } = render(<TechnologyVisualGalleryStrip />);
-    expect(container.querySelector("[data-technology-visual-gallery]")).not.toBeNull();
-
-    const images = Array.from(container.querySelectorAll("img"));
-    expect(images).toHaveLength(14);
-    const hasPublicShowcaseAssets = repoPathExists("apps/web/public/assets/technology-showcase/manifest.json");
-    for (const img of images) {
-      const src = img.getAttribute("src") ?? "";
-      expect(src).toMatch(/^\/assets\/technology-showcase\/[a-z0-9-]+\.(webp|svg)$/u);
-      if (hasPublicShowcaseAssets) {
-        expect(repoPathExists(`apps/web/public${src}`)).toBe(true);
-      }
-    }
-
-    const murimButton = screen.getByRole("button", { name: "무협 운해 정자" });
-    expect(murimButton.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(murimButton);
-    expect(murimButton.getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelector('[data-genre-plate="murim"]')?.getAttribute("data-selected")).toBe("true");
-
-    const matrixTable = screen.getByRole("table", { name: /운영 스택과 웨이브 1~24 확장 엔진 대조표/u });
-    expect(within(matrixTable).getAllByRole("row")).toHaveLength(9); // 헤더 1 + 운영 기반 8행
   });
 });

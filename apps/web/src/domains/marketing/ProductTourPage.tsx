@@ -1,6 +1,6 @@
 import { getActiveI18nLocale, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { SITE_URL } from "@toonstudio/core/business";
-import { ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Clapperboard, Download, FileText, Film, ImageIcon, Layers, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, CirclePlay, Download, FileText, Film, ImageIcon, Layers, Users } from "lucide-react";
 import { useRef, type MouseEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -14,8 +14,6 @@ import { creatorHomeLocale } from "./creator-home-content";
 import { IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_SLIDE_COUNT, IR_DECK_STATUS, IR_DECK_UPDATED_AT } from "./ir-pitch-data";
 import { ProductTourPlayer } from "./ProductTourPlayer";
 import { ProductTourAdditions } from "./ProductTourAdditions";
-import { ProductTourShorts } from "./ProductTourShorts";
-import { ProductTourChapterBackdrop, ProductTourIntroBackdrop, ProductTourOutroBand } from "./ProductTourAmbientClips";
 import { ProductTourMadeNote } from "./ProductTourMadeNote";
 import { ProductTourTechLinks } from "./ProductTourTechLinks";
 import { RouteConditionBadges } from "./RouteConditionBadges";
@@ -103,22 +101,14 @@ export function ProductTourPage() {
         <SiteContextualSubNav pathnameOverride="/product-tour" />
       </div>
       <header className="mk-shell product-tour__hero">
-        <ProductTourIntroBackdrop />
         <div className="product-tour__hero-copy">
-          <p className="mk-eyebrow">
-            <Clapperboard size={15} aria-hidden="true" />
-            <span aria-hidden="true">{copy.eyebrow}</span>
-            <span className="sr-only">{copy.eyebrowSr}</span>
-          </p>
           <h1 className="mk-title">{copy.title[0]} <em>{copy.title[1]}</em></h1>
           <p className="mk-lead">{copy.intro}</p>
           <div className="mk-actions">
             <a className="mk-button mk-button--primary" href="#product-tour-video" onClick={watchScene(heroStart)}><CirclePlay size={18} aria-hidden="true" />{copy.watch}</a>
             <Link className="mk-button" href="/studio/new">{copy.start}<ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
-          <ul className="mk-chip-list mk-chip-list--rail" aria-label={copy.factsLabel}>
-            {copy.facts.map((fact) => <li key={fact} className="mk-chip">{fact}</li>)}
-          </ul>
+          <p className="mk-body product-tour__facts" aria-label={copy.factsLabel}>{copy.facts.join(" · ")}</p>
         </div>
       </header>
 
@@ -128,7 +118,6 @@ export function ProductTourPage() {
 
       <section className="mk-shell product-tour__more" aria-labelledby="product-tour-features-title">
         <div className="product-tour__more-head">
-          <p className="mk-eyebrow">{copy.featuresEyebrow}</p>
           <h2 id="product-tour-features-title" className="mk-h2">{copy.featuresTitle}</h2>
         </div>
         <IntroTabs
@@ -144,24 +133,24 @@ export function ProductTourPage() {
           {(id) => id === "chapters" ? (
             <>
               <p className="mk-body product-tour__note">{copy.featuresBody}</p>
-              <p className="mk-body product-tour__note">{bi(
-                "각 카드 배경에 은은하게 흐르는 영상은 챕터 분위기를 그린 생성형 AI 루프 영상입니다. 실제 제품 화면이 아니라 장식용 배경입니다.",
-                "The soft motion behind each card is an AI-generated loop drawn for the chapter's mood — a decorative backdrop, not an actual product screen.",
-              )}</p>
               <ol className="product-tour-page__journey-grid mk-rail">
-                {PRODUCT_TOUR.chapters.map((chapter, index) => {
+                {PRODUCT_TOUR.chapters.map((chapter) => {
                   const title = bi(chapter.ko, chapter.en);
                   return (
                     <li key={chapter.id} className="product-tour__feature mk-card">
-                      <ProductTourChapterBackdrop chapterId={chapter.id} />
-                      <figure data-visual={chapter.visual}>
-                        <img src={chapter.image} alt="" width={1440} height={1000} loading="lazy" decoding="async" />
-                        <figcaption><span>{String(index + 1).padStart(2, "0")}</span>{formatProductTourTime(chapter.start)}</figcaption>
-                        <span className="product-tour__visual-badge">
-                          {chapter.visual === "concept" ? <Film size={13} aria-hidden="true" /> : <ImageIcon size={13} aria-hidden="true" />}
-                          {chapter.visual === "concept" ? copy.conceptBadge : copy.captureBadge}
-                        </span>
-                      </figure>
+                      {/* 실제 제품 화면 캡처만 그림으로 둔다. 개념 도해(생성형 그림)는 그리지 않고 시간만 적는다. */}
+                      {chapter.visual === "capture" ? (
+                        <figure data-visual={chapter.visual}>
+                          <img src={chapter.image} alt="" width={1440} height={1000} loading="lazy" decoding="async" />
+                          <figcaption>{formatProductTourTime(chapter.start)}</figcaption>
+                          <span className="product-tour__visual-badge">
+                            <ImageIcon size={13} aria-hidden="true" />
+                            {copy.captureBadge}
+                          </span>
+                        </figure>
+                      ) : (
+                        <p className="product-tour__chapter-time">{formatProductTourTime(chapter.start)}</p>
+                      )}
                       <div className="product-tour__feature-copy">
                         <h3>{title}</h3>
                         <p>{bi(chapter.summary.ko, chapter.summary.en)}</p>
@@ -206,11 +195,8 @@ export function ProductTourPage() {
         </IntroTabs>
       </section>
 
-      <ProductTourShorts />
-
       <section className="mk-shell product-tour__downloads" aria-labelledby="product-tour-downloads-title">
         <div className="product-tour__more-head">
-          <p className="mk-eyebrow">{bi("자료 다운로드", "Downloads")}</p>
           <h2 id="product-tour-downloads-title" className="mk-h2">{bi("문서로 받아 가세요", "Take the documents with you")}</h2>
         </div>
         <p className="mk-body product-tour__note">{bi("제품 소개서와 IR 검토본을 파일로 읽어 보세요.", "Read the product brief and the IR review deck as files.")}</p>
@@ -239,8 +225,6 @@ export function ProductTourPage() {
           </a>
         </div>
       </section>
-
-      <ProductTourOutroBand />
 
       <section className="mk-shell product-tour__next" aria-label={bi("이어서 보기", "Keep exploring")}>
         <ServiceFlowNext current="tour" />

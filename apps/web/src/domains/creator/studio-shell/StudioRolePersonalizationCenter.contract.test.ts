@@ -16,12 +16,11 @@ const personalizePanels = readFileSync(
 );
 
 describe("role personalization center contract", () => {
-  it("is reachable from the active Studio project home", () => {
-    // R-3: 개인화 센터는 설정의 "내 직군 · 작업환경"으로 이관됐다. 라이브러리 딥링크는
-    // 요약+이동 링크로 남고, 패널 조합 자체는 설정 진입점이 공개 배럴로 가져온다.
-    expect(projectHome).toContain('id="role-personalization"');
-    expect(projectHome).toContain("<StudioLibraryPersonalizeDetails />");
-    expect(projectHome).toContain('href="/settings/role?tab=workspace"');
+  it("is reached from Settings, not from the Studio project home", () => {
+    // R-3: 개인화 센터는 설정의 "내 직군 · 작업환경"으로 이관됐다. 내 작업 첫 화면 덜어내기로
+    // 라이브러리의 요약·이동 접이도 뺐다. 패널 조합 자체는 설정 진입점이 공개 배럴로 가져온다.
+    expect(projectHome).not.toContain('id="role-personalization"');
+    expect(projectHome).not.toContain("StudioLibraryPersonalizeDetails");
     expect(projectHome).not.toContain('import("./StudioLibraryPersonalizePanels")');
     expect(personalizePanels).toContain(
       'import { StudioRolePersonalizationCenter } from "./StudioRolePersonalizationCenter"',

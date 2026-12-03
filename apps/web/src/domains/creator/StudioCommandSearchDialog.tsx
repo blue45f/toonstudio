@@ -10,6 +10,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { createPortal } from "react-dom";
 
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "@/shared/components/command-palette-motion.css";
 
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./studio-chrome-ui";
@@ -217,7 +218,7 @@ function matchNote(result: StudioSearchResult): string | null {
               ? "Krita"
               : vendor === "procreate"
                 ? "Procreate"
-                : "이전 이름";
+                : "다른 이름";
     return `${vendorLabel} "${result.matchedAlias.term}"`;
   }
   return null;
@@ -245,6 +246,7 @@ export function StudioCommandSearchDialog({
   const inputId = useId();
   const listboxId = useId();
   const scopeGroupId = useId();
+  const bt = useBilingual("studio.commandSearch");
   const [query, setQuery] = useState(initialQuery);
   const [scope, setScope] = useState<StudioCommandSearchScope>(initialScope);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -540,7 +542,7 @@ export function StudioCommandSearchDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-start justify-center bg-[oklch(0.12_0.012_70/0.62)] px-4 pt-[12vh] backdrop-blur-sm"
+      className="fixed inset-0 z-[120] flex items-start justify-center bg-canvas/60 px-4 pt-[12vh]"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -552,10 +554,6 @@ export function StudioCommandSearchDialog({
         aria-labelledby={titleId}
         className="flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl motion-safe:animate-[command-palette-spring_0.24s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none"
       >
-        <div
-          aria-hidden="true"
-          className="h-[3px] w-full shrink-0 bg-[linear-gradient(90deg,var(--color-accent),var(--color-cool),var(--color-good),var(--color-warn),var(--color-accent-2))] bg-[length:200%_100%] motion-safe:animate-[command-spectrum-shift_7s_ease-in-out_infinite] motion-reduce:animate-none"
-        />
         <div className="flex items-center gap-2 border-b border-line px-3">
           <Search
             size={STUDIO_ICON_SIZE.context}
@@ -581,7 +579,7 @@ export function StudioCommandSearchDialog({
             value={query}
             autoComplete="off"
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="기능 이름 또는 CSP·포토샵·스케치업·프로크리에이트 용어 검색"
+            placeholder={bt("도구나 기능 이름으로 찾기", "Search by tool or feature name")}
             className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-3"
           />
           <button
@@ -618,9 +616,9 @@ export function StudioCommandSearchDialog({
                 tabIndex={checked ? 0 : -1}
                 data-scope={candidate}
                 onClick={() => setScope(candidate)}
-                className={`min-h-11 rounded-full border px-3 text-xs font-semibold break-keep transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`min-h-11 rounded-lg border px-3 text-xs font-semibold break-keep transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   checked
-                    ? "border-accent bg-accent-soft text-accent shadow-sm"
+                    ? "border-fg-2 bg-raised text-fg"
                     : "border-line text-fg-3 hover:bg-raised hover:text-fg"
                 }`}
               >
@@ -639,10 +637,8 @@ export function StudioCommandSearchDialog({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
           {query.trim().length === 0 ? (
             <>
-              <p className="px-2 py-3 text-center text-xs leading-relaxed text-fg-3">
-                쓰던 프로그램의 이름 그대로 찾아보세요.
-                <br />
-                다른 앱에서 쓰던 용어로 찾아도 맞는 기능을 알려 드려요.
+              <p className="px-2 py-3 text-xs leading-relaxed text-fg-3">
+                {bt("다른 그림 프로그램에서 쓰던 이름으로 찾아도 돼요.", "Names from other drawing apps work too.")}
               </p>
               <StudioCommandSearchBeginnerGuide
                 onPickQuery={(next) => {

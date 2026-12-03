@@ -10,10 +10,6 @@
   scroll-margin-block-end: 6rem;
 }
 @media (max-width: 639px) {
-  /* 장식용 그림보다 결과물의 실제 구조를 남겨 두 열에서도 형식을 구분하게 한다. */
-  [data-studio-outcome-create="true"] [data-studio-create-format] .studio-format-illustration {
-    display: none;
-  }
   [data-studio-outcome-create="true"] [data-studio-create-format] > [data-studio-format-visual] {
     height: 4.25rem;
     margin-top: 0;

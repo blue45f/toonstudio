@@ -28,6 +28,7 @@ import {
   type StudioAppSettingsTab,
   type StudioShortcutActionId,
 } from "./studio-app-settings";
+import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
 import { StudioErgonomicsSettingsSection } from "./ergonomics/StudioErgonomicsSettingsSection";
 import { StudioShortcutSettingsTabContent } from "./shortcuts/StudioShortcutContextAndConflictSection";
 import { runStudioDestructiveAction } from "./studio-destructive-action-preview";
@@ -50,6 +51,7 @@ import { activateStudioModalSheet } from "./useStudioModalSheet";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioAppSettingsPanelProps = {
@@ -118,6 +120,7 @@ export function StudioAppSettingsPanel({
   onRetryPersistence,
 }: StudioAppSettingsPanelProps): ReactElement | null {
   const t = useT();
+  const bt = useBilingual("studio.settings.input");
   const lang = useI18n((state) => state.lang);
   const titleId = useId();
   const [tab, setTab] = useState<StudioAppSettingsTab>(initialTab);
@@ -373,7 +376,14 @@ export function StudioAppSettingsPanel({
             {tab === "mouse" ? (
               <>
                 <SectionLabel>{t("studio.settings.section.mouse")}</SectionLabel>
-                <Row label={t("studio.settings.mouse.wheelLabel")} hint={t("studio.settings.mouse.wheelHint")}>
+                <Row
+                  label={t("studio.settings.mouse.wheelLabel")}
+                  hint={settings.mouse.wheel === "pan"
+                    ? bt("휠로 위아래 이동(⌘/Ctrl을 누르면 확대). Shift+휠은 가로 이동이에요.", "Wheel scrolls up and down (hold ⌘/Ctrl to zoom). Shift+wheel scrolls sideways.")
+                    : settings.mouse.wheel === "zoom"
+                      ? bt("휠로 확대·축소해요. Shift+휠은 가로 이동이에요.", "Wheel zooms in and out. Shift+wheel scrolls sideways.")
+                      : bt("휠로 브러시 크기를 바꿔요. Shift+휠은 5px씩이에요(⌘/Ctrl을 누르면 확대).", "Wheel changes the brush size; Shift+wheel changes it 5 px at a time (hold ⌘/Ctrl to zoom).")}
+                >
                   <SelectChipGroup
                     value={settings.mouse.wheel}
                     options={[
@@ -427,7 +437,7 @@ export function StudioAppSettingsPanel({
                 <p className="text-[0.68rem] leading-relaxed text-fg-3">
                   {t("studio.settings.touch.sectionHint")}
                 </p>
-                <Row label={t("studio.settings.touch.oneFingerDragLabel")}>
+                <Row label={bt("한 손가락으로 끌기", "One-finger drag")}>
                   <SelectChipGroup
                     value={settings.touch.oneFingerDrag}
                     options={[
@@ -438,27 +448,41 @@ export function StudioAppSettingsPanel({
                     onChange={(oneFingerDrag) => patch({ touch: { ...settings.touch, oneFingerDrag } })}
                   />
                 </Row>
-                <Row label={t("studio.settings.touch.twoFingerLabel")}>
+                <Row label={bt("두 손가락으로 끌기", "Two-finger drag")}>
                   <SelectChipGroup
-                    value={settings.touch.twoFinger}
+                    value={settings.touch.twoFinger === "pan-zoom" ? "pan-zoom" : "none"}
                     options={[
-                      { id: "pan-zoom", label: t("studio.settings.touch.twoFinger.panZoom") },
-                      { id: "undo-redo", label: t("studio.settings.touch.twoFinger.undoRedo") },
+                      { id: "pan-zoom", label: bt("화면 이동·확대", "Move · zoom") },
+                      { id: "none", label: t("studio.settings.state.none") },
                     ]}
                     onChange={(twoFinger) => patch({ touch: { ...settings.touch, twoFinger } })}
                   />
                 </Row>
-                <Row label={t("studio.settings.touch.threeFingerLabel")}>
+                <Row label={bt("두 손가락으로 톡", "Two-finger tap")}>
+                  <SelectChipGroup
+                    value={settings.touch.twoFingerTap ?? "none"}
+                    options={[
+                      { id: "undo", label: bt("되돌리기", "Undo") },
+                      { id: "none", label: t("studio.settings.state.none") },
+                    ]}
+                    onChange={(twoFingerTap) => patch({ touch: { ...settings.touch, twoFingerTap } })}
+                  />
+                </Row>
+                <Row label={bt("세 손가락으로 톡", "Three-finger tap")}>
                   <SelectChipGroup
                     value={settings.touch.threeFinger}
                     options={[
-                      { id: "undo", label: t("studio.settings.touch.threeFinger.undo") },
-                      { id: "toggle-ui", label: t("studio.settings.touch.threeFinger.toggleUi") },
+                      { id: "redo", label: bt("다시 하기", "Redo") },
+                      { id: "undo", label: bt("되돌리기", "Undo") },
+                      { id: "toggle-ui", label: bt("화면 넓게", "Full-screen canvas") },
                       { id: "none", label: t("studio.settings.state.none") },
                     ]}
                     onChange={(threeFinger) => patch({ touch: { ...settings.touch, threeFinger } })}
                   />
                 </Row>
+                <p data-studio-touch-gesture-summary className="text-[0.68rem] leading-relaxed text-fg-3" aria-live="polite">
+                  {studioTouchGestureHint(settings.touch, bt)}
+                </p>
                 <Row
                   label={t("studio.settings.touch.palmRejectionLabel")}
                   hint={t("studio.settings.touch.palmRejectionHint")}

@@ -58,8 +58,9 @@ interface Props {
   readOnly?: boolean;
   onUpdated: (patch: Partial<FeedbackEntry>) => void;
   onTag: (tag: string) => void;
+  onDraftChange?: (postId: string, hasDraft: boolean) => void;
 }
-export function FeedbackPostCard({ post, expanded, onToggle, userId, canManage, readOnly = false, onUpdated, onTag }: Props) {
+export function FeedbackPostCard({ post, expanded, onToggle, userId, canManage, readOnly = false, onUpdated, onTag, onDraftChange }: Props) {
   const [voting, setVoting] = useState(false);
   const [error, setError] = useState("");
   const busy = useRef(false);
@@ -96,7 +97,7 @@ export function FeedbackPostCard({ post, expanded, onToggle, userId, canManage, 
           {post.metadata?.area && <p className="fb-caption">관련 기능: {FEEDBACK_AREA_LABELS[post.metadata.area]}</p>}
           <dl className="fb-reproduction-detail">{([['steps', '재현 순서'], ['expected', '기대했던 동작'], ['actual', '실제로 발생한 동작']] as const).map(([key, label]) => post.metadata?.[key] ? <div key={key}><dt>{label}</dt><dd>{post.metadata[key]}</dd></div> : null)}</dl>
           {canManage && <ProgressEditor post={post} readOnly={readOnly} onUpdated={onUpdated} />}
-          <FeedbackThread key={`${post.id}:${userId ?? "guest"}`} postId={post.id} userId={userId} readOnly={readOnly} revision={post.replyCount} onAdded={(reply) => onUpdated({ replyCount: post.replyCount + 1, ...(reply.isOfficial ? { status: "answered", answeredAt: reply.createdAt } : {}) })} />
+          <FeedbackThread key={`${post.id}:${userId ?? "guest"}`} postId={post.id} userId={userId} readOnly={readOnly} revision={post.replyCount} onDraftChange={onDraftChange} onAdded={(reply) => onUpdated({ replyCount: post.replyCount + 1, ...(reply.isOfficial ? { status: "answered", answeredAt: reply.createdAt } : {}) })} />
         </>}
       </div>
     </article>

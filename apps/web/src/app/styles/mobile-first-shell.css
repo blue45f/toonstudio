@@ -63,6 +63,23 @@
   }
 }
 
+/* 내 작업(/studio): 작품과 '이어서'가 주인공이다. 레일의 여정 허브·제작 바로가기는 주 메뉴·전체 메뉴·⌘K에도
+ * 있는 같은 목적지라 이 화면에서는 두지 않는다(공간 지도도 같다). 제목 아래 무지개 밑줄은 뜻 없는 장식이라 뺀다. 폰 머리글은 로고와 로그인만(검색은 더보기 시트에 있다). */
+.workspace-library-shell :is([data-workspace-journey-hub="true"], .workspace-shortcut-group, .workspace-utilities .campus-controls, .studio-library-heading-ink) { display: none; }
+/* 이어 갈 작품이 없을 때(예제만 있을 때) 주 행동은 본문의 '바로 그리기' 하나다(강조 채움 1개).
+ * 같은 /create로 가는 머리 '새 작업'·'파일 가져오기'(빠른 시작 줄의 '원고 파일 불러오기')와 예제 두 편뿐인 찾기·정렬은 그 상태에서만 접는다. */
+.workspace-library-shell:has([data-studio-first-work="true"]) :is([data-studio-project-search-row="true"], [data-studio-primary-entry-actions="true"]) { display: none; }
+/* 레일 아래 도움말·설정은 '전체 메뉴' 시트(도움말·설정 줄)와 ⌘K에 같은 목적지가 있다. 내 작업 첫 화면에서는 두 번 두지 않는다. */
+.workspace-library-shell .workspace-support-nav { display: none; }
+@media (max-width: 767px) {
+  .workspace-library-shell .workspace-utilities .workspace-search-trigger { display: none; }
+  /* 끝까지 내리면 마지막 줄이 탭·베타 확인 아래에 갇히지 않게 떠 있는 스택 높이만큼 비운다. */
+  .workspace-library-shell .workspace-main { padding-block-end: calc(var(--floating-stack-clearance, 0px) + 1rem); }
+  /* 빠른 시작 형식은 폰에서도 한 줄이다. 두 칸이 보이고 옆으로 밀어 나머지를 본다. */
+  .workspace-library-shell [data-studio-fast-start-strip="true"] { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: calc((100% - 0.625rem) / 2); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
+  .workspace-library-shell [data-studio-fast-start-strip="true"] > a { scroll-snap-align: start; }
+}
+
 /* 연결된 전체 메뉴가 있는 화면만 접힌 고정 진입을 대신한다. 열린 패널은 유지한다. */
 :root:has([data-site-menu-entry="available"]) :is([data-floating-controls-mobile="disabled"]:not([data-floating-controls-open]), [data-site-ost]:not([data-site-ost-expanded]) [data-site-ost-pill]) { display: none; }
 [data-site-menu-music-enabled] { display: none; font-size: 0.75rem; }
@@ -73,27 +90,22 @@
   line-height: 1.25;
 }
 
-/* 전역 공개 GNB 스펙트럼 헤어라인 및 활성 필 */
+/* 전역 공개 GNB 활성 필. 뜻 없는 무지개 헤어라인·리본은 두지 않는다(현재 위치 밑줄은 악센트 한 색). */
 .site-header {
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
-  background-image: linear-gradient(
-    90deg,
-    color-mix(in oklch, var(--ts-spectrum-creation) 34%, transparent) 0%,
-    color-mix(in oklch, var(--ts-spectrum-market) 30%, transparent) 26%,
-    color-mix(in oklch, var(--ts-spectrum-support) 30%, transparent) 52%,
-    color-mix(in oklch, var(--ts-spectrum-3d) 32%, transparent) 76%,
-    color-mix(in oklch, var(--ts-spectrum-collab) 34%, transparent) 100%
-  );
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 100% 2px;
 }
+
+/* 홈은 히어로에 주 행동이 있다. 강조 채움 단추는 화면에 하나만 둔다. */
+.site-header[data-site-home] .site-header__create { display: none; }
+/* 머리줄은 로고·링크 셋·로그인·전체 메뉴만 둔다. 검색은 전체 메뉴 시트의 검색 칸과 ⌘K로, 알림은 시트의 '알림 센터'로 연다.
+ * 알림 칸은 동기화가 계속 돌도록 마운트한 채 숨긴다. */
+.site-header :is(.site-header__search, .site-header__notifications) { display: none; }
 
 .site-header__ink {
   height: 2.5px;
   border-radius: 999px;
-  background: var(--ts-spectrum-ribbon, var(--color-accent));
+  background: var(--color-accent);
 }
 
 .site-header__primary-link {
@@ -272,10 +284,14 @@ details[data-role-journey-bar] {
   :root { --site-control-size: 48px; }
   [data-slot="button"]:not([data-own-control-size]) { min-block-size: 48px; }
   [data-slot="button"][data-size="icon"]:not([data-own-control-size]) { min-inline-size: 48px; }
+  /* 하단 탭 높이는 이 변수 하나다. 탭 면·푸터·본문 여백이 같은 값을 읽는다. 떠 있는 기준선(5.75rem)은 탭 4rem + 간격 1.75rem. */
+  :root:has(nav[data-site-product]) { --site-bottom-tabs-height: calc(4rem + env(safe-area-inset-bottom)); }
   :root:has(nav[data-site-product]) { --site-float-base: calc(5.75rem + env(safe-area-inset-bottom)); }
+  /* 탭의 '더보기'가 전체 메뉴를 연다. 탭이 보이는 동안 헤더 ☰는 같은 시트의 두 번째 입구라 숨긴다. */
+  :root:has(nav[data-site-product]) .site-header [data-site-mobile-menu-trigger] { display: none; }
   :root:has([data-site-mobile-utilities="available"]) :is([data-floating-controls-mobile="disabled"]:not([data-floating-controls-open]), [data-site-ost]:not([data-site-ost-expanded]) [data-site-ost-pill]) { display: none; }
   :root:has(nav[data-site-product]):not(:has([data-site-chrome="footer"])) #main-content { padding-block-end: max(6rem, var(--floating-stack-clearance, 0px)); }
-  :root:has(nav[data-site-product]) .site-footer__inner > .site-footer__meta:last-child { padding-block-end: max(2.5rem, calc(var(--floating-stack-clearance, 0px) - 3.75rem)); }
+  :root:has(nav[data-site-product]) .site-footer__inner > .site-footer__meta:last-child { padding-block-end: max(2.5rem, calc(var(--floating-stack-clearance, 0px) - var(--site-bottom-tabs-height, 0px))); }
   /* 모바일 터치 반응성(더블탭 줌 지연 제거) 및 시트/모달 배경 스크롤 관통 방지 */
   :is(button, a[href], summary, [role="tab"], [data-slot="button"]) {
     touch-action: manipulation;
@@ -285,7 +301,18 @@ details[data-role-journey-bar] {
     overscroll-behavior-y: contain;
   }
   /* 모바일 하단 탭 통일 Dark Ink 크롬: 단일 --color-accent 상단 2px 인디케이터 + 비활성 탭 주황 박스 제거 */
+  /* 탭 면은 불투명하다. 움직이는 영상 위에서도 글자 대비가 프레임마다 같다. 높이는 변수 그대로. */
+  nav[data-site-product].site-bottom-tabs {
+    box-sizing: border-box;
+    block-size: var(--site-bottom-tabs-height);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--color-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid {
+    box-sizing: border-box;
+    block-size: 100%;
     padding-block: 4px;
   }
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__ink {
@@ -299,8 +326,10 @@ details[data-role-journey-bar] {
     background: var(--color-accent);
   }
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__grid .site-bottom-tabs__link {
-    min-height: 56px;
+    block-size: 100%;
+    min-height: 44px;
     min-width: 44px;
+    padding-block: 4px;
     border-radius: 12px;
     background: transparent;
     color: var(--color-fg-2);
@@ -388,13 +417,6 @@ body,
   overflow-x: clip;
 }
 
-@media (min-width: 1536px) {
-  .site-header__inner,
-  .site-footer__inner {
-    max-width: var(--layout-content-app);
-  }
-}
-
 @media (max-width: 767px) {
   html,
   body,
@@ -403,13 +425,13 @@ body,
     overflow-x: clip;
   }
   .workspace-nav > [data-workspace-menu-trigger] { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:0; min-height:66px; gap:3px; padding:5px 2px; border:1px solid transparent; border-radius:12px; background:transparent; color:var(--color-fg-2); font-size:12px; word-break:keep-all; overflow-wrap:break-word; }
+  /* 작업공간 폰 탭도 공개 셸과 같은 4칸·같은 높이 변수·불투명 면이다(WorkspaceNavigation). */
+  .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] { box-sizing: border-box; grid-template-columns: repeat(4, minmax(0, 1fr)); block-size: var(--site-bottom-tabs-height); min-height: 0; padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); background: var(--color-panel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] > :is(a, button) { block-size: 100%; min-height: 44px; border-color: transparent; background: transparent; box-shadow: none; }
+  .workspace-sidebar .workspace-nav[data-workspace-mobile-tabs] .workspace-nav-visual { display: grid; place-items: center; inline-size: 44px; block-size: 28px; border-radius: 999px; }
+  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > a[aria-current="page"] { border-color: transparent; background: transparent; box-shadow: none; color: var(--color-accent); font-weight: 650; }
+  :root .workspace-sidebar .workspace-nav-rail .workspace-nav[data-slot="workspace-nav"][data-workspace-mobile-tabs] > a[aria-current="page"] .workspace-nav-visual { background: var(--color-accent-soft, color-mix(in oklch, var(--color-accent) 14%, transparent)); color: var(--color-accent); }
   .workspace-nav > [data-workspace-menu-trigger]:is(:hover,:focus-visible) { border-color:color-mix(in oklch, var(--ts-spectrum-support) 42%, var(--color-line-strong)); background:color-mix(in oklch, var(--ts-spectrum-support) 12%, var(--color-raised)); color:var(--ts-spectrum-support); }
-  nav[data-site-product].site-bottom-tabs {
-    background: color-mix(in oklch, var(--color-panel) 94%, transparent);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
   nav[data-site-product].site-bottom-tabs .site-bottom-tabs__link {
     min-height: 44px;
     min-width: 44px;

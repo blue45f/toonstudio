@@ -47,7 +47,6 @@ export function FocusSprint({ preset }: { preset: SessionPreset }) {
     <section id="focus-sprint" className="scroll-mt-28 rounded-2xl border border-line bg-panel p-5 sm:p-6" aria-labelledby="focus-sprint-title">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">FOCUS SPRINT</p>
           <h2 id="focus-sprint-title" className="mt-2 text-xl font-bold text-fg">
             {preset.minutes}분 {preset.label}
           </h2>
@@ -117,8 +116,7 @@ export function ResearchLaunchpad({ assetHref, bookHref }: { assetHref: string; 
     <section className="rounded-2xl border border-line bg-panel p-4 sm:p-6" aria-labelledby="research-launchpad-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">RESEARCH LAUNCHPAD</p>
-          <h2 id="research-launchpad-title" className="mt-1 text-xl font-bold text-fg">
+          <h2 id="research-launchpad-title" className="text-xl font-bold text-fg">
             {bt("필요한 자료만 짧게 찾기", "Grab just the references you need")}
           </h2>
           <p className="mt-1 break-keep text-sm leading-6 text-fg-2 max-sm:hidden">

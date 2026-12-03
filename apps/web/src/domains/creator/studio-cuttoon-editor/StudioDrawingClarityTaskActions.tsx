@@ -1,10 +1,13 @@
 import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
-import { splitStudioMainMenuSections, type StudioMainMenuItem } from "../studio-main-menu-model";
-import type { StudioDrawingClarityAction } from "./StudioDrawingClarityMore";
+import { StudioMobileQuickModeSlot } from "./StudioMobileQuickModeSlot";
+import { splitStudioMainMenuSections } from "../studio-main-menu-model";
+import type { StudioMainMenuItem } from "../studio-main-menu-model";
+import type { StudioDrawingClarityAction, StudioDrawingClarityQuickAction } from "./StudioDrawingClarityMore";
 
 const TASKS = [
   { id: "document", ko: "원고와 레이어", en: "Draft and layers", detailKo: "페이지, 미리보기, 레이어, 소재", detailEn: "Pages, previews, layers and assets", ids: ["pages", "preview", "layers", "assets", "history"], art: "storyboard" },
@@ -14,10 +17,17 @@ const TASKS = [
 ] as const;
 
 /** 목적을 고른 뒤 해당 명령만 보여 준다. 실행은 기존 명령과 native 화면 종료에 맡긴다. */
-export function StudioDrawingClarityTaskActions({ actions, filterItems, run }: {
+export function StudioDrawingClarityTaskActions({ actions, filterItems, run, quick = [], quickNode, onQuickNode, quickModeSlot = false }: {
   readonly actions: readonly StudioDrawingClarityAction[];
   readonly filterItems?: readonly StudioMainMenuItem[];
   readonly run: (action: StudioDrawingClarityAction) => void;
+  /** 분류를 고르기 전 맨 위 한 줄(검색·미리보기·공유·전체 화면). */
+  readonly quick?: readonly StudioDrawingClarityQuickAction[];
+  /** 같은 줄 끝에 그대로 두는 기존 단추(퀵 메뉴). 자기 동작이 끝나면 시트를 닫는다. */
+  readonly quickNode?: ReactNode;
+  readonly onQuickNode?: () => void;
+  /** 문서 작업공간의 퀵모드 단추가 들어올 자리. 선택 작업 줄과 같은 id를 나눠 쓰므로 한 번에 한 곳만 그린다. */
+  readonly quickModeSlot?: boolean;
 }) {
   const bt = useBilingual("studio.drawingClarity");
   const [taskId, setTaskId] = useState<string | null>(null);
@@ -38,6 +48,18 @@ export function StudioDrawingClarityTaskActions({ actions, filterItems, run }: {
     else if (lastTask.current) root.current?.querySelector<HTMLButtonElement>(`[data-drawing-task-category="${lastTask.current}"]`)?.focus();
   }, [taskId]);
   return <div ref={root} data-studio-drawing-task-browser="true">
+    {!active && (quick.length > 0 || quickNode) ? <div role="group" aria-label={bt("자주 쓰는 작업", "Frequent actions")}
+      className="studio-drawing-task-quick-row" data-studio-more-quick-row="true">
+      {quick.map(({ icon: Icon, ...action }) => <button key={action.id} type="button" data-studio-more-quick={action.id}
+        aria-pressed={action.pressed} {...action.dataAttributes} onClick={() => run(action)}>
+        <Icon size={20} aria-hidden /><span>{action.label}</span>
+      </button>)}
+      {/* 단추의 자기 동작(휠 열기)이 끝난 다음 차례에 시트를 닫는다. 같은 누름 안에서 먼저 닫으면 단추가 사라져 자기 동작이 불리지 않는다. */}
+      {quickNode ? <span data-studio-clarity-mobile-quick-actions="true"
+        onClickCapture={() => { if (onQuickNode) window.setTimeout(onQuickNode, 0); }}>{quickNode}</span> : null}
+      {quickModeSlot ? <span data-studio-more-quick-mode="true" onClickCapture={() => { if (onQuickNode) window.setTimeout(onQuickNode, 0); }}>
+        <StudioMobileQuickModeSlot className="flex min-w-0 empty:hidden" /></span> : null}
+    </div> : null}
     {!active && <label className="studio-drawing-task-search"><Search size={19} aria-hidden />
       <input type="search" aria-label={bt("원고 명령 검색", "Search draft commands")}
         placeholder={bt("도구 또는 필터 이름 검색", "Find a tool or filter")} value={query} onChange={event => setQuery(event.target.value)} />

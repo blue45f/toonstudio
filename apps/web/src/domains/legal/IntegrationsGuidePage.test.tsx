@@ -36,7 +36,7 @@ describe("IntegrationsGuidePage (/integrations)", () => {
     });
 
     renderGuide();
-    expect(screen.getByRole("heading", { level: 1, name: /MCP · CLI · 스킬 · 로컬 GPU 연동 안내/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "외부 도구 연결" })).toBeTruthy();
 
     // Tab 1: MCP 클라이언트 스니펫 전환 + 복사
     fireEvent.click(screen.getByRole("button", { name: "Cursor IDE" }));

@@ -569,7 +569,7 @@ export function StudioCanvasViewportStageHost({
               frameGraphOwnsDocumentPixels ? "skia-webgl2" : "konva-shadow"
             }
             className={cn(
-              "relative rounded-sm shadow-[0_0_0_1px_oklch(0.3_0.012_64/0.55),0_18px_50px_oklch(0.08_0.01_70/0.45)]",
+              "relative mx-auto rounded-sm shadow-[0_0_0_1px_oklch(0.3_0.012_64/0.55),0_18px_50px_oklch(0.08_0.01_70/0.45)]",
               canvasCursorClassName,
               hardCanvasInteractionBlock && "pointer-events-none select-none",
               (sourceHydrationPending || collaborationDocumentUnavailable) && "invisible absolute inset-0"

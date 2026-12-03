@@ -13,7 +13,7 @@ export const INITIAL_COLOR_HISTORY: readonly string[] = Object.freeze([
   "#ffffff",
   "#fcd5b5",
   "#e89a7a",
-  "#7c5cfc",
+  "#16100c",
   "#3b82f6",
   "#10b981",
   "#ef4444",

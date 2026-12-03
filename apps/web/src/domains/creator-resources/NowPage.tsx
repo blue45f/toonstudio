@@ -237,7 +237,6 @@ export function NowPage() {
         selectedOffset={selectedOffset}
         day={selected.day}
         theme={theme}
-        mode={mode}
         streak={streak}
         completedThisWeek={completedThisWeek}
         savedInArchive={savedInArchive}

@@ -352,6 +352,7 @@ export function StudioAdaptiveModeChromeBar({
               >
                 <StudioVibrantToolArtwork
                   spriteId={toolSprite.spriteId}
+                  icon={toolSprite.icon}
                   accent={toolSprite.accent}
                   size={18}
                   active={active}
@@ -419,6 +420,7 @@ export function StudioAdaptiveModeChromeBar({
                 >
                   <StudioVibrantToolArtwork
                     spriteId={auxSprite.spriteId}
+                    icon={auxSprite.icon}
                     accent={auxSprite.accent}
                     size={16}
                     active={active}

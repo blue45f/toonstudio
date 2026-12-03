@@ -21,7 +21,11 @@ describe("public creative pathways", () => {
     expect(new Set(PUBLIC_JOURNEY.map((step) => step.href)).size).toBe(5);
   });
 
-  it.each(["/discover", "/research", "/research/assets", "/learn", "/market/browse", "/story-lab", "/showcase", "/about"])("onward cards from %s are unique, local, non-Studio and not self-links", (pathname) => {
+  it.each(["/discover", "/explore", "/calendar", "/ranking", "/search", "/title/abc"])("작품을 읽고 고르는 %s에는 다음 작업을 붙이지 않는다", (pathname) => {
+    expect(publicSiteNextSteps(pathname)).toEqual([]);
+  });
+
+  it.each(["/research", "/research/assets", "/learn", "/market/browse", "/story-lab", "/showcase", "/about"])("onward cards from %s are unique, local, non-Studio and not self-links", (pathname) => {
     const next = publicSiteNextSteps(pathname);
     expect(next.length).toBeGreaterThanOrEqual(2);
     expect(next.length).toBeLessThanOrEqual(3);

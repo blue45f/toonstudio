@@ -30,12 +30,12 @@ describe("common task frame", () => {
   it.each([
     ["ko", false, "/home", "홈"],
     ["en", false, "/home", "home"],
-    ["ko", false, "/studio?project=kept#work", "내 프로젝트"],
-    ["en", false, "/studio?project=kept#work", "My projects"],
+    ["ko", false, "/studio?project=kept#work", "내 작업"],
+    ["en", false, "/studio?project=kept#work", "My work"],
     ["ko", true, "/home", "홈"],
     ["en", true, "/home", "home"],
-    ["ko", true, "/studio", "내 프로젝트"],
-    ["en", true, "/studio", "My projects"],
+    ["ko", true, "/studio", "내 작업"],
+    ["en", true, "/studio", "My work"],
   ] as const)("%s compact=%s 브랜드가 %s의 전체 표시와 목적을 native 이름으로 읽는다", (locale, compact, href, destination) => {
     useI18n.getState().setLang(locale);
     render(<MemoryRouter><WorkspaceBrand href={href} compact={compact} /></MemoryRouter>);
@@ -75,7 +75,7 @@ describe("common task frame", () => {
     expect(mount).toHaveBeenCalledTimes(1);
     expect(result.container.querySelector('[data-workspace-surface="focused"]')).toBeTruthy();
     expect(result.container.querySelector(".workspace-focused-topbar")).toBeTruthy();
-    expect(screen.getByRole("link", { name: value => value.replace(/\s/gu, "") === "ToonStudio내프로젝트" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByRole("link", { name: value => value.replace(/\s/gu, "") === "ToonStudio내작업" }).getAttribute("href")).toBe("/studio");
     const focusedContent = result.container.querySelector(".workspace-focused-main");
     expect(focusedContent?.getAttribute("tabindex")).toBe("0");
     expect(focusedContent?.getAttribute("aria-label")).toBe("작업 내용");

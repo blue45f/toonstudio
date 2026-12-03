@@ -6,7 +6,7 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteRail } from "@/domains/legal/public/site-rail";
 import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
-import { MotionIllustration, MotionTimeline, MotionReveal } from "@/shared/motion-assets";
+import { MotionTimeline, MotionReveal } from "@/shared/motion-assets";
 import { LearnUnderlineTabs, type LearnUnderlineTabItem } from "./LearnUnderlineTabs";
 import { LESSONS } from "./learning-content";
 import {
@@ -263,10 +263,9 @@ export function LearningClassroomPage() {
           </div>
         </div>
         <aside>
-          <MotionIllustration name="layers" size="lg" animated={false} />
           <strong className="tabular-nums">{plan.weeks.length}주</strong>
           <span>{template.title}</span>
-          <p>수업 계획은 이 기기에 저장되고, 기관 반에서는 서버에 저장해 반 구성원과 공유할 수 있어요. LTI 동기화는 다음 단계예요.</p>
+          <p>수업 계획은 이 기기에 저장되고, 기관 반에서는 서버에 저장해 반 구성원과 공유할 수 있어요. 학교 수업 시스템(LMS)과 주고받는 기능은 아직 준비 중이에요.</p>
         </aside>
       </header>
 

@@ -3,12 +3,10 @@
 import { useEffect, useState } from "react";
 import { Compass, Layers, MapPin, UserCheck, Wand2, X } from "lucide-react";
 
-import { StudioVirtualDynamicSpriteAvatar } from "./StudioVirtualDynamicSpriteAvatar";
 import { StudioVirtualDynamicSpriteWorkspace } from "./StudioVirtualDynamicSpriteWorkspace";
 import { StudioVirtualOfficeNextGenEnginePanel } from "./StudioVirtualOfficeNextGenEnginePanel";
 import { StudioVirtualOfficeSpatialCanvasHud } from "./StudioVirtualOfficeSpatialCanvasHud";
 import { StudioVirtualSpaceWorkstationLiveModal } from "./StudioVirtualSpaceWorkstationLiveModal";
-import { getDynamicCreatorPersonaSpec } from "./studio-virtual-space-dynamic-sprite-engine";
 import {
   ILLUSTRATED_V11_CREATOR_PERSONAS,
   ILLUSTRATED_V11_STUDIO_THEMES,
@@ -57,12 +55,6 @@ export type IllustratedV14RoomModuleId =
   | "recruit-interview-conservatory"
   | "global-ip-pitch-boardroom";
 
-export interface IllustratedV14RoomModuleSpec {
-  readonly id: IllustratedV14RoomModuleId;
-  readonly nameKo: string;
-  readonly imageUrl: string;
-}
-
 const ILLUSTRATED_V14_DIRECTIONAL_WALK_SPRITES: readonly {
   readonly direction: IllustratedWalkDirection;
   readonly labelKo: string;
@@ -90,32 +82,6 @@ const ILLUSTRATED_V14_DIRECTIONAL_WALK_SPRITES: readonly {
   },
 ];
 
-const ILLUSTRATED_V14_ROOM_MODULES: readonly IllustratedV14RoomModuleSpec[] = [
-  {
-    id: "story-tarot-oracle-pavilion",
-    nameKo: "스토리 타로·로어 파빌리온",
-    imageUrl:
-      "/assets/virtual-studio/studio-art-v14/rooms/tarot-story-oracle-pavilion.webp",
-  },
-  {
-    id: "retro-arcade-gacha-lounge",
-    nameKo: "레트로 아케이드·가챠 라운지",
-    imageUrl:
-      "/assets/virtual-studio/studio-art-v14/rooms/retro-arcade-gacha-lounge.webp",
-  },
-  {
-    id: "recruit-interview-conservatory",
-    nameKo: "포트폴리오·채용 인터뷰 온실",
-    imageUrl:
-      "/assets/virtual-studio/studio-art-v14/rooms/recruit-interview-conservatory.webp",
-  },
-  {
-    id: "global-ip-pitch-boardroom",
-    nameKo: "글로벌 IP 피칭·드라마 보드룸",
-    imageUrl:
-      "/assets/virtual-studio/studio-art-v14/rooms/global-ip-pitch-boardroom.webp",
-  },
-];
 
 // 브라우저에 일러스트 무대의 마지막 테마·캐스트 선택을 보관하는 UI 전용 키.
 const ILLUSTRATED_STAGE_STORAGE_KEY =
@@ -188,219 +154,6 @@ function writeIllustratedPersistedSelection(
   window.dispatchEvent(new CustomEvent<StudioSpaceThemeKey>("toonspectrum:space-theme-change", {
     detail: mappedTheme,
   }));
-}
-
-/**
- * 입장 로비(/studio/space 첫 화면)에서 12대 일러스트 2.5D 스튜디오 테마, 8인 크리에이터 캐스트,
- * 4종 스튜디오 룸 모듈(v14), 4방향 보행 스프라이트(v14)를 즉시 확인하고 선택하는 쇼케이스 카드.
- */
-export function StudioVirtualSpaceIllustratedLobbyShowcase() {
-  const [selection, setSelection] = useState<IllustratedPersistedSelection>(
-    readIllustratedPersistedSelection,
-  );
-
-  const updateSelection = (patch: Partial<IllustratedPersistedSelection>) => {
-    const next = { ...selection, ...patch };
-    setSelection(next);
-    writeIllustratedPersistedSelection(next, patch.themeId);
-  };
-
-  const activeTheme =
-    ILLUSTRATED_V11_STUDIO_THEMES.find((t) => t.id === selection.themeId) ??
-    ILLUSTRATED_V11_STUDIO_THEMES[0];
-  const activePersona =
-    ILLUSTRATED_V11_CREATOR_PERSONAS.find((p) => p.id === selection.personaId) ??
-    ILLUSTRATED_V11_CREATOR_PERSONAS[0];
-  const activeWalk =
-    ILLUSTRATED_V14_DIRECTIONAL_WALK_SPRITES.find(
-      (w) => w.direction === selection.walkDirection,
-    ) ?? ILLUSTRATED_V14_DIRECTIONAL_WALK_SPRITES[0];
-  const activeRoom =
-    ILLUSTRATED_V14_ROOM_MODULES.find((r) => r.id === selection.roomModuleId) ??
-    ILLUSTRATED_V14_ROOM_MODULES[0];
-  const activeEmote =
-    ILLUSTRATED_V13_CREATOR_EMOTES.find((e) => e.id === selection.emoteId) ??
-    ILLUSTRATED_V13_CREATOR_EMOTES[0];
-
-  return (
-    <section
-      data-testid="lobby-illustrated-showcase"
-      aria-label="스마트 AI 2.5D 스튜디오 테마 및 크리에이터 스프라이트 쇼케이스"
-      className="mt-4 space-y-3 rounded-2xl border border-accent bg-card/90 p-3.5 text-fg shadow-sm backdrop-blur-md"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Wand2 className="h-4 w-4 text-accent" />
-          <strong className="text-xs font-bold text-fg">
-            스마트 AI 2.5D 스튜디오 아틀리에 (12대 테마 · 8인 캐스트 · 4방향 보행 · 4룸 모듈)
-          </strong>
-        </div>
-        <span className="rounded-full border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
-          2.5D 아틀리에 연동
-        </span>
-      </div>
-
-      {/* Live Preview Grid: Theme Hero + Cast Sprite + 4-Dir Walk + v14 Room Module */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] gap-2.5">
-        <div className="overflow-hidden rounded-xl border border-line bg-panel p-2">
-          <div className="relative h-28 w-full overflow-hidden rounded-lg border border-line bg-card">
-            <img
-              data-testid="lobby-illustrated-theme-hero-img"
-              src={activeTheme.assetUrl}
-              alt={activeTheme.titleKo}
-              className="h-full w-full object-cover"
-            />
-            <span className="absolute bottom-1.5 left-1.5 rounded bg-panel/90 px-2 py-0.5 text-xs font-bold text-fg backdrop-blur-sm">
-              {activeTheme.titleKo}
-            </span>
-          </div>
-          <p className="mt-1.5 line-clamp-1 text-[11px] text-fg-2">
-            {activeTheme.atmosphereTagKo} · {activeTheme.subtitleKo}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
-          <div className="flex flex-col items-center justify-between rounded-xl border border-line bg-panel p-2 text-center">
-            <span className="text-xs font-semibold text-fg-2">8인 소두 다중프레임</span>
-            <div className="flex items-center gap-1">
-              <img
-                data-testid="lobby-illustrated-cast-img"
-                src={activePersona.workSpriteUrl}
-                alt={activePersona.nameKo}
-                className="h-12 w-12 rounded border border-line bg-card object-contain p-0.5"
-              />
-              <StudioVirtualDynamicSpriteAvatar
-                personaId={activePersona.id}
-                actionId={getDynamicCreatorPersonaSpec(activePersona.id).defaultActionId}
-                expressionId={getDynamicCreatorPersonaSpec(activePersona.id).defaultExpressionId}
-                vfxId={getDynamicCreatorPersonaSpec(activePersona.id).defaultVfxId}
-                sizePx={52}
-                testId="lobby-dynamic-sprite-avatar"
-              />
-            </div>
-            <strong className="line-clamp-1 text-xs text-fg">
-              {activePersona.nameKo}
-            </strong>
-          </div>
-
-          <div className="flex flex-col items-center justify-between rounded-xl border border-line bg-panel p-2 text-center">
-            <span className="text-[11px] font-semibold text-fg-2">4방향 보행</span>
-            <img
-              data-testid="lobby-illustrated-walk-img"
-              src={activeWalk.spriteUrl}
-              alt={activeWalk.labelKo}
-              className="h-16 w-16 rounded border border-line bg-card object-contain p-0.5"
-            />
-            <div className="mt-1 grid grid-cols-2 gap-1">
-              {ILLUSTRATED_V14_DIRECTIONAL_WALK_SPRITES.map((w) => (
-                <button
-                  key={w.direction}
-                  type="button"
-                  aria-label={w.labelKo}
-                  aria-pressed={selection.walkDirection === w.direction}
-                  data-testid={`lobby-walk-dir-${w.direction}-btn`}
-                  onClick={() => updateSelection({ walkDirection: w.direction })}
-                  className={`min-h-11 min-w-11 rounded px-1 text-xs font-semibold ${
-                    selection.walkDirection === w.direction
-                      ? "bg-accent-soft text-accent"
-                      : "bg-card text-fg-2"
-                  }`}
-                >
-                  {w.direction.toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-col items-center justify-between rounded-xl border border-line bg-panel p-2 text-center">
-            <span className="text-[11px] font-semibold text-fg-2">특화 룸</span>
-            <img
-              data-testid="lobby-illustrated-room-img"
-              src={activeRoom.imageUrl}
-              alt={activeRoom.nameKo}
-              className="h-16 w-full rounded border border-line bg-card object-cover"
-            />
-            <strong className="line-clamp-1 text-xs text-fg">
-              {activeRoom.nameKo}
-            </strong>
-          </div>
-        </div>
-      </div>
-
-      {/* 12 Studio Themes Selector Pills */}
-      <div>
-        <div className="mb-1 flex items-center justify-between text-xs text-fg-2">
-          <span className="font-semibold text-fg">12대 스튜디오 테마 선택 (입장 시 연동)</span>
-          <span>선택 테마: {activeTheme.titleKo}</span>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {ILLUSTRATED_V11_STUDIO_THEMES.map((theme) => (
-            <button
-              key={theme.id}
-              type="button"
-              data-testid={`lobby-theme-${theme.id}-btn`}
-              onClick={() => updateSelection({ themeId: theme.id })}
-              className={`rounded-lg border px-2 py-1 text-xs font-medium transition ${
-                selection.themeId === theme.id
-                  ? "border-accent bg-accent-soft font-bold text-accent"
-                  : "border-line bg-panel text-fg-2 hover:text-fg"
-              }`}
-            >
-              {theme.titleKo}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 8 Creator Cast + 4 Room Modules Selector Pills */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div>
-          <span className="mb-1 block text-xs font-semibold text-fg">
-            8인 개성파 웹툰 크리에이터 & 마스코트
-          </span>
-          <div className="flex flex-wrap gap-1">
-            {ILLUSTRATED_V11_CREATOR_PERSONAS.map((persona) => (
-              <button
-                key={persona.id}
-                type="button"
-                data-testid={`lobby-persona-${persona.id}-btn`}
-                onClick={() => updateSelection({ personaId: persona.id })}
-                className={`rounded-lg border px-2 py-0.5 text-xs transition ${
-                  selection.personaId === persona.id
-                    ? "border-accent bg-accent-soft font-bold text-accent"
-                    : "border-line bg-panel text-fg-2"
-                }`}
-              >
-                {persona.nameKo.split(" (")[0]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <span className="mb-1 block text-[11px] font-semibold text-fg">
-            4종 웹툰 특화 스튜디오 룸 모듈 · 이모트 ({activeEmote.labelKo})
-          </span>
-          <div className="flex flex-wrap gap-1">
-            {ILLUSTRATED_V14_ROOM_MODULES.map((room) => (
-              <button
-                key={room.id}
-                type="button"
-                data-testid={`lobby-room-${room.id}-btn`}
-                onClick={() => updateSelection({ roomModuleId: room.id })}
-                className={`rounded-lg border px-2 py-0.5 text-xs transition ${
-                  selection.roomModuleId === room.id
-                    ? "border-accent bg-accent-soft font-bold text-accent"
-                    : "border-line bg-panel text-fg-2"
-                }`}
-              >
-                {room.nameKo}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
 }
 
 /**

@@ -1,0 +1,282 @@
+/**
+ * 걸어 다니는 2D 광장 바닥. 원고 한 장처럼 그린 칸 6개 위에 사람 도장·모집 쪽지·걷는 '나'.
+ * 위치는 엔진 안 숫자이고 화면에는 transform만 쓴다. React는 엔진의 이산 스냅숏(칸·카드·걷는 중)만 받는다.
+ * 루트 test id는 무대 크기가 0이어도 늘 렌더한다(그때는 배치·rAF 없음).
+ */
+
+import { LocateFixed, Maximize2 } from "lucide-react";
+import { useCallback, useEffect, useId, useMemo, useRef } from "react";
+
+import { visibleAxes } from "../plaza-fit";
+import { availabilityCopyKey, usePlazaCopy } from "../plaza-copy";
+import { usePlazaStore } from "../plaza-store";
+import type { InviteGate, PlazaData, PlazaFit, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId, PlazaSelf, PlazaZoneId } from "../plaza-types";
+
+import { PlazaFloorEmpty, PlazaFloorExampleMarker } from "./PlazaFloorEmpty";
+import { PlazaFloorLayer } from "./PlazaFloorLayer";
+import { PlazaFloorStageCard } from "./PlazaFloorStageCard";
+import { floorWorld } from "./plaza-floor-world";
+import { usePlazaFloorEngine } from "./use-plaza-floor-engine";
+import { usePlazaFloorInput } from "./use-plaza-floor-input";
+import { usePlazaFloorStreamMotion } from "./use-plaza-floor-stream-motion";
+import { layoutNotes } from "./plaza-floor-tokens";
+import { layoutSeats } from "./plaza-floor-seats";
+
+export interface PlazaFloorEngineOptions {
+  readonly raf: (cb: FrameRequestCallback) => number;
+  readonly cancelRaf: (id: number) => void;
+  readonly now: () => number;
+  readonly initialSize?: { readonly w: number; readonly h: number };
+}
+
+export interface PlazaFloorStageProps {
+  readonly people: readonly PlazaPerson[];
+  readonly posts: readonly PlazaPost[];
+  readonly self: PlazaSelf;
+  readonly liveness: PlazaLiveness;
+  readonly selectedPostId: string | null;
+  readonly selectedSlotId: string | null;
+  readonly matchIds: ReadonlySet<string>;
+  readonly primaryId: PlazaPrimaryId | null;
+  readonly fitFor: (personId: string) => PlazaFit | undefined;
+  readonly inviteGate: (personId: string) => InviteGate;
+  readonly onTalk: (personId: string) => void;
+  /** 확인 줄 [넣기] 뒤에만. 실패 시 PlazaWriteError를 담아 throw → 카드에 사유. */
+  readonly onAssign: (personId: string) => Promise<void>;
+  readonly onSelectPost: (postId: string) => void;
+  readonly onFilterPeopleByZone: (zone: PlazaZoneId) => void;
+  readonly onNearbyChange: (personId: string | null, invitable: boolean) => void;
+  readonly exampleMode: boolean;
+  readonly startZone: PlazaZoneId | null;
+  readonly onComposeInZone: (zone: PlazaZoneId) => void;
+  readonly onPresenceInZone: (zone: PlazaZoneId) => void;
+  readonly onExampleOn: () => void;
+  readonly streamEvents: PlazaData["streamEvents"];
+  /** 시험 전용. */
+  readonly engineOptions?: PlazaFloorEngineOptions;
+}
+
+const KNOWN_LIVENESS: ReadonlySet<PlazaLiveness> = new Set(["live", "polling", "stale"]);
+
+export function PlazaFloorStage(props: PlazaFloorStageProps) {
+  const { pc, roleShort } = usePlazaCopy();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const helpId = useId();
+  const { engine, snapshot, reducedMotion } = usePlazaFloorEngine(rootRef, props.startZone, props.engineOptions);
+  const walkRequest = usePlazaStore((s) => s.walkRequest);
+  const { fitFor, inviteGate, onTalk, onNearbyChange, selectedSlotId, selectedPostId } = props;
+
+  // 서버가 응답하지 않는 동안에는 서버 토큰을 그리지 않는다(예시는 사용자가 켠 것이라 남긴다).
+  const down = props.liveness === "down";
+  const people = useMemo(() => (down ? props.people.filter((p) => p.provenance === "example") : props.people), [down, props.people]);
+  const posts = useMemo(() => (down ? props.posts.filter((p) => p.provenance === "example") : props.posts), [down, props.posts]);
+  const world = snapshot.layout ? floorWorld(snapshot.layout) : null;
+  const s = snapshot.scale;
+
+  const seats = useMemo(
+    () => (world ? layoutSeats(world, people, s, selectedSlotId ? (p) => fitFor(p.id)?.rank : undefined) : null),
+    [world, people, s, selectedSlotId, fitFor],
+  );
+  const notes = useMemo(() => (world ? layoutNotes(world, posts, s) : []), [world, posts, s]);
+  const axes = useMemo(
+    () => (selectedSlotId && seats ? visibleAxes(seats.seated.map((e) => fitFor(e.person.id)).filter((f): f is PlazaFit => f !== undefined)) : []),
+    [selectedSlotId, seats, fitFor],
+  );
+
+  useEffect(() => {
+    engine.setPeople(seats ? seats.seated.map((e) => ({ id: e.person.id, x: e.person && e.x, y: e.y })) : []);
+  }, [engine, seats]);
+
+  const announce = useCallback((text: string) => usePlazaStore.getState().announce(text), []);
+  const statusOf = useCallback((p: PlazaPerson) => pc(availabilityCopyKey(p.availability)), [pc]);
+
+  // 카드가 바뀌면 셸에 알린다(넣을 수 있는지 함께).
+  const cardPersonId = snapshot.cardFor?.kind === "person" ? snapshot.cardFor.id : null;
+  useEffect(() => {
+    onNearbyChange(cardPersonId, cardPersonId ? inviteGate(cardPersonId).ok : false);
+  }, [cardPersonId, inviteGate, onNearbyChange]);
+
+  // 멈춰서 저절로 열린 근접 카드만 한 번 낭독한다.
+  useEffect(() => {
+    const person = snapshot.nearestId ? people.find((p) => p.id === snapshot.nearestId) : undefined;
+    if (person) announce(pc("sr.near", { name: person.name, role: roleShort(person.roleCode), status: statusOf(person) }));
+    // 근접 대상이 바뀔 때만 읽는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot.nearestId]);
+
+  // 칸에 들어가 600ms 머물면 칸 이름을 낭독한다(처음 자리는 셸이 알린다).
+  const firstZone = useRef(true);
+  useEffect(() => {
+    const zone = snapshot.zoneId;
+    if (firstZone.current) {
+      firstZone.current = zone === null;
+      return undefined;
+    }
+    if (!zone) return undefined;
+    const timer = window.setTimeout(() => announce(pc("sr.zone", { zone: pc(`zone.${zoneShortKey(zone)}`) })), 600);
+    return () => window.clearTimeout(timer);
+  }, [snapshot.zoneId, announce, pc]);
+
+  // 사람 목록의 [바닥에서 보기]·쪽지 요청으로 걷는다.
+  useEffect(() => {
+    if (!walkRequest) return;
+    if (walkRequest.kind === "person") engine.openPersonCard(walkRequest.id, "pointer", true);
+    else {
+      const note = notes.find((n) => n.kind === "note" && n.postId === walkRequest.id);
+      if (note) engine.walkToWorld({ x: note.x, y: note.y + 48 }, false);
+    }
+    // 요청(nonce)마다 한 번.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [walkRequest?.nonce, engine]);
+
+  // 예시를 처음 켜면 예시 한 사람 쪽으로 걸어가 카드를 연 채로 시작한다.
+  const introDone = useRef(false);
+  useEffect(() => {
+    if (!props.exampleMode || introDone.current || !seats) return;
+    const first = [...seats.seated].filter((e) => e.person.provenance === "example").sort((a, b) => (a.person.id < b.person.id ? -1 : 1))[0];
+    if (!first) return;
+    introDone.current = true;
+    engine.openPersonCard(first.person.id, "pointer", true);
+  }, [props.exampleMode, seats, engine]);
+
+  usePlazaFloorStreamMotion({
+    rootRef,
+    engine,
+    events: props.streamEvents,
+    notes,
+    people,
+    reduced: reducedMotion,
+    announceJoined: useCallback((p: PlazaPerson) => announce(pc("sr.joined", { name: p.name })), [announce, pc]),
+  });
+
+  const assignIntent = () => {
+    const card = engine.getSnapshot().cardFor;
+    if (!card || card.kind !== "person") return;
+    const gate = inviteGate(card.id);
+    if (gate.ok && selectedPostId && selectedSlotId) {
+      usePlazaStore.getState().openAssignConfirm({ personId: card.id, postId: selectedPostId, slotId: selectedSlotId });
+      return;
+    }
+    const reason = gate.ok ? "no-slot" : gate.reason;
+    announce(pc("sr.noAssign", { reason: pc(gateReasonKey(reason)) }));
+  };
+  const input = usePlazaFloorInput(engine, { talkTo: onTalk, assignIntent, cardOpened: () => undefined });
+
+  const serverEmpty = !props.people.some((p) => p.provenance === "server") && !props.posts.some((p) => p.provenance !== "example");
+  const showEmpty = Boolean(world) && serverEmpty && !props.exampleMode && KNOWN_LIVENESS.has(props.liveness);
+  const portrait = snapshot.layout === "portrait";
+  const showLabels = !(portrait && snapshot.mode === "fit");
+
+  return (
+    <>
+      <div
+        ref={rootRef}
+        data-testid="plaza-spatial-floor-canvas"
+        data-plaza-layout={snapshot.layout ?? "none"}
+        data-plaza-view={snapshot.mode}
+        role="group"
+        aria-roledescription={pc("stage.role")}
+        aria-label={pc("stage.aria")}
+        aria-describedby={helpId}
+        tabIndex={0}
+        onKeyDown={input.onKeyDown}
+        onKeyUp={input.onKeyUp}
+        onBlur={input.onBlur}
+        onPointerDown={input.onPointerDown}
+        onPointerMove={input.onPointerMove}
+        onPointerUp={input.onPointerUp}
+        onPointerCancel={input.onPointerCancel}
+        className="relative h-full w-full select-none overflow-hidden bg-canvas [touch-action:pan-y] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+      >
+        <p id={helpId} className="sr-only">
+          {pc("stage.help")}
+        </p>
+        {world && seats ? (
+          <PlazaFloorLayer
+            engine={engine}
+            world={world}
+            scale={s}
+            zoneId={snapshot.zoneId}
+            seats={seats}
+            notes={notes}
+            people={people}
+            posts={posts}
+            self={props.self}
+            showLabels={showLabels}
+            selectedPostId={selectedPostId}
+            selectedSlotId={selectedSlotId}
+            matchIds={props.matchIds}
+            onSelectPost={props.onSelectPost}
+            onFilterPeopleByZone={props.onFilterPeopleByZone}
+            onComposeInZone={props.onComposeInZone}
+          />
+        ) : null}
+        {world ? (
+          <PlazaFloorStageCard
+            engine={engine}
+            snapshot={snapshot}
+            people={people}
+            seats={seats}
+            axes={axes}
+            reducedMotion={reducedMotion}
+            primaryId={props.primaryId}
+            selectedPostId={selectedPostId}
+            selectedSlotId={selectedSlotId}
+            fitFor={fitFor}
+            inviteGate={inviteGate}
+            onTalk={onTalk}
+            onAssign={props.onAssign}
+            onComposeInZone={props.onComposeInZone}
+            onPresenceInZone={props.onPresenceInZone}
+            onFilterPeopleByZone={props.onFilterPeopleByZone}
+          />
+        ) : null}
+        {showEmpty ? <PlazaFloorEmpty x={snapshot.stageW / 2} y={snapshot.stageH / 2 - 32} onExampleOn={props.onExampleOn} /> : null}
+        {props.exampleMode ? <PlazaFloorExampleMarker /> : null}
+        {portrait ? (
+          <button
+            type="button"
+            onClick={() => engine.setMode(snapshot.mode === "fit" ? "follow" : "fit")}
+            aria-label={pc(snapshot.mode === "fit" ? "stage.follow" : "stage.fit")}
+            title={pc(snapshot.mode === "fit" ? "stage.follow" : "stage.fit")}
+            className="absolute right-2 top-2 z-[6] inline-flex size-11 items-center justify-center rounded-lg border border-line-strong bg-canvas text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {snapshot.mode === "fit" ? <LocateFixed aria-hidden="true" size={18} strokeWidth={1.5} /> : <Maximize2 aria-hidden="true" size={18} strokeWidth={1.5} />}
+          </button>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        onClick={() => usePlazaStore.getState().setPaneTab("people")}
+        className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:border focus:border-line-strong focus:bg-canvas focus:px-3 focus:text-[13px] focus:text-fg"
+      >
+        {pc("stage.skip")}
+      </button>
+    </>
+  );
+}
+
+function zoneShortKey(zone: PlazaZoneId): "story" | "character" | "coloring" | "bg3d" | "lettering" | "production" {
+  const map = {
+    "story-directing": "story",
+    "character-art": "character",
+    "coloring-vfx": "coloring",
+    "bg3d-rigging": "bg3d",
+    "lettering-global": "lettering",
+    "production-ip": "production",
+  } as const;
+  return map[zone];
+}
+
+function gateReasonKey(reason: Extract<InviteGate, { ok: false }>["reason"]) {
+  const map = {
+    example: "assign.exampleBlocked",
+    "not-mine": "assign.notMine",
+    deadline: "assign.deadline",
+    full: "assign.full",
+    "no-slot": "assign.noSlot",
+    guest: "assign.guest",
+    offline: "assign.offline",
+  } as const;
+  return map[reason];
+}

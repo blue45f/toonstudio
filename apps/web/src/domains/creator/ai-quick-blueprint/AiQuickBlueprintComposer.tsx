@@ -1,11 +1,11 @@
 import {
   ArrowRight,
+  Check,
   Clapperboard,
   FileText,
   Plus,
   RefreshCw,
   Users,
-  Wand2,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type SetStateAction } from "react";
 import { useNavigate } from "react-router-dom";
@@ -40,6 +40,12 @@ import {
   type AiBlueprintToneId,
   type AiQuickBlueprint,
 } from "./ai-quick-blueprint-engine";
+
+/** 판형·분위기 고르기 칩: 각진 모양, 선택은 채움 없이 진한 테두리 + 체크(채움 강조는 주 단추 하나). */
+const CHOICE_CHIP_CLASS =
+  "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-md border px-3 py-2 text-xs [word-break:keep-all] transition-colors motion-reduce:transition-none";
+const CHOICE_CHIP_ON = "border-fg-2 bg-raised text-fg";
+const CHOICE_CHIP_OFF = "border-line bg-canvas text-fg-2 hover:border-line-strong hover:text-fg";
 
 export interface AiQuickBlueprintComposerProps {
   readonly initialIdea?: string;
@@ -260,29 +266,16 @@ export function AiQuickBlueprintComposer({
         className,
       )}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 max-w-2xl">
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
-            <Wand2 size={14} aria-hidden="true" />
-            {bt("콘티·대사 초안 도구", "Storyboard & dialogue draft")}
-          </p>
-          <h2 className="mt-1 text-base font-bold text-fg [word-break:keep-all] sm:text-lg">
-            {bt(
-              "한 줄만 적거나 예시 소재를 고르면 컷 구성과 말풍선 대사 초안을 만들어 드려요",
-              "Enter one line or pick an example to draft panel layouts and dialogue",
-            )}
-          </h2>
-        </div>
-        {blueprint ? (
-          <span className="inline-flex items-center rounded-md border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-fg-2">
-            {blueprint.source === "cloud-ai"
-              ? bt("클라우드 AI 윤문 적용됨", "Cloud AI Polished")
-              : bt("콘티 초안 준비됨", "Blueprint Draft Ready")}
-          </span>
-        ) : null}
-      </div>
+      {/* 제목·설명은 감싼 펼침 줄("글 한 줄로 콘티 초안 만들기")이 맡는다 — 같은 문장을 두 번 쓰지 않는다. */}
+      {blueprint ? (
+        <p className="mb-3 text-xs font-medium text-fg-2">
+          {blueprint.source === "cloud-ai"
+            ? bt("클라우드 AI 윤문 적용됨", "Cloud AI Polished")
+            : bt("콘티 초안 준비됨", "Blueprint Draft Ready")}
+        </p>
+      ) : null}
 
-      <form onSubmit={handleFormSubmit} className="mt-3.5 min-w-0 space-y-3">
+      <form onSubmit={handleFormSubmit} className="min-w-0 space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <label htmlFor={inputId} className="sr-only">
             {bt("웹툰 아이디어 한 줄 입력", "One-line webtoon idea")}
@@ -306,10 +299,10 @@ export function AiQuickBlueprintComposer({
             type="submit"
             data-testid="ai-blueprint-generate-btn"
             className={buttonClass({
-              variant: "solid",
+              // 펼침 안 단추는 테두리형 — 화면의 채움 강조는 시작 화면의 '바로 그리기' 하나다.
+              variant: "outline",
               size: "lg",
-              className:
-                "min-h-12 shrink-0 gap-2 rounded-xl px-5 font-bold transition-[transform,background-color,opacity] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
+              className: "min-h-12 shrink-0 gap-2 rounded-lg px-5 font-bold",
             })}
           >
             {blueprint
@@ -328,7 +321,7 @@ export function AiQuickBlueprintComposer({
               key={preset.id}
               type="button"
               onClick={() => handleSelectSpark(preset.id)}
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-canvas/90 px-3 py-2 text-xs font-medium text-fg-2 transition-[transform,border-color,background-color,color] duration-150 hover:border-accent/55 hover:bg-card hover:text-fg enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none"
+              className="inline-flex min-h-11 items-center rounded-md border border-line bg-canvas px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none"
             >
               <span>{bt(preset.chipKo, preset.chipEn)}</span>
             </button>
@@ -349,13 +342,9 @@ export function AiQuickBlueprintComposer({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => handleFormatChange(fmt.id)}
-                  className={cn(
-                    "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold [word-break:keep-all] transition-[transform,border-color,background-color,color] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
-                    selected
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-canvas/75 text-fg-2 hover:border-accent/45 hover:text-fg",
-                  )}
+                  className={cn(CHOICE_CHIP_CLASS, "font-bold", selected ? CHOICE_CHIP_ON : CHOICE_CHIP_OFF)}
                 >
+                  {selected ? <Check size={14} aria-hidden="true" className="shrink-0" /> : null}
                   <span>{bt(fmt.labelKo, fmt.labelEn)}</span>
                   <span className="hidden text-[11px] font-medium opacity-80 sm:inline">
                     · {bt(fmt.badgeKo, fmt.badgeEn)}
@@ -378,13 +367,9 @@ export function AiQuickBlueprintComposer({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => handleToneChange(tone.id)}
-                  className={cn(
-                    "inline-flex min-h-11 max-w-full items-center rounded-full border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[transform,border-color,background-color,color] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
-                    selected
-                      ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-canvas/75 text-fg-2 hover:border-accent/45 hover:text-fg",
-                  )}
+                  className={cn(CHOICE_CHIP_CLASS, "font-semibold", selected ? CHOICE_CHIP_ON : CHOICE_CHIP_OFF)}
                 >
+                  {selected ? <Check size={14} aria-hidden="true" className="shrink-0" /> : null}
                   {bt(tone.labelKo, tone.labelEn)}
                 </button>
               );
@@ -401,7 +386,7 @@ export function AiQuickBlueprintComposer({
           {statusNotice ? (
             <p
               role="status"
-              className="rounded-xl border border-accent/30 bg-accent-soft/45 px-3.5 py-2.5 text-xs font-medium leading-5 text-fg"
+              className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-xs font-medium leading-5 text-fg"
             >
               {statusNotice}
             </p>
@@ -427,9 +412,8 @@ export function AiQuickBlueprintComposer({
                     disabled={polishing}
                     aria-busy={polishing}
                     onClick={() => void handleCloudPolish()}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/45 bg-accent-soft px-2.5 py-1.5 text-xs font-bold text-accent transition-colors hover:border-accent disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg disabled:opacity-60"
                   >
-                    <Wand2 size={12} aria-hidden="true" />
                     {polishing
                       ? bt("클라우드 AI 다듬는 중…", "Polishing with Cloud AI…")
                       : bt("클라우드 AI 문장 윤문", "Polish with Cloud AI")}
@@ -470,7 +454,7 @@ export function AiQuickBlueprintComposer({
                   className="flex flex-col justify-between rounded-xl border border-line bg-canvas/90 p-3"
                 >
                   <div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-accent">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-fg-3">
                       <Users size={12} aria-hidden="true" />
                       {bt(ch.roleKo, ch.roleEn)}
                     </span>
@@ -516,7 +500,7 @@ export function AiQuickBlueprintComposer({
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="inline-block rounded-md bg-accent/15 px-2 py-0.5 text-xs font-extrabold text-accent">
+                      <span className="inline-block rounded-md border border-line px-2 py-0.5 text-xs font-bold text-fg-2">
                         {cut.beatLabel}
                       </span>
                       <span className="text-[11px] font-semibold text-fg-3">{cut.sfx}</span>
@@ -590,7 +574,7 @@ export function AiQuickBlueprintComposer({
             </p>
           ) : null}
 
-          <div className="flex flex-col gap-2.5 rounded-xl border border-accent/35 bg-accent-soft/45 p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2.5 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <p className="text-xs font-medium leading-5 text-fg-2">
               {bt(
                 "이 콘티와 대사를 새 작품에 바로 담아 스튜디오를 열거나, 8항목 기획 워크시트로 넘겨 다듬을 수 있어요.",

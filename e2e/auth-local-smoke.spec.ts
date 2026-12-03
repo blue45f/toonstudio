@@ -311,7 +311,7 @@ test.describe("로컬 mock 세션 기반 인증 스모크 (7대 수락 기준)",
     const dialog = page.locator('[data-auth-modal="true"][role="dialog"]');
     await expect(dialog).toBeVisible({ timeout: 10_000 });
     await expect(dialog).toHaveAttribute("aria-modal", "true");
-    await expect(dialog).toHaveAccessibleName(/다시 만나 반가워요|새 창작 여정을 시작해요/u);
+    await expect(dialog).toHaveAccessibleName(/다시 만나 반가워요|계정 만들기/u);
 
     const emailInput = dialog.locator('input[name="email"]');
     await expect(emailInput).toBeVisible();

@@ -72,10 +72,12 @@ describe("pricing polish integration", () => {
     }
   });
 
-  it("applies the Pro glow and accent border to the recommended card", () => {
+  it("marks the recommended card with a border only — no purple glow or tilt", () => {
     renderPricing();
     const pro = screen.getByRole("article", { name: "Pro" });
-    expect(pro.className).toContain("shadow-[0_0_36px_oklch(0.7_0.18_315/0.28)]");
+    expect(pro.getAttribute("data-emphasis")).toBe("true");
+    expect(pro.getAttribute("data-tilt")).toBe("static");
+    expect(pro.className).not.toMatch(/shadow-\[/u);
     expect(pro.className).toContain("border-accent/60");
   });
 

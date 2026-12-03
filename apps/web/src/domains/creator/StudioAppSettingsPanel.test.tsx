@@ -19,13 +19,14 @@ const panelSource = readFileSync(new URL("./StudioAppSettingsPanel.tsx", import.
 function renderSettings(
   initialTab: StudioAppSettingsTab = "general",
   persistenceState: "loading" | "saved" | "session-only" = "saved",
+  settings = defaultStudioAppSettings(),
 ) {
   const body = { nodeName: "BODY" };
   vi.stubGlobal("document", { body });
   const html = renderToStaticMarkup(
     <StudioAppSettingsPanel
       open
-      settings={defaultStudioAppSettings()}
+      settings={settings}
       initialTab={initialTab}
       persistenceState={persistenceState}
       onClose={() => undefined}
@@ -110,6 +111,36 @@ describe("StudioAppSettingsPanel", () => {
     expect(panelSource).toContain("onDismiss: dismissModal");
     expect(panelSource).toContain("tabIndex={-1}");
     expect(panelSource).not.toContain("const focusable = Array.from(");
+  });
+
+  it("터치 탭은 끌기와 톡을 나눠 보여 주고, 지금 켜진 손가락 동작을 사람 말로 요약한다", () => {
+    const { html } = renderSettings("touch");
+    for (const text of ["두 손가락으로 끌기", "두 손가락으로 톡", "세 손가락으로 톡", "다시 하기", "되돌리기", "화면 넓게"]) {
+      expect(html).toContain(text);
+    }
+    expect(html).toContain("두 손가락으로 톡 치면 되돌려요.");
+    expect(html).toContain("세 손가락으로 톡 치면 다시 해요.");
+    expect(html).toContain("data-studio-touch-gesture-summary");
+    expect(html).not.toContain("실행취소 · 다시실행");
+  });
+
+  it("마우스 탭의 휠 안내는 실제 휠 동작(새 기본=이동, ⌘/Ctrl=확대)과 같다", () => {
+    const { html } = renderSettings("mouse");
+    expect(html).toContain("휠로 위아래 이동(⌘/Ctrl을 누르면 확대). Shift+휠은 가로 이동이에요.");
+  });
+
+  it("휠을 브러시 크기로 바꾸면 안내도 실제 단계(휠 1px, Shift+휠 5px)와 같다", () => {
+    const defaults = defaultStudioAppSettings();
+    const { html } = renderSettings("mouse", "saved", { ...defaults, mouse: { ...defaults.mouse, wheel: "brush-size" } });
+    expect(html).toContain("휠로 브러시 크기를 바꿔요. Shift+휠은 5px씩이에요(⌘/Ctrl을 누르면 확대).");
+    expect(html).not.toContain("휠로 브러시 크기를 5px씩 바꿔요");
+  });
+
+  it("세 손가락 톡을 '화면 넓게'로 고르면 요약도 같은 이름으로 부른다", () => {
+    const defaults = defaultStudioAppSettings();
+    const { html } = renderSettings("touch", "saved", { ...defaults, touch: { ...defaults.touch, threeFinger: "toggle-ui" } });
+    expect(html).toContain("세 손가락으로 톡 치면 화면 넓게를 켜거나 꺼요.");
+    expect(html).not.toContain("도구를 숨기거나 보여요");
   });
 
   it("닫힌 상태에서는 포털과 대화상자를 만들지 않는다", () => {

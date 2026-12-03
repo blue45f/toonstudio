@@ -74,8 +74,8 @@ export function StudioFeatureAtlasMenu({
   );
 
   const triggerLabel = lang === "en"
-    ? (variant === "nav" ? "Feature Atlas (24)" : "Open Feature Atlas")
-    : (variant === "nav" ? "핵심 기능 아틀라스 · 24" : "핵심 기능 아틀라스 열기");
+    ? (variant === "nav" ? "Feature Atlas (24)" : "Find a feature")
+    : (variant === "nav" ? "핵심 기능 아틀라스 · 24" : "기능 찾기");
 
   const totalCount = ALL_ATLAS_FEATURES.length;
 

@@ -42,7 +42,7 @@ export function StudioAnnotatedTour() {
                 onClick={() => setActive(item.id)}
                 className={cx(
                   "inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
-                  pressed ? "border-accent bg-accent-soft font-bold text-accent" : "border-line bg-card/70 font-semibold text-fg-2 hover:border-accent/45 hover:text-fg",
+                  pressed ? "border-accent bg-card font-bold text-fg" : "border-line bg-card font-semibold text-fg-2 hover:border-line-strong hover:text-fg",
                 )}
               >
                 <span aria-hidden="true" className={cx("grid size-6 place-items-center rounded-full text-xs font-black", pressed ? "bg-accent text-on-accent" : "bg-raised text-fg-2")}>{index + 1}</span>
@@ -54,14 +54,14 @@ export function StudioAnnotatedTour() {
 
         <article aria-live="polite" className="rounded-2xl border border-line/70 bg-card/65 p-4 sm:p-5">
           <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2"><Icon size={19} aria-hidden="true" /></span>
             <h3 className="min-w-0 text-balance break-keep text-lg font-bold leading-snug tracking-tight text-fg sm:text-xl">{copy.title}</h3>
           </div>
           <p className="mt-3 break-keep text-base leading-7 text-fg-2">{copy.body}</p>
           <ul className="mt-3 grid gap-1.5">
             {copy.points.map((point) => (
               <li key={point} className="flex items-start gap-2 break-keep text-[0.9375rem] leading-6 text-fg-2">
-                <Check size={14} className="mt-1.5 shrink-0 text-accent" aria-hidden="true" />{point}
+                <Check size={14} className="mt-1.5 shrink-0 text-fg-3" aria-hidden="true" />{point}
               </li>
             ))}
           </ul>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { subscribeStudioCommandSearchFromAppShell } from "@/shared/lib/studio-command-search-bridge";
+
 import { subscribeStudioCommandSearchRequests, type StudioCommandSearchRequest } from "./studio-help-center-channel";
 
 /** Hold one explicit request while the mobile inspector's lazy search host mounts. */
@@ -19,6 +21,8 @@ export function useStudioDeferredCommandSearch(
       openInspector();
     };
     const unsubscribe = subscribeStudioCommandSearchRequests(open);
+    // ⌘K / Ctrl+K(앱 셸 브리지)도 같은 시트로 받아 사이트 전역 검색으로 새지 않게 한다.
+    const unsubscribeAppShell = subscribeStudioCommandSearchFromAppShell(open);
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target;
       if (event.key !== "F1" || event.defaultPrevented) return;
@@ -31,6 +35,7 @@ export function useStudioDeferredCommandSearch(
     window.addEventListener("keydown", onKeyDown);
     return () => {
       unsubscribe();
+      unsubscribeAppShell();
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [isMobile, hostReady, openInspector]);

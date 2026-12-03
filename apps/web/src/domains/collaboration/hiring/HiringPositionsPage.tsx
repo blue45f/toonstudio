@@ -182,7 +182,7 @@ export function HiringPositionsPage() {
       <Link href="/collaborate" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><ArrowLeft size={16} aria-hidden="true" />{bt("구인·의뢰 게시판", "Gigs board")}</Link>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl [overflow-wrap:anywhere]">{bt("모집 조건으로 찾기", "Find by hiring terms")}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 sm:text-base">{bt("공고의 각 모집 자리를 역할·도구·보수로 찾아보세요. 공개 중인 자리만 표시하며 기존 공고에서 지원해요.", "Search open seats by role, tools, and compensation. Only public seats are shown; apply from the original post.")}</p>
-      <div className="mt-5 flex flex-wrap gap-3"><Link href="/collaborate/new" className={`${collabPrimary} min-w-11`}><Plus size={17} aria-hidden="true" />{bt("모집 글 올리기", "Post a gig")}</Link></div>
+      <div className="mt-5 flex flex-wrap gap-3"><Link href="/collaborate/new" className={`${collabPrimary} min-w-11`}><Plus size={17} aria-hidden="true" />{bt("공고 올리기", "Post a gig")}</Link></div>
     </header>
     <section
       data-own-control-size=""

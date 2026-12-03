@@ -16,10 +16,66 @@ describe("low-friction studio recovery", () => {
     render(<StudioRecoveryNotice blockedReason={null} {...props} />);
 
     expect(props.onRestore).toHaveBeenCalledOnce();
-    expect(screen.getByRole("heading", { name: "마지막 작업을 이어 여는 중이에요" })).toBeTruthy();
+    const status = screen.getByText("마지막 작업을 이어 여는 중이에요").closest("[role='status']");
+    expect(status?.getAttribute("aria-busy")).toBe("true");
+    expect(status?.getAttribute("data-studio-auto-resume")).toBe("true");
+    // 움직임 없음: 돌아가는 아이콘을 쓰지 않는다.
+    expect(document.querySelector(".animate-spin")).toBeNull();
     expect(screen.queryByRole("button", { name: /이어/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /새 그림 그리기/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "다른 방법" })).toBeNull();
+  });
+
+  it("자동 이어 열기 동안 전폭 띠 대신 원고 제목 자리에 작은 진행 점을 둔다", () => {
+    const header = document.createElement("div");
+    header.setAttribute("data-studio-drawing-clarity-header", "true");
+    header.innerHTML = '<div class="studio-drawing-clarity-title"><h1>새 웹툰</h1></div>';
+    document.body.append(header);
+    try {
+      const props = handlers();
+      const { container } = render(<StudioRecoveryNotice blockedReason={null} {...props} />);
+      const dot = header.querySelector("[data-studio-auto-resume='true']");
+      expect(dot?.getAttribute("role")).toBe("status");
+      expect(dot?.textContent).toBe("마지막 작업을 이어 여는 중이에요");
+      expect(container.querySelector("[data-studio-recovery-notice]")).toBeNull();
+    } finally {
+      header.remove();
+    }
+  });
+
+  it("점은 제목 자리 끝이 아니라 제목 단추 오른쪽 끝에 붙는다(폰에서 자리가 내보내기 앞까지 늘어나도)", () => {
+    const header = document.createElement("div");
+    header.setAttribute("data-studio-drawing-clarity-header", "true");
+    header.innerHTML = '<div class="studio-drawing-clarity-title"><button data-studio-document-popover-trigger="true">새 웹툰</button></div>';
+    document.body.append(header);
+    const slot = header.querySelector<HTMLElement>(".studio-drawing-clarity-title")!;
+    const trigger = header.querySelector<HTMLElement>("[data-studio-document-popover-trigger]")!;
+    // 폰 실측과 같은 모양: 자리는 44~296px로 늘어나 있고 제목 단추는 44~170px.
+    slot.getBoundingClientRect = () => ({ left: 44, right: 296, top: 0, bottom: 44, width: 252, height: 44 }) as DOMRect;
+    trigger.getBoundingClientRect = () => ({ left: 44, right: 170, top: 0, bottom: 44, width: 126, height: 44 }) as DOMRect;
+    try {
+      render(<StudioRecoveryNotice blockedReason={null} {...handlers()} />);
+      const dot = slot.querySelector<HTMLElement>("[data-studio-auto-resume='true']");
+      expect(dot?.style.left).toBe("116px");
+      expect(dot?.style.getPropertyValue("inset-inline-end")).toBe("auto");
+    } finally {
+      header.remove();
+    }
+  });
+
+  it("제목 자리가 아직 뼈대(불러오는 중)이면 그 자리에 붙지 않는다", () => {
+    const header = document.createElement("div");
+    header.setAttribute("data-studio-drawing-clarity-header", "true");
+    header.setAttribute("data-studio-menubar-loading", "true");
+    header.innerHTML = '<div class="studio-drawing-clarity-title"><h1>새 웹툰</h1></div>';
+    document.body.append(header);
+    try {
+      const { container } = render(<StudioRecoveryNotice blockedReason={null} {...handlers()} />);
+      expect(header.querySelector("[data-studio-auto-resume]")).toBeNull();
+      expect(container.querySelector("[data-studio-auto-resume='true']")).toBeTruthy();
+    } finally {
+      header.remove();
+    }
   });
 
   it.each(["legacy-unversioned", "work-mismatch", "revision-mismatch"] as const)(

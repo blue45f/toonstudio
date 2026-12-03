@@ -1,5 +1,5 @@
-import { CameraOff, Check, Compass, KeyRound, Lock, MicOff, Network, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
-import { Suspense, useCallback, useState, type ReactNode } from "react";
+import { CameraOff, Check, KeyRound, Lock, MicOff, Network, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
+import { Suspense, useState, type ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { RevealOnScroll } from "@/shared/components/reveal-on-scroll";
@@ -10,8 +10,6 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   DEFAULT_STUDIO_VIRTUAL_ART_STYLE,
   STUDIO_VIRTUAL_ART_STYLES,
-  studioVirtualArtTextureUrl,
-  studioVirtualLobbyPreviewObjectPosition,
   type StudioVirtualArtStyleKey,
 } from "./studio-virtual-space-art-style";
 import { StudioVirtualCharacterPreview } from "./StudioVirtualCharacterPreview";
@@ -22,7 +20,6 @@ import { StudioVirtualSpaceEntryCodePanel, type StudioEntryCodeEntryResult } fro
 import { StudioVirtualThemeCharacterPicker } from "./StudioVirtualThemeCharacterPicker";
 import { StudioLpcCreditsNotice } from "./lpc/StudioLpcCreditsNotice";
 import { StudioVirtualExperienceArtPreview } from "./StudioVirtualExperienceArtPreview";
-import { StudioVirtualSpaceIllustratedLobbyShowcase } from "./StudioVirtualSpaceIllustratedStageHud";
 import { STUDIO_CHARACTER_SKINS, studioCharacterSkinForArtStyle } from "./studio-virtual-space-character-skins";
 import {
   STUDIO_VIRTUAL_SPACE_NICKNAME_MAX_GRAPHEMES,
@@ -43,9 +40,9 @@ function LobbyChip({ icon, children }: { readonly icon: ReactNode; readonly chil
 }
 
 /**
- * 입장 로비(게더형 2열).
- * 왼쪽 무대는 고른 캐릭터와 공개 이름표를 월드 아트 위에 크게 보여 주고,
- * 오른쪽 카드는 이름·캐릭터·아트 스타일을 고른 뒤 입장한다. 입장 전에는 위치·미디어·신호를 만들지 않는다.
+ * 입장 로비(2열).
+ * 왼쪽 무대는 고른 캐릭터와 공개 이름표를 보여 주고, 오른쪽 카드는 이름·캐릭터·아트 스타일을 고른 뒤 입장한다.
+ * 로비에는 배경 그림을 깔지 않는다 — 글과 단추, 고른 캐릭터만 둔다. 입장 전에는 위치·미디어·신호를 만들지 않는다.
  */
 export function StudioVirtualSpaceEntryLobby({
   avatarIndex,
@@ -114,18 +111,9 @@ export function StudioVirtualSpaceEntryLobby({
   const nicknameInvalid = nickname.length > 0 && !normalizedNickname;
   const canEnter = characterSelected && Boolean(normalizedNickname) && !accessBlocked;
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  // 월드 미리보기 텍스처의 도착 상태. 스타일별로 마지막 결과만 들고 있어,
-  // 스타일을 바꾸면 새 텍스처가 도착할 때까지 다시 로딩으로 판정한다.
-  const [previewResult, setPreviewResult] = useState<{ readonly style: StudioVirtualArtStyleKey; readonly status: "ready" | "error" } | null>(null);
-  const markCachedPreview = useCallback((img: HTMLImageElement | null) => {
-    if (img?.naturalWidth) setPreviewResult({ style: artStyle, status: "ready" });
-  }, [artStyle]);
-  const previewStatus: "loading" | "ready" | "error" = onboarding
-    ? "ready"
-    : previewResult && previewResult.style === artStyle ? previewResult.status : "loading";
   const resolvedBackLabel = backLabel ?? (onboarding
     ? bt("홈으로 돌아가기", "Back to home")
-    : bt("작업 목록으로", "Back to work list"));
+    : bt("내 작업으로", "Back to My work"));
   const title = onboarding
     ? returning
       ? bt("내 공간 아바타를 확인하세요", "Confirm your space avatar")
@@ -146,8 +134,8 @@ export function StudioVirtualSpaceEntryLobby({
       "You're entering as an invited guest. Just pick a nickname to join. You can't edit the space — only move around and voice chat.",
     )
       : personal ? bt(
-        "선택한 공간 아바타로 작업실에 입장해 원고 작업을 시작하세요. 내 작품을 열거나 새 작품을 만들고, 작업할 위치와 분위기를 고를 수 있어요.",
-        "Enter your office with your character to work on a manuscript. Open a work or create one, then choose your workspace and atmosphere.",
+        "들어가서 내 작품을 열거나 새 작품을 만들고, 앉을 자리와 분위기를 고를 수 있어요.",
+        "Inside, open a work or start a new one, then pick your desk and mood.",
       ) : bt(
         `${projectName}에서 오늘 할 원고 작업을 고르고, 동료에게 다가가 대화하거나 검수를 요청하세요. 작업 자리로 돌아와 제작을 이어갈 수 있어요.`,
         `Choose today's manuscript work in ${projectName}, walk to a teammate to talk or request a review, and return to your desk to continue creating.`,
@@ -171,29 +159,10 @@ export function StudioVirtualSpaceEntryLobby({
 
   return <div className="studio-vspace-entry space-lobby" data-own-control-size="true" data-route-ready={onboarding ? "studio-character-onboarding" : "studio-virtual-entry"}
     data-art-style={artStyle} data-entry-variant={variant}>
-    {/* 무대 구도 교체(웨이브 18): 들어갈 월드의 실제 베이스 아트가 카드 안 그림이 아니라
-        화면 전체를 덮는 무대 그 자체가 된다. 캐릭터·이름표·칩과 입력 카드는 이 장면 위에
-        겹쳐 뜨고, 카피는 장면에 종속된다. 입장 전 프리뷰라 위치·신호는 만들지 않고,
-        부트 로더가 받는 것과 같은 스타일별 world-base 텍스처만 정적으로 보여 준다. */}
-    <div className="space-lobby__scene" aria-hidden>
-      {onboarding
-        ? <img className="space-lobby__scene-art space-lobby__scene-art--onboarding" src="/images/onboarding-character-stage.webp" alt="" draggable={false} data-onboarding-stage-art />
-        : <img className="space-lobby__scene-art" src={studioVirtualArtTextureUrl(artStyle, "world-base")} alt="" draggable={false} data-world-preview={artStyle}
-          data-preview-state={previewStatus}
-          style={{ objectPosition: studioVirtualLobbyPreviewObjectPosition(artStyle) }}
-          key={artStyle} ref={markCachedPreview}
-          onLoad={() => setPreviewResult({ style: artStyle, status: "ready" })}
-          onError={() => setPreviewResult({ style: artStyle, status: "error" })} />}
-    </div>
     <div className="space-lobby__layout">
       <RevealOnScroll as="section" variant="fade" className="space-lobby__stage" aria-label={bt("입장 미리보기", "Entry preview")}>
         <header className="space-lobby__stage-head">
-          <p className="space-lobby__kicker"><Compass size={15} aria-hidden />{onboarding ? "ToonStudio Character" : "ToonStudio 2D Spatial Campus"}</p>
           <p className="space-lobby__place">{projectName}</p>
-          {previewStatus === "error" ? <p className="space-lobby__scene-status" role="status">{bt(
-            "월드 미리보기를 불러오지 못했어요. 입장에는 영향이 없어요.",
-            "The world preview couldn't be loaded. You can still enter.",
-          )}</p> : null}
         </header>
         <div className="space-lobby__avatar" data-empty={!selectedCharacter || undefined}>
           <p className="space-lobby__nameplate" aria-live="polite">
@@ -321,7 +290,6 @@ export function StudioVirtualSpaceEntryLobby({
                 </button>)}
               </div>
             </fieldset>
-            <StudioVirtualSpaceIllustratedLobbyShowcase />
             {!personal ? <Suspense fallback={<p role="status">{bt("연결 설정 불러오는 중…", "Loading connection settings…")}</p>}><StudioVirtualSpaceRtcPanel entryOnly /></Suspense> : null}
           </div> : null}
         </details> : null}

@@ -55,7 +55,7 @@ const nextStep = (
 export const CORE_SURFACE_QUICK_LINKS: readonly JourneyNextStep[] = Object.freeze([
   nextStep("/research/materials", "통합 소재 검색", "Unified Asset Search", "3D 배경, 브러시, 텍스처, 포즈, 효과음을 라이선스 검증과 함께 1클릭 탐색", "Search verified 3D scenes, brushes, textures, poses and SFX in one click", "market"),
   nextStep("/studio/bg3d", "스튜디오 3D·AI", "Studio 3D & AI", "3D 배경과 캐릭터, AI 구도를 한 캔버스에서 합성", "Compose 3D scenes, characters and AI guides", "three-d"),
-  nextStep("/production", "분업 OS", "Production OS", "팀원 공정 배정과 검수, 정산을 한곳에서 관리", "Coordinate episode stages, reviews and payouts", "collab"),
+  nextStep("/production", "제작 관리", "Production", "팀원 공정 배정과 검수, 정산 관리", "Coordinate episode stages, reviews and payouts", "collab"),
   nextStep("/market", "마켓", "Asset Market", "상업용 3D 배경, 브러시, 소재의 호환성을 확인하고 적용", "Browse licensed 3D scenes, brushes and materials", "market"),
   nextStep("/studio/support", "AI 고객센터 1:1 채팅", "AI Support 1:1 Chat", "오류 해결, 원고 복구, 기능 안내를 실시간 AI 상담으로", "Get instant 1:1 AI troubleshooting and recovery help", "support"),
   nextStep("/creator-support", "창작자 지원 프로그램", "Creator Support", "신인·학생 창작자 멘토링과 제작 지원 신청", "Apply for new & student creator support programs", "support"),
@@ -124,10 +124,10 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ], true),
   pageRole("/home", 1, "creation", ["작업 홈", "Workspace home"],
     ["진행 중인 원고와 팀 할 일을 이어서 여는 개인 작업 대시보드", "Resume recent manuscripts and team tasks from one personal hub"],
-    ["직접 그리는 편집기(/studio)에 들어가기 전에 오늘 할 일을 고르는 허브예요", "Daily launchpad before opening the full drawing canvas"],
+    ["직접 그리는 편집기(/studio)에 들어가기 전에 오늘 할 일을 고르는 화면이에요", "Daily launchpad before opening the full drawing canvas"],
     [
       nextStep("/studio", "원고 바로 그리기", "Draw in studio", "최근 프로젝트 캔버스 이어서 열기", "Continue on the canvas", "creation"),
-      nextStep("/production", "팀 분업 관제", "Production OS", "회차별 공정과 검수, 마감 확인", "Check episode stages & reviews", "collab"),
+      nextStep("/production", "팀 분업 관제", "Production", "회차별 공정과 검수, 마감 확인", "Check episode stages & reviews", "collab"),
       nextStep("/studio/support", "AI 1:1 상담", "AI 1:1 support", "막힌 기능·복구 바로 물어보기", "Ask AI support chat right away", "support"),
     ]),
   pageRole("/create", 1, "creation", ["작품 시작하기", "Start a work"],
@@ -173,12 +173,12 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
 
   // ── ② 작품 제작 (스튜디오·3D·AI·포토샵) ──
   pageRole("/studio", 2, "creation", ["스튜디오 · 내 작업", "Studio · My work"],
-    ["원고를 직접 그리고 3D, AI, 포토샵 레이어를 조합하는 메인 제작 허브", "Draw manuscripts directly and combine 3D, AI and layer tools"],
-    ["직접 그리는 곳(/studio)이고, 팀 공정 관리(/production)와는 따로 있어요", "Direct artwork creation — distinct from team Production OS"],
+    ["원고를 직접 그리고 3D, AI, 포토샵 레이어를 조합하는 메인 제작 화면", "Draw manuscripts directly and combine 3D, AI and layer tools"],
+    ["직접 그리는 곳(/studio)이고, 팀 공정 관리(/production)와는 따로 있어요", "Direct artwork creation — separate from team production management"],
     [
       nextStep("/studio/bg3d", "배경·3D 합성", "3D stage", "3D 배경과 캐릭터를 한 잉크·조명으로 합성", "Match 3D background & character", "three-d"),
       nextStep("/studio/publish", "검수·내보내기", "Review & export", "모바일 폭·권리 BOM 점검 후 출력", "Check mobile width & export", "creation"),
-      nextStep("/production", "팀 분업 넘기기", "Team Production OS", "선화, 채색, 후보정 담당자 배정", "Assign stages to teammates", "collab"),
+      nextStep("/production", "팀 분업 넘기기", "Team production", "선화, 채색, 후보정 담당자 배정", "Assign stages to teammates", "collab"),
     ], true),
   pageRole("/studio/comic", 2, "creation", ["웹툰 만들기", "Webtoon studio"],
     ["세로 스크롤 컷 배치와 펜선, 채색, 말풍선 대사를 한 화면에서 끝내는 편집기", "Draw panels, ink, color and place dialogue on one vertical canvas"],
@@ -241,7 +241,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ["다 그린 뒤 연재 직전에 품질과 라이선스를 마지막으로 확인하는 관문이에요", "Final preflight quality and license gate before publishing"],
     [
       nextStep("/studio/growth", "썸네일·제목 실험", "Growth lab", "독자 클릭률 높은 썸네일·제목 비교", "Test thumbnails and titles", "creation"),
-      nextStep("/production", "팀 완료 보고", "Production OS", "회차 상태 완료 처리·정산 확인", "Mark episode done & check payout", "collab"),
+      nextStep("/production", "팀 완료 보고", "Production", "회차 상태 완료 처리·정산 확인", "Mark episode done & check payout", "collab"),
       nextStep("/showcase", "갤러리에 공개", "Publish showcase", "완성 작품과 제작 과정 공유", "Share work with creators", "collab"),
     ]),
   pageRole("/studio/growth", 2, "creation", ["성장 실험", "Growth lab"],
@@ -273,13 +273,13 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ["작품 하나만 다루는 공간이에요. 상단에서 프로젝트 목록으로 돌아갈 수 있어요", "Single-title workspace covering story through delivery"],
     [
       nextStep("/studio", "전체 프로젝트 목록", "All projects", "다른 작품 전환 또는 새 작품 생성", "Switch works or start new", "creation"),
-      nextStep("/production", "팀 분업 관제", "Production OS", "회차별 스태프 배정·정산 연결", "Coordinate staff & payouts", "collab"),
+      nextStep("/production", "팀 분업 관제", "Production", "회차별 스태프 배정·정산 연결", "Coordinate staff & payouts", "collab"),
       nextStep("/studio/publish", "검수·내보내기", "Review & export", "완성 회차 품질·권리 최종 점검", "Run preflight before release", "creation"),
     ]),
 
   // ── ③ 분업·협업·커뮤니티 ──
-  pageRole("/production", 3, "collab", ["제작 관리 · 분업 OS", "Production OS"],
-    ["팀원 역할 배정과 회차 공정, 검수, 정산까지 관리하는 분업 관리 화면", "Control staff roles, episode pipelines, reviews and payouts in one OS"],
+  pageRole("/production", 3, "collab", ["제작 관리", "Production"],
+    ["팀원 역할 배정과 회차 공정, 검수, 정산까지 관리하는 분업 관리 화면", "Assign staff roles and manage episode stages, reviews and payouts"],
     ["원고를 직접 그리는 곳(/studio)이 아니라 팀 분업과 일정, 정산을 관리하는 곳이에요", "Team division, schedule & payout control — distinct from drawing"],
     [
       nextStep("/team", "팀원·권한 관리", "Team & roles", "선화, 채색, 배경 담당자 초대와 역할 설정", "Invite staff and set permissions", "collab"),
@@ -287,19 +287,19 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
       nextStep("/studio/publish", "완료 회차 내보내기", "Export episode", "검수 끝난 회차 최종 출력", "Export approved episode", "creation"),
     ]),
   pageRole("/studio/review", 3, "collab", ["검수와 수정", "Review & corrections"],
-    ["원고 버전별 피드백 핀과 수정 요청을 한곳에서 확인·반영하는 검수 화면", "Inspect versioned feedback pins and resolve revisions cleanly"],
+    ["원고 버전별 피드백 핀과 수정 요청을 확인하고 반영하는 검수 화면", "Inspect versioned feedback pins and resolve revisions cleanly"],
     ["수정 지시와 승인 이력을 원고 버전별로 남기는 검수 전용 공간이에요", "Version-pinned feedback and approval history"],
     [
-      nextStep("/production", "분업 보드로 이동", "Production OS", "수정 완료 후 다음 공정 넘기기", "Hand off to next stage", "collab"),
+      nextStep("/production", "분업 보드로 이동", "Production", "수정 완료 후 다음 공정 넘기기", "Hand off to next stage", "collab"),
       nextStep("/studio/versions", "이전 버전 비교", "Version history", "수정 전·후 체크포인트 대조", "Compare prior snapshots", "support"),
       nextStep("/studio/publish", "승인 후 내보내기", "Export approved", "최종 승인본 플랫폼 규격 출력", "Export final approved episode", "creation"),
     ]),
   pageRole("/studio/projects", 3, "collab", ["내 제작 작업", "My production tasks"],
     ["내게 배정된 회차 공정과 검수 마감 순서를 모아 보는 작업함", "Track assigned episode tasks and upcoming review deadlines"],
-    ["전체 팀 현황(/production) 중 내가 맡은 작업만 골라 보여 줘요", "Your personal task queue filtered from team Production OS"],
+    ["전체 팀 현황(/production) 중 내가 맡은 작업만 골라 보여 줘요", "Your personal task queue filtered from the team production board"],
     [
       nextStep("/studio", "담당 원고 열기", "Open canvas", "배정된 회차 바로 그리기", "Draw assigned episode", "creation"),
-      nextStep("/production", "전체 팀 분업 보드", "Production OS", "다른 파트 진행률·일정 확인", "See full team schedule", "collab"),
+      nextStep("/production", "전체 팀 분업 보드", "Production", "다른 파트 진행률·일정 확인", "See full team schedule", "collab"),
       nextStep("/studio/review", "검수 요청 확인", "Review inbox", "피드백 도착한 컷 먼저 처리", "Check feedback pins", "collab"),
     ]),
   pageRole("/studio/share", 3, "collab", ["공유 관리", "Sharing"],
@@ -307,14 +307,14 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ["원고 원본을 내보내지 않고 외부 검수와 열람 권한만 안전하게 관리해요", "Safe external link governance without exposing source files"],
     [
       nextStep("/studio/review", "들어온 의견 보기", "View feedback", "공유 링크로 받은 검수 코멘트 확인", "Check reviewer comments", "collab"),
-      nextStep("/production", "분업 관제로 이동", "Production OS", "승인 상태 팀 보드에 반영", "Update team production board", "collab"),
+      nextStep("/production", "분업 관제로 이동", "Production", "승인 상태 팀 보드에 반영", "Update team production board", "collab"),
       nextStep("/settings", "보안·계정 설정", "Security settings", "접근 보호·계정 환경 점검", "Review security preferences", "support"),
     ]),
   pageRole("/studio/space", 3, "collab", ["가상 스튜디오", "Virtual studio"],
     ["내 캐릭터로 걸어 다니며 팀원과 실시간 소통·공동 작업하는 공간", "Walk as your character and collaborate live with your team"],
     ["혼자 그리는 2D 캔버스(/studio)와 달리 팀과 함께 모이는 공간이에요", "Shared live presence space — distinct from solo drawing"],
     [
-      nextStep("/production", "분업 보드 열기", "Production OS", "회의한 내용을 공정·담당에 바로 반영", "Turn live sync into assigned tasks", "collab"),
+      nextStep("/production", "분업 보드 열기", "Production", "회의한 내용을 공정·담당에 바로 반영", "Turn live sync into assigned tasks", "collab"),
       nextStep("/team", "팀원·권한 관리", "Team & roles", "가상 스튜디오 초대·역할 설정", "Invite teammates and set roles", "collab"),
       nextStep("/studio", "내 원고 캔버스", "Return to studio", "논의 후 내 원고 그리기로 복귀", "Jump back to drawing", "creation"),
     ]),
@@ -322,7 +322,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ["함께 작업할 팀원 초대, 공정별 담당 역할과 접근 권한을 설정하는 화면", "Invite collaborators and assign role-based permissions cleanly"],
     ["새 구인 공고(/collaborate)가 아니라 이미 합류한 내 팀을 관리하는 화면이에요", "Manage your active team — use /collaborate to recruit new staff"],
     [
-      nextStep("/production", "회차 분업 배정", "Production OS", "초대한 팀원에게 공정·마감 할당", "Assign episode stages to members", "collab"),
+      nextStep("/production", "회차 분업 배정", "Production", "초대한 팀원에게 공정·마감 할당", "Assign episode stages to members", "collab"),
       nextStep("/collaborate", "팀원·어시스트 모집", "Recruit staff", "부족한 파트 구인·작업 의뢰 올리기", "Post openings or commissions", "collab"),
       nextStep("/studio/space", "가상 스튜디오 모임", "Virtual studio", "팀원과 실시간 작업실 접속", "Meet live in virtual studio", "collab"),
     ]),
@@ -369,8 +369,8 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
 
   // ── ④ 탐색·마켓·에셋 ──
   pageRole("/research/materials", 4, "market", ["통합 소재 검색 · 도감", "Unified Asset Search"],
-    ["3D 배경, 브러시, 텍스처, 포즈, 효과음을 라이선스 검증과 함께 1클릭으로 가져오는 소재 허브", "Search verified 3D scenes, brushes, textures, poses and SFX for one-click canvas use"],
-    ["CC0과 상업 무료 소재를 한곳에서 찾는 허브(/research/materials)예요. 유료 거래는 /market에서 해요", "Unified CC0 & commercial-safe material search hub — pair with /market"],
+    ["3D 배경, 브러시, 텍스처, 포즈, 효과음을 라이선스를 확인하고 가져오는 소재 찾기 화면", "Search verified 3D scenes, brushes, textures, poses and SFX to use on the canvas"],
+    ["CC0과 상업 무료 소재를 찾는 화면(/research/materials)이에요. 유료 거래는 /market에서 해요", "Search CC0 & commercial-safe materials — paid items live in /market"],
     [
       nextStep("/studio/bg3d", "3D 배경 스테이지 적용", "Open in 3D stage", "찾은 3D 배경·텍스처를 투시·잉크선과 합성", "Stage matched 3D scenes and textures", "three-d"),
       nextStep("/market", "마켓 더 보기", "Browse market", "로판, 무협, 서울 프리미엄 상업 소재 탐색", "Explore commercial genre asset packs", "market"),
@@ -384,7 +384,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
       nextStep("/studio/bg3d", "3D 배경에 바로 쓰기", "Use in 3D stage", "받은 3D 모델 카메라·조명 맞추기", "Stage your 3D asset right away", "three-d"),
       nextStep("/studio", "원고 캔버스에서 사용", "Draw with asset", "브러시·소재 바로 캔버스에 적용", "Paint directly in studio", "creation"),
     ]),
-  pageRole("/hub", 4, "market", ["둘러보기 허브", "Explore hub"],
+  pageRole("/hub", 4, "market", ["둘러보기", "Explore"],
     ["작품 탐색, 마켓, 학습으로 빠르게 갈라지는 작업 공간 갈림길", "Jump quickly between discovery, asset market and learning"],
     ["작업 중 참고 자료나 소재, 강좌를 찾으러 나갈 때 쓰는 중간 관문이에요", "Fast launchpad for references, assets and tutorials"],
     [
@@ -499,7 +499,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
       nextStep("/settings", "환경·계정 점검", "Check settings", "저장소, 언어, 계정 환경 확인", "Review account & storage settings", "support"),
     ]),
   pageRole("/creator-support", 5, "support", ["신인·학생 창작자 지원", "Creator support program"],
-    ["신인·학생 창작자 멘토링·제작 지원·프로그램 신청을 한곳에서 진행하는 화면", "Apply for new & student creator mentorship and production support"],
+    ["신인·학생 창작자 멘토링·제작 지원·프로그램을 신청하는 화면", "Apply for new & student creator mentorship and production support"],
     ["기술 문의(/studio/support)와 따로 창작자 성장 지원 프로그램을 신청하는 곳이에요", "Mentorship & grant applications — pair with /studio/support for AI chat"],
     [
       nextStep("/studio/support", "AI 고객센터 1:1 채팅", "AI 1:1 chat", "신청·제작 궁금증 즉시 AI 질문", "Ask AI support chat right away", "support"),
@@ -531,7 +531,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
       nextStep("/learn", "기초부터 배우기", "Learn basics", "첫 3컷 튜토리얼로 차근차근 익히기", "Follow beginner tutorials", "market"),
     ]),
   pageRole("/my", 5, "support", ["내 정보", "My account"],
-    ["내 작품과 활동 기록, 프로필, 멤버십, 계정 상태를 한곳에서 관리하는 공간", "Manage your profile, activity history, membership and account"],
+    ["내 작품과 활동 기록, 프로필, 멤버십, 계정 상태를 관리하는 화면", "Manage your profile, activity history, membership and account"],
     ["계정·프로필 중심 공간이에요(작업 시작은 /home, 환경 조정은 /settings)", "Profile & account hub — distinct from /home and /settings"],
     [
       nextStep("/home", "작업 홈 이동", "Workspace home", "최근 작업하던 프로젝트 바로 열기", "Jump back to your projects", "creation"),
@@ -539,7 +539,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
       nextStep("/studio/support", "AI 고객센터 상담", "AI support chat", "계정·이용 관련 1:1 실시간 문의", "Ask AI support about your account", "support"),
     ]),
   pageRole("/library", 5, "support", ["내 서재", "My library"],
-    ["저장해 둔 작품과 이어 읽던 회차를 한곳에서 꺼내 보는 개인 서재", "Keep saved works and in-progress reading lists in one shelf"],
+    ["저장해 둔 작품과 이어 읽던 회차를 꺼내 보는 개인 서재", "Keep saved works and in-progress reading lists in one shelf"],
     ["읽은 작품을 모아 두는 서재(/library)예요. 내가 만드는 원고는 /studio에 있어요", "Your reading shelf — your own manuscripts live in /studio"],
     [
       nextStep("/discover", "새 작품 더 찾기", "Discover works", "취향 맞는 신작 추가하기", "Find more stories to save", "market"),
@@ -550,7 +550,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ["연재 소식·팀 검수 요청·시스템 안내를 놓치지 않고 확인하는 알림함", "Review release alerts, team review requests and system updates"],
     ["도착한 작업 알림과 연재 알림을 확인하고 해당 화면으로 바로 이동해요", "Unified inbox routing straight into action"],
     [
-      nextStep("/production", "팀 검수·분업 처리", "Production OS", "도착한 분업·검수 요청 바로 확인", "Handle pending team reviews", "collab"),
+      nextStep("/production", "팀 검수·분업 처리", "Production", "도착한 분업·검수 요청 바로 확인", "Handle pending team reviews", "collab"),
       nextStep("/studio", "내 작업 열기", "Open studio", "관련 프로젝트 바로 편집하기", "Open related manuscript", "creation"),
       nextStep("/settings", "알림 수신 설정", "Notification settings", "원하는 알림만 골라 받기", "Tune alert preferences", "support"),
     ]),
@@ -574,7 +574,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ["스마트워치 크라운과 마감 진동 알림을 스튜디오와 연동해 확인하는 보조 화면", "Pair smartwatch crown controls and deadline haptics with Studio"],
     ["손목 기기 전용 컴패니언 화면이에요(전체 보조 기기 설정은 /devices)", "Dedicated wrist companion — full device setup lives in /devices"],
     [
-      nextStep("/devices", "기기·연결 설정", "Devices & companion", "전체 보조 기기 연결 허브 열기", "Open companion devices hub", "support"),
+      nextStep("/devices", "기기·연결 설정", "Devices & companion", "보조 기기 연결 열기", "Open companion devices", "support"),
       nextStep("/studio", "스튜디오 열기", "Open studio", "연결한 워치로 캔버스 작업하기", "Draw with watch controls", "creation"),
       nextStep("/settings", "환경 설정", "Settings", "알림 및 앱 기본 설정 조정", "Adjust notifications & app preferences", "support"),
     ]),
@@ -584,7 +584,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     [
       nextStep("/ranking", "작품 랭킹 보기", "View rankings", "여덟 관점의 실시간 랭킹 비교", "Compare live rankings across views", "market"),
       nextStep("/discover", "작품 둘러보기", "Discover works", "취향별 추천과 신작 탐색", "Explore curated picks and new titles", "market"),
-      nextStep("/learn", "배우기 허브", "Learning hub", "웹툰 연출과 제작 기법 익히기", "Study webtoon craft guides", "market"),
+      nextStep("/learn", "배우기", "Learn", "웹툰 연출과 제작 기법 익히기", "Study webtoon craft guides", "market"),
     ]),
   pageRole("/settings/ai", 5, "support", ["AI 사용 설정", "AI settings"],
     ["로컬·외부 AI 연결 키와 원고 데이터 보호 범위를 관리하는 화면", "Manage local/cloud AI keys and manuscript privacy rules"],
@@ -607,7 +607,7 @@ export const PAGE_ROLE_JOURNEY_ENTRIES: readonly PageRoleJourneyEntry[] = Object
     ["메뉴 이름을 몰라도 하고 싶은 일로 1클릭 이동하는 디렉터리예요", "Task-first directory across all 5 journey stages"],
     [
       nextStep("/create", "새 작품 바로 시작", "Start a work", "지금 바로 첫 캔버스 열기", "Open a fresh canvas now", "creation"),
-      nextStep("/studio", "스튜디오 열기", "Open studio", "원고, 3D, AI 제작 허브로 이동", "Go to main studio hub", "three-d"),
+      nextStep("/studio", "스튜디오 열기", "Open studio", "원고, 3D, AI 제작 화면으로 이동", "Go to the studio", "three-d"),
       nextStep("/studio/support", "AI 고객센터 1:1 채팅", "AI 1:1 support", "원하는 기능 못 찾을 때 AI 안내", "Ask AI to guide you anywhere", "support"),
     ]),
 ]);

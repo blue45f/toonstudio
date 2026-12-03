@@ -126,10 +126,8 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
 
   if (!visible || typeof document === "undefined") return null;
   const authenticated = status === "authenticated";
-  const isHomeRoute = pathname === "/";
-  const mobileBottomClass = isHomeRoute
-    ? "bottom-[max(calc(0.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] sm:bottom-5"
-    : "bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] min-[1180px]:bottom-5";
+  // 홈을 포함해 하단 탭이 있는 폭에서는 탭 위 기준선(--site-float-base)에 선다. 높이는 clearance로 게시한다.
+  const mobileBottomClass = "bottom-[max(var(--site-float-base),var(--service-status-overlay-clearance,0px))] min-[1180px]:bottom-5";
 
   // 레일형 탐색 표면에서는 한 줄 배너로 축소한다: 제목·CTA·닫기만 남겨
   // 마지막 레일과 그리드 하단을 가리지 않는다 (discover D-5).

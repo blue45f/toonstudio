@@ -27,6 +27,11 @@ describe("Studio task-first UX primitives", () => {
     expect(source).toContain("action?: ReactNode");
   });
 
+  it("has a neutral notice tone for plain facts so non-warnings are not painted as warnings", () => {
+    expect(source).toContain('neutral: "border-line bg-panel"');
+    expect(source).toMatch(/RecoverableNoticeTone = "neutral" \| "info" \| "warning" \| "danger"/u);
+  });
+
   it("uses intent-oriented links with a localized action label", () => {
     expect(source).toContain("export function StudioIntentLauncher");
     expect(source).toContain("readonly actionLabel: string");

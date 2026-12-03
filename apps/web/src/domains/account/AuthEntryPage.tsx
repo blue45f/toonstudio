@@ -1,8 +1,14 @@
-import { Compass, FolderOpen, LifeBuoy, Palette, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, Compass, Footprints, FolderOpen, LifeBuoy, Palette, UserRound } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useId } from "react";
 
 import { AuthForm } from "@/domains/auth/public/account-auth-form";
+import {
+  STUDIO_QUICK_START_UNSAVED_HREF,
+  useStudioQuickStartLink,
+} from "@/domains/creator/public/studio-quick-start";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { startGuestSession } from "@/domains/auth/public/session/guest-session";
 import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -18,32 +24,72 @@ interface EntryDestination {
   readonly icon: LucideIcon;
   readonly title: readonly [string, string];
   readonly description: readonly [string, string];
-  readonly cta: readonly [string, string];
 }
 
+/** 새 탭·스크립트 실패 때 "바로 그리기"가 대신 가는 곳. 홈 히어로와 같이 시작 화면으로 보낸다. */
+const QUICK_DRAW_FALLBACK_HREF = "/create";
+
 const WITHOUT_SIGN_IN: readonly EntryDestination[] = [
-  {
-    href: "/studio/new?lane=blank",
-    icon: Palette,
-    title: ["바로 그리기", "Start drawing"],
-    description: ["캔버스를 열고 이 기기에 저장하며 그려요.", "Open a canvas and save on this device."],
-    cta: ["시작하기", "Start"],
-  },
   {
     href: "/discover",
     icon: Compass,
     title: ["작품 탐색", "Discover stories"],
     description: ["요일 연재와 평점 높은 작품을 둘러봐요.", "Browse weekly serials and top-rated stories."],
-    cta: ["둘러보기", "Browse"],
   },
   {
     href: "/help",
     icon: LifeBuoy,
     title: ["도움말", "Help center"],
     description: ["계정과 저장, 복구 방법을 확인해요.", "Check how accounts, saving and recovery work."],
-    cta: ["열기", "Open"],
   },
 ];
+
+/**
+ * "바로 그리기" 카드. 홈·시작 화면과 같은 일을 한다: 누른 순간 새 웹툰 원고를 이 기기에 만들고 바로 캔버스로 간다(마법사 없음).
+ * 저장하지 못하면 이동하지 않고 이유와 "저장 없이 그려 보기"를 알린다. 다른 입구와 같은 SiteLinkCard(default)를 쓴다.
+ */
+function QuickDrawCard() {
+  const bt = useBilingual("AuthEntryPage");
+  const quickDraw = useStudioQuickStartLink("webtoon");
+  const noticeId = useId();
+  return (
+    <div>
+      <SiteLinkCard
+        href={QUICK_DRAW_FALLBACK_HREF}
+        prefetch={false}
+        icon={Palette}
+        layout="compact"
+        title={bt("바로 그리기", "Start drawing")}
+        description={quickDraw.state === "starting"
+          ? bt("새 웹툰을 여는 중…", "Opening a new webtoon…")
+          : bt("새 웹툰 원고를 바로 열고 이 기기에 저장하며 그려요.", "Opens a new webtoon right away and saves on this device.")}
+        aria-busy={quickDraw.state === "starting" ? true : undefined}
+        aria-describedby={quickDraw.state === "blocked" ? noticeId : undefined}
+        onClick={quickDraw.onClick}
+        onMouseEnter={quickDraw.warm}
+        onFocus={quickDraw.warm}
+        onTouchStart={quickDraw.warm}
+      />
+      {quickDraw.state === "blocked" ? (
+        <p id={noticeId} role="alert" className="mt-2 rounded-xl border border-line bg-panel p-3 text-sm leading-6 text-fg break-keep">
+          <span className="block">
+            {bt(
+              "이 브라우저에 새 작품을 저장하지 못했어요. 저장 공간과 브라우저 설정을 확인한 뒤 다시 눌러 주세요.",
+              "This browser could not save a new project. Check storage and browser settings, then try again.",
+            )}
+          </span>
+          <Link
+            href={STUDIO_QUICK_START_UNSAVED_HREF}
+            className="mt-1 inline-flex min-h-11 items-center gap-1 font-semibold text-accent underline underline-offset-4"
+          >
+            {bt("저장 없이 그려 보기", "Draw without saving")}
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 /** 세션 확인이 끝나기 전, 폼 자리에서 흔들림 없이 기다리는 스켈레톤. */
 function AuthFormSkeleton({ label }: { readonly label: string }) {
@@ -80,11 +126,10 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
     <AuthSplitLayout>
       {status === "authenticated" ? (
         <div>
-          <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+          <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
             <UserRound size={22} aria-hidden="true" />
           </span>
-          <p className="mt-5 text-xs font-semibold text-accent">{bt("계정", "Account")}</p>
-          <h1 className="mt-2 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg">
+          <h1 className="mt-5 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg">
               {signup
                 ? bt("가입이 끝났어요", "You're all signed up")
                 : bt("이미 로그인되어 있어요", "You're already signed in")}
@@ -111,23 +156,31 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           <AuthFormSkeleton label={bt("세션을 확인하고 있어요", "Checking your session")} />
         ) : (
           <>
-            <AuthForm variant="page" initialMode={mode} guestNext="/home" />
+            <AuthForm variant="page" initialMode={mode} />
             <section aria-labelledby={previewTitleId} className="mt-10 border-t border-line pt-7">
               <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg">
                 {bt("로그인 없이 바로 해 볼 수 있어요", "Things you can do right away")}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                {bt("계정이 없어도 아래 작업은 지금 이 기기에서 시작할 수 있어요.", "These work on this device even before you create an account.")}
-              </p>
               <div className="mt-4 grid gap-2.5">
+                {/* 게스트 시작은 폼 아래 따로 두지 않고 이 묶음의 첫 행으로 — 같은 뜻의 입구를 한 곳에 모은다. */}
+                <SiteLinkCard
+                  href="/home"
+                  prefetch={false}
+                  icon={Footprints}
+                  layout="compact"
+                  title={bt("게스트로 시작하기", "Continue as guest")}
+                  description={bt("계정 없이 작업 홈에서 둘러봐요.", "Look around the work home without an account.")}
+                  onClick={() => { startGuestSession(); }}
+                />
+                <QuickDrawCard />
                 {WITHOUT_SIGN_IN.map((destination) => (
                   <SiteLinkCard
                     key={destination.href}
                     href={destination.href}
                     icon={destination.icon}
+                    layout="compact"
                     title={bt(...destination.title)}
                     description={bt(...destination.description)}
-                    cta={bt(...destination.cta)}
                   />
                 ))}
               </div>

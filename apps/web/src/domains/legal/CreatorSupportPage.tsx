@@ -35,7 +35,6 @@ import {
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getApiErrorMessage } from "@/platform/api";
-import { PublicStoryHero } from "@/shared/components/public-story-hero";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useT } from "@/shared/lib/i18n";
@@ -252,42 +251,39 @@ export function CreatorSupportPage() {
   return (
     <Container size="wide" className="py-8 sm:py-12 lg:py-16">
       <SiteContextualSubNav pathnameOverride="/community" className="mb-5" />
-      <PublicStoryHero
-        purpose="community"
-        eyebrow={t("creatorSupport.hero.eyebrow")}
-        title={t("creatorSupport.hero.title")}
-        description={t("creatorSupport.hero.description")}
-        image="materials"
-        imageAlt={t("creatorSupport.hero.imageAlt")}
-        caption={t("creatorSupport.hero.caption")}
-      >
-        <a
-          href="#creator-support-projects"
-          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent"
-        >
-          <HandHeart size={17} aria-hidden="true" />
-          {t("creatorSupport.hero.browse")}
-        </a>
-        <a
-          href="#creator-support-apply"
-          className="ml-3 inline-flex min-h-12 items-center text-sm font-semibold text-fg-2 hover:text-accent"
-        >
-          {t("creatorSupport.hero.apply")}
-        </a>
-      </PublicStoryHero>
+      <header className="max-w-3xl">
+        <p className="eyebrow text-fg-2">{t("creatorSupport.hero.eyebrow")}</p>
+        <h1 className="mt-2 text-balance break-keep text-3xl font-bold text-fg sm:text-4xl">{t("creatorSupport.hero.title")}</h1>
+        <p className="mt-3 break-keep text-base leading-7 text-fg-2">{t("creatorSupport.hero.description")}</p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <a
+            href="#creator-support-projects"
+            className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent"
+          >
+            <HandHeart size={17} aria-hidden="true" />
+            {t("creatorSupport.hero.browse")}
+          </a>
+          <a
+            href="#creator-support-apply"
+            className="inline-flex min-h-12 items-center text-sm font-semibold text-fg-2 hover:text-accent"
+          >
+            {t("creatorSupport.hero.apply")}
+          </a>
+        </div>
+      </header>
 
       {/* 첫 화면에서 받는 사람·주는 사람의 두 갈래를 나눈다 — 히어로 버튼만으로는 두 흐름이 읽히지 않았다. */}
       <section className="mt-8 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-3xl border border-line bg-card p-5 sm:p-6">
-          <HandHeart className="size-6 text-accent" aria-hidden="true" />
+        <div className="rounded-2xl border border-line bg-card p-5 sm:p-6">
+          <HandHeart className="size-6 text-fg-2" aria-hidden="true" />
           <h2 className="mt-3 text-lg font-bold text-fg">{t("creatorSupport.paths.receiveTitle")}</h2>
           <p className="mt-1.5 text-sm leading-6 text-fg-2">{t("creatorSupport.paths.receiveBody")}</p>
           <a href="#creator-support-apply" className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
             {t("creatorSupport.hero.apply")}
           </a>
         </div>
-        <div className="rounded-3xl border border-line bg-card p-5 sm:p-6">
-          <Lightbulb className="size-6 text-accent" aria-hidden="true" />
+        <div className="rounded-2xl border border-line bg-card p-5 sm:p-6">
+          <Lightbulb className="size-6 text-fg-2" aria-hidden="true" />
           <h2 className="mt-3 text-lg font-bold text-fg">{t("creatorSupport.paths.giveTitle")}</h2>
           <p className="mt-1.5 text-sm leading-6 text-fg-2">{t("creatorSupport.paths.giveBody")}</p>
           <a href="#creator-support-projects" className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
@@ -303,10 +299,7 @@ export function CreatorSupportPage() {
       >
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold tracking-[0.14em] text-accent">
-              SUPPORT DISCOVERY
-            </p>
-            <h2 id="creator-support-projects-title" className="mt-1 text-2xl font-bold text-fg">
+            <h2 id="creator-support-projects-title" className="text-2xl font-bold text-fg">
               {t("creatorSupport.projects.title")}
             </h2>
           </div>
@@ -317,7 +310,7 @@ export function CreatorSupportPage() {
                 type="button"
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value as CreatorSupportCategory | "")}
-                className={`min-h-11 rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                className={`min-h-11 rounded-lg border px-3 py-1.5 text-sm font-semibold ${
                   filter === value
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3"
@@ -426,7 +419,6 @@ export function CreatorSupportPage() {
         <section className="mt-6 rounded-3xl border border-accent/30 bg-card p-6 sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-bold tracking-[0.14em] text-accent">PRIVATE OFFER</p>
               <h2 className="mt-1 text-xl font-bold text-fg">{t("creatorSupport.offer.title")}</h2>
               <p className="mt-2 text-sm text-fg-2">{selected.title} · {selected.creatorName}</p>
               <p className="mt-1 text-xs leading-5 text-fg-3">{t("creatorSupport.offer.description")}</p>
@@ -525,13 +517,10 @@ export function CreatorSupportPage() {
 
       {sessionStatus === "authenticated" ? (
         <section
-          className="mt-8 rounded-3xl border border-line bg-card p-6 sm:p-8"
+          className="mt-8 rounded-2xl border border-line bg-card p-6 sm:p-8"
           aria-labelledby="creator-support-my-title"
         >
-          <p className="text-xs font-bold tracking-[0.14em] text-accent">
-            PRIVATE SUPPORT INBOX
-          </p>
-          <h2 id="creator-support-my-title" className="mt-1 text-2xl font-bold text-fg">
+          <h2 id="creator-support-my-title" className="text-2xl font-bold text-fg">
             {t("creatorSupport.mine.title")}
           </h2>
           <p className="mt-2 text-sm leading-7 text-fg-2">

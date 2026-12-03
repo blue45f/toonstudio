@@ -409,7 +409,6 @@ function OnboardingGuide({
           />
         </div>
         <aside className="h-fit rounded-3xl border border-accent/30 bg-accent-soft/20 p-5 sm:p-6 xl:sticky xl:top-24" aria-live="polite">
-          <p className="text-xs font-black tracking-[.14em] text-accent">RECOMMENDED TRACK</p>
           <h3 id="production-onboarding-title" className="mt-2 text-2xl font-bold">{plan.titleKo}</h3>
           <p className="mt-3 text-sm leading-6 text-fg-2">{plan.summaryKo}</p>
           <div className="mt-5 rounded-2xl bg-panel p-4">
@@ -558,7 +557,7 @@ export function WebtoonProcessPage() {
 
       <section className="grid gap-5 rounded-3xl border border-line bg-panel p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,.8fr)]" aria-labelledby="sustainable-title">
         <div>
-          <div className="flex items-center gap-3 text-accent"><ShieldCheck size={22} aria-hidden="true" /><span className="text-xs font-black tracking-[.14em]">SUSTAINABLE SERIALIZATION</span></div>
+          <div className="flex items-center gap-3 text-accent"><ShieldCheck size={22} aria-hidden="true" /><span className="text-xs font-bold">지속 가능한 연재</span></div>
           <h2 id="sustainable-title" className="mt-3 text-2xl font-bold">마감 관리는 속도 경쟁이 아니라 연재를 지속할 수 있는 시스템이에요.</h2>
           <p className="mt-3 leading-7 text-fg-2">버퍼·병목·누적 수정·작가 건강·휴재 가능성·예산을 함께 관리하고, 휴재를 실패가 아닌 정상적인 운영 상태로 취급해야 해요.</p>
         </div>

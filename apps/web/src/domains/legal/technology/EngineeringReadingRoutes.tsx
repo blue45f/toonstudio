@@ -62,7 +62,6 @@ export function EngineeringHubStart({ className }: { readonly className?: string
 
   return (
     <section className={className} aria-labelledby="engineering-start-title">
-      <p className="eyebrow text-accent">START HERE</p>
       <h2 id="engineering-start-title" className="mt-2 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
         {bi("처음이라면 여기서 시작: 구조와 재료", "New here? Start with the structure and the materials")}
       </h2>
@@ -198,7 +197,6 @@ export function EngineeringReadingRoutes({ className }: { readonly className?: s
 
   return (
     <section className={className} aria-labelledby="engineering-routes-title">
-      <p className="eyebrow text-accent">READING ROUTES · THREE WAYS IN</p>
       <h2 id="engineering-routes-title" className="mt-2 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
         {bi("시간과 목적에 맞는 길 고르기", "Pick the route that fits your time and goal")}
       </h2>
@@ -225,7 +223,6 @@ export function EngineeringReadingFlow({ className }: { readonly className?: str
 
   return (
     <section className={className} aria-labelledby="engineering-flow-title">
-      <p className="eyebrow text-accent">THE WHOLE ROUTE ON ONE PAGE</p>
       <h2 id="engineering-flow-title" className="mt-2 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
         {bi("한 장으로 보는 읽는 순서", "The reading order at a glance")}
       </h2>

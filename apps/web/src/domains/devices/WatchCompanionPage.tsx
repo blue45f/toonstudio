@@ -33,6 +33,7 @@ import {
   getCreatorContinuitySnapshot,
   subscribeCreatorContinuity,
 } from "@/shared/lib/creator-continuity-store";
+import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
 import {
@@ -92,6 +93,9 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
   return candidate.SpeechRecognition ?? candidate.webkitSpeechRecognition ?? null;
 }
 
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("WatchCompanionPage", ko, en);
+
 const RING_RADIUS = 52;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
@@ -125,6 +129,7 @@ function readOnlineStatus(): boolean {
 }
 
 export function WatchCompanionPage(): ReactElement {
+  useBilingualI18nRevision();
   const uid = useId();
   const continuity = useSyncExternalStore(
     subscribeCreatorContinuity,
@@ -263,19 +268,17 @@ export function WatchCompanionPage(): ReactElement {
       <div className="watch-companion-layout">
         <section aria-labelledby={`${uid}-watch-title`}>
           <header className="watch-companion-preview-header watch-companion-preview-chrome">
-            <p className="text-xs font-bold tracking-wide text-accent">
-              SMARTWATCH COMPANION · /watch
-            </p>
             <h1
               id={`${uid}-watch-title`}
               className="text-2xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]"
             >
-              손목 위 스튜디오 컴패니언
+              {bi("스마트워치 연결", "Smartwatch")}
             </h1>
             <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-              Apple Watch · Wear OS · Galaxy Watch(180–260px OLED)에 맞춰 2초 안에 확인하고
-              한 번 탭해 장면 메모와 25분 컷 집중 타이머를 기록합니다. 실제 워치 화면에서는
-              베젤 없이 OLED 전체 화면으로 자동 전환됩니다.
+              {bi(
+                "Apple Watch, Wear OS, Galaxy Watch에서 장면 메모를 남기고 25분 집중 타이머를 써요. 워치에서 열면 테두리 없이 화면 전체로 보여요.",
+                "Leave scene notes and run a 25-minute focus timer on Apple Watch, Wear OS or Galaxy Watch. On a watch, it fills the whole screen.",
+              )}
             </p>
             <div
               className="watch-companion-bezel-controls"
@@ -302,7 +305,7 @@ export function WatchCompanionPage(): ReactElement {
               </button>
               <SafeAppLink href="/devices" className="watch-companion-bezel-btn">
                 <Smartphone size={16} aria-hidden="true" />
-                <span>보조 기기 허브</span>
+                <span>{bi("보조 기기 연결", "Companion devices")}</span>
               </SafeAppLink>
             </div>
           </header>
@@ -615,9 +618,6 @@ export function WatchCompanionPage(): ReactElement {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold tracking-wide text-accent">
-                LOCAL CONTINUITY INBOX
-              </p>
               <h2
                 id={`${uid}-inbox-title`}
                 className="text-lg font-bold text-fg [word-break:keep-all]"
@@ -631,9 +631,10 @@ export function WatchCompanionPage(): ReactElement {
           </div>
 
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            워치에서 저장한 메모는 이 브라우저의 로컬 저장소(
-            <code className="rounded bg-panel px-1 py-0.5 text-[11px]">toonstudio:watch-quick-notes</code>
-            )에 즉시 기록되어 PC·태블릿 스튜디오로 돌아왔을 때 그대로 이어 볼 수 있습니다.
+            {bi(
+              "워치에서 저장한 메모는 이 브라우저에 저장돼요. 같은 브라우저로 스튜디오에 돌아오면 이어서 볼 수 있어요.",
+              "Notes saved on the watch are stored in this browser. Come back to the studio in the same browser to pick them up.",
+            )}
           </p>
 
           {notes.length === 0 ? (

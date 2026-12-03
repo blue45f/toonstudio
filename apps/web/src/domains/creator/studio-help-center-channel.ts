@@ -17,6 +17,8 @@
  */
 
 import type { StudioCommandSearchScope } from "./studio-command-search-scope";
+import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
+import type { StudioInspectorRoute } from "./studio-inspector-layout";
 
 export type StudioHelpCenterSection =
   | "current-tool"
@@ -82,6 +84,8 @@ const commandSearchChannel = createChannel<StudioCommandSearchRequest>();
 const searchHostReadiness = createChannel<boolean>();
 let mountedSearchHosts = 0;
 export const hasStudioCommandSearchHost = () => mountedSearchHosts > 0;
+/** 마운트된 검색 호스트 수. 간단 화면의 대기 호스트가 인스펙터 호스트에 양보할 때 본다. */
+export const studioCommandSearchHostCount = () => mountedSearchHosts;
 export const subscribeStudioCommandSearchHostReadiness = searchHostReadiness.subscribe;
 export function registerStudioCommandSearchHost(): () => void {
   if (++mountedSearchHosts === 1) searchHostReadiness.publish(true);
@@ -120,4 +124,37 @@ export function studioHelpCenterListenerCount(): number {
 /** 테스트 전용. */
 export function studioCommandSearchListenerCount(): number {
   return commandSearchChannel.listenerCount();
+}
+
+/** 대기 호스트에서 고른 인스펙터·팔레트 이동 — 인스펙터 호스트가 마운트되며 이어 받는다. */
+export type StudioCommandSearchDeferredAction =
+  | {
+      readonly type: "inspector";
+      readonly route: StudioInspectorRoute;
+      readonly focusTarget?: StudioInspectorFocusTarget;
+    }
+  | { readonly type: "palette"; readonly paletteId: "sub-tools" | "tool-properties" };
+
+const DEFERRED_ACTION_TTL_MS = 15_000;
+let deferredAction: { readonly action: StudioCommandSearchDeferredAction; readonly at: number } | null = null;
+
+const deferredActionChannel = createChannel<void>();
+
+/**
+ * 대기 호스트에서 고른 이동을 맡긴다. 인스펙터 호스트가 이미 붙어 있으면(대기 호스트가 연 창이
+ * 인스펙터 마운트 뒤까지 열려 있던 경우) 알림을 받고 그 자리에서 꺼내 간다. 아직 없으면 마운트될 때
+ * 꺼내 간다. 오래된 것은 버린다 — 유령 이동 방지.
+ */
+export function deferStudioCommandSearchAction(action: StudioCommandSearchDeferredAction): void {
+  deferredAction = { action, at: Date.now() };
+  deferredActionChannel.publish(undefined);
+}
+
+export const subscribeStudioCommandSearchDeferredActions = deferredActionChannel.subscribe;
+
+export function takeDeferredStudioCommandSearchAction(): StudioCommandSearchDeferredAction | null {
+  const pending = deferredAction;
+  deferredAction = null;
+  if (!pending || Date.now() - pending.at > DEFERRED_ACTION_TTL_MS) return null;
+  return pending.action;
 }

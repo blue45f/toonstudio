@@ -115,8 +115,13 @@ describe("초보자 1초 장르 스타터 · 모바일 안전영역 시뮬레이
     fireEvent.click(romancePreset);
     expect(romancePreset.getAttribute("aria-pressed")).toBe("true");
 
+    // 실행 줄 단추는 테두리 단추다 — 채움 강조는 단계의 '다음' 하나만 쓴다.
+    const quickStart = screen.getByTestId("studio-quick-preset-start-now");
+    expect(quickStart.className).not.toMatch(/(?:^|\s)bg-accent(?:\s|$)/u);
+    expect(quickStart.className).toMatch(/(?:^|\s)border-line-strong(?:\s|$)/u);
+
     // 장르 예시는 먼저 확인 단계로 연결하고, 최종 제출에서만 프로젝트를 만든다.
-    fireEvent.click(screen.getByTestId("studio-quick-preset-start-now"));
+    fireEvent.click(quickStart);
     expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: /세로 연재 웹툰 시작|Start Vertical serial webtoon/u }));
 

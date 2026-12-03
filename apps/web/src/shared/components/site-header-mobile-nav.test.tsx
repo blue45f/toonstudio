@@ -310,6 +310,16 @@ describe("모바일의 공통 네 행동 현재 위치", () => {
     expect(current).toHaveLength(1);
     expect(current[0]?.getAttribute("href")).toBe(href === "/studio" ? "/studio" : "/sitemap");
   });
+  it.each(["/opportunities", "/now"])("%s처럼 더보기 시트로만 닿는 화면에서는 '더보기'만 켜지고 '내 작업'은 켜지지 않는다", (pathname) => {
+    render(menu(false, vi.fn(), pathname, vi.fn()));
+    const nav = screen.getByRole("navigation", { name: "nav.quickAccess" });
+    const current = nav.querySelectorAll("[aria-current]");
+    expect(current).toHaveLength(1);
+    expect(current[0]).toBe(within(nav).getByRole("button", { name: "더보기" }));
+    expect(within(nav).getByRole("link", { name: "내 작업" }).hasAttribute("aria-current")).toBe(false);
+    expect(within(nav).getByRole("link", { name: "홈" }).hasAttribute("aria-current")).toBe(false);
+  });
+
   it("목적 외 안내 페이지는 네 목적 중 하나를 거짓으로 활성화하지 않는다", () => {
     render(<MemoryRouter initialEntries={["/about"]}><MobileHeaderNavigation
       menuOpen={false} menuId="outside-purpose" panelRef={createRef<HTMLDivElement>()}

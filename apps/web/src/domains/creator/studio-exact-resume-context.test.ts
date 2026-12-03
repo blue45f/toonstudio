@@ -116,6 +116,10 @@ describe("studio exact resume context", () => {
     });
     expect(studioExactResumeSummary(internalIdContext, "ko")).toBe("최근 페이지 · 확대 101%");
     expect(studioExactResumeSummary(internalIdContext, "en")).toBe("Recent page · 101% zoom");
+    // 편집기 복원 알림은 HUD의 실효 배율(scale×zoom)과 나란히 보이므로 저장된 사용자 배율을 숫자로 쓰지 않는다.
+    expect(studioExactResumeSummary(context, "ko", "EP01 원고", { includeZoom: false })).toBe("EP01 원고 · 선택 2개");
+    expect(studioExactResumeSummary(context, "en", null, { includeZoom: false })).toBe("Recent page · 2 selected");
+    expect(studioExactResumeSummary(internalIdContext, "ko", null, { includeZoom: false })).not.toMatch(/%/u);
     expect(internalIdContext.pageId).toBe("jam-page-work-instant-mvqdm3y0-7tus");
     expect(context.selectedElementIds).toEqual(["bubble-1", "panel-4"]);
     removeStudioExactResumeContext(storage, BASE.projectId, BASE.documentId);

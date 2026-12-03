@@ -27,6 +27,60 @@ import type { CvdMode } from "../StudioColorBlindPreview";
 import type { StudioZoomGestureState } from "./studio-zoom-gesture-engine";
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from "react";
 
+/** 맞춤 줌 트윈(포인터로 시작했을 때만). 키보드·모션 감소·차분히는 즉시 정착한다. */
+export const STUDIO_FIT_TWEEN_MS = 180;
+let lastPointerAt = Number.NEGATIVE_INFINITY;
+let lastKeyAt = Number.NEGATIVE_INFINITY;
+let modalityTracked = false;
+
+function trackInputModality(): void {
+  if (modalityTracked || typeof window === "undefined") return;
+  modalityTracked = true;
+  window.addEventListener("pointerdown", () => { lastPointerAt = performance.now(); }, { capture: true, passive: true });
+  window.addEventListener("keydown", () => { lastKeyAt = performance.now(); }, { capture: true, passive: true });
+}
+
+function viewMotionAllowed(host: Element): boolean {
+  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  if (host.closest('[data-studio-reduce-motion="true"]')) return false;
+  return !document.querySelector('[data-site-experience="calm"]');
+}
+
+/** FLIP: 정착 후 새 크기가 잡히는 프레임(ResizeObserver, 칠하기 전)에 transform만 되감는다. 렌더 0, 휠·포인터면 즉시 끝. */
+export function beginStudioFitTween(host: HTMLElement | null | undefined, wrap: HTMLElement | null): void {
+  trackInputModality();
+  const now = performance.now();
+  if (!host || !wrap || typeof host.animate !== "function" || typeof ResizeObserver !== "function") return;
+  if (!(lastPointerAt > lastKeyAt && now - lastPointerAt < 1500) || !viewMotionAllowed(host)) return;
+  const before = host.getBoundingClientRect();
+  if (!(before.width > 0)) return;
+  const play = (after: DOMRect) => {
+    const k = before.width / after.width, dx = before.left - after.left, dy = before.top - after.top;
+    const easing = getComputedStyle(document.documentElement).getPropertyValue("--ease-out-expo").trim() || "cubic-bezier(0.16, 1, 0.3, 1)";
+    const animation = host.animate([
+      { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${k})` },
+      { transformOrigin: "0 0", transform: "none" },
+    ], { duration: STUDIO_FIT_TWEEN_MS, easing });
+    const stop = () => animation.cancel();
+    const release = () => {
+      wrap.removeEventListener("pointerdown", stop, true);
+      wrap.removeEventListener("wheel", stop, true);
+    };
+    wrap.addEventListener("pointerdown", stop, { capture: true, once: true });
+    wrap.addEventListener("wheel", stop, { capture: true, once: true, passive: true });
+    animation.finished.then(release, release);
+  };
+  const observer = new ResizeObserver(() => {
+    const after = host.getBoundingClientRect();
+    if (!(after.width > 0) || Math.abs(before.width / after.width - 1) < 0.01) return;
+    observer.disconnect();
+    globalThis.clearTimeout(giveUp);
+    play(after);
+  });
+  const giveUp = globalThis.setTimeout(() => observer.disconnect(), 600);
+  observer.observe(host);
+}
+
 export interface UseStudioPageViewControlsOptions {
   readonly viewTransformSuppressed: boolean;
   readonly viewTransformSuppressedRef: MutableRefObject<boolean>;
@@ -109,10 +163,12 @@ export function useStudioPageViewControls({
   zoomHostRef,
   zoomSettleAnchorRef,
 }: UseStudioPageViewControlsOptions) {
+  trackInputModality();
   function fitCanvasToWidth() {
     if (viewTransformSuppressed || zoomLockedRef.current) return;
     const wrap = wrapRef.current;
     const maximumScale = isFullscreen || maximized || mobileImmersive || canvasOnlyMode ? 4 : 2.5;
+    beginStudioFitTween(zoomHostRef?.current, wrap);
     if (wrap) setScale(fitStudioViewToWidth(wrap.clientWidth, studioViewDocumentWidth, maximumScale));
     setZoom(1);
   }
@@ -121,6 +177,7 @@ export function useStudioPageViewControls({
     if (viewTransformSuppressed || zoomLockedRef.current) return;
     const wrap = wrapRef.current;
     const maximumScale = isFullscreen || maximized || mobileImmersive || canvasOnlyMode ? 4 : 2.5;
+    beginStudioFitTween(zoomHostRef?.current, wrap);
     if (wrap) {
       setScale(fitStudioViewToViewport(
         wrap.clientWidth,
@@ -173,6 +230,7 @@ export function useStudioPageViewControls({
 
   function setActualPixelView() {
     if (viewTransformSuppressed || zoomLockedRef.current) return;
+    beginStudioFitTween(zoomHostRef?.current, wrapRef.current);
     setScale(1);
     setZoom(1);
   }

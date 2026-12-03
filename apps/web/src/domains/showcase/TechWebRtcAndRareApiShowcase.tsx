@@ -1,4 +1,4 @@
-import { ArrowUpRight, Compass, Cpu, Layers, Radio, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Compass, Cpu, Layers, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { BilingualText } from "./competitor-benchmark-data";
@@ -314,10 +314,6 @@ export function TechWebRtcAndRareApiShowcase(props: TechWebRtcAndRareApiShowcase
       <div data-testid="tech-webrtc-protocol-section" className="space-y-5 rounded-3xl border border-line bg-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-good uppercase">
-              <Radio size={14} aria-hidden="true" />
-              <span>{copy.webrtcEyebrow}</span>
-            </p>
             <h3 className="mt-1 text-lg font-bold text-fg sm:text-2xl">{copy.webrtcHeading}</h3>
             <p className="mt-1.5 text-sm leading-6 text-fg-2">{copy.webrtcSubtitle}</p>
           </div>
@@ -405,10 +401,6 @@ export function TechWebRtcAndRareApiShowcase(props: TechWebRtcAndRareApiShowcase
       <div data-testid="tech-rare-apis-section" className="space-y-4 rounded-3xl border border-line bg-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-              <Cpu size={14} aria-hidden="true" />
-              <span>{copy.rareEyebrow}</span>
-            </p>
             <h3 className="mt-1 text-lg font-bold text-fg sm:text-2xl">{copy.rareHeading}</h3>
             <p className="mt-1.5 text-sm leading-6 text-fg-2">{copy.rareSubtitle}</p>
           </div>

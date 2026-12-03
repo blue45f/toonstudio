@@ -19,47 +19,36 @@ const headerTools = {
 
 const log = (message: string) => console.log(`[verify-icons] ${message}`);
 
-/** 실제 CSS 크롭이 그리는 한 칸을 읽어 비어 있거나 찌그러지거나 숨은 아트를 검출한다. */
-async function checkArtwork(art: Locator) {
+/** 선 글리프 한 칸을 읽어 비어 있거나 찌그러지거나 숨은 아이콘·남은 그림 <img>를 검출하고, 윤곽 서명을 돌려준다. */
+async function checkArtwork(art: Locator): Promise<string> {
   await expect(art).toBeInViewport();
   await expect(art).toHaveAttribute("aria-hidden", "true");
-  await expect(art.locator("img")).toHaveAttribute("data-ready", "true");
-  await expect(art.locator("svg")).toBeHidden();
-  const receipt = await art.evaluate(async (element) => {
-    const image = element.querySelector("img");
-    if (!image) throw new Error("아트 이미지 누락");
-    await image.decode();
-    const tile = element.getBoundingClientRect(), sheet = image.getBoundingClientRect();
-    const column = (tile.left - sheet.left) / tile.width, row = (tile.top - sheet.top) / tile.height;
-    const aligned = [column, row].every(value => Math.abs(value - Math.round(value)) < .01);
-    const painted = image.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-    const cellWidth = image.naturalWidth / 4, cellHeight = image.naturalHeight / 3;
-    const canvas = document.createElement("canvas");
-    canvas.width = cellWidth;
-    canvas.height = cellHeight;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) throw new Error("아이콘 픽셀을 읽을 수 없습니다.");
-    ctx.drawImage(image, Math.round(column) * cellWidth, Math.round(row) * cellHeight, cellWidth, cellHeight,
-      0, 0, cellWidth, cellHeight);
-    const pixels = ctx.getImageData(0, 0, cellWidth, cellHeight).data;
-    let ink = 0;
-    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] >= 128) ink++;
-    return { tool: element.getAttribute("data-studio-tool-art"), size: tile.width,
-      displayed: painted && getComputedStyle(element).overflow === "hidden",
-      geometry: tile.width === tile.height && cellWidth === cellHeight && aligned &&
-        column >= -.01 && column <= 3.01 && row >= -.01 && row <= 2.01 &&
-        Math.abs(sheet.width - tile.width * 4) < 1 && Math.abs(sheet.height - tile.height * 3) < 1,
-      coverage: ink / (cellWidth * cellHeight) };
+  await expect(art.locator("img")).toHaveCount(0);
+  await expect(art.locator("> svg")).toBeVisible();
+  const receipt = await art.evaluate((element) => {
+    const svg = element.querySelector(":scope > svg");
+    if (!svg) throw new Error("선 글리프 누락");
+    const box = svg.getBoundingClientRect();
+    const shapes = svg.querySelectorAll("path, circle, rect, line, polyline, polygon, ellipse").length;
+    return { tool: element.getAttribute("data-studio-tool-art"), size: box.width,
+      square: Math.abs(box.width - box.height) < 1, shapes,
+      stroke: svg.getAttribute("stroke-width"), outline: svg.innerHTML };
   });
-  assert(receipt.displayed && receipt.geometry && receipt.size >= 10 && receipt.coverage >= .02,
-    `아이콘 표시·위치·픽셀 검사 실패 ${JSON.stringify(receipt)}`);
+  assert(receipt.square && receipt.size >= 10 && receipt.shapes > 0 && receipt.stroke === "1.75",
+    `아이콘 표시·크기·선 검사 실패 ${JSON.stringify({ ...receipt, outline: undefined })}`);
+  return receipt.outline;
 }
 
+/** 같은 줄에 놓인 이름 있는 단추마다 선 글리프가 보이고, 서로 윤곽이 겹치지 않는지 본다. */
 async function checkNamedArtwork(region: Locator, entries: Readonly<Record<string, string>>) {
+  const outlines = new Map<string, string>();
   for (const [tool, label] of Object.entries(entries)) {
     const control = region.getByRole("button", { name: label, exact: true });
     await expect(control).toHaveCount(1);
-    await checkArtwork(control.locator(`[data-studio-tool-art="${tool}"]`));
+    const outline = await checkArtwork(control.locator(`[data-studio-tool-art="${tool}"]`));
+    const twin = [...outlines].find(([, other]) => other === outline)?.[0];
+    assert(!twin, `${tool}와 ${twin}의 아이콘 윤곽이 같다`);
+    outlines.set(tool, outline);
   }
 }
 
@@ -137,7 +126,7 @@ async function checkCatalog(page: Page) {
   assert(verified.size >= 35, `검사한 기본 도구 ${verified.size}개`);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  log(`전체 도구 8개 분류, ${verified.size}개 버튼의 이름·그림 확인`);
+  log(`전체 도구 8개 분류, ${verified.size}개 버튼의 이름·선 아이콘 확인`);
 }
 
 async function checkProjectMenus(page: Page) {

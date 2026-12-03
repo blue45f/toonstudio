@@ -23,7 +23,7 @@ export default function ColorSense({ seed }: PlayGameProps) {
     }
   };
   return <div className="play-lab-content">
-    <div className="play-exercise-heading"><div><span className="play-eyebrow">COLOR SENSE · LOOK CLOSER</span><h2>눈으로 보고, 색으로 답하기.</h2><p>왼쪽 색을 관찰한 뒤 색상·채도·명도로 가까운 색을 만들어 보세요.</p></div><span className="play-round">{Math.min(round + 1, 5)}<small> / 5 ROUND</small></span></div>
+    <div className="play-exercise-heading"><div><h2>눈으로 보고, 색으로 답하기.</h2><p>왼쪽 색을 관찰한 뒤 색상·채도·명도로 가까운 색을 만들어 보세요.</p></div><span className="play-round">{Math.min(round + 1, 5)}<small> / 5</small></span></div>
     <div className="play-color-comparison">
       <div className="play-color-sample" style={{ background: hslHex(target) }} role="img" aria-label={revealed ? `목표 색 ${hslHex(target)}` : "맞혀 볼 목표 색"}><span>목표 색 {revealed && <code>{hslHex(target)}</code>}</span></div>
       <div className="play-color-sample" style={{ background: hslHex(guess) }} role="img" aria-label={`내가 만든 색 ${hslHex(guess)}`}><span>내가 만든 색 <code>{hslHex(guess)}</code></span></div>

@@ -5,6 +5,7 @@ import {
   STUDIO_APP_SETTINGS_EXPORT_KIND,
   STUDIO_APP_SETTINGS_EXPORT_VERSION,
   STUDIO_APP_SETTINGS_IMPORT_MAX_BYTES,
+  STUDIO_APP_SETTINGS_PROFILE_IDS,
   applyStudioAppSettingsProfile,
   countStudioAppSettingsDifferences,
   countStudioAppSettingsTabDifferences,
@@ -30,6 +31,40 @@ describe("Studio application settings management", () => {
     expect(next.general.showStrokeGuide).toBe(true);
     expect(next.touch.oneFingerDrag).toBe("pan");
     expect(next.touch.palmRejection).toBe(true);
+  });
+
+  it("균형형·펜 디스플레이·터치 우선은 새 기본 손가락 배치(두 손가락 톡=되돌리기, 세 손가락 톡=다시)를 쓴다", () => {
+    const base = defaultStudioAppSettings();
+    // 휠=확대, 두 손가락 톡 끔, 세 손가락 톡=되돌리기로 바꿔 둔 상태에서 프로필을 고른다.
+    const legacyHands = {
+      ...base,
+      mouse: { ...base.mouse, wheel: "zoom" as const },
+      touch: { ...base.touch, twoFingerTap: "none" as const, threeFinger: "undo" as const },
+    };
+    for (const profileId of ["balanced", "pen-display", "touch-first"] as const) {
+      const next = applyStudioAppSettingsProfile(legacyHands, profileId);
+      expect(next.touch, profileId).toMatchObject({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "redo" });
+    }
+    expect(applyStudioAppSettingsProfile(legacyHands, "balanced").mouse.wheel).toBe("pan");
+    expect(applyStudioAppSettingsProfile(base, "balanced").mouse).toEqual(base.mouse);
+    expect(applyStudioAppSettingsProfile(base, "balanced").touch).toEqual(base.touch);
+  });
+
+  it("어느 프로필을 골라도 두 손가락 톡과 세 손가락 톡이 같은 동작이 되지 않는다", () => {
+    const base = defaultStudioAppSettings();
+    const starts = [
+      base,
+      { ...base, touch: { ...base.touch, twoFingerTap: "none" as const, threeFinger: "undo" as const } },
+      { ...base, touch: { ...base.touch, twoFingerTap: "undo" as const, threeFinger: "toggle-ui" as const } },
+    ];
+    for (const start of starts) {
+      for (const profileId of STUDIO_APP_SETTINGS_PROFILE_IDS) {
+        const { touch } = applyStudioAppSettingsProfile(start, profileId);
+        if (touch.twoFingerTap === "undo") {
+          expect(touch.threeFinger, `${profileId} from ${JSON.stringify(start.touch)}`).not.toBe("undo");
+        }
+      }
+    }
   });
 
   it("탭 초기화는 다른 카테고리의 사용자 설정을 유지한다", () => {

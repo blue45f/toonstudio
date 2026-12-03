@@ -5,6 +5,38 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioEdgeQuickSlidersAndHoldEyedropper } from "./StudioEdgeQuickSlidersAndHoldEyedropper";
 
+import type { StudioTouchTapPreferences } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
+
+type Dispatch = (type: string, init: Record<string, unknown>) => void;
+
+function dispatcher(host: HTMLElement): Dispatch {
+  return (type, init) => {
+    const ev = new Event(type, { bubbles: true });
+    for (const [k, v] of Object.entries(init)) {
+      Object.defineProperty(ev, k, { value: v, configurable: true });
+    }
+    act(() => {
+      host.dispatchEvent(ev);
+    });
+  };
+}
+
+function holdFingers(dispatch: Dispatch, ids: readonly number[], holdMs: number): void {
+  ids.forEach((pointerId, index) => {
+    dispatch("pointerdown", { pointerId, pointerType: "touch", clientX: 50 + index * 30, clientY: 50, width: 10, height: 10 });
+  });
+  act(() => {
+    vi.advanceTimersByTime(holdMs);
+  });
+  ids.forEach((pointerId, index) => {
+    dispatch("pointerup", { pointerId, pointerType: "touch", clientX: 50 + index * 30, clientY: 50 });
+  });
+}
+
+function tapFingers(dispatch: Dispatch, ids: readonly number[]): void {
+  holdFingers(dispatch, ids, 80);
+}
+
 describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)", () => {
   afterEach(() => {
     cleanup();
@@ -98,7 +130,7 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
     expect(onPickColor).toHaveBeenCalledWith("#d97736");
   });
 
-  it("handles 2-finger tap Undo, 3-finger tap Redo, hold scrub, palm rejection, and stylus hover (T1 · T4 · T5)", () => {
+  it("짧은 톡은 처리하지 않고, 홀드 스크럽·손바닥 가드·펜 호버만 맡는다 (T1 · T4 · T5)", () => {
     vi.useFakeTimers();
     const hostRef = createRef<HTMLDivElement>();
     const onUndo = vi.fn();
@@ -135,54 +167,30 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
     });
     expect(screen.getByText("손바닥 터치를 무시했어요")).toBeTruthy();
 
-    // T1: 2-finger tap -> Undo (with realistic DOMHighResTimeStamp vs Unix Epoch Date.now() clock separation regression test!)
     vi.setSystemTime(1_760_000_000_000);
-    const dispatchPointer = (type: string, init: Record<string, unknown>) => {
-      const ev = new Event(type, { bubbles: true });
-      for (const [k, v] of Object.entries(init)) {
-        Object.defineProperty(ev, k, { value: v, configurable: true });
-      }
-      act(() => {
-        host.dispatchEvent(ev);
-      });
-    };
+    const dispatch = dispatcher(host);
 
-    // Simulate real browser: event.timeStamp is small DOMHighResTimeStamp (420ms) while Date.now() is Unix Epoch (1.76e12).
-    // Advancing 130ms triggers the 120ms hold-scrub interval — must NOT misfire hold-scrub on a 130ms 2-finger tap!
-    dispatchPointer("pointerdown", { pointerId: 1, pointerType: "touch", clientX: 50, clientY: 50, width: 10, height: 10, timeStamp: 420 });
-    dispatchPointer("pointerdown", { pointerId: 2, pointerType: "touch", clientX: 80, clientY: 50, width: 10, height: 10, timeStamp: 430 });
+    // 두 손가락 톡: 되돌리기는 history host 한 곳에서만 한다. 여기서 또 부르면 두 번 되돌려진다.
+    // event.timeStamp(작은 DOMHighResTimeStamp)와 Date.now()(Unix epoch)가 섞여도 130ms 톡을 스크럽으로 오인하지 않는다.
+    dispatch("pointerdown", { pointerId: 1, pointerType: "touch", clientX: 50, clientY: 50, width: 10, height: 10, timeStamp: 420 });
+    dispatch("pointerdown", { pointerId: 2, pointerType: "touch", clientX: 80, clientY: 50, width: 10, height: 10, timeStamp: 430 });
     act(() => {
       vi.advanceTimersByTime(130);
     });
-    expect(onUndo).toHaveBeenCalledTimes(0);
-    dispatchPointer("pointerup", { pointerId: 1, pointerType: "touch", clientX: 50, clientY: 50, timeStamp: 550 });
-    dispatchPointer("pointerup", { pointerId: 2, pointerType: "touch", clientX: 80, clientY: 50, timeStamp: 560 });
-    expect(onUndo).toHaveBeenCalledTimes(1);
+    dispatch("pointerup", { pointerId: 1, pointerType: "touch", clientX: 50, clientY: 50, timeStamp: 550 });
+    dispatch("pointerup", { pointerId: 2, pointerType: "touch", clientX: 80, clientY: 50, timeStamp: 560 });
+    expect(onUndo).not.toHaveBeenCalled();
 
-    // T1: 2-finger hold (> 450ms) triggers continuous hold-scrub Undo cleanly on the unified monotonic clock
-    dispatchPointer("pointerdown", { pointerId: 6, pointerType: "touch", clientX: 50, clientY: 50, width: 10, height: 10, timeStamp: 900 });
-    dispatchPointer("pointerdown", { pointerId: 7, pointerType: "touch", clientX: 80, clientY: 50, width: 10, height: 10, timeStamp: 910 });
-    act(() => {
-      vi.advanceTimersByTime(620);
-    });
+    // 두 손가락을 누르고 있으면(> 450ms) 같은 단일 시계로 연속 되돌리기
+    holdFingers(dispatch, [6, 7], 900);
     expect(onUndo.mock.calls.length).toBeGreaterThanOrEqual(2);
-    dispatchPointer("pointerup", { pointerId: 6, pointerType: "touch", clientX: 50, clientY: 50, timeStamp: 1520 });
-    dispatchPointer("pointerup", { pointerId: 7, pointerType: "touch", clientX: 80, clientY: 50, timeStamp: 1530 });
 
-    // T1: 3-finger tap -> Redo
-    dispatchPointer("pointerdown", { pointerId: 3, pointerType: "touch", clientX: 50, clientY: 50, width: 10, height: 10, timeStamp: 2000 });
-    dispatchPointer("pointerdown", { pointerId: 4, pointerType: "touch", clientX: 80, clientY: 50, width: 10, height: 10, timeStamp: 2010 });
-    dispatchPointer("pointerdown", { pointerId: 5, pointerType: "touch", clientX: 110, clientY: 50, width: 10, height: 10, timeStamp: 2020 });
-    act(() => {
-      vi.advanceTimersByTime(80);
-    });
-    dispatchPointer("pointerup", { pointerId: 3, pointerType: "touch", clientX: 50, clientY: 50, timeStamp: 2080 });
-    dispatchPointer("pointerup", { pointerId: 4, pointerType: "touch", clientX: 80, clientY: 50, timeStamp: 2090 });
-    dispatchPointer("pointerup", { pointerId: 5, pointerType: "touch", clientX: 110, clientY: 50, timeStamp: 2100 });
-    expect(onRedo).toHaveBeenCalledTimes(1);
+    // 세 손가락 톡도 여기서는 다시 하지 않는다
+    tapFingers(dispatch, [3, 4, 5]);
+    expect(onRedo).not.toHaveBeenCalled();
 
     // T4: Stylus hover projection
-    dispatchPointer("pointermove", {
+    dispatch("pointermove", {
       pointerId: 20,
       pointerType: "pen",
       buttons: 0,
@@ -193,6 +201,55 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
       twist: 45,
     });
     expect(document.querySelector('[data-studio-stylus-hover-cursor="true"]')).not.toBeNull();
+  });
+
+  it("홀드 스크럽은 사용자 손가락 설정을 따른다 — 톡이 꺼진 손가락 수는 반복하지 않는다", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_760_000_000_000);
+    const hostRef = createRef<HTMLDivElement>();
+    const onUndo = vi.fn();
+    const onRedo = vi.fn();
+    const view = (touchTapPreferences: StudioTouchTapPreferences) => (
+      <div ref={hostRef} data-testid="canvas-host">
+        <StudioEdgeQuickSlidersAndHoldEyedropper
+          visible
+          strokeWidth={14}
+          brushOpacity={1}
+          currentColor="#000000"
+          canvasHostRef={hostRef}
+          onStrokeWidthChange={vi.fn()}
+          onOpacityChange={vi.fn()}
+          onPickColor={vi.fn()}
+          onUndo={onUndo}
+          onRedo={onRedo}
+          touchTapPreferences={touchTapPreferences}
+        />
+      </div>
+    );
+    // 두 손가락 톡을 끄고 세 손가락 톡=되돌리기로 둔 사용자
+    const { rerender } = render(view({ twoFinger: "pan-zoom", twoFingerTap: "none", threeFinger: "undo" }));
+    const dispatch = dispatcher(screen.getByTestId("canvas-host"));
+
+    holdFingers(dispatch, [1, 2], 900);
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(onRedo).not.toHaveBeenCalled();
+
+    holdFingers(dispatch, [3, 4, 5], 900);
+    expect(onUndo.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(onRedo).not.toHaveBeenCalled();
+
+    // 세 손가락 톡=화면 넓게: 반복할 수 없는 동작이라 스크럽하지 않는다(리스너를 다시 달지 않아도 최신 설정을 읽는다)
+    onUndo.mockClear();
+    rerender(view({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "toggle-ui" }));
+    holdFingers(dispatch, [6, 7, 8], 900);
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(onRedo).not.toHaveBeenCalled();
+
+    // 새 기본값: 두 손가락=되돌리기, 세 손가락=다시
+    rerender(view({ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "redo" }));
+    holdFingers(dispatch, [9, 10, 11], 900);
+    expect(onRedo.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("계속 다시 하는 중")).toBeTruthy();
   });
 
   it("showStylusHoverCursor=false일 때 Konva StudioBrushCursor와 겹치는 DOM 원형 호버 커서를 렌더하지 않는다", () => {

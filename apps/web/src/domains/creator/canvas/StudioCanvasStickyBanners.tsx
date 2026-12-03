@@ -1,4 +1,4 @@
-import { ImagePlus, Lock, MessageSquare } from "lucide-react";
+import { Ban, ImagePlus, Lock, MessageSquare } from "lucide-react";
 import {
   Fragment,
   Suspense,
@@ -24,6 +24,7 @@ import {
 } from "../studio-view-workspace";
 import { StudioViewToolsHud } from "../studio-view-tools-hud-loader";
 
+import { studioCanvasDropRejectHint } from "./studio-canvas-drop-import";
 import { localizeText } from "./studio-canvas-viewport-primitives";
 import { StudioCanvasCollaborationDisclosure } from "./StudioCanvasCollaborationDisclosure";
 
@@ -159,7 +160,7 @@ export function renderStudioCanvasStickyBanners({
       <div
         data-studio-asset-drop-indicator
         aria-hidden
-        className="pointer-events-none absolute z-[46] size-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-accent/15 opacity-0 shadow-[0_0_0_8px_oklch(0.72_0.18_45/0.12)] transition-opacity group-data-[studio-asset-drop-active=true]/asset-drop:opacity-100"
+        className="pointer-events-none absolute z-[46] size-12 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-accent bg-accent/10 opacity-0 transition-opacity group-data-[studio-asset-drop-active=true]/asset-drop:opacity-100"
         style={{
           left: "var(--studio-asset-drop-x, -9999px)",
           top: "var(--studio-asset-drop-y, -9999px)",
@@ -171,7 +172,7 @@ export function renderStudioCanvasStickyBanners({
         aria-hidden
         className="pointer-events-none sticky top-3 z-[47] flex h-0 justify-center px-3 opacity-0 transition-opacity group-data-[studio-asset-drop-active=true]/asset-drop:opacity-100"
       >
-        <div className="inline-flex min-h-9 items-center gap-2 rounded-full border border-accent/60 bg-panel/95 px-3 text-[0.68rem] font-bold text-fg shadow-xl backdrop-blur-md">
+        <div className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-accent/60 bg-panel px-3 text-xs font-bold text-fg shadow-lg">
           <ImagePlus size={14} className="text-accent" aria-hidden />
           {localizeText(
             t,
@@ -182,6 +183,17 @@ export function renderStudioCanvasStickyBanners({
             {localizeText(t, "복사", "studio.canvas.copyBadge")}
           </span>
         </div>
+      </div>
+      {/* 놓을 수 없는 파일을 끌고 들어오면 놓기 전에 이유와 실제 지원 형식을 보인다(데이터셋 전환이라 렌더 0). */}
+      <div
+        aria-hidden
+        data-studio-asset-drop-reject-hint
+        className="pointer-events-none sticky top-3 z-[47] hidden h-0 items-start justify-center px-3 group-data-[studio-asset-drop-active=reject]/asset-drop:flex"
+      >
+        <p className="inline-flex max-w-[min(34rem,100%)] items-start gap-2 rounded-xl border border-warning/60 bg-panel px-3 py-2 text-xs font-semibold leading-snug text-fg shadow-lg [word-break:keep-all]">
+          <Ban size={14} className="mt-0.5 shrink-0 text-warning" aria-hidden />
+          {studioCanvasDropRejectHint()}
+        </p>
       </div>
       {/*
         The immersive mobile shell floats the document menubar over a canvas that starts at y=0, so

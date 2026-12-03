@@ -590,20 +590,20 @@ function createWave8BonusCheckDefinitions() {
   return [
     specCheck({
       index: 21,
-      id: "wave8-track1-home-wow-sandbox",
-      title: "[Wave 8] 홈 첫인상 WOW 인터랙티브 아틀리에 샌드박스",
+      id: "home-cinema-bands",
+      title: "홈 히어로 아래 네 밴드(시작 · 10초 체험 · 증거 · 마지막 한 번 더)",
       tier: "wave8-bonus",
       points: 0,
-      remediation: "Wave 8 Track 1 브랜치(HomeInteractiveWowShowcase.tsx)를 병합하세요.",
+      remediation: "홈 밴드(marketing/home-bands)를 ReferenceCreatorDashboard에 마운트하세요.",
       files: [
-        "apps/web/src/domains/marketing/wow-showcase/HomeInteractiveWowShowcase.tsx",
-        "apps/web/src/domains/marketing/wow-showcase/home-wow-showcase.css",
-        "apps/web/src/domains/marketing/wow-showcase/HomeInteractiveWowShowcase.test.tsx",
+        "apps/web/src/domains/marketing/home-bands/HomeStartBand.tsx",
+        "apps/web/src/domains/marketing/home-bands/home-bands.css",
+        "apps/web/src/domains/marketing/ReferenceCreatorDashboard.test.tsx",
       ],
       patterns: [
-        ["apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx", [["<HomeInteractiveWowShowcase 마운트", "<HomeInteractiveWowShowcase"]]],
+        ["apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx", [["<HomeStartBand 마운트", "<HomeStartBand"], ["<HomeFinaleBand 마운트", "<HomeFinaleBand"]]],
       ],
-      evidence: "HomeInteractiveWowShowcase 3파일 + ReferenceCreatorDashboard 마운트 확인",
+      evidence: "홈 밴드 3파일 + ReferenceCreatorDashboard 마운트 확인",
     }),
     specCheck({
       index: 22,

@@ -382,9 +382,13 @@ describe("기본 그리기 화면의 세션 선택과 도구함", () => {
     expect(css).not.toContain("translateY(");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
     expect(css).not.toMatch(/\brgba?\s*\(/u);
-    expect(css).toContain('[data-studio-editor="true"] button:active:not([data-studio-allow-press-feedback="true"]){transform:none!important}');
+    // 전역 누름은 독립 속성 `scale`도 쓰므로(atelier-motion) 에디터 안에서는 transform과 scale을 함께 끈다.
+    expect(css).toContain('[data-studio-editor="true"] button:active:not([data-studio-allow-press-feedback="true"]){transform:none!important;scale:none!important}');
     expect(css).toContain("flex:0 0 48px");
-    expect(css).toContain("border-inline-start:2px solid var(--color-accent)");
+    // 고정 도구의 선택 표시는 레일과 같다(강조색 채움 + on-accent 글리프·막대). 예전 2px 강조색 막대만 쓰던 표현은 없앴다.
+    expect(css).toContain("#studio-app-shell .studio-drawing-pinned-tools [data-studio-rail-tool-id][aria-pressed=true]{\n  background:var(--color-accent)!important;color:var(--color-on-accent)!important;\n}");
+    expect(css).toContain("border-inline-start:3px solid var(--color-on-accent)");
+    expect(css).not.toContain("border-inline-start:2px solid var(--color-accent)");
   });
 
   it("320px~390px 모든 높이에서 모바일 상단바가 가로 오버플로 없이 44px 터치 타깃을 지킨다 (AC-007)", () => {

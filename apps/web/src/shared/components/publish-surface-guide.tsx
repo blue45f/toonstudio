@@ -16,14 +16,9 @@ export function PublishSurfaceGuide({ surface }: { surface: PublishSurfaceId }) 
   const isStudio = surface === "studio";
   const counterpartHref = PUBLISH_SURFACE_ROLES[PUBLISH_SURFACE_ROLES[surface].counterpart].href;
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg-2">
-      <Info size={15} className="shrink-0 text-accent" aria-hidden="true" />
-      <span className="shrink-0 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
-        {isStudio
-          ? bt("회차 게시", "Episode publishing")
-          : bt("게시 정보 준비", "Publishing information")}
-      </span>
-      <p className="min-w-0 flex-1 leading-relaxed">
+    <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line px-3.5 py-2 text-sm text-fg-2">
+      <Info size={15} className="shrink-0 text-fg-3" aria-hidden="true" />
+      <p className="min-w-[min(100%,16rem)] flex-1 leading-relaxed">
         {isStudio
           ? bt(
               "선택한 회차를 검토하고 게시 설정을 확인해요. 실제 게시·예약 결과는 이 화면에서 확인하세요.",

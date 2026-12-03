@@ -104,23 +104,17 @@ export function ResearchRecipeRail() {
   const bt = useBilingual("ResearchRecipeRail");
   return <section id="research-recipes" className="scroll-mt-24 space-y-4" aria-labelledby="research-recipes-title">
     <header>
-      <p className="text-xs font-medium text-accent">{bt("제작 연결 흐름", "Production flows")}</p>
-      <h2 id="research-recipes-title" className="mt-1 text-xl font-semibold sm:text-2xl">{bt("작업별 추천 조합", "Recipes by task")}</h2>
+      <h2 id="research-recipes-title" className="text-xl font-semibold sm:text-2xl">{bt("작업별 추천 조합", "Recipes by task")}</h2>
       <p className="mt-1 text-sm text-fg-2 break-keep">{bt("만들 장면을 고르면 필요한 자료를 순서대로 열고 바로 제작으로 넘어가요.", "Pick a scene, open the sources in order, then jump straight into making it.")}</p>
     </header>
     <SiteRail label={bt("작업별 추천 조합", "Recipes by task")} columns="sm:grid-cols-2 xl:grid-cols-4">
-      {RESEARCH_RECIPES.map((recipe) => <article key={recipe.id} className="ink-frame flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-panel" aria-labelledby={`research-recipe-${recipe.id}`}>
-        <div className="ink-cover ink-sheen relative aspect-[2/1] overflow-hidden border-b border-line bg-raised">
-          <img src={recipe.art} alt="" loading="lazy" decoding="async" width={320} height={180} className="h-full w-full object-cover" />
-          <span className="absolute left-2 top-2 rounded-md bg-canvas/88 px-2 py-0.5 text-xs font-medium text-fg-2">{bt("예시 일러스트", "Sample art")}</span>
-        </div>
+      {RESEARCH_RECIPES.map((recipe) => <article key={recipe.id} className="flex w-full min-w-0 flex-col rounded-xl border border-line bg-panel" aria-labelledby={`research-recipe-${recipe.id}`}>
         <div className="flex flex-1 flex-col p-4">
           <h3 id={`research-recipe-${recipe.id}`} className="font-semibold break-keep">{bt(...recipe.title)}</h3>
           <p className="mt-1 text-sm leading-6 text-fg-2 break-keep">{bt(...recipe.outcome)}</p>
           <ol className="mt-3 flex flex-wrap gap-1.5" aria-label={bt("필요한 자료 순서", "Sources in order")}>
-            {recipe.steps.map((step, index) => <li key={step.href}>
-              <Link to={step.href} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 text-xs font-medium text-fg hover:border-line-strong hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-                <span aria-hidden="true" className="grid size-5 place-items-center rounded bg-accent-soft text-xs font-semibold text-accent tabular-nums">{index + 1}</span>
+            {recipe.steps.map((step) => <li key={step.href}>
+              <Link to={step.href} className="inline-flex min-h-11 items-center rounded-lg border border-line bg-canvas px-2.5 text-xs font-medium text-fg hover:border-line-strong hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                 {bt(...step.label)}
               </Link>
             </li>)}

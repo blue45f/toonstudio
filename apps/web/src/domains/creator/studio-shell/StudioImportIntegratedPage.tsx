@@ -6,10 +6,7 @@ import { PanelImportEntry } from "../panel-detect/ui/PanelImportEntry";
 
 import { StudioImportPage } from "./StudioFrontDoorPages";
 import { StudioImportIntake } from "./StudioImportIntake";
-import { StudioImportVisualGuide } from "./StudioImportVisualGuide";
 import "./studio-illustrated-project-surfaces.css";
-
-
 
 function localeFromLanguage(_language: string): "ko" | "en" {
   return getActiveI18nLocale() === "ko" ? "ko" : "en";
@@ -26,7 +23,6 @@ export function StudioImportIntegratedPage() {
       </StudioImportPage>
       <Container size="wide" className="pb-10 lg:pb-12">
         <PanelImportEntry />
-        <StudioImportVisualGuide locale={locale} />
       </Container>
     </div>
   );

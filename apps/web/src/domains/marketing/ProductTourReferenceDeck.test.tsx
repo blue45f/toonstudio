@@ -10,12 +10,6 @@ import { IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_STATUS, IR_DECK_UPDATED_AT } from ".
 
 vi.mock("./ProductTourPlayer", () => ({ ProductTourPlayer: () => null }));
 vi.mock("./ProductTourAdditions", () => ({ ProductTourAdditions: () => null }));
-vi.mock("./ProductTourShorts", () => ({ ProductTourShorts: () => null }));
-vi.mock("./ProductTourAmbientClips", () => ({
-  ProductTourChapterBackdrop: () => null,
-  ProductTourIntroBackdrop: () => null,
-  ProductTourOutroBand: () => null,
-}));
 vi.mock("./ProductTourMadeNote", () => ({ ProductTourMadeNote: () => null }));
 vi.mock("./ProductTourTechLinks", () => ({ ProductTourTechLinks: () => null }));
 vi.mock("./RouteConditionBadges", () => ({ RouteConditionBadges: () => null }));

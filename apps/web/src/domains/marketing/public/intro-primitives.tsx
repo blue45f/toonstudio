@@ -24,10 +24,11 @@ const SCOPE = "domains.marketing.public.intro-primitives";
 
 /* ───────────────────────── 섹션 제목 ───────────────────────── */
 
-/** 눈썹(영문 대문자) → 제목 → (선택) 한 줄 설명. 제목은 건너뛰기 링크가 초점을 줄 수 있게 tabIndex=-1. */
+/** (선택) 분류 이름 → 제목 → (선택) 한 줄 설명. 제목은 건너뛰기 링크가 초점을 줄 수 있게 tabIndex=-1.
+ * 분류 이름은 장식 머리말이 아니라 실제 분류일 때만 넘긴다(영어 대문자 장식 금지). */
 export function IntroSectionHeading({ id, eyebrow, title, body, action, className }: {
   readonly id: string;
-  readonly eyebrow: string;
+  readonly eyebrow?: string;
   readonly title: string;
   readonly body?: string;
   /** 제목 오른쪽(넓은 화면)·아래(좁은 화면)에 붙는 보조 링크. */
@@ -37,8 +38,8 @@ export function IntroSectionHeading({ id, eyebrow, title, body, action, classNam
   return (
     <div className={cx("flex flex-wrap items-end justify-between gap-x-6 gap-y-3", className)}>
       <div className="min-w-0 max-w-3xl">
-        <p className="eyebrow text-accent [word-break:keep-all]">{eyebrow}</p>
-        <h2 id={id} tabIndex={-1} className={cx("mt-2 text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl", INTRO_SCROLL_MARGIN)}>{title}</h2>
+        {eyebrow ? <p className="eyebrow text-fg-2 [word-break:keep-all]">{eyebrow}</p> : null}
+        <h2 id={id} tabIndex={-1} className={cx(eyebrow ? "mt-2" : null, "text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl", INTRO_SCROLL_MARGIN)}>{title}</h2>
         {body ? <p className="mt-3 max-w-[38rem] break-keep text-base leading-7 text-fg-2">{body}</p> : null}
       </div>
       {action}

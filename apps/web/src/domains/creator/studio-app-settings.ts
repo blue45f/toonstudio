@@ -15,6 +15,12 @@ import {
   type StudioToolHintMode,
 } from "./studio-tool-hint-preferences";
 import {
+  isLegacyStudioAppSettingsRecord,
+  normalizeStudioInputGestureFields,
+  normalizeStudioWheelAction,
+  STUDIO_APP_SETTINGS_SCHEMA_VERSION,
+} from "./input-settings/studio-input-settings-migration";
+import {
   DEFAULT_STUDIO_UI_DENSITY_MODE,
   normalizeStudioUiDensityMode,
   type StudioUiDensityMode,
@@ -150,8 +156,13 @@ export type StudioShortcutActionId = (typeof STUDIO_SHORTCUT_ACTIONS)[number]["i
 export type StudioMouseWheelAction = "zoom" | "pan" | "brush-size";
 export type StudioMouseButtonAction = "pan" | "zoom" | "eyedropper" | "context" | "none";
 export type StudioTouchOneFinger = "draw" | "pan" | "none";
-export type StudioTouchTwoFinger = "pan-zoom" | "undo-redo";
-export type StudioTouchThreeFinger = "undo" | "toggle-ui" | "none";
+/** 두 손가락 끌기. `"undo-redo"`는 1판 저장값 전용이며 정규화하면 `"none"`+톡 되돌리기로 바뀐다. */
+export type StudioTouchTwoFinger = "pan-zoom" | "none" | "undo-redo";
+export type StudioTouchTwoFingerTap = "undo" | "none";
+export type StudioTouchThreeFinger = "redo" | "undo" | "toggle-ui" | "none";
+/** 도구 아이콘 모양. 선 글리프 한 가지다(예전 저장값 `"illustrated"`도 읽을 때 `"line"`으로 바뀐다). */
+export type StudioToolIconStyle = "line";
+export { STUDIO_APP_SETTINGS_SCHEMA_VERSION };
 export type StudioBrushCursorStyle = "outline" | "dot" | "none";
 
 export type StudioToolbarView = "single" | "double" | "list";
@@ -174,6 +185,8 @@ export interface StudioToolbarPreferences {
 }
 
 export type StudioAppSettings = {
+  /** 저장 형식 판. 없으면 1판으로 보고 이행한다(`input-settings/studio-input-settings-migration`). */
+  schemaVersion?: typeof STUDIO_APP_SETTINGS_SCHEMA_VERSION;
   general: {
     densityMode: StudioUiDensityMode;
     toolHintMode: StudioToolHintMode;
@@ -183,6 +196,7 @@ export type StudioAppSettings = {
     /** Show the transient pointer-to-ink tether while an input stabilizer is visibly trailing. */
     showStrokeGuide: boolean;
     confirmBeforeClearLayer: boolean;
+    toolIconStyle?: StudioToolIconStyle;
   };
   /** actionId → key chord string (e.g. "Mod+Shift+Z", "B"). Empty = unbound. */
   shortcuts: Record<StudioShortcutActionId, string>;
@@ -195,6 +209,8 @@ export type StudioAppSettings = {
   touch: {
     oneFingerDrag: StudioTouchOneFinger;
     twoFinger: StudioTouchTwoFinger;
+    /** 두 손가락 톡. 정규화된 설정에는 항상 있다. */
+    twoFingerTap?: StudioTouchTwoFingerTap;
     threeFinger: StudioTouchThreeFinger;
     palmRejection: boolean;
     toolHintHoldMs: number;
@@ -248,6 +264,7 @@ export function defaultStudioShortcuts(): Record<StudioShortcutActionId, string>
 
 export function defaultStudioAppSettings(): StudioAppSettings {
   return {
+    schemaVersion: STUDIO_APP_SETTINGS_SCHEMA_VERSION,
     general: {
       densityMode: DEFAULT_STUDIO_UI_DENSITY_MODE,
       toolHintMode: DEFAULT_STUDIO_TOOL_HINT_MODE,
@@ -258,10 +275,12 @@ export function defaultStudioAppSettings(): StudioAppSettings {
       // the guide explicitly; zero-cost drawing remains the default on mouse, pen and mobile.
       showStrokeGuide: false,
       confirmBeforeClearLayer: true,
+      toolIconStyle: "line",
     },
     shortcuts: defaultStudioShortcuts(),
     mouse: {
-      wheel: "zoom",
+      // 새 사용자: 휠=위아래 이동, ⌘/Ctrl+휠·트랙패드 핀치=확대. 1판 저장값은 확대를 유지한다.
+      wheel: "pan",
       reverseWheel: false,
       middleButton: "pan",
       rightButton: "context",
@@ -269,7 +288,8 @@ export function defaultStudioAppSettings(): StudioAppSettings {
     touch: {
       oneFingerDrag: "draw",
       twoFinger: "pan-zoom",
-      threeFinger: "undo",
+      twoFingerTap: "undo",
+      threeFinger: "redo",
       palmRejection: true,
       toolHintHoldMs: DEFAULT_STUDIO_TOOL_HINT_TOUCH_HOLD_MS,
     },
@@ -558,6 +578,7 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
   const toolbar = (record.toolbar && typeof record.toolbar === "object" ? record.toolbar : {}) as Record<string, unknown>;
   const grids = (record.grids && typeof record.grids === "object" ? record.grids : {}) as Record<string, unknown>;
   const other = (record.other && typeof record.other === "object" ? record.other : {}) as Record<string, unknown>;
+  const legacy = isLegacyStudioAppSettingsRecord(record);
 
   const pixelSize = asNum(grids.pixelGridSize, defaults.grids.pixelGridSize, 10, 200);
   const nearest = PIXEL_GRID_SIZES.reduce((best, size) =>
@@ -565,6 +586,7 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
   );
 
   return {
+    schemaVersion: STUDIO_APP_SETTINGS_SCHEMA_VERSION,
     general: {
       densityMode: normalizeStudioUiDensityMode(general.densityMode ?? defaults.general.densityMode),
       toolHintMode: normalizeStudioToolHintMode(general.toolHintMode, general.showToolHints),
@@ -580,10 +602,11 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
         general.confirmBeforeClearLayer,
         defaults.general.confirmBeforeClearLayer
       ),
+      toolIconStyle: "line",
     },
     shortcuts: normalizeStudioShortcuts(record.shortcuts),
     mouse: {
-      wheel: asEnum(mouse.wheel, ["zoom", "pan", "brush-size"] as const, defaults.mouse.wheel),
+      wheel: normalizeStudioWheelAction(mouse.wheel, legacy, defaults.mouse.wheel),
       reverseWheel: asBool(mouse.reverseWheel, defaults.mouse.reverseWheel),
       middleButton: asEnum(
         mouse.middleButton,
@@ -598,8 +621,11 @@ export function normalizeStudioAppSettings(value?: unknown): StudioAppSettings {
     },
     touch: {
       oneFingerDrag: asEnum(touch.oneFingerDrag, ["draw", "pan", "none"] as const, defaults.touch.oneFingerDrag),
-      twoFinger: asEnum(touch.twoFinger, ["pan-zoom", "undo-redo"] as const, defaults.touch.twoFinger),
-      threeFinger: asEnum(touch.threeFinger, ["undo", "toggle-ui", "none"] as const, defaults.touch.threeFinger),
+      ...normalizeStudioInputGestureFields(touch, legacy, {
+        twoFinger: defaults.touch.twoFinger,
+        twoFingerTap: defaults.touch.twoFingerTap ?? "undo",
+        threeFinger: defaults.touch.threeFinger,
+      }),
       palmRejection: asBool(touch.palmRejection, defaults.touch.palmRejection),
       toolHintHoldMs: normalizeStudioToolHintTouchHoldMs(touch.toolHintHoldMs),
     },

@@ -24,6 +24,11 @@ vi.mock("@/platform/collaboration-client", () => ({
   collaborationClient: { list, save: vi.fn(async () => undefined) },
 }));
 
+// 하단 묶음 시험은 진입 구조만 본다. 광장 패널은 가짜로 바꿔 끼운다.
+vi.mock("./hiring/MmorpgRecruitmentPlazaPanel", () => ({
+  MmorpgRecruitmentPlazaPanel: () => <div data-testid="plaza-spatial-floor-canvas" />,
+}));
+
 function LocationProbe() {
   const location = useLocation();
   return <output data-testid="collab-location">{location.pathname}{location.search}</output>;
@@ -192,27 +197,57 @@ describe("CollaborationQuickMatchStrip + CollaborationBoardPage integration", ()
     expect(screen.queryByTestId("collaboration-quick-match-active-guide")).toBeNull();
   });
 
-  it("하단 5개 고급 도구는 빠른 이동 네비게이션과 점진적 공개로 정리되며 필수 실시간 패널은 기본 노출을 유지한다", () => {
+  it("하단 협업 도구는 넷을 접어 두고, 구인 광장은 같은 모양의 한 줄 단추로 광장 보기를 연다", () => {
     renderBoard();
 
+    // 데이터 5개는 그대로다. 광장만 접힘 상자 대신 보기로 데려가는 단추가 된다.
     expect(COLLABORATION_ADVANCED_SUITES).toHaveLength(5);
+    const hub = screen.getByTestId("collaboration-advanced-suites-hub");
     const crewDetails = screen.getByTestId("collab-suite-disclosure-crew-planner") as HTMLDetailsElement;
     const quoteDetails = screen.getByTestId("collab-suite-disclosure-instant-quote") as HTMLDetailsElement;
     const huddleDetails = screen.getByTestId("collab-suite-disclosure-topic-huddle") as HTMLDetailsElement;
-    const plazaDetails = screen.getByTestId("collab-suite-disclosure-recruitment-plaza") as HTMLDetailsElement;
     const rbacDetails = screen.getByTestId("collab-suite-disclosure-security-rbac") as HTMLDetailsElement;
+    expect(hub.querySelectorAll("details.collab-suite-disclosure")).toHaveLength(4);
+    expect(screen.queryByTestId("collab-suite-disclosure-recruitment-plaza")).toBeNull();
 
     expect(crewDetails.open).toBe(false);
     expect(quoteDetails.open).toBe(false);
     expect(huddleDetails.open).toBe(false);
-    expect(plazaDetails.open).toBe(true);
-    expect(rbacDetails.open).toBe(true);
+    expect(rbacDetails.open).toBe(false);
+    // 접힌 상자 안에서라도 광장을 미리 마운트하지 않는다.
+    expect(screen.queryByTestId("plaza-spatial-floor-canvas")).toBeNull();
 
-    expect(screen.getByRole("region", { name: "MMORPG 구인 광장 실시간 매칭" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "보안 역할별 롤 및 권한 관리 패널" })).toBeTruthy();
+    // 한 줄 단추는 묶음 안 원래 자리(회차별 대화방과 역할별 권한 사이)에 있다.
+    const plazaRow = screen.getByTestId("collab-suite-jump-recruitment-plaza");
+    expect(plazaRow.tagName).toBe("BUTTON");
+    expect(plazaRow.textContent).toContain("구인 광장");
+    expect(plazaRow.textContent).toContain("급한 대타와 팀 빈자리 찾기");
+    expect(plazaRow.previousElementSibling).toBe(huddleDetails);
+    expect(plazaRow.nextElementSibling).toBe(rbacDetails);
+    expect(screen.getAllByTestId("collab-suite-jump-recruitment-plaza")).toHaveLength(1);
 
     fireEvent.click(screen.getByTestId("collab-suite-jump-instant-quote"));
     expect(quoteDetails.open).toBe(true);
+    fireEvent.click(screen.getByTestId("collab-suite-jump-security-rbac"));
+    expect(rbacDetails.open).toBe(true);
+
+    fireEvent.click(plazaRow);
+    expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate?view=plaza");
+    expect(screen.getByTestId("collab-view-tab-plaza").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByTestId("plaza-spatial-floor-canvas")).toHaveLength(1);
+    expect(screen.queryByTestId("collaboration-quick-match-strip")).toBeNull();
+  });
+
+  it("빠른 이동 줄의 구인 광장 단추도 광장 보기로 바꾼다", () => {
+    renderBoard("/collaborate?type=commission&role=ink");
+
+    const nav = screen.getByRole("navigation", { name: "협업 고급 도구 빠른 이동" });
+    const plazaJump = within(nav).getByTestId("collab-suite-nav-recruitment-plaza");
+    expect(within(nav).getAllByRole("button")).toHaveLength(5);
+    fireEvent.click(plazaJump);
+    expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate?type=commission&role=ink&view=plaza");
+    expect(screen.getAllByTestId("plaza-spatial-floor-canvas")).toHaveLength(1);
+    expect(screen.queryByTestId("collab-suite-disclosure-recruitment-plaza")).toBeNull();
   });
 
   it("신규 TSX/CSS 소스에 하드코딩 HEX·금지 모션·any가 0건이고 reduced-motion을 포함한다", () => {

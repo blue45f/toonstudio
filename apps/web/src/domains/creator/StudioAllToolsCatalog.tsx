@@ -1,7 +1,7 @@
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { ArrowLeft, Pin, PinOff, Search } from "lucide-react";
-import { StudioVibrantToolArtwork } from "./canvas-chrome/StudioVibrantToolArtwork";
-import { resolveVibrantSpriteForRailTool } from "./canvas-chrome/studio-vibrant-sprite-catalog";
+import { StudioToolArtwork } from "./studio-tool-art/StudioToolArtwork";
+import { studioRailArtwork } from "./studio-tool-art/studio-rail-artwork";
 import { useId, useRef, useState } from "react";
 import { STUDIO_RAIL_TOOL_CATALOG, studioRailToolLabel, type StudioRailToolId } from "./studio-app-settings";
 import {
@@ -69,12 +69,11 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
           {bt(`전체 ${STUDIO_RAIL_TOOL_CATALOG.length}개 한눈에`, `All ${STUDIO_RAIL_TOOL_CATALOG.length} tools`)}
         </button>
         {STUDIO_CHROME_RAIL_TOOL_GROUPS.map(group => {
-          const vibrant = resolveVibrantSpriteForRailTool(group.toolIds[0]);
           const active = groupId === group.id;
           return <button key={group.id} type="button" data-studio-tool-category={group.id} aria-pressed={active}
             onClick={() => { setGroupId(active ? null : group.id); requestAnimationFrame(() => heading.current?.focus()); }}
             className={`inline-flex min-h-8 max-md:min-h-11 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${active ? "border-accent bg-accent-soft font-bold" : "border-line bg-card hover:bg-raised"}`}>
-            <StudioVibrantToolArtwork spriteId={vibrant.spriteId} accent={vibrant.accent} size={22} active={active} />
+            <StudioToolArtwork tool={studioRailArtwork[group.toolIds[0]]} className="studio-catalog-category-art" />
             <span><strong className="font-semibold">{groupLabel(group.id, group.labelKo)}</strong> <small className="text-fg-2">{bt(`${group.toolIds.length}개 도구`, `${group.toolIds.length} tools`)}</small></span>
           </button>;
         })}
@@ -108,11 +107,7 @@ export function StudioAllToolsCatalog({ definitions, pinned, fixed = [], query, 
                 onClick={(event) => { if (definition.disabled) return; definition.onClick?.(event); onUsed(); }}
                 onFocus={definition.onFocus} onPointerEnter={definition.onPointerEnter}
                 className="flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-2.5 text-left text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent">
-                <StudioVibrantToolArtwork
-                  spriteId={resolveVibrantSpriteForRailTool(id).spriteId}
-                  accent={resolveVibrantSpriteForRailTool(id).accent}
-                  size={26}
-                />
+                <StudioToolArtwork tool={studioRailArtwork[id]} className="studio-catalog-row-art mt-0.5" />
                 <span className="min-w-0 flex-1"><span className="block">{label}</span>
                   {definition.disabled ? <span id={`${rootId}-${id}-reason`} className="mt-1 block text-xs leading-relaxed text-fg-2">{definition.unavailableReason ?? "선택 항목과 편집 권한을 확인하세요."}</span> : null}
                 </span>

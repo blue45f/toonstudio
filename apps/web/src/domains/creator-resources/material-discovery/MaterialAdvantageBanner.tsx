@@ -3,11 +3,8 @@ import {
   Check,
   ChevronDown,
   Layers3,
-  MousePointerClick,
   Move3d,
   Paintbrush,
-  Plug2,
-  ShieldCheck,
   Sun,
   Volume2,
   type LucideIcon,
@@ -17,10 +14,10 @@ import { Link, useInRouterContext } from "react-router-dom";
 
 import { HorizontalScrollRail } from "@/shared/components/HorizontalScrollRail";
 import { prefersHorizontalReducedMotion } from "@/shared/lib/horizontal-scroll-ergonomics";
+import { useI18n } from "@/shared/lib/i18n";
 
 import { RESOURCE_BUTTON } from "../navigation";
 import { MaterialHomeSpotlight } from "./MaterialHomeSpotlight";
-import { useCountUp } from "./useCountUp";
 import "./material-discovery.css";
 
 interface QuickCategoryJump {
@@ -87,24 +84,6 @@ const QUICK_CATEGORY_JUMPS: readonly QuickCategoryJump[] = [
   },
 ];
 
-const WORKFLOW_PILLARS = [
-  {
-    step: "01",
-    title: "통합 한글 검색",
-    detail: "3D 배경 · 브러시 · 텍스처 · 포즈 · 효과음을 탭 이동 없이 한 흐름에서 탐색",
-  },
-  {
-    step: "02",
-    title: "상업 라이선스 자동 검증",
-    detail: "CC0 조건·원작자 출처·상업 이용 확인 항목을 명세서로 자동 정리",
-  },
-  {
-    step: "03",
-    title: "캔버스 1클릭 투입",
-    detail: "장면 보드에 담아두고 스튜디오 캔버스로 클릭 한 번에 바로 전달",
-  },
-] as const;
-
 function SafeBannerLink({
   href,
   className,
@@ -144,9 +123,8 @@ function SafeBannerLink({
 }
 
 /**
- * 소재 페이지 상단 히어로 배너.
- * 경쟁사에 없는 ToonStudio 통합 소재 검색(3D 배경·브러시·텍스처·포즈·효과음·상업 라이선스 자동 검증·캔버스 1클릭 투입)과
- * 빠른 유형 점프 칩을 OKLCH 스펙트럼 비주얼로 부각한다.
+ * 소재 페이지 머리 — 무엇을 찾을 수 있는지(제공처·개수·라이선스)를 사실대로 한 문단으로,
+ * 그 아래 소재 유형 바로가기와 행동 단추. 장식 띠·번호 카드·숫자 올라가는 연출은 걷었다.
  */
 export function MaterialAdvantageBanner({
   assetCount,
@@ -155,17 +133,9 @@ export function MaterialAdvantageBanner({
   assetCount: number;
   providerCount: number;
 }) {
-  const assets = useCountUp(assetCount);
-  const providers = useCountUp(providerCount);
   const inRouter = useInRouterContext();
+  const isKo = useI18n((state) => state.lang).startsWith("ko");
   const [spotlightOpen, setSpotlightOpen] = useState(false);
-  const points = [
-    { icon: Layers3, text: "유료 생성 API 없이 바로 쓰는 CC0 실측 소재" },
-    { icon: Plug2, text: "Poly Haven·ambientCG 공식 오픈 API 연동, 한글 검색 지원" },
-    { icon: ShieldCheck, text: "상업 라이선스 자동 검증과 출처 명세서 내보내기 기본 포함" },
-    { icon: MousePointerClick, text: "클릭 한 번으로 장면 보드에 담고 스튜디오 캔버스로" },
-  ];
-
   const scrollSearchIntoView = () => {
     const target = document.querySelector("#material-search");
     target?.scrollIntoView?.({
@@ -180,38 +150,17 @@ export function MaterialAdvantageBanner({
       aria-labelledby="md-advantage-title"
       data-testid="material-advantage-banner"
     >
-      <div className="md-advantage-ribbon" aria-hidden="true" />
-
       <div className="md-advantage-head">
-        <div className="md-advantage-kicker-row">
-          <p className="md-advantage-eyebrow">WHY TOONSTUDIO MATERIALS</p>
-          <span className="md-license-badge">
-            <ShieldCheck size={14} aria-hidden="true" />
-            상업 라이선스 자동 검증 · CC0
-          </span>
-        </div>
-        <h2 id="md-advantage-title" className="mt-2 text-xl font-bold sm:text-2xl">
-          배경·소품 고민은 여기서 끝내세요
+        <h2 id="md-advantage-title" className="text-xl font-bold sm:text-2xl">
+          {isKo ? "CC0 배경·소품 찾기" : "Find CC0 backgrounds and props"}
         </h2>
-        <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
-          경쟁사처럼 3D·텍스처·브러시·포즈·효과음 사이트를 따로 돌며 라이선스를 수동 확인할 필요가
-          없어요. ToonStudio 통합 소재 검색은 찾은 자료의 상업 라이선스를 자동 검증해 장면 보드에
-          담고, 원클릭으로 스튜디오 캔버스에 바로 투입해요. 가입·API 키·카드 등록이 필요 없어요.
-        </p>
-      </div>
-
-      <div className="md-advantage-workflow" role="list" aria-label="ToonStudio 통합 소재 검색 핵심 강점">
-        {WORKFLOW_PILLARS.map((pillar) => (
-          <div key={pillar.step} className="md-advantage-pillar" role="listitem">
-            <span className="md-advantage-step" aria-hidden="true">
-              {pillar.step}
-            </span>
-            <div>
-              <strong>{pillar.title}</strong>
-              <p>{pillar.detail}</p>
-            </div>
-          </div>
-        ))}
+        {isKo ? <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
+          Poly Haven·ambientCG 공개 자료 <strong className="tabular-nums text-fg">{assetCount.toLocaleString("ko-KR")}개</strong>(제공처 {providerCount}곳)를
+          한글로 찾을 수 있어요. 모두 CC0라 상업 작품에도 쓸 수 있고, 담은 소재의 출처는 명세서로 정리돼요.
+        </p> : <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
+          Search <strong className="tabular-nums text-fg">{assetCount.toLocaleString("en-US")}</strong> public Poly Haven and ambientCG assets ({providerCount} sources)
+          in Korean or English. All are CC0, so you can use them in commercial work, and the sources of what you pick go into a credits sheet.
+        </p>}
       </div>
 
       <div className="md-advantage-jump-section">
@@ -249,41 +198,13 @@ export function MaterialAdvantageBanner({
         </HorizontalScrollRail>
       </div>
 
-      <div className="md-advantage-stats" role="list" aria-label="소재 도감 핵심 수치">
-        <div className="md-advantage-stat" role="listitem">
-          <strong aria-label={`무료 소재 ${assetCount}개`}>{assets.toLocaleString("ko-KR")}+</strong>
-          <span>무료 CC0 소재</span>
-        </div>
-        <div className="md-advantage-stat" role="listitem">
-          <strong aria-label={`오픈 API 제공처 ${providerCount}곳`}>{providers}</strong>
-          <span>오픈 API 제공처</span>
-        </div>
-        <div className="md-advantage-stat" role="listitem">
-          <strong>CC0 검증</strong>
-          <span>상업 라이선스 자동 확인</span>
-        </div>
-        <div className="md-advantage-stat" role="listitem">
-          <strong>1-click</strong>
-          <span>스튜디오로 보내기</span>
-        </div>
-      </div>
-
-      <ul className="md-advantage-points">
-        {points.map(({ icon: Icon, text }) => (
-          <li key={text}>
-            <Icon size={16} aria-hidden="true" />
-            {text}
-          </li>
-        ))}
-      </ul>
-
       <div className="flex flex-wrap gap-2">
         <a
           className={`${RESOURCE_BUTTON} border-accent bg-accent text-on-accent hover:bg-accent-2`}
           href="#material-search"
         >
           <Check size={15} aria-hidden="true" />
-          지금 소재 찾아보기
+          소재 찾기
         </a>
         <a className={RESOURCE_BUTTON} href="#material-board">
           장면 소재 목록 열기

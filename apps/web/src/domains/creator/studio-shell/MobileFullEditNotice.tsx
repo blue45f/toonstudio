@@ -122,7 +122,8 @@ function MobileFullEditNoticeContent({
       data-studio-shortcut-boundary="true"
       aria-label={bt("모바일 편집 안내", "Mobile editing notice")}
       className={cn(
-        "fixed z-[90] flex flex-col overflow-hidden rounded-2xl border border-line bg-card/95 text-fg shadow-lg backdrop-blur-md",
+        "fixed z-[90] flex flex-col overflow-hidden rounded-lg border border-line bg-panel text-fg",
+        !compact && "shadow-[var(--elevation-2)]",
         compact ? "right-3 max-w-[calc(100vw-1.5rem)] max-[429px]:left-3 max-[429px]:right-auto" : "inset-x-3 mx-auto max-w-lg",
       )}
       style={{
@@ -138,9 +139,9 @@ function MobileFullEditNoticeContent({
           aria-controls={detailsId}
           onClick={() => { if (expanded && returnTriggerRef.current) close(); else setExpanded((value) => !value); }}
           onKeyDown={handleEscape}
-          className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left text-sm font-bold hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent motion-reduce:transition-none"
+          className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-sm font-semibold hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent motion-reduce:transition-none"
         >
-          <MonitorSmartphone className="size-4 shrink-0 text-accent" aria-hidden="true" />
+          <MonitorSmartphone className="size-4 shrink-0 text-fg-2" aria-hidden="true" />
           <span>{bt("기기 안내", "Device guide")}</span>
           {" "}
           {!compact ? <span className="text-xs font-normal text-fg-2">{expanded ? bt("접기", "Collapse") : bt("가능한 작업 보기", "View available tasks")}</span> : null}
@@ -152,7 +153,7 @@ function MobileFullEditNoticeContent({
             onClick={close}
             onKeyDown={handleEscape}
             aria-label={bt("모바일 편집 안내 닫기", "Dismiss mobile editing notice")}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent motion-reduce:transition-none"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent motion-reduce:transition-none"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -196,7 +197,7 @@ function MobileFullEditNoticeContent({
             type="button"
             onClick={close}
             onKeyDown={handleEscape}
-            className="my-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-3 text-sm font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent motion-reduce:transition-none"
+            className="my-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-accent px-3 text-sm font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent motion-reduce:transition-none"
           >
             {bt("안내 접고 계속하기", "Close guide and continue")}
           </button>

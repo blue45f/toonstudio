@@ -46,13 +46,14 @@ function PanelAction({ href, label }: { href: string; label: string }) {
 }
 
 function InsightsPageHeading() {
+  const b = useBilingual("domains.catalog.InsightsPage");
   return (
     <header className="mb-4 max-w-xl">
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        이야기의 지형을 읽다
+        {b("작품 트렌드", "Story trends")}
       </h1>
       <p className="mt-1 text-sm leading-relaxed text-fg-2">
-        수록작 전체를 가로질러 장르·플랫폼·평점·가격·어댑테이션을 집계했어요.
+        {b("수록작의 장르·플랫폼·평점·가격·영상화 현황을 모았어요.", "Genre, platform, rating, pricing and adaptation figures across the catalog.")}
       </p>
     </header>
   );
@@ -136,7 +137,7 @@ export function InsightsPage() {
         <Container size="wide" className="py-6">
           <SiteContextualSubNav pathnameOverride="/insights" className="mb-3" />
           <header>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">이야기의 지형을 읽다</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{b("작품 트렌드", "Story trends")}</h1>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">{b("장르, 평점, 플랫폼은 수집한 실데이터이고, 트렌드, 완독률, 몰입 지수는 추정값(≈)이에요.", "Genres, ratings and platforms use collected data; trends, completion and immersion are estimates (≈).")}</p>
           </header>
           <dl className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3">
@@ -165,7 +166,6 @@ export function InsightsPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
           <Panel
             className="lg:col-span-3 lg:row-span-2"
-            eyebrow="GENRE LANDSCAPE"
             title="장르 분포 & 평균 평점"
             aside={<Badge tone="neutral">{genreRows.length}개 장르</Badge>}
             insight={
@@ -197,7 +197,6 @@ export function InsightsPage() {
 
           <Panel
             className="lg:col-span-3"
-            eyebrow="FORMAT FACE-OFF"
             title="웹툰 vs 웹소설"
             insight={
               <>
@@ -229,7 +228,6 @@ export function InsightsPage() {
 
           <Panel
             className="lg:col-span-3"
-            eyebrow="ADAPTATION INDEX"
             title="원작 → 웹툰 파이프라인"
             insight={
               <>
@@ -259,7 +257,6 @@ export function InsightsPage() {
 
           <Panel
             className="lg:col-span-2"
-            eyebrow="PLATFORM MAP"
             title="플랫폼 지형도"
             insight={
               <>
@@ -287,7 +284,6 @@ export function InsightsPage() {
 
           <Panel
             className="lg:col-span-2"
-            eyebrow="RELEASE TREND"
             title="연도별 신작 추이"
             insight={
               <>
@@ -306,7 +302,6 @@ export function InsightsPage() {
 
           <Panel
             className="lg:col-span-2"
-            eyebrow="RATING SPREAD"
             title="전체 평점 분포"
             aside={
               <div className="text-right">
@@ -327,7 +322,6 @@ export function InsightsPage() {
 
           <Panel
             className="lg:col-span-3"
-            eyebrow="PRICING MODEL"
             title="가격 모델 분포"
             insight={
               <>
@@ -350,7 +344,7 @@ export function InsightsPage() {
             />
           </Panel>
 
-          <Panel className="lg:col-span-3" eyebrow="TAG CLOUD" title="독자 코드 TOP" insight="태그는 검색과 추천의 공통 언어로 사용돼요."
+          <Panel className="lg:col-span-3" title="독자 코드 TOP" insight="태그는 검색과 추천의 공통 언어로 사용돼요."
             action={
               topTag ? (
                 <PanelAction
@@ -363,7 +357,7 @@ export function InsightsPage() {
             <TagCloud tags={tags.slice(0, 28)} />
           </Panel>
 
-          <Panel className="lg:col-span-3" eyebrow="TRENDING" title="급상승 신호 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="랭킹의 급상승 축과 함께 읽으면 현재 시장의 온도를 빠르게 볼 수 있어요."
+          <Panel className="lg:col-span-3" title="급상승 신호 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="랭킹의 급상승 축과 함께 읽으면 현재 시장의 온도를 빠르게 볼 수 있어요."
             action={<PanelAction href="/ranking?axis=trending" label="급상승 랭킹 보기" />}
           >
             <BarList
@@ -378,7 +372,7 @@ export function InsightsPage() {
             />
           </Panel>
 
-          <Panel className="lg:col-span-3" eyebrow="BINGE" title="완독률 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="정주행 만족도가 높은 작품은 장기 추천에서 더 높은 가중치를 받아요."
+          <Panel className="lg:col-span-3" title="완독률 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="정주행 만족도가 높은 작품은 장기 추천에서 더 높은 가중치를 받아요."
             action={<PanelAction href="/ranking?axis=binge" label="몰입작 랭킹 보기" />}
           >
             <BarList

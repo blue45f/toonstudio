@@ -32,7 +32,7 @@ export function WorkspaceBrand({
 }) {
   const korean = useI18n((state) => state.lang.startsWith("ko"));
   const destination = href.split(/[?#]/u)[0] === "/studio"
-    ? (korean ? "내 프로젝트" : "My projects")
+    ? (korean ? "내 작업" : "My work")
     : (korean ? "홈" : "home");
   return <Link href={href} className="workspace-brand" data-compact={compact || undefined}>
     <ToonStudioMark className="workspace-brand-mark" />

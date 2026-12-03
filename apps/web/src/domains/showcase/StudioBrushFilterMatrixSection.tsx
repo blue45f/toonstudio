@@ -1,4 +1,4 @@
-import { Box, Brush, Gauge, Layers, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -60,10 +60,6 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-              <Brush size={14} aria-hidden="true" />
-              <span>502 FREE BRUSHES (640 REGISTERED) · 183 FREE FILTERS · COMPETITOR DEEP DIVE</span>
-            </p>
             <h2 id="bf-matrix-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
               {locale === "ko"
                 ? "무료 기본 브러시 502종 · 무료 필터 183종 글로벌 경쟁사 정밀 대조"
@@ -225,10 +221,6 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         data-testid="studio-nextgen-capabilities-section"
         className="rounded-3xl border border-line bg-panel p-5 sm:p-6"
       >
-        <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-          <Layers size={14} aria-hidden="true" />
-          <span>ALL-IN-ONE STUDIO ENGINE · PPTX · DESIGN · CRDT · WEBXR · UHD 8K</span>
-        </p>
         <h2 id="nextgen-capabilities-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
           {locale === "ko"
             ? "드로잉을 넘어선 올인원 스튜디오 6대 핵심 역량"
@@ -284,10 +276,6 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         aria-labelledby="quant-perf-heading"
         className="rounded-3xl border border-line bg-panel p-5 sm:p-6"
       >
-        <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-          <Gauge size={14} aria-hidden="true" />
-          <span>QUANTITATIVE PERFORMANCE · UHD EDGE · FEEL · LONG-SESSION STABILITY</span>
-        </p>
         <h2 id="quant-perf-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
           {locale === "ko"
             ? "성능 · 초고해상도 엣지 · 필기감 · 장시간 안정성 실측 정량 지표"
@@ -326,10 +314,6 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         aria-labelledby="shaper-3d-heading"
         className="rounded-3xl border border-line bg-panel p-5 sm:p-6"
       >
-        <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-          <Box size={14} aria-hidden="true" />
-          <span>3D CHARACTER STUDIO — CANDID GAP & BREAKTHROUGH PLAN</span>
-        </p>
         <h2 id="shaper-3d-heading" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
           {locale === "ko"
             ? "3D 캐릭터 작업실 모델링 품질 진단 및 VRoid · CC4 추월 4대 핵심 방안"

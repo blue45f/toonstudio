@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { act, cleanup, render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -77,6 +77,20 @@ describe("WorkspaceHomeRoute", () => {
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "로그인하기" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /게스트로 시작하기/ })).toBeTruthy();
+  });
+
+  it("gives the header-less gate its own exits and no decorative art or kicker", () => {
+    renderWithSession(visitorSession, "/home");
+    const exits = screen.getByRole("navigation", { name: "다른 곳으로 가기" });
+    expect(within(exits).getByRole("link", { name: "홈으로" }).getAttribute("href")).toBe("/");
+    expect(within(exits).getByRole("link", { name: "내 작업 열기" }).getAttribute("href")).toBe("/studio");
+    // 짧은 글자 링크('홈으로')도 누르는 면이 44×44px 아래로 줄지 않아야 한다.
+    for (const link of within(exits).getAllByRole("link")) {
+      expect(link.className.split(/\s+/u)).toEqual(expect.arrayContaining(["min-h-11", "min-w-11"]));
+    }
+    const gate = screen.getByRole("heading", { name: "창작 공간에 오신 것을 환영해요" }).closest("section");
+    expect(gate?.querySelector("img, picture")).toBeNull();
+    expect(gate?.textContent).not.toContain("TOONSTUDIO");
   });
 
   it("lets guests straight into the workspace with a banner", () => {

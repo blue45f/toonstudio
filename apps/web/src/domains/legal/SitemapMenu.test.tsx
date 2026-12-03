@@ -42,7 +42,7 @@ describe("모바일 목적별 메뉴", () => {
     },
   );
 
-  it("첫 화면은 두 고정 행동·실시간 초성/동의어 검색·0클릭 전 기능 도메인 그리드·일곱 목적 메뉴를 함께 제공한다", () => {
+  it("첫 화면은 두 고정 행동·초성/동의어 검색·목적별 기능 목록·일곱 목적 메뉴를 함께 제공한다", () => {
     renderMenu();
     expect(screen.getByRole("heading", { level: 1, name: "무엇을 하고 싶으세요?" })).toBeTruthy();
     const start = screen.getByRole("navigation", { name: "바로 시작" });
@@ -56,7 +56,7 @@ describe("모바일 목적별 메뉴", () => {
 
     const inlineSearch = screen.getByTestId("sitemap-inline-search");
     fireEvent.change(inlineSearch, { target: { value: "ㅁㅍㅅ" } });
-    expect(within(screen.getByTestId("sitemap-zero-click-directory")).getByRole("link", { name: /WGSL 마스터 브러시 랩/ })).toBeTruthy();
+    expect(within(screen.getByTestId("sitemap-zero-click-directory")).getByRole("link", { name: /브러시 만들기/ })).toBeTruthy();
     fireEvent.keyDown(inlineSearch, { key: "Escape" });
     expect((inlineSearch as HTMLInputElement).value).toBe("");
   });

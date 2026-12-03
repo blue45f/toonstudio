@@ -50,7 +50,8 @@ describe("research desk catalog", () => {
       expect(recipe.steps.length).toBeGreaterThanOrEqual(2);
       expect(recipe.steps.length).toBeLessThanOrEqual(3);
       expect(recipe.finish.href.startsWith("/studio")).toBe(true);
-      expect(recipe.art.startsWith("/brand/")).toBe(true);
+      // 생성형 예시 그림은 걷었다 — 카드는 제목·한 줄·단계 링크만으로 읽힌다.
+      expect("art" in recipe).toBe(false);
     }
     // 3D 배경 = HDRI 조명 + PBR 재질 + 소품 모델.
     const bg3d = RESEARCH_RECIPES.find((recipe) => recipe.id === "bg3d");

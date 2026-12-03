@@ -1,106 +1,45 @@
-/* 요금제 3초 작업 스타일 맞춤 등급 진단기 — OKLCH 스펙트럼 + 320px 안전 레이아웃 */
+/* 요금제 작업 방식 맞춤 등급 찾기 — 평평한 면 + 320px 안전 레이아웃 */
 
 .pricing-matcher {
-  --matcher-tone: var(--color-good);
+  --matcher-tone: var(--color-accent);
   position: relative;
-  overflow: hidden;
-  border-radius: 1.25rem;
-  border: 1px solid color-mix(in oklch, var(--matcher-tone) 42%, var(--color-line));
-  background:
-    radial-gradient(
-      ellipse 60% 80% at 96% 0%,
-      color-mix(in oklch, var(--matcher-tone) 12%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 50% 80% at 6% 100%,
-      color-mix(in oklch, var(--color-cool) 8%, transparent),
-      transparent 70%
-    ),
-    var(--color-panel);
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
   padding: 1rem;
 }
 
-.pricing-matcher[data-tone="good"] {
-  --matcher-tone: var(--color-good);
-}
-
-.pricing-matcher[data-tone="cool"] {
-  --matcher-tone: var(--color-cool);
-}
-
-.pricing-matcher[data-tone="accent"] {
-  --matcher-tone: var(--color-accent);
-}
-
-.pricing-matcher[data-tone="accent-2"] {
-  --matcher-tone: var(--color-accent-2);
-}
-
-.pricing-matcher::before {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    var(--color-good),
-    var(--color-cool),
-    var(--color-accent),
-    var(--color-accent-2)
-  );
-  opacity: 0.92;
-}
-
 .pricing-matcher-preset {
-  --preset-tone: var(--color-accent);
   border: 1px solid var(--color-line);
   background-color: var(--color-card);
   color: var(--color-fg-2);
   transition:
     border-color 150ms ease,
     background-color 150ms ease,
-    color 150ms ease,
-    box-shadow 160ms ease,
-    transform 160ms var(--ease-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
-}
-
-.pricing-matcher-preset[data-tone="good"] {
-  --preset-tone: var(--color-good);
-}
-
-.pricing-matcher-preset[data-tone="cool"] {
-  --preset-tone: var(--color-cool);
-}
-
-.pricing-matcher-preset[data-tone="accent"] {
-  --preset-tone: var(--color-accent);
-}
-
-.pricing-matcher-preset[data-tone="accent-2"] {
-  --preset-tone: var(--color-accent-2);
+    color 150ms ease;
 }
 
 .pricing-matcher-preset:hover {
-  border-color: color-mix(in oklch, var(--preset-tone) 58%, var(--color-line));
+  border-color: var(--color-line-strong);
   color: var(--color-fg);
 }
 
 .pricing-matcher-preset[aria-pressed="true"] {
-  border-color: var(--preset-tone);
-  background-color: color-mix(in oklch, var(--preset-tone) 15%, var(--color-card));
+  border-color: var(--color-accent);
   color: var(--color-fg);
-  box-shadow: 0 0 0 1px color-mix(in oklch, var(--preset-tone) 38%, transparent);
-  transform: translateY(-1px);
 }
 
 .pricing-matcher-dot {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 9999px;
-  background-color: var(--preset-tone);
+  border: 1px solid var(--color-fg-3);
   flex-shrink: 0;
+}
+
+.pricing-matcher-preset[aria-pressed="true"] .pricing-matcher-dot {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent);
 }
 
 .pricing-matcher-step-btn {
@@ -111,8 +50,7 @@
 }
 
 .pricing-matcher-step-btn:hover:not(:disabled) {
-  border-color: var(--matcher-tone);
-  background-color: color-mix(in oklch, var(--matcher-tone) 12%, var(--color-card));
+  border-color: var(--color-line-strong);
 }
 
 .pricing-matcher-step-btn:disabled {
@@ -128,19 +66,16 @@
 }
 
 .pricing-matcher-toggle[aria-pressed="true"] {
-  border-color: var(--matcher-tone);
-  background-color: color-mix(in oklch, var(--matcher-tone) 16%, var(--color-card));
+  border-color: var(--color-accent);
   color: var(--color-fg);
 }
 
 .pricing-matcher-result {
-  border: 1px solid color-mix(in oklch, var(--matcher-tone) 38%, var(--color-line));
-  background-color: color-mix(in oklch, var(--color-card) 92%, var(--color-panel));
+  border: 1px solid var(--color-line);
+  background-color: var(--color-card);
 }
 
 .pricing-matcher-plan-pill {
-  background-color: color-mix(in oklch, var(--matcher-tone) 18%, var(--color-panel));
-  border: 1px solid color-mix(in oklch, var(--matcher-tone) 48%, transparent);
   color: var(--color-fg);
 }
 
@@ -149,17 +84,16 @@
   background-color: var(--color-panel);
 }
 
+/* 채움 주 행동은 아래 Free 카드의 시작 단추 하나라, 진단 결과의 이동 링크는 테두리형이다. */
 .pricing-matcher-cta {
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
-  transition:
-    opacity 150ms ease,
-    transform 160ms var(--ease-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
+  border: 1px solid var(--color-line-strong);
+  background-color: transparent;
+  color: var(--color-fg);
+  transition: border-color 150ms ease, background-color 150ms ease;
 }
 
 .pricing-matcher-cta:hover {
-  opacity: 0.92;
-  transform: translateY(-1px);
+  background-color: var(--color-raised);
 }
 
 .pricing-matcher-preset:focus-visible,
@@ -170,24 +104,18 @@
   outline-offset: 2px;
 }
 
-/* 아래 4개 플랜 카드 실시간 매칭 하이라이트 — OKLCH 스펙트럼 링 */
+/* 아래 4개 플랜 카드 중 맞춤 등급 — 가는 테두리 하나로만 표시한다(배지 글자가 함께 말한다). */
 .pricing-plan-slot {
-  border-radius: 1.1rem;
-  transition:
-    box-shadow 200ms ease,
-    transform 200ms var(--ease-out-quint, cubic-bezier(0.22, 1, 0.36, 1));
+  border-radius: 1rem;
+  transition: box-shadow 200ms ease;
 }
 
 .pricing-plan-slot[data-matched-plan="true"] {
-  box-shadow:
-    0 0 0 2px color-mix(in oklch, var(--color-accent) 72%, var(--color-cool)),
-    0 10px 28px color-mix(in oklch, var(--color-accent) 16%, transparent);
-  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--color-fg-2);
 }
 
 .pricing-plan-matched-badge {
-  border: 1px solid color-mix(in oklch, var(--color-cool) 50%, var(--color-accent));
-  background-color: color-mix(in oklch, var(--color-cool) 16%, var(--color-card));
+  border: 1px solid var(--color-line-strong);
   color: var(--color-fg);
 }
 
@@ -198,11 +126,6 @@
   .pricing-matcher-cta,
   .pricing-plan-slot {
     transition: none;
-    transform: none;
-  }
-
-  .pricing-plan-slot[data-matched-plan="true"] {
-    transform: none;
   }
 }
 
@@ -213,10 +136,6 @@
 }
 
 @media (forced-colors: active) {
-  .pricing-matcher::before {
-    display: none;
-  }
-
   .pricing-matcher-preset[aria-pressed="true"],
   .pricing-matcher-toggle[aria-pressed="true"],
   .pricing-matcher-cta,

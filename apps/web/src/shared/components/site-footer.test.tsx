@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -42,21 +44,35 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     const links = within(footer).getAllByRole("link");
     const hrefs = new Set(links.map((link) => link.getAttribute("href")));
     const expectedDestinations = [
-      "/", "/about/principles", "/about", "/guide", "/sitemap", "/help", "/pricing", "/terms", "/privacy", "/copyright",
+      "/", "/about/principles", "/about", "/features", "/sitemap", "/help", "/pricing", "/product-tour", "/terms", "/privacy", "/copyright",
       SITE_NAVIGATION_ITEMS.make.href,
       SITE_NAVIGATION_ITEMS.research.href,
+      SITE_NAVIGATION_ITEMS.technology.href,
       ...SITE_UTILITY_NAVIGATION.map((item) => item.href),
-      ...SITE_NAVIGATION_GROUPS.flatMap((group) => group.items.filter((item) => item.id !== "technology" && item.id !== "home").map((item) => item.href)),
     ];
     for (const href of expectedDestinations) expect(hrefs.has(href), href).toBe(true);
     for (const group of SITE_NAVIGATION_GROUPS) {
       const navigation = within(footer).getByRole("navigation", { name: siteNavigationText(group.label, locale) });
-      for (const item of group.items.filter((item) => item.id !== "technology" && item.id !== "home")) {
-        // 모든 목적지는 단일 지도의 정본 라벨 그대로 노출한다 (표면별 덮어씀 없음).
-        const name = siteNavigationText(item.label, locale);
-        expect(within(navigation).getByRole("link", { name }).getAttribute("href")).toBe(item.href);
+      const groupLinks = within(navigation).getAllByRole("link");
+      // 묶음마다 링크는 다섯 개 안쪽이다(목적지 넷 + '전체 보기').
+      expect(groupLinks.length, group.id).toBeLessThanOrEqual(5);
+      const listed = group.items.filter((item) => item.href !== "/");
+      for (const link of groupLinks) {
+        const href = link.getAttribute("href");
+        if (href === `/sitemap/${group.id}`) continue;
+        // 보이는 목적지는 단일 지도의 정본 라벨 그대로다 (표면별 덮어씀 없음).
+        const item = listed.find((candidate) => candidate.href === href);
+        expect(item, `${group.id} ${href}`).toBeDefined();
+        if (item) expect(link.textContent).toBe(siteNavigationText(item.label, locale));
       }
+      // 숨긴 목적지가 있으면 그 묶음의 사이트맵으로 가는 '전체 보기'가 있다(목적지는 사이트맵이 모두 보여 준다).
+      const shownHrefs = new Set(groupLinks.map((link) => link.getAttribute("href")));
+      const hidden = listed.filter((item) => !shownHrefs.has(item.href));
+      if (hidden.length > 0) expect(shownHrefs.has(`/sitemap/${group.id}`), group.id).toBe(true);
     }
+    // 기술 비교·인프라 문서는 푸터에 늘어놓지 않는다(메뉴 검색·사이트맵에서 닿는다).
+    expect([...hrefs].filter((href) => href?.includes("benchmarks") || href === "/about/technology/infrastructure")).toEqual([]);
+    expect(footer.textContent ?? "").not.toMatch(/상상에서 첫 장면으로|From an idea to your first scene/u);
     const brand = within(footer).getByRole("link", { name: locale === "ko" ? "ToonStudio 홈" : "ToonStudio home" });
     expect(brand.getAttribute("href")).toBe("/");
     expect(brand.textContent).toBe("ToonStudio");
@@ -70,46 +86,33 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     expect(within(quick).getByRole("link", { name: "도움말" }).hasAttribute("aria-current")).toBe(false);
   });
 
-  it("푸터 앰비언트 스트립은 reduced-motion에서는 정지 포스터를 유지하고 vivid 모션에서는 경량 루프 영상을 붙인다", () => {
-    vi.stubGlobal("IntersectionObserver", class {
-      observe() {}
-      disconnect() {}
-    });
-    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
-    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-
-    let reduced = true;
-    vi.stubGlobal("matchMedia", () => ({
-      get matches() { return reduced; },
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-
-    const first = render(
-      <MemoryRouter>
-        <SiteExperienceContext.Provider value={{ mode: "vivid", setMode: () => {} }}>
-          <SiteFooter />
-        </SiteExperienceContext.Provider>
-      </MemoryRouter>,
-    );
-    const stripReduced = first.getByTestId("site-footer-ambient-strip");
-    expect(stripReduced.dataset.motion).toBe("static");
-    expect(stripReduced.querySelector("video")).toBeNull();
-    expect(stripReduced.querySelector("img")).not.toBeNull();
-    first.unmount();
-
-    reduced = false;
-    const second = render(
-      <MemoryRouter>
-        <SiteExperienceContext.Provider value={{ mode: "vivid", setMode: () => {} }}>
-          <SiteFooter />
-        </SiteExperienceContext.Provider>
-      </MemoryRouter>,
-    );
-    const stripActive = second.getByTestId("site-footer-ambient-strip");
-    expect(stripActive.dataset.motion).toBe("active");
-    const video = stripActive.querySelector<HTMLVideoElement>("video");
-    expect(video?.getAttribute("preload")).toBe("none");
-    expect(video?.getAttribute("src")).toBe("/brand/brand-clips/brand-1-dawn-studio.mp4");
+  it("푸터에는 배경 그림·영상 띠가 없고 소개 문장은 한 줄, 시작 링크는 테두리형 보조 행동이다", () => {
+    for (const locale of ["ko", "en"] as const) {
+      useI18n.getState().setLang(locale);
+      const view = render(
+        <MemoryRouter>
+          <SiteExperienceContext.Provider value={{ mode: "vivid", setMode: () => {} }}>
+            <SiteFooter />
+          </SiteExperienceContext.Provider>
+        </MemoryRouter>,
+      );
+      const footer = view.getByRole("contentinfo");
+      expect(view.queryByTestId("site-footer-ambient-strip")).toBeNull();
+      expect(footer.querySelector("video")).toBeNull();
+      // 브랜드 마크 말고는 그림이 없다.
+      expect([...footer.querySelectorAll("img")].filter((img) => !img.closest(".site-footer__brand"))).toEqual([]);
+      expect(footer.querySelector(".site-footer__story")?.textContent).toBe(
+        locale === "ko" ? "웹툰과 만화를 브라우저에서 그리는 작업실." : "A studio for drawing webtoons and comics in your browser.",
+      );
+      expect(footer.textContent ?? "").not.toMatch(/살아나요|come alive|내일의 작품/u);
+      if (locale === "en") expect(footer.querySelector(".site-footer__story-band")?.textContent ?? "").not.toMatch(/[가-힣]/u);
+      expect(footer.querySelector(".site-footer__create")?.getAttribute("href")).toBe(SITE_NAVIGATION_ITEMS.make.href);
+      view.unmount();
+    }
+    const css = readFileSync("apps/web/src/shared/components/site-footer.css", "utf8");
+    const createRule = /\.site-footer \.site-footer__create \{([^}]*)\}/u.exec(css)?.[1] ?? "";
+    expect(createRule).toContain("background: transparent");
+    expect(createRule).not.toContain("var(--color-accent)");
+    expect(css).not.toContain("ambient");
   });
 });

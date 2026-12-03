@@ -46,8 +46,34 @@ describe("메뉴와 명령 팔레트의 목적지 일치", () => {
   it("별칭을 재노출하지 않고 기존 결과의 단축키·검색어를 유지한다", () => {
     expect(new Set(PALETTE_PAGES.map((page) => page.href)).size).toBe(PALETTE_PAGES.length);
     expect(new Set(PALETTE_PAGES.map((page) => page.id)).size).toBe(PALETTE_PAGES.length);
-    for (const page of PALETTE_PAGES) expect(canonicalSitePath(page.href)).toBe(page.href);
+    // 주소 부분은 정본이다(보관함·휴지통처럼 같은 화면의 보기를 가리키는 질의 문자열만 덧붙일 수 있다).
+    for (const page of PALETTE_PAGES) {
+      const [path, query] = page.href.split("?");
+      expect(canonicalSitePath(path), page.href).toBe(path);
+      if (query !== undefined) expect(query, page.href).toMatch(/^view=(?:archived|trash)$/u);
+    }
     expect(PALETTE_PAGES.find((page) => page.id === "page-studio")?.shortcut).toEqual(["G", "S"]);
+  });
+
+  it("내 작업 첫 화면에서 접어 둔 보관함·휴지통·전문 도구를 두 언어 이름으로 찾는다", () => {
+    const expected = [
+      ["/studio?view=archived", "보관함", "archive"], ["/studio?view=trash", "휴지통", "trash"],
+      ["/studio/generate", "생성형", "generative"], ["/studio/ai-lab", "외부 AI", "runtime"],
+      ["/studio/character-convert", "캐릭터 변환", "character conversion"], ["/studio/ecosystem", "생태계", "ecosystem"],
+      ["/studio/growth-ip", "IP", "growth"], ["/studio/environment", "사용 환경", "environment"],
+      ["/studio/jobs", "처리 중", "jobs"], ["/studio/pdf-workbench", "PDF", "pdf"],
+    ] as const;
+    const english = palettePagesForLocale("en-US");
+    for (const [href, ko, en] of expected) {
+      const page = PALETTE_PAGES.find((candidate) => candidate.href === href);
+      expect(page, href).toBeDefined();
+      if (!page) continue;
+      expect(matchesCommandSearch(page.title, ko, page.keywords, page.subtitle), `${href} ${ko}`).toBe(true);
+      expect(matchesCommandSearch(page.title, en, page.keywords, page.subtitle), `${href} ${en}`).toBe(true);
+      const englishPage = english.find((candidate) => candidate.href === href);
+      expect(englishPage?.title, href).toMatch(/^[\x20-\x7e]+$/u);
+      expect(englishPage?.subtitle, href).not.toMatch(/[가-힣]/u);
+    }
   });
 
   it.each([

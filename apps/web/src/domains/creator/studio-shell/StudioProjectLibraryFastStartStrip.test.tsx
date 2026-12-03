@@ -44,5 +44,11 @@ describe("StudioProjectLibraryFastStartStrip", () => {
       expect(link.className).toContain("min-h-11");
     });
     expect(nav.textContent).not.toMatch(/WEBGPU|무손실|lossless|1초|1-second|800×/iu);
+    // 작은 시작 칸의 아이콘은 선 아이콘이다(그림 파일·칸마다 다른 색 없음).
+    expect(nav.querySelectorAll("img")).toHaveLength(0);
+    expect(nav.querySelectorAll("svg.lucide")).toHaveLength(8);
+    expect(nav.querySelector("[data-spectrum-domain]")).toBeNull();
+    // 가져오기 화면이 받지 않는 형식(.clip)을 약속하지 않는다.
+    expect(nav.textContent).not.toMatch(/CLIP|클튜/u);
   });
 });

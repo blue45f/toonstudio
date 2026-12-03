@@ -67,15 +67,14 @@ export function ResetPasswordPage() {
   };
   return (
     <AuthSplitLayout>
-      <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+      <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
         {complete ? (
           <CheckCircle2 className="size-6 text-good" aria-hidden />
         ) : (
           <KeyRound className="size-6" aria-hidden />
         )}
       </span>
-      <p className="eyebrow mt-5 text-accent">ACCOUNT</p>
-      <h1 className="mt-2 font-display text-[1.65rem] font-bold leading-snug tracking-[-0.025em] text-fg">
+      <h1 className="mt-5 font-display text-[1.65rem] font-bold leading-snug tracking-[-0.025em] text-fg">
         {t("비밀번호 재설정", "Reset your password")}
       </h1>
       {complete ? (

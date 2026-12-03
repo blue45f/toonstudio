@@ -1,16 +1,11 @@
 import {
-  Activity,
   ArrowRight,
   CheckCircle2,
   Contrast,
   Cpu,
   ExternalLink,
-  Layers,
-  MonitorSmartphone,
   RefreshCw,
-  Scale,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -83,8 +78,8 @@ export function StudioCompetitorBenchmarkPage() {
   const [highContrast, setHighContrast] = useState<boolean>(
     () => readMotionAndContrastPreferences().forcedColors,
   );
-  const [probe, setProbe] = useState<NextGenWebApiProbeReport>(() => probeBrowserNextGenWebApis());
   const [probeCount, setProbeCount] = useState(1);
+  const [probe, setProbe] = useState<NextGenWebApiProbeReport>(() => probeBrowserNextGenWebApis());
 
   useEffect(() => {
     installSpeculationRulesOnce();
@@ -151,13 +146,9 @@ export function StudioCompetitorBenchmarkPage() {
       >
         {/* 1. 비주얼 엠블럼 히어로 */}
         <header className="ts-showcase-hero rounded-3xl p-6 sm:p-8 lg:p-10">
-          <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_14rem]">
+          <div className="grid items-center gap-6">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-                <Scale size={14} aria-hidden="true" />
-                <span>{copy.eyebrow}</span>
-              </div>
-              <h1 className="mt-4 text-2xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
+              <h1 className="text-2xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
                 {copy.title}
               </h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-fg-2 sm:text-base">
@@ -187,22 +178,11 @@ export function StudioCompetitorBenchmarkPage() {
                 </button>
               </div>
             </div>
-            <div className="ts-showcase-emblem-frame mx-auto w-full max-w-[14rem] rounded-3xl p-4">
-              <img
-                src="/assets/studio/vibrant-sprites/emblem-benchmark.webp"
-                alt={copy.emblemAlt}
-                width={176}
-                height={176}
-                loading="eager"
-                decoding="async"
-                className="h-36 w-36 object-contain sm:h-40 sm:w-40"
-              />
-            </div>
           </div>
 
           <div
             data-testid="studio-benchmark-telemetry-card"
-            className="mt-8 grid gap-4 border-t border-line/70 pt-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]"
+            className="mt-8 grid gap-4 border-t border-line pt-6"
           >
             <section
               aria-label={locale === "ko" ? "9대 축 도구별 지원 분포" : "9-axis capability distribution across tools"}
@@ -210,9 +190,6 @@ export function StudioCompetitorBenchmarkPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-display text-xs font-bold tracking-[0.1em] text-accent uppercase">
-                    {locale === "ko" ? "9-AXIS CAPABILITY TELEMETRY" : "9-AXIS CAPABILITY TELEMETRY"}
-                  </p>
                   <h2 className="mt-0.5 text-sm font-bold text-fg sm:text-base">
                     {locale === "ko" ? "7종 도구 × 9대 핵심 축 실측 지원 분포" : "7 tools × 9 core axes verified coverage"}
                   </h2>
@@ -311,24 +288,6 @@ export function StudioCompetitorBenchmarkPage() {
               </dl>
             </section>
 
-            <figure className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
-              <div className="relative aspect-[16/10] w-full flex-1 overflow-hidden bg-panel">
-                <img
-                  src="/brand/atelier-process-960.webp"
-                  alt={locale === "ko" ? "웹툰 제작 9대 핵심 공정 아틀리에 일러스트" : "Atelier production process illustration across webtoon workflow stages"}
-                  width={960}
-                  height={540}
-                  loading="eager"
-                  decoding="async"
-                  className="size-full object-cover"
-                />
-              </div>
-              <figcaption className="border-t border-line/75 bg-panel/75 px-4 py-3 text-xs leading-5 text-fg-2">
-                {locale === "ko"
-                  ? "9대 공정 축과 6종 타사 강점을 코드 경로와 함께 정직하게 대조합니다."
-                  : "Candid 9-axis comparison crediting native competitor edges alongside repository evidence."}
-              </figcaption>
-            </figure>
           </div>
 
           <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-line bg-card/75 px-4 py-3 text-xs leading-5 text-fg-2">
@@ -371,10 +330,6 @@ export function StudioCompetitorBenchmarkPage() {
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold tracking-[0.1em] text-cool uppercase">
-                <Activity size={14} aria-hidden="true" />
-                <span>LIVE BROWSER TELEMETRY · #{probeCount}</span>
-              </div>
               <h2 id="benchmark-live-probe-heading" className="mt-1 text-lg font-bold text-fg sm:text-xl">
                 {copy.probeTitle}
               </h2>
@@ -397,6 +352,9 @@ export function StudioCompetitorBenchmarkPage() {
                 <RefreshCw size={14} aria-hidden="true" />
                 {copy.probeRefresh}
               </button>
+              <span className="text-xs tabular-nums text-fg-3" aria-live="polite">
+                {locale === "ko" ? `측정 ${probeCount}회` : `Check ${probeCount}`}
+              </span>
             </div>
           </div>
 
@@ -444,10 +402,6 @@ export function StudioCompetitorBenchmarkPage() {
           aria-labelledby="benchmark-persona-heading"
           className="ts-showcase-reveal space-y-4"
         >
-          <div className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-accent uppercase">
-            <Users size={14} aria-hidden="true" />
-            <span>PERSONA SPOTLIGHT</span>
-          </div>
           <h2 id="benchmark-persona-heading" className="text-xl font-bold text-fg sm:text-2xl">
             {copy.personaHeading}
           </h2>
@@ -529,10 +483,6 @@ export function StudioCompetitorBenchmarkPage() {
           aria-labelledby="benchmark-matrix-heading"
           className="ts-showcase-reveal space-y-4"
         >
-          <div className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-accent uppercase">
-            <Layers size={14} aria-hidden="true" />
-            <span>9-AXIS MATRIX</span>
-          </div>
           <h2 id="benchmark-matrix-heading" className="text-xl font-bold text-fg sm:text-2xl">
             {copy.matrixHeading}
           </h2>
@@ -629,10 +579,6 @@ export function StudioCompetitorBenchmarkPage() {
           aria-labelledby="benchmark-device-heading"
           className="ts-showcase-reveal space-y-4"
         >
-          <div className="flex items-center gap-2 text-xs font-bold tracking-[0.12em] text-cool uppercase">
-            <MonitorSmartphone size={14} aria-hidden="true" />
-            <span>MULTI-DEVICE SPRITE ECOSYSTEM</span>
-          </div>
           <h2 id="benchmark-device-heading" className="text-xl font-bold text-fg sm:text-2xl">
             {copy.deviceHeading}
           </h2>
@@ -645,17 +591,8 @@ export function StudioCompetitorBenchmarkPage() {
                 <article
                   key={device.id}
                   data-testid={`benchmark-device-card-${device.id}`}
-                  className="ts-showcase-sprite-card flex items-start gap-4 rounded-3xl p-4"
+                  className="ts-showcase-sprite-card flex items-start gap-4 rounded-xl p-4"
                 >
-                  <img
-                    src={device.spritePath}
-                    alt={pick(device.name, locale)}
-                    width={72}
-                    height={72}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-16 w-16 shrink-0 object-contain sm:h-18 sm:w-18"
-                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <h3 className="text-sm font-bold text-fg">{pick(device.name, locale)}</h3>

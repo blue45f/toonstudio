@@ -32,8 +32,21 @@ describe("space-hud & lobby responsive layout contracts", () => {
     expect(office2dCss).toContain("@media (max-width: 767.98px) and (min-height: 521px)");
   });
 
-  it("업무 시작 안내는 480px 미만에서 1열 스택과 44px 이상 터치 링크를 유지한다", () => {
-    expect(officeStartCss).toMatch(/@media\(max-width:480px\)\{[\s\S]*?\.studio-vspace-office-actions\{grid-template-columns:minmax\(0,1fr\);/u);
+  it("폰에서 작업 시작 카드는 이동 패드 윗선에서 끝나고, 남은 스크롤은 잘린 줄 대신 아래 흐림으로 알린다", () => {
+    const capped = ".space-hud:has(.space-joystick) .space-hud__slot--top-left > .studio-vspace-office-start";
+    expect(hudCss).toContain(".space-hud:has(.space-joystick) .space-hud__slot--top-left:has(> .studio-vspace-office-start) {");
+    expect(hudCss).toMatch(new RegExp(`${capped.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")} \\{[^}]*overflow-y: auto;[^}]*scroll-padding-bottom: 28px;`, "u"));
+    // 흐림 폭은 남은 스크롤 거리만큼(최대 28px) — 스크롤이 없으면 0이라 글자를 가리지 않는다.
+    expect(hudCss).toMatch(/@property --office-start-fade \{[^}]*initial-value: 0px;/u);
+    expect(hudCss).toContain("mask-image: linear-gradient(to bottom, black calc(100% - var(--office-start-fade)), transparent);");
+    expect(hudCss).toContain("animation-timeline: scroll(self);");
+    expect(hudCss).toContain("animation-range: calc(100% - 28px) 100%;");
+  });
+
+  it("업무 시작 안내는 모든 폭에서 1열 목록이고 44px 이상 터치 대상을 유지한다", () => {
+    // 균등 3열 카드 격자 대신 위에서 아래로 읽는 목록(행 높이 48px)으로 바꿨다.
+    expect(officeStartCss).toContain(".studio-vspace-office-actions{display:grid;grid-template-columns:minmax(0,1fr);");
+    expect(officeStartCss).toMatch(/\.studio-vspace-office-actions>:is\(button,a\)\{[^}]*min-height:48px;/u);
     expect(officeStartCss).toContain(".studio-vspace-role-guide__actions a{display:inline-flex;align-items:center;gap:4px;min-height:44px;");
     expect(officeStartCss).toContain(".studio-vspace-role-guide__places button{min-height:44px;");
   });

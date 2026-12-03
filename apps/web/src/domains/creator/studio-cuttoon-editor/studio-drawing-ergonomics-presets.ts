@@ -65,6 +65,11 @@ const QUICK_ACTION_JEWEL_CATEGORY_MAP: Readonly<Record<QuickMenuActionId, Studio
   "colordrop-fill": "color",
   eyedropper: "color",
   "fit-canvas": "view",
+  "cycle-stabilizer": "transform",
+  "toggle-quickshape": "transform",
+  "toggle-size-lock": "transform",
+  "cycle-symmetry": "transform",
+  "toggle-webtoon-guides": "view",
 };
 
 export function resolveJewelCategoryForQuickAction(

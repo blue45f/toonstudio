@@ -34,8 +34,7 @@ export function TopReviewedList({
 
   return (
     <div className="rounded-2xl border border-line bg-card/80 p-5">
-      <p className="text-xs font-medium text-accent">{bt("독자 대화 집계", "Most discussed")}</p>
-      <h2 className="mt-1 text-base font-semibold tracking-tight text-fg [word-break:keep-all]">
+      <h2 className="text-base font-semibold tracking-tight text-fg [word-break:keep-all]">
         {bt("가장 많이 리뷰된 작품", "Most reviewed stories")}
       </h2>
       <p className="mt-1 text-xs text-fg-3">{bt("독자들이 가장 많이 입을 연 다섯 작품", "The five stories readers talk about most")}</p>

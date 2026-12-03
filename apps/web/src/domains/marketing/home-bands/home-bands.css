@@ -1,0 +1,447 @@
+/*
+ * 공개 홈 히어로 아래 네 밴드 — 히어로와 한 벌인 어두운 무대.
+ * 무대 색과 그 위 글자는 테마와 무관한 미디어 토큰(--rd-art-scrim, --rd-on-art)을,
+ * 강조는 테마 악센트(--color-accent) 하나만 쓴다. 밴드마다 주인공은 하나.
+ */
+
+.creator-home .home-vivid > .hb-stage {
+  --hb-on: var(--rd-on-art);
+  --hb-shade: var(--rd-art-scrim);
+  --hb-soft: color-mix(in oklch, var(--hb-on) 74%, transparent);
+  --hb-faint: color-mix(in oklch, var(--hb-on) 14%, transparent);
+  --hb-raise: color-mix(in oklch, var(--hb-on) 6%, var(--hb-shade));
+  --hb-gutter: var(--home-vivid-gutter, 1rem);
+  /* 밴드 글줄의 폭은 사이트 머리의 안쪽 글줄과 같다. 로고·제목·본문이 한 세로선에 선다. */
+  --hb-content-max: calc(var(--site-content-max, var(--layout-content-standard, 82.5rem)) - 2 * var(--hb-gutter));
+  --hb-ease: var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+  display: grid;
+  inline-size: 100%;
+  margin: 0;
+  padding-block-end: clamp(1rem, 4vw, 3rem);
+  background: var(--hb-shade);
+  color: var(--hb-on);
+}
+
+.hb-band {
+  position: relative;
+  inline-size: min(100% - 2 * var(--hb-gutter), var(--hb-content-max));
+  margin-inline: auto;
+  padding-block: clamp(2.75rem, 7vw, 6rem) 0;
+}
+
+/* ---------- 제목: 크고 짧게, 줄 단위 마스크 리빌 ---------- */
+.hb-head { display: grid; gap: 0.75rem; margin-block-end: clamp(1.25rem, 3vw, 2.25rem); }
+
+.reference-dashboard .hb-title {
+  margin: 0;
+  color: var(--hb-on);
+  font-size: clamp(1.875rem, 5.2vw + 0.6rem, 3.75rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.hb-line { display: block; overflow: hidden; padding-block-end: 0.08em; }
+.hb-line > span { display: block; }
+.hb-line--accent > span { color: var(--color-accent); }
+
+.reference-dashboard .hb-lede {
+  margin: 0;
+  max-inline-size: 34rem;
+  color: var(--hb-soft);
+  font-size: clamp(1rem, 1vw + 0.8rem, 1.25rem);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* 밴드가 처음 화면에 들어올 때 한 번: 제목 줄이 아래에서 올라오고, 카드는 차례로 떠오른다. */
+.hb-band[data-reveal="pending"] .hb-line > span { translate: 0 108%; }
+.hb-band[data-reveal="pending"] .hb-rise { opacity: 0; translate: 0 1.25rem; }
+.hb-band[data-reveal="shown"] .hb-line > span { transition: translate 420ms var(--hb-ease); }
+.hb-band[data-reveal="shown"] .hb-line--accent > span { transition-delay: 60ms; }
+.hb-band[data-reveal="shown"] .hb-rise {
+  transition: opacity 320ms var(--hb-ease), translate 400ms var(--hb-ease);
+  transition-delay: calc(120ms + var(--hb-i, 0) * 50ms);
+}
+
+/* ---------- 이어서 하기 한 줄(로그인·이어 할 작품이 있을 때만) ---------- */
+.hb-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  inline-size: min(100% - 2 * var(--hb-gutter), var(--hb-content-max));
+  margin: clamp(1.5rem, 4vw, 2.5rem) auto 0;
+  padding: 0.75rem 0.75rem 0.75rem 1.125rem;
+  border: 1px solid var(--hb-faint);
+  border-radius: 1rem;
+  background: var(--hb-raise);
+}
+.reference-dashboard .hb-resume__copy { display: grid; flex: 1 1 16rem; gap: 0.125rem; margin: 0; min-inline-size: 0; }
+.hb-resume__copy > strong { font-size: 1rem; font-weight: 700; }
+.hb-resume__copy > span { color: var(--hb-soft); font-size: 0.9375rem; line-height: 1.45; }
+.hb-resume[data-tone="warning"] .hb-resume__copy > strong,
+.hb-resume[data-tone="danger"] .hb-resume__copy > strong { color: var(--color-accent); }
+.reference-dashboard .hb-resume__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 1.125rem;
+  border-radius: 0.75rem;
+  background: var(--hb-on);
+  color: var(--hb-shade);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+/* ---------- A. 어떻게 시작할까요 ---------- */
+.reference-dashboard .hb-start-grid {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hb-start-item { position: relative; min-inline-size: 0; }
+
+.reference-dashboard .hb-start-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-block-size: 5.5rem;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--hb-faint);
+  border-radius: 1.25rem;
+  background: var(--hb-raise);
+  color: var(--hb-on);
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 140ms var(--hb-ease), border-color 160ms ease;
+}
+
+.hb-start-card:active { scale: 0.98; }
+
+.hb-start-card:focus-visible {
+  outline: 2px solid var(--hb-on);
+  outline-offset: 3px;
+}
+
+/* 주인공 "바로 그리기": 폰에서는 악센트로 칠한 첫 줄. */
+.hb-start-item[data-lead="true"] .hb-start-card {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.hb-start-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: var(--hb-shade);
+}
+
+.hb-start-art picture,
+.hb-start-art img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.reference-dashboard .hb-start-art picture > img {
+  /* 홈 전역 img { block-size: auto }(creator-home)를 이겨야 그림이 카드 높이를 채운다. */
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 50% 0%;
+  transition: transform 420ms var(--hb-ease);
+}
+
+.hb-start-copy { display: grid; gap: 0.25rem; min-inline-size: 0; }
+.hb-start-copy > strong {
+  font-size: 1.1875rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+.hb-start-copy > span {
+  color: color-mix(in oklch, currentColor 78%, transparent);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.hb-start-arrow { display: grid; flex: none; place-items: center; transition: translate 200ms var(--hb-ease); }
+
+.hb-notice {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.875rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  background: var(--hb-raise);
+  color: var(--hb-on);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.hb-notice > a { display: inline-flex; align-items: center; justify-self: start; gap: 0.375rem; color: var(--hb-on); font-weight: 700; text-decoration: underline; }
+
+/* 넓은 화면: 큰 카드 하나와 작은 카드 둘(비대칭 벤토). 그림이 카드 전체를 채운다. */
+@media (min-width: 768px) {
+  .reference-dashboard .hb-start-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(13rem, 1fr));
+    gap: 1rem;
+  }
+
+  .hb-start-item[data-lead="true"] { grid-row: 1 / span 2; }
+
+  .reference-dashboard .hb-start-card,
+  .reference-dashboard .hb-start-item[data-lead="true"] .hb-start-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 0.5rem;
+    block-size: 100%;
+    min-block-size: 13rem;
+    padding: clamp(1.25rem, 2.4vw, 2rem);
+    border-color: var(--hb-faint);
+    border-radius: 1.5rem;
+    background: var(--hb-shade);
+    color: var(--hb-on);
+  }
+
+  /*
+   * 원고 그림은 밝은 종이라 글자를 그 위에 얹지 않는다. 작은 카드는 그림을 오른쪽 절반에 두고(그림 바탕이
+   * 카드와 같은 책상 색이라 이음매가 없다) 글자는 왼쪽 책상 위에, 큰 카드는 그림을 위에 두고 글자는 아래 책상 위에 둔다.
+   */
+  .hb-start-art {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: -1;
+    inline-size: 54%;
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+
+  .reference-dashboard .hb-start-art picture > img { object-position: 0% 0%; }
+
+  .hb-start-item[data-lead="true"] .hb-start-art { inset: 0; inline-size: auto; }
+
+  /* 큰 카드: 그림 아래쪽을 책상 색으로 덮어 글자 자리를 만든다(종이 위에 글자가 올라가지 않는다). */
+  .hb-start-item[data-lead="true"] .hb-start-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, var(--hb-shade) 0%, var(--hb-shade) 30%, transparent 56%);
+  }
+
+  .hb-start-copy { max-inline-size: 44%; }
+  .hb-start-item[data-lead="true"] .hb-start-copy { max-inline-size: 26rem; }
+  .hb-start-copy > strong { font-size: clamp(1.5rem, 1.6vw + 0.8rem, 2rem); }
+  .hb-start-item[data-lead="true"] .hb-start-copy > strong { font-size: clamp(2.25rem, 3vw + 0.8rem, 3.5rem); line-height: 1.08; }
+  .hb-start-item[data-lead="true"] .hb-start-copy > span { font-size: 1.0625rem; }
+
+  .hb-start-arrow {
+    position: absolute;
+    inset-block-end: clamp(1.25rem, 2.4vw, 2rem);
+    inset-inline-end: clamp(1.25rem, 2.4vw, 2rem);
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: 999px;
+    /* 작은 카드의 화살표는 밝은 종이 위에 놓이므로 불투명한 책상 색 원으로 받친다. */
+    background: color-mix(in oklch, var(--hb-on) 12%, var(--hb-shade));
+  }
+
+  .hb-start-item[data-lead="true"] .hb-start-arrow {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hb-start-card:hover { border-color: color-mix(in oklch, var(--hb-on) 34%, transparent); }
+  .hb-start-card:hover .hb-start-art img { transform: scale(1.05) rotate(-0.6deg); }
+  .hb-start-card:hover .hb-start-arrow { translate: 4px 0; }
+}
+
+/* ---------- B. 10초 직접 해 보기 ---------- */
+.hb-try-stage { min-inline-size: 0; }
+
+.hb-try-placeholder {
+  aspect-ratio: 320 / 168;
+  border: 1px solid var(--hb-faint);
+  border-radius: 1rem;
+  background: var(--hb-raise);
+}
+
+@media (min-width: 1024px) {
+  .hb-try {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: clamp(2rem, 4vw, 4rem);
+  }
+  .hb-try .hb-head { margin-block-end: 0; }
+}
+
+/* ---------- C. 증거 세 줄 ---------- */
+.reference-dashboard .hb-proof-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--hb-faint);
+}
+
+.hb-proof-item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding-block: clamp(1rem, 2.4vw, 1.5rem);
+  border-block-end: 1px solid var(--hb-faint);
+}
+
+.hb-proof-icon { grid-row: 1 / span 2; align-self: start; color: var(--color-accent); }
+.hb-proof-item > strong {
+  font-size: clamp(1.25rem, 1.8vw + 0.7rem, 2rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+}
+.hb-proof-item > span { color: var(--hb-soft); font-size: 1rem; line-height: 1.5; word-break: keep-all; }
+
+/* 넓은 화면에서도 세 "줄"로 읽힌다: 아이콘 · 큰 문장 · 한 줄 설명이 한 행에 놓인다(3열 카드 격자를 쓰지 않는다). */
+@media (min-width: 1024px) {
+  .hb-proof-item {
+    grid-template-columns: 3rem minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+  }
+  .hb-proof-icon { grid-row: auto; align-self: center; }
+}
+
+/* ---------- D. 마지막 한 번 더 ---------- */
+.hb-finale {
+  isolation: isolate;
+  display: grid;
+  min-block-size: clamp(22rem, 60vw, 32rem);
+  align-items: end;
+  margin-block-start: clamp(2.75rem, 7vw, 6rem);
+  padding: clamp(1.75rem, 5vw, 4rem);
+  overflow: hidden;
+  border-radius: 1.75rem;
+}
+
+/*
+ * 원고 그림은 밝은 종이라 글자 뒤에 깔지 않는다. 폰은 그림을 위쪽 띠로, 넓은 화면은 오른쪽 절반에 두고
+ * 글자는 책상 색 위에 둔다. 그림과 책상 사이만 짧게 이어 준다.
+ */
+.hb-finale { padding-block-start: calc(15rem + clamp(1rem, 4vw, 2rem)); }
+.hb-finale-art { position: absolute; inset: 0 0 auto; z-index: -1; block-size: 16rem; }
+.hb-finale-art picture,
+.reference-dashboard .hb-finale-art picture > img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 50% 0%; }
+.hb-finale-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 62%, var(--hb-shade) 100%);
+}
+
+@media (min-width: 768px) {
+  .hb-finale { padding-block-start: clamp(1.75rem, 5vw, 4rem); }
+  .hb-finale-art { inset: 0 0 0 auto; inline-size: 50%; block-size: auto; }
+  .reference-dashboard .hb-finale-art picture > img { object-position: 0% 0%; }
+  .hb-finale-art::after { background: linear-gradient(to right, var(--hb-shade) 0%, transparent 14%); }
+  .hb-finale .hb-finale-copy { max-inline-size: 48%; }
+}
+
+.hb-finale-copy { display: grid; gap: 1.5rem; max-inline-size: 40rem; }
+.reference-dashboard .hb-title--finale { font-size: clamp(2.25rem, 6vw + 0.6rem, 4.5rem); }
+
+.hb-finale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.reference-dashboard .hb-finale-start {
+  display: inline-flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  min-block-size: 3.5rem;
+  padding-inline: 1.75rem;
+  border-radius: 1rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 1.125rem;
+  font-weight: 700;
+  touch-action: manipulation;
+  transition: scale 120ms var(--hb-ease), background-color 140ms ease;
+}
+
+.hb-finale-start:active { scale: 0.975; }
+.hb-finale-start > svg { transition: translate 200ms var(--hb-ease); }
+
+.reference-dashboard .hb-finale-next {
+  display: inline-flex;
+  align-items: center;
+  margin-inline: auto;
+  color: var(--hb-on);
+  font-size: 1rem;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--hb-on) 42%, transparent);
+  text-underline-offset: 0.3125rem;
+}
+
+.hb-finale-start:focus-visible,
+.hb-finale-next:focus-visible,
+.hb-resume__action:focus-visible { outline: 2px solid var(--hb-on); outline-offset: 3px; }
+
+@media (min-width: 768px) {
+  .reference-dashboard .hb-finale-start { flex: 0 0 auto; }
+  .reference-dashboard .hb-finale-next { margin-inline: 0; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reference-dashboard .hb-finale-start:hover { background: color-mix(in oklch, var(--color-accent) 90%, var(--color-on-accent)); }
+  .hb-finale-start:hover > svg { translate: 3px 0; }
+  .hb-finale-next:hover { text-decoration-color: var(--hb-on); }
+}
+
+/* ---------- 움직임 줄이기: 리빌 없이 끝 상태, 누름·호버 변형 없음 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hb-band .hb-line > span,
+  .hb-band .hb-rise { opacity: 1; translate: none; transition: none; }
+  .hb-start-card,
+  .hb-start-art img,
+  .hb-start-arrow,
+  .hb-finale-start,
+  .hb-finale-start > svg { transition: none; }
+  .hb-start-card:active,
+  .hb-finale-start:active { scale: none; }
+}
+
+@media (forced-colors: active) {
+  .hb-start-card,
+  .hb-resume,
+  .hb-finale-start { border: 1px solid CanvasText; }
+  .hb-start-art::after,
+  .hb-finale-art::after { background: none; }
+}

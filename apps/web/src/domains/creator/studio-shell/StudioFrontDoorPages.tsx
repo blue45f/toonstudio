@@ -6,13 +6,13 @@
  * 원래 라우트에 연결된 적이 없어 영향이 없다.
  */
 import { getActiveI18nLocale, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, Boxes, Brush, FilePlus2, Music2, Palette, Store, UserRoundPen, type LucideIcon } from "lucide-react";
+import { ArrowRight, Boxes, Brush, FilePlus2, Music2, Palette, Store, UserRoundPen } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
-import { TypographicCover } from "@/shared/components/typographic-cover";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -30,16 +30,6 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 type StudioFrontDoorLocale = "ko" | "en";
 type StudioFrontDoorAuthoredLocale = "ko" | "en";
-
-const FRONT_DOOR_ART: Readonly<Record<string, string>> = {
-  "/studio/assets?view=essentials": "canvas-noir",
-  "/studio/brushes": "project-crimson",
-  "/studio/assets/brushes/new": "canvas-noir",
-  "/studio/assets/characters/new": "character-pink",
-  "/studio/bg3d": "background-city",
-  "/studio/assets/audio": "character-blue",
-  "/market": "project-romance",
-};
 
 type FrontDoorCard = Readonly<{
   href: string;
@@ -101,53 +91,26 @@ const ASSET_CATEGORIES: readonly FrontDoorCard[] = [
 ];
 
 /**
- * 소재 홈 전용 카테고리 타일 — D-1(리소스 카드)과 같은 문법으로, 아트가 카드 상단을
- * 4:3 풀블리드로 채우고 배지는 아트 하단 스크림 위에 얹는다. 아트 배정이 없는
- * 카테고리는 타이포그래픽 커버로 대체해 빈 칸처럼 보이지 않게 한다.
+ * 소재 홈 카테고리 타일 — 선 아이콘·이름·설명·배지 글자만. 예전의 생성형 머리 그림과 떠오름 효과는 걷었다.
  * (홈·새로 만들기 표면이 쓰던 공용 카드는 그 표면들과 함께 제거됐다.)
  */
 function AssetCategoryTile({ card, locale: _locale }: { readonly card: FrontDoorCard; readonly locale: StudioFrontDoorLocale }) {
   useBilingualI18nRevision();
   const Icon = card.icon;
-  const art = FRONT_DOOR_ART[card.href];
   const title = bi((card.title).ko, (card.title).en);
   return (
     <Link
       href={card.href}
-      className="group flex min-h-11 min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-card transition-[background-color,border-color,color,transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transform-none motion-reduce:transition-none"
+      className="group flex min-h-11 min-w-0 flex-col rounded-xl border border-line bg-card p-4 transition-[background-color,border-color,color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none sm:p-5"
     >
-      <span className="relative block aspect-[4/3] overflow-hidden bg-panel">
-        {art ? (
-          <img
-            src={`/brand/illustrated-20260928/${art}.webp`}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover object-[center_35%] transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none"
-          />
-        ) : (
-          <TypographicCover title={title} seed={card.href} className="absolute inset-0" />
-        )}
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-canvas/65 to-transparent" />
-        {card.badge ? (
-          <span className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] break-words rounded-md border border-line/60 bg-canvas/85 px-2 py-0.5 text-xs font-medium leading-4 text-fg backdrop-blur-sm">
-            {bi((card.badge).ko, (card.badge).en)}
-          </span>
-        ) : null}
+      <span className="flex min-w-0 items-center gap-2.5">
+        <Icon size={18} className="shrink-0 text-fg-3" aria-hidden="true" />
+        <strong className="min-w-0 break-words text-[0.95rem] leading-snug text-fg">{title}</strong>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
-        <span className="flex min-w-0 items-center gap-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-3 transition-colors group-hover:border-accent/35 group-hover:text-accent">
-            <Icon size={17} aria-hidden="true" />
-          </span>
-          <strong className="min-w-0 break-words text-[0.95rem] leading-snug text-fg">{title}</strong>
-        </span>
-        <span className="mt-2.5 min-w-0 flex-1 break-words text-xs leading-5 text-fg-3">{bi((card.description).ko, (card.description).en)}</span>
-        <span className="mt-3 inline-flex min-w-0 items-center gap-1 text-xs font-bold text-accent">
-          <span className="break-words">{bi("열기", "Open")}</span>
-          <ArrowRight size={13} className="shrink-0 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-        </span>
-      </span>
+      <span className="mt-2 min-w-0 flex-1 break-words text-xs leading-5 text-fg-3">{bi((card.description).ko, (card.description).en)}</span>
+      {card.badge ? (
+        <span className="mt-2 min-w-0 break-words text-xs font-medium text-fg-2">{bi((card.badge).ko, (card.badge).en)}</span>
+      ) : null}
     </Link>
   );
 }
@@ -184,7 +147,7 @@ function AssetEssentialsPreview({ locale: _locale }: { readonly locale: StudioFr
           <li key={asset.id} className="min-w-0">
             <Link
               href="/studio/assets?view=essentials"
-              className="group block min-h-11 min-w-0 overflow-hidden rounded-2xl border border-line bg-card transition-[background-color,border-color,color,transform,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transform-none motion-reduce:transition-none"
+              className="group block min-h-11 min-w-0 overflow-hidden rounded-xl border border-line bg-card transition-[background-color,border-color,color] duration-150 hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none"
             >
               <span className="relative block aspect-[4/3] bg-panel">
                 <img
@@ -212,14 +175,12 @@ function AssetEssentialsPreview({ locale: _locale }: { readonly locale: StudioFr
 
 /** Render the shared localized heading and command-search action for Studio entry pages. */
 function PageHeader({
-  eyebrow,
   title,
   description,
   locale: _locale,
   action,
   crumbs,
 }: {
-  readonly eyebrow: string;
   readonly title: string;
   readonly description: string;
   readonly locale: StudioFrontDoorLocale;
@@ -228,8 +189,7 @@ function PageHeader({
 }) {
   useBilingualI18nRevision();
   return (
-    <header className="relative min-w-0 overflow-hidden rounded-3xl border border-line bg-panel/60 p-5 shadow-sm sm:p-8 lg:p-10">
-      <div aria-hidden="true" className="absolute -right-24 -top-32 size-80 rounded-full bg-[radial-gradient(circle,_oklch(0.72_0.185_42/0.18),_transparent_70%)]" />
+    <header className="relative min-w-0 rounded-2xl border border-line bg-panel p-5 sm:p-8 lg:p-10">
       {crumbs && crumbs.length > 0 ? (
         <nav aria-label={bi("현재 위치", "Current location")} className="relative mb-6 flex min-w-0 flex-wrap items-center gap-2 text-xs text-fg-3">
           {crumbs.map((crumb, index) => {
@@ -253,10 +213,7 @@ function PageHeader({
       ) : null}
       <div className="relative flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 max-w-3xl">
-          <p className="flex min-w-0 flex-wrap items-center gap-2 text-xs font-medium text-fg-2">
-            <Boxes size={14} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" /> <span className="break-words">{eyebrow}</span>
-          </p>
-          <h1 className="mt-3 break-words text-pretty font-display text-[clamp(2rem,6vw,4.2rem)] font-bold leading-[1] tracking-[-0.05em] text-fg">
+          <h1 className="break-words text-pretty font-display text-[clamp(2rem,6vw,4.2rem)] font-bold leading-[1] tracking-[-0.05em] text-fg">
             {title}
           </h1>
           <p className="mt-4 max-w-2xl break-words text-sm leading-7 text-fg-2 sm:text-base">{description}</p>
@@ -324,29 +281,29 @@ export function StudioImportPage({ children }: { readonly children: ReactNode })
             href: "/studio/bg3d",
             icon: Boxes,
             title: bi("3D 모델", "3D models"),
-            body: bi("GLB·glTF·VRM과 지원되는 3D 파일을 배경·포즈 작업에 연결해요.", "Connect GLB, glTF, VRM and supported 3D files to backgrounds and poses."),
+            body: bi("GLB·glTF·OBJ 같은 3D 파일을 3D 배경 장면으로 불러와요.", "Load GLB, glTF, OBJ and other 3D files into 3D background scenes."),
           },
           {
             href: "/studio/assets/audio",
             icon: Music2,
             title: bi("오디오", "Audio"),
-            body: bi("음악·효과음·음성을 애니매틱과 모션 작업에 추가해요.", "Add music, sound effects and voice to animatics and motion work."),
+            body: bi("MP3·WAV 음악·효과음·음성을 애니매틱과 모션 작업에 추가해요.", "Add MP3 or WAV music, sound effects and voice to animatics and motion work."),
           },
         ].map(({ href, icon: Icon, title, body }) => (
           <Link
             key={href}
             href={href}
             data-studio-import-card="true"
-            className="group flex min-h-11 min-w-0 flex-col rounded-2xl border border-line bg-card p-5 transition-[background-color,border-color,color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent/50 hover:bg-raised active:translate-y-0 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none"
+            className="group flex min-h-11 min-w-0 flex-col rounded-xl border border-line bg-card p-5 transition-[background-color,border-color,color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-accent/20 bg-accent-soft text-accent transition-colors duration-150 group-hover:border-accent/40 group-hover:bg-accent/15">
-              <Icon size={20} aria-hidden="true" />
+            <span className="flex min-w-0 items-center gap-2.5">
+              <Icon size={18} className="shrink-0 text-fg-3" aria-hidden="true" />
+              <strong className="block min-w-0 break-words text-sm font-bold text-fg [word-break:keep-all]">{title}</strong>
             </span>
-            <strong className="mt-4 block break-words text-sm font-bold text-fg [word-break:keep-all]">{title}</strong>
             <span className="mt-1.5 block flex-1 break-words text-xs leading-5 text-fg-3 [word-break:keep-all]">{body}</span>
-            <span className="mt-4 inline-flex min-w-0 items-center gap-1 text-xs font-bold text-accent">
-              <span className="break-words [word-break:keep-all]">{bi("계속", "Continue")}</span>
-              <ArrowRight size={13} className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
+            <span className="mt-3 inline-flex min-w-0 items-center gap-1 text-xs font-semibold text-fg-2 underline-offset-4 group-hover:text-fg group-hover:underline">
+              <span className="break-words [word-break:keep-all]">{bi("열기", "Open")}</span>
+              <ArrowRight size={13} className="shrink-0" aria-hidden="true" />
             </span>
           </Link>
         ))}
@@ -359,9 +316,9 @@ export function StudioImportPage({ children }: { readonly children: ReactNode })
         <StudioTaskFlow steps={steps} ariaLabel={bi("파일 가져오기 단계", "File import steps")} className="mt-3" />
       </details>
       <RecoverableActionNotice
-        tone="warning"
-        title={bi("지원하지 않는 객체는 몰래 평탄화하지 않아요", "Unsupported objects are never flattened silently")}
-        description={bi("가져오기 전에 완전 보존, 편집 가능한 변환, 래스터 변환과 제외 항목을 나눠 보여 주고 원본 파일을 별도로 보관해요.", "Before import, ToonStudio separates fully preserved, editable conversion, rasterization and excluded items while keeping the original file separately.")}
+        tone="neutral"
+        title={bi("가져오기 전에 바뀌는 것을 먼저 보여 줘요", "See what changes before you import")}
+        description={bi("파일을 고르면 그대로 남는 것과 바뀌거나 빠지는 것을 나눠 보여 주고, 원본 파일은 따로 보관해요.", "After you choose a file, you see what stays as it is and what changes or is left out. The original file is kept separately.")}
         className="mt-6"
       />
     </Container>
@@ -389,7 +346,6 @@ export function StudioAssetsPage() {
   return (
     <Container size="wide" className="min-w-0 py-7 sm:py-10 lg:py-12">
       <PageHeader
-        eyebrow="MATERIALS"
         title={bi("찾기부터 제작, 설치, 사용까지 한곳에서 해요.", "Discover, create, install and use materials in one place.")}
         description={bi("브러시, 캐릭터, 3D, 오디오를 따로따로 찾지 않고, 현재 프로젝트에 필요한 소재로 바로 연결해요.", "Use brushes, characters, 3D and audio as project materials instead of separate products.")}
         locale={locale}
@@ -409,7 +365,7 @@ export function StudioAssetsPage() {
           <div className="min-w-0">
             <h2 id="studio-asset-categories" className="break-words text-lg font-semibold text-fg">{bi("소재 종류", "Material categories")}</h2>
             <p className="mt-1 break-words text-sm leading-6 text-fg-3">
-              {bi("그림으로 골라 들어가세요. 종류마다 찾는 법과 넣는 법이 같아요.", "Pick by picture — every category works the same way once you are in.")}
+              {bi("종류를 골라 들어가세요. 종류마다 찾는 법과 넣는 법이 같아요.", "Pick a category. Every category works the same way once you are in.")}
             </p>
           </div>
         </div>

@@ -182,42 +182,21 @@
   );
 }
 
-/* 컬러 스프라이트 아트워크 컴포넌트 */
+/* 도구 아이콘 컴포넌트: 선 글리프 하나, 글자색을 따른다(빛 번짐·채도 필터 없음) */
 .studio-vibrant-artwork {
   position: relative;
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: 0.625rem;
-  isolation: isolate;
   user-select: none;
   pointer-events: none;
 }
 
-.studio-vibrant-artwork__img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.studio-vibrant-artwork > svg {
   display: block;
-  filter: saturate(1.12) drop-shadow(0 2px 4px var(--studio-vibrant-bloom-shadow));
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease;
-}
-
-.studio-vibrant-artwork[data-vibrant-active="true"] .studio-vibrant-artwork__img {
-  filter:
-    saturate(1.25)
-    drop-shadow(0 0 8px color-mix(in oklch, var(--studio-vibrant-ring) 55%, transparent));
-}
-
-.studio-vibrant-artwork__fallback {
-  display: inline-grid;
-  place-items: center;
   width: 100%;
   height: 100%;
-  border-radius: inherit;
-  border: 1px solid color-mix(in oklch, var(--studio-vibrant-ring) 45%, transparent);
-  background: color-mix(in oklch, var(--studio-vibrant-ring) 14%, transparent);
-  color: var(--color-fg);
+  color: currentColor;
 }
 
 /* 좌측 도구 레일 버튼: 35종 고유 StudioToolArtwork 글리프를 선명하게 유지하고 OKLCH 액센트 링만 입힌다 */
@@ -333,7 +312,6 @@
 @media (prefers-reduced-motion: reduce) {
   .studio-vibrant-press,
   .studio-vibrant-rail-btn,
-  .studio-vibrant-artwork__img,
   .studio-vibrant-rail-btn[data-vibrant-tool-sprite] .studio-premium-tool-glyph::after,
   .studio-vibrant-ink-bloom::after {
     transition: none !important;

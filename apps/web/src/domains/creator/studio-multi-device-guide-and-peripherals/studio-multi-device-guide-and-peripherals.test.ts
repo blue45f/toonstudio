@@ -401,7 +401,7 @@ describe("StudioMultiDeviceGuidePage UI and static hygiene", () => {
       }),
     );
 
-    expect(screen.getByRole("heading", { name: "보조 기기 연결 허브" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "보조 기기 연결" })).toBeTruthy();
     expect(screen.getByText("지금 이 브라우저에서 되는 것")).toBeTruthy();
     const safariNotice = container.querySelector("[data-safari-notice]");
     expect(safariNotice?.textContent).toContain("Chrome · Edge");

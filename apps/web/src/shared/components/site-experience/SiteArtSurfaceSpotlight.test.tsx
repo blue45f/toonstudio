@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SiteArtSurfaceSpotlight } from "./SiteArtSurfaceSpotlight";
+import { SiteNextLinks } from "./SiteNextLinks";
 
 let mockedLang = "ko";
 vi.mock("@/shared/lib/i18n", () => ({
@@ -16,83 +18,92 @@ afterEach(() => {
   cleanup();
 });
 
-describe("SiteArtSurfaceSpotlight", () => {
-  it("renders collapsed by default into a compact 1-line toggle and switches lenses interactively when expanded", () => {
+describe("SiteArtSurfaceSpotlight (본문 안 다음 작업 줄)", () => {
+  it("그림·장식 없이 카드의 목적지만 글자 링크로 그린다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/discover"]}>
         <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" compact />
       </MemoryRouter>,
     );
-
-    const spotlightRoot = container.querySelector('[data-smart-ai-spotlight="nb-discover-spotlight"]');
-    expect(spotlightRoot).not.toBeNull();
-    const disclosure = container.querySelector<HTMLDetailsElement>(".nb-site-spotlight-disclosure");
-    expect(disclosure).not.toBeNull();
-    expect(disclosure?.open).toBe(false);
-
-    // Expand compact 1-line summary toggle
-    const summary = container.querySelector<HTMLElement>(".nb-site-spotlight-summary");
-    expect(summary).not.toBeNull();
-    fireEvent.click(summary!);
-    expect(disclosure?.open).toBe(true);
-
-    // Decorative image must not pollute role="img" queries
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
-    const img = container.querySelector<HTMLImageElement>(".nb-site-spotlight__img");
-    expect(img).not.toBeNull();
-    expect(img?.getAttribute("src")).toBe(
-      "/assets/site-experience/site-art-v1/cards/nb-discover-spotlight-640.webp",
-    );
-    expect(img?.getAttribute("loading")).toBe("lazy");
-    expect(img?.getAttribute("decoding")).toBe("async");
-
-    // Default lens is "curation"
-    const curationBtn = screen.getByRole("button", { name: "큐레이션 렌즈" });
-    const recipeBtn = screen.getByRole("button", { name: "맞춤 추천·서재" });
-    expect(curationBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(recipeBtn.getAttribute("aria-pressed")).toBe("false");
-
-    // Ensure technical model badges like "Illustrated Pro · ..." are not rendered
-    expect(container.querySelector(".nb-site-spotlight__visual-badge")).toBeNull();
-    expect(container.textContent).not.toMatch(/NanoBanana|나노바나나|Cel-Brush Engine/iu); // naming-hygiene-allow-test
-
-    // 3 visual step cards are rendered with distinct generated artwork backgrounds
-    const stepCards = container.querySelectorAll(".nb-site-spotlight__step-card");
-    expect(stepCards).toHaveLength(3);
-
-    // Kinetic motion overlay and 1-glance 3-step flow bar are rendered
-    const kineticOverlay = screen.getByTestId("nb-site-kinetic-motion-overlay");
-    expect(kineticOverlay.getAttribute("data-kinetic-domain")).toBe("discover");
-    expect(kineticOverlay.getAttribute("data-active-step")).toBe("1");
-    expect(screen.getByTestId("nb-site-glance-flow-bar").textContent).toContain("1. 페이지 역할");
-
-    // In-Service Smart AI Assist bar is rendered and updates with the active lens
-    const aiAssist = container.querySelector(".nb-site-spotlight__ai-assist");
-    expect(aiAssist?.textContent).toContain("✦ 스마트 AI 보조");
-    expect(aiAssist?.textContent).toContain("AI 보조:");
-
-    // Switch to 3rd lens and verify both the hero illustration and CTA update
-    fireEvent.click(recipeBtn);
-    expect(recipeBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(img?.getAttribute("src")).toBe(
-      "/assets/site-experience/site-art-v1/cards/nb-library-archive-640.webp",
-    );
-    expect(screen.getByRole("link", { name: /맞춤 추천 보기/u }).getAttribute("href")).toBe(
-      "/recommend",
-    );
+    const nav = screen.getByRole("navigation", { name: "다음 작업" });
+    expect(nav.getAttribute("data-site-shortcuts")).toBe("nb-discover-spotlight");
+    expect(Array.from(nav.querySelectorAll("a")).map((link) => link.getAttribute("href")))
+      .toEqual(["/explore", "/ranking", "/recommend"]);
+    expect(screen.getByRole("link", { name: /맞춤 추천/u }).getAttribute("href")).toBe("/recommend");
+    // 생성형 그림·궤도 장식·렌즈 단추·"스마트 AI 보조" 띠·접기 요약을 다시 그리지 않는다.
+    expect(container.querySelector("img, svg circle, details, button")).toBeNull();
+    expect(container.textContent).not.toMatch(/AI|✦|STAGE|0[1-3]|아틀리에/u);
+    for (const link of nav.querySelectorAll("a")) expect(link.className).toContain("min-h-11");
   });
 
-  it("renders English copy with zero Hangul when locale is en", () => {
+  it("지금 화면으로 가는 링크는 빼고, 남은 게 없으면 그리지 않는다", () => {
+    render(
+      <MemoryRouter initialEntries={["/ranking"]}>
+        <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" />
+      </MemoryRouter>,
+    );
+    const hrefs = Array.from(screen.getByRole("navigation").querySelectorAll("a")).map((link) => link.getAttribute("href"));
+    expect(hrefs).not.toContain("/ranking");
+    expect(hrefs).toHaveLength(2);
+  });
+
+  it("영어 모드에는 한글이 남지 않는다", () => {
     mockedLang = "en";
     const { container } = render(
       <MemoryRouter initialEntries={["/studio"]}>
         <SiteArtSurfaceSpotlight pathname="/studio" defaultOpen />
       </MemoryRouter>,
     );
-
     expect(container.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(
-      "Manuscript Canvas & Cel-Shaded Brush Desk",
+    expect(screen.getByRole("navigation", { name: "Next" })).toBeTruthy();
+  });
+
+  it("본문 아래 다음 작업 줄이 있으면 링크를 그 줄에 합치고 본문 안 줄은 그리지 않는다", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/ranking"]}>
+        <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" />
+        <SiteNextLinks links={[{ href: "/learn", ko: "배우기", en: "Learn" }, { href: "/explore", ko: "작품 찾기", en: "Explore" }]} />
+      </MemoryRouter>,
     );
+    // 한 화면에 '다음 작업' 줄은 하나뿐이고, 같은 이름의 줄이 두 번 나오지 않는다.
+    expect(screen.getAllByRole("navigation", { name: "다음 작업" })).toHaveLength(1);
+    expect(container.querySelector("[data-site-shortcuts]")).toBeNull();
+    const hrefs = Array.from(screen.getByRole("navigation", { name: "다음 작업" }).querySelectorAll("a")).map((link) => link.getAttribute("href"));
+    // 아래 줄 링크가 먼저, 본문 안 줄 링크는 뒤에 붙고 같은 주소(/explore)는 한 번만 나온다. 지금 화면(/ranking)은 빠진다.
+    expect(hrefs).toEqual(["/learn", "/explore", "/recommend"]);
+  });
+
+  it("아래 줄이 사라지면 본문 안 줄이 다시 보인다", () => {
+    const { rerender } = render(
+      <MemoryRouter initialEntries={["/my"]}>
+        <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" />
+        <SiteNextLinks links={[{ href: "/learn", ko: "배우기", en: "Learn" }]} />
+      </MemoryRouter>,
+    );
+    expect(document.querySelector("[data-site-shortcuts]")).toBeNull();
+    rerender(
+      <MemoryRouter initialEntries={["/my"]}>
+        <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" />
+        <SiteNextLinks links={[]} />
+      </MemoryRouter>,
+    );
+    expect(document.querySelector("[data-site-shortcuts]")).not.toBeNull();
+    expect(screen.getAllByRole("navigation", { name: "다음 작업" })).toHaveLength(1);
+  });
+
+  it("CSS에 빛 번짐·유리·그라데이션·원시 색이 없다", () => {
+    const css = readFileSync("apps/web/src/shared/components/site-experience/site-art-ui.css", "utf8");
+    expect(css).not.toMatch(/backdrop-filter|drop-shadow|gradient|box-shadow|#[0-9a-f]{3,8}\b|rgba?\(/iu);
+  });
+
+  it("상자(테두리·둥근 모서리·면)가 아니라 위 경계선 한 줄이고, 화면 쪽 h2 규칙에 지지 않는다", () => {
+    const css = readFileSync("apps/web/src/shared/components/site-experience/site-art-ui.css", "utf8");
+    const block = /\.site-shortcuts\s*\{([^}]*)\}/u.exec(css)?.[1] ?? "";
+    expect(block).toMatch(/border-top:\s*1px solid var\(--color-line\)/u);
+    expect(block).not.toMatch(/border-radius|background|(^|[^-])border:/u);
+    // .learn-page h2(0,1,1)보다 높은 명시도(0,2,0)로 제목 크기를 고정한다.
+    expect(css).toMatch(/\.site-shortcuts \.site-shortcuts__title\s*\{[^}]*font-size:\s*14px/u);
+    const nextCss = readFileSync("apps/web/src/shared/components/site-experience/site-next-links.css", "utf8");
+    expect(nextCss).toMatch(/\.site-next-links \.site-next-links__title\s*\{[^}]*font-size:\s*14px/u);
   });
 });

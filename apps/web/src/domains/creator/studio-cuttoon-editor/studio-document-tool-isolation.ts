@@ -13,7 +13,6 @@ export interface StudioDocumentScopedInitialToolInput {
   readonly documentId: string | null;
   readonly focus: string | null;
   readonly hasAutosave: boolean;
-  readonly hasElements: boolean;
   readonly rememberedPrimaryTool: StudioRememberedPrimaryTool | null;
   readonly requestedPrimaryTool: StudioRememberedPrimaryTool | null;
   readonly storage: StudioExactResumeStorage | null;
@@ -23,6 +22,11 @@ export interface StudioDocumentScopedInitialToolDecision {
   readonly savedDocumentContext: StudioExactResumeContextV1 | null;
   readonly rememberedPrimaryTool: StudioRememberedPrimaryTool | null;
   readonly requestedPrimaryTool: StudioRememberedPrimaryTool | null;
+  /**
+   * Feeds `resolveStudioInitialPrimaryTool` only: `true` opens on the selection tool. Content on the
+   * page is not a reason to — a first drag with an un-chosen selection tool moves a whole layer and
+   * autosaves it. It is `true` only while restoring this document's own saved context.
+   */
   readonly hasExistingContent: boolean;
 }
 
@@ -41,6 +45,8 @@ function defaultBrowserStorage(): StudioExactResumeStorage | null {
  *   or initial creation `?startTool=` query clobber it during boot.
  * - Brand-new canonical document (no saved exact-resume context and no autosave): isolates it from
  *   any previous project's global `rememberedPrimaryTool` so new documents never inherit stale tools.
+ * - Anything else (an existing document without its own saved context): the user's remembered
+ *   primary tool decides; with no memory it opens with the pen, never an un-chosen selection tool.
  */
 export function resolveStudioDocumentScopedInitialToolDecision(
   input: StudioDocumentScopedInitialToolInput,
@@ -50,7 +56,6 @@ export function resolveStudioDocumentScopedInitialToolDecision(
     documentId,
     focus,
     hasAutosave,
-    hasElements,
     rememberedPrimaryTool,
     requestedPrimaryTool,
     storage,
@@ -78,11 +83,14 @@ export function resolveStudioDocumentScopedInitialToolDecision(
     }
   }
 
+  // Reopening a document with content but no tool memory (no per-document context, no tool the
+  // user picked by hand) opens with the pen, like a new page. A remembered `select` still wins
+  // inside `resolveStudioInitialPrimaryTool`, so a deliberate choice is kept.
   return {
     savedDocumentContext: null,
     rememberedPrimaryTool,
     requestedPrimaryTool,
-    hasExistingContent: hasAutosave || hasElements,
+    hasExistingContent: false,
   };
 }
 
@@ -96,6 +104,7 @@ export function useStudioDocumentScopedInitialToolSync(input: {
   readonly focus: string | null;
   readonly autosaveChecked: boolean;
   readonly hasAutosave: boolean;
+  /** Accepted for the editor host's call shape; page content no longer picks the first tool. */
   readonly hasElements: boolean;
   readonly workHydrated: boolean;
   readonly rememberedPrimaryTool: StudioRememberedPrimaryTool | null;
@@ -111,7 +120,6 @@ export function useStudioDocumentScopedInitialToolSync(input: {
     focus,
     hasAutosave,
     autosaveChecked,
-    hasElements,
     workHydrated,
     rememberedPrimaryTool,
     requestedPrimaryTool,
@@ -125,7 +133,6 @@ export function useStudioDocumentScopedInitialToolSync(input: {
     documentId,
     focus,
     hasAutosave,
-    hasElements,
     rememberedPrimaryTool,
     requestedPrimaryTool,
     storage: defaultBrowserStorage(),

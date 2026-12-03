@@ -51,7 +51,9 @@ export async function mount(index: number): Promise<void> {
   const element = document.getElementById("test-root");
   if (!element) throw new Error("Missing fixture root");
   const root = createRoot(element); unmount = () => root.unmount();
-  root.render(<StudioLiveCollaborationContext.Provider value={{ ...EMPTY_STUDIO_LIVE_CONTEXT, room, canChat: true, availability: "ready" }}>
+  // 통화 QA는 상대가 있는 방을 본다. 혼자일 때는 떠 있는 채팅·통화 알약을 띄우지 않으므로 동료 한 명을 둔다.
+  const peers = [{ sessionId: "peer", role: "editor", displayName: "동료", visibility: "active", pageId: null, lastSeenAt: 0 }] as unknown as typeof EMPTY_STUDIO_LIVE_CONTEXT.peers;
+  root.render(<StudioLiveCollaborationContext.Provider value={{ ...EMPTY_STUDIO_LIVE_CONTEXT, room, canChat: true, availability: "ready", peers }}>
     <StudioP2pHuddleLauncher />
   </StudioLiveCollaborationContext.Provider>);
 }

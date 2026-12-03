@@ -25,30 +25,20 @@ import { ACTION_BUTTON, type SessionPreset } from "./config";
 
 function IngredientCard({
   icon: Icon,
-  index,
-  eyebrow,
   title,
   body,
 }: {
   icon: LucideIcon;
-  index: string;
-  eyebrow: string;
   title: string;
   body: string;
 }) {
   return (
-    <article className="group relative w-full overflow-hidden rounded-2xl border border-line bg-panel p-5 transition-colors hover:border-accent/35 sm:min-h-48 sm:p-6">
-      <span className="absolute right-4 top-2 font-display text-5xl font-black tabular-nums text-fg-3/60" aria-hidden="true">
-        {index}
-      </span>
-      <div className="relative flex items-center gap-2.5">
-        <span className="grid size-9 place-items-center rounded-xl bg-raised text-accent">
-          <Icon size={18} aria-hidden="true" />
-        </span>
-        <span className="text-xs font-bold tracking-wide text-accent">{eyebrow}</span>
-      </div>
-      <h3 className="relative mt-5 text-lg font-bold text-fg">{title}</h3>
-      <p className="relative mt-1.5 break-keep text-sm leading-6 text-fg-2">{body}</p>
+    <article className="w-full rounded-2xl border border-line bg-panel p-5 sm:min-h-40 sm:p-6">
+      <h3 className="flex items-center gap-2 text-lg font-bold text-fg">
+        <Icon size={18} className="shrink-0 text-fg-2" aria-hidden="true" />
+        {title}
+      </h3>
+      <p className="mt-2 break-keep text-sm leading-6 text-fg-2">{body}</p>
     </article>
   );
 }
@@ -57,8 +47,7 @@ function SceneIngredients({ theme }: { theme: DailyTheme }) {
   return (
     <section id="scene-ingredients" className="scroll-mt-28 space-y-4" aria-labelledby="scene-ingredients-title">
       <div>
-        <p className="text-xs font-bold tracking-wide text-accent">SCENE INGREDIENTS</p>
-        <h2 id="scene-ingredients-title" className="mt-1 text-2xl font-bold text-fg">
+        <h2 id="scene-ingredients-title" className="text-2xl font-bold text-fg">
           장면을 움직이는 네 가지 감각
         </h2>
         <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">
@@ -66,10 +55,10 @@ function SceneIngredients({ theme }: { theme: DailyTheme }) {
         </p>
       </div>
       <SiteRail label="오늘의 장면 재료" columns="sm:grid-cols-2 xl:grid-cols-4" itemClassName="w-[min(72vw,17rem)]">
-        <IngredientCard index="01" icon={PackageSearch} eyebrow="OBJECT" title="오늘의 사물" body={theme.object} />
-        <IngredientCard index="02" icon={Building2} eyebrow="PLACE" title="오늘의 공간" body={theme.place} />
-        <IngredientCard index="03" icon={CloudSun} eyebrow="LIGHT" title="오늘의 빛" body={theme.light} />
-        <IngredientCard index="04" icon={Volume2} eyebrow="SOUND" title="오늘의 소리" body={theme.sound.join(" · ")} />
+        <IngredientCard icon={PackageSearch} title="오늘의 사물" body={theme.object} />
+        <IngredientCard icon={Building2} title="오늘의 공간" body={theme.place} />
+        <IngredientCard icon={CloudSun} title="오늘의 빛" body={theme.light} />
+        <IngredientCard icon={Volume2} title="오늘의 소리" body={theme.sound.join(" · ")} />
       </SiteRail>
     </section>
   );
@@ -96,28 +85,27 @@ function MissionAndProgress({
 }) {
   return (
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)]">
-      <article className="rounded-3xl border border-accent/30 bg-accent-soft p-5 sm:p-7">
+      <article className="rounded-2xl border border-line bg-panel p-5 sm:p-7">
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-canvas text-accent">
             <PanelsTopLeft size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-xs font-bold tracking-wide text-accent">FIVE-PANEL MISSION</p>
-            <h2 className="mt-2 text-2xl font-bold text-fg">오늘의 5컷 미션</h2>
+            <h2 className="text-2xl font-bold text-fg">오늘의 5컷 미션</h2>
             <p className="mt-4 text-base leading-8 text-fg-2">{theme.mission}</p>
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-accent/20 pt-4 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3">
           <div>
-            <span className="text-xs font-bold text-accent">시간</span>
+            <span className="text-xs font-bold text-fg-3">시간</span>
             <p className="mt-1 text-sm font-semibold text-fg">{sessionPreset.minutes}분</p>
           </div>
           <div>
-            <span className="text-xs font-bold text-accent">연출</span>
+            <span className="text-xs font-bold text-fg-3">연출</span>
             <p className="mt-1 text-sm font-semibold text-fg">{mode.label}</p>
           </div>
           <div className="col-span-2 sm:col-span-1">
-            <span className="text-xs font-bold text-accent">핵심 제약</span>
+            <span className="text-xs font-bold text-fg-3">핵심 제약</span>
             <p className="mt-1 text-sm font-semibold leading-6 text-fg">#{withObjectParticle(theme.moods[0] ?? "분위기")} 직접 설명하지 않기</p>
           </div>
         </div>
@@ -125,13 +113,12 @@ function MissionAndProgress({
 
       <article
         id="creation-loop"
-        className="scroll-mt-28 rounded-3xl border border-line bg-panel p-5 sm:p-6"
+        className="scroll-mt-28 rounded-2xl border border-line bg-panel p-5 sm:p-6"
         aria-labelledby="progress-title"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold tracking-wide text-accent">CREATION LOOP</p>
-            <h2 id="progress-title" className="mt-2 text-2xl font-bold text-fg">
+            <h2 id="progress-title" className="text-2xl font-bold text-fg">
               오늘의 진행률
             </h2>
             <p className="mt-2 text-sm text-fg-2">다음 단계 · {nextStepLabel}</p>
@@ -203,7 +190,6 @@ export function Storyboard({
     <section id="storyboard" className="scroll-mt-28 space-y-4" aria-labelledby="storyboard-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold tracking-wide text-accent">STORY BEATS</p>
           <h2 id="storyboard-title" className="mt-1 text-2xl font-bold text-fg">
             {mode.label}용 5컷 비트 보드
           </h2>

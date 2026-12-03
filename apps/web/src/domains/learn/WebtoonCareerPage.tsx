@@ -34,7 +34,7 @@ export function WebtoonCareerPage() {
 
   return (
     <LearningReferenceLayout
-      eyebrow="WEBTOON CAREER MAP"
+      eyebrow="웹툰 직업 지도"
       title="작가 한 명이 아니라, 한 편을 만드는 역할들"
       intro="웹툰 제작에서 자주 만나는 8개 역할을 주요 업무·필요 역량·포트폴리오 증거와 연결했어요. 실제 현장에서는 한 사람이 여러 역할을 맡거나 회사마다 직무 이름이 달라질 수 있어요."
       actions={(
@@ -57,7 +57,6 @@ export function WebtoonCareerPage() {
       }}
     >
       <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-labelledby="career-use-title">
-        <p className="text-xs font-bold tracking-[.14em] text-accent">HOW TO USE</p>
         <h2 id="career-use-title" className="mt-2 text-2xl font-bold">직무명보다 내가 반복해서 잘하고 싶은 일을 먼저 찾으세요.</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           <article className="rounded-2xl border border-line bg-canvas p-5"><strong>1. 업무 확인</strong><p className="mt-2 text-sm leading-6 text-fg-2">글·연출·그림·운영 중 에너지를 오래 쓸 수 있는 일을 골라요.</p></article>
@@ -69,7 +68,6 @@ export function WebtoonCareerPage() {
       <section id="career-roles" className="scroll-mt-24" aria-labelledby="career-roles-title">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-bold tracking-[.14em] text-accent">ROLE DIRECTORY</p>
             <h2 id="career-roles-title" className="mt-2 text-3xl font-bold">웹툰 제작 직무 8가지</h2>
           </div>
           <p className="max-w-xl text-sm leading-6 text-fg-2">포트폴리오는 결과물의 양보다 맡은 문제·판단·수정 과정을 설명할 수 있는지가 중요해요.</p>
@@ -141,7 +139,6 @@ export function WebtoonCareerPage() {
       </section>
 
       <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-labelledby="career-collaboration-title">
-        <p className="text-xs font-bold tracking-[.14em] text-accent">COLLABORATION CHECK</p>
         <h2 id="career-collaboration-title" className="mt-2 text-2xl font-bold">스토리 작가와 그림 작가가 다르다면 반드시 합의할 것</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[

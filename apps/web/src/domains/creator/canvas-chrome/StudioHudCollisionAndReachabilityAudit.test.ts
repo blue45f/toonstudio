@@ -3,12 +3,12 @@
  * Wave 7 트랙 2 전수 감사 테스트:
  * - 8개 뷰포트(220px 워치·320px·430px·768px·1024px·1440px·2560px·폴더블) HUD 쌍 겹침 면적 0px² 검증
  * - 320px~3440px 및 폴더블 힌지(`foldSegmentX`) 팝오버 안전 앵커 검증
- * - 44종 컬러 스프라이트 실제 WebP 파일 존재 + UI 컴포넌트 렌더링/폴백 검증
+ * - 44종 아이콘 종류 키마다 선 글리프가 있고 UI 컴포넌트가 그림 파일 없이 선 글리프만 그리는지 검증
  * - 전 기능 100% 도달성(드로잉·3D·VRM·식자·AI·레이어·출고·비교/테크) 검증
  * - 고대비(`forced-colors`/`data-studio-high-contrast`)·`keep-all`·`tabular-nums`·44px 터치 타깃·원시색 0건·직접 저장소 호출 0건 검증
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -38,7 +38,7 @@ import {
 } from "./studio-hud-collision-guard";
 import {
   STUDIO_VIBRANT_ALL_44_SPRITE_IDS,
-  getVibrantSpriteSrc,
+  STUDIO_VIBRANT_LINE_ICONS,
   resolveVibrantSpriteForAdaptiveTool,
   resolveVibrantSpriteForBrush,
   resolveVibrantSpriteForCreationMode,
@@ -47,10 +47,6 @@ import {
 } from "./studio-vibrant-sprite-catalog";
 
 const REPO_ROOT = process.cwd();
-const SPRITES_PUBLIC_DIR = path.resolve(
-  REPO_ROOT,
-  "apps/web/public/assets/studio/vibrant-sprites",
-);
 
 function readWorkspaceFile(relativePath: string): string {
   return readFileSync(path.resolve(REPO_ROOT, relativePath), "utf8");
@@ -174,15 +170,16 @@ describe("Wave 7 트랙 2 · 겹침 0% HUD 충돌 회피 & Z-Index 사다리", (
   });
 });
 
-describe("Wave 7 트랙 2 · 44종 컬러 스프라이트 실존 & 전 기능 100% 도달성", () => {
-  it("44종 컬러 스프라이트 WebP 파일이 모두 public/assets/studio/vibrant-sprites/에 실존한다", () => {
+describe("Wave 7 트랙 2 · 44종 아이콘 종류 키 & 전 기능 100% 도달성", () => {
+  it("44종 아이콘 종류 키마다 서로 다른 선 글리프가 짝지어져 있고 카탈로그에 그림 경로가 없다", () => {
     expect(STUDIO_VIBRANT_ALL_44_SPRITE_IDS).toHaveLength(44);
-    for (const spriteId of STUDIO_VIBRANT_ALL_44_SPRITE_IDS) {
-      const filePath = path.join(SPRITES_PUBLIC_DIR, `${spriteId}.webp`);
-      expect(existsSync(filePath), `누락된 스프라이트: ${spriteId}.webp`).toBe(true);
-      expect(statSync(filePath).size).toBeGreaterThan(500);
-      expect(getVibrantSpriteSrc(spriteId)).toBe(`/assets/studio/vibrant-sprites/${spriteId}.webp`);
+    const glyphs = STUDIO_VIBRANT_ALL_44_SPRITE_IDS.map((spriteId) => STUDIO_VIBRANT_LINE_ICONS[spriteId]);
+    for (const [index, glyph] of glyphs.entries()) {
+      expect(glyph, `선 글리프 누락: ${STUDIO_VIBRANT_ALL_44_SPRITE_IDS[index]}`).toBeTruthy();
     }
+    expect(new Set(glyphs).size).toBe(44);
+    const catalog = readWorkspaceFile("apps/web/src/domains/creator/canvas-chrome/studio-vibrant-sprite-catalog.ts");
+    expect(catalog).not.toMatch(/\.webp|vibrant-sprites\//u);
   });
 
   it("전 기능 100% 도달성 레지스트리가 8대 핵심 영역(드로잉·3D·VRM·식자·AI·레이어·출고·비교/테크)을 빠짐없이 커버한다", () => {
@@ -208,7 +205,7 @@ describe("Wave 7 트랙 2 · 44종 컬러 스프라이트 실존 & 전 기능 10
     for (const entry of STUDIO_FEATURE_REACHABILITY_REGISTRY) {
       expect(entry.minTouchTargetPx).toBeGreaterThanOrEqual(44);
       expect(entry.keyboardReachable).toBe(true);
-      expect(existsSync(path.join(SPRITES_PUBLIC_DIR, `${entry.spriteId}.webp`))).toBe(true);
+      expect(STUDIO_VIBRANT_LINE_ICONS[entry.spriteId]).toBeTruthy();
     }
   });
 
@@ -294,43 +291,48 @@ describe("Wave 7 트랙 2 · 고대비 · keep-all · 44px 터치 타깃 · 컴�
     }
   });
 
-  it("StudioVibrantToolArtwork가 컬러 스프라이트를 렌더하고 이미지 오류 시 안전 폴백으로 전환한다", () => {
-    render(
+  it("StudioVibrantToolArtwork는 그림 파일 없이 선 글리프를 그리고, 장식이 아니면 접근 이름을 갖는다", () => {
+    const { container } = render(
       createElement(StudioVibrantToolArtwork, {
         spriteId: "tool-gpen",
         accent: "ink",
         size: 24,
         active: true,
         decorative: false,
-        ariaLabel: "G펜 아트워크",
-        fallback: createElement("span", { "data-testid": "sprite-fallback" }, "폴백"),
+        ariaLabel: "G펜",
       }),
     );
+    const art = screen.getByRole("img", { name: "G펜" });
+    expect(art.tagName).toBe("SPAN");
+    expect(art.querySelector("svg")?.getAttribute("stroke-width")).toBe("1.75");
+    expect(container.querySelector("img")).toBeNull();
 
-    const img = screen.getByRole("img", { name: "G펜 아트워크" });
-    expect(img.tagName).toBe("IMG");
-    expect(img.getAttribute("src")).toBe("/assets/studio/vibrant-sprites/tool-gpen.webp");
-
-    fireEvent.error(img);
-    expect(screen.getByTestId("sprite-fallback").textContent).toBe("폴백");
+    const { container: decorative } = render(createElement(StudioVibrantToolArtwork, { spriteId: "tool-eraser" }));
+    const eraser = decorative.querySelector('[data-studio-vibrant-artwork="tool-eraser"]');
+    expect(eraser?.getAttribute("aria-hidden")).toBe("true");
+    expect(eraser?.querySelector("svg")?.innerHTML).not.toBe(art.querySelector("svg")?.innerHTML);
   });
 
-  it("업그레이드된 4개 스튜디오 크롬 컴포넌트가 컬러 스프라이트와 44px 터치/충돌 회피 속성을 실제 렌더한다", () => {
+  it("업그레이드된 4개 스튜디오 크롬 컴포넌트가 선 글리프(그림 0)와 44px 터치/충돌 회피 속성을 실제 렌더한다", () => {
     const { container: adaptiveContainer } = render(
       createElement(StudioAdaptiveModeChromeBar, { viewportWidthPx: 1440, viewportHeightPx: 900 }),
     );
     expect(
       screen.getByTestId("studio-adaptive-mode-chrome-bar").getAttribute("data-hud-collision-free"),
     ).toBe("true");
-    expect(
-      adaptiveContainer.querySelectorAll('img[src^="/assets/studio/vibrant-sprites/"]').length,
-    ).toBeGreaterThanOrEqual(10);
+    expect(adaptiveContainer.querySelectorAll("img").length).toBe(0);
+    expect(adaptiveContainer.querySelectorAll("[data-studio-vibrant-artwork] > svg").length).toBeGreaterThanOrEqual(10);
+    // 한 줄에 나란히 놓인 핵심 도구끼리 윤곽이 겹치지 않는다.
+    const primaryOutlines = [...adaptiveContainer.querySelectorAll('[data-testid="adaptive-chrome-primary-tools"] [data-studio-vibrant-artwork] > svg')]
+      .map((svg) => svg.innerHTML);
+    expect(new Set(primaryOutlines).size).toBe(primaryOutlines.length);
 
     render(createElement(StudioCreationModeLauncher, { onSelectMode: vi.fn() }));
     fireEvent.click(screen.getByRole("button", { name: /만들기/u }));
     const palette = document.querySelector<HTMLElement>('[data-studio-creation-mode-palette="true"]');
     expect(palette?.getAttribute("data-hud-collision-free")).toBe("true");
-    expect(palette?.querySelectorAll('img[src^="/assets/studio/vibrant-sprites/"]').length).toBeGreaterThanOrEqual(7);
+    expect(palette?.querySelectorAll("img").length).toBe(0);
+    expect(palette?.querySelectorAll("[data-studio-vibrant-artwork] > svg").length).toBeGreaterThanOrEqual(7);
 
     const { container: wheelContainer } = render(
       createElement(StudioRadialQuickWheel, {
@@ -343,9 +345,10 @@ describe("Wave 7 트랙 2 · 고대비 · keep-all · 44px 터치 타깃 · 컴�
     expect(
       wheelContainer.querySelector('[data-studio-radial-quick-wheel="true"]')?.getAttribute("data-hud-collision-free"),
     ).toBe("true");
-    expect(
-      wheelContainer.querySelectorAll('img[src^="/assets/studio/vibrant-sprites/"]').length,
-    ).toBe(6);
+    expect(wheelContainer.querySelectorAll("img").length).toBe(0);
+    const wheelOutlines = [...wheelContainer.querySelectorAll("[data-studio-radial-slot] > svg")].map((svg) => svg.innerHTML);
+    expect(wheelOutlines.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(wheelOutlines).size).toBe(wheelOutlines.length);
 
     const { container: pickerContainer } = render(
       createElement(StudioUnifiedBrushPicker, {
@@ -363,8 +366,9 @@ describe("Wave 7 트랙 2 · 고대비 · keep-all · 44px 터치 타깃 · 컴�
         onToggleFavoriteBrush: vi.fn(),
       }),
     );
-    expect(
-      pickerContainer.querySelectorAll('img[src^="/assets/studio/vibrant-sprites/brush-"]').length,
-    ).toBeGreaterThanOrEqual(8);
+    expect(pickerContainer.querySelectorAll("img").length).toBe(0);
+    // 브러시 계열 칩은 글자 라벨로 구별한다(그림 없음). 현재 브러시 아이콘은 선 글리프 하나.
+    expect(pickerContainer.querySelectorAll("[data-vibrant-brush-chip]").length).toBeGreaterThanOrEqual(8);
+    expect(pickerContainer.querySelectorAll("[data-studio-vibrant-artwork] > svg").length).toBe(1);
   });
 });

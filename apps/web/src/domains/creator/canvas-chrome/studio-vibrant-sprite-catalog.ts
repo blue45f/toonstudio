@@ -1,12 +1,22 @@
 /**
- * 드로잉 스튜디오 컬러 스프라이트 정본 카탈로그 및 도구·브러시·모드 매핑.
+ * 드로잉 스튜디오 도구·브러시·모드 아이콘 키 카탈로그.
  *
- * `apps/web/public/assets/studio/vibrant-sprites/*.webp`에 배포된 44종 투명 WebP 스프라이트를
- * 좌측 도구 레일, 브러시 피커, 5-모드 적응형 크롬 바, 방사형 퀵 휠, 제작 모드 런처에서
- * 일관되게 참조한다. 원시 색상은 포함하지 않으며 OKLCH 액센트 키만 반환한다.
+ * 키 이름(`tool-gpen` 등)은 예전 컬러 스프라이트 이름을 그대로 쓰는 '아이콘 종류' 키다.
+ * 그림 파일은 쓰지 않는다: 키마다 lucide 선 글리프 하나를 짝지어(`STUDIO_VIBRANT_LINE_ICONS`)
+ * 좌측 도구 레일, 브러시 고르기, 5-모드 적응형 크롬 바, 제작 모드 런처에서 같은 모양으로 그린다.
+ * 같은 줄에 나란히 놓이는 적응형 도구는 도구마다 따로 짝지은 글리프를 쓴다(`ADAPTIVE_TOOL_LINE_ICONS`).
  */
-
-export const STUDIO_VIBRANT_SPRITE_BASE_PATH = "/assets/studio/vibrant-sprites" as const;
+import {
+  Activity, AlignJustify, ArrowDownUp, Axis3d, Blend, Box, Camera, CaseSensitive, CircleDot, ClipboardList,
+  Clapperboard, Columns2, Compass, Contrast, Cpu, Crosshair, Droplet, Droplets, Eraser, Eye, Feather,
+  FlaskConical, Gauge, Glasses, Grid3x3, Grip, Highlighter, Images, Languages, Lasso, LassoSelect, Layers,
+  LayoutPanelLeft, Library, Lock, Magnet, Map as MapGlyph, Maximize2, MessageCircle, MonitorCog, Moon,
+  Mountain, PaintBucket, Paintbrush, Pen, Pencil, PenTool, PersonStanding, Pipette, Replace, Rotate3d,
+  RotateCw, Rows3, Ruler, ScanFace, ScanLine, Scissors, Shirt, SlidersHorizontal, Spline, SprayCan,
+  SquarePlus, StickyNote, Store, Sun, SwatchBook, Tablet, Tag, TextCursorInput, Tv, Type, Undo2,
+  UserRound, Users, Wand, Watch, Wind, Zap,
+  type LucideIcon,
+} from "lucide-react";
 
 export const STUDIO_VIBRANT_TOOL_SPRITE_IDS = [
   "tool-ai-compass",
@@ -93,10 +103,28 @@ export interface StudioVibrantSpriteBinding {
   readonly spriteId: StudioVibrantSpriteId;
   readonly accent: StudioVibrantAccentKind;
   readonly labelKo: string;
+  /** 종류 키의 글리프 대신 쓸 도구별 선 글리프(나란히 놓인 도구끼리 윤곽을 달리할 때). */
+  readonly icon?: LucideIcon;
 }
 
-export function getVibrantSpriteSrc(spriteId: StudioVibrantSpriteId): string {
-  return `${STUDIO_VIBRANT_SPRITE_BASE_PATH}/${spriteId}.webp`;
+/** 아이콘 종류 키 → 선 글리프. 키마다 윤곽이 다르다(뜻이 같은 halftone·screentone도 점 모양을 달리 둔다). */
+export const STUDIO_VIBRANT_LINE_ICONS: Readonly<Record<StudioVibrantSpriteId, LucideIcon>> = {
+  "tool-ai-compass": Compass, "tool-bg3d": Box, "tool-bubble-sfx": MessageCircle, "tool-eraser": Eraser,
+  "tool-eyedropper": Pipette, "tool-fill": PaintBucket, "tool-gpen": PenTool, "tool-lasso": Lasso,
+  "tool-layers": Layers, "tool-marker": Highlighter, "tool-ruler": Ruler, "tool-screentone": Grid3x3,
+  "tool-vector": Spline, "tool-vrm": PersonStanding, "tool-wand": Wand, "tool-watercolor": Droplets,
+  "brush-airbrush": SprayCan, "brush-calligraphy": Feather, "brush-fx-ribbon": Wind, "brush-halftone": Grip,
+  "brush-ink": Pen, "brush-oil": Paintbrush, "brush-pastel": Pencil, "brush-watercolor": Droplet,
+  "emblem-benchmark": Gauge, "emblem-bg3d-stage": Mountain, "emblem-character": UserRound,
+  "emblem-community": Users, "emblem-discover": Images, "emblem-guide-map": MapGlyph,
+  "emblem-library": Library, "emblem-market": Store, "emblem-pricing": Tag,
+  "emblem-production": ClipboardList, "emblem-studio": SquarePlus, "emblem-tech-lab": FlaskConical,
+  "device-ar-glasses": Glasses, "device-dial-pad": CircleDot, "device-digitizer": Tablet, "device-tv": Tv,
+  "device-vr-headset": ScanFace, "device-watch": Watch, "tech-remotion": Clapperboard, "tech-webgpu": Cpu,
+};
+
+export function getVibrantLineIcon(spriteId: StudioVibrantSpriteId): LucideIcon {
+  return STUDIO_VIBRANT_LINE_ICONS[spriteId];
 }
 
 const RAIL_TOOL_SPRITE_MAP: Readonly<Record<string, StudioVibrantSpriteBinding>> = {
@@ -255,8 +283,29 @@ const ADAPTIVE_TOOL_SPRITE_MAP: Readonly<Record<string, StudioVibrantSpriteBindi
   "render-quality": { spriteId: "tech-webgpu", accent: "bg3d", labelKo: "미리보기 화질" },
 };
 
+/** 적응형 크롬 바 도구별 선 글리프. 한 모드 안(핵심·보조)에서 윤곽이 겹치지 않는다. */
+const ADAPTIVE_TOOL_LINE_ICONS: Readonly<Record<string, LucideIcon>> = {
+  "rough-pencil": Pencil, "panel-cut": LayoutPanelLeft, "bubble-draft": MessageCircle, "lasso-move": Lasso,
+  "rough-eraser": Eraser, "fit-view": Maximize2, "eye-flow-guide": Eye, "gutter-rhythm": Rows3,
+  "beat-memo": StickyNote, "ref-board": Images,
+  "g-pen": PenTool, stabilizer: Activity, "vector-eraser": Eraser, "line-weight": SlidersHorizontal,
+  "symmetry-ruler": Columns2, "undo-stroke": Undo2, "canvas-rotate": RotateCw, "pressure-curve": Spline,
+  "cross-trim": Scissors, "sketch-dim": Contrast, "layer-lock": Lock,
+  "lasso-fill": LassoSelect, "close-fill": PaintBucket, "watercolor-brush": Droplets, eyedropper: Pipette,
+  "spectral-mix": Blend, "clip-mask": Layers, "multiply-shadow": Moon, "tone-adjust": SlidersHorizontal,
+  "screentone-pack": Grid3x3, "gradient-map": SwatchBook, "colorblind-check": Eye,
+  "add-bubble": MessageCircle, "edit-dialogue": TextCursorInput, "tail-handle": Spline, "sfx-stamp": Zap,
+  "font-scale": CaseSensitive, "line-align": AlignJustify, "vertical-text": ArrowDownUp, "outline-stroke": Type,
+  "locale-reflow": Languages, "batch-replace": Replace,
+  "pose-preset": PersonStanding, "lookat-pin": Crosshair, "camera-angle": Camera, "light-direction": Sun,
+  "perspective-grid": Axis3d, "extract-lines": ScanLine, "joint-limit": Rotate3d, "cloth-pushout": Shirt,
+  "prop-snap": Magnet, "render-quality": MonitorCog,
+};
+
 export function resolveVibrantSpriteForAdaptiveTool(toolId: string, modeId?: string): StudioVibrantSpriteBinding {
-  return ADAPTIVE_TOOL_SPRITE_MAP[toolId] ?? resolveVibrantSpriteForAdaptiveMode(modeId ?? "lineart");
+  const binding = ADAPTIVE_TOOL_SPRITE_MAP[toolId] ?? resolveVibrantSpriteForAdaptiveMode(modeId ?? "lineart");
+  const icon = ADAPTIVE_TOOL_LINE_ICONS[toolId];
+  return icon ? { ...binding, icon } : binding;
 }
 
 const QUICK_ACTION_SPRITE_MAP: Readonly<Record<string, StudioVibrantSpriteBinding>> = {

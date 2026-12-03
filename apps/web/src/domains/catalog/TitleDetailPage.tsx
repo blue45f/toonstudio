@@ -246,7 +246,7 @@ export function TitleDetailPage() {
       <PageEntrance variant="pop">
       <Container size="wide" className="py-10">
         <TitleDetailBreadcrumb />
-        <ErrorState className="[&>button]:[min-block-size:3rem]!" title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작품 상세를 불러오지 못했어요.")} message={error} onRetry={reload} />
+        <ErrorState className="[&>button]:[min-block-size:3rem]!" title={bi("작품 상세를 불러오지 못했어요.", "Couldn't load this title.")} message={bi("온라인 서비스에 잠시 연결할 수 없어요. 조금 뒤 다시 시도해 주세요.", "The online service isn't reachable right now. Try again in a moment.")} onRetry={reload} />
       </Container>
       </PageEntrance>
     );

@@ -12,6 +12,6 @@ export const INTRO_SECTION = "border-t border-line/70 py-8 sm:py-12";
 /** 소개 페이지 본문 폭(와이드 컨테이너)과 첫 화면 위아래 여백. */
 export const INTRO_PAGE = "py-5 sm:py-8 lg:py-10";
 
-/** 카드(링크) 공통 표면: 얇은 경계선 + 라운드 + 호버 시 보라 테두리 + 보이는 초점 링. */
+/** 카드(링크) 공통 표면: 얇은 경계선 하나 + 12px 라운드 + 호버 시 진한 경계선 + 보이는 초점 링. */
 export const INTRO_CARD =
-  "rounded-2xl border border-line/70 bg-card/65 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70";
+  "rounded-xl border border-line bg-card transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70";

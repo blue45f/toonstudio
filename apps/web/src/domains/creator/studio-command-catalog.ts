@@ -524,6 +524,8 @@ const SURFACE_BY_SOURCE: Readonly<Record<StudioCommandSource, StudioCommandSurfa
   radial: "launcher",
   keymap: "palette",
   help: "palette",
+  // 옵션 줄에서 뺀 토글은 명령 검색(F1·⌘K)에서 찾아 실행한다.
+  "drawing-options": "palette",
 };
 
 export function studioCommandSurfacesFor(

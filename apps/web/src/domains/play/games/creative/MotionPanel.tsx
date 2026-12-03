@@ -39,7 +39,7 @@ export default function MotionPanel() {
     finally { setExporting(false); }
   };
   return <section className="motion-panel-lab" aria-label="모션 컷 제작 도구">
-    <header className="play-exercise-heading"><div><span className="play-eyebrow">MOTION PANEL · YOUR OWN SCENE</span><h2>한 컷에, 이야기의 리듬을.</h2><p>내 그림에 카메라 움직임·말풍선·효과음을 얹어 보세요. AI 영상 생성이 아닌 5초짜리 화면 연출 실험이에요.</p></div></header>
+    <header className="play-exercise-heading"><div><h2>한 컷에, 이야기의 리듬을.</h2><p>내 그림에 카메라 움직임·말풍선·효과음을 얹어 보세요. AI 영상 생성이 아닌 5초짜리 화면 연출 실험이에요.</p></div></header>
     <div className="motion-panel-layout"><div className="motion-panel-preview">
       <MotionPanelFrame svgRef={svgRef} preset={preset} progress={clock.progress} caption={caption} cast={cast} image={image} bubble={bubble} sfx={sfx} />
       <div className="motion-panel-transport"><button type="button" className="play-button primary" disabled={!clock.canAnimate || loading} onClick={clock.playing ? clock.pause : clock.play}>{clock.playing ? <Pause size={16} /> : <Play size={16} />}{clock.playing ? "일시정지" : clock.progress >= 1 ? "다시 재생" : "재생"}</button><button type="button" className="play-button" onClick={() => clock.seek(0)}><RotateCcw size={16} />처음으로</button><span aria-live="off">{(clock.progress * 5).toFixed(1)} / 5.0초</span></div>

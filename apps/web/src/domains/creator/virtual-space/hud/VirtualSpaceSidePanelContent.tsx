@@ -25,6 +25,7 @@ import type { StudioVirtualSpaceEngineBridge } from "../studio-virtual-space-eng
 import { STUDIO_VIRTUAL_ART_STYLES, studioVirtualArtStyleScopeNote, type StudioVirtualArtStyleKey } from "../studio-virtual-space-art-style";
 import { STUDIO_VIRTUAL_CAMPUS_COMMONS_ID } from "../studio-virtual-space-campus-world";
 import { StudioVirtualExperienceArtPreview } from "../StudioVirtualExperienceArtPreview";
+import { StudioVirtualSpaceManualDisclosure } from "../StudioVirtualSpaceManualDisclosure";
 import { StudioVirtualSpaceGuide } from "../StudioVirtualSpaceGuide";
 import { StudioVirtualSpaceLightingPanel } from "../StudioVirtualSpaceLightingPanel";
 import { StudioVirtualSpaceMegaphonePanel } from "../StudioVirtualSpaceMegaphonePanel";
@@ -497,6 +498,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               ))}
             </div>
           </fieldset>
+          <StudioVirtualSpaceManualDisclosure />
           {!personal && permissions.canEditSpace ? (
             <button type="button" className="space-link-row" onClick={openWorldEditor}>
               <Brush size={17} aria-hidden />

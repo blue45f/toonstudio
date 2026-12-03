@@ -6,7 +6,17 @@ import { cn } from "@/shared/lib/utils";
 
 import "./ui/floating-menu.css";
 
-const SHOW_AFTER_PX = 640; // 한 화면 남짓 내려갔을 때부터 노출(짧은 페이지에선 안 뜸)
+const SHOW_AFTER_PX = 640; // 한 화면 남짓 내려갔을 때부터 노출
+/**
+ * 내려갈 거리(문서 높이 − 화면 높이)가 화면 높이의 이 배수보다 짧으면 띄우지 않는다.
+ * 홈(폰 약 3,050px = 2.75장·데스크톱 약 3,590~3,650px = 3.0~3.06장)처럼 몇 번 내리면 끝나는 화면에는
+ * 필요 없다. 3장으로는 데스크톱 홈이 경계에 걸려 3.2장으로 잡는다(데스크톱 /about 3.24장은 뜬다).
+ */
+const MIN_DOCUMENT_SCREENS = 3.2;
+
+function shouldShowBackToTop(scrollY: number, documentHeight: number, viewportHeight: number): boolean {
+  return scrollY > SHOW_AFTER_PX && viewportHeight > 0 && documentHeight - viewportHeight >= viewportHeight * MIN_DOCUMENT_SCREENS;
+}
 
 // 긴 페이지(랭킹·검색·탐색·상세)에서 빠르게 최상단으로 돌아가는 플로팅 버튼.
 // 전역 1개만 마운트한다. 우하단 고정 — 좌하단 테마/언어 스위처와 충돌하지 않는다.
@@ -17,7 +27,11 @@ export function BackToTop() {
 
   useEffect(() => {
     let scrollFrame: number | null = null;
-    const updateVisibility = () => setVisible(globalThis.scrollY > SHOW_AFTER_PX);
+    const updateVisibility = () => setVisible(shouldShowBackToTop(
+      globalThis.scrollY,
+      document.documentElement.scrollHeight,
+      globalThis.innerHeight,
+    ));
     const onScroll = () => {
       if (scrollFrame !== null) return;
       scrollFrame = globalThis.requestAnimationFrame(() => {

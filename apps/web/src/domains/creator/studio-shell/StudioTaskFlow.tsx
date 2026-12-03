@@ -114,15 +114,18 @@ export function DisabledReason({
   );
 }
 
-export type RecoverableNoticeTone = "info" | "warning" | "danger";
+/** neutral: 경고도 강조도 아닌 사실 안내(예: 가져오기 전에 무엇을 보여 주는지). */
+export type RecoverableNoticeTone = "neutral" | "info" | "warning" | "danger";
 
 const NOTICE_TONES: Readonly<Record<RecoverableNoticeTone, string>> = {
+  neutral: "border-line bg-panel",
   info: "border-accent/30 bg-accent-soft/35",
   warning: "border-warn/30 bg-warn/10",
   danger: "border-bad/30 bg-bad/10",
 };
 
 const NOTICE_ICONS: Readonly<Record<RecoverableNoticeTone, LucideIcon>> = {
+  neutral: Info,
   info: Info,
   warning: AlertTriangle,
   danger: AlertTriangle,

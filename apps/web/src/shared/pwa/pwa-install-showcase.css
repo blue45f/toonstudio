@@ -62,32 +62,8 @@
   padding: clamp(28px, 5vw, 44px) clamp(16px, 4vw, 36px) clamp(22px, 4vw, 30px);
   text-align: center;
   border-bottom: 1px solid var(--color-line);
-  background:
-    radial-gradient(
-      90% 95% at 50% 0%,
-      color-mix(in oklch, var(--color-accent) 13%, transparent),
-      transparent 66%
-    ),
-    linear-gradient(180deg, var(--color-card), var(--color-panel));
+  background: var(--color-card);
   overflow: hidden;
-}
-
-/** 기존 브랜드 이미지(creation-world.webp) 재활용 히어로 배경 */
-.pwa-showcase__hero-backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 30%;
-  opacity: 0.16;
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, black 20%, transparent 94%);
-  -webkit-mask-image: linear-gradient(to bottom, black 20%, transparent 94%);
-}
-
-.pwa-showcase__hero > *:not(.pwa-showcase__hero-backdrop) {
-  position: relative;
 }
 
 .pwa-showcase__close {
@@ -134,23 +110,6 @@
   border-radius: 22px;
   outline: 1px solid color-mix(in oklch, var(--color-fg) 14%, transparent);
   outline-offset: -1px;
-  box-shadow: 0 14px 32px color-mix(in oklch, var(--color-canvas) 68%, transparent);
-  animation: pwa-showcase-float 4.8s ease-in-out infinite;
-}
-
-.pwa-showcase__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in oklch, var(--color-accent) 42%, var(--color-line-strong));
-  background: var(--color-accent-soft);
-  color: var(--color-fg);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  word-break: keep-all;
 }
 
 .pwa-showcase__title {
@@ -191,12 +150,11 @@
   min-height: 48px;
   padding: 0 26px;
   border: 1px solid color-mix(in oklch, var(--color-accent) 80%, var(--color-fg));
-  border-radius: 14px;
+  border-radius: 8px;
   font-size: 16px;
   font-weight: 800;
   color: var(--color-on-accent);
   background: var(--color-accent);
-  box-shadow: 0 10px 24px color-mix(in oklch, var(--color-accent) 28%, transparent);
   cursor: pointer;
   word-break: keep-all;
   transition:
@@ -208,8 +166,6 @@
 
 .pwa-showcase__cta:hover:not(:disabled) {
   background: var(--color-accent-2);
-  translate: 0 -1px;
-  box-shadow: 0 14px 30px color-mix(in oklch, var(--color-accent) 34%, transparent);
 }
 
 .pwa-showcase__cta:disabled {
@@ -451,8 +407,7 @@
   gap: 6px;
 }
 
-.pwa-window-preview__doc-chip,
-.pwa-window-preview__ratio-pill {
+.pwa-window-preview__doc-chip {
   display: inline-flex;
   align-items: center;
   padding: 3px 10px;
@@ -467,12 +422,6 @@
   border: 1px solid var(--color-line);
   background: var(--color-panel);
   color: var(--color-fg-2);
-}
-
-.pwa-window-preview__ratio-pill {
-  border: 1px solid color-mix(in oklch, var(--color-accent) 45%, var(--color-line-strong));
-  background: var(--color-accent-soft);
-  color: var(--color-fg);
 }
 
 .pwa-window-preview__sheet {
@@ -805,11 +754,6 @@
   from { opacity: 0; transform: translateY(20px) scale(0.98); }
 }
 
-@keyframes pwa-showcase-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
-
 @media (max-width: 560px) {
   .pwa-showcase__overlay {
     padding: 10px;
@@ -848,8 +792,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pwa-showcase__overlay,
-  .pwa-showcase__dialog,
-  .pwa-showcase__icon {
+  .pwa-showcase__dialog {
     animation: none !important;
   }
 
@@ -869,11 +812,6 @@
   border-color: var(--color-line-strong);
   box-shadow: none;
   background: var(--color-panel);
-}
-
-:root[data-design-theme="contrast"] .pwa-showcase__hero-backdrop,
-:root[data-contrast="more"] .pwa-showcase__hero-backdrop {
-  display: none;
 }
 
 :root[data-design-theme="contrast"] :is(

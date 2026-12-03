@@ -12,6 +12,12 @@ function PreferenceProbe() {
     <button type="button" onClick={() => setMode("calm")}>차분하게 선택</button></>;
 }
 
+function ChoiceProbe() {
+  const { mode, modeChosen, setMode } = useSiteExperienceMode();
+  return <><output aria-label="직접 고른 선택">{`${mode}:${String(modeChosen)}`}</output>
+    <button type="button" onClick={() => setMode("calm")}>차분하게 고르기</button></>;
+}
+
 beforeEach(() => localStorage.clear());
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -29,6 +35,20 @@ describe("컨텍스트 없는 사이트 연출 설정", () => {
     expect(screen.getByLabelText("사이트 배경 선택").textContent).toBe("vivid");
     fireEvent.click(screen.getByRole("button", { name: "차분하게 선택" }));
     expect(localStorage.getItem(EXPERIENCE_MODE_KEY)).toBe("calm");
+  });
+
+  it("저장된 선택이 없는 기본 calm과 방문자가 직접 고른 calm을 구분한다", () => {
+    const untouched = render(<ChoiceProbe />);
+    expect(screen.getByLabelText("직접 고른 선택").textContent).toBe("calm:false");
+    fireEvent.click(screen.getByRole("button", { name: "차분하게 고르기" }));
+    expect(screen.getByLabelText("직접 고른 선택").textContent).toBe("calm:true");
+    untouched.unmount();
+    render(<ChoiceProbe />);
+    expect(screen.getByLabelText("직접 고른 선택").textContent).toBe("calm:true");
+    cleanup();
+    localStorage.setItem(EXPERIENCE_MODE_KEY, "unknown-mode");
+    render(<ChoiceProbe />);
+    expect(screen.getByLabelText("직접 고른 선택").textContent).toBe("calm:false");
   });
 
   it("알 수 없는 저장값은 기존 계약대로 calm으로 읽는다", () => {

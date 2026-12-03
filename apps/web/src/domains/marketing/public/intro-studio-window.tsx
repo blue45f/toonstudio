@@ -3,8 +3,6 @@ import { Brush, Check, Eraser, Eye, Layers3, MessageSquare, MousePointer2, Plus,
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { cx } from "@/shared/lib/cx";
 
-import { HOME_EDITOR_FRAMES, homeArt } from "../reference-home-content";
-
 import "./intro-studio-window.css";
 
 const SCOPE = "domains.marketing.public.intro-studio-window";
@@ -26,6 +24,13 @@ const TOOLS: readonly (readonly [string, LucideIcon])[] = [
   ["text", Type],
   ["balloon", MessageSquare],
 ];
+
+/** 예시 원고 — 직접 그린 원고 카드 SVG(생성형 그림 아님). 첫 장은 캔버스, 셋은 아래 페이지 줄. */
+const MANUSCRIPT_PAGES = [
+  "/brand/manuscript-cards/start-wide.svg",
+  "/brand/manuscript-cards/story-wide.svg",
+  "/brand/manuscript-cards/together-wide.svg",
+] as const;
 
 const LAYERS = [
   ["대사", "Dialogue"],
@@ -76,7 +81,7 @@ export function StudioWindowMock({ interactive, caption = true, className }: {
             {pin("tools")}
           </div>
           <div className="isw-canvas" {...region("canvas")}>
-            <img src={homeArt("canvas-noir", 640)} alt="" width={640} height={638} decoding="async" fetchPriority="high" />
+            <img src={MANUSCRIPT_PAGES[0]} alt="" width={800} height={500} decoding="async" fetchPriority="high" />
             <svg className="isw-stroke" viewBox="0 0 320 200" preserveAspectRatio="none">
               <path d="M34 160 C 82 70, 140 190, 196 92 S 276 70, 292 34" vectorEffect="non-scaling-stroke" />
             </svg>
@@ -92,9 +97,9 @@ export function StudioWindowMock({ interactive, caption = true, className }: {
           </div>
         </div>
         <div className="isw-strip" {...region("pages")}>
-          {HOME_EDITOR_FRAMES.map((frame, index) => (
-            <span key={frame} className="isw-thumb" data-n={index + 1}>
-              <img src={homeArt(frame, 320)} alt="" width={96} height={64} loading="lazy" decoding="async" />
+          {MANUSCRIPT_PAGES.map((page, index) => (
+            <span key={page} className="isw-thumb" data-n={index + 1}>
+              <img src={page} alt="" width={96} height={60} loading="lazy" decoding="async" />
             </span>
           ))}
           <span className="isw-add"><Plus size={13} /></span>

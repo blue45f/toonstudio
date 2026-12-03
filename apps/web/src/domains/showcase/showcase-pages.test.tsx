@@ -233,7 +233,7 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     );
 
     const root = screen.getByTestId("studio-benchmark-page");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio vs 글로벌 제작 도구 6종");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio와 그림 도구 6종 비교");
     expect(screen.getByTestId("benchmark-live-probe")).toBeTruthy();
 
     for (const api of NEXTGEN_CHROME_API_SPECS) {
@@ -261,7 +261,7 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
 
     // 라이브 프로브 갱신
     fireEvent.click(screen.getByTestId("benchmark-probe-refresh"));
-    expect(screen.getByTestId("benchmark-live-probe").textContent).toContain("#2");
+    expect(screen.getByTestId("benchmark-live-probe").textContent).toContain("측정 2회");
 
     // 고대비 토글
     const hcButton = screen.getByTestId("benchmark-high-contrast-toggle");
@@ -274,7 +274,7 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     act(() => {
       useI18n.getState().setLang("en");
     });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio vs. 6 Global Creative Tools");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio compared with 6 drawing tools");
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
   });
 });
@@ -351,7 +351,7 @@ describe("ToonStudioTechShowcasePage (/tech)", () => {
     act(() => {
       useI18n.getState().setLang("en");
     });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Next-Gen Web, Remotion & AI Engineering Showcase");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("The web technology behind ToonStudio");
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
     fireEvent.click(screen.getByTestId("tech-tab-llm-mcp-api"));
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);

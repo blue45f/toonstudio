@@ -97,15 +97,17 @@
   font-size: 0.9375rem;
   font-weight: 700;
 }
+/* 화면의 채움 주 행동은 히어로의 "새 작품 시작하기" 하나라, 패널 안 이동은 테두리형이다. */
 .afs-primary {
   min-height: 3rem;
   padding: 0.75rem 1.25rem;
-  border-radius: 0.875rem;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-fg);
   transition: background-color 150ms ease;
 }
-.afs-primary:hover { background: var(--color-accent-2); }
+.afs-primary:hover { background: var(--color-raised); }
 .afs-secondary { color: var(--color-fg-2); }
 .afs-secondary:hover { color: var(--color-fg); text-decoration: underline; text-underline-offset: 0.2em; }
 .afs-primary:focus-visible,

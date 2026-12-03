@@ -260,6 +260,8 @@ interface Props {
   revision: number;
   readOnly?: boolean;
   onAdded: (reply: FeedbackComment) => void;
+  /** 열린 댓글·답글 입력창에 보내지 않은 글이 생기거나 사라질 때만 부른다. */
+  onDraftChange?: (postId: string, hasDraft: boolean) => void;
 }
 
 export function FeedbackThread({
@@ -268,6 +270,7 @@ export function FeedbackThread({
   revision,
   readOnly = false,
   onAdded,
+  onDraftChange,
 }: Props) {
   const id = useId();
   const storageKey = `feedback-comment-drafts:${postId}:${userId ?? "guest"}`;
@@ -281,6 +284,15 @@ export function FeedbackThread({
   const [tick, setTick] = useState(0);
   const [success, setSuccess] = useState("");
   const busy = useRef(false);
+  const hasDraft = Boolean(userId) && (
+    (drafts[ROOT_DRAFT] ?? "").trim().length > 0
+    || (activeParentId !== null && (drafts[replyDraftKey(activeParentId)] ?? "").trim().length > 0)
+  );
+
+  useEffect(() => {
+    onDraftChange?.(postId, hasDraft);
+    return () => onDraftChange?.(postId, false);
+  }, [hasDraft, postId, onDraftChange]);
 
   useEffect(() => {
     setDrafts(readDrafts(storageKey));

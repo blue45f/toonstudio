@@ -48,7 +48,7 @@ import {
 } from "./lib/studio-inapp-sweep-interactions";
 import { createStudioQuickBrushStep } from "./lib/studio-quick-brush-interactions";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction, showStudioProjectWindowTools, visibleStudioControl } from "./lib/studio-shell-interactions";
-import { openStudioMobileDrawSettings, openStudioProjectCenter, showStudioMobileEditOptions } from "./lib/studio-verifier-entry-points";
+import { openStudioMobileDrawSettings, openStudioMobileMoreQuickRow, openStudioProjectCenter, readStudioMobileImmersive, toggleStudioMobileImmersive } from "./lib/studio-verifier-entry-points";
 import { readDurableStudioAutosaveDocument } from "./lib/studio-verify-durable-autosave.mjs";
 import {
   findFreePort,
@@ -613,8 +613,9 @@ const STEPS: readonly StudioInAppStep[] = Object.freeze([
     id: "quick-actions-wheel",
     label: "퀵 액션 휠",
     run: async (page) => {
-      const editOptions = await showStudioMobileEditOptions(page);
-      await clickLocator(page, editOptions.locator('[data-studio-clarity-mobile-quick-actions="true"] button'), "mobile quick actions");
+      // 퀵 메뉴는 폰 더보기 시트 맨 위 줄에 있다. 누르면 시트가 먼저 닫히고 휠이 열린다.
+      const quickRow = await openStudioMobileMoreQuickRow(page);
+      await clickLocator(page, quickRow.locator('[data-studio-clarity-mobile-quick-actions="true"] button'), "mobile quick actions");
       const menu = page.getByRole("menu", { name: "캔버스 퀵 액션" });
       // The accessible menu anchors its radial children at a zero-size point.
       // Verify the actual visible portal and each slot, not the anchor's layout box.
@@ -691,14 +692,10 @@ const STEPS: readonly StudioInAppStep[] = Object.freeze([
     id: "toggle-immersive",
     label: "전체 화면 전환",
     run: async (page) => {
-      await showStudioMobileEditOptions(page);
-      const toggled = await clickLocator(
-        page,
-        page.locator("[data-studio-mobile-app-mode]"),
-        "immersive toggle",
-      );
-      if (toggled !== "ok") return toggled;
-      await clickLocator(page, page.locator("[data-studio-mobile-app-mode]"), "immersive toggle");
+      // 전체 화면 전환은 폰 더보기 시트 맨 위 줄에 있다. 한 번 바꾸고 원래대로 돌린다.
+      await toggleStudioMobileImmersive(page);
+      await toggleStudioMobileImmersive(page);
+      await settle(page);
       return "ok";
     },
   },
@@ -706,11 +703,9 @@ const STEPS: readonly StudioInAppStep[] = Object.freeze([
     id: "windowed-tool-belt",
     label: "도구 벨트(윈도우드)",
     run: async (page) => {
-      await showStudioMobileEditOptions(page);
       const belt = page.locator('[data-studio-tool-belt="true"]');
-      const immersive = page.locator("[data-studio-mobile-app-mode]");
-      const restoreImmersive = await immersive.getAttribute("aria-pressed") === "true";
-      if (restoreImmersive) await immersive.click();
+      const restoreImmersive = await readStudioMobileImmersive(page);
+      if (restoreImmersive) await toggleStudioMobileImmersive(page);
       await belt.waitFor({ state: "visible" });
       try {
         for (const name of ["선택", "펜", "지우개", "펜"]) {
@@ -731,7 +726,7 @@ const STEPS: readonly StudioInAppStep[] = Object.freeze([
         if (await assets.getAttribute("aria-expanded") !== "false") throw new Error("windowed asset menu did not close");
       } finally {
         await dismissOverlays(page);
-        if (restoreImmersive) await immersive.click();
+        if (restoreImmersive) await toggleStudioMobileImmersive(page);
       }
       await settle(page);
       return "ok";

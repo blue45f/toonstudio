@@ -223,10 +223,6 @@ export function UiUxDesignComparisonSection(
       <header className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl space-y-2">
-            <p className="inline-flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
-              <Columns3 size={14} aria-hidden="true" />
-              <span>{copy.eyebrow}</span>
-            </p>
             <h2
               id={`${uid}-heading`}
               className="text-xl font-black tracking-tight text-fg [text-wrap:balance] sm:text-2xl lg:text-3xl"

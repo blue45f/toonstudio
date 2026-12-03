@@ -1,74 +1,38 @@
 import { useEffect, useState, type ReactNode } from "react";
 
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { useReducedMotion } from "motion/react";
 
-import Link from "@/shared/navigation/router-link";
+import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cx } from "@/shared/lib/cx";
+import Link from "@/shared/navigation/router-link";
 
 /**
- * 요금제 페이지 폴리시 컴포넌트 — 3D 틸트 카드, 숫자 카운트업, 펄스 CTA.
+ * 요금제 페이지 표현 컴포넌트 — 등급 카드, 숫자 카운트업, 시작 단추.
  *
- * 모든 모션은 `useReducedMotion()`으로 분기한다: reduced-motion 환경에서는
- * 정적 렌더·즉시 표시로 폴백하고, 애니메이션 관련 핸들러를 붙이지 않는다.
+ * 카드는 기울이거나 빛나지 않는다(목적 없는 움직임·색 그림자 금지). 숫자 카운트업만
+ * `useReducedMotion()`으로 분기해 모션 감소 환경에서는 즉시 최종 값을 보인다.
  */
-
-const TILT_MAX_DEG = 8;
 
 export interface TiltCardProps {
   children: ReactNode;
   className?: string;
-  /** 추천 플랜 등 강조가 필요하면 글로우 테두리(액센트 그림자)를 더한다. */
+  /** 추천 플랜 표시. 테두리는 카드 클래스가 맡고, 여기서는 데이터 속성만 남긴다(색 그림자 없음). */
   glow?: boolean;
   /** 스크린리더용 카드 라벨. */
   label?: string;
 }
 
-/**
- * 마우스 위치에 따라 rotateX/rotateY가 기울어지는 3D 틸트 카드.
- * perspective는 motion의 transformPerspective로 카드 자체에 적용한다.
- */
+/** 등급 카드 — 평평한 면 하나. 이름은 기존 사용처와의 호환을 위해 유지한다. */
 export function TiltCard({ children, className, glow = false, label }: TiltCardProps) {
-  const reduceMotion = useReducedMotion();
-  const rotateX = useMotionValue(0);
-  const rotateY = useMotionValue(0);
-  const springX = useSpring(rotateX, { stiffness: 260, damping: 22 });
-  const springY = useSpring(rotateY, { stiffness: 260, damping: 22 });
-
-  const cardClassName = cx(
-    "relative",
-    glow && "shadow-[0_0_36px_oklch(0.7_0.18_315/0.28)]",
-    className,
-  );
-
-  if (reduceMotion) {
-    return (
-      <article aria-label={label} data-tilt="static" className={cardClassName}>
-        {children}
-      </article>
-    );
-  }
-
   return (
-    <motion.article
+    <article
       aria-label={label}
-      data-tilt="animated"
-      className={cardClassName}
-      style={{ rotateX: springX, rotateY: springY, transformPerspective: 1000 }}
-      onMouseMove={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return;
-        const px = (event.clientX - rect.left) / rect.width - 0.5;
-        const py = (event.clientY - rect.top) / rect.height - 0.5;
-        rotateY.set(px * TILT_MAX_DEG * 2);
-        rotateX.set(-py * TILT_MAX_DEG * 2);
-      }}
-      onMouseLeave={() => {
-        rotateX.set(0);
-        rotateY.set(0);
-      }}
+      data-tilt="static"
+      data-emphasis={glow ? "true" : undefined}
+      className={cx("relative", className)}
     >
       {children}
-    </motion.article>
+    </article>
   );
 }
 
@@ -145,32 +109,13 @@ export interface PulseCtaProps {
 }
 
 /**
- * 펄스 링 + 호버 리프트가 적용된 주요 CTA.
- * reduced-motion이면 펄스 링을 렌더하지 않는다.
+ * 등급 카드의 시작 단추 — 사이트 공통 채움 주 행동과 같은 모양. 반복하는 펄스 링이나
+ * 호버 떠오름은 두지 않는다(입력 없이 반복하는 움직임 금지).
  */
 export function PulseCta({ href, children, className }: PulseCtaProps) {
-  const reduceMotion = useReducedMotion();
-
   return (
-    <Link
-      href={href}
-      className={cx(
-        "relative inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-fg px-5 py-3 text-sm font-bold text-canvas",
-        "transition-transform hover:-translate-y-0.5 motion-reduce:transform-none",
-        className,
-      )}
-    >
-      {reduceMotion ? null : (
-        <motion.span
-          aria-hidden="true"
-          data-testid="pulse-ring"
-          className="pointer-events-none absolute inset-0 rounded-xl ring-2 ring-accent"
-          initial={{ scale: 1, opacity: 0.55 }}
-          animate={{ scale: 1.45, opacity: 0 }}
-          transition={{ duration: 1.9, repeat: Infinity, ease: "easeOut" }}
-        />
-      )}
-      <span className="relative inline-flex items-center gap-2">{children}</span>
+    <Link href={href} className={buttonClass({ size: "lg", className: cx("min-h-12 gap-2", className) })}>
+      {children}
     </Link>
   );
 }

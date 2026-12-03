@@ -1,0 +1,120 @@
+import { Menu } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { StudioMainMenu } from "../StudioMainMenu";
+import type { StudioMainMenuGroup } from "../StudioMainMenu";
+import { StudioRowPopoverPortal } from "./StudioDrawingOptionsRowControls";
+import { studioRowPopoverAnchor, useStudioRowPopoverDismiss } from "./use-studio-row-popover";
+import type { StudioRowPopoverAnchor } from "./use-studio-row-popover";
+
+/** 메뉴가 body로 띄우는 하위 메뉴. 이 안의 누름·초점은 `메뉴` 팝오버 안쪽으로 본다. */
+const SUBMENU = '[data-studio-main-menu-panel="true"]';
+const TRIGGER = "[data-studio-main-menu-trigger]";
+
+/**
+ * 간단히 화면 구성의 행1: 표준 7메뉴를 `메뉴` 단추 하나로 접는다.
+ * 팝오버 안에는 같은 `StudioMainMenu`를 그대로 그리고(항목 id·하위 메뉴·키보드 계약 불변), 세로로만 눕힌다.
+ * 세로 목록이라 위·아래 방향키는 제목 사이를 옮기고, 오른쪽·Enter·Space가 하위 메뉴를 연다.
+ */
+export function StudioDrawingClarityMenuPopover({
+  groups,
+  ariaLabel,
+  onFocusFileTrigger,
+  narrowOnly = false,
+}: {
+  readonly groups: readonly StudioMainMenuGroup[];
+  readonly ariaLabel: string;
+  /** 파일 메뉴 제목에 초점이 오면 내보내기 대화상자의 초점 복귀 자리로 기억한다(펼친 메뉴와 같은 계약). */
+  readonly onFocusFileTrigger?: (trigger: HTMLElement) => void;
+  /** 전체 화면 구성: 7메뉴가 펼쳐져 있어 넓은 폭에서는 숨기고, 펼친 메뉴가 숨는 좁은 폭에서만 보인다. */
+  readonly narrowOnly?: boolean;
+}) {
+  const bt = useBilingual("studio.drawingClarity");
+  const [anchor, setAnchor] = useState<StudioRowPopoverAnchor | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const open = anchor !== null;
+  const close = () => setAnchor(null);
+  useStudioRowPopoverDismiss(open, close, [triggerRef, panelRef], () => triggerRef.current, (target) => target.closest(SUBMENU) !== null);
+
+  // 하위 메뉴에서 명령을 고르면 `메뉴`도 닫는다. 명령이 대화상자로 초점을 옮기지 않았다면 `메뉴` 단추로 돌려준다.
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (event: MouseEvent) => {
+      const item = event.target instanceof Element ? event.target.closest<HTMLElement>(`${SUBMENU} [role^="menuitem"]`) : null;
+      if (!item || item.getAttribute("aria-disabled") === "true" || item.hasAttribute("disabled") || item.getAttribute("aria-haspopup")) return;
+      setAnchor(null);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (!active || active === document.body || !active.isConnected) triggerRef.current?.focus({ preventScroll: true });
+      }));
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [open]);
+
+  const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    if (!target?.matches(TRIGGER) || target.getAttribute("aria-expanded") === "true" || event.nativeEvent.isComposing) return;
+    const triggers = [...(panelRef.current?.querySelectorAll<HTMLElement>(TRIGGER) ?? [])];
+    const index = triggers.indexOf(target);
+    let next: HTMLElement | undefined;
+    if (event.key === "ArrowDown") next = triggers[(index + 1) % triggers.length];
+    else if (event.key === "ArrowUp") next = triggers[(index - 1 + triggers.length) % triggers.length];
+    else if (event.key === "Home") next = triggers[0];
+    else if (event.key === "End") next = triggers[triggers.length - 1];
+    else if (event.key === "ArrowRight") { event.preventDefault(); event.stopPropagation(); target.click(); return; }
+    else if (event.key === "ArrowLeft") { event.preventDefault(); event.stopPropagation(); return; }
+    if (!next) return;
+    event.preventDefault();
+    event.stopPropagation();
+    next.focus({ preventScroll: true });
+  };
+
+  const label = bt("메뉴", "Menu");
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn studio-drawing-menu-trigger"
+        data-studio-clarity-menu-trigger="true"
+        data-studio-menu-narrow-only={narrowOnly ? "true" : undefined}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        data-tooltip={label}
+        data-tooltip-description={bt("파일·편집·보기 같은 모든 메뉴를 열어요.", "Opens every menu: File, Edit, View and more.")}
+        onClick={(event) => {
+          const trigger = event.currentTarget;
+          setAnchor((current) => (current ? null : studioRowPopoverAnchor(trigger)));
+        }}
+      >
+        <Menu size={20} strokeWidth={1.75} aria-hidden />
+        <span>{label}</span>
+      </button>
+      {open ? (
+        <StudioRowPopoverPortal panelRef={panelRef}>
+          <div
+            ref={panelRef}
+            id={panelId}
+            className="studio-drawing-row-popover studio-drawing-menu-popover"
+            data-studio-clarity-menu-popover="true"
+            data-own-control-size="true"
+            data-studio-standard-seven-menu="true"
+            style={{ left: anchor.left, top: anchor.top }}
+            onKeyDownCapture={onPanelKeyDown}
+            onFocusCapture={(event) => {
+              if (event.target instanceof HTMLElement && event.target.dataset.studioMainMenuTrigger === "file") onFocusFileTrigger?.(event.target);
+            }}
+          >
+            <StudioMainMenu groups={groups} presentation="quick" surface="action" ariaLabel={ariaLabel} />
+          </div>
+        </StudioRowPopoverPortal>
+      ) : null}
+    </>
+  );
+}

@@ -49,28 +49,8 @@
 
 .ts-showcase-hero {
   position: relative;
-  overflow: hidden;
   border: 1px solid var(--color-line);
-  background:
-    radial-gradient(circle at 88% 18%, color-mix(in oklch, var(--color-accent) 18%, transparent), transparent 46%),
-    radial-gradient(circle at 12% 92%, color-mix(in oklch, var(--color-cool) 16%, transparent), transparent 48%),
-    var(--color-panel);
-}
-
-.ts-showcase-emblem-frame {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid color-mix(in oklch, var(--color-accent) 34%, var(--color-line));
-  background:
-    radial-gradient(circle at 50% 35%, color-mix(in oklch, var(--color-accent-2) 18%, transparent), transparent 68%),
-    var(--color-card);
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease;
-}
-
-.ts-showcase-emblem-frame:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-accent);
+  background: var(--color-panel);
 }
 
 .ts-showcase-sprite-card {
@@ -215,7 +195,6 @@
 
 /* 사용자 수동 고대비 토글 + OS 고대비/강제색상 모드 완전 대응 */
 .ts-showcase-root[data-showcase-high-contrast="true"] .ts-showcase-hero,
-.ts-showcase-root[data-showcase-high-contrast="true"] .ts-showcase-emblem-frame,
 .ts-showcase-root[data-showcase-high-contrast="true"] .ts-showcase-sprite-card,
 .ts-showcase-root[data-showcase-high-contrast="true"] .ts-status-pill,
 .ts-showcase-root[data-showcase-high-contrast="true"] .ts-hm-cell {
@@ -244,7 +223,6 @@
 
 @media (prefers-contrast: more), (forced-colors: active) {
   .ts-showcase-hero,
-  .ts-showcase-emblem-frame,
   .ts-showcase-sprite-card,
   .ts-status-pill,
   .ts-hm-cell {
@@ -262,7 +240,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ts-showcase-reveal,
-  .ts-showcase-emblem-frame,
   .ts-showcase-sprite-card,
   .ts-hm-cell,
   ::view-transition-old(ts-showcase-stage-tech),

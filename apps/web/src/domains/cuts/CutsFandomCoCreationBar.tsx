@@ -1,123 +1,117 @@
-import { CheckCircle2, HeartHandshake, PenTool, Vote } from "lucide-react";
+import { CheckCircle2, Circle, Scale } from "lucide-react";
 import { useState } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
-interface CoCreationPollOption {
+/**
+ * 독자 공동기획 바.
+ *
+ * 다른 독자의 선택을 모으는 서버 집계가 아직 없다. 그래서 참여자 수·비율은 보여 주지 않고,
+ * 내가 고른 선택지만 이 기기(localStorage)에 기억해 "골랐어요"로 표시한다.
+ * (예전 "취향 렌즈" 칩은 피드를 바꾸지 않고 문장만 바꿨기 때문에 없앴다.)
+ */
+
+export const CO_CREATION_PICK_STORAGE_KEY = "toonstudio.cuts.co-creation-pick";
+
+interface CoCreationOption {
   readonly id: string;
-  readonly labelKo: string;
-  readonly votes: number;
+  readonly ko: string;
+  readonly en: string;
 }
 
-const INITIAL_POLL_OPTIONS: readonly CoCreationPollOption[] = [
-  { id: "opt-prequel", labelKo: "숨겨진 조력자 시점 프리퀄 3컷", votes: 142 },
-  { id: "opt-branch", labelKo: "다음 회차 분기 선택지 투표 반영", votes: 198 },
-  { id: "opt-local", labelKo: "독자 사연 기반 로컬 4컷 스핀오프", votes: 94 },
+const CO_CREATION_OPTIONS: readonly CoCreationOption[] = [
+  { id: "opt-prequel", ko: "숨겨진 조력자 시점 프리퀄 3컷", en: "3-cut prequel from the hidden ally's view" },
+  { id: "opt-branch", ko: "다음 회차 분기 선택지 반영", en: "Branching choice for the next episode" },
+  { id: "opt-local", ko: "독자 사연으로 만드는 4컷 스핀오프", en: "4-cut spin-off from a reader's story" },
 ];
 
+function readStoredPick(): string | null {
+  try {
+    const stored = window.localStorage.getItem(CO_CREATION_PICK_STORAGE_KEY);
+    return CO_CREATION_OPTIONS.some((option) => option.id === stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredPick(optionId: string): void {
+  try {
+    window.localStorage.setItem(CO_CREATION_PICK_STORAGE_KEY, optionId);
+  } catch {
+    // 저장소를 쓸 수 없으면 이번 화면에서만 표시한다.
+  }
+}
+
 export function CutsFandomCoCreationBar() {
-  const [audienceLens, setAudienceLens] = useState<"all" | "30-plus-depth" | "healing">("all");
-  const [votedId, setVotedId] = useState<string | null>(null);
-  const [options, setOptions] = useState<readonly CoCreationPollOption[]>(INITIAL_POLL_OPTIONS);
+  const t = useBilingual("cuts.co-creation");
+  const [pickedId, setPickedId] = useState<string | null>(readStoredPick);
 
-  const totalVotes = options.reduce((sum, item) => sum + item.votes, 0);
-
-  const handleVote = (optionId: string) => {
-    if (votedId === optionId) return;
-    setOptions((prev) =>
-      prev.map((item) => {
-        if (item.id === optionId) return { ...item, votes: item.votes + 1 };
-        if (item.id === votedId) return { ...item, votes: Math.max(0, item.votes - 1) };
-        return item;
-      }),
-    );
-    setVotedId(optionId);
+  const handlePick = (optionId: string) => {
+    setPickedId(optionId);
+    writeStoredPick(optionId);
   };
 
   return (
     <section
-      aria-label="독자 공동기획 및 시즌 완결 동행 바"
+      aria-labelledby="cuts-co-creation-title"
       className="mt-2 flex flex-col gap-3 rounded-xl border border-line bg-panel p-3.5 text-xs text-fg break-keep [overflow-wrap:break-word] sm:p-4"
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <HeartHandshake className="size-4 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
-          <span className="font-semibold leading-[1.4] tracking-[-0.01em] text-fg">
-            독자 공동기획 · 시즌 완결 동행
-          </span>
-        </div>
-        <div
-          role="group"
-          aria-label="취향 큐레이션 렌즈"
-          className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
-        >
-          {([
-            { id: "all", label: "전체 큐레이션" },
-            { id: "30-plus-depth", label: "30대+ 서사·직장인" },
-            { id: "healing", label: "감정 체크인·힐링" },
-          ] as const).map((lens) => (
-            <button
-              key={lens.id}
-              type="button"
-              aria-pressed={audienceLens === lens.id}
-              onClick={() => setAudienceLens(lens.id)}
-              className={`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs font-medium leading-[1.35] transition-colors duration-150 sm:min-h-8 sm:px-2.5 ${
-                audienceLens === lens.id
-                  ? "bg-accent-soft text-accent"
-                  : "bg-card text-fg-2 hover:bg-raised hover:text-fg"
-              }`}
-            >
-              {lens.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col gap-1">
+        <h2 id="cuts-co-creation-title" className="text-sm font-semibold leading-[1.4] tracking-[-0.01em] text-fg">
+          {t("다음에 보고 싶은 연출 고르기", "Pick what you'd like to see next")}
+        </h2>
+        <p className="leading-[1.5] text-fg-3">
+          {t(
+            "다른 독자의 선택은 아직 모으지 않아요. 고른 것은 이 기기에만 기억해요.",
+            "We don't collect other readers' picks yet. Your pick is saved on this device only.",
+          )}
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-        {options.map((option) => {
-          const ratio = totalVotes > 0 ? Math.round((option.votes / totalVotes) * 100) : 0;
-          const selected = votedId === option.id;
+      <div role="group" aria-labelledby="cuts-co-creation-title" className="grid grid-cols-1 gap-2 md:grid-cols-3">
+        {CO_CREATION_OPTIONS.map((option) => {
+          const selected = pickedId === option.id;
           return (
             <button
               key={option.id}
               type="button"
               aria-pressed={selected}
-              onClick={() => handleVote(option.id)}
-              className={`flex min-h-11 flex-col gap-1.5 rounded-lg p-3 text-left transition-colors duration-150 ${
-                selected ? "bg-accent-soft ring-1 ring-accent" : "bg-card hover:bg-raised"
+              onClick={() => handlePick(option.id)}
+              className={`flex min-h-11 flex-col gap-1 rounded-lg border p-3 text-left transition-colors duration-150 ${
+                selected ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised"
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="inline-flex items-start gap-1.5 font-medium leading-[1.4] tracking-[-0.01em] text-fg">
-                  {selected ? (
-                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
-                  ) : (
-                    <Vote className="mt-0.5 size-3.5 shrink-0 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
-                  )}
-                  <span>{option.labelKo}</span>
-                </span>
-                <span className="shrink-0 font-mono tabular-nums text-fg-2">{ratio}%</span>
-              </div>
-              <span className="tabular-nums text-[11px] text-fg-3">{option.votes}명 참여</span>
+              <span className="inline-flex items-start gap-1.5 font-medium leading-[1.4] tracking-[-0.01em] text-fg">
+                {selected ? (
+                  <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
+                ) : (
+                  <Circle className="mt-0.5 size-3.5 shrink-0 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
+                )}
+                <span>{t(option.ko, option.en)}</span>
+              </span>
+              {selected ? (
+                <span className="pl-5 text-[11px] font-medium text-accent">{t("골랐어요", "Picked")}</span>
+              ) : null}
             </button>
           );
         })}
       </div>
 
-      <div className="flex flex-col gap-2.5 border-t border-line/60 pt-2.5 text-xs leading-[1.6] tracking-[-0.01em] text-fg-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2.5 border-t border-line/60 pt-2.5 leading-[1.6] tracking-[-0.01em] text-fg-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <span>
-          {audienceLens === "30-plus-depth"
-            ? "30대 이상 성인 독자 취향에 맞춘 서사와 시즌 펀딩 작품을 먼저 보여 줘요."
-            : audienceLens === "healing"
-              ? "감정 체크인과 번아웃 힐링 4컷 시리즈를 먼저 보여 줘요."
-              : "마음에 드는 연출을 골라 3컷 파일럿으로 바로 창작을 시작할 수 있어요."}
+          {t(
+            "판권·영상화 제안은 스튜디오의 IP 확장 화면에서 따로 기록해요.",
+            "Rights and adaptation inquiries are recorded separately on the studio's IP page.",
+          )}
         </span>
         <Link
           href="/studio/growth-ip#rights"
-          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-raised px-3 font-medium text-fg transition-colors duration-150 hover:bg-accent-soft hover:text-accent sm:min-h-9 sm:w-auto"
+          className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-3 font-medium text-fg transition-colors duration-150 hover:border-accent hover:text-accent sm:w-auto"
         >
-          <PenTool className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
-          이 연출로 3컷 파일럿 시작
+          <Scale className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+          {/* 목적지는 성장·IP 확장의 판권 제안 기록(#rights)이다. 3컷 파일럿을 만드는 기능은 거기 없으므로 하는 일대로 부른다. */}
+          {t("판권 제안 기록 열기", "Open rights inquiries")}
         </Link>
       </div>
     </section>

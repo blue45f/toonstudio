@@ -28,11 +28,5 @@
   "page.events.hero.secondary": "Нийгэмлэгийн арга хэмжээний самбар",
   "page.events.hero.title": "Арга хэмжээний самбар",
   "page.notFound.home": "Нүүр хуудас руу буцах",
-  "page.notFound.message": "URL-г дахин шалгах эсвэл нүүр хуудаснаас бүтээлүүдийг судлаарай.",
-  "page.notFound.quip.1": "Хөөх? Энэ самбар хараахан зурагдаагүй байна!",
-  "page.notFound.quip.2": "Бэх хатахаас өмнө та төөрчээ.",
-  "page.notFound.quip.3": "Дараагийн анги дээр уулзъя… магадгүй!",
-  "page.notFound.quip.4": "Зураач энэ хуудсыг яг одоо зурж байна.",
-  "page.notFound.tapHint": "Тоонуудыг товшоорой",
   "page.notFound.title": "Хуудас олдсонгүй"
 }

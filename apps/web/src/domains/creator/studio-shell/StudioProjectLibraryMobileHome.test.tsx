@@ -36,7 +36,7 @@ describe("모바일 작업 홈의 재개와 저장 정보", () => {
       authUserId={null} locale="ko" resumeHref={RESUME}
       overviewHref="/studio/p/my-work/overview" onResume={onResume}
     /></MemoryRouter>);
-    const resume = screen.getByRole("link", { name: "이어서 작업" });
+    const resume = screen.getByRole("link", { name: `이어서 작업: ${work.title}` });
     expect(resume.getAttribute("href")).toBe(RESUME);
     expect(container.querySelector("[data-thumbnail-project='my-work']")).toBeTruthy();
     fireEvent.click(resume);
@@ -69,7 +69,7 @@ describe("모바일 작업 홈의 재개와 저장 정보", () => {
       storageHref="/studio?view=storage&project=my-work" onToggle={vi.fn()} onTouch={onResume}
       onOpenSave={save} onSavePackage={vi.fn()} onDuplicate={vi.fn()} onArchive={archive} onTrash={vi.fn()}
     /></MemoryRouter>);
-    const continueWork = screen.getByRole("link", { name: "이어서 작업" });
+    const continueWork = screen.getByRole("link", { name: `이어서 작업: ${work.title}` });
     expect(continueWork.getAttribute("href")).toBe(RESUME);
     expect(continueWork.closest(".studio-library-project-row-main")).toBeTruthy();
     expect(continueWork.closest("details")).toBeNull();

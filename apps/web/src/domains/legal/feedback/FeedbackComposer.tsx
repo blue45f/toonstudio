@@ -1,5 +1,5 @@
 import { ArrowUpRight, Globe2, Send } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { FeedbackEntry, FeedbackKind } from "@toonstudio/core/feedback";
 
@@ -20,8 +20,10 @@ interface Props {
   apiReady: boolean;
   onCreated: (entry: FeedbackEntry) => void;
   onSearch: (query: string) => void;
+  /** 보내지 않은 제목·본문이 생기거나 사라질 때만 부른다(글자마다 부르지 않는다). */
+  onDraftChange?: (hasDraft: boolean) => void;
 }
-export function FeedbackComposer({ kind, onKindChange, userId, hydrated, apiReady, onCreated, onSearch }: Props) {
+export function FeedbackComposer({ kind, onKindChange, userId, hydrated, apiReady, onCreated, onSearch, onDraftChange }: Props) {
   const id = useId();
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
@@ -34,6 +36,11 @@ export function FeedbackComposer({ kind, onKindChange, userId, hydrated, apiRead
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const busy = useRef(false);
+  const hasDraft = title.trim().length > 0 || text.trim().length > 0;
+  useEffect(() => {
+    onDraftChange?.(hasDraft);
+    return () => onDraftChange?.(false);
+  }, [hasDraft, onDraftChange]);
   const errorElement = useRef<HTMLParagraphElement | null>(null);
   const showError = (message: string) => {
     setError(message);
@@ -77,7 +84,7 @@ export function FeedbackComposer({ kind, onKindChange, userId, hydrated, apiRead
   return (
     <form className="fb-form" onSubmit={submit} aria-label="공개 제보 작성" noValidate aria-busy={sending}>
       <p className="fb-notice"><Globe2 size={16} aria-hidden="true" /> 제목과 내용, 재현 정보는 모두 공개돼요.</p>
-      {!apiReady && <p className="fb-notice" role="status">입력 내용은 그대로 있어요. 작성은 계속할 수 있고, 목록 연결이 확인되면 등록할 수 있어요.</p>}
+      {!apiReady && <p className="fb-notice" role="status">목록 연결이 확인되면 등록할 수 있어요. 그동안 작성은 계속할 수 있어요.</p>}
       <fieldset disabled={sending}>
         <div className="fb-form-pair">
           <div><label htmlFor={`${id}-kind`}>제보 유형</label><select id={`${id}-kind`} value={kind} onChange={(event) => onKindChange(event.target.value as FeedbackKind)}>{FEEDBACK_KINDS.map((key) => <option key={key} value={key}>{FEEDBACK_KIND_LABELS[key]}</option>)}</select></div>

@@ -93,18 +93,17 @@ export function CommunityFanPulseStrip() {
   return (
     <section
       data-testid="community-fan-pulse-strip"
-      aria-label={t("오늘의 창작 응원 펄스", "Today's creator cheer pulse")}
+      aria-label={t("작가 응원", "Cheer creators")}
       className="community-kinetic-card break-keep p-4 sm:p-5"
     >
-      <span className="community-kinetic-ribbon" aria-hidden="true" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-fg sm:text-base">
             <HeartHandshake size={16} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden="true" />
-            {t("버튼 한 번으로 작가 응원하기", "Cheer creators with one tap")}
+            {t("작가 응원하기", "Cheer creators")}
           </h2>
           <p className="mt-0.5 text-xs text-fg-2">
-            {t("마음에 드는 응원 버튼을 누르면 바로 기록돼요.", "Tap any cheer button to save your boost right away.")}
+            {t("응원 단추를 누르면 바로 기록돼요.", "Tap a cheer to record it.")}
           </p>
         </div>
         <span

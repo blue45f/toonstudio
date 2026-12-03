@@ -1,4 +1,4 @@
-import { KIND_LABEL } from "./fan-cafe-utils";
+import { KIND_LABEL, KIND_LABEL_EN } from "./fan-cafe-utils";
 
 import type { FanCafePostKind } from "@/shared/lib/types";
 
@@ -11,14 +11,14 @@ export const FAN_CAFE_ACTIVITY_STORAGE_KEY = "toonstudio-fan-cafe-activity-log-v
 
 export type FanCafeKindFilter = FanCafePostKind | "all";
 
-export const KIND_ITEMS: { value: FanCafeKindFilter; label: string }[] = [
-  { value: "all", label: "전체" },
-  { value: "talk", label: KIND_LABEL.talk },
-  { value: "theory", label: KIND_LABEL.theory },
-  { value: "fanart", label: KIND_LABEL.fanart },
-  { value: "cosplay", label: KIND_LABEL.cosplay },
-  { value: "event", label: KIND_LABEL.event },
-  { value: "cheer", label: KIND_LABEL.cheer },
+export const KIND_ITEMS: { value: FanCafeKindFilter; label: string; labelEn: string }[] = [
+  { value: "all", label: "전체", labelEn: "All" },
+  { value: "talk", label: KIND_LABEL.talk, labelEn: KIND_LABEL_EN.talk },
+  { value: "theory", label: KIND_LABEL.theory, labelEn: KIND_LABEL_EN.theory },
+  { value: "fanart", label: KIND_LABEL.fanart, labelEn: KIND_LABEL_EN.fanart },
+  { value: "cosplay", label: KIND_LABEL.cosplay, labelEn: KIND_LABEL_EN.cosplay },
+  { value: "event", label: KIND_LABEL.event, labelEn: KIND_LABEL_EN.event },
+  { value: "cheer", label: KIND_LABEL.cheer, labelEn: KIND_LABEL_EN.cheer },
 ];
 
 export const MAX_REPLY_DEPTH = 4;

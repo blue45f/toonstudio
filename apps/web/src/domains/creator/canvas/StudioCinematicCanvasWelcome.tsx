@@ -14,6 +14,7 @@ import {
   requestStudioCreationMode,
   type StudioCreationMode,
 } from "../studio-creation-mode";
+import { readStudioLaunchPrimaryTool } from "../studio-launch-mode";
 import {
   readStudioCanvasStartDockCollapsed,
   rememberStudioCanvasStartDockCollapsed,
@@ -104,7 +105,11 @@ export function StudioCinematicCanvasWelcome({
   const [dismissedPageKey, setDismissedPageKey] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(() => !initiallyCollapsed && !readStudioCanvasStartDockCollapsed());
   const [scenesOpen, setScenesOpen] = useState(false);
-  const shown = visible && dismissedPageKey !== pageKey;
+  // 홈 "바로 그리기"·빠른 시작(`?startTool=draw`)으로 연 원고는 이미 그리기를 골랐다.
+  // 같은 선택지를 캔버스 위에 다시 띄우지 않는다 — 사용법은 보기/도움말 메뉴와 F1에서 연다.
+  const [launchedToDraw] = useState(() => typeof window !== "undefined"
+    && readStudioLaunchPrimaryTool(window.location.search) === "draw");
+  const shown = visible && !launchedToDraw && dismissedPageKey !== pageKey;
   const dockOpen = shown && expanded;
 
   useEffect(() => { if (initiallyCollapsed) setExpanded(false); }, [initiallyCollapsed]);

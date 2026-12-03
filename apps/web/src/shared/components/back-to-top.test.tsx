@@ -35,7 +35,7 @@ describe("BackToTop floating stack contract", () => {
     expect(btn.className).toContain("max-md:bottom-[var(--site-float-top-bottom)]");
   });
 
-  it("640px 이상 스크롤하면 나타나고 포커스를 최상단으로 옮긴다", async () => {
+  it("긴 문서에서 640px 이상 스크롤하면 나타나고 포커스를 최상단으로 옮긴다", async () => {
     render(
       <main>
         <div id="main-content" tabIndex={-1} />
@@ -45,10 +45,43 @@ describe("BackToTop floating stack contract", () => {
     const btn = screen.getByRole("button", { hidden: true });
     expect(btn.className).toContain("opacity-0");
 
+    Object.defineProperty(window, "innerHeight", { value: 812, configurable: true });
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: 812 * 5, configurable: true });
     Object.defineProperty(window, "scrollY", { value: 700, configurable: true });
     fireEvent.scroll(window);
 
     await waitFor(() => expect(btn.className).toContain("opacity-100"));
     expect(btn.getAttribute("tabIndex")).toBe("0");
+  });
+
+  it.each([
+    ["데스크톱 소개(3.24장)", 900, 3820, 1200],
+    ["폰 긴 화면(3.3장)", 812, 3492, 1200],
+  ])("내려갈 거리가 화면 3.2장 이상인 문서(%s)에서는 띄운다", async (_label, viewport, documentHeight, scrollY) => {
+    render(<BackToTop />);
+    const btn = screen.getByRole("button", { hidden: true });
+    Object.defineProperty(window, "innerHeight", { value: viewport, configurable: true });
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: documentHeight, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: scrollY, configurable: true });
+    fireEvent.scroll(window);
+    await waitFor(() => expect(btn.className).toContain("opacity-100"));
+  });
+
+  it.each([
+    ["폰 홈", 812, 3113, 2300],
+    ["데스크톱 홈", 900, 3655, 2755],
+  ])("내려갈 거리가 화면 3.2장보다 짧은 문서(%s)에서는 끝까지 내려가도 띄우지 않는다", async (_label, viewport, documentHeight, scrollY) => {
+    render(<BackToTop />);
+    const btn = screen.getByRole("button", { hidden: true });
+    Object.defineProperty(window, "innerHeight", { value: viewport, configurable: true });
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: documentHeight, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: scrollY, configurable: true });
+    fireEvent.scroll(window);
+    // 같은 rAF 뒤의 상태를 기다린 다음에도 숨김이어야 한다.
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(btn.className).toContain("opacity-0");
+    expect(btn.getAttribute("tabIndex")).toBe("-1");
+    expect(btn.getAttribute("aria-hidden")).toBe("true");
   });
 });

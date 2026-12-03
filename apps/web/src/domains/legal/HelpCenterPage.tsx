@@ -23,7 +23,6 @@ import { useCallback, useId, useRef, useState } from "react";
 import { BrowserReadinessDiagnostics } from "./BrowserReadinessDiagnostics";
 import { helpSearchTokens, rankHelpItems, rankRelatedScreens, type HelpSearchFields } from "./help-search";
 import { SiteLinkCard } from "./public/site-link-card";
-import { SitePageArt } from "./public/site-page-art";
 import { SitePageHeader } from "./public/site-page-header";
 import { SITEMAP_DIRECTORY_ENTRIES } from "./site-directory-data";
 
@@ -232,18 +231,16 @@ export function HelpCenterPage() {
       <SitePageHeader
         size="hero"
         icon={LifeBuoy}
-        eyebrow="HELP CENTER"
+        eyebrow={bt("도움말", "Help")}
         title={bt("막힌 곳을 풀고, 다음 컷으로.", "Get unstuck. Draw the next panel.")}
         description={bt(
           "메뉴 이름을 몰라도 괜찮아요. 하고 싶은 일이나 문제를 검색하면 관련 기능과 안내로 이어 드려요.",
           "You do not need to know the menu name. Search for a task or problem and jump to the right feature or guide.",
         )}
-        aside={<SitePageArt kind="learn" caption={bt("도움말·작업 안내 아틀리에 일러스트", "Help center workflow guide illustration")} />}
-        asideClassName="hidden lg:block"
       >
         <label
           data-own-control-size=""
-          className="flex min-h-12 max-w-2xl items-center gap-2 rounded-2xl border border-line-strong bg-card/90 pl-4 pr-1.5 focus-within:border-accent/55 focus-within:ring-2 focus-within:ring-accent/25"
+          className="flex min-h-12 max-w-2xl items-center gap-2 rounded-xl border border-line-strong bg-card/90 pl-4 pr-1.5 focus-within:border-accent/55 focus-within:ring-2 focus-within:ring-accent/25"
         >
           <Search size={18} className="shrink-0 text-accent" aria-hidden="true" />
           <span className="sr-only">{searchLabel}</span>
@@ -262,7 +259,7 @@ export function HelpCenterPage() {
             placeholder={bt("예: 저장이 안 돼요, 말풍선, 소재 라이선스", "e.g. save failed, speech balloon, asset license")}
             enterKeyHint="search"
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3"
+            className="min-h-11 min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3"
           />
           {query.length > 0 ? (
             <button
@@ -290,7 +287,7 @@ export function HelpCenterPage() {
                 type="button"
                 onClick={() => setQuery((prev) => (prev === label ? "" : label))}
                 aria-pressed={active}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-line bg-card/70 px-3.5 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-accent/50 hover:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-card/70 px-3.5 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-accent/50 hover:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               >
                 {label}
               </button>
@@ -327,7 +324,6 @@ export function HelpCenterPage() {
 
       <Section
         className="mt-10 sm:mt-12 [overflow-wrap:anywhere]"
-        eyebrow="FIND YOUR ANSWER"
         title={<span id={`${resultId}-topics`} tabIndex={-1} className={resultTargetClass}>{bt("도움말 주제", "Help topics")}</span>}
         desc={
           searching
@@ -465,7 +461,6 @@ export function HelpCenterPage() {
 
       <Section
         className="mt-12 sm:mt-14"
-        eyebrow="FAQ"
         title={<span id={`${resultId}-questions`} tabIndex={-1} className={resultTargetClass}>{bt("작업을 시작하기 전에", "Before you start drawing")}</span>}
         desc={
           faqFiltered
@@ -492,7 +487,6 @@ export function HelpCenterPage() {
 
       <Section
         className="mt-12 sm:mt-14"
-        eyebrow="STILL STUCK?"
         title={bt("그래도 해결되지 않았다면", "Still need a hand?")}
         desc={bt("상황을 알려 주시면 확인 후 안내해 드려요.", "Tell us what happened and we'll follow up.")}
       >

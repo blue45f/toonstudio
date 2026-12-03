@@ -63,6 +63,59 @@ afterEach(() => {
 });
 
 describe("StudioLiveCollaborationQuickControls", () => {
+  it("stays off the canvas while working alone and returns when a peer joins", () => {
+    const solo = (peers: StudioLivePeer[]) => (
+      <StudioLiveCollaborationContext.Provider
+        value={{ ...EMPTY_STUDIO_LIVE_CONTEXT, availability: "ready", mode: "server", peers }}
+      >
+        <StudioLiveCollaborationQuickControls
+          followingSessionId={null}
+          onOpenTeam={() => undefined}
+          onToggleFollow={() => undefined}
+        />
+      </StudioLiveCollaborationContext.Provider>
+    );
+    const rendered = render(solo([]));
+    expect(screen.queryByRole("button", { name: /실시간 협업 보기 설정/u })).toBeNull();
+    rendered.rerender(solo([peer]));
+    expect(screen.getByRole("button", { name: "모든 커서 및 실시간 협업 보기 설정" })).toBeTruthy();
+  });
+
+  it("drops its open panel and Escape listener when the last peer leaves", () => {
+    const solo = (peers: StudioLivePeer[]) => (
+      <StudioLiveCollaborationContext.Provider
+        value={{ ...EMPTY_STUDIO_LIVE_CONTEXT, availability: "ready", mode: "server", peers }}
+      >
+        <StudioLiveCollaborationQuickControls
+          followingSessionId={null}
+          onOpenTeam={() => undefined}
+          onToggleFollow={() => undefined}
+        />
+      </StudioLiveCollaborationContext.Provider>
+    );
+    const rendered = render(solo([peer]));
+    fireEvent.click(screen.getByRole("button", { name: "모든 커서 및 실시간 협업 보기 설정" }));
+    expect(screen.getByRole("dialog", { name: "실시간 협업 보기 설정" })).toBeTruthy();
+
+    rendered.rerender(solo([]));
+    expect(screen.queryByRole("button", { name: /실시간 협업 보기 설정/u })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    // 숨은 동안 누른 Escape는 다른 창의 닫기 처리로 그대로 넘어가야 한다.
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    document.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(false);
+
+    // 동료가 다시 들어와도 사용자가 열지 않은 패널이 저절로 열려 있으면 안 된다.
+    rendered.rerender(solo([peer]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "모든 커서 및 실시간 협업 보기 설정" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
+
   it("switches between all, hidden, and trail-free local cursor views", () => {
     renderControls();
 

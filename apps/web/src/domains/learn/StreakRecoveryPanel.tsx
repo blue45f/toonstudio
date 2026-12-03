@@ -90,7 +90,6 @@ export function StreakRecoveryPanel({ hasAccount = true }: { hasAccount?: boolea
   return (
     <section className="learn-streak-panel" aria-labelledby="streak-recovery-title">
       <header>
-        <p className="learn-eyebrow">STREAK RECOVERY</p>
         <h2 id="streak-recovery-title">끊겨도 괜찮은 연속 기록</h2>
         <p>
           하루 비어도 기록은 리셋되지 않아요. 프리즈가 빈 날을 지켜주고,

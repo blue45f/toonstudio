@@ -85,7 +85,7 @@ export const STUDIO_LAYER_TRIO_BUTTON_INACTIVE_CLASS =
   "border-line/70 bg-card/85 text-fg-2 hover:bg-raised hover:text-fg";
 
 export const STUDIO_LAYER_TRIO_BUTTON_ACTIVE_CLASSES = {
-  clippingMask: "border-[oklch(0.68_0.16_312/0.6)] bg-[oklch(0.68_0.16_312/0.14)] text-fg",
+  clippingMask: "border-accent/60 bg-accent-soft/45 text-fg",
   alphaLock: "border-accent/60 bg-accent-soft/45 text-fg",
   reference: "border-cool/60 bg-cool/15 text-fg",
   colorTint: "border-cool/60 bg-cool/15 text-fg",

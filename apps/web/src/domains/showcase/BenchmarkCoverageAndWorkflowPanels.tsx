@@ -6,7 +6,7 @@
  * - 작업 환경 3종(1인 웹툰 연재 / 5인 팀 분업 / iPad+데스크톱 병행) 파이프라인 단계 비교
  */
 
-import { ArrowDown, BarChart3, Compass, Info, ShieldCheck, Workflow } from "lucide-react";
+import { ArrowDown, BarChart3, Compass, Info, ShieldCheck } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import {
@@ -481,10 +481,6 @@ export function BenchmarkCoverageAndWorkflowPanels(
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-                <Compass size={14} aria-hidden="true" />
-                <span>{copy.eyebrowChart}</span>
-              </span>
               <span
                 data-testid="coverage-honesty-badge"
                 className="ts-hm-cell ts-hm-amber inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
@@ -608,10 +604,6 @@ export function BenchmarkCoverageAndWorkflowPanels(
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 font-display text-xs font-bold tracking-[0.12em] text-cool uppercase">
-              <Workflow size={14} aria-hidden="true" />
-              <span>{copy.eyebrowWorkflow}</span>
-            </div>
             <h2
               id="workflow-toolchain-heading"
               className="mt-1.5 text-xl font-bold text-fg sm:text-2xl"

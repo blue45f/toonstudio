@@ -45,6 +45,14 @@ describe("studio hot path commit budget", () => {
     }
   });
 
+  it("holds a held-tool switch to two editor renders (rail paints first on its own)", () => {
+    const budget = studioHotPathBudgetFor("tool:switch");
+    expect(budget).toBeDefined();
+    expect(budget!.maxEditorRenders).toBeLessThanOrEqual(2);
+    expect(budget!.maxCanvasRenders).toBeLessThanOrEqual(2);
+    expect(gateSource).toContain("rail click did not hold the eraser");
+  });
+
   it("gives every budget a rationale so a future raise has to argue with one", () => {
     for (const budget of STUDIO_HOT_PATH_COMMIT_BUDGETS) {
       expect(budget.rationale.length).toBeGreaterThan(40);

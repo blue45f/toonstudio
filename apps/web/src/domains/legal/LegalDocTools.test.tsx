@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -47,6 +49,14 @@ describe("LegalDocOutline", () => {
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["#doc-section-1", "#doc-section-2"]);
     expect(within(nav).getByRole("button", { name: /인쇄|Print/u })).toBeTruthy();
+    for (const link of links) expect(link.className).toContain("min-h-11");
+  });
+
+  it("약관·정책 페이지의 목차 링크도 터치 대상 44px(min-h-11)을 지킨다", () => {
+    const source = readFileSync("apps/web/src/domains/legal/PolicyPage.tsx", "utf8");
+    const tocAnchor = source.match(/<a href=\{`#\$\{item\.id\}`\} className="([^"]+)"/u);
+    expect(tocAnchor?.[1]).toContain("min-h-11");
+    expect(tocAnchor?.[1]).not.toMatch(/\bmin-h-(?:[0-9]|10)\b/u);
   });
 });
 

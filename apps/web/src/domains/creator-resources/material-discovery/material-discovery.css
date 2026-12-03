@@ -2,12 +2,8 @@
 
 .md-advantage-banner {
   position: relative; overflow: hidden; display: grid; gap: 1.35rem;
-  border-radius: 1.5rem; border: 1px solid color-mix(in oklch, var(--color-accent) 55%, var(--color-line));
-  background:
-    radial-gradient(115% 155% at 6% 0%, color-mix(in oklch, var(--ts-spectrum-market, var(--color-accent)) 18%, transparent) 0%, transparent 54%),
-    radial-gradient(95% 135% at 96% 10%, color-mix(in oklch, var(--ts-spectrum-3d, oklch(0.81 0.132 192)) 16%, transparent) 0%, transparent 52%),
-    radial-gradient(100% 140% at 88% 100%, color-mix(in oklch, var(--ts-spectrum-collab, oklch(0.77 0.118 280)) 18%, transparent) 0%, transparent 56%),
-    var(--color-panel);
+  border-radius: 1rem; border: 1px solid var(--color-line);
+  background: var(--color-panel);
   padding: clamp(1.35rem, 3vw, 2.15rem);
 }
 .md-advantage-banner::after, .md-spotlight::after { content: none; }

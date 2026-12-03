@@ -63,13 +63,13 @@ for (const width of [390, 1280]) {
 }
 
 for (const count of [4, 8]) {
-  test(`홈 아이디어를 ${count}컷 대본으로 만들고 집중 편집으로 이어가기`, async ({ page }, testInfo) => {
+  test(`아이디어 한 줄을 ${count}컷 대본으로 만들고 집중 편집으로 이어가기`, async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1280, height: 900 });
+    // 홈의 "이야기부터 만들기"가 여는 질문 흐름에, 아이디어를 미리 채워 들어간다(예전 홈 입력이 만들던 주소와 같다).
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    const ideaInput = page.getByRole("textbox", { name: "아이디어 입력", exact: true });
-    await ideaInput.fill(IDEA);
-    await ideaInput.press("Enter");
+    await expect(page.locator('[data-home-band="start"] a[href="/create?intent=my-story"]')).toBeVisible({ timeout: 30_000 });
+    await page.goto(`/create?intent=my-story&topic=free-story&idea=${encodeURIComponent(IDEA)}`, { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/create\?intent=my-story&topic=free-story&idea=/u);
     const answer = page.locator("main textarea");
     await expect(answer).toHaveValue(IDEA);

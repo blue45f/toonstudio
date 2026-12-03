@@ -5,9 +5,11 @@ import { decodePng } from "image-js";
 
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { revealStudioClarityMenuTrigger } from "./helpers/studio-clarity-menu";
+
 async function openDrawingStyle(page: Page) {
   await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 120_000 });
-  const trigger = page.locator('[data-studio-drawing-clarity-header]:visible [data-studio-main-menu-trigger="3d"]');
+  const trigger = await revealStudioClarityMenuTrigger(page, "3d");
   await expect(trigger).toBeVisible({ timeout: 120_000 });
   await trigger.focus();
   await page.keyboard.press("Enter");

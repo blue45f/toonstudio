@@ -23,7 +23,8 @@ import { getStudioCommandExecutionBindings } from "./studio-command-execution-re
 import { AiAssistLauncher } from "./ai/assist/AiAssistLauncher";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./studio-chrome-ui";
 import {
-  registerStudioCommandSearchHost, subscribeStudioCommandSearchRequests,
+  registerStudioCommandSearchHost, studioCommandSearchHostCount, subscribeStudioCommandSearchDeferredActions,
+  subscribeStudioCommandSearchRequests, takeDeferredStudioCommandSearchAction,
   type StudioCommandSearchRequest,
   type StudioCommandSearchScope,
 } from "./studio-help-center-channel";
@@ -36,8 +37,11 @@ import type { StudioExpandedEcosystemCommand } from "./shortcuts/studio-expanded
 import type { StudioEcosystemLoadedModule } from "./studio-cuttoon-editor/studio-ecosystem-lazy-registry";
 import type { ReactNode } from "react";
 
+let dialogModule: Promise<typeof import("./StudioCommandSearchDialog")> | null = null;
+const loadStudioCommandSearchDialog = () => (dialogModule ??= import("./StudioCommandSearchDialog"));
+
 const StudioCommandSearchDialog = lazy(() =>
-  import("./StudioCommandSearchDialog").then((module) => ({
+  loadStudioCommandSearchDialog().then((module) => ({
     default: module.StudioCommandSearchDialog,
   })),
 );
@@ -68,7 +72,15 @@ export type StudioCommandSearchHostProps = Omit<
    * 검색 트리거 옆으로 옮기고 행 하나를 캔버스에 돌려준다.
    */
   trailing?: ReactNode;
+  /**
+   * 대기 호스트: 화면에 아무것도 그리지 않고 F1·⌘K·검색 요청만 받는다. 간단 그리기 화면은
+   * 인스펙터(진짜 호스트)를 레이어 패널을 처음 열 때까지 마운트하지 않으므로, 그 사이에
+   * F1·⌘K가 사이트 전역 검색으로 새지 않게 이 호스트가 대신 받는다. 인스펙터 호스트가
+   * 마운트되면 요청을 그쪽에 양보한다.
+   */
+  standby?: boolean;
 };
+
 
 /**
  * 편집 중인 입력 요소 안에서는 F1 을 가로채지 않는다 — 텍스트 편집기 안에서
@@ -83,6 +95,7 @@ function isEditingTarget(target: EventTarget | null): boolean {
 
 export function StudioCommandSearchHost({
   hideTrigger = false,
+  standby = false,
   onRequestOpen,
   pendingRequest,
   onRequestHandled,
@@ -152,10 +165,17 @@ export function StudioCommandSearchHost({
     setOpen(true);
   }, [onRequestOpen, open]);
 
+  // 대기 호스트는 인스펙터 호스트가 붙어 있으면 아무 요청도 받지 않는다(창이 두 개 뜨지 않게).
+  const yieldsToInspectorHost = useCallback(
+    () => standby && studioCommandSearchHostCount() > 1,
+    [standby],
+  );
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "F1") return;
       if (event.defaultPrevented) return;
+      if (!open && yieldsToInspectorHost()) return;
       if (!open && isEditingTarget(event.target)) return;
       event.preventDefault();
       if (open) close();
@@ -163,11 +183,12 @@ export function StudioCommandSearchHost({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [close, open, openSearch]);
+  }, [close, open, openSearch, yieldsToInspectorHost]);
 
   // 메뉴·인스펙터·모바일 도크는 도메인 채널, 전역 ⌘K / Ctrl+K 는 AppShell 브리지를
   // 사용한다. 둘 다 같은 `openSearch`로 수렴해 색인·범위·포커스 복귀 계약이 갈라지지 않는다.
   const openRequest = useEffectEvent((request: StudioCommandSearchRequest) => {
+    if (yieldsToInspectorHost()) return;
     openSearch(request.scope ?? "all", request.query ?? "");
   });
   const inspectPaletteCommand = useEffectEvent(
@@ -247,6 +268,38 @@ export function StudioCommandSearchHost({
     };
   }, []);
 
+  // 대기 호스트는 숨긴 조작의 유일한 입구라, 쉬는 시간에 검색창 코드를 미리 받아 둔다.
+  // F1 직후 바로 친 글자가 창이 늦게 떠서 캔버스 단축키로 새지 않게 한다.
+  useEffect(() => {
+    if (!standby) return;
+    const idle = globalThis.requestIdleCallback;
+    if (idle) {
+      const handle = idle(() => void loadStudioCommandSearchDialog(), { timeout: 4_000 });
+      return () => globalThis.cancelIdleCallback?.(handle);
+    }
+    const timer = globalThis.setTimeout(() => void loadStudioCommandSearchDialog(), 1_500);
+    return () => globalThis.clearTimeout(timer);
+  }, [standby]);
+
+  // 대기 호스트에서 고른 인스펙터·팔레트 이동을 인스펙터 호스트가 이어 간다 — 마운트될 때,
+  // 그리고 이미 붙어 있는데 대기 호스트가 연 창에서 이동을 고른 때(맡김 알림).
+  const resumeDeferredAction = useEffectEvent(() => {
+    if (standby) return;
+    const action = takeDeferredStudioCommandSearchAction();
+    if (!action) return;
+    if (action.type === "inspector") {
+      if (action.focusTarget) dialogProps.onNavigateInspector?.(action.route, action.focusTarget);
+      else dialogProps.onNavigateInspector?.(action.route);
+    } else {
+      dialogProps.onExpandPalette?.(action.paletteId);
+    }
+  });
+  useEffect(() => {
+    if (standby) return;
+    resumeDeferredAction();
+    return subscribeStudioCommandSearchDeferredActions(resumeDeferredAction);
+  }, [standby]);
+
   useEffect(() => {
     onReadyChange?.(true);
     return () => onReadyChange?.(false);
@@ -261,7 +314,7 @@ export function StudioCommandSearchHost({
   return (
     <>
       {/* 모바일은 검색 트리거를 숨기지만 AI 보조 입구는 남긴다. 입구는 키가 없어도 늘 보이고(ToonStudio AI), 지연 로드되는 동안에는 빈 줄(empty:hidden)이 보이지 않는다. */}
-      {hideTrigger && !trailing ? (
+      {standby ? null : hideTrigger && !trailing ? (
         <div className="flex min-w-0 items-center justify-end border-b border-line px-1 empty:hidden" data-ai-assist-mobile-row="true">
           <AiAssistLauncher />
         </div>

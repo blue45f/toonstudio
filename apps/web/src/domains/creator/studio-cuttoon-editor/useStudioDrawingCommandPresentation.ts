@@ -25,6 +25,10 @@ export function useStudioDrawingCommandPresentation(
     return {
       showSavedLayout,
       openInspector: () => openPanel("layers"),
+      openLayers: () => {
+        openPanel("layers");
+        if (!mobile) studioMobileEditingDockHandlers.openInspectorRoute({ primary: "layers" });
+      },
       openPages: () => openPanel("pages"),
       closePanels: () => { close(); if (mobile) setMobileSheet(null); },
     };
