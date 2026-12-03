@@ -101,14 +101,14 @@ describe("홈 장면 릴 히어로", () => {
   it("첫 화면에는 헤드라인 하나, 주 행동 하나, 장면 네 개만 둔다", () => {
     mount();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("상상한 장면을,나의 작품으로.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("웹툰의 첫 컷부터,내보내기까지.");
     expect(screen.getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
     expect(screen.getByRole("link", { name: "작품 둘러보기" }).getAttribute("href")).toBe("/discover");
     expect(screen.getAllByRole("link")).toHaveLength(2);
     const scenes = screen.getByRole("toolbar", { name: "작업 장면" }).querySelectorAll("button");
     expect([...scenes].map((button) => button.textContent)).toEqual(["그리기", "컷·말풍선", "이야기", "완성"]);
     expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
-    expect(screen.getByText("손맛 그대로, 브라우저에서 바로 그려요.")).toBeTruthy();
+    expect(screen.getByText("새 원고에서 펜과 레이어로 첫 컷을 그려요.")).toBeTruthy();
     // 배경은 직접 그린 원고 무대다. 생성형 AI 영상·표기는 더 이상 없다.
     expect(screen.queryByText(/생성형 AI/u)).toBeNull();
   });

@@ -417,25 +417,24 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
     if (transition.ok) publishPlacementSession(transition.state);
   }
   h.rotateCustomModelPlacement = rotateCustomModelPlacement;
-  function commitCustomModelPlacement(
-    rawTarget: StudioBg3dPlacementPointerTarget,
-    shiftKey: boolean,
-  ): void {
+  function commitCustomModelPlacement(rawTarget?: StudioBg3dPlacementPointerTarget, shiftKey = false): void {
     const current = placementSessionRef.current;
     const asset = placementPreviewAsset;
-    if (current.phase !== "preview" || !asset) return;
-    if (!canAdmitSceneNodes(1)) return;
-    const target = h.inferPlacementTarget ? h.inferPlacementTarget(rawTarget) : rawTarget;
-    const moved = transitionStudioBg3dPlacementSession(current, {
-      type: "pointer-move",
-      placementToken: current.identity.placementToken,
-      shiftKey,
-      ...target,
-    });
-    if (!moved.ok || moved.state.phase !== "preview") return;
-    const committed = transitionStudioBg3dPlacementSession(moved.state, {
+    if (current.phase !== "preview" || !asset || !canAdmitSceneNodes(1)) return;
+    let aimed = current;
+    if (rawTarget) {
+      const moved = transitionStudioBg3dPlacementSession(current, {
+        type: "pointer-move",
+        placementToken: current.identity.placementToken,
+        shiftKey,
+        ...(h.inferPlacementTarget ? h.inferPlacementTarget(rawTarget) : rawTarget),
+      });
+      if (!moved.ok || moved.state.phase !== "preview") return;
+      aimed = moved.state;
+    }
+    const committed = transitionStudioBg3dPlacementSession(aimed, {
       type: "click-commit",
-      placementToken: moved.state.identity.placementToken,
+      placementToken: aimed.identity.placementToken,
     });
     const plan = committed.ok ? committed.commitPlan : null;
     if (!plan || plan.storageId !== asset.modelId) return;
@@ -490,7 +489,7 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
     setPlacementPreviewAsset(null);
     setSurfaceSnapStatus({
       tone: "success",
-      message: `${asset.name} 모델을 포인터 위치에 배치했어요.`,
+      message: `${asset.name} 모델을 장면에 배치했어요.`,
     });
     setError(null);
   }
@@ -550,7 +549,7 @@ export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
           setPlacementPreviewAsset(asset);
           setSurfaceSnapStatus({
             tone: "info",
-            message: `${asset.name} 모델을 원하는 위치로 옮긴 뒤 클릭해 배치하세요. Shift를 누르면 X/Z축으로 고정돼요.`,
+            message: `${asset.name} 모델을 원하는 위치에 배치하세요.`,
           });
           setSelectedIds(new Set());
           setRefTick((revision: number) => revision + 1);

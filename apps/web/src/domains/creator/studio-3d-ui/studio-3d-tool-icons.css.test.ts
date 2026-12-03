@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 /**
  * 액센트 계층의 "선택된 도구" 규칙이 실제로 매칭되는지 고정한다.
  *
@@ -39,5 +41,6 @@ describe("3D 도구 아이콘 액센트 선택 규칙", () => {
   it("강제 색상에서는 액센트 채움이 currentColor로 내려앉는다", () => {
     const forced = css.match(/@media \(forced-colors: active\)[^{]*\{[\s\S]*?\n\}/);
     expect(forced?.[0]).toContain("--studio-3d-icon-accent: currentColor");
+    expect(forced?.[0]).toMatch(/:is\(\[aria-current="true"\], \[aria-pressed="true"\], \[data-active="true"\]\) \.studio-3d-tool-icon/u);
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -22,6 +22,22 @@ function props(
 }
 
 describe("StudioNaturalMediaShowcase", () => {
+  it("기능 이름을 표시하며 프리셋 선택과 키보드 이동을 유지한다", () => {
+    const { container } = render(<StudioNaturalMediaShowcase {...props()} />);
+    const group = screen.getByRole("radiogroup", { name: "필압·질감 브러시 프리셋" });
+    const graphite = within(group).getByRole("radio", { name: "종이결 스케치 연필" });
+    fireEvent.keyDown(within(group).getByRole("radio", { checked: true }), { key: "Home" });
+    expect(graphite.getAttribute("aria-checked")).toBe("true");
+    expect(document.activeElement).toBe(graphite);
+    expect(graphite.getAttribute("data-studio-procreate-preset")).toBe("procreate-peppermint");
+    const textureGroup = screen.getByRole("radiogroup", { name: "특수 질감 브러시 프리셋" });
+    fireEvent.click(within(textureGroup).getByRole("radio", { name: "비대칭 가장자리 버드나무 목탄" }));
+    expect(within(textureGroup).getByRole("radio", { checked: true }).getAttribute("data-studio-magma-preset"))
+      .toBe("magma-vine-charcoal-tilt");
+    for (const bar of container.querySelectorAll("[data-studio-procreate-signature-bar], [data-studio-magma-signature-bar]")) {
+      expect(bar.textContent).not.toMatch(/Procreate|Magma|마그마|StreamLine/i);
+    }
+  });
   it("11종의 브러시 카드를 렌더링한다", { timeout: 30000 }, () => {
     render(<StudioNaturalMediaShowcase {...props()} />);
     for (const preset of STUDIO_NATURAL_MEDIA_PRESETS) {

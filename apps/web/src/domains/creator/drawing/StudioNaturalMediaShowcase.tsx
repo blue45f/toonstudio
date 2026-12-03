@@ -47,6 +47,29 @@ import { StudioUniversalBrushEngineBar } from "./StudioUniversalBrushEngineBar";
 
 type StudioNaturalMediaCraft = StudioNaturalMediaPreset["crafts"][number];
 
+// Display names are independent of preset IDs and the engine's source metadata.
+const SHOWCASE_PRESET_LABELS: Readonly<Record<string, string>> = {
+  "magma-vine-charcoal-tilt": "비대칭 가장자리 버드나무 목탄",
+  "magma-round-bristle-thick": "두터운 유화 둥근 붓",
+  "magma-orb-chisel-ink": "사선 펜촉 캘리그래피 펜",
+  "magma-blaze-wet-mixer": "습식 색 혼합 붓",
+  "magma-pixel-crisp-1px": "선명한 1px 도트 펜",
+  "procreate-peppermint": "종이결 스케치 연필",
+  "procreate-6b-pencil": "6B 무른 흑연 연필",
+  "procreate-syrup": "매끄러운 필압 잉크 펜",
+  "procreate-studio-pen": "정밀 선화 펜",
+  "procreate-gesinski-ink": "갈라지는 마른 잉크 붓",
+  "procreate-oberon": "부드러운 분필 붓",
+  "procreate-nikko-rull": "캔버스결 평붓",
+  "procreate-turpentine": "유화 밑칠 붓",
+};
+
+const SHOWCASE_PRESET_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  "magma-vine-charcoal-tilt": "한쪽은 선명하고 반대쪽은 부드럽게 퍼지는 버드나무 목탄.",
+  "procreate-peppermint": "가벼운 종이결이 느껴지고 펜을 기울이면 자연스러운 음영이 생기는 스케치 연필.",
+  "procreate-syrup": "획 보정으로 매끄러운 외곽선을 만들고 필압에 따라 굵기가 달라지는 잉크 펜.",
+};
+
 /* ------------------------------------------------------------------ */
 /* 브러시별 프리뷰 스트로크 생성                                          */
 /* ------------------------------------------------------------------ */
@@ -519,11 +542,11 @@ export function StudioNaturalMediaShowcase({
         >
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold text-accent">
-              {tx("Magma 시그니처 엔진:")}
+              {tx("특수 질감 브러시:")}
             </span>
             <div
               role="radiogroup"
-              aria-label={tx("Magma 시그니처 브러시 프리셋")}
+              aria-label={tx("특수 질감 브러시 프리셋")}
               className="flex flex-wrap items-center gap-1.5"
             >
               {magmaSignaturePresets.map((preset, idx) => {
@@ -570,14 +593,14 @@ export function StudioNaturalMediaShowcase({
                         : "rounded-full border border-line bg-raised/70 px-2.5 py-1 text-[11px] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
                     }
                   >
-                    {tx(preset.nameKo)}
+                    {tx(SHOWCASE_PRESET_LABELS[preset.id] ?? preset.nameKo)}
                   </button>
                 );
               })}
             </div>
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
-            <span>{tx(activeMagmaPreset.descriptionKo)}</span>
+            <span>{tx(SHOWCASE_PRESET_DESCRIPTIONS[activeMagmaPreset.id] ?? activeMagmaPreset.descriptionKo)}</span>
             <span className="inline-flex items-center gap-2 font-mono text-[10px] text-fg-3">
               <span
                 aria-hidden="true"
@@ -609,11 +632,11 @@ export function StudioNaturalMediaShowcase({
         >
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-bold text-accent">
-              {tx("Procreate 브러시 스튜디오:")}
+              {tx("필압·질감 브러시:")}
             </span>
             <div
               role="radiogroup"
-              aria-label={tx("Procreate 시그니처 브러시 프리셋")}
+              aria-label={tx("필압·질감 브러시 프리셋")}
               className="flex flex-wrap items-center gap-1.5"
             >
               {procreateFeaturedPresets.map((preset, idx) => {
@@ -660,14 +683,14 @@ export function StudioNaturalMediaShowcase({
                         : "rounded-full border border-line bg-raised/70 px-2.5 py-1 text-[11px] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
                     }
                   >
-                    {tx(preset.nameKo)}
+                    {tx(SHOWCASE_PRESET_LABELS[preset.id] ?? preset.nameKo)}
                   </button>
                 );
               })}
             </div>
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
-            <span>{tx(activeProcreatePreset.descriptionKo)}</span>
+            <span>{tx(SHOWCASE_PRESET_DESCRIPTIONS[activeProcreatePreset.id] ?? activeProcreatePreset.descriptionKo)}</span>
             <span className="inline-flex items-center gap-2 font-mono text-[10px] text-fg-3">
               <span
                 aria-hidden="true"

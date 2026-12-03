@@ -62,6 +62,7 @@ function makePointerEvent(
     readonly clientX?: number;
     readonly clientY?: number;
     readonly isPrimary?: boolean;
+    readonly pointerType?: string;
     readonly shiftKey?: boolean;
   } = {},
 ): PointerEvent {
@@ -73,9 +74,9 @@ function makePointerEvent(
     clientY: overrides.clientY ?? 70,
     shiftKey: overrides.shiftKey ?? false,
   });
-  Object.defineProperty(event, "isPrimary", {
-    configurable: true,
-    value: overrides.isPrimary ?? true,
+  Object.defineProperties(event, {
+    isPrimary: { configurable: true, value: overrides.isPrimary ?? true },
+    pointerType: { configurable: true, value: overrides.pointerType ?? "mouse" },
   });
   return event as PointerEvent;
 }
@@ -325,6 +326,28 @@ describe("StudioBg3dPlacementPointerController", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(bubbleHandler).not.toHaveBeenCalled();
     expect(onCommit).toHaveBeenCalledOnce();
+  });
+
+  it("aims a primary finger tap without committing the model", () => {
+    const onMove = vi.fn();
+    const onCommit = vi.fn();
+    const canvas = (fiberMock.state as { gl: { domElement: HTMLCanvasElement } }).gl.domElement;
+    renderController({ onCommit, onMove });
+
+    expect(canvas.dispatchEvent(makePointerEvent("pointerdown", { pointerType: "touch" }))).toBe(false);
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({ floorPoint: [0, 0] }, false);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("still commits a primary pen press directly", () => {
+    const onMove = vi.fn();
+    const onCommit = vi.fn();
+    const canvas = (fiberMock.state as { gl: { domElement: HTMLCanvasElement } }).gl.domElement;
+    renderController({ onCommit, onMove });
+
+    expect(canvas.dispatchEvent(makePointerEvent("pointerdown", { pointerType: "pen" }))).toBe(false);
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith({ floorPoint: [0, 0] }, false);
+    expect(onMove).not.toHaveBeenCalled();
   });
 
   it("blocks but never commits secondary pointers or non-primary buttons", () => {
