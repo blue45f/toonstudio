@@ -120,7 +120,7 @@ describe("CharacterShaperInspector 2D 체형 패드: 둘레만 움직이면 관�
     render(<Harness initialForge={createAvatarForgeState()} />);
     await settle();
     const group = within(screen.getByRole("group", { name: "실루엣 프리셋" }));
-    const chip = (name: string) => group.getByRole("button", { name, exact: true });
+    const chip = (name: string) => group.getByRole("button", { name });
     const workbench = () => {
       if (!latest) throw new Error("캐릭터 작업실이 준비되지 않았습니다.");
       return latest.workbench;
