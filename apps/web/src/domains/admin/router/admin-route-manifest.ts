@@ -1,5 +1,7 @@
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
+export const ADMIN_QUALITY_DOCUMENT_PATH = "/admin/platform/quality/";
+
 export const ADMIN_ROUTE_IDS = [
   "overview",
   "traffic",

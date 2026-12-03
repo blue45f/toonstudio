@@ -28,8 +28,9 @@ vi.mock("../components/AdminSecurity", () => ({ AdminSecurity: ({ userId }: { us
 vi.mock("../components/AdminAuditLogs", () => ({ AdminAuditLogs: ({ userId }: { userId: string }) => <p>audit:{userId}</p> }));
 vi.mock("../components/AdminCampaigns", () => ({ AdminCampaigns: ({ uid }: { uid: string }) => <p>campaigns:{uid}</p> }));
 vi.mock("@/platform/api", async () => {
-  const { initialOperationPolicy } = await import("@toonstudio/contracts/operation-policy");
-  return { api: { get: vi.fn(async () => ({ policy: { revision: 0, draft: initialOperationPolicy() } })) }, getApiErrorMessage: async () => "정책 조회 실패" };
+  const { initialOperationPolicy, resolveOperationPolicy } = await import("@toonstudio/contracts/operation-policy");
+  const policy = { revision: 0, draft: initialOperationPolicy(), updatedAt: "2026-09-22T00:00:00Z" };
+  return { api: { get: vi.fn(async () => ({ policy, effective: resolveOperationPolicy(policy, null, new Date()), runtimeFingerprint: null, audit: [] })) }, getApiErrorMessage: async () => "정책 조회 실패" };
 });
 vi.mock("../components/AdminOps", () => ({ AdminOps: ({ uid }: { uid: string }) => <p>ops:{uid}</p> }));
 // 운영 경로의 목적별 전환은 실제 workspace를 사용하며 업무 컴포넌트만 격리한다.
@@ -42,7 +43,7 @@ function Location() { const location = useLocation(); return <output aria-label=
 function open(path: string, state = authorized) {
   return render(<MemoryRouter initialEntries={[path]}><AdminGateOverrideProvider value={state}><AdminRouter /><Location /></AdminGateOverrideProvider></MemoryRouter>);
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("AdminRouter access and real route transitions", () => {
   it("운영 설정 조회 중·실패 후에도 독립 검증 보드의 실제 문서 진입점을 유지한다", async () => {
@@ -62,10 +63,14 @@ describe("AdminRouter access and real route transitions", () => {
     const productionChangesLink = screen.getByRole("link", { name: "admin.productionChanges.open" });
     expect(productionChangesLink.getAttribute("href")).toBe("/admin/production/changes/");
     expect(productionChangesLink.hasAttribute("target")).toBe(false);
+    const opsOverviewLink = screen.getByRole("link", { name: /운영·배포 원장/u });
+    expect(opsOverviewLink.getAttribute("href")).toBe("/admin/platform/quality/?view=ops-overview");
+    expect(opsOverviewLink.hasAttribute("target")).toBe(false);
     await screen.findByText("운영 설정 fixture 실패");
     expect(screen.getByRole("link", { name: "admin.ciQuality.open" })).toBe(link);
     expect(screen.getByRole("link", { name: "admin.workspace.open" })).toBe(workspaceLink);
     expect(screen.getByRole("link", { name: "admin.productionChanges.open" })).toBe(productionChangesLink);
+    expect(screen.getByRole("link", { name: /운영·배포 원장/u })).toBe(opsOverviewLink);
     const businessPlan = screen.getByRole("link", { name: "admin.businessPlan.open" });
     expect(businessPlan.tagName).toBe("A");
     expect(businessPlan.getAttribute("href")).toBe("/admin/growth/business-plan/");
@@ -123,6 +128,29 @@ describe("AdminRouter access and real route transitions", () => {
     fireEvent.click(screen.getByRole("button", { name: "운영 정책" }));
     expect(await screen.findByText("admin.operatingMode.title")).toBeTruthy();
     expect(screen.getByLabelText("Current location").textContent).toBe("/admin/platform/operations?view=policy");
+  });
+  it.each([
+    ["/admin/platform/operations?view=ops-overview", "/admin/platform/quality/?view=ops-overview"],
+    ["/admin/platform/operations/?source=bookmark&view=ops-overview#evidence", "/admin/platform/quality/?source=bookmark&view=ops-overview#evidence"],
+  ])("운영 원장 호환 주소 %s는 독립 관리자 문서를 연다", (path, destination) => {
+    const replace = vi.fn();
+    vi.stubGlobal("location", { replace });
+    open(path, { gate: { kind: "guest" }, uid: undefined });
+    expect(replace).toHaveBeenCalledExactlyOnceWith(destination);
+    expect(screen.queryByLabelText("Authorized admin shell")).toBeNull();
+  });
+  it.each([
+    ["?view=ops-overview-preview", "서비스 상태·설정"],
+    ["?view=policy", "운영 정책"],
+    ["?view=evidence", "정책 검토 근거"],
+    ["?view=integrations", "외부 연동 상태"],
+    ["#integrations", "외부 연동 상태"],
+  ])("웹 운영 보기 %s는 기존 탭에서 열린다", async (query, label) => {
+    const replace = vi.fn();
+    vi.stubGlobal("location", { replace });
+    open(`/admin/platform/operations${query}`);
+    expect((await screen.findByRole("button", { name: label })).getAttribute("aria-current")).toBe("page");
+    expect(replace).not.toHaveBeenCalled();
   });
   it("redirects legacy URLs without losing unrelated search and anchor", async () => {
     open("/admin?tab=reports&source=shortcut#latest");

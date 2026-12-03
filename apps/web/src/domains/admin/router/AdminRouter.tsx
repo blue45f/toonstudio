@@ -12,6 +12,7 @@ import {
 import { AdminToastProvider } from "../components/AdminToast";
 import { AdminShell } from "../shell/AdminShell";
 import {
+  ADMIN_QUALITY_DOCUMENT_PATH,
   adminPathFromLegacyTab,
   getAdminShellCopy,
   resolveAdminRedirectHref,
@@ -279,13 +280,22 @@ export function AdminRouter() {
     location.hash,
   );
   const route = resolveAdminRoute(location.pathname);
+  const opsOverviewHref = route?.id === "ops" && new URLSearchParams(location.search).get("view") === "ops-overview"
+    ? `${ADMIN_QUALITY_DOCUMENT_PATH}${location.search}${location.hash}`
+    : null;
 
   useEffect(() => {
     void loadAdminI18nLocale(lang);
   }, [lang]);
 
+  useEffect(() => {
+    if (opsOverviewHref) globalThis.location.replace(opsOverviewHref);
+  }, [opsOverviewHref]);
+
   useDocumentTitle(route ? t(route.labelKey) : t("admin.title"));
 
+  // 독립 관리자 HTML 진입점은 사용자 Web 라우터 밖에서 연다.
+  if (opsOverviewHref) return null;
   if (redirectHref) return <Navigate replace to={redirectHref} />;
   if (!route) return <Navigate replace to="/admin/overview" />;
 

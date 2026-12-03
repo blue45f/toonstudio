@@ -1,6 +1,7 @@
 import { Download, DollarSign, Gauge, ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { ADMIN_QUALITY_DOCUMENT_PATH } from "../router/admin-route-manifest";
 import { AdminPaidOperationsToggle } from "./AdminMembershipPolicy";
 import { AdminIncidentStatus } from "./AdminIncidentStatus";
 import {
@@ -127,7 +128,7 @@ const ADMIN_PREPARATION_CARDS: readonly AdminPreparationCardSpec[] = [
     descriptionKey: "admin.productionChanges.description",
     primaryHref: "/admin/production/changes/",
     primaryLabelKey: "admin.productionChanges.open",
-    secondaryLink: { href: "/admin/platform/operations?view=ops-overview", label: "운영·배포 원장 · DB 133/133" },
+    secondaryLink: { href: `${ADMIN_QUALITY_DOCUMENT_PATH}?view=ops-overview`, label: "운영·배포 원장 · DB 133/133" },
   },
   {
     id: "admin-workspace-title",
@@ -140,7 +141,7 @@ const ADMIN_PREPARATION_CARDS: readonly AdminPreparationCardSpec[] = [
     id: "admin-ci-quality-title",
     titleKey: "admin.ciQuality.title",
     descriptionKey: "admin.ciQuality.description",
-    primaryHref: "/admin/platform/quality/",
+    primaryHref: ADMIN_QUALITY_DOCUMENT_PATH,
     primaryLabelKey: "admin.ciQuality.open",
   },
   {
