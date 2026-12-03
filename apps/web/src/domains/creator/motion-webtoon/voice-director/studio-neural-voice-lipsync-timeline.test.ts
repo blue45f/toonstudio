@@ -107,19 +107,41 @@ describe("studio-neural-voice-lipsync-timeline", () => {
     expect(afterDelete.sfxTracks.some((s) => s.clipId === "c2")).toBe(false);
 
     // Rights BOM 동의 감사
-    const audit = auditVoiceCastingRights(CASTING_SHEET);
+    const audit = auditVoiceCastingRights(CASTING_SHEET, timeline.clips);
     expect(audit.ok).toBe(false);
     expect(audit.unverifiedCharacterIds).toEqual(["minsu"]);
   });
 
-  it("캐스팅 시트에 없는 캐릭터의 기본 캐스트는 권리 확인 전이고, 출고 전 점검이 그 캐릭터를 잡는다(REA 14회차)", () => {
-    expect(defaultVoiceCastFor("narrator").rightsConsentVerified).toBe(false);
-    const timeline = buildVoiceDirectorTimeline(
-      [{ id: "n1", cutId: "cut-01", characterId: "narrator", rawText: "그날 밤은 유난히 조용했다." }],
-      CASTING_SHEET,
-    );
-    expect(timeline.clips).toHaveLength(1);
-    expect(auditVoiceCastingRights([defaultVoiceCastFor("narrator")])).toMatchObject({ ok: false, unverifiedCharacterIds: ["narrator"] });
+  it("시트에 없는 캐릭터는 기본 캐스트(권리 확인 전)로 읽히고, 출고 전 점검이 대사·시간표를 보고 그 캐릭터를 알린다(REA 14회차)", () => {
+    const narratorDefault = defaultVoiceCastFor("narrator");
+    expect(narratorDefault.rightsConsentVerified).toBe(false);
+
+    // 모두 확인된 시트 + 시트에 없는 내레이터 대사
+    const verifiedSheet = CASTING_SHEET.filter((cast) => cast.rightsConsentVerified);
+    const lines = [
+      { id: "h1", cutId: "cut-01", characterId: "hana", rawText: "오늘은 꼭 말할 거야." },
+      { id: "n1", cutId: "cut-01", characterId: "narrator", rawText: "그날 밤은 유난히 조용했다." },
+      { id: "n2", cutId: "cut-02", characterId: "narrator", rawText: "그리고 아무도 돌아오지 않았다." },
+    ];
+    const timeline = buildVoiceDirectorTimeline(lines, verifiedSheet);
+    // 내레이터 대사는 시트 밖의 기본 캐스트 목소리로 읽힌다.
+    expect(timeline.clips[1]).toMatchObject({ characterId: "narrator", voiceId: narratorDefault.voiceId });
+
+    // 대사 줄이든 시간표 클립이든, 시트에 없이 말하는 내레이터를 한 번만 확인 필요로 알린다.
+    for (const speakers of [lines, timeline.clips]) {
+      expect(auditVoiceCastingRights(verifiedSheet, speakers)).toEqual({
+        ok: false,
+        unverifiedCharacterIds: ["narrator"],
+        warningKo: "성우 라이선스·동의 확인이 필요한 캐릭터가 1명 있어요.",
+      });
+    }
+    // 리플 수정으로 다시 만든 클립도 기본 캐스트로 읽히고, 점검은 여전히 잡는다.
+    const edited = rippleUpdateDialogueClipText(timeline, "n1", "그날 밤은 이상하리만치 조용했다.", verifiedSheet);
+    expect(auditVoiceCastingRights(verifiedSheet, edited.clips).unverifiedCharacterIds).toEqual(["narrator"]);
+    // 시트의 확인 전 캐릭터가 먼저, 시트 밖 캐릭터가 대사 순서로 뒤에 온다.
+    expect(auditVoiceCastingRights(CASTING_SHEET, lines).unverifiedCharacterIds).toEqual(["minsu", "narrator"]);
+    // 시트에 있고 확인된 캐릭터만 말하면 통과한다.
+    expect(auditVoiceCastingRights(verifiedSheet, lines.slice(0, 1))).toEqual({ ok: true, unverifiedCharacterIds: [], warningKo: null });
   });
 
   it("머리말은 소리를 만들지 않고 외부 음성 서비스를 부르지 않는다고 밝히고, 그런 호출 코드도 없다", () => {

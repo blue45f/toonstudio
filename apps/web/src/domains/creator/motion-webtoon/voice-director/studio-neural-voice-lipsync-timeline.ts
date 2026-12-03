@@ -9,7 +9,8 @@
  * Web Speech)를 쓴다.
  *
  * 캐스팅 시트에 없는 캐릭터에 쓰는 기본 캐스트는 권리 확인 전(`rightsConsentVerified: false`)으로 둔다. 아무도 확인하지 않은
- * 목소리를 확인했다고 적지 않기 위해서다(REA 14회차). 출고 전 점검(auditVoiceCastingRights)이 이를 잡는다.
+ * 목소리를 확인했다고 적지 않기 위해서다(REA 14회차). 기본 캐스트는 시트에 들어가지 않으므로 출고 전 점검
+ * (auditVoiceCastingRights)은 시트와 함께 대사 줄이나 시간표 클립을 받아, 시트에 없이 말하는 캐릭터도 확인 필요로 알린다.
  */
 
 import {
@@ -614,13 +615,23 @@ export function rippleDeleteDialogueClip(
 
 /**
  * 출고 전 Rights BOM 보이스 라이선스·동의 증빙을 점검한다.
+ *
+ * `speakers`에는 대사 줄(`DialogueScriptLineInput`)이나 시간표 클립(`timeline.clips`)을 넘긴다. 시트에서 확인 전인
+ * 캐릭터에 더해, 대사에는 나오지만 시트에 없어 기본 캐스트(권리 확인 전)로 읽히는 캐릭터도 확인 필요로 알린다.
+ * 기본 캐스트는 시트에 들어가지 않아 시트만 보면 놓치기 때문이다(REA 14회차). 시트 순서 다음 대사 등장 순서로 한 번씩 담는다.
  */
 export function auditVoiceCastingRights(
   castingSheet: readonly CharacterVoiceCast[],
+  speakers: readonly Pick<DialogueScriptLineInput, "characterId">[],
 ): VoiceRightsAuditReport {
-  const unverified = castingSheet
-    .filter((c) => !c.rightsConsentVerified)
-    .map((c) => c.characterId);
+  const castIds = new Set(castingSheet.map((c) => c.characterId));
+  const unverifiedIds = new Set(
+    castingSheet.filter((c) => !c.rightsConsentVerified).map((c) => c.characterId),
+  );
+  for (const { characterId } of speakers) {
+    if (!castIds.has(characterId)) unverifiedIds.add(characterId);
+  }
+  const unverified = [...unverifiedIds];
   return {
     ok: unverified.length === 0,
     unverifiedCharacterIds: Object.freeze(unverified),
