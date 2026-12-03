@@ -151,8 +151,10 @@ describe("공개 조회는 인증을 만들지 않는다", () => {
     const live = await controller.getTitleTrustSeal("pg-unknown-title", res);
 
     expect(live.effectiveStatus).toBe("not-issued");
+    expect(live.supersededSealDigestHash).toBeNull();
     expect(headers.size).toBe(0);
-    expect(queryMock).toHaveBeenCalled();
+    // 인증이 없으면 같은 행에 있는 이전 인증 해시를 다시 읽지 않는다.
+    expect(queryMock).toHaveBeenCalledTimes(1);
     for (const [sql] of queryMock.mock.calls) {
       expect(String(sql).trim()).toMatch(/^SELECT\b/u);
     }
@@ -176,7 +178,7 @@ describe("공개 조회는 인증을 만들지 않는다", () => {
 });
 
 describe("운영자 발급은 밝힌 사실만 담는다", () => {
-  it("제목만 보낸 발급은 확인 항목을 참으로 채우지 않고 unverified가 된다", async () => {
+  it("제목만 보낸 발급은 확인 항목을 참으로 채우지 않고 unverified가 되며, AI 학습 거부는 밝히지 않음(null)으로 둔다", async () => {
     const { controller, headers, res } = createHarness();
 
     const issued = await controller.issueTitleTrustSeal("title-only", { seriesTitle: "제목만 있는 작품" });
@@ -187,16 +189,46 @@ describe("운영자 발급은 밝힌 사실만 담는다", () => {
       verifiedStagesCount: 0,
       totalStagesCount: 10,
       commercialAssetsCleared: false,
-      aiTrainingOptOut: false,
+      aiTrainingOptOut: null,
       voiceConsentVerified: false,
       globalLocalesCount: 0,
     });
     expect(issued.effectiveLevel).toBe("unverified");
     expect(issued.summary).toBe("저작권 인증 대기");
+    expect(issued.tdmReservation).toBeNull();
+
+    const live = await controller.getTitleTrustSeal("title-only", res);
+    expect(live.tdmReservation).toBeNull();
+    // 밝히지 않은 TDM 예약을 "허용(0)"으로 진술하지 않는다. 인증 해시 헤더는 그대로 붙인다.
+    expect(headers.has("TDM-Reservation")).toBe(false);
+    expect(headers.get("X-ToonStudio-Seal-Digest")).toBe(issued.seal.sealDigestHash);
+  });
+
+  it("AI 학습을 거부하지 않는다고 밝힌 인증만 TDM-Reservation: 0을 보낸다", async () => {
+    const { controller, headers, res } = createHarness();
+
+    const issued = await controller.issueTitleTrustSeal("tdm-allowed", {
+      seriesTitle: "학습 허용작",
+      aiTrainingOptOut: false,
+    });
+    expect(issued.seal.aiTrainingOptOut).toBe(false);
     expect(issued.tdmReservation).toBe(0);
 
-    await controller.getTitleTrustSeal("title-only", res);
+    await controller.getTitleTrustSeal("tdm-allowed", res);
     expect(headers.get("TDM-Reservation")).toBe("0");
+  });
+
+  it("AI 학습 거부를 밝히지 않은 인증의 해시는 웹(reader-trust-seal.ts)이 다시 계산한 값과 같다", async () => {
+    const { controller } = createHarness();
+
+    const issued = await controller.issueTitleTrustSeal("golden-title", {
+      seriesTitle: "골든 해시 작품",
+      masterAuditHash: "golden-audit-hash",
+    });
+
+    // apps/web/src/domains/catalog/use-title-trust-seal.test.ts가 같은 값을 웹 쪽에서 고정한다.
+    expect(issued.seal.aiTrainingOptOut).toBeNull();
+    expect(issued.seal.sealDigestHash).toBe("fnv1a-0fb397a6");
   });
 
   it("본문 없이 보낸 발급은 slug를 제목으로 쓰고 unverified가 된다", async () => {
@@ -213,6 +245,9 @@ describe("운영자 발급은 밝힌 사실만 담는다", () => {
     ["문자열 단계 수", { verifiedStagesCount: "10" }],
     ["소수 단계 수", { verifiedStagesCount: 1.5 }],
     ["빈 제목", { seriesTitle: "  " }],
+    ["전체보다 많은 확인 단계", { verifiedStagesCount: 11, totalStagesCount: 10 }],
+    ["기본 전체 단계(10)보다 많은 확인 단계", { verifiedStagesCount: 11 }],
+    ["문자열 AI 학습 거부", { aiTrainingOptOut: "true" }],
   ])("확인 항목 형식이 틀리면(%s) 400이고 아무것도 저장하지 않는다", async (_label, body) => {
     const { controller, repository } = createHarness();
 
@@ -271,5 +306,71 @@ describe("운영자 발급은 밝힌 사실만 담는다", () => {
       voiceConsentVerified: false,
     });
     expect(reissued.supersededSealDigestHash).toBe(issued.seal.sealDigestHash);
+  });
+});
+
+describe("철회·재발급·정산 요청 본문은 형식을 검사한다", () => {
+  async function issuedHarness() {
+    const harness = createHarness();
+    const issued = await harness.controller.issueTitleTrustSeal("checked-title", FULLY_VERIFIED_BODY);
+    return { ...harness, issued };
+  }
+
+  it.each([
+    ["빈 본문", {}],
+    ["본문 없음", undefined],
+    ["알 수 없는 사유 코드", { reasonCode: "copyright-strike", reasonDetail: "외부 신고" }],
+    ["빈 사유 설명", { reasonCode: "asset-takedown", reasonDetail: "   " }],
+    ["사유 설명 없음", { reasonCode: "asset-takedown" }],
+  ])("철회 본문이 틀리면(%s) 400이고 철회·알림을 남기지 않는다", async (_label, body) => {
+    const { controller, repository, issued } = await issuedHarness();
+
+    await expect(controller.revokeTitleTrustSeal("checked-title", body)).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(await repository.findRevocationBySealHash(issued.seal.sealDigestHash)).toBeNull();
+    expect(controller.getTitleCreatorAlerts("checked-title")).toEqual([]);
+    const live = await controller.getTitleTrustSeal("checked-title");
+    expect(live.effectiveStatus).toBe("active");
+    expect(live.summary).not.toContain("undefined");
+  });
+
+  it("철회 400 안내는 받을 수 있는 사유 코드를 알려 준다", async () => {
+    const { controller } = await issuedHarness();
+
+    await expect(controller.revokeTitleTrustSeal("checked-title", {})).rejects.toThrow(
+      "font-license-expired·voice-contract-terminated·asset-takedown·manual-compliance-hold",
+    );
+  });
+
+  it.each([
+    ["빈 본문", {}],
+    ["증빙 참조 ID 없음", { replacementAssetLabel: "Pretendard Commercial (OFL)" }],
+    ["빈 대체 소재", { replacementAssetLabel: " ", evidenceReferenceId: "LIC-1" }],
+    ["숫자 증빙 참조 ID", { replacementAssetLabel: "Pretendard Commercial (OFL)", evidenceReferenceId: 1 }],
+  ])("재발급 본문이 틀리면(%s) 400이고 인증을 바꾸지 않는다", async (_label, body) => {
+    const { controller, repository, issued } = await issuedHarness();
+    await controller.revokeTitleTrustSeal("checked-title", { reasonCode: "asset-takedown", reasonDetail: "외부 소재 신고" });
+
+    await expect(controller.reissueTitleTrustSeal("checked-title", body)).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(await repository.findSupersededSealHash("checked-title")).toBeNull();
+    expect((await repository.findSealBySlug("checked-title"))?.sealDigestHash).toBe(issued.seal.sealDigestHash);
+    expect((await controller.getTitleTrustSeal("checked-title")).effectiveStatus).toBe("revoked");
+  });
+
+  it.each([
+    ["빈 본문", {}],
+    ["문자열 금액", { grossRevenueKrw: "10000000" }],
+    ["음수 금액", { grossRevenueKrw: -1 }],
+    ["소수 금액", { grossRevenueKrw: 1000.5 }],
+    ["음수 선급금", { grossRevenueKrw: 1_000_000, unrecoupedAdvanceKrw: -5 }],
+    ["100을 넘는 배분율", { grossRevenueKrw: 1_000_000, creatorSplitPercent: 120 }],
+    ["문자열 배분율", { grossRevenueKrw: 1_000_000, creatorSplitPercent: "60" }],
+  ])("정산 본문이 틀리면(%s) 400이다", async (_label, body) => {
+    const { controller } = await issuedHarness();
+
+    await expect(controller.executeTitleEscrowSettlement("checked-title", body)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 });

@@ -191,4 +191,21 @@ describe("트러스트 배지 HTTP 경로(/api/ip-governance/titles/:slug/*): �
     expect((await revoked.json()).effectiveStatus).toBe("revoked");
     expect(requireAdminUser).toHaveBeenCalledWith("operator-01");
   });
+
+  it("AI 학습 거부를 밝히지 않은 인증은 TDM 헤더 없이 조회되고, 사유 없이 보낸 철회는 400이다", async () => {
+    const issued = await post("undeclared-tdm", "trust-seal", { seriesTitle: "학습 거부 미정작" }, {
+      "x-user-id": signed("admin-01"),
+    });
+    expect(issued.status).toBe(201);
+
+    const live = await fetch(`${origin}/api/ip-governance/titles/undeclared-tdm/trust-seal`);
+    expect(live.headers.get("tdm-reservation")).toBeNull();
+    expect(live.headers.get("x-toonstudio-seal-digest")).toMatch(/^fnv1a-[0-9a-f]{8}$/u);
+    expect((await live.json()).tdmReservation).toBeNull();
+
+    const badRevoke = await post("undeclared-tdm", "revoke", {}, { "x-user-id": signed("operator-01") });
+    expect(badRevoke.status).toBe(400);
+    const after = await fetch(`${origin}/api/ip-governance/titles/undeclared-tdm/trust-seal`);
+    expect((await after.json()).effectiveStatus).toBe("active");
+  });
 });

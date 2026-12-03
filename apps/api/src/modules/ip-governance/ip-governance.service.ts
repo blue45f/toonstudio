@@ -18,7 +18,8 @@ export interface ApiIssuedTrustSealResponse {
   readonly effectiveStatus: "active" | "revoked";
   readonly effectiveLevel: ApiTrustSealLevel;
   readonly matchedRevocation: ApiRevocationRecord | null;
-  readonly tdmReservation: 1 | 0;
+  /** AI 학습 거부를 밝혔으면 1, 거부하지 않는다고 밝혔으면 0, 밝히지 않았으면 null(TDM 예약 헤더 없음). */
+  readonly tdmReservation: 1 | 0 | null;
   readonly summary: string;
   readonly supersededSealDigestHash: string | null;
 }
@@ -40,6 +41,9 @@ export interface ApiNotIssuedTrustSealResponse {
 export type ApiTrustSealLiveResponse = ApiIssuedTrustSealResponse | ApiNotIssuedTrustSealResponse;
 
 export const TRUST_SEAL_NOT_ISSUED_SUMMARY = "발급된 인증이 없어요";
+
+/** 발급 요청이 전체 단계 수를 밝히지 않았을 때 쓰는 값. 확인한 단계 수는 이 값을 넘을 수 없다. */
+export const DEFAULT_TOTAL_STAGES_COUNT = 10;
 
 export interface ApiEscrowSettlementResponse {
   readonly slug: string;
@@ -77,6 +81,15 @@ function computeSealDigest(base: Omit<ApiReaderTrustSeal, "sealDigestHash">): st
   );
 }
 
+/**
+ * TDMRep 예약 값. 운영자가 밝힌 값만 옮기고, 밝히지 않은 값(null, 예전 기록의 빈 칸)은 "허용"으로 읽지 않고 null로 둔다.
+ */
+function toTdmReservation(aiTrainingOptOut: boolean | null | undefined): 1 | 0 | null {
+  if (aiTrainingOptOut === true) return 1;
+  if (aiTrainingOptOut === false) return 0;
+  return null;
+}
+
 function summarizeActiveSeal(level: ApiTrustSealLevel): string {
   if (level === "verified-10-stage") return "클린 IP 10단계 실시간 유효";
   if (level === "verified-commercial") return "상업 클린 소재 실시간 유효";
@@ -103,7 +116,7 @@ export class IpGovernanceService {
 
   /**
    * 운영자가 밝힌 사실만 담아 인증을 발급한다. 빠진 확인 항목은 "확인되지 않음"(false·0)으로 두므로
-   * 제목만 보내면 `unverified` 인증이 된다.
+   * 제목만 보내면 `unverified` 인증이 된다. AI 학습 거부는 밝히지 않으면 null로 두어 TDM 예약을 진술하지 않는다.
    */
   async issueTrustSeal(input: {
     readonly slug: string;
@@ -111,16 +124,16 @@ export class IpGovernanceService {
     readonly verifiedStagesCount?: number;
     readonly totalStagesCount?: number;
     readonly commercialAssetsCleared?: boolean;
-    readonly aiTrainingOptOut?: boolean;
+    readonly aiTrainingOptOut?: boolean | null;
     readonly voiceConsentVerified?: boolean;
     readonly globalLocalesCount?: number;
     readonly masterAuditHash?: string;
     readonly issuedAtIso?: string;
   }): Promise<ApiIssuedTrustSealResponse> {
     const verifiedStagesCount = input.verifiedStagesCount ?? 0;
-    const totalStagesCount = input.totalStagesCount ?? 10;
+    const totalStagesCount = input.totalStagesCount ?? DEFAULT_TOTAL_STAGES_COUNT;
     const commercialAssetsCleared = input.commercialAssetsCleared ?? false;
-    const aiTrainingOptOut = input.aiTrainingOptOut ?? false;
+    const aiTrainingOptOut = input.aiTrainingOptOut ?? null;
     const voiceConsentVerified = input.voiceConsentVerified ?? false;
     const globalLocalesCount = Math.max(0, Math.floor(input.globalLocalesCount ?? 0));
     const issuedAtIso = input.issuedAtIso ?? new Date().toISOString();
@@ -161,7 +174,10 @@ export class IpGovernanceService {
     return this.describeIssuedSeal(seal);
   }
 
-  /** 공개 조회. 발급된 인증을 읽기만 하며, 없을 때도 새로 만들거나 저장하지 않는다. */
+  /**
+   * 공개 조회. 발급된 인증을 읽기만 하며, 없을 때도 새로 만들거나 저장하지 않는다.
+   * 이전 인증 해시는 인증과 같은 행에만 저장되므로(재발급은 발급된 인증이 있어야 한다) 인증이 없으면 다시 조회하지 않는다.
+   */
   async getLiveTrustSeal(slug: string): Promise<ApiTrustSealLiveResponse> {
     const seal = await this.repository.findSealBySlug(slug);
     if (!seal) {
@@ -172,7 +188,7 @@ export class IpGovernanceService {
         matchedRevocation: null,
         tdmReservation: null,
         summary: TRUST_SEAL_NOT_ISSUED_SUMMARY,
-        supersededSealDigestHash: await this.repository.findSupersededSealHash(slug),
+        supersededSealDigestHash: null,
       };
     }
     return this.describeIssuedSeal(seal);
@@ -319,7 +335,7 @@ export class IpGovernanceService {
       effectiveStatus: matchedRevocation ? "revoked" : "active",
       effectiveLevel: matchedRevocation ? "unverified" : seal.level,
       matchedRevocation,
-      tdmReservation: seal.aiTrainingOptOut ? 1 : 0,
+      tdmReservation: toTdmReservation(seal.aiTrainingOptOut),
       summary: matchedRevocation
         ? `인증 철회됨 (${matchedRevocation.reasonCode}: ${matchedRevocation.reasonDetail})`
         : summarizeActiveSeal(seal.level),
