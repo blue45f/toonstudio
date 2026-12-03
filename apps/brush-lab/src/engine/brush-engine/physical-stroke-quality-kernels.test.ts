@@ -6,9 +6,9 @@ import {
   evaluateCentrifugalBristleTurnSplayAndTilt,
   evaluateCentripetalCatmullCurvatureAdaptiveStamps,
   evaluateSubpixelDualEnvelopeLineartAA,
-} from "./competitor-wave37-kernels";
+} from "./physical-stroke-quality-kernels";
 
-describe("Wave 37 경쟁사 패리티 R&D 커널 검증", () => {
+describe("스탬프·끝선·강모·습식·스머지 품질 커널", () => {
   it("구심(alpha=0.5) Catmull-Rom 곡률 적응형 스탬프가 균일 선형 보간 대비 콩알자국(scallop)과 코너 꺾임을 유의미하게 줄인다", () => {
     const report = evaluateCentripetalCatmullCurvatureAdaptiveStamps({
       controlPoints: [

@@ -1,10 +1,10 @@
 {
   "schema": "toonstudio.naming-hygiene-ratchet/1",
   "note": "scripts/check-naming-hygiene.mjs 의 기능 중심 네이밍 래칫 기준선이다. legacyFiles 와 legacyDirectories 는 기준선 생성 시점의 기존 레거시 목록이며 절대 늘릴 수 없다. 레거시를 기능 중심 이름으로 정리한 뒤 `node scripts/check-naming-hygiene.mjs --tighten` 으로만 낮춘다.",
-  "totalLegacyFiles": 1090,
+  "totalLegacyFiles": 1088,
   "totalLegacyDirectories": 207,
   "categoryCounts": {
-    "history-version": 794,
+    "history-version": 792,
     "competitor-brand": 512
   },
   "ruleCounts": {
@@ -24,7 +24,7 @@
     "sketchup": 21,
     "tooning": 8,
     "version-suffix": 282,
-    "wave": 435
+    "wave": 433
   },
   "legacyDirectories": [
     "apps/web/src/domains/creator/ai-nextgen-suite",
@@ -244,8 +244,6 @@
     "apps/brush-lab/src/bench/metrics/csp-baseline.test.ts",
     "apps/brush-lab/src/bench/metrics/csp-baseline.ts",
     "apps/brush-lab/src/engine/brush-engine/competitor-wave36-kernels.ts",
-    "apps/brush-lab/src/engine/brush-engine/competitor-wave37-kernels.test.ts",
-    "apps/brush-lab/src/engine/brush-engine/competitor-wave37-kernels.ts",
     "apps/brush-lab/src/engine/brush-engine/competitor-wave38-kernels.test.ts",
     "apps/brush-lab/src/engine/brush-engine/competitor-wave38-kernels.ts",
     "apps/brush-lab/src/engine/ink/procreate-streamline.test.ts",
