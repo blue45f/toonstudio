@@ -6,6 +6,7 @@ import {
   type RegionSettings,
   type RegionSettingsPatch,
 } from "@/shared/lib/region-settings";
+import { useApp } from "@/shared/lib/store";
 
 import {
   detectBrowserRegionSettings,
@@ -15,6 +16,10 @@ import {
 } from "./region-settings-client";
 
 export type RegionSyncStatus = "loading" | "idle" | "saving" | "saved" | "error";
+
+function isCurrentRegionOwner(userId: string | null | undefined): boolean {
+  return (useApp.getState().userId ?? null) === (userId ?? null);
+}
 
 export function useRegionSettingsSync({
   lang,
@@ -31,19 +36,22 @@ export function useRegionSettingsSync({
   const [regionStatus, setRegionStatus] = useState<RegionSyncStatus>("loading");
   const [regionMessage, setRegionMessage] = useState<string | null>(null);
   const [regionRetryKey, setRegionRetryKey] = useState(0);
+  const activeSave = useRef<{ readonly ownerId: string } | null>(null);
   const langRef = useRef(lang);
   langRef.current = lang;
 
   useEffect(() => {
     let cancelled = false;
+    const isCurrent = () => !cancelled && isCurrentRegionOwner(userId);
     const syncRegionPreferences = async () => {
+      if (!isCurrent()) return;
       setRegionStatus("loading");
       setRegionMessage(null);
       const detected = detectBrowserRegionSettings(langRef.current);
       const local = readLocalRegionSettings();
       const provisional = local ?? detected;
       if (!local) writeLocalRegionSettings(provisional);
-      if (!cancelled) {
+      if (isCurrent()) {
         setRegionPreferences(provisional);
         if (provisional.language !== langRef.current) {
           setLang(provisional.language);
@@ -56,7 +64,7 @@ export function useRegionSettingsSync({
           remote: null,
           detected,
         });
-        if (cancelled) return;
+        if (!isCurrent()) return;
         if (plan.shouldWriteLocal) writeLocalRegionSettings(plan.settings);
         setRegionPreferences(plan.settings);
         if (plan.settings.language !== langRef.current) {
@@ -71,7 +79,7 @@ export function useRegionSettingsSync({
         remote: profile.regionSettings,
         detected,
       });
-      if (cancelled) return;
+      if (!isCurrent()) return;
       if (plan.shouldWriteLocal) writeLocalRegionSettings(plan.settings);
       setRegionPreferences(plan.settings);
       if (plan.settings.language !== langRef.current) {
@@ -82,7 +90,7 @@ export function useRegionSettingsSync({
         const updated = await updateMyProfile({
           regionSettings: plan.settings,
         });
-        if (cancelled) return;
+        if (!isCurrent()) return;
         const canonical = updated.regionSettings ?? plan.settings;
         writeLocalRegionSettings(canonical);
         setRegionPreferences(canonical);
@@ -91,7 +99,7 @@ export function useRegionSettingsSync({
     };
 
     void syncRegionPreferences().catch(() => {
-      if (cancelled) return;
+      if (!isCurrent()) return;
       setRegionStatus("error");
       setRegionMessage(
         langRef.current.startsWith("ko")
@@ -102,6 +110,7 @@ export function useRegionSettingsSync({
 
     return () => {
       cancelled = true;
+      if (activeSave.current?.ownerId === userId) activeSave.current = null;
     };
   }, [userId, setLang, regionRetryKey]);
 
@@ -109,6 +118,7 @@ export function useRegionSettingsSync({
     field: "country" | "language" | "currency" | "timezone",
     nextValue: string,
   ) => {
+    if (!isCurrentRegionOwner(userId)) return;
     const patch: RegionSettingsPatch = { [field]: nextValue };
     const next = patchRegionSettings(regionPreferences, patch);
     if (!next) {
@@ -131,16 +141,21 @@ export function useRegionSettingsSync({
       return;
     }
 
+    const save = { ownerId: userId };
+    activeSave.current = save;
+    const isCurrentSave = () => activeSave.current === save && isCurrentRegionOwner(save.ownerId);
     setRegionStatus("saving");
     setRegionMessage(null);
     void updateMyProfile({ regionSettings: next })
       .then((profile) => {
+        if (!isCurrentSave()) return;
         const canonical = profile.regionSettings ?? next;
         setRegionPreferences(canonical);
         writeLocalRegionSettings(canonical);
         setRegionStatus("saved");
       })
       .catch(() => {
+        if (!isCurrentSave()) return;
         setRegionStatus("error");
         setRegionMessage(
           lang.startsWith("ko")
