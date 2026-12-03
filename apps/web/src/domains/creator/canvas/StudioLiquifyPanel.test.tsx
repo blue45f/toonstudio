@@ -101,4 +101,26 @@ describe("StudioLiquifyPanel", () => {
     expect(onReconstruct).toHaveBeenCalledOnce();
     expect(onSmooth).toHaveBeenCalledOnce();
   });
+
+  it("흐트러짐·관성은 연결된 호출부에서만 슬라이더로 보이고 값을 그대로 넘기며 busy 동안 잠근다", () => {
+    const onDistortionChange = vi.fn();
+    const onMomentumChange = vi.fn();
+    const connected = { distortion: 35, momentum: 60, onDistortionChange, onMomentumChange };
+    const { rerender } = render(<StudioLiquifyPanel {...props()} />);
+    expect(screen.queryByRole("slider", { name: /흐트러짐/ })).toBeNull();
+    expect(screen.queryByRole("slider", { name: /관성/ })).toBeNull();
+    rerender(<StudioLiquifyPanel {...props(connected)} />);
+    const distortion = screen.getByRole("slider", { name: /흐트러짐/ }) as HTMLInputElement;
+    const momentum = screen.getByRole("slider", { name: /관성/ }) as HTMLInputElement;
+    expect(distortion.value).toBe("35");
+    expect(momentum.value).toBe("60");
+    expect(screen.getByText(/손을 뗀 뒤에도/)).toBeTruthy();
+    fireEvent.change(distortion, { target: { value: "50" } });
+    fireEvent.change(momentum, { target: { value: "75" } });
+    expect(onDistortionChange).toHaveBeenCalledWith(50);
+    expect(onMomentumChange).toHaveBeenCalledWith(75);
+    rerender(<StudioLiquifyPanel {...props({ ...connected, busy: true })} />);
+    expect((screen.getByRole("slider", { name: /흐트러짐/ }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("slider", { name: /관성/ }) as HTMLInputElement).disabled).toBe(true);
+  });
 });

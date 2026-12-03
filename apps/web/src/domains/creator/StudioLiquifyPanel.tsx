@@ -20,10 +20,13 @@ import {
 import { useId } from "react";
 
 import { STUDIO_LIQUIFY_REFINE_I18N_KO } from "./liquify/studio-liquify-refine-i18n";
+import { STUDIO_LIQUIFY_STROKE_DYNAMICS_I18N_KO } from "./liquify/studio-liquify-stroke-dynamics-i18n";
 
 import {
+  LIQUIFY_DISTORTION_RANGE,
   LIQUIFY_HARDNESS_RANGE,
   LIQUIFY_MIN_RADIUS_RANGE,
+  LIQUIFY_MOMENTUM_RANGE,
   LIQUIFY_RADIUS_RANGE,
   LIQUIFY_STABILIZER_RANGE,
   LIQUIFY_STRENGTH_RANGE,
@@ -131,6 +134,11 @@ export type StudioLiquifyPanelProps = {
   onStrengthChange: (value: number) => void;
   /** 제공될 때만 모드 선택기를 노출한다. 호출부가 연결되지 않은 무동작 UI는 렌더하지 않는다. */
   onModeChange?: (mode: StudioLiquifyMode) => void;
+  /** 흐트러짐·관성(%) — 핸들러가 연결된 호출부에서만 슬라이더를 노출한다. */
+  distortion?: number;
+  momentum?: number;
+  onDistortionChange?: (value: number) => void;
+  onMomentumChange?: (value: number) => void;
   /** 아래 고급 props는 연결된 항목만 점진적으로 노출한다. */
   hardness?: number;
   minimumRadius?: number;
@@ -159,6 +167,10 @@ export function StudioLiquifyPanel({
   onRadiusChange,
   onStrengthChange,
   onModeChange,
+  distortion = 0,
+  momentum = 0,
+  onDistortionChange,
+  onMomentumChange,
   hardness = 50,
   minimumRadius = 20,
   stabilizer = 0,
@@ -273,6 +285,38 @@ export function StudioLiquifyPanel({
         disabled={locked}
         readout={`${strength}%`}
       />
+
+      {onDistortionChange ? (
+        <StudioSliderRow
+          label={t("studio.liquifyDynamics.distortion", STUDIO_LIQUIFY_STROKE_DYNAMICS_I18N_KO["studio.liquifyDynamics.distortion"])}
+          min={LIQUIFY_DISTORTION_RANGE.min}
+          max={LIQUIFY_DISTORTION_RANGE.max}
+          step={LIQUIFY_DISTORTION_RANGE.step}
+          value={distortion}
+          onChange={onDistortionChange}
+          disabled={locked}
+          readout={`${distortion}%`}
+        />
+      ) : null}
+
+      {onMomentumChange ? (
+        <StudioSliderRow
+          label={t("studio.liquifyDynamics.momentum", STUDIO_LIQUIFY_STROKE_DYNAMICS_I18N_KO["studio.liquifyDynamics.momentum"])}
+          min={LIQUIFY_MOMENTUM_RANGE.min}
+          max={LIQUIFY_MOMENTUM_RANGE.max}
+          step={LIQUIFY_MOMENTUM_RANGE.step}
+          value={momentum}
+          onChange={onMomentumChange}
+          disabled={locked}
+          readout={`${momentum}%`}
+        />
+      ) : null}
+
+      {onDistortionChange || onMomentumChange ? (
+        <p className="text-[0.66rem] leading-relaxed text-fg-3 text-pretty">
+          {t("studio.liquifyDynamics.hint", STUDIO_LIQUIFY_STROKE_DYNAMICS_I18N_KO["studio.liquifyDynamics.hint"])}
+        </p>
+      ) : null}
 
       {onReconstruct || onSmooth ? (
         <div>

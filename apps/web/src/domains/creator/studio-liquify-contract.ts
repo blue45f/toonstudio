@@ -32,6 +32,19 @@ export const LIQUIFY_STABILIZER_RANGE = { min: 0, max: 100, step: 5 } as const;
 export const LIQUIFY_STABILIZER_DEFAULT = 0;
 export const LIQUIFY_SPACING_RANGE = { min: 10, max: 75, step: 5 } as const;
 export const LIQUIFY_SPACING_DEFAULT = 35;
+/** Procreate Liquify Distortion·Momentum 대응 흐트러짐·관성(%). 0 이면 이전 획과 같다. */
+export const LIQUIFY_DISTORTION_RANGE = { min: 0, max: 100, step: 5 } as const;
+export const LIQUIFY_DISTORTION_DEFAULT = 0;
+export const LIQUIFY_MOMENTUM_RANGE = { min: 0, max: 100, step: 5 } as const;
+export const LIQUIFY_MOMENTUM_DEFAULT = 0;
+/** 관성 100% 에서 손을 뗀 뒤 효과가 이어지는 거리(브러시 반경의 배수, 여기서 정한 값). */
+export const LIQUIFY_MOMENTUM_MAX_RADII = 3;
+
+/** 관성(0..1)이 마지막 dab 너머로 dab 을 이어 놓는 거리(px). 굽기 영역 계획도 같은 값으로 넓힌다. */
+export function liquifyMomentumReachPx(radiusPx: number, momentum: number | undefined): number {
+  if (!Number.isFinite(radiusPx) || radiusPx <= 0 || momentum === undefined || !Number.isFinite(momentum)) return 0;
+  return Math.min(1, Math.max(0, momentum)) * LIQUIFY_MOMENTUM_MAX_RADII * radiusPx;
+}
 
 /** Worker 프로토콜과 순수 엔진이 함께 사용하는 직렬화/할당 안전 상한. */
 export const LIQUIFY_MAX_INPUT_POINTS = 20_000;
@@ -48,6 +61,10 @@ export interface StudioLiquifyBrushDynamics {
   readonly pressureAffectsStrength?: boolean;
   readonly stabilizer?: number;
   readonly spacingRatio?: number;
+  /** 흐트러짐(0..1): dab 마다 밀기 방향·비틀림을 결정적 잡음으로 흔든다(liquify/studio-liquify-stroke-dynamics.ts). */
+  readonly distortion?: number;
+  /** 관성(0..1): 손을 뗀 뒤 획이 나가던 쪽으로 효과를 이어 간다. */
+  readonly momentum?: number;
 }
 
 const LIQUIFY_MODE_SET: ReadonlySet<string> = new Set(STUDIO_LIQUIFY_MODES);
