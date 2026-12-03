@@ -45,6 +45,12 @@ const NEGATIVE_LIMIT = 1_000;
 const MAX_SEED = 2_147_483_647;
 const DEFAULT_PROMPTS = new Set(GENERATIVE_MODES.flatMap((mode) => [mode.defaultPrompt.ko, mode.defaultPrompt.en]));
 
+interface PreparedInputImage {
+  readonly source: string;
+  readonly name: string;
+  readonly revision: number;
+}
+
 function download(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -66,8 +72,8 @@ export function StudioGenerativePage() {
   const inference = useMediaInference();
   const [kind, setKind] = useState<InferenceKind>("image-to-video");
   const mode = generativeMode(kind);
-  const [image, setImage] = useState("");
-  const [imageName, setImageName] = useState("");
+  const [image, setImage] = useState<PreparedInputImage | null>(null);
+  const [imageReading, setImageReading] = useState(false);
   const [glb, setGlb] = useState<File | null>(null);
   const [prompt, setPrompt] = useState(() => bt(mode.defaultPrompt.ko, mode.defaultPrompt.en));
   const [negative, setNegative] = useState("");
@@ -89,7 +95,7 @@ export function StudioGenerativePage() {
   const readiness = readinessOf(kind);
   const job = inference.job;
   const active = Boolean(job && !isInferenceTerminal(job.state));
-  const canGenerate = readiness.state === "ready" && Boolean(image) && !inference.busy && !active;
+  const canGenerate = readiness.state === "ready" && Boolean(image) && !imageReading && !inference.busy && !active;
 
   const chooseMode = (next: GenerativeMode) => {
     if (next.kind === kind) return;
@@ -101,32 +107,33 @@ export function StudioGenerativePage() {
   };
 
   const chooseImage = async (file: File) => {
-    const sequence = ++imageSequence.current;
+    const revision = ++imageSequence.current;
+    setImageReading(true);
     setLocalError("");
     try {
       const source = await localSpatialImage(file, INPUT_IMAGE_EDGE);
-      if (sequence !== imageSequence.current) return;
-      setImage(source);
-      setImageName(file.name);
+      if (revision !== imageSequence.current) return;
+      setImage({ source, name: file.name, revision });
     } catch (cause) {
-      if (sequence === imageSequence.current) setLocalError(cause instanceof Error ? cause.message : String(cause));
+      if (revision !== imageSequence.current) return;
+      setLocalError(cause instanceof Error ? cause.message : String(cause));
+      // 교체에 실패하면 미리보기에 남은 확인된 입력을 다시 쓸 수 있다.
+      setImage((previous) => previous ? { ...previous, revision } : null);
+    } finally {
+      if (revision === imageSequence.current) setImageReading(false);
     }
   };
 
   const clearImage = () => {
     imageSequence.current += 1;
-    setImage("");
-    setImageName("");
+    setImageReading(false);
+    setImage(null);
   };
 
   const run = () => {
-    if (!canGenerate) return;
-    if (!image) {
-      setLocalError(bt("변환할 캐릭터 이미지 또는 3D 구도를 먼저 준비해 주세요.", "Prepare a character image or 3D view first."));
-      return;
-    }
+    if (!canGenerate || !image || image.revision !== imageSequence.current) return;
     setLocalError("");
-    void inference.submit({ kind, image, prompt, negative, seed, frames, aspect, strength });
+    void inference.submit({ kind, image: image.source, prompt, negative, seed, frames, aspect, strength });
   };
 
   const assemble = async () => {
@@ -153,7 +160,9 @@ export function StudioGenerativePage() {
       ? "image"
       : result ? "model" : null;
   const errorText = inference.error ? mediaErrorText(inference.error, bt) : "";
-  const disabledReason = readiness.state !== "ready"
+  const disabledReason = imageReading
+    ? bt("새 입력 이미지를 확인하는 중이에요.", "Checking the new input image.")
+    : readiness.state !== "ready"
     ? bt("추론 서버가 이 방식을 실행할 준비가 되면 생성할 수 있어요.", "You can generate once the server is ready for this mode.")
     : !image
       ? bt("입력 이미지를 넣으면 생성 버튼이 켜져요.", "Add an input image to enable generation.")
@@ -218,9 +227,9 @@ export function StudioGenerativePage() {
                 <GlbCapture
                   file={glb}
                   onCapture={(source) => {
-                    imageSequence.current += 1;
-                    setImage(source);
-                    setImageName(bt("3D 구도 캡처", "3D view capture"));
+                    const revision = ++imageSequence.current;
+                    setImageReading(false);
+                    setImage({ source, name: bt("3D 구도 캡처", "3D view capture"), revision });
                   }}
                   onError={setLocalError}
                 />
@@ -233,15 +242,15 @@ export function StudioGenerativePage() {
                     : bt("만화 컷 · 구도 이미지 선택", "Choose a panel or composition image")}
                 hint={bt("PNG·JPEG·WebP · 긴 변 1024px로 맞춰 보내요 · 끌어 놓아도 돼요", "PNG, JPEG or WebP · resized to 1024 px on the long edge · drag and drop works")}
                 accept={IMAGE_ACCEPT}
-                fileName={imageName || undefined}
+                fileName={image?.name}
                 disabled={inference.busy || active}
                 onFile={(file) => void chooseImage(file)}
               />
               {image ? (
                 <figure className="relative overflow-hidden rounded-2xl border border-line bg-panel">
-                  <img src={image} alt={bt("변환 입력 미리보기", "Input preview")} className="mx-auto max-h-72 w-full bg-raised object-contain" />
+                  <img src={image.source} alt={bt("변환 입력 미리보기", "Input preview")} className="mx-auto max-h-72 w-full bg-raised object-contain" />
                   <figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-fg-2">
-                    <span className="truncate">{imageName}</span>
+                    <span className="truncate">{image.name}</span>
                     <button type="button" onClick={clearImage} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 font-bold text-fg-2 hover:text-fg">
                       <X size={14} aria-hidden="true" />
                       {bt("입력 지우기", "Clear input")}

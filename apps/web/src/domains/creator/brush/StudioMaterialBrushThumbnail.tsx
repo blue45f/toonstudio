@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 
-import { renderBrushStudioV6MaterialMarks } from "../brush-lab/brush-studio-v6-material-engine";
-
 import type { StudioSavedBrush } from "./studio-brush-library";
-import { planStudioMaterialBrush } from "./studio-material-brush-runtime";
+import { planStudioMaterialBrush, renderStudioMaterialBrushMarks } from "./studio-material-brush-runtime";
 
-const THUMB_WIDTH = 168;
-const THUMB_HEIGHT = 56;
+const SWATCH_WIDTH = 96;
+const SWATCH_HEIGHT = 72;
+const SWATCH_GROUNDS = ["#f7f5ef", "#222321"] as const;
+const SAMPLE = Array.from({ length: 32 }, (_, index) => {
+  const progress = index / 31;
+  const pressure = Math.sin(progress * Math.PI);
+  return {
+    x: 14 + progress * (SWATCH_WIDTH - 28),
+    y: SWATCH_HEIGHT / 2 - Math.sin(progress * Math.PI * 2) * 10,
+    pressure: 0.2 + pressure * 0.7,
+    tiltX: 12 + pressure * 32,
+  };
+});
+const SAMPLE_POINTS = SAMPLE.flatMap(({ x, y }) => [x, y]);
+const SAMPLE_PRESSURES = SAMPLE.map(({ pressure }) => pressure);
+const SAMPLE_TILTS = SAMPLE.map(({ tiltX }) => tiltX);
 
 /**
  * A bounded sample of the saved material itself, shared by the library and quick shelf.
@@ -43,37 +55,39 @@ export function StudioMaterialBrushThumbnail({ brush, className }: {
     if (!canvas || !inView) return;
     const context = canvas.getContext("2d");
     if (!context) return;
-    context.clearRect(0, 0, THUMB_WIDTH, THUMB_HEIGHT);
-    context.fillStyle = "#f8fafc";
-    context.fillRect(0, 0, THUMB_WIDTH / 2, THUMB_HEIGHT);
-    context.fillStyle = "#242936";
-    context.fillRect(THUMB_WIDTH / 2, 0, THUMB_WIDTH / 2, THUMB_HEIGHT);
-    const points: number[] = [];
-    const pressures: number[] = [];
-    for (let index = 0; index < 32; index += 1) {
-      const progress = index / 31;
-      points.push(14 + progress * 140, 28 - Math.sin(progress * Math.PI * 2) * 9);
-      pressures.push(0.25 + Math.sin(progress * Math.PI) * 0.65);
-    }
+    context.clearRect(0, 0, canvas.width, canvas.height);
     const marks = planStudioMaterialBrush({
-      points,
-      pressures,
+      points: SAMPLE_POINTS,
+      pressures: SAMPLE_PRESSURES,
+      tiltXs: SAMPLE_TILTS,
       stroke: brush.color,
       strokeWidth: Math.min(15, Math.max(5, brush.strokeWidth)),
       opacity: brush.brushOpacity,
       brushEnginePrograms: brush.enginePrograms ?? undefined,
     });
-    renderBrushStudioV6MaterialMarks(context, marks);
+
+    // 두 바탕에 같은 필압·기울기 획을 그려 바탕 차이만 비교한다.
+    SWATCH_GROUNDS.forEach((ground, index) => {
+      context.save();
+      context.translate(index * SWATCH_WIDTH, 0);
+      context.beginPath();
+      context.rect(0, 0, SWATCH_WIDTH, SWATCH_HEIGHT);
+      context.clip();
+      context.fillStyle = ground;
+      context.fillRect(0, 0, SWATCH_WIDTH, SWATCH_HEIGHT);
+      renderStudioMaterialBrushMarks(context, marks);
+      context.restore();
+    });
   }, [brush, inView]);
 
   return (
     <canvas
       ref={canvasRef}
-      width={inView ? THUMB_WIDTH : 1}
-      height={inView ? THUMB_HEIGHT : 1}
+      width={inView ? SWATCH_WIDTH * SWATCH_GROUNDS.length : 1}
+      height={inView ? SWATCH_HEIGHT : 1}
       aria-hidden="true"
       data-studio-saved-brush-preview="material"
-      className={className}
+      className={`object-contain ${className}`}
     />
   );
 }

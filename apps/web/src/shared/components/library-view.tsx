@@ -1,10 +1,11 @@
 import { restStatusText } from "../rest-status-i18n";
 import { apiFetch } from "@/platform/api";
 import { BookHeart, Star, Compass, BellRing, Trash2 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { CollectionsTab } from "./library-view-collections";
+import { LibraryCatalogNotice } from "./library-view-catalog-notice";
 import {
   RATED_SORTS,
   DAY_FROM_GETDAY,
@@ -14,6 +15,7 @@ import {
 import { EmptyTeach } from "./library-view-empty";
 import { MiniPoster } from "./rank-row";
 import { TitleCard } from "./title-card";
+import { useLibraryCatalogTitles } from "./use-library-catalog-titles";
 import { UnderlineTabs, Segmented } from "./ui/segmented";
 import { MeterBar } from "./ui/spectrum-bar";
 import { Stars, RatingInline } from "./ui/stars";
@@ -29,6 +31,7 @@ import type { ReadState, Title } from "@/shared/lib/types";
 import { withCsrfProtection } from "@/shared/lib/csrf";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { WEEK_DAYS } from "@/shared/lib/taxonomy";
 import { cn } from "@/shared/lib/utils";
@@ -45,6 +48,7 @@ export function LibraryView({
   diaryEntries?: readonly { readonly titleId: string }[];
   renderDiaryTab?: (titlesById: Readonly<Record<string, Title>>) => ReactNode;
 }) {
+  const bt = useBilingual("LibraryView");
   const hydrated = useHydrated();
   const reads = useApp((s) => s.reads);
   const ratings = useApp((s) => s.ratings);
@@ -72,7 +76,7 @@ export function LibraryView({
     });
   };
   const [ratedSort, setRatedSort] = useState<RatedSort>("high");
-  const [titlesById, setTitlesById] = useState<Record<string, Title>>({});
+  const ratingsHeading = useRef<HTMLSpanElement>(null);
   const [profile, setProfile] = useState<TasteProfile>(EMPTY_PROFILE);
   const [recs, setRecs] = useState<TasteRec[]>([]);
 
@@ -90,41 +94,30 @@ export function LibraryView({
   })();
 
   const titleIdsKey = titleIds.join(",");
+  const { titlesById, status: catalogStatus, retry: retryCatalog } = useLibraryCatalogTitles(titleIdsKey, hydrated);
 
   useEffect(() => {
     if (!hydrated) return;
     const controller = new AbortController();
 
-    async function loadLibraryData() {
-      const [catalog, recommendation] = await Promise.all([
-        titleIdsKey
-          ? apiFetch(`/api/titles?ids=${encodeURIComponent(titleIdsKey)}`, {
-              cache: "no-store",
-              signal: controller.signal,
-            }).then((res) => (res.ok ? res.json() : { items: [] }))
-          : Promise.resolve({ items: [] }),
-        apiFetch("/api/recommend", withCsrfProtection({
-          method: "POST",
-          cache: "no-store",
-          signal: controller.signal,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ratings, reads }),
-        })).then((res) => (res.ok ? res.json() : { profile: EMPTY_PROFILE, tasteRecs: [] })),
-      ]);
-
-      const nextById: Record<string, Title> = {};
-      for (const title of (catalog.items ?? []) as Title[]) nextById[title.id] = title;
-
-      setTitlesById(nextById);
-      setProfile((recommendation.profile as TasteProfile | undefined) ?? EMPTY_PROFILE);
-      setRecs((recommendation.tasteRecs as TasteRec[] | undefined) ?? []);
+    async function loadRecommendations() {
+      const response = await apiFetch("/api/recommend", withCsrfProtection({
+        method: "POST",
+        cache: "no-store",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ratings, reads }),
+      }));
+      const recommendation = response.ok ? await response.json() : null;
+      if (controller.signal.aborted) return;
+      setProfile((recommendation?.profile as TasteProfile | undefined) ?? EMPTY_PROFILE);
+      setRecs((recommendation?.tasteRecs as TasteRec[] | undefined) ?? []);
     }
 
-    loadLibraryData().catch((error) => {
-      if ((error as Error).name !== "AbortError") {
-        setProfile(EMPTY_PROFILE);
-        setRecs([]);
-      }
+    void loadRecommendations().catch(() => {
+      if (controller.signal.aborted) return;
+      setProfile(EMPTY_PROFILE);
+      setRecs([]);
     });
 
     return () => controller.abort();
@@ -142,6 +135,7 @@ export function LibraryView({
 
   const readIds = Object.entries(reads);
   const ratedEntries = Object.entries(ratings);
+  const missingRatings = ratedEntries.filter(([id]) => !Object.hasOwn(titlesById, id)).length;
   const ratedIds = [...ratedEntries].sort((a, b) => {
     if (ratedSort === "title") {
       const nameA = titlesById[a[0]]?.title ?? "";
@@ -251,7 +245,7 @@ export function LibraryView({
           ) : (
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm text-fg-3">
+                <span ref={ratingsHeading} tabIndex={-1} className="rounded text-sm text-fg-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   평가한 작품 <span className="numeral text-fg">{ratedIds.length}</span>편
                 </span>
                 <Segmented
@@ -261,37 +255,44 @@ export function LibraryView({
                   size="sm"
                 />
               </div>
-              <div className="flex flex-col gap-2.5">
-              {ratedIds.map(([id, r]) => {
-                const t = titlesById[id];
-                if (!t) return null;
-                return (
-                  <Link
-                    key={id}
-                    href={`/title/${t.slug}`}
-                    className="group flex items-center gap-4 rounded-xl border border-line bg-card p-3 transition-colors hover:border-line-strong"
-                  >
-                    <MiniPoster title={t} className="w-10" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-fg group-hover:text-accent">
-                        {t.title}
-                      </p>
-                      <p className="text-xs text-fg-3">{t.author}</p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="flex items-center gap-1.5">
-                        <Stars value={r} size="sm" />
-                        <span className="numeral text-sm text-accent">{r.toFixed(1)}</span>
-                      </span>
-                      <span className="text-[0.7rem] text-fg-3">
-                        평균 {statsAreEstimated(t) ? "≈" : ""}
-                        {t.stats.ratingAvg.toFixed(1)}
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-              </div>
+              <LibraryCatalogNotice missing={missingRatings} status={catalogStatus} onRetry={retryCatalog} resolvedFocus={ratingsHeading} />
+              <ul className="flex flex-col gap-2.5">
+                {ratedIds.map(([id, r]) => {
+                  const t = titlesById[id];
+                  if (!Object.hasOwn(titlesById, id) || !t) return (
+                    <li key={id} className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-line bg-card p-3 text-sm">
+                      <span className="text-fg-2">{catalogStatus === "loading" ? bt("작품 확인 중", "Checking story") : bt("작품 정보 없음", "Story information unavailable")}</span>
+                      <span className="font-semibold text-fg">{bt("내 별점", "My rating")} <span className="numeral text-accent">{r.toFixed(1)}</span></span>
+                    </li>
+                  );
+                  return (
+                    <li key={id}>
+                      <Link
+                        href={`/title/${t.slug}`}
+                        className="group flex items-center gap-4 rounded-xl border border-line bg-card p-3 transition-colors hover:border-line-strong"
+                      >
+                        <MiniPoster title={t} className="w-10" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-fg group-hover:text-accent">
+                            {t.title}
+                          </p>
+                          <p className="text-xs text-fg-3">{t.author}</p>
+                        </div>
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="flex items-center gap-1.5">
+                            <Stars value={r} size="sm" />
+                            <span className="numeral text-sm text-accent">{r.toFixed(1)}</span>
+                          </span>
+                          <span className="text-[0.7rem] text-fg-3">
+                            평균 {statsAreEstimated(t) ? "≈" : ""}
+                            {t.stats.ratingAvg.toFixed(1)}
+                          </span>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           )}
         </div>

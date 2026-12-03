@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 import { IrPitchPage } from "./IrPitchPage";
 import { resolveIrBriefSection } from "./ir-brief-navigation";
-import { IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_UPDATED_AT } from "./ir-pitch-data";
+import { CHAPTER_JUMPS, IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_UPDATED_AT, IR_FILM_SRC } from "./ir-pitch-data";
+import { productTourChapterHref } from "./product-tour-content";
 
 function Probe() {
   const location = useLocation(), navigate = useNavigate();
@@ -58,6 +59,25 @@ describe("투자 소개 목적별 페이지", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+  it.each([{
+    lang: "ko", summary: "서비스 설명과 실제 제품 영상", tour: /전체 제품 투어 · 한·영 자막/u,
+    chapterGroup: "IR 발췌본 · 4:48 · 전체 제품 투어 챕터로 이동",
+  }, {
+    lang: "en", summary: "Service overview and product film", tour: /Full product tour · KO\/EN captions/u,
+    chapterGroup: "IR excerpt · 4:48 · Jump to full-tour chapters",
+  }] as const)("$lang 자막이 제공되는 전체 제품 투어를 IR 발췌본과 구분한다", ({ lang, summary, tour, chapterGroup }) => {
+    useI18n.setState({ lang });
+    const { container } = open();
+    fireEvent.click(screen.getByText(summary));
+    expect(screen.getByRole("link", { name: tour }).getAttribute("href")).toBe("/product-tour");
+    expect(container.querySelector("video")?.getAttribute("src")).toBe(IR_FILM_SRC);
+    const chapters = screen.getByText(chapterGroup).closest("figcaption");
+    if (!chapters) throw new Error("제품 투어 챕터 안내가 없습니다.");
+    for (const chapter of CHAPTER_JUMPS) {
+      expect(within(chapters).getByRole("link", { name: chapter[lang] }).getAttribute("href"))
+        .toBe(productTourChapterHref(chapter.start));
+    }
   });
   it("각 목적 섹션에서 2026-11-22 실측 요약·분광 위젯·₩0 단위경제성·라이선스 카드·5대 Q&A를 제공한다", () => {
     open("/ir");

@@ -292,7 +292,7 @@ export function CustomerSupportChat() {
   const t = useT();
   const session = useSession();
   return (
-    <section className="customer-support" id="support-chat" aria-labelledby="customer-support-title">
+    <section className="customer-support scroll-mt-28" id="support-chat" tabIndex={-1} aria-labelledby="customer-support-title">
       <header className="customer-support__heading">
         <p className="support-center__eyebrow"><Bot size={16} aria-hidden="true" /> CUSTOMER CARE</p>
         <h2 id="customer-support-title">{t("customerSupport.title")}</h2>
