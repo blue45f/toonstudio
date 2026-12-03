@@ -3565,6 +3565,7 @@ async function runLongBrushMatrix(browser: Browser, studioUrl: string): Promise<
             crossSectionRadius,
             cursorIgnoreRadius,
             nominalWidth,
+            screenScale,
             settledDiffusionWidthPx,
           },
         });

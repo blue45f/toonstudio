@@ -5,6 +5,7 @@ const identity = z.string().trim().min(1).max(160).regex(/^[A-Za-z0-9][A-Za-z0-9
 const displayName = z.string().trim().min(1).max(80);
 const isoTime = z.string().datetime({ offset: true });
 const unit = z.number().min(0).max(1);
+const stageId = identity.nullable().optional();
 
 const pagePresenceEntry = z.object({
   pageId: identity,
@@ -12,12 +13,14 @@ const pagePresenceEntry = z.object({
   displayName,
   mode: z.enum(["editing", "viewing"]),
   heartbeatAt: isoTime,
+  stageId,
 }).strict();
 
 const liveView = z.object({
   actorId: identity,
   displayName,
   pageId: identity,
+  stageId,
   cursor: z.object({ x: unit, y: unit }).strict().nullable(),
   scrollX: unit,
   scrollY: unit,

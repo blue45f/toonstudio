@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { StudioBrushIntegratedWorkbench } from "./StudioBrushIntegratedWorkbench";
+import { serializeBrushStudioV6Authoring } from "./brush-studio-v6-authoring-document";
 import { createBrushStudioV6Program, type BrushStudioV6Program } from "./brush-studio-v6-engine";
 
 const { load } = vi.hoisted(() => ({ load: vi.fn() }));
@@ -13,7 +14,7 @@ vi.mock("./StudioBrushV6Workbench", () => ({
     <output data-testid="editor">{scope} · {initialProgram?.name ?? "stored-draft"}</output>,
 }));
 beforeEach(() => { localStorage.clear(); load.mockReset(); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const view = (scope: string) => <MemoryRouter><StudioBrushIntegratedWorkbench scope={scope} /></MemoryRouter>;
 
 function TaskNavigation() {
@@ -22,6 +23,52 @@ function TaskNavigation() {
 }
 
 describe("saved material editor routing", () => {
+  it("범위 레시피 요청은 현재 바이트를 보존하고 이어 쓰기 후 같은 경로·검색 조건·앵커를 유지한다", () => {
+    const key = "toonstudio.brush-program-v6:work%3Aepisode";
+    const original = serializeBrushStudioV6Authoring({ ...createBrushStudioV6Program(), name: "작품 연필" });
+    localStorage.setItem(key, original);
+    function LocationProbe() {
+      const { pathname, search, hash } = useLocation();
+      return <output data-testid="recipe-location">{pathname}{search}{hash}</output>;
+    }
+    render(<MemoryRouter initialEntries={["/studio/work/episode/brush-lab?tab=bookmarked&applyRecipe=1&recipe=csp-real-gpen-aa#focus"]}>
+      <LocationProbe /><StudioBrushIntegratedWorkbench scope="work:episode" />
+    </MemoryRouter>);
+    expect(localStorage.getItem(key)).toBe(original);
+    expect(screen.queryByTestId("editor")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "현재 설정 이어 쓰기" }));
+    expect(screen.getByTestId("recipe-location").textContent).toBe("/studio/work/episode/brush-lab?tab=bookmarked&brushTask=edit#focus");
+    expect(screen.getByTestId("editor").textContent).toBe("work:episode · stored-draft");
+    expect(localStorage.getItem(key)).toBe(original);
+  });
+
+  it("범위 레시피를 다시 확인할 때 최신 바이트를 보존하고 저장 실패도 복구한다", () => {
+    const key = "toonstudio.brush-program-v6:remix%3Aepisode";
+    const workKey = "toonstudio.brush-program-v6:work%3Aepisode";
+    const original = serializeBrushStudioV6Authoring(createBrushStudioV6Program());
+    const newer = serializeBrushStudioV6Authoring({ ...createBrushStudioV6Program(), name: "다른 탭 변경" });
+    localStorage.setItem(key, original);
+    localStorage.setItem(workKey, "다른 작업 범위");
+    render(<MemoryRouter initialEntries={["/studio/remix/episode/brush-lab?applyRecipe=1&recipe=csp-real-gpen-aa"]}>
+      <StudioBrushIntegratedWorkbench scope="remix:episode" />
+    </MemoryRouter>);
+    expect(localStorage.getItem(key)).toBe(original);
+    const replace = screen.getByRole("button", { name: "선택한 레시피로 바꾸기" });
+    localStorage.setItem(key, newer);
+    fireEvent.click(replace);
+    expect(screen.getByRole("alert").textContent).toContain("저장된 설정이 바뀌었어요");
+    expect(localStorage.getItem(key)).toBe(newer);
+    const write = vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
+    fireEvent.click(replace);
+    write.mockRestore();
+    expect(screen.getByRole("alert").textContent).toContain("새 레시피를 저장하지 못했어요");
+    expect(localStorage.getItem(key)).toBe(newer);
+    fireEvent.click(replace);
+    expect(screen.getByTestId("editor").textContent).toBe("remix:episode · stored-draft");
+    expect(localStorage.getItem(key)).toContain("csp-real-gpen-aa");
+    expect(localStorage.getItem(workKey)).toBe("다른 작업 범위");
+  });
+
   it("작업 페이지만 오가면 선택 레시피를 다시 적용하거나 편집기를 교체하지 않는다", () => {
     render(<MemoryRouter initialEntries={["/studio/assets/brushes/new?applyRecipe=1&recipe=csp-real-gpen-aa"]}><TaskNavigation /><StudioBrushIntegratedWorkbench scope="new" /></MemoryRouter>);
     const editor = screen.getByTestId("editor");

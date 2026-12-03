@@ -245,13 +245,35 @@ test.describe("mobile shell accessibility", () => {
     await dialog.getByRole("searchbox", { name: "어떤 작업을 찾으세요?", exact: true }).fill("배우기");
     const result = dialog.locator('.site-menu-results a[href="/learn"]');
     await expect(result).toBeVisible();
+    await expect(result).toHaveAttribute("href", "/learn");
     const target = await result.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
       return { width: bounds.width, height: bounds.height };
     });
     expect(target.width).toBeGreaterThanOrEqual(44);
     expect(target.height).toBeGreaterThanOrEqual(44);
-    await result.click();
+    await result.tap();
+    await expect(page).toHaveURL(/\/learn$/u);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // 연결된 키보드에서는 페이지 검색 팔레트도 같은 목적지로 이어진다.
+    await page.goBack({ waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/about\/technology$/u);
+    await expect(page.locator('.route-stage[data-route-state="ready"]')).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog").filter({ has: page.locator("#command-palette-mode-pages") });
+    await expect(palette).toBeVisible();
+    await palette.locator("#command-palette-mode-pages").click();
+    await palette.getByRole("combobox").fill("배우기");
+    const paletteResult = palette.locator('[cmdk-item][data-value="page-nav-learn"]');
+    await expect(paletteResult).toBeVisible();
+    const paletteTarget = await paletteResult.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      return { width: bounds.width, height: bounds.height };
+    });
+    expect(paletteTarget.width).toBeGreaterThanOrEqual(44);
+    expect(paletteTarget.height).toBeGreaterThanOrEqual(44);
+    await paletteResult.click();
     await expect(page).toHaveURL(/\/learn$/u);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
@@ -324,6 +346,7 @@ test.describe("mobile shell accessibility", () => {
     await assertNoBlockingViolations(page, "/studio");
     const banner = page.locator('[data-service-degraded-banner="warming"][data-service-status-placement="page-inline"]');
     const player = page.getByTestId("site-background-music-player");
+    const panel = player.locator('[data-site-ost-panel="true"]');
     await expect(banner).toBeVisible();
     await expect(banner.locator("button, a")).toHaveCount(0);
     await expect(player).toHaveCount(1);
@@ -335,6 +358,7 @@ test.describe("mobile shell accessibility", () => {
     for (const width of [390, 320, 430]) {
       await page.setViewportSize({ width, height: 844 });
       await expect(player).toBeHidden();
+      await expect(panel).toHaveCount(0);
       await menuTrigger.click();
       await expect(menu).toHaveCount(1);
       await expect(menu).toBeVisible();
@@ -352,6 +376,7 @@ test.describe("mobile shell accessibility", () => {
       });
       await player.getByRole("button", { name: "OST 플레이어 접기", exact: true }).click();
       await expect(player).not.toHaveAttribute("data-site-ost-expanded", "true");
+      await expect(panel).toHaveCount(0);
       await expect(player).toBeHidden();
       await expect(menuTrigger).toBeFocused();
       await expect(banner).toBeVisible();

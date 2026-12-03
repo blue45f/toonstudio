@@ -5,8 +5,8 @@ import {
   ListOrdered,
   SlidersHorizontal,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link as RouterLink, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
@@ -18,6 +18,13 @@ import { useApp } from "@/shared/lib/store";
 import type { Title } from "@/shared/lib/types";
 
 import { resolveTitleEpisodes, resolveTotalEpisodes } from "./title-episodes";
+import {
+  readTitleEpisodeRowState,
+  titleEpisodeDetailHref,
+  titleEpisodeGuideHref,
+  titleEpisodeReturnSearch,
+  titleEpisodeRowState,
+} from "./title-episode-navigation";
 import { TitleNotFound } from "./TitleNotFound";
 import { TitleReaderFocusRhythmBar } from "./TitleReaderFocusRhythmBar";
 import { TitleReaderImmersiveCreationBar } from "./TitleReaderImmersiveCreationBar";
@@ -127,6 +134,19 @@ function ReaderShell({
 
   const detailPath = `/title/${encodeURIComponent(title.slug)}`;
   const readerHref = `${detailPath}/read/${episode}${location.search}${location.hash}`;
+  const originEpisode = readTitleEpisodeRowState(location.state, title.slug);
+  const returnSearch = titleEpisodeReturnSearch(new URLSearchParams(location.search).get("fromEpisodes"));
+  const originState = useMemo(() => originEpisode === null
+    ? undefined : titleEpisodeRowState(title.slug, originEpisode), [originEpisode, title.slug]);
+  const returnEpisode = originEpisode !== null && publishedEpisodes.includes(originEpisode) ? originEpisode : null;
+  const returnState = returnEpisode === null ? undefined : originState;
+  const listDetailPath = titleEpisodeDetailHref(title.slug, returnSearch);
+  const listPath = returnState ? listDetailPath : `${listDetailPath}#episodes`;
+  const exitPath = originEpisode === null ? listDetailPath : listPath;
+  const exitLabel = returnEpisode !== null
+    ? formatI18nTemplate(bi("{v0}화 목록으로", "Back to episode {v0} in the list"), { v0: String(returnEpisode) })
+    : originEpisode !== null ? bi("회차 목록으로 돌아가기", "Back to the episode list")
+      : bi("작품 상세로 나가기", "Back to title details");
   const [returnIntent] = useState(() => {
     const intent = navigation === "POP" ? findReaderDiaryReturn(location.key, ownerId)
       : readReaderDiaryIntent(location.state, ownerId);
@@ -217,19 +237,19 @@ function ReaderShell({
           pokeChrome();
           return;
         }
-        navigate(detailPath);
+        navigate(exitPath, { state: returnState });
         return;
       }
       const target = event.target;
       if (target instanceof Element && target.closest("input,textarea,select,[contenteditable='true']")) return;
       if (event.key === "[" && hasPrev) {
         event.preventDefault();
-        navigate(`/title/${encodeURIComponent(title.slug)}/read/${previousEpisode}`);
+        navigate(titleEpisodeGuideHref(title.slug, previousEpisode, returnSearch), { state: originState });
         return;
       }
       if (event.key === "]" && hasNext) {
         event.preventDefault();
-        navigate(`/title/${encodeURIComponent(title.slug)}/read/${nextEpisode}`);
+        navigate(titleEpisodeGuideHref(title.slug, nextEpisode, returnSearch), { state: originState });
         return;
       }
       if (event.key === "m" || event.key === "M") {
@@ -241,7 +261,7 @@ function ReaderShell({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigate, detailPath, pokeChrome, toggleChrome, settingsOpen, episodeDrawerOpen, hasPrev, hasNext, title.slug, previousEpisode, nextEpisode]);
+  }, [navigate, exitPath, returnState, pokeChrome, toggleChrome, settingsOpen, episodeDrawerOpen, hasPrev, hasNext, title.slug, previousEpisode, nextEpisode, returnSearch, originState]);
 
   const handleContentPointerDown = (event: React.PointerEvent) => {
     const target = event.target;
@@ -281,13 +301,17 @@ function ReaderShell({
       >
         <span aria-hidden="true" className="reader-prism-hairline" />
         <div className={cn("mx-auto flex h-14 w-full items-center gap-2 px-3 sm:px-4", WIDTH_CLASSES[comfort.width])}>
-          <Link
-            href={detailPath}
-            aria-label={bi("작품 상세로 나가기", "Back to title details")}
-            className="reader-icon-btn grid size-12 shrink-0 place-items-center rounded-full"
+          <RouterLink
+            to={exitPath}
+            state={returnState}
+            aria-label={exitLabel}
+            className={cn("reader-icon-btn shrink-0 rounded-full", returnEpisode === null
+              ? "grid size-12 place-items-center"
+              : "inline-flex min-h-12 items-center gap-0.5 px-2.5 text-xs font-semibold")}
           >
-            <ChevronLeft size={20} aria-hidden />
-          </Link>
+            <ChevronLeft size={20} className="shrink-0" aria-hidden />
+            {returnEpisode !== null && <span className="max-w-[7rem] truncate min-[360px]:max-w-[9rem]">{exitLabel}</span>}
+          </RouterLink>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold leading-tight">{title.title}</p>
             <p className="reader-ink-subtle truncate text-xs leading-tight">
@@ -423,36 +447,38 @@ function ReaderShell({
           >
             <div className="reader-ink-muted mb-2 flex items-center justify-between text-xs">
               <span className="font-semibold">{bi("회차 빠른 이동", "Quick episode jump")}</span>
-              <Link href={`${detailPath}#episodes`} className="reader-icon-btn inline-flex min-h-12 items-center rounded-lg px-2 font-semibold underline-offset-4 hover:underline">
+              <RouterLink to={listPath} state={returnState} className="reader-icon-btn inline-flex min-h-12 items-center rounded-lg px-2 font-semibold underline-offset-4 hover:underline">
                 {bi("전체 회차 상세 보기", "Full episode list")}
-              </Link>
+              </RouterLink>
             </div>
             <div className="flex gap-1.5 overflow-x-auto pb-1">
               {quickEpisodes.map((epNum) => {
                 const isCurrent = epNum === episode;
                 return (
-                  <Link
+                  <RouterLink
                     key={epNum}
-                    href={`/title/${encodeURIComponent(title.slug)}/read/${epNum}`}
+                    to={titleEpisodeGuideHref(title.slug, epNum, returnSearch)}
+                    state={originState}
                     aria-current={isCurrent ? "page" : undefined}
                     data-active={isCurrent ? "true" : "false"}
                     className="reader-chip inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-semibold"
                   >
                     {formatI18nTemplate(bi("{v0}화", "Ep.{v0}"), { v0: String(epNum) })}
-                  </Link>
+                  </RouterLink>
                 );
               })}
             </div>
           </section>
         )}
         <div className={cn("reader-navigation-controls mx-auto flex min-h-16 w-full items-center gap-1.5 px-3 sm:gap-2 sm:px-4", WIDTH_CLASSES[comfort.width])}>
-          <Link
-            href={`${detailPath}#episodes`}
+          <RouterLink
+            to={listPath}
+            state={returnState}
             aria-label={bi("회차 목록", "Episode list")}
             className="reader-icon-btn grid size-12 shrink-0 place-items-center rounded-full"
           >
             <ListOrdered size={19} aria-hidden />
-          </Link>
+          </RouterLink>
           {quickEpisodes.length > 0 && <button
             ref={episodeToggleRef}
             type="button"
@@ -465,13 +491,14 @@ function ReaderShell({
             {bi("회차 선택", "Episodes")}
           </button>}
           {hasPrev ? (
-            <Link
-              href={`/title/${encodeURIComponent(title.slug)}/read/${previousEpisode}`}
+            <RouterLink
+              to={titleEpisodeGuideHref(title.slug, previousEpisode, returnSearch)}
+              state={originState}
               className="reader-icon-btn inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-sm font-medium"
             >
               <ChevronLeft size={17} aria-hidden />
               <span className="reader-episode-action-label">{bi("이전 화", "Prev")}</span>
-            </Link>
+            </RouterLink>
           ) : quickEpisodes.length > 0 ? (
             <span
               aria-disabled="true"
@@ -483,13 +510,14 @@ function ReaderShell({
           ) : null}
           <span aria-hidden className="min-w-0 flex-1" />
           {hasNext ? (
-            <Link
-              href={`/title/${encodeURIComponent(title.slug)}/read/${nextEpisode}`}
+            <RouterLink
+              to={titleEpisodeGuideHref(title.slug, nextEpisode, returnSearch)}
+              state={originState}
               className="reader-icon-btn inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-sm font-semibold"
             >
               <span className="reader-episode-action-label">{bi("다음 화", "Next")}</span>
               <ChevronRight size={17} aria-hidden />
-            </Link>
+            </RouterLink>
           ) : quickEpisodes.length > 0 ? (
             <span
               aria-disabled="true"

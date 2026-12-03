@@ -20,6 +20,11 @@ interface SecurityAuditBanner {
   readonly blockedCategories: readonly string[];
 }
 
+function measuredOutcome(count: number | null, complete: boolean): boolean | undefined {
+  if (count === null || !Number.isSafeInteger(count) || count < 0 || (count === 0 && !complete)) return undefined;
+  return count === 0;
+}
+
 export function OpsCutoverOverviewCard({
   compact = false,
   actorLabel,
@@ -76,6 +81,21 @@ export function OpsCutoverOverviewCard({
   const sourceBadgeText = summary.sourceKind === "imported-ops-dashboard"
     ? `ops-dashboard 실측(${summary.mode})`
     : "정본 기준 스냅샷(2026-11-23)";
+  const codeScanningOk = measuredOutcome(
+    summary.codeScanning.openAlertsCount,
+    summary.codeScanning.status === "ok" && !summary.codeScanning.truncated,
+  );
+  const mobile3dOk = measuredOutcome(summary.mobile3dAudit.actionableFailedRequests, summary.mobile3dAudit.status === "ok");
+  const snapshotVerified = summary.sourceKind === "imported-ops-dashboard"
+    && summary.mode === "online"
+    && summary.overallStatus === "ok"
+    && summary.liveHealth.status === "healthy"
+    && summary.liveHealth.total > 0
+    && summary.liveHealth.passed === summary.liveHealth.total
+    && summary.deploymentLedger.standingApprovalOk
+    && codeScanningOk === true
+    && mobile3dOk === true;
+  const snapshotState = readiness.hasActionableAlert ? "blocked" : snapshotVerified ? "approved" : "unverified";
 
   return (
     <section
@@ -94,7 +114,7 @@ export function OpsCutoverOverviewCard({
         </div>
         <span
           className="policy-review-pill"
-          data-state={readiness.hasActionableAlert ? "blocked" : "approved"}
+          data-state={snapshotState}
         >
           {sourceBadgeText}
         </span>
@@ -135,19 +155,13 @@ export function OpsCutoverOverviewCard({
           </small>
         </article>
 
-        <article
-          className="ops-cutover-tile"
-          data-ok={(summary.codeScanning.openAlertsCount ?? 0) === 0 ? "true" : "false"}
-        >
+        <article className="ops-cutover-tile" data-ok={codeScanningOk}>
           <span className="ops-cutover-tile__label">Code Scanning (CodeQL)</span>
           <strong className="ops-cutover-tile__value">{readiness.codeScanningLabel}</strong>
           <small>라이브 헬스: {readiness.liveHealthLabel}</small>
         </article>
 
-        <article
-          className="ops-cutover-tile"
-          data-ok={(summary.mobile3dAudit.actionableFailedRequests ?? 0) === 0 ? "true" : "false"}
-        >
+        <article className="ops-cutover-tile" data-ok={mobile3dOk}>
           <span className="ops-cutover-tile__label">모바일 3D 감사</span>
           <strong className="ops-cutover-tile__value">{readiness.mobile3dLabel}</strong>
           <small>

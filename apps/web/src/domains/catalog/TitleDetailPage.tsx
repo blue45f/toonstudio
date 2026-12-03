@@ -8,7 +8,7 @@ import {
 import { SITE_URL } from "@toonstudio/core/business";
 import { ArrowRight, Bookmark, Eye, Heart, Layers, MapPin, MessageSquareText, PenLine, Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useNavigationType, useParams } from "react-router-dom";
 
 import type { StudioPublicWiki } from "@/domains/creator/public/world-wiki";
 import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/legal/public/site-section-tabs";
@@ -29,6 +29,7 @@ import {
   buildTitleTrustSignals,
 } from "./title-detail-meta";
 import { resolveTitleEpisodes } from "./title-episodes";
+import { readTitleEpisodeRowState, titleEpisodeRowId } from "./title-episode-navigation";
 import { useTitleTrustSeal } from "./use-title-trust-seal";
 import { TitleEarlyAccessNotice } from "@/domains/monetization/public/title-early-access";
 import { AuthorNoticeSection } from "@/domains/author-notices/public/author-notices";
@@ -110,7 +111,8 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 export function TitleDetailPage() {
   useBilingualI18nRevision();
   const { slug } = useParams();
-  const { hash } = useLocation();
+  const { hash, state } = useLocation();
+  const navigation = useNavigationType();
   const titleApiUrl = slug ? `/api/titles/${encodeURIComponent(slug)}` : null;
   const rawResource = useApiResource<TitleDetailResponse>(
     titleApiUrl,
@@ -122,6 +124,9 @@ export function TitleDetailPage() {
   const { showSynopsis, showAvailability } = useAppConfig();
 
   const t = data?.title;
+  const explicitEpisodeReturn = navigation === "PUSH" && !loading && !error && !notFound && t?.slug === slug
+    ? readTitleEpisodeRowState(state, slug)
+    : null;
   // 운영자가 발급한 인증은 한 번만 조회해 히어로 배지와 리뷰 신뢰 카드가 함께 쓴다(외부 작품은 조회하지 않는다).
   const trustSeal = useTitleTrustSeal(t?.slug ?? "");
   const metaDesc = buildTitleMetaDescription(t);
@@ -161,7 +166,7 @@ export function TitleDetailPage() {
   const [secondaryTab, setSecondaryTab] = useState<SecondaryToolsTab>("availability");
   const [relatedTab, setRelatedTab] = useState<RelatedToolsTab>("metrics");
 
-  const openDetailsByAnchor = useCallback((anchorId: string) => {
+  const openDetailsByAnchor = useCallback((anchorId: string, block: ScrollLogicalPosition = "start") => {
     if (anchorId === "title-availability") {
       setSecondaryTab("availability");
     } else if (anchorId === "metrics") {
@@ -177,8 +182,8 @@ export function TitleDetailPage() {
         if (ancestor instanceof HTMLDetailsElement) ancestor.open = true;
         ancestor = ancestor.parentElement;
       }
-      if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
-      target.scrollIntoView?.({ block: "start", behavior: "instant" });
+      if (target.tabIndex < 0 && !target.hasAttribute("tabindex")) target.tabIndex = -1;
+      target.scrollIntoView?.({ block, behavior: "instant" });
       target.focus({ preventScroll: true });
     };
     focusTarget();
@@ -217,6 +222,19 @@ export function TitleDetailPage() {
       window.removeEventListener("popstate", revealWindowHash);
     };
   }, [viewedId, hash, openDetailsByAnchor]);
+
+  useEffect(() => {
+    if (explicitEpisodeReturn === null || hash) return;
+    const focus = document.activeElement;
+    if (focus && focus !== document.body && focus !== document.documentElement && focus.id !== "main-content") return;
+    const episodeList = document.getElementById("episodes");
+    const row = document.getElementById(titleEpisodeRowId(explicitEpisodeReturn));
+    if (row instanceof HTMLAnchorElement && episodeList?.contains(row)) {
+      openDetailsByAnchor(row.id, "center");
+    } else {
+      openDetailsByAnchor("episodes");
+    }
+  }, [explicitEpisodeReturn, hash, openDetailsByAnchor]);
 
   if (loading) {
     return (

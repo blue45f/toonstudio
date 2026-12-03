@@ -202,7 +202,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
     ? placement.pose.fingerOverrides : undefined;
   const inputHost = useCharacterAuthoringInputs(h, controller.authoring, !advanced, cutFingers);
   // 카드에는 확정된 헤어를 표시하고 드래그 중인 모양은 편집 뷰에만 반영한다.
-  const committedDocument = controller.authoring.snapshot.document;
+  const committedDocument = (controller.authoring.snapshot ?? controller.authoring.authority.getSnapshot()).document;
   const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
   const variantHost = {
     ...inputHost,

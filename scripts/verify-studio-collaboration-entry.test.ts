@@ -30,7 +30,8 @@ function drawingViewFixture(inputState = "ready", fontsLoaded = true) {
   const page = {
     locator: vi.fn((selector: string) => selector === '[data-studio-clarity-entry="true"]'
       ? { isVisible: async () => false } : { getByRole }),
-    waitForFunction: vi.fn(async (check: () => boolean, _arg: undefined, _options: { timeout: number }) => {
+    waitForFunction: vi.fn(async <T>(predicate: (arg: T) => boolean, arg: T, _options: { timeout: number }) => {
+      const check = () => predicate(arg);
       if (!check()) await new Promise<void>((resolve, reject) => pending.push({ check, resolve, reject }));
     }),
   };
@@ -58,7 +59,13 @@ describe("협업 픽셀 측정 전 실제 보기 맞춤 준비", () => {
     expect(f.getByRole).toHaveBeenCalledWith("button", { name: "맞춤", exact: true });
     expect(f.fit.click).toHaveBeenCalledExactlyOnceWith();
     expect(done).not.toHaveBeenCalled();
-    f.state.stageWidth = 1377; f.poll(); await preparing;
+    const minimumFittedWidth = 1377 - 2 * 24 - 1; // 양쪽 여백과 1px 반올림 오차
+    f.state.stageWidth = minimumFittedWidth - 1;
+    f.poll();
+    expect(f.pending).toHaveLength(1);
+    f.state.stageWidth = minimumFittedWidth;
+    f.poll();
+    await preparing;
     expect(done).toHaveBeenCalledOnce();
     expect(f.state.inputState).toBe(inputState);
     expect(f.page.waitForFunction.mock.calls.map((call) => call[2])).toEqual([{ timeout: 20_000 }, { timeout: 20_000 }]);

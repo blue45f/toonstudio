@@ -29,12 +29,14 @@ export interface ServerPagePresenceEntry {
   readonly displayName: string;
   readonly mode: PresenceMode;
   readonly heartbeatAt: string;
+  readonly stageId?: string | null;
 }
 
 export interface ServerLiveViewState {
   readonly actorId: string;
   readonly displayName: string;
   readonly pageId: string;
+  readonly stageId?: string | null;
   readonly cursor: { readonly x: number; readonly y: number } | null;
   readonly scrollX: number;
   readonly scrollY: number;

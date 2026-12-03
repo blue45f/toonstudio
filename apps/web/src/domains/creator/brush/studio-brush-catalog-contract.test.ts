@@ -40,6 +40,7 @@ import {
   resolveStudioBrushSinglePointRoute,
   studioBrushRuntimeExecutionSignature,
 } from "./studio-brush-runtime-contract";
+import { studioBrushReferenceSample } from "./studio-brush-reference-sample";
 import { resolveStudioStampBrushKind } from "./studio-brush-stamp-engine";
 import { filterStudioBrushLibraryItems } from "./studio-draw-ux";
 import { LargeBrushPreview } from "./StudioBrushLibrarySheet";
@@ -47,6 +48,7 @@ import { LargeBrushPreview } from "./StudioBrushLibrarySheet";
 const SUPPORTED_PREVIEW_KINDS = new Set([
   "ribbon",
   "calligraphy",
+  "captured-stroke",
   "marker",
   "square-marker",
   "wash-marker",
@@ -336,6 +338,13 @@ describe(`${CORE_BRUSH_CATALOG_COUNT}-preset brush catalog contract`, () => {
         previewKind !== undefined && SUPPORTED_PREVIEW_KINDS.has(previewKind),
         `${preset.id}: unsupported catalog preview`
       ).toBe(true);
+      const sampleSource = studioBrushReferenceSample(preset.id);
+      expect(previewKind === "captured-stroke", `${preset.id}: captured stroke availability`).toBe(
+        sampleSource !== undefined
+      );
+      if (sampleSource !== undefined) {
+        expect(previewHtml, `${preset.id}: incorrect captured stroke source`).toContain(`src="${sampleSource}"`);
+      }
       expect(
         filterStudioBrushLibraryItems({ category: "all", query: preset.id }).some(
           (result) => result.id === preset.id

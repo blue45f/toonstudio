@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +44,16 @@ afterEach(cleanup);
 const stored = (): BrushStudioV6Program => parseBrushStudioV6Import(localStorage.getItem("toonstudio.brush-program-v6:test")!);
 
 describe("V6 brush experiments in the workbench", () => {
+  it("범위 초안 복원은 정확한 원문을 유지하고 실제 조절 후에만 다시 저장한다", () => {
+    const key = "toonstudio.brush-program-v6:work%3Aepisode";
+    const original = JSON.stringify(createBrushStudioV6Program(), null, 2);
+    localStorage.setItem(key, original);
+    render(<StrictMode><StudioBrushV6Workbench scope="work:episode" /></StrictMode>);
+    expect(localStorage.getItem(key)).toBe(original);
+    fireEvent.change(screen.getByLabelText("브러시 이름"), { target: { value: "실제 수정" } });
+    expect(parseBrushStudioV6Import(localStorage.getItem(key) ?? "").name).toBe("실제 수정");
+  });
+
   it("starts with result-focused controls and reveals engine internals only on request", () => {
     render(<StudioBrushV6Workbench scope="test" />);
     expect(screen.getByRole("button", { name: "재료·질감" })).toBeTruthy();

@@ -48,10 +48,14 @@ async function desktop(page, engine) {
   await ready(page);
   await page.getByRole("button", { name: "설정 열기", exact: true }).click();
   await openBulkEdit(page);
-  await page.getByRole("button", { name: "모든 도구 고정", exact: true }).click();
   const pinned = page.getByRole("region", { name: "도구막대에 표시", exact: true });
   const boxes = pinned.getByRole("checkbox");
-  for (let index = 27; index < 35; index += 1) await boxes.nth(index).check();
+  const available = page.getByRole("region", { name: "숨긴 도구 · 모든 도구에서 사용", exact: true });
+  const toolCount = await boxes.count() + await available.getByRole("checkbox").count();
+  assert.ok(toolCount > 27);
+  await page.getByRole("button", { name: "모든 도구 고정", exact: true }).click();
+  await expect(boxes).toHaveCount(toolCount);
+  for (let index = 27; index < toolCount; index += 1) await boxes.nth(index).check();
   await page.getByRole("button", { name: "선택 제거", exact: true }).click();
   await page.getByRole("combobox", { name: "도구막대 보기 방식", exact: true }).selectOption("double");
   await pinned.getByRole("button", { name: / 맨 위로$/u }).nth(26).click();
@@ -84,9 +88,9 @@ async function desktop(page, engine) {
   await catalog.getByRole("button", { name: "모든 도구 고정", exact: true }).click();
   await saved(page);
   const all = await pinIds(page);
-  assert.equal(all.length, 35); assert.deepEqual(all.slice(0, 27), custom);
+  assert.equal(all.length, toolCount); assert.deepEqual(all.slice(0, 27), custom);
   await catalog.getByRole("button", { name: "전체 도구 닫기", exact: true }).click();
-  report.checks.push(`${engine}: exact 27 pins, SQLite reload, focus density, keyboard entry, use/pin separation, ordered 35-tool extension`);
+  report.checks.push(`${engine}: exact 27 pins, SQLite reload, focus density, keyboard entry, use/pin separation, ordered ${toolCount}-tool extension`);
 
   await page.getByRole("button", { name: "설정 열기", exact: true }).click();
   await openBulkEdit(page);

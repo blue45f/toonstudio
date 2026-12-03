@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#100d0b" />
     <meta name="theme-color" content="#f7f5ef" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; navigate-to https://www.toonstudio.cloud" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'none'; object-src 'none'; navigate-to https://www.toonstudio.cloud" />
     <title>툰스튜디오</title>
     <link rel="stylesheet" href="mobile.css" />
     <script src="server.js" defer></script>
@@ -21,13 +21,14 @@
       <p class="eyebrow">ToonStudio Mobile</p>
       <h1 id="title">툰스튜디오를 여는 중</h1>
       <p>웹툰 제작 스튜디오와 최근 작업공간을 안전하게 연결하고 있습니다.</p>
+      <noscript><p>스튜디오를 열려면 JavaScript가 필요합니다. 앱을 다시 실행해 주세요.</p></noscript>
       <div class="skeleton-stage" aria-hidden="true" data-mobile-skeleton="true">
         <div class="skeleton-card"></div>
         <div class="skeleton-bar"></div>
         <div class="skeleton-bar short"></div>
       </div>
       <div id="recovery" class="actions" hidden>
-        <button id="retry" class="primary" type="button">다시 연결</button>
+        <button id="retry" class="primary" type="button" aria-describedby="status">다시 연결</button>
       </div>
       <p id="status" class="status" role="status">작업공간 골격 준비 중…</p>
     </main>
