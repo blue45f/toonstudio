@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TitleDetailBreadcrumb } from "./TitleDetailBreadcrumb";
 import { TitleDetailPage } from "./TitleDetailPage";
+import { titleEpisodeRowState } from "./title-episode-navigation";
 
 import { useI18n } from "@/shared/lib/i18n-core";
 
@@ -166,6 +167,34 @@ describe("작품 상세 중첩 접기 평탄화 및 단일 탭 전환", () => {
     const creationBridge = within(secondary).getByTestId("title-detail-creation-bridge");
     expect(creationBridge.tagName).toBe("SECTION");
     expect(within(creationBridge).getByRole("link", { name: "3컷 이야기 만들기" }).getAttribute("href")).toBe("/create");
+  });
+
+  it.each([
+    [undefined, false, "title-episode-row-3"],
+    ["scheduled", false, "episodes"],
+    [undefined, true, "outside-link"],
+  ])("읽기 복귀 시 행 상태=%s, 초점 이동=%s에서 대상 %s에 초점을 둔다", (status, focusElsewhere, expectedId) => {
+    useI18n.setState({ lang: "ko" });
+    Object.assign(resource, { loading: true, error: null, notFound: false, data: null });
+    const returnFixture = () => (
+      <MemoryRouter initialEntries={["/reader"]}>
+        <button id="outside-link" type="button">다른 메뉴</button>
+        <Routes>
+          <Route path="/reader" element={
+            <Link to="/title/starlight-flat?episodeView=compact" state={titleEpisodeRowState("starlight-flat", 3)}>
+              회차 행으로 복귀
+            </Link>
+          } />
+          <Route path="/title/:slug" element={<TitleDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const view = render(<div data-loaded={false}>{returnFixture()}</div>);
+    fireEvent.click(screen.getByRole("link", { name: "회차 행으로 복귀" }));
+    if (focusElsewhere) screen.getByRole("button", { name: "다른 메뉴" }).focus();
+    Object.assign(resource, { loading: false, data: { ...sampleDetail, episodes: [{ number: 3, status }] } });
+    view.rerender(<div data-loaded={true}>{returnFixture()}</div>);
+    expect(document.activeElement?.id).toBe(expectedId);
   });
 
   it("직접 앵커(#title-character-talk) 진입 시 관련 도구 접기와 해당 탭을 자동으로 연다", () => {

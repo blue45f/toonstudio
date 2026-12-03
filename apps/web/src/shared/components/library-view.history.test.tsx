@@ -33,6 +33,7 @@ const originalIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.store.ratings = {};
   mocks.apiFetch.mockImplementation(async () => new Response(JSON.stringify({ profile: {
     affinityType: "balanced", ratedCount: 0, avgRating: 0, topGenres: [], topTags: [],
   }, tasteRecs: [], items: [] }), { status: 200, headers: { "content-type": "application/json" } }));
@@ -143,6 +144,45 @@ describe("서재 읽기 상태와 기존 history 복귀", () => {
     expect(url.searchParams.get("project")).toBe("work/one"); expect(url.searchParams.getAll("tag")).toEqual(["a", "b"]);
     fireEvent.click(screen.getByRole("button", { name: "이전 화면" }));
     expect(screen.getByRole("heading", { name: "작품 탐색 화면" })).toBeTruthy();
+  });
+
+  it("작품 조회 실패와 일부 누락 뒤에도 내 별점을 보존하고 작품 정보만 다시 불러온다", async () => {
+    mocks.store.ratings = { "story-a": 4.5, "story-b": 2.5 };
+    const a = { id: "story-a", title: "첫 번째 이야기", slug: "first-story", availability: [], stats: { ratingAvg: 4 } };
+    const b = { id: "story-b", title: "두 번째 이야기", slug: "second-story", availability: [], stats: { ratingAvg: 5 } };
+    let acceptRetry: (response: Response) => void = () => {};
+    const pendingRetry = new Promise<Response>((resolve) => { acceptRetry = resolve; });
+    const catalog = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockReturnValueOnce(pendingRetry)
+      .mockResolvedValueOnce(Response.json({ items: [a, b] }));
+    mocks.apiFetch.mockImplementation((url: string) => url.startsWith("/api/titles?")
+      ? catalog()
+      : Promise.reject(new Error("요청 실패")));
+
+    renderLibrary("/library?tab=rated");
+    expect((await screen.findByRole("alert")).textContent).toContain("작품 정보를 불러오지 못했어요");
+    expect(screen.getAllByText("작품 정보 없음")).toHaveLength(2);
+    expect(screen.getByText("4.5")).toBeTruthy();
+    expect(screen.getByText("2.5")).toBeTruthy();
+    const retry = screen.getByRole("button", { name: "작품 정보 다시 확인" });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(retry.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(retry);
+    expect(catalog).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(retry);
+    await act(async () => acceptRetry(Response.json({ items: [a] })));
+
+    expect(await screen.findByRole("link", { name: /첫 번째 이야기/ })).toBeTruthy();
+    expect(screen.getAllByText("작품 정보 없음")).toHaveLength(1);
+    expect(screen.getByText("2.5")).toBeTruthy();
+    expect(screen.queryByText("평가한 작품이 없어요")).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByRole("link", { name: /두 번째 이야기/ })).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("평가한 작품 2편");
+    expect(mocks.apiFetch.mock.calls.filter(([url]) => url === "/api/recommend")).toHaveLength(1);
+    expect(mocks.store.ratings).toEqual({ "story-a": 4.5, "story-b": 2.5 });
   });
 
   it("기존 initialTab 호출 계약을 쿼리가 없는 진입에서 유지한다", () => {

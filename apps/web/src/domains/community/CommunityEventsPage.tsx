@@ -112,7 +112,10 @@ export function CommunityEventsPage() {
             </a>
           ) : (
             <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-3 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              onClick={(event) => requestAuthModalOpen({ reason: "protected-action", source: "community-events", mode: "login", invoker: event.currentTarget })}>
+              onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
+                requestAuthModalOpen({ reason: "protected-action", source: "community-events", mode: "login" });
+              }}>
               <PenLine size={16} aria-hidden="true" />{writeLabel}
             </button>
           )}
