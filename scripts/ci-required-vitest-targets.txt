@@ -165,6 +165,9 @@ apps/web/src/domains/character-chat/character-chat-speech.test.ts
 apps/web/src/domains/character-chat/character-chat-voice-settings.test.ts
 apps/web/src/domains/character-chat/character-chat-voice.test.ts
 apps/web/src/domains/collaboration/hiring/HiringDiscovery.test.tsx
+apps/web/src/domains/collaboration/hiring/plaza/PlazaTalkComposer.test.tsx
+apps/web/src/domains/collaboration/hiring/plaza/floor/PlazaFloorStage.test.tsx
+apps/web/src/domains/collaboration/hiring/plaza/plaza-accessibility-interactions.test.tsx
 apps/web/src/domains/creator-resources/open-creation.test.ts
 apps/web/src/domains/creator/StudioColorHarmoniesPanel.test.tsx
 apps/web/src/domains/creator/StudioColorPopoverAdvanced.test.tsx
