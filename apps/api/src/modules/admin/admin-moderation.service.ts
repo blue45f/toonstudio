@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { and, desc, eq, or, sql, type SQL } from "drizzle-orm";
 
 import {
@@ -18,6 +18,21 @@ import {
   toNumber, escapeLike, parsePositiveInt, requireAdminUser, ensureAdminSchema, 
   logAuditAction
 } from "./admin-types";
+
+async function requireReportTransition(
+  rowsAffected: number,
+  lookup: { sql: string; args: string[] },
+  missingMessage: string,
+) {
+  if (rowsAffected > 0) return;
+
+  const current = await dbClient.execute(lookup);
+  if (!current.rows.length) throw new BadRequestException({ error: missingMessage });
+  throw new ConflictException({
+    code: "report_already_processed",
+    message: "신고가 이미 처리되었습니다. 최신 목록을 확인해 주세요.",
+  });
+}
 
 @Injectable()
 export class AdminModerationService {
@@ -419,12 +434,15 @@ async testBannedWords(userId: string, text: string) {
         throw new BadRequestException({ error: "신고 식별자가 올바르지 않아요." });
       }
       const result = await dbClient.execute({
-        sql: `UPDATE public."fan_post_report" SET status = ?, "resolvedBy" = ?, "resolvedAt" = now(), "resolutionNote" = ? WHERE "postId" = ? AND "userId" = ?`,
+        sql: `UPDATE public."fan_post_report"
+          SET status = ?, "resolvedBy" = ?, "resolvedAt" = now(), "resolutionNote" = ?
+          WHERE "postId" = ? AND "userId" = ? AND status = 'pending'`,
         args: [status, admin.id, normalizedNote, postId, reporterId],
       });
-      if (result.rowsAffected === 0) {
-        throw new BadRequestException({ error: "게시글 신고를 찾을 수 없어요." });
-      }
+      await requireReportTransition(result.rowsAffected, {
+        sql: `SELECT 1 FROM public."fan_post_report" WHERE "postId" = ? AND "userId" = ?`,
+        args: [postId, reporterId],
+      }, "게시글 신고를 찾을 수 없어요.");
       void logAuditAction(
         userId,
         "FAN_POST_REPORT_RESOLVE",
@@ -441,12 +459,15 @@ async testBannedWords(userId: string, text: string) {
         throw new BadRequestException({ error: "신고 식별자가 올바르지 않아요." });
       }
       const result = await dbClient.execute({
-        sql: `UPDATE public."member_message_report" SET status = ?, "reviewedBy" = ?, "reviewedAt" = now(), "resolutionNote" = ? WHERE id = ?`,
+        sql: `UPDATE public."member_message_report"
+          SET status = ?, "reviewedBy" = ?, "reviewedAt" = now(), "resolutionNote" = ?
+          WHERE id = ? AND status IN ('open', 'reviewing')`,
         args: [status, admin.id, normalizedNote, messageReportId],
       });
-      if (result.rowsAffected === 0) {
-        throw new BadRequestException({ error: "메시지 신고를 찾을 수 없어요." });
-      }
+      await requireReportTransition(result.rowsAffected, {
+        sql: `SELECT 1 FROM public."member_message_report" WHERE id = ?`,
+        args: [messageReportId],
+      }, "메시지 신고를 찾을 수 없어요.");
       void logAuditAction(
         userId,
         "MESSAGE_REPORT_RESOLVE",
@@ -457,10 +478,16 @@ async testBannedWords(userId: string, text: string) {
       return { ok: true, reportId, status };
     }
 
-    await dbClient.execute({
-      sql: `UPDATE admin_content_reports SET status = ?, "resolvedBy" = ?, "resolvedAt" = now(), "resolutionNote" = ? WHERE id = ?`,
+    const result = await dbClient.execute({
+      sql: `UPDATE admin_content_reports
+        SET status = ?, "resolvedBy" = ?, "resolvedAt" = now(), "resolutionNote" = ?
+        WHERE id = ? AND status = 'pending'`,
       args: [status, admin.id, normalizedNote, reportId],
     });
+    await requireReportTransition(result.rowsAffected, {
+      sql: `SELECT 1 FROM admin_content_reports WHERE id = ?`,
+      args: [reportId],
+    }, "콘텐츠 신고를 찾을 수 없습니다.");
     void logAuditAction(userId, "CONTENT_REPORT_RESOLVE", "report", reportId, {
       status,
       note: normalizedNote,
