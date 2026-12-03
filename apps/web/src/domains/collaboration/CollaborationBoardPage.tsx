@@ -220,7 +220,9 @@ export function CollaborationBoardPage() {
     <SiteContextualSubNav pathnameOverride="/collaborate" className="mb-5" />
     <header className="rounded-2xl border border-line bg-panel p-5 sm:p-8">
       <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{bt("구인·의뢰", "Gigs & commissions")}</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">{bt("콘티·선화·채색·배경·3D 작업을 함께할 사람을 찾고, 내 작업을 알리는 공고를 올려요. 공고 등록과 지원은 무료예요.", "Find people for storyboards, line art, color, backgrounds and 3D, or post your own availability. Posting and applying are free.")}</p>
+      <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">{isPlazaView
+        ? bt("구인 광장은 보조 작가나 외주 파트너를 찾는 곳이에요. 대화는 광장 전체 또는 공고에 공개돼요. 팀끼리 작업하려면 내 작업에서 프로젝트의 가상 작업실을 열어요.", "Use the recruiting plaza to find assistants and freelancers. Messages are visible to the plaza or the listing. To work with your team, open the project's virtual studio from My work.")
+        : bt("콘티·선화·채색·배경·3D 작업을 함께할 사람을 찾고, 내 작업을 알리는 공고를 올려요. 공고 등록과 지원은 무료예요.", "Find people for storyboards, line art, color, backgrounds and 3D, or post your own availability. Posting and applying are free.")}</p>
       <div className="mt-5 flex flex-wrap gap-3">
         {/* 광장 보기에서는 광장 안의 주 단추가 화면의 유일한 채움이라, 여기는 테두리형으로 낮춘다. */}
         <Link
@@ -247,6 +249,7 @@ export function CollaborationBoardPage() {
       <nav aria-label={bt("구인·의뢰 보조 메뉴", "Gigs auxiliary menu")} className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         <Link href="/collaborate/positions" className="min-h-11 content-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("조건 상세 검색", "Advanced search")}</Link>
         <Link href="/team/recruiting" className="min-h-11 content-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("인재·지원 관리", "Talent & applications")}</Link>
+        {isPlazaView ? <Link href="/studio" className="min-h-11 content-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("프로젝트 작업실 찾기", "Find a project studio")}</Link> : null}
         <Link href="/collaborate/gallery" className="min-h-11 content-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("포트폴리오 전시", "Portfolio gallery")}</Link>
         <Link href="/showcase" className="inline-flex min-h-11 items-center gap-1 text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("창작 갤러리", "Creator gallery")}<ArrowRight size={16} aria-hidden="true" /></Link>
       </nav>
