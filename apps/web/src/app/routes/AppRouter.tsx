@@ -75,14 +75,13 @@ export function AppRouter() {
   const documentWasStudioEditor = isStudioWorkspaceRoutePathname(
     INITIAL_DOCUMENT_PATHNAME ?? pathname,
   );
-  const currentIsStudioEditor = isStudioWorkspaceLocation({ pathname, search });
   const routeTree = (
     <SiteRouteExperienceBoundary routeTitle={routeTitle} notFound={notFound}>
       <AppRouteTree pathname={pathname} search={search} title={routeTitle} />
     </SiteRouteExperienceBoundary>
   );
-  const needsIsolationGate = currentIsStudioEditor || documentWasStudioEditor
-    || globalThis.crossOriginIsolated === true;
+  const needsIsolationGate = isStudioWorkspaceLocation({ pathname, search })
+    || documentWasStudioEditor || globalThis.crossOriginIsolated === true;
 
   if (!needsIsolationGate) return routeTree;
 
