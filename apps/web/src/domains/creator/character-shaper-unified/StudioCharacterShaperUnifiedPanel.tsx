@@ -205,7 +205,7 @@ export function StudioCharacterShaperUnifiedPanel({
               onClick={() => setActiveTab("shaper")}
               onKeyDown={handleTabKeyDown}
             >
-              통합 3D 캐릭터 셰이퍼
+              통합 3D 캐릭터 작업실
             </button>
             <button
               id={`${uid}-tab-audit`}
