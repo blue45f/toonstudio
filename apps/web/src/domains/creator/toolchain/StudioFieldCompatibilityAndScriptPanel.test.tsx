@@ -34,6 +34,18 @@ function makePsdHeaderBytes(width = 1600, height = 22000): Uint8Array<ArrayBuffe
 afterEach(cleanup);
 
 describe("StudioFieldCompatibilityAndScriptPanel", () => {
+  it("제품명 대신 파일 형식과 레이어 보존을 인계 체크리스트에 설명한다", () => {
+    render(<StudioFieldCompatibilityAndScriptPanel />);
+    const title = screen.getByText(".clip 원고를 .psd 또는 .psb로 인계하는 체크리스트");
+    const checklist = title.closest("details");
+    expect(checklist).not.toBeNull();
+    fireEvent.click(title);
+    expect(checklist?.hasAttribute("open")).toBe(true);
+    const steps = within(checklist!);
+    expect(steps.getAllByRole("listitem")).toHaveLength(5);
+    expect(steps.getByText(/레이어를 유지하는 \.psd 또는 대형 문서용 \.psb를 선택/)).toBeTruthy();
+    expect(checklist?.textContent).not.toMatch(/Clip Studio Paint|Photoshop/i);
+  });
   it("대사표 CSV 양방향 교환 Diff 반영, 표준 PSD 규약 검수, 드롭 헤더 분석, stream-pack CLI 명령 생성을 수행한다", async () => {
     render(<StudioFieldCompatibilityAndScriptPanel />);
 
