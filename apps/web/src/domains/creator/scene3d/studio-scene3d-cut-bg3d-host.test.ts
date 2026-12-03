@@ -103,6 +103,31 @@ describe("실제 BG3D 컷 호스트의 모델 연결 확정 경계", () => {
     await expect(createStudioScene3dCutBg3dHost(f.host).applySource(cut.source, cut, new AbortController().signal)).rejects.toThrow(/원고/);
     expect(f.replace).toHaveBeenCalledTimes(2);
   });
+  it("원본 비교는 고정 미리보기를 원본으로 간주하지 않고 다른 인물을 컷에 추가하지 않는다", () => {
+    const f = fixture(), scope = `sha256:${"a".repeat(64)}`;
+    const actor = (elementId: string, label: string) => ({ elementId, label,
+      scene: createStudioVrmSceneDocument({ source: "bundled" as const, id: "sample-vrm", name: label }),
+      stageTransform: { position: [1, 0, 0] as const, rotationY: 0.1 } });
+    const original = createStudioShared3dSceneSession([actor("a", "A"), actor("b", "B")]);
+    Object.assign(f.host, { cutDocumentKey: scope, includeSharedCharactersInCapture: true, sharedSceneSession: original });
+    const adapter = createStudioScene3dCutBg3dHost(f.host);
+    const cut = createStudioScene3dVersionedCut({ ...adapter.readSource(), id: "cut-a", name: "A 컷" });
+    expect(() => adapter.readSource(undefined, true, cut.source)).toThrow(/원본.*찾지 못했어요/u);
+    Object.assign(f.host, { liveSharedSceneSession: createStudioShared3dSceneSession([actor("a", "A 2")]) });
+    expect(() => adapter.readSource(undefined, true, cut.source)).toThrow(/원본.*찾지 못했어요/u);
+    Object.assign(f.host, { liveSharedSceneSession: createStudioShared3dSceneSession([
+      actor("c", "C"), actor("b", "B"),
+      { ...actor("a", "A 2"), stageTransform: { position: [9, 0, 0], rotationY: 1 } },
+    ]) });
+    const refreshed = adapter.readSource(undefined, true, cut.source);
+    expect(refreshed.linkedVrm?.characters
+      .map(({ elementId, label }) => [elementId, label])).toEqual([["a", "A 2"], ["b", "B"]]);
+    expect(refreshed.linkedVrm?.characters[0]?.stageTransform.position).toEqual([1, 0, 0]);
+    expect(adapter.readSource(undefined, true, { ...cut.source, linkedVrm: undefined }).linkedVrm)
+      .toBeUndefined();
+    expect(adapter.readSource().linkedVrm?.characters.map(({ label }) => label)).toEqual(["A", "B"]);
+  });
+
   it("6패스 레이어 최초 재진입은 저장한 카메라와 출력, 명시적 컷 복귀는 원본 카메라와 6패스 출력을 사용한다", async () => {
     const f = fixture();
     const cut = createStudioScene3dVersionedCut({ ...f.adapter.readSource(), id: "cut-a", name: "A 컷" });

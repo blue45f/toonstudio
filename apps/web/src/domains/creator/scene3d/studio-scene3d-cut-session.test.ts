@@ -89,6 +89,21 @@ describe("실제 V3 저장소를 사용하는 컷 세션의 비동기 안전성"
     expect(session.canRestartForHostChange()).toBe(true);
   });
 
+  it("비교와 갱신은 열린 뷰포트가 아닌 선택한 컷의 원본을 호스트에 전달한다", async () => {
+    const { session, host, setSource } = fixture();
+    await session.restore();
+    session.capture("A");
+    const selected = session.read().project?.shotVersions?.cuts[0];
+    if (!selected) throw new Error("선택할 컷 없음");
+    setSource(source(2));
+    session.capture("B");
+    const readSource = vi.spyOn(host, "readSource");
+    session.compare(selected.id);
+    session.update(selected.id, { scene: true, characterIds: [] });
+    expect(readSource.mock.calls.map(([, refresh, target]) => [refresh, target]))
+      .toEqual([[true, selected.source], [true, selected.source]]);
+  });
+
   it("컷을 모두 삭제하거나 생성 전으로 되돌려도 편집 이력이 있으면 호스트 재시작을 거부한다", async () => {
     const { session } = fixture();
     await session.restore();
