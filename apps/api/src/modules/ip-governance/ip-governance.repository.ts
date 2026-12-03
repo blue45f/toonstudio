@@ -46,21 +46,6 @@ export interface ApiRevocationRecord {
   readonly revokedAtIso: string;
 }
 
-export const IP_GOVERNANCE_SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS ip_governance_trust_seals (
-  slug TEXT PRIMARY KEY,
-  payload JSONB NOT NULL,
-  superseded_seal_digest_hash TEXT,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS ip_governance_revocations (
-  seal_digest_hash TEXT PRIMARY KEY,
-  slug TEXT NOT NULL,
-  payload JSONB NOT NULL,
-  revoked_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-`.trim();
-
 /**
  * IP 거버넌스 영속 저장소 어댑터.
  * PostgreSQL `pg` Pool이 주입되면 실제 SQL 테이블에 영속 저장하고,
@@ -69,7 +54,7 @@ CREATE TABLE IF NOT EXISTS ip_governance_revocations (
 @Injectable()
 export class IpGovernanceRepository {
   private readonly sealsBySlug = new Map<string, ApiReaderTrustSeal>();
-  private readonly revocationsBySealHash = new Map<string, ApiRevocationRecord>();
+  private readonly revocationsByTitleAndSeal = new Map<string, ApiRevocationRecord>();
   private readonly supersededBySlug = new Map<string, string>();
 
   constructor(
@@ -81,7 +66,7 @@ export class IpGovernanceRepository {
   async findSealBySlug(slug: string): Promise<ApiReaderTrustSeal | null> {
     if (this.pool) {
       const res = await this.pool.query<{ payload: ApiReaderTrustSeal }>(
-        "SELECT payload FROM ip_governance_trust_seals WHERE slug = $1",
+        "SELECT payload FROM public.ip_governance_issued_trust_seals WHERE slug = $1",
         [slug],
       );
       return res.rows[0]?.payload ?? null;
@@ -92,7 +77,7 @@ export class IpGovernanceRepository {
   async saveSeal(seal: ApiReaderTrustSeal): Promise<void> {
     if (this.pool) {
       await this.pool.query(
-        `INSERT INTO ip_governance_trust_seals(slug, payload, updated_at)
+        `INSERT INTO public.ip_governance_issued_trust_seals(slug, payload, updated_at)
          VALUES($1, $2::jsonb, now())
          ON CONFLICT (slug) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
         [seal.slug, JSON.stringify(seal)],
@@ -102,34 +87,34 @@ export class IpGovernanceRepository {
     this.sealsBySlug.set(seal.slug, seal);
   }
 
-  async findRevocationBySealHash(sealDigestHash: string): Promise<ApiRevocationRecord | null> {
+  async findTitleRevocation(slug: string, sealDigestHash: string): Promise<ApiRevocationRecord | null> {
     if (this.pool) {
       const res = await this.pool.query<{ payload: ApiRevocationRecord }>(
-        "SELECT payload FROM ip_governance_revocations WHERE seal_digest_hash = $1",
-        [sealDigestHash],
+        "SELECT payload FROM public.ip_governance_title_revocations WHERE slug = $1 AND seal_digest_hash = $2",
+        [slug, sealDigestHash],
       );
       return res.rows[0]?.payload ?? null;
     }
-    return this.revocationsBySealHash.get(sealDigestHash) ?? null;
+    return this.revocationsByTitleAndSeal.get(JSON.stringify([slug, sealDigestHash])) ?? null;
   }
 
   async saveRevocation(record: ApiRevocationRecord): Promise<void> {
     if (this.pool) {
       await this.pool.query(
-        `INSERT INTO ip_governance_revocations(seal_digest_hash, slug, payload, revoked_at)
-         VALUES($1, $2, $3::jsonb, now())
-         ON CONFLICT (seal_digest_hash) DO UPDATE SET payload = EXCLUDED.payload, revoked_at = now()`,
-        [record.sealDigestHash, record.slug, JSON.stringify(record)],
+        `INSERT INTO public.ip_governance_title_revocations(seal_digest_hash, slug, payload, revoked_at)
+         VALUES($1, $2, $3::jsonb, $4::timestamptz)
+         ON CONFLICT (slug, seal_digest_hash) DO UPDATE SET payload = EXCLUDED.payload, revoked_at = EXCLUDED.revoked_at`,
+        [record.sealDigestHash, record.slug, JSON.stringify(record), record.revokedAtIso],
       );
       return;
     }
-    this.revocationsBySealHash.set(record.sealDigestHash, record);
+    this.revocationsByTitleAndSeal.set(JSON.stringify([record.slug, record.sealDigestHash]), record);
   }
 
   async findSupersededSealHash(slug: string): Promise<string | null> {
     if (this.pool) {
       const res = await this.pool.query<{ superseded_seal_digest_hash: string | null }>(
-        "SELECT superseded_seal_digest_hash FROM ip_governance_trust_seals WHERE slug = $1",
+        "SELECT superseded_seal_digest_hash FROM public.ip_governance_issued_trust_seals WHERE slug = $1",
         [slug],
       );
       return res.rows[0]?.superseded_seal_digest_hash ?? null;
@@ -137,16 +122,19 @@ export class IpGovernanceRepository {
     return this.supersededBySlug.get(slug) ?? null;
   }
 
-  async saveSupersededSealHash(slug: string, previousSealDigestHash: string): Promise<void> {
+  async replaceSeal(seal: ApiReaderTrustSeal, previousSealDigestHash: string): Promise<boolean> {
     if (this.pool) {
-      await this.pool.query(
-        `UPDATE ip_governance_trust_seals
-         SET superseded_seal_digest_hash = $2, updated_at = now()
-         WHERE slug = $1`,
-        [slug, previousSealDigestHash],
+      const result = await this.pool.query(
+        `UPDATE public.ip_governance_issued_trust_seals
+         SET payload = $2::jsonb, superseded_seal_digest_hash = $3, updated_at = now()
+         WHERE slug = $1 AND payload->>'sealDigestHash' = $3`,
+        [seal.slug, JSON.stringify(seal), previousSealDigestHash],
       );
-      return;
+      return result.rowCount === 1;
     }
-    this.supersededBySlug.set(slug, previousSealDigestHash);
+    if (this.sealsBySlug.get(seal.slug)?.sealDigestHash !== previousSealDigestHash) return false;
+    this.sealsBySlug.set(seal.slug, seal);
+    this.supersededBySlug.set(seal.slug, previousSealDigestHash);
+    return true;
   }
 }

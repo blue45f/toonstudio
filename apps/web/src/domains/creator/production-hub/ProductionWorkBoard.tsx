@@ -28,6 +28,8 @@ import { resolveBoardRoleProcess, useBoardRoleDefaultFilters } from "./productio
 import { orderedProductionColumns, collapsedProductionColumns } from "./production-board-columns";
 import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionMineAssignments } from "./production-project-dashboard-model";
+import { UnavailableProductionBoardTaskLink } from "./production-handoff-task-link";
+import { useProductionBoardTaskLink } from "./use-production-board-task-link";
 import { ProductionBoardColumnSettings } from "./ProductionBoardColumnSettings";
 import { ProductionBoardFilters } from "./ProductionBoardFilters";
 import { ProductionBoardScroller } from "./ProductionBoardScroller";
@@ -135,7 +137,7 @@ function ProductionWorkBoardForProject({
   const [workflowOpen, setWorkflowOpen] = useState(false);
   const [generationOpen, setGenerationOpen] = useState(false);
   const [generationEpisode, setGenerationEpisode] = useState("");
-  const [editor, setEditor] = useState<{ task: ProductionTask; isNew: boolean } | null>(null);
+  const [manualEditor, setEditor] = useState<{ task: ProductionTask; isNew: boolean } | null>(null);
   // 단축키(a·d)가 카드에 열라고 요청한 인라인 패널. 카드가 소비하면 비운다.
   const [shortcutPanel, setShortcutPanel] = useState<{ taskId: string; panel: "due" | "assignees"; nonce: number } | null>(null);
   const [bulkTasks, setBulkTasks] = useState<readonly ProductionTask[] | null>(null);
@@ -241,14 +243,8 @@ function ProductionWorkBoardForProject({
     setSelection([]);
     setLimit(PAGE_SIZE);
   }, [filterKey]);
-  // 빠른 이동(⌘K)이나 링크로 `openTask`가 오면 그 카드의 상세 서랍을 열고 주소에서 지운다.
-  const openTaskId = params.get("openTask");
-  useEffect(() => {
-    if (!openTaskId) return;
-    const task = aggregate.tasks.find((entry) => entry.id === openTaskId);
-    if (task) setEditor({ task, isNew: false });
-    setFilter("openTask", "");
-  }, [openTaskId, aggregate.tasks, setFilter]);
+  const { taskLink, clearTaskLink } = useProductionBoardTaskLink(serverAggregate, aggregate.tasks, params, setParams, setFilter, setEditor);
+  const editor = manualEditor ?? (taskLink?.task ? { task: taskLink.task, isNew: false } : null);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
     return () => window.clearInterval(timer);
@@ -660,6 +656,7 @@ function ProductionWorkBoardForProject({
 
   return (
     <div ref={rootRef} className="production-workboard min-w-0 space-y-3" data-testid="production-work-board" aria-busy={pending > 0}>
+      {taskLink?.requested && !taskLink.task ? <UnavailableProductionBoardTaskLink returnHref={taskLink.returnHref} onClear={clearTaskLink} /> : null}
       <BoardHeader
         aggregate={aggregate}
         canEdit={canEdit}
@@ -845,7 +842,8 @@ function ProductionWorkBoardForProject({
           onMoveStatus={editor.isNew ? undefined : (status) => moveOne(editor.task, status)}
           canEdit={canEdit}
           execute={execute}
-          onClose={() => setEditor(null)}
+          handoffReturnHref={manualEditor ? null : taskLink?.returnHref}
+          onClose={() => { setEditor(null); if (taskLink?.requested) clearTaskLink(); }}
         />
       ) : null}
       {generationOpen ? (

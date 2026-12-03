@@ -139,7 +139,8 @@ export function SiteFooter() {
         </details>
         <div className="site-footer__meta">
           <nav aria-label={bi("이용 정책", "Policies")}>
-            {POLICY_LINKS.map((link) => <Link key={link.href} href={link.href}>{t(link.key)}</Link>)}
+            <Link href="/accessibility" aria-current={current("/accessibility")}>{bi("접근성", "Accessibility")}</Link>
+            {POLICY_LINKS.map((link) => <Link key={link.href} href={link.href} aria-current={current(link.href)}>{t(link.key)}</Link>)}
           </nav>
           <small>{t("footer.copyrightLine").replace("{year}", String(year))}</small>
         </div>

@@ -151,6 +151,8 @@ export const REQUIRED_DATABASE_RELATIONS = [
   "feedback_post",
   "feedback_reply",
   "feedback_vote",
+  "ip_governance_issued_trust_seals",
+  "ip_governance_title_revocations",
   "marketplace_seller_settlement",
   "marketplace_seller_settlement_item",
   "member_level",

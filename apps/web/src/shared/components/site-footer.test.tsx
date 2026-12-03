@@ -44,7 +44,7 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     const links = within(footer).getAllByRole("link");
     const hrefs = new Set(links.map((link) => link.getAttribute("href")));
     const expectedDestinations = [
-      "/", "/about/principles", "/about", "/features", "/sitemap", "/help", "/pricing", "/product-tour", "/terms", "/privacy", "/copyright",
+      "/", "/about/principles", "/about", "/features", "/sitemap", "/help", "/pricing", "/product-tour", "/accessibility", "/terms", "/privacy", "/copyright",
       SITE_NAVIGATION_ITEMS.make.href,
       SITE_NAVIGATION_ITEMS.research.href,
       SITE_NAVIGATION_ITEMS.technology.href,
@@ -77,6 +77,16 @@ describe("공통 브랜드 푸터의 이동 계약", () => {
     expect(brand.getAttribute("href")).toBe("/");
     expect(brand.textContent).toBe("ToonStudio");
     for (const link of links) expect(link.textContent?.trim()).not.toBe("");
+  });
+
+  it("접근성과 이용 정책 링크는 접기를 열지 않아도 찾을 수 있고 현재 화면을 표시한다", () => {
+    render(<MemoryRouter initialEntries={["/accessibility?from=help#contact"]}><SiteFooter /></MemoryRouter>);
+    const policy = screen.getByRole("navigation", { name: "이용 정책" });
+    expect(policy.closest("details")).toBeNull();
+    const accessibility = within(policy).getByRole("link", { name: "접근성" });
+    expect(accessibility.getAttribute("href")).toBe("/accessibility");
+    expect(accessibility.getAttribute("aria-current")).toBe("page");
+    expect(policy.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 
   it("사이트맵의 현재 위치는 사이트맵 링크에 표시한다", () => {

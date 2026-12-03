@@ -67,6 +67,7 @@ try {
     "0131_studio_space_poll.sql",
     "0132_admin_production_changes.sql",
     "0134_admin_final_submission.sql",
+    "0154_ip_governance_persistence.sql",
   ]) {
     await pool.query(await readFile(new URL(`../apps/api/src/platform/database/migrations/${migration}`, import.meta.url), "utf8"));
   }

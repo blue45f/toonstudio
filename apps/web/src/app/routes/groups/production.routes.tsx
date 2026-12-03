@@ -6,6 +6,7 @@ import {
   ProductionExternalReviewPage,
   StudioPinnedReviewSharePage,
   ProductionLandingPage,
+  ProductionProjectDirectory,
   ProductionProjectPage,
   OrganizationHomePage,
   TeamPeoplePage,
@@ -27,13 +28,13 @@ export const productionRoutes = defineAppRoutes([
   { id: "production-workspace-usage", path: "/production/workspaces/:workspaceId/usage", element: <TeamPeopleWorkspaceRedirect suffix="/usage" /> },
   // 제작 표면 정본 선언: /production = 제작 허브(정본) — 오늘의 운영(통합 작업함·운영 지표·제작 흐름·협업 모듈 안내).
   // /production/projects = 프로젝트 디렉터리 — 프로젝트 목록·찾기 전용이며, 상세는 /production/projects/:projectId/* 가 맡는다.
-  // 두 경로는 같은 ProductionLandingPage를 쓰되 directoryMode로 문구·구성을 구분하고 서로 링크한다.
+  // 프로젝트 목록은 통합 작업함이나 프로젝트별 협업 기록과 독립적으로 불러온다.
   // 리다이렉트 수렴은 사용량 확인 후 별도 승인으로만 진행한다(마라톤 PLAN 원칙: URL은 지우지 않는다).
   { id: "production-home", path: "/production", element: <ProductionLandingPage /> },
   { id: "production-external-review", path: "/production/review/:projectId/:reviewId", element: <ProductionExternalReviewPage /> },
   { id: "production-pinned-review", path: "/production/pinned-review", element: <StudioPinnedReviewSharePage /> },
   { id: "production-version-share", path: "/share/version/:token", element: <VersionSharePage /> },
-  { id: "production-projects", path: "/production/projects", element: <ProductionLandingPage /> },
+  { id: "production-projects", path: "/production/projects", element: <ProductionProjectDirectory /> },
   { id: "production-project-root", path: "/production/projects/:projectId", element: <Navigate to="overview" replace /> },
   { id: "production-project-overview", path: "/production/projects/:projectId/overview", element: <ProductionProjectPage surface="overview" /> },
   { id: "production-project-planning", path: "/production/projects/:projectId/planning", element: <ProductionProjectPage surface="planning" /> },

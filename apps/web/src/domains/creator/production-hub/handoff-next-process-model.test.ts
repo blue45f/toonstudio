@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { createProductionDemoProject } from "./production-demo";
 import {
+  currentEpisodeHandoff,
+  episodeHandoffHref,
   handoffBoardHref,
   handoffDirections,
   handoffEpisodeProcesses,
@@ -9,6 +11,21 @@ import {
 } from "./handoff-next-process-model";
 
 describe("인계 → 다음 공정 연결 모델", () => {
+  it("회차의 현재 인계 ID가 배열 순서보다 우선하며 무효한 ID를 이전 패키지로 대체하지 않는다", () => {
+    const aggregate = createProductionDemoProject();
+    const handoff = aggregate.handoffs[0]!;
+    const episode = aggregate.episodes.find((entry) => entry.episodeId === handoff.episodeId)!;
+    const earlier = { ...handoff, id: "earlier", handoffRevision: 1 };
+    const candidates = { ...aggregate, handoffs: [earlier, handoff] };
+    expect(currentEpisodeHandoff(candidates, episode)).toBe(handoff);
+    expect(currentEpisodeHandoff(candidates, { ...episode, activeHandoffId: "missing" })).toBeNull();
+    expect(currentEpisodeHandoff({ ...aggregate, handoffs: [earlier, { ...handoff, status: "superseded" }] }, episode)).toBeNull();
+    expect(currentEpisodeHandoff(candidates, { ...episode, activeHandoffId: null })).toBeNull();
+    expect(currentEpisodeHandoff(aggregate, { ...episode, activeHandoffId: null })).toBe(handoff);
+    expect(currentEpisodeHandoff(aggregate, { ...episode, projectId: "other" })).toBeNull();
+    expect(episodeHandoffHref("sample/project", "episode:12")).toBe("/production/projects/sample%2Fproject/handoff?episode=episode%3A12");
+  });
+
   it("회차 공정을 공정 순서대로 정렬하고 레거시 키를 표준 키로 맞춘다", () => {
     const aggregate = createProductionDemoProject();
     const processes = handoffEpisodeProcesses(aggregate, "episode-12");

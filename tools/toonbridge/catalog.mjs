@@ -96,7 +96,8 @@ export function probeTool(tool, environment = process.env) {
     windowsHide: true,
     env: { PATH: environment.PATH ?? "" },
   });
-  if (result.error || result.status === null) {
+  const version = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.trim().slice(0, 500);
+  if (result.error || result.status !== 0 || !version) {
     return Object.freeze({
       toolId: tool.id,
       state: "missing",
@@ -105,14 +106,13 @@ export function probeTool(tool, environment = process.env) {
       reason: result.error?.code === "ENOENT" ? "실행 파일을 찾지 못했습니다." : "버전 확인에 실패했습니다.",
     });
   }
-  const version = `${result.stdout ?? ""}\n${result.stderr ?? ""}`.trim().slice(0, 500) || null;
-  const manual = tool.maturity === "manual-adapter";
+  const executable = tool.maturity !== "manual-adapter" && tool.operations.some((operation) => operation.executable);
   return Object.freeze({
     toolId: tool.id,
-    state: manual ? "manual" : "available",
+    state: executable ? "available" : "manual",
     version,
-    executable: !manual && tool.operations.some((operation) => operation.executable),
-    reason: manual ? "설치는 확인됐지만 자동 실행 어댑터가 비활성입니다." : "실행 준비가 되었습니다.",
+    executable,
+    reason: executable ? "실행 준비가 되었습니다." : "설치는 확인됐지만 자동 실행 어댑터가 비활성입니다.",
   });
 }
 

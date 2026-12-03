@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { buildIpGovernanceRuntimeAclSql, buildIpGovernanceCapabilitySql } from "./ip-governance-database-contract.mjs";
 import { applyProtectedRecordRuntimeContracts, buildProtectedRecordCapabilitySql } from "./protected-record-database-contracts.mjs";
 import { buildAiOperationsRuntimeAclSql, buildAiOperationsCapabilitySql } from "./ai-operations-database-contract.mjs";
 import { buildCustomerSupportRuntimeAclSql, buildCustomerSupportCapabilitySql } from "./customer-support-database-contract.mjs";
@@ -190,6 +191,7 @@ test("보호 기록 권한 적용은 개별 SQL과 실행 순서를 보존하며
   expect(executed).toEqual([
     buildAiOperationsRuntimeAclSql("webdex_runtime"), buildAiOperationsCapabilitySql("webdex_runtime"),
     buildCustomerSupportRuntimeAclSql("webdex_runtime"), buildCustomerSupportCapabilitySql("webdex_runtime"),
+    buildIpGovernanceRuntimeAclSql("webdex_runtime"), buildIpGovernanceCapabilitySql("webdex_runtime"),
   ]);
   const stopped = [];
   expect(() => applyProtectedRecordRuntimeContracts((sql) => {

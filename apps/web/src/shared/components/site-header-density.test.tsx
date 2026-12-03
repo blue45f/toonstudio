@@ -218,6 +218,40 @@ describe("단일 창작 헤더", () => {
     expect(navigation.querySelector('a[href="/community"], a[href="/market"], a[href="/reviews"]')).toBeNull();
   });
 
+  it("Escape로 닫힌 하위 메뉴를 ArrowDown으로 다시 열고 첫 링크에 초점을 준다", () => {
+    render(<HeaderWithAppearance pathname="/ranking" />);
+    const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
+    const explore = within(navigation).getByRole("link", { name: "작품 찾기" });
+    const entry = explore.parentElement;
+    const rankings = entry?.querySelector<HTMLAnchorElement>('a[href="/ranking"]');
+    const first = entry?.querySelector<HTMLAnchorElement>(".site-header__panel-link");
+    const panel = first?.closest(".site-header__panel");
+    if (!first || !rankings || !panel) throw new Error("탐색 하위 메뉴가 없습니다.");
+
+    act(() => explore.focus());
+    fireEvent.keyDown(explore, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(first);
+    act(() => rankings.focus());
+    fireEvent.keyDown(rankings, { key: "Escape" });
+    expect(document.activeElement).toBe(explore);
+    expect(explore.getAttribute("aria-expanded")).toBe("false");
+    expect(panel.hasAttribute("inert")).toBe(true);
+
+    const nativeFocus = first.focus.bind(first);
+    const focus = vi.spyOn(first, "focus").mockImplementation((options) => {
+      expect(panel.hasAttribute("inert")).toBe(false);
+      nativeFocus(options);
+    });
+    fireEvent.keyDown(explore, { key: "ArrowDown" });
+    expect(focus).toHaveBeenCalledOnce();
+    expect(explore.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Escape", isComposing: true });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(document.activeElement).toBe(explore);
+  });
+
   it("홈 머리글도 뜻이 모호한 화면 분위기 전환 버튼 없이 주 행동만 남긴다", () => {
     const { container } = render(<HeaderWithAppearance />);
     // 배경 연출 선택은 설정 화면(화면·언어 설정)에서 한다. 머리글은 이동과 주 행동만 둔다.

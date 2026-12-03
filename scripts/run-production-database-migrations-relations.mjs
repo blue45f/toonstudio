@@ -176,6 +176,8 @@ export const POST_BASELINE_RELATIONS = Object.freeze([
   "education_portfolio_export", "education_submission",
   "fan_post_like",
   "fan_post_report",
+  "ip_governance_issued_trust_seals",
+  "ip_governance_title_revocations",
   "marketplace_seller_settlement", "marketplace_seller_settlement_item",
   "member_level",
   "member_message",

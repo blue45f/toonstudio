@@ -10,8 +10,10 @@ import {
   Param,
   Post,
   Query,
-  UseInterceptors,
+  Req,
+  Res,
 } from "@nestjs/common";
+import type { Request, Response } from "express";
 
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
 
@@ -25,7 +27,7 @@ import {
   SubmitProductionExternalReviewDto,
 } from "./production-collaboration.dto";
 import { ProductionCollaborationService } from "./production-collaboration.service";
-import { ProductionProjectReadCompressionInterceptor } from "./production-project-read-compression.interceptor";
+import { sendProductionProjectReadResponse } from "./production-project-read-response";
 
 function authenticatedProductionUserId(userId: string | undefined): string {
   if (!userId) throw new ForbiddenException("로그인이 필요해요.");
@@ -96,30 +98,34 @@ export class ProductionCollaborationController {
 
   @Get("/projects/:projectId")
   @Header("Cache-Control", "private, no-store, max-age=0")
-  @UseInterceptors(ProductionProjectReadCompressionInterceptor)
-  getProject(
+  async getProject(
     @Param(new ZodValidationPipe(ProductionProjectParamsDto))
     params: ProductionProjectParamsDto,
+    @Req() request: Request,
+    @Res() response: Response,
     @Headers("x-user-id") userId?: string,
   ) {
-    return this.service.getProject(
+    const record = await this.service.getProject(
       authenticatedProductionUserId(userId),
       params.projectId,
     );
+    await sendProductionProjectReadResponse(request, response, record);
   }
 
   @Get("/works/:workId/project")
   @Header("Cache-Control", "private, no-store, max-age=0")
-  @UseInterceptors(ProductionProjectReadCompressionInterceptor)
-  getProjectByWork(
+  async getProjectByWork(
     @Param(new ZodValidationPipe(ProductionProjectByWorkParamsDto))
     params: ProductionProjectByWorkParamsDto,
+    @Req() request: Request,
+    @Res() response: Response,
     @Headers("x-user-id") userId?: string,
   ) {
-    return this.service.getProjectByWork(
+    const record = await this.service.getProjectByWork(
       authenticatedProductionUserId(userId),
       params.workId,
     );
+    await sendProductionProjectReadResponse(request, response, record);
   }
 
   @Get("/public-reviews/:projectId/:reviewId")

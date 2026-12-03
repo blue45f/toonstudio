@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadBundledCatalog } from "../../server/catalog-loader";
 
 import { CatalogService } from "./catalog.service";
+import { replaceCatalogData, resetCatalogToEmpty } from "../../../../../packages/core/src/catalog";
 
 import type { INestApplicationContext } from "@nestjs/common";
 
@@ -65,5 +66,29 @@ describe("CatalogService bundled catalog lifecycle", () => {
       "catalog load failed; runtime catalog is empty",
       expect.any(Error),
     );
+  });
+
+  it("looks up decoded route names without changing a literal percent or a percent sequence", async () => {
+    const service = new CatalogService();
+    vi.spyOn(service, "mergeKmasOnSiteAccess").mockResolvedValue({
+      enabled: false, attempted: 0, updated: 0, cached: false, cacheTtlMs: 0,
+      generatedAt: emptyCatalog.generatedAt,
+    });
+    const names = ["윤하늘 %", "윤하늘 %41", "윤하늘 A"];
+    replaceCatalogData(names.map((author, index) => ({
+      id: `author-boundary-${index}`, slug: `author-boundary-${index}`, type: "webtoon",
+      title: `참여작 ${index}`, author, tags: [], genres: [], availability: [], cover: ["#333333", "#111111"],
+      stats: { views: 0, ratingAvg: 0 },
+    })));
+    try {
+      for (const [index, name] of names.entries()) {
+        const record = await service.getAuthorData(name);
+        expect(record?.author).toBe(name);
+        expect(record?.works.map((work) => work.id)).toEqual([`author-boundary-${index}`]);
+      }
+      await expect(service.getAuthorData("없는 이름 %")).resolves.toBeNull();
+    } finally {
+      resetCatalogToEmpty("author-route-boundary-test");
+    }
   });
 });

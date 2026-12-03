@@ -51,6 +51,8 @@ import { isStudioV6BrushCatalogId } from "./studio-brush-v6-id";
 import { STUDIO_BRUSH_LIBRARY_TABS } from "./studio-draw-ux";
 import { StudioBrushPresetIcon } from "./StudioBrushPresetIcon";
 import { StudioNextGenBrushPreview } from "./StudioNextGenBrushPreview";
+import { StudioBrushReferenceInspection, StudioBrushReferenceSample } from "./StudioBrushReferenceSample";
+import { studioBrushReferenceSample } from "./studio-brush-reference-sample";
 
 import type { StudioToolOperation } from "../studio-brush";
 import type { StudioBrushCatalogItem } from "./studio-brush-catalog";
@@ -417,6 +419,8 @@ export function LargeBrushPreview({
   compact?: boolean;
   density?: Exclude<StudioBrushCatalogViewMode, "text">;
 }): ReactElement {
+  const sample = studioBrushReferenceSample(item.id);
+  if (sample) return <StudioBrushReferenceSample source={sample} density={density} compact={compact} />;
   const w = 96;
   const h = 34;
   const surface = studioBrushChipSurface(item.mediaGroup);
@@ -735,6 +739,7 @@ interface StudioBrushProfileCardProps {
   sticky: boolean;
   operation: StudioToolOperation;
   viewMode: StudioBrushCatalogViewMode;
+  sampleOwnerId: string;
 }
 
 function StudioBrushProfileCard({
@@ -744,10 +749,12 @@ function StudioBrushProfileCard({
   sticky,
   operation,
   viewMode,
+  sampleOwnerId,
 }: StudioBrushProfileCardProps): ReactElement {
   const profile = studioBrushProductProfile(item);
   const nextGen = isStudioV6BrushCatalogId(item.id);
   const kindLabel = studioBrushCatalogKindLabel(item);
+  const referenceSample = studioBrushReferenceSample(item.id);
   const sizeLabel = profile.size.normalized
     ? `기본 ${profile.size.defaultWidth}px · 권장 ${profile.size.recommendedMin}–${profile.size.recommendedMax}px · 원본 ${Math.round(profile.size.sourceWidth)}px 보정`
     : `기본 ${profile.size.defaultWidth}px · 권장 ${profile.size.recommendedMin}–${profile.size.recommendedMax}px · ${profile.size.sizeClassLabel}`;
@@ -782,9 +789,9 @@ function StudioBrushProfileCard({
               compact
               density="stroke"
             />
-          ) : (
-            <LargeBrushPreview item={item} active={false} compact density="stroke" />
-          )}
+          ) : referenceSample ? (
+            <StudioBrushReferenceInspection key={referenceSample} source={referenceSample} brushName={item.name} ownerId={sampleOwnerId} />
+          ) : <LargeBrushPreview item={item} active={false} compact density="stroke" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -1031,9 +1038,13 @@ export function StudioBrushLibrarySheet({
     if (!open || !dismissOnOutsidePointer) return;
     function onPointerDown(event: PointerEvent) {
       if (!(event.target instanceof Node)) return;
+      const referenceOwner = event.target instanceof Element
+        ? event.target.closest("[data-studio-brush-reference-owner]")?.getAttribute("data-studio-brush-reference-owner")
+        : null;
       if (
         rootRef.current?.contains(event.target)
         || triggerElement?.contains(event.target)
+        || referenceOwner === titleId
       ) return;
       selectionRequestEpochRef.current += 1;
       setPendingSelectionId(null);
@@ -1041,7 +1052,7 @@ export function StudioBrushLibrarySheet({
     }
     globalThis.addEventListener("pointerdown", onPointerDown, true);
     return () => globalThis.removeEventListener("pointerdown", onPointerDown, true);
-  }, [dismissOnOutsidePointer, open, onClose, triggerElement]);
+  }, [dismissOnOutsidePointer, open, onClose, titleId, triggerElement]);
 
   const normalizedQuery = query.trim();
   const personalSearch = tab === "favorites" || tab === "recent";
@@ -1550,6 +1561,7 @@ export function StudioBrushLibrarySheet({
             sticky={false}
             operation={operation}
             viewMode={viewMode}
+            sampleOwnerId={titleId}
           />
         ) : null}
         {showEraserQuickPicker ? (

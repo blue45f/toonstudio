@@ -5,11 +5,12 @@
  */
 
 import { LocateFixed, Maximize2 } from "lucide-react";
-import { useCallback, useEffect, useId, useMemo, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
 
 import { visibleAxes } from "../plaza-fit";
 import { availabilityCopyKey, usePlazaCopy } from "../plaza-copy";
 import { usePlazaStore } from "../plaza-store";
+import type { PlazaWalkRequest } from "../plaza-store";
 import type { InviteGate, PlazaData, PlazaFit, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId, PlazaSelf, PlazaZoneId } from "../plaza-types";
 
 import { PlazaFloorEmpty, PlazaFloorExampleMarker } from "./PlazaFloorEmpty";
@@ -97,11 +98,12 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   }, [cardPersonId, inviteGate, onNearbyChange]);
 
   // 멈춰서 저절로 열린 근접 카드만 한 번 낭독한다.
-  useEffect(() => {
-    const person = snapshot.nearestId ? people.find((p) => p.id === snapshot.nearestId) : undefined;
+  const announceNearby = useEffectEvent((personId: string) => {
+    const person = people.find((p) => p.id === personId);
     if (person) announce(pc("sr.near", { name: person.name, role: roleShort(person.roleCode), status: statusOf(person) }));
-    // 근접 대상이 바뀔 때만 읽는다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (snapshot.nearestId) announceNearby(snapshot.nearestId);
   }, [snapshot.nearestId]);
 
   // 칸에 들어가 600ms 머물면 칸 이름을 낭독한다(처음 자리는 셸이 알린다).
@@ -118,16 +120,16 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   }, [snapshot.zoneId, announce, pc]);
 
   // 사람 목록의 [바닥에서 보기]·쪽지 요청으로 걷는다.
-  useEffect(() => {
-    if (!walkRequest) return;
-    if (walkRequest.kind === "person") engine.openPersonCard(walkRequest.id, "pointer", true);
+  const handleWalkRequest = useEffectEvent((request: PlazaWalkRequest, currentEngine: typeof engine) => {
+    if (request.kind === "person") currentEngine.openPersonCard(request.id, "pointer", true);
     else {
-      const note = notes.find((n) => n.kind === "note" && n.postId === walkRequest.id);
-      if (note) engine.walkToWorld({ x: note.x, y: note.y + 48 }, false);
+      const note = notes.find((n) => n.kind === "note" && n.postId === request.id);
+      if (note) currentEngine.walkToWorld({ x: note.x, y: note.y + 48 }, false);
     }
-    // 요청(nonce)마다 한 번.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [walkRequest?.nonce, engine]);
+  });
+  useEffect(() => {
+    if (walkRequest) handleWalkRequest(walkRequest, engine);
+  }, [walkRequest, engine]);
 
   // 예시를 처음 켜면 예시 한 사람 쪽으로 걸어가 카드를 연 채로 시작한다.
   const introDone = useRef(false);
@@ -174,20 +176,22 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         data-testid="plaza-spatial-floor-canvas"
         data-plaza-layout={snapshot.layout ?? "none"}
         data-plaza-view={snapshot.mode}
-        role="group"
-        aria-roledescription={pc("stage.role")}
-        aria-label={pc("stage.aria")}
-        aria-describedby={helpId}
-        tabIndex={0}
-        onKeyDown={input.onKeyDown}
-        onKeyUp={input.onKeyUp}
-        onBlur={input.onBlur}
         onPointerDown={input.onPointerDown}
         onPointerMove={input.onPointerMove}
         onPointerUp={input.onPointerUp}
         onPointerCancel={input.onPointerCancel}
-        className="relative h-full w-full select-none overflow-hidden bg-canvas [touch-action:pan-y] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+        className="relative h-full w-full select-none overflow-hidden bg-canvas [touch-action:pan-y]"
       >
+        <button
+          type="button"
+          aria-label={pc("stage.aria")}
+          aria-describedby={helpId}
+          onClick={input.activateNearest}
+          onKeyDown={input.onKeyDown}
+          onKeyUp={input.onKeyUp}
+          onBlur={input.onBlur}
+          className="pointer-events-none absolute inset-0 z-[5] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+        />
         <p id={helpId} className="sr-only">
           {pc("stage.help")}
         </p>

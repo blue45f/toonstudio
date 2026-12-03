@@ -1,5 +1,5 @@
 /**
- * 무대 입력 바인딩. 키보드는 무대 자체에 초점이 있을 때만(방향키 preventDefault도 그때만),
+ * 무대 입력 바인딩. 키보드는 무대 조작 버튼에 초점이 있을 때만(방향키 preventDefault도 그때만),
  * 포인터는 바닥을 눌렀을 때만(토큰·간판·카드 단추는 자기 클릭을 쓴다).
  * 키 반복은 무시하고 눌린 키 집합만 엔진에 넘긴다.
  */
@@ -51,6 +51,16 @@ interface Gesture {
 export function usePlazaFloorInput(engine: PlazaFloorEngine, actions: FloorInputActions) {
   const gesture = useRef<Gesture | null>(null);
 
+  const activateNearest = () => {
+    const id = engine.talkableId();
+    if (id) {
+      actions.talkTo(id);
+      return;
+    }
+    const nearest = engine.nearestId();
+    if (nearest) engine.openPersonCard(nearest, "keyboard", true);
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
     const move = moveKeyOf(e);
@@ -70,13 +80,7 @@ export function usePlazaFloorInput(engine: PlazaFloorEngine, actions: FloorInput
     }
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      if (e.repeat) return;
-      const id = engine.talkableId();
-      if (id) actions.talkTo(id);
-      else {
-        const nearest = engine.nearestId();
-        if (nearest) engine.openPersonCard(nearest, "keyboard", true);
-      }
+      if (!e.repeat) activateNearest();
       return;
     }
     if (e.code === "KeyI" || e.key === "i" || e.key === "I") {
@@ -153,5 +157,5 @@ export function usePlazaFloorInput(engine: PlazaFloorEngine, actions: FloorInput
 
   const onBlur = () => engine.clearKeys();
 
-  return { onKeyDown, onKeyUp, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onBlur };
+  return { activateNearest, onKeyDown, onKeyUp, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onBlur };
 }

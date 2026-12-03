@@ -7,7 +7,7 @@ import {
   MoreHorizontal,
   Users,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
@@ -154,7 +154,7 @@ function InvalidProject() {
   );
 }
 
-export function StudioProjectShellPage({ section }: { readonly section: StudioProjectSection }) {
+export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly section: StudioProjectSection; readonly focusedWorkflow?: ReactNode }) {
   const bt = useBilingual("StudioProjectShellPage");
   const { projectId = "" } = useParams<{ projectId: string }>();
   const location = useLocation();
@@ -594,7 +594,7 @@ export function StudioProjectShellPage({ section }: { readonly section: StudioPr
         </details>
       </div>
 
-      <section
+      {!focusedWorkflow ? <section
         data-studio-project-view={selectedView}
         className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/75 px-3.5 py-2"
       >
@@ -619,8 +619,13 @@ export function StudioProjectShellPage({ section }: { readonly section: StudioPr
             {bt(destination.ctaKo, destination.ctaEn)}
           </span>
         )}
-      </section>
+      </section> : null}
 
+      {focusedWorkflow ? (
+        <div className="mt-3 pb-[var(--service-status-overlay-clearance,0px)]" data-studio-project-view={selectedView} data-studio-focused-workflow="true">
+          {focusedWorkflow}
+        </div>
+      ) : <>
       {section === "story" && (selectedView === "episodes" || selectedView === "characters" || selectedView === "world" || selectedView === "timeline") ? (
         <div
           className="mt-3 rounded-[var(--atelier-radius-outer,14px)] border border-line bg-card p-4 sm:p-5"
@@ -759,6 +764,7 @@ export function StudioProjectShellPage({ section }: { readonly section: StudioPr
 
       <StudioProjectTeamKanbanBridge projectId={displayProjectId} />
       <StudioBeginnerQuickTipsBar />
+      </>}
     </Container>
   );
 }

@@ -446,7 +446,8 @@ export class CatalogService implements OnModuleInit {
 
   async getAuthorData(name: string) {
     await this.mergeKmasOnSiteAccess();
-    return this.withKmasImages(getAuthorData(name));
+    // @Param으로 받은 이름은 이미 디코딩됐다. 공통 헬퍼에는 인코딩한 경로 조각을 전달한다.
+    return this.withKmasImages(getAuthorData(encodeURIComponent(name)));
   }
 
   async getKmasBookAndWebtoonData(query: KmasBookAndWebtoonQuery) {

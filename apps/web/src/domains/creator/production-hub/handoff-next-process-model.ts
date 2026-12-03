@@ -14,9 +14,10 @@
  *   쓴다. 공정별 보기에서 해당 공정 열이 그 회차 작업으로 채워져 열린다.
  */
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
-import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
+import type { EpisodeCollaboration, ProductionProjectAggregate, ProductionTask, StoryToArtHandoffPackage } from "@toonstudio/core/production";
 
 import { PRODUCTION_DEFAULT_PROCESS_ORDER } from "./production-labels";
+import { productionSurfacePath } from "./production-project-surfaces";
 
 /** 인계의 출발 공정. 이 공정 자체는 "다음"이 될 수 없다. */
 export const HANDOFF_STORY_PROCESS_KEY = "story-lock";
@@ -45,6 +46,32 @@ export interface HandoffDirection {
 }
 
 type HandoffAggregate = Pick<ProductionProjectAggregate, "tasks" | "workflowProfile">;
+
+/** 회차에 지정된 현재 인계를 먼저 따른다. 이전 데이터는 활성 후보가 하나일 때만 연다. */
+export function currentEpisodeHandoff(
+  aggregate: Pick<ProductionProjectAggregate, "projectId" | "handoffs">,
+  episode: EpisodeCollaboration,
+): StoryToArtHandoffPackage | null {
+  if (episode.projectId !== aggregate.projectId || episode.state === "cancelled") return null;
+  const candidates = aggregate.handoffs.filter((entry) => entry.projectId === aggregate.projectId
+    && entry.episodeId === episode.episodeId && entry.status !== "superseded" && entry.status !== "cancelled");
+  if (episode.activeHandoffId) return candidates.find((entry) => entry.id === episode.activeHandoffId) ?? null;
+  return candidates.length === 1 ? candidates[0] ?? null : null;
+}
+
+export function episodeHandoffHref(projectId: string, episodeId: string): string {
+  return productionSurfacePath(projectId, "handoff", new URLSearchParams({ episode: episodeId }).toString());
+}
+
+export function readHandoffEpisodeScope(
+  aggregate: Pick<ProductionProjectAggregate, "projectId" | "episodes">,
+  params: URLSearchParams,
+): { readonly targeted: boolean; readonly episode: EpisodeCollaboration | null } {
+  const ids = params.getAll("episode");
+  const episode = ids.length === 1 ? aggregate.episodes.find((entry) => entry.episodeId === ids[0]
+    && entry.projectId === aggregate.projectId && entry.state !== "cancelled") ?? null : null;
+  return { targeted: ids.length > 0, episode };
+}
 
 function episodeIdOfTask(task: ProductionTask): string | null {
   return task.scope.kind === "episode"

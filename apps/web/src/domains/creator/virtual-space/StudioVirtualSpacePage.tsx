@@ -90,7 +90,7 @@ import { studioNpcRole } from "./studio-virtual-space-npc-director";
 import { EMPTY_STUDIO_VIRTUAL_RUNTIME_METRICS, type StudioVirtualRuntimeMetrics } from "./studio-virtual-space-observability";
 import { createStudioVirtualSpaceInitialSnapshot, distanceBetween, SIDE_PANEL_ID, studioNearbyCards, studioPromptNpc, TALK_DISTANCE } from "./studio-virtual-space-page-helpers";
 import type { VirtualSpaceExperienceProps } from "./studio-virtual-space-page-props";
-import { captureStudioVirtualPhoto } from "./studio-virtual-space-photo-mode";
+import { useStudioVirtualPhotoDownload } from "./use-studio-virtual-photo-download";
 import { readStudioVirtualPlaceId, studioVirtualPlaceIdForMode, studioVirtualPlaceWorldScope } from "./studio-virtual-space-place-world";
 import type { StudioSpacePose } from "./studio-virtual-space-pose-controller";
 import type { StudioVirtualSpacePresenceController, StudioVirtualSpaceSnapshot } from "./studio-virtual-space-presence";
@@ -500,7 +500,7 @@ export function VirtualSpaceExperience({
   const exitSpace = useCallback(() => { writeStudioVirtualSpaceSessionPoint(positionScope, selfRef.current); navigate(personal ? "/home?scope=personal" : `/home?project=${encodeURIComponent(projectId)}`); }, [navigate, personal, positionScope, projectId]);
   const openWorldEditor = useCallback(() => { const s = new URLSearchParams(location.search); s.set("worldEdit", "1"); navigate({ pathname: location.pathname, search: s.toString() }); }, [location.pathname, location.search, navigate]);
   const closeWorldEditor = useCallback(() => { const s = new URLSearchParams(location.search); s.delete("worldEdit"); navigate({ pathname: location.pathname, search: s.toString() }); }, [location.pathname, location.search, navigate]);
-  const captureVirtualPhoto = useCallback(() => { void captureStudioVirtualPhoto().then((c) => notify(bt(`월드 사진을 저장했어요 · ${Math.max(1, Math.round(c.bytes / 1024))}KB`, "World photo saved"), "success")).catch(() => notify(bt("사진을 저장하지 못했어요.", "Photo failed."), "error")); }, [bt, notify]);
+  const { stageRef: photoStageRef, capture: captureVirtualPhoto } = useStudioVirtualPhotoDownload({ stageKind, actorId: privateActorId, ready: currentSession.ready, worldScope: decorationScope, bt, notify });
 
   const inviteCode = useMemo(() => { try { return createEntryCode(); } catch { return "ST24AB"; } }, []);
   const [inviteIssuedAt] = useState(() => Date.now());
@@ -633,7 +633,7 @@ export function VirtualSpaceExperience({
       data-control-mode={experiencePreference.controlMode}
     >
       <h1 className="sr-only">{spaceName} · {bt("가상 스튜디오", "Virtual studio")}</h1>
-      <div className="space-hud__stage" data-studio-virtual-space="true" data-handedness={experiencePreference.handedness} data-control-mode={experiencePreference.controlMode} data-quality-preset={experiencePreference.qualityPreset} data-spotlight-active={socialAndMedia.spotlightEventId ? "true" : undefined}>
+      <div ref={photoStageRef} className="space-hud__stage" data-studio-virtual-space="true" data-handedness={experiencePreference.handedness} data-control-mode={experiencePreference.controlMode} data-quality-preset={experiencePreference.qualityPreset} data-spotlight-active={socialAndMedia.spotlightEventId ? "true" : undefined}>
         {worldRuntime.worldReady ? (
           <StudioVirtualSpaceStageSurface
             workstationSpace={{ id: decorationScope, personal }}
