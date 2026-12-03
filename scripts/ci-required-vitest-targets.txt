@@ -413,6 +413,7 @@ apps/web/src/domains/creator/brush/studio-brush-selection-snapshot.test.ts
 apps/web/src/domains/creator/brush/studio-brush-selection.prewarm.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-evidence.test.ts
 apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts
+apps/web/src/domains/creator/brush/studio-draw-object-transform*.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
@@ -580,6 +581,7 @@ apps/web/src/domains/creator/live/studio-live-p2p-overlay-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-p2p-reader-requirements.test.ts
 apps/web/src/domains/creator/live/studio-live-purpose-routed-transport.test.ts
 apps/web/src/domains/creator/live/studio-live-socket-transport.test.ts
+apps/web/src/domains/creator/live/studio-live-transform-*.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-command-journal.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-durable-runtime.test.ts
 apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test.ts
@@ -857,6 +859,7 @@ apps/web/src/domains/legal/technology/engineering-license-inventory.test.ts
 apps/web/src/domains/legal/technology/engineering-seminar-lessons.test.ts
 apps/web/src/domains/legal/technology/engineering-seminar-prep.test.ts
 apps/web/src/domains/legal/technology/engineering-talk-deck-content.test.ts
+apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
 apps/web/src/platform/creator-client.test.ts
 apps/web/src/platform/creator-role-workspace-client.test.ts
 apps/web/src/platform/creator-work-read-options.test.ts
@@ -1099,4 +1102,3 @@ tests/integration/itch-bundle-source-credit.test.ts
 tests/integration/web-api/domains/creator/studio-large-epics-product-wiring.test.ts
 tests/integration/web-api/domains/creator/virtual-space/studio-virtual-space-design-closure.test.ts
 tests/unit/contracts/studio-bg3d-six-pass-bundle.test.ts
-apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.test.tsx
