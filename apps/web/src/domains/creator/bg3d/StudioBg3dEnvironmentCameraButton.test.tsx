@@ -43,8 +43,9 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     ["harbor_boat_repair_shed-v1", "선체 이음부", [2.57, 1.93, 2.91], [0.62, 0.9, 0.18], 38],
     ["fantasy_ruin_courtyard-v6", "룬 분수", [14.7, 11.2, 16.5], [0.215, 2.237, 0.241], 17.6],
     ["korean_school_rooftop-v6", "옥상 급수탱크", [18, 12, 18.5], [7.234, 2.729, 2.081], 18.4],
-    ["webtoon_school_gate_module-mcp-v1", "교문 돌기둥", [12.946, 6.964, 14.464], [0.232, 1.203, -2.836], 20],
-  ] as const)("%s 세부 구도를 명시적으로 골라야 Blender의 촬영 지점으로 이동한다", (id, subject, position, target, fovDegrees) => {
+    ["webtoon_school_gate_module-authored-v1", "교문 벽돌 기둥", [3.9, 2.4, 5.3], [1.7, 1.6, 0], 41],
+    ["webtoon_school_gate_module-mcp-v1", "교문 벽돌 기둥", [3.9, 2.4, 5.3], [1.7, 1.6, 0], 41],
+  ] as const)("%s 세부 구도를 명시적으로 골라야 해당 모델의 촬영 지점으로 이동한다", (id, subject, position, target, fovDegrees) => {
     const asset = getStudioBg3dEnvironmentAsset(`ts-bg3d-${id}`)!;
     const props = { ...controls(), assetHash: asset.sha256 };
     render(<StudioBg3dEnvironmentCameraButton {...props} />);
@@ -71,7 +72,10 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     "이전 원고나 대체 장소 $id는 실제로 첨부된 GLB의 추천 카메라를 연다", (asset) => {
       const props = controls();
       render(<StudioBg3dEnvironmentCameraButton {...props} assetHash={asset.sha256} />);
-      expect(screen.getAllByRole("button")).toEqual([button()]);
+      const expectedButtons = asset.fileName === "webtoon_school_gate_module.glb"
+        ? [button(), screen.getByRole("button", { name: "세부 구도 적용 · 교문 벽돌 기둥" })]
+        : [button()];
+      expect(screen.getAllByRole("button")).toEqual(expectedButtons);
       fireEvent.click(button());
       expect(props.onCommit).toHaveBeenCalledExactlyOnceWith(camera, expect.objectContaining({
         position: asset.camera.position, target: asset.camera.target, fovDegrees: asset.camera.fovDegrees,

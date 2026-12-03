@@ -303,6 +303,11 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1 = Object.freeze(
     byteSize: asset.byteSize, sha256: asset.sha256 as `sha256:${string}`,
     bounds: asset.bounds as [number, number, number],
     camera: { position: asset.camera.position as [number, number, number], target: asset.camera.target as [number, number, number], fovDegrees: asset.camera.fovDegrees },
+    // 자체 제작 GLB의 오른쪽 벽돌 문주 중심을 겨냥한다.
+    detailCamera: asset.fileName === "webtoon_school_gate_module.glb" ? {
+      subject: { ko: "교문 벽돌 기둥", en: "Brick gate pillar" },
+      position: [3.9, 2.4, 5.3], target: [1.7, 1.6, 0], fovDegrees: 41,
+    } : undefined,
   }, Object.freeze({ ...V3_PROVENANCE, generator: "scripts/generate_self_authored_environment_pack_v1.py" }))),
 );
 
