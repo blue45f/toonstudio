@@ -29,7 +29,7 @@ export function LibraryCatalogNotice({ missing, status, onRetry, resolvedFocus }
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-3.5 sm:p-4">
       <div role={status === "error" ? "alert" : "status"}>
         <p className="text-sm font-semibold text-fg">{title}</p>
-        {!loading && <p className="mt-1 text-xs leading-5 text-fg-2">{bt("저장한 별점은 그대로예요.", "Your ratings are still saved.")}</p>}
+        {!loading && <p className="mt-1 text-xs leading-5 text-fg-2">{bt("저장한 내 기록은 그대로예요.", "Your records are still saved.")}</p>}
       </div>
       <button
         type="button"
