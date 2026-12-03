@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { STUDIO_EXPANDED_ECOSYSTEM_COMMANDS } from "../shortcuts/studio-expanded-ecosystem-commands";
 import { StudioExpandedToolRunnerHost } from "./StudioExpandedToolRunnerHost";
 import {
@@ -14,12 +16,24 @@ import {
   type StudioEcosystemLoaderId,
 } from "./studio-ecosystem-lazy-registry";
 import { executeLiveEngineSample } from "./studio-expanded-tool-engine-runner";
+import {
+  STUDIO_EXPANDED_TOOL_COMMIT_EVENT,
+  commitExpandedLiveWorkspace,
+  readExpandedLiveWorkspace,
+  studioExpandedWorkspaceStorageKey,
+  type ExpandedEngineLiveCommitRecord,
+} from "./studio-expanded-tool-live-adapters";
 import { filterExpandedTools } from "./studio-expanded-tools-catalog";
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  useI18n.setState({ lang: "ko" });
+  vi.restoreAllMocks();
 });
+
+/** 문서에 반영했다고 알리던 예전 문구. 예시 실행 화면에는 나오면 안 된다. */
+const CLAIMS_APPLIED = /반영했어요|적용했어요|복원했어요|커밋했어요|바인딩했어요|실스토어/u;
 
 function getCardForLoader(loaderId: StudioEcosystemLoaderId) {
   const card = filterExpandedTools({ categoryId: "all", query: "" }).find(
@@ -125,7 +139,8 @@ describe("StudioExpandedToolRunnerHost", () => {
     const result = screen.getByTestId("expanded-tool-engine-result");
     expect(result.getAttribute("data-execution-status")).toBe("ok");
     expect(result.textContent).toContain("createGridArtMesh");
-    expect(result.textContent).toContain("실제 모듈 실행 완료");
+    expect(result.textContent).toContain("예시 데이터로 모듈을 실행했어요 · 문서에는 반영하지 않아요");
+    expect(result.textContent).not.toMatch(CLAIMS_APPLIED);
   });
 
   it("전체 56종 engine-ready 모듈에 대해 실제 라이브 샘플 실행이 56/56 성공한다", async () => {
@@ -183,6 +198,8 @@ describe("StudioExpandedToolRunnerHost", () => {
       resolve(__dirname, "./studio-expanded-tool-ui-samples.ts"),
       resolve(__dirname, "./studio-expanded-tool-engine-runner.ts"),
       resolve(__dirname, "./studio-expanded-tool-live-adapters.ts"),
+      resolve(__dirname, "./studio-expanded-tool-sample-adapters.ts"),
+      resolve(__dirname, "./studio-expanded-tool-sample-i18n.ts"),
       resolve(__dirname, "./StudioExpandedToolsDrawer.tsx"),
     ];
     const rawColorRe =
@@ -203,7 +220,7 @@ describe("StudioExpandedToolRunnerHost", () => {
     expect(shortcutCmd?.shortcut).toBeTruthy();
   });
 
-  it("언더페인팅 카드는 문서에 그리지 않는다고 밝히고 자동 명암을 열며, Rive 2D 조이스틱·SFX 라이브 작업공간 적용은 실스토어에 커밋된다", async () => {
+  it("언더페인팅 카드는 문서에 그리지 않는다고 밝히고 자동 명암을 열며, Rive 예시 실행은 문서·작업 사본에 아무것도 쓰지 않는다", async () => {
     const projectId = "proj-runner-live";
 
     // 1) 언더페인팅 UI 스테이지(REA 10회차): 기록만 바꾸던 배치·마킹·3층 적용 대신 정직한 안내와 자동 명암 열기 단추만 보인다.
@@ -225,7 +242,7 @@ describe("StudioExpandedToolRunnerHost", () => {
     expect(screen.queryByText(/영속 반영했어요/u)).toBeNull();
     upRender.unmount();
 
-    // 2) Rive 엔진 스테이지: 파라미터 제어 -> 작업공간에 적용 -> 영속 배지 표시
+    // 2) Rive 엔진 스테이지(REA 14회차): 값을 바꿔 [예시로 실행해 보기]만 할 수 있고, 작업공간 적용 단추·초록 배지는 없다.
     const riveCard = getCardForLoader("planned-rive-state-machine");
     const riveMod = await loadEcosystemModule("planned-rive-state-machine");
     render(
@@ -237,11 +254,95 @@ describe("StudioExpandedToolRunnerHost", () => {
         onBack={vi.fn()}
       />,
     );
-    expect(screen.getByTestId("expanded-tool-live-adapter-panel")).toBeTruthy();
-    fireEvent.change(screen.getByTestId("live-param-sfxTrigger"), { target: { value: "sparkle_sfx" } });
-    fireEvent.click(screen.getByTestId("expanded-tool-engine-apply-live"));
+    const panel = screen.getByTestId("expanded-tool-live-adapter-panel");
+    expect(screen.getByTestId("expanded-tool-document-apply-status").textContent).toBe("문서 반영: 아직 지원하지 않아요");
+    expect(panel.textContent).not.toContain("대상:");
+    expect(screen.queryByRole("button", { name: /작업공간에 적용/u })).toBeNull();
+    expect(screen.queryByTestId("expanded-tool-engine-apply-live")).toBeNull();
+    expect(screen.queryByTestId("expanded-tool-legacy-record")).toBeNull();
 
-    expect(screen.getByTestId("expanded-tool-engine-result").getAttribute("data-execution-status")).toBe("ok");
-    expect(screen.getByTestId("expanded-tool-live-commit-badge").textContent).toContain("sparkle_sfx");
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    const commitEvents: Event[] = [];
+    const onCommit = (event: Event) => commitEvents.push(event);
+    window.addEventListener(STUDIO_EXPANDED_TOOL_COMMIT_EVENT, onCommit);
+    try {
+      fireEvent.change(screen.getByTestId("live-param-sfxTrigger"), { target: { value: "sparkle_sfx" } });
+      fireEvent.click(screen.getByRole("button", { name: "예시로 실행해 보기" }));
+    } finally {
+      window.removeEventListener(STUDIO_EXPANDED_TOOL_COMMIT_EVENT, onCommit);
+    }
+
+    const result = screen.getByTestId("expanded-tool-engine-result");
+    expect(result.getAttribute("data-execution-status")).toBe("ok");
+    expect(result.textContent).toContain("예시 데이터로 모듈을 실행했어요 · 문서에는 반영하지 않아요");
+    expect(result.textContent).toContain("SFX sparkle_sfx");
+    expect(screen.getByTestId("studio-expanded-tool-runner").textContent).not.toMatch(CLAIMS_APPLIED);
+    expect(screen.queryByTestId("expanded-tool-live-commit-badge")).toBeNull();
+    expect(setItem).not.toHaveBeenCalled();
+    expect(commitEvents).toEqual([]);
+    expect(localStorage.getItem(studioExpandedWorkspaceStorageKey(projectId))).toBeNull();
+  });
+
+  it("예전 '작업공간에 적용' 기록은 문서에 반영되지 않았다고 보여 주고, 지우면 원고 시야 가이드는 그대로 남는다", async () => {
+    const projectId = "proj-runner-legacy";
+    commitExpandedLiveWorkspace(projectId, "webtoon-view-area-overlay", "원고 시야 가이드를 바꿨어요.",
+      (prev) => ({ ...prev, webtoonViewArea: { ...prev.webtoonViewArea, visible: false, maskOpacity: 0.7 } }), { target: null });
+    const oldSummary = "Rive 상태머신을 활성 컷에 바인딩했어요.";
+    const record: ExpandedEngineLiveCommitRecord = {
+      loaderId: "planned-rive-state-machine", targetSurfaceKo: "활성 컷 리깅", badgeTextKo: `${oldSummary} · 실스토어 반영`, summaryKo: oldSummary,
+      params: { sfxTrigger: "impact_sfx" }, payload: {}, committedAt: "2026-11-20T00:00:00.000Z",
+    };
+    commitExpandedLiveWorkspace(projectId, "planned-rive-state-machine", oldSummary,
+      (prev) => ({ ...prev, engineCommits: { ...prev.engineCommits, "planned-rive-state-machine": record } }), { target: null });
+
+    const card = getCardForLoader("planned-rive-state-machine");
+    const loaded = await loadEcosystemModule("planned-rive-state-machine");
+    render(
+      <StudioExpandedToolRunnerHost command={card.command} card={card} loadedModule={loaded} projectId={projectId} onBack={vi.fn()} />,
+    );
+
+    const legacy = screen.getByTestId("expanded-tool-legacy-record");
+    expect(legacy.textContent).toContain("이전 기록(문서에는 반영되지 않았어요)");
+    expect(legacy.textContent).toContain("원고는 바뀌지 않았어요.");
+    expect(screen.queryByText(oldSummary)).toBeNull();
+    expect(screen.queryByTestId("expanded-tool-live-commit-badge")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "이전 기록 지우기" }));
+    expect(screen.queryByTestId("expanded-tool-legacy-record")).toBeNull();
+    expect(screen.getByTestId("expanded-tool-workbench-activity").textContent).toBe("이전 기록을 지웠어요. 원고는 그대로예요.");
+    const after = readExpandedLiveWorkspace(projectId);
+    expect(after.engineCommits).toEqual({});
+    expect(after.commitHistory.map((envelope) => envelope.loaderId)).toEqual(["webtoon-view-area-overlay"]);
+    expect(after.webtoonViewArea).toMatchObject({ visible: false, maskOpacity: 0.7 });
+  });
+
+  it("예전 기록을 지우지 못하면 그 사실과 다음 행동을 알리고 기록을 그대로 보여 준다", async () => {
+    const projectId = "proj-runner-legacy-blocked";
+    const record: ExpandedEngineLiveCommitRecord = {
+      loaderId: "patchmatch-inpaint-engine", targetSurfaceKo: "활성 레이어", badgeTextKo: "실스토어 반영", summaryKo: "채우기를 반영했어요.",
+      params: {}, payload: {}, committedAt: "2026-11-20T00:00:00.000Z",
+    };
+    commitExpandedLiveWorkspace(projectId, "patchmatch-inpaint-engine", record.summaryKo,
+      (prev) => ({ ...prev, engineCommits: { ...prev.engineCommits, "patchmatch-inpaint-engine": record } }), { target: null });
+    const card = getCardForLoader("patchmatch-inpaint-engine");
+    const loaded = await loadEcosystemModule("patchmatch-inpaint-engine");
+    render(<StudioExpandedToolRunnerHost command={card.command} card={card} loadedModule={loaded} projectId={projectId} onBack={vi.fn()} />);
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("저장 한도 초과"); });
+    fireEvent.click(screen.getByRole("button", { name: "이전 기록 지우기" }));
+    expect(screen.getByTestId("expanded-tool-workbench-activity").textContent).toBe("이전 기록을 지우지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    expect(screen.getByTestId("expanded-tool-legacy-record")).toBeTruthy();
+  });
+
+  it("화면 언어가 영어면 예시 실행 안내·결과 머리말도 영어로 보인다", async () => {
+    useI18n.setState({ lang: "en" });
+    const card = getCardForLoader("planned-rive-state-machine");
+    const loaded = await loadEcosystemModule("planned-rive-state-machine");
+    render(<StudioExpandedToolRunnerHost command={card.command} card={card} loadedModule={loaded} projectId="proj-runner-en" onBack={vi.fn()} />);
+    expect(screen.getByTestId("expanded-tool-document-apply-status").textContent).toBe("Apply to document: not supported yet");
+    fireEvent.click(screen.getByRole("button", { name: "Try it with sample data" }));
+    const result = screen.getByTestId("expanded-tool-engine-result");
+    expect(result.textContent).toContain("Ran the module on sample data · nothing is applied to your document");
+    expect(result.textContent).toContain("Computed one frame of the sample state machine");
   });
 });
