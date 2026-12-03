@@ -112,9 +112,9 @@ function rows(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-function text(value: unknown, max = 500): string {
+function text(value: unknown, max = 500, secret?: string): string {
   if (typeof value !== "string") return "";
-  return value
+  return (secret ? value.split(secret).join("[redacted]").replace(/https?:\/\/[^\s"'<>]+/giu, "[redacted-url]") : value)
     .replace(/<[^>]*>/gu, " ")
     .replace(/\s+/gu, " ")
     .trim()
@@ -1024,32 +1024,33 @@ export function createCreatorIntelligenceCore(options: CreatorIntelligenceCoreOp
     if (!enabled(env, "CREATOR_INTELLIGENCE_MESHY_ENABLED") || !key(env, "MESHY_API_KEY")) return { status: "disabled" };
     const imageUrl = safeHttps(body.imageUrl);
     if (!imageUrl) throw new CreatorIntelligenceInputError("Meshy 입력은 공개 HTTPS 이미지 URL이어야 해요. 로컬 이미지는 기기 내 2D→3D 변환을 사용하세요.");
-    const payload = record(await readJson(await options.fetch("https://api.meshy.ai/openapi/v1/image-to-3d", requestInit({
+    const payload = record(await readJson(await options.fetch("https://api.meshy.ai/openapi/v2/image-to-3d", requestInit({
       method: "POST",
       headers: { Authorization: `Bearer ${key(env, "MESHY_API_KEY")}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ image_url: imageUrl, target_formats: ["glb"], moderation: true, should_remesh: true, should_texture: true }),
+      body: JSON.stringify({ image_url: imageUrl, target_formats: ["glb"], moderation: true, should_remesh: true, should_texture: true, texture_model: "meshy-7" }),
     }))));
-    const id = text(payload.result, 120) || text(payload.id, 120);
-    if (!/^[A-Za-z0-9_-]{6,120}$/u.test(id)) throw new Error("upstream_schema");
+    const id = payload.id;
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{6,120}$/u.test(id)) throw new Error("upstream_schema");
     return { status: "ready", provider: "meshy", jobId: id };
   }
 
   async function getMeshyJob(jobIdRaw: unknown) {
     const env = options.env();
     if (!enabled(env, "CREATOR_INTELLIGENCE_MESHY_ENABLED") || !key(env, "MESHY_API_KEY")) return { status: "disabled" };
-    const jobId = text(jobIdRaw, 120);
+    const jobId = typeof jobIdRaw === "string" ? jobIdRaw.trim() : "";
     if (!/^[A-Za-z0-9_-]{6,120}$/u.test(jobId)) throw new CreatorIntelligenceInputError("3D 작업 ID가 올바르지 않아요.");
-    const payload = record(await readJson(await options.fetch(`https://api.meshy.ai/openapi/v1/image-to-3d/${encodeURIComponent(jobId)}`, requestInit({ headers: { Authorization: `Bearer ${key(env, "MESHY_API_KEY")}` } }))));
-    const urls = record(payload.model_urls);
+    const payload = record(await readJson(await options.fetch(`https://api.meshy.ai/openapi/v2/tasks/${encodeURIComponent(jobId)}`, requestInit({ headers: { Authorization: `Bearer ${key(env, "MESHY_API_KEY")}` } }))));
+    if (payload.id !== jobId || typeof payload.status !== "string" || !["PENDING", "IN_PROGRESS", "SUCCEEDED", "FAILED", "CANCELED"].includes(payload.status)) throw new Error("upstream_schema");
+    const output = record(payload.output);
     return {
       status: "ready",
       provider: "meshy",
       jobId,
       jobStatus: text(payload.status, 40),
       progress: finite(payload.progress),
-      glbUrl: safeHttps(urls.glb),
-      thumbnailUrl: safeHttps(payload.thumbnail_url),
-      taskError: text(record(payload.task_error).message, 500),
+      glbUrl: safeHttps(record(output.model_urls).glb),
+      thumbnailUrl: safeHttps(output.thumbnail_url),
+      taskError: text(record(payload.task_error).message, 500, key(env, "MESHY_API_KEY")),
     };
   }
 

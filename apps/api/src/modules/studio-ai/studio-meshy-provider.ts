@@ -23,6 +23,7 @@ import {
   MESHY_CREATIVE_LAB_TYPES,
   MESHY_POST_PROCESS_ENDPOINTS,
   MESHY_TASK_ID_REGEX,
+  MESHY_TASKS_ENDPOINT,
   assertSafeMeshyUrl,
   assertValidGlbV2Bytes,
   boundedString,
@@ -31,10 +32,11 @@ import {
   getMeshyCreativeLabCreditCost,
   isMeshy3dCreditsExhaustedError,
   mapMeshyFailure,
+  mapMeshyTaskFailure,
   normalizeMeshyState,
   parseMeshyAiModel,
+  parseMeshyRetryAfterMs,
   recordOf,
-  redactSensitiveMessage,
   resolveMeshyGeometryOptions,
   sanitizeMeshyBaseUrl,
   toMeshyDataUri,
@@ -96,6 +98,13 @@ const DEFAULT_MAX_POLL_DELAY_MS = 10_000;
 const DEFAULT_DEADLINE_MS = 15 * 60_000;
 const DEFAULT_MAX_ARTIFACT_BYTES = 100 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
+const MODEL_FORMATS = ["glb", "usdz", "fbx", "obj", "stl"] as const;
+
+function textureModel(value: unknown, legacyModel: MeshyAiModel = "latest"): string {
+  const model = value ?? (legacyModel === "latest" || legacyModel === "meshy-6" ? "meshy-7" : legacyModel);
+  if (model === "meshy-7" || model === "meshy-n1" || model === "meshy-6-lite") return model;
+  throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Unsupported Meshy texture_model option." });
+}
 
 export class Meshy3dProvider implements Studio3dGenerationProvider {
   readonly providerId = MESHY_3D_PROVIDER_ID;
@@ -178,6 +187,13 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           });
         }
         if (response.status >= 300 && response.status < 400) {
+          if (options.restrictToApiHost && currentInit.method === "POST") {
+            throw new Studio3dGenerationProviderError({
+              code: "invalid-response",
+              message: "Meshy task creation returned a redirect; the paid request was not replayed.",
+              responseStatus: response.status,
+            });
+          }
           const location = response.headers.get("location");
           if (!location || hop === MAX_REDIRECTS) {
             throw new Studio3dGenerationProviderError({
@@ -239,6 +255,8 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
         const parsed = JSON.parse(text) as unknown;
         payload = recordOf(parsed) ?? { result: parsed };
       } catch {
+        // 프록시의 HTML 오류도 HTTP 상태로 분류하되 본문은 노출하지 않는다.
+        if (!response.ok) return { response, payload: {} };
         throw new Studio3dGenerationProviderError({
           code: "invalid-response",
           message: "Meshy 3D returned a non-JSON response.",
@@ -269,38 +287,62 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           : undefined;
     const removeLighting = ext.removeLighting !== undefined ? Boolean(ext.removeLighting) : (request.options?.textureDelight ?? true);
     const topology = request.options?.meshMode === "Quad" ? "quad" : "triangle";
+    if (ext.shouldTexture !== undefined && typeof ext.shouldTexture !== "boolean") {
+      throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy shouldTexture must be a boolean." });
+    }
 
     let endpoint = "/openapi/v2/text-to-3d";
     let body: Record<string, unknown> = {};
 
     if (request.mode === "text-to-3d") {
-      const meshyMode = ext.meshyTextMode === "refine" || typeof ext.previewTaskId === "string" ? "refine" : "preview";
-      if (meshyMode === "refine") {
-        const previewTaskId = boundedString(ext.previewTaskId, 128);
+      if (ext.meshyTextMode === "refine" || typeof ext.previewTaskId === "string") {
+        const previewTaskId = typeof ext.previewTaskId === "string" ? ext.previewTaskId.trim() : null;
         if (!previewTaskId || !MESHY_TASK_ID_REGEX.test(previewTaskId)) {
           throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy refine requires a valid previewTaskId." });
         }
+        // 기존 refine 요청은 같은 모델에 Retexture 한 번만 제출한다.
+        let prompt = boundedString(ext.texturePrompt ?? request.prompt, 600);
+        if (!prompt) {
+          const source = await this.#readTask({
+            providerId: this.providerId, requestId: request.requestId, taskUuid: previewTaskId,
+            subscriptionKey: "/openapi/v2/text-to-3d", jobUuids: [previewTaskId],
+          }, signal);
+          if (source.state !== "succeeded") {
+            throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy refine requires a succeeded source task." });
+          }
+          prompt = boundedString(recordOf(source.payload.input)?.prompt, 600);
+        }
+        if (!prompt) {
+          throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy refine requires a texture prompt when the source task has no saved prompt." });
+        }
+        endpoint = "/openapi/v2/retexture";
         body = {
-          mode: "refine",
-          preview_task_id: previewTaskId,
+          input_task_id: previewTaskId,
+          texture_prompt: prompt,
+          texture_model: textureModel(ext.textureModel),
+          uv_mode: "auto",
+          target_formats: MODEL_FORMATS,
           enable_pbr: request.options?.material !== "Shaded",
           remove_lighting: removeLighting,
-          ...(boundedString(request.prompt, 600) ? { texture_prompt: boundedString(request.prompt, 600) } : {}),
         };
       } else {
         const prompt = boundedString(request.prompt, 600);
         if (!prompt) {
           throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy text-to-3d preview requires a prompt." });
         }
+        // 기존 텍스트 미리보기는 메시만 생성한다. 텍스처 생성은 명시적으로 선택한다.
+        const shouldTexture = ext.shouldTexture === true;
         body = {
-          mode: "preview",
           prompt,
+          should_texture: shouldTexture,
+          ...(shouldTexture ? { texture_model: textureModel(ext.textureModel), enable_pbr: request.options?.material !== "Shaded" } : {}),
+          target_formats: MODEL_FORMATS,
           ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
           ...(poseMode ? { pose_mode: poseMode } : {}),
         };
       }
     } else if (request.mode === "image-to-3d") {
-      endpoint = "/openapi/v1/image-to-3d";
+      endpoint = "/openapi/v2/image-to-3d";
       const imageUrl = images[0]
         ? toMeshyDataUri(images[0])
         : typeof ext.imageUrl === "string"
@@ -311,14 +353,16 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       }
       body = {
         image_url: imageUrl,
-        model_type: "standard",
+        should_texture: ext.shouldTexture ?? true,
+        ...(ext.shouldTexture === false ? {} : { texture_model: textureModel(ext.textureModel) }),
+        target_formats: MODEL_FORMATS,
         ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: request.options?.targetFaceCount }),
         remove_lighting: removeLighting,
         enable_pbr: request.options?.material !== "Shaded" && request.options?.material !== "None",
         ...(poseMode ? { pose_mode: poseMode } : {}),
       };
     } else if (request.mode === "multiview-to-3d") {
-      endpoint = "/openapi/v1/multi-image-to-3d";
+      endpoint = "/openapi/v2/multi-image-to-3d";
       if (images.length < 1 || images.length > 4) {
         throw new Studio3dGenerationProviderError({
           code: "invalid-request",
@@ -327,17 +371,18 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       }
       body = {
         image_urls: images.map(toMeshyDataUri),
+        should_texture: ext.shouldTexture ?? true,
+        ...(ext.shouldTexture === false ? {} : { texture_model: textureModel(ext.textureModel) }),
+        target_formats: MODEL_FORMATS,
         ...resolveMeshyGeometryOptions({ aiModel, modelType: ext.modelType, topology, targetFaceCount: undefined, multiview: true }),
         remove_lighting: removeLighting,
         enable_pbr: request.options?.material !== "Shaded" && request.options?.material !== "None",
         ...(poseMode ? { pose_mode: poseMode } : {}),
       };
     } else if (request.mode === "texture-only") {
-      endpoint = "/openapi/v1/retexture";
-      if (aiModel === "meshy-7.1" || aiModel === "meshy-t2.5") {
-        throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy Retexture does not use geometry models." });
-      }
-      const inputTaskId = boundedString(ext.inputTaskId ?? ext.originalModelTaskId, 128);
+      endpoint = "/openapi/v2/retexture";
+      const sourceId = ext.inputTaskId ?? ext.originalModelTaskId;
+      const inputTaskId = typeof sourceId === "string" ? sourceId.trim() : null;
       const modelUrl = request.model
         ? toMeshyDataUri(request.model)
         : typeof ext.modelUrl === "string"
@@ -349,11 +394,15 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
           message: "Meshy retexture requires inputTaskId, modelUrl, or model binary.",
         });
       }
-      const textStylePrompt = boundedString(ext.textStylePrompt ?? request.prompt, 600);
-      const hasExplicitImageUrl = typeof ext.imageStyleUrl === "string" && ext.imageStyleUrl.trim().length > 0;
+      if (inputTaskId && !MESHY_TASK_ID_REGEX.test(inputTaskId)) {
+        throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Invalid Meshy inputTaskId." });
+      }
+      const textStylePrompt = boundedString(ext.texturePrompt ?? ext.textStylePrompt ?? request.prompt, 600);
+      const imageStyleInput = ext.textureImageUrl ?? ext.imageStyleUrl;
+      const hasExplicitImageUrl = typeof imageStyleInput === "string" && imageStyleInput.trim().length > 0;
       const hasExplicitMultiview = Array.isArray(ext.multiviewImageUrls) && ext.multiviewImageUrls.length > 0;
       const imageStyleUrl = hasExplicitImageUrl
-        ? assertSafeMeshyUrl(String(ext.imageStyleUrl), { allowLocalhost: this.#allowLocalhost, label: "imageStyleUrl" }).toString()
+        ? assertSafeMeshyUrl(String(imageStyleInput), { allowLocalhost: this.#allowLocalhost, label: "textureImageUrl" }).toString()
         : images.length === 1 && !hasExplicitMultiview
           ? toMeshyDataUri(images[0]!)
           : null;
@@ -369,7 +418,7 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       if (ambiguousImageOverride || styleCount !== 1) {
         throw new Studio3dGenerationProviderError({
           code: "invalid-request",
-          message: "Meshy retexture requires exactly one mutually exclusive style input (text_style_prompt, image_style_url, or multiview_image_urls).",
+          message: "Meshy retexture requires exactly one mutually exclusive style input (texture_prompt, texture_image_url, or multiview_image_urls).",
         });
       }
       if (multiviewUrls && (multiviewUrls.length < 1 || multiviewUrls.length > 4)) {
@@ -377,13 +426,14 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       }
       body = {
         ...(inputTaskId ? { input_task_id: inputTaskId } : { model_url: modelUrl }),
-        ...(textStylePrompt ? { text_style_prompt: textStylePrompt } : {}),
-        ...(imageStyleUrl ? { image_style_url: imageStyleUrl } : {}),
+        ...(textStylePrompt ? { texture_prompt: textStylePrompt } : {}),
+        ...(imageStyleUrl ? { texture_image_url: imageStyleUrl } : {}),
         ...(multiviewUrls ? { multiview_image_urls: multiviewUrls } : {}),
         remove_lighting: removeLighting,
-        enable_original_uv: ext.enableOriginalUv !== undefined ? Boolean(ext.enableOriginalUv) : true,
+        uv_mode: ext.enableOriginalUv === false ? "regenerate" : "preserve",
         enable_pbr: request.options?.material !== "Shaded",
-        ai_model: aiModel,
+        texture_model: textureModel(ext.textureModel, aiModel),
+        target_formats: MODEL_FORMATS,
       };
     }
 
@@ -409,7 +459,9 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       signal,
     );
     if (!response.ok) throw mapMeshyFailure(response.status, payload, this.#apiKey, response.headers.get("retry-after"));
-    const taskUuid = boundedString(payload.result, 128) ?? boundedString(payload.id, 128);
+    const legacyIdAllowed = endpoint === "/openapi/v2/text-to-3d" || endpoint === MESHY_POST_PROCESS_ENDPOINTS["creative-lab"];
+    const rawId = payload.id ?? (legacyIdAllowed ? payload.result : null);
+    const taskUuid = typeof rawId === "string" ? rawId.trim() : null;
     if (!taskUuid || !MESHY_TASK_ID_REGEX.test(taskUuid)) {
       throw new Studio3dGenerationProviderError({
         code: "invalid-response",
@@ -424,26 +476,33 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       taskUuid,
       subscriptionKey: endpoint,
       jobUuids: [taskUuid],
-      consumedCredits,
+      consumedCredits: typeof payload.consumed_credits === "number" && Number.isFinite(payload.consumed_credits) && payload.consumed_credits >= 0
+        ? payload.consumed_credits
+        : endpoint === MESHY_POST_PROCESS_ENDPOINTS["creative-lab"] ? consumedCredits : null,
       submittedAt: new Date(this.#now()).toISOString(),
     };
   }
 
-  async poll(job: Studio3dGenerationJobIdentity, signal: AbortSignal): Promise<Studio3dGenerationProgress> {
-    this.#assertConfigured();
+  async #readTask(job: Studio3dGenerationJobIdentity, signal: AbortSignal) {
     const endpoint = extractMeshyTaskEndpoint(job);
     const { response, payload } = await this.#requestJson(`${endpoint}/${encodeURIComponent(job.taskUuid)}`, { method: "GET" }, signal);
     if (!response.ok) throw mapMeshyFailure(response.status, payload, this.#apiKey, response.headers.get("retry-after"));
-    const rawStatus = boundedString(payload.status, 64) ?? "IN_PROGRESS";
-    const state = normalizeMeshyState(rawStatus);
-    if (state === "failed") {
-      const errDetail = recordOf(payload.task_error);
-      throw new Studio3dGenerationProviderError({
-        code: "generation-failed",
-        message: redactSensitiveMessage(boundedString(errDetail?.message, 240) ?? `Meshy 3D task ended with status: ${rawStatus}.`, this.#apiKey),
-        providerCode: rawStatus,
-      });
+    if (endpoint === MESHY_TASKS_ENDPOINT && (payload.id !== job.taskUuid || typeof payload.status !== "string" ||
+      !["PENDING", "IN_PROGRESS", "SUCCEEDED", "FAILED", "CANCELED"].includes(payload.status))) {
+      throw new Studio3dGenerationProviderError({ code: "invalid-response", message: "Meshy returned an invalid task identity or status." });
     }
+    const rawStatus = boundedString(payload.status, 64) ?? "IN_PROGRESS";
+    if (rawStatus === "CANCELED" || rawStatus === "CANCELLED") {
+      throw new Studio3dGenerationProviderError({ code: "cancelled", message: "Meshy 3D task was cancelled.", providerCode: rawStatus });
+    }
+    const state = normalizeMeshyState(rawStatus);
+    if (state === "failed") throw mapMeshyTaskFailure(payload.task_error, this.#apiKey, rawStatus);
+    return { response, payload, endpoint, rawStatus, state };
+  }
+
+  async poll(job: Studio3dGenerationJobIdentity, signal: AbortSignal): Promise<Studio3dGenerationProgress> {
+    this.#assertConfigured();
+    const { response, payload, rawStatus, state } = await this.#readTask(job, signal);
     const progressPercent =
       typeof payload.progress === "number" && Number.isFinite(payload.progress)
         ? Math.max(0, Math.min(100, Math.round(payload.progress)))
@@ -457,20 +516,26 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
       requestId: job.requestId,
       state,
       jobs,
-      retryAfterMs: null,
+      retryAfterMs: state === "queued" || state === "running"
+        ? parseMeshyRetryAfterMs(response.headers.get("retry-after")) ?? 5_000
+        : null,
     };
   }
 
   async download(job: Studio3dGenerationJobIdentity, signal: AbortSignal): Promise<Meshy3dArtifactsWithBinary> {
     this.#assertConfigured();
-    const endpoint = extractMeshyTaskEndpoint(job);
-    const { response, payload } = await this.#requestJson(`${endpoint}/${encodeURIComponent(job.taskUuid)}`, { method: "GET" }, signal);
-    if (!response.ok) throw mapMeshyFailure(response.status, payload, this.#apiKey, response.headers.get("retry-after"));
-    const modelUrls = recordOf(payload.model_urls) ?? recordOf(recordOf(payload.result)?.model_urls);
+    const { payload, endpoint, state } = await this.#readTask(job, signal);
+    if (state !== "succeeded") {
+      throw new Studio3dGenerationProviderError({ code: "invalid-response", message: "Meshy 3D task has not succeeded yet." });
+    }
+    // Creative Lab만 기존 응답을 사용하고, v2 결과는 output 밖에서 찾지 않는다.
+    const output = endpoint === MESHY_TASKS_ENDPOINT ? recordOf(payload.output) : recordOf(payload.result) ?? payload;
+    const modelUrls = recordOf(output?.model_urls);
     const glbUrl =
       boundedString(modelUrls?.glb, 2048) ??
-      boundedString(recordOf(payload.result)?.rigged_character_glb_url, 2048) ??
-      boundedString(payload.model_url, 2048);
+      boundedString(output?.rigged_character_glb_url, 2048) ??
+      boundedString(output?.animation_glb_url, 2048) ??
+      (endpoint === MESHY_TASKS_ENDPOINT ? null : boundedString(output?.model_url, 2048));
     if (!glbUrl) {
       throw new Studio3dGenerationProviderError({ code: "invalid-response", message: "Meshy 3D task output did not include a GLB download URL." });
     }
@@ -517,7 +582,8 @@ export class Meshy3dProvider implements Studio3dGenerationProvider {
     this.#assertConfigured();
     const endpoint = extractMeshyTaskEndpoint(job);
     const { response, payload } = await this.#requestJson(`${endpoint}/${encodeURIComponent(job.taskUuid)}`, { method: "DELETE" }, signal);
-    if (!response.ok && response.status !== 404) {
+    if (!response.ok && !(response.status === 404 &&
+      (endpoint !== MESHY_TASKS_ENDPOINT || payload.code === "task_not_found"))) {
       throw mapMeshyFailure(response.status, payload, this.#apiKey, response.headers.get("retry-after"));
     }
   }

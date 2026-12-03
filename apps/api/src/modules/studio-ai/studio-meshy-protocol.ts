@@ -7,6 +7,7 @@ import {
 
 export const MESHY_3D_PROVIDER_ID = "meshy-3d" as const;
 export const MESHY_3D_DEFAULT_BASE_URL = "https://api.meshy.ai" as const;
+export const MESHY_TASKS_ENDPOINT = "/openapi/v2/tasks" as const;
 export const MESHY_3D_CREDITS_EXHAUSTED_PROVIDER_CODE = "meshy-credits-exhausted" as const;
 export const MESHY_3D_MAX_INPUT_BYTES = 10 * 1024 * 1024;
 export const MESHY_3D_RIGGING_MAX_FACES = 300_000;
@@ -32,13 +33,13 @@ export const MESHY_CREATIVE_LAB_CREDIT_COSTS: Readonly<Record<MeshyCreativeLabMe
   });
 
 export const MESHY_POST_PROCESS_ENDPOINTS = Object.freeze({
-  remesh: "/openapi/v1/remesh",
-  rigging: "/openapi/v1/rigging",
-  animation: "/openapi/v1/animation",
-  "uv-unwrap": "/openapi/v1/uv-unwrap",
+  remesh: "/openapi/v2/remesh",
+  rigging: "/openapi/v2/rigging",
+  animation: "/openapi/v2/animations",
+  "uv-unwrap": "/openapi/v2/uv-unwrap",
   "creative-lab": "/openapi/v1/creative-lab",
-  printability: "/openapi/v1/printability",
-  "multicolor-3mf": "/openapi/v1/multicolor-3mf",
+  printability: "/openapi/v2/print/analyze",
+  "multicolor-3mf": "/openapi/v2/print/multi-color",
 } as const);
 
 export type MeshyPostProcessKind = keyof typeof MESHY_POST_PROCESS_ENDPOINTS;
@@ -108,13 +109,27 @@ export interface MeshyBuiltPostProcess {
 
 export type JsonRecord = Record<string, unknown>;
 
-export const MESHY_TASK_ID_REGEX = /^[A-Za-z0-9._-]{1,128}$/u;
+export const MESHY_TASK_ID_REGEX = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,128}$/u;
 export const MESHY_ALLOWED_TASK_ENDPOINTS = new Set<string>([
+  MESHY_TASKS_ENDPOINT,
   "/openapi/v2/text-to-3d",
+  "/openapi/v2/image-to-3d",
+  "/openapi/v2/multi-image-to-3d",
+  "/openapi/v2/retexture",
+  ...Object.values(MESHY_POST_PROCESS_ENDPOINTS),
+  // 저장된 이전 작업의 subscriptionKey도 공통 Tasks 경로로 조회한다.
   "/openapi/v1/image-to-3d",
   "/openapi/v1/multi-image-to-3d",
   "/openapi/v1/retexture",
-  ...Object.values(MESHY_POST_PROCESS_ENDPOINTS),
+  "/openapi/v1/remesh",
+  "/openapi/v1/rigging",
+  "/openapi/v1/animation",
+  "/openapi/v1/animations",
+  "/openapi/v1/uv-unwrap",
+  "/openapi/v1/printability",
+  "/openapi/v1/multicolor-3mf",
+  "/openapi/v1/print/analyze",
+  "/openapi/v1/print/multi-color",
 ]);
 
 export function recordOf(value: unknown): JsonRecord | null {
@@ -127,6 +142,10 @@ export function boundedString(value: unknown, maxLength = 512): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed ? trimmed.slice(0, maxLength) : null;
+}
+
+function trimmedString(value: unknown): string | null {
+  return typeof value === "string" ? value.trim() || null : null;
 }
 
 export function isLocalHostname(hostname: string): boolean {
@@ -217,7 +236,8 @@ export function redactSensitiveMessage(message: string, apiKey: string): string 
 export function isMeshy3dCreditsExhaustedError(error: unknown): boolean {
   return (
     error instanceof Studio3dGenerationProviderError &&
-    (error.responseStatus === 402 || error.providerCode === MESHY_3D_CREDITS_EXHAUSTED_PROVIDER_CODE)
+    (error.providerCode === MESHY_3D_CREDITS_EXHAUSTED_PROVIDER_CODE ||
+      error.providerCode === "insufficient_credits" || error.providerCode === "credit_limit_reached")
   );
 }
 
@@ -282,17 +302,19 @@ export function resolveMeshyGeometryOptions(input: {
     : (input.aiModel === "meshy-7" ? "meshy-7.1" : input.aiModel);
   const target = input.targetFaceCount;
   const max = model === "meshy-t2" ? 15_000 : model === "meshy-t2.5" ? 30_000 : 300_000;
-  if (smart && typeof target === "number" && target < 100) {
-    throw new Studio3dGenerationProviderError({
-      code: "invalid-request", message: "Meshy Smart Topology requires at least 100 faces.",
-    });
-  }
   return {
     ai_model: model,
     topology: input.topology,
-    ...(smart ? { model_type: "smart-topology" } : {}),
-    ...(typeof target === "number" ? { target_polycount: assertPositiveFiniteInt(target, "targetFaceCount", max) } : {}),
+    ...(typeof target === "number" ? { target_polycount: assertMeshyTargetPolycount(target, "targetFaceCount", max) } : {}),
   };
+}
+
+function assertMeshyTargetPolycount(value: unknown, label: string, max: number): number {
+  const count = assertPositiveFiniteInt(value, label, max);
+  if (count < 100) {
+    throw new Studio3dGenerationProviderError({ code: "invalid-request", message: `Meshy ${label} requires at least 100 faces.` });
+  }
+  return count;
 }
 
 export function assertPositiveFiniteInt(value: unknown, label: string, max?: number): number {
@@ -330,7 +352,7 @@ export function toMeshyDataUri(binary: Studio3dGenerationBinary): string {
 
 export function buildMeshyPostProcessRequest(spec: MeshyPostProcessRequest, allowLocalhost = false): MeshyBuiltPostProcess {
   const safeModelRef = (inputTaskId?: string, modelUrl?: string): Record<string, unknown> => {
-    const id = boundedString(inputTaskId, 128);
+    const id = trimmedString(inputTaskId);
     const url = boundedString(modelUrl, 2048);
     if (Boolean(id) === Boolean(url)) {
       throw new Studio3dGenerationProviderError({
@@ -348,8 +370,14 @@ export function buildMeshyPostProcessRequest(spec: MeshyPostProcessRequest, allo
   };
 
   if (spec.kind === "remesh") {
+    if (spec.originAt !== undefined) {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-request",
+        message: "Meshy v2 Remesh does not accept originAt. Move the origin with a separate Resize task after remeshing.",
+      });
+    }
     const targetPolycount = spec.targetPolycount !== undefined
-      ? assertPositiveFiniteInt(spec.targetPolycount, "targetPolycount", 300_000)
+      ? assertMeshyTargetPolycount(spec.targetPolycount, "targetPolycount", 300_000)
       : undefined;
     return {
       endpoint: MESHY_POST_PROCESS_ENDPOINTS.remesh,
@@ -359,7 +387,6 @@ export function buildMeshyPostProcessRequest(spec: MeshyPostProcessRequest, allo
         topology: spec.topology ?? "quad",
         ...(targetPolycount !== undefined ? { target_polycount: targetPolycount } : {}),
         ...(spec.targetFormats?.length ? { target_formats: [...spec.targetFormats] } : {}),
-        ...(spec.originAt ? { origin_at: spec.originAt } : {}),
       }),
     };
   }
@@ -368,21 +395,25 @@ export function buildMeshyPostProcessRequest(spec: MeshyPostProcessRequest, allo
     if (spec.heightMeters !== undefined && (!Number.isFinite(spec.heightMeters) || spec.heightMeters <= 0 || spec.heightMeters > 10)) {
       throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "rigging heightMeters is out of range." });
     }
-    const texUrl = spec.textureImageUrl
-      ? assertSafeMeshyUrl(spec.textureImageUrl, { allowLocalhost, label: "rigging textureImageUrl" }).toString()
-      : undefined;
+    if (spec.textureImageUrl !== undefined) {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-request",
+        message: "Meshy v2 Rigging does not accept textureImageUrl. Use the input task's textures or embed textures in the GLB.",
+      });
+    }
     return {
       endpoint: MESHY_POST_PROCESS_ENDPOINTS.rigging,
       estimatedCredits: 5,
       body: Object.freeze({
         ...safeModelRef(spec.inputTaskId, spec.modelUrl),
-        ...(spec.heightMeters !== undefined ? { height_meters: spec.heightMeters } : {}),
-        ...(texUrl ? { texture_image_url: texUrl } : {}),
+        // v1 기본 크기와 뼈 이름을 유지한다. v2 기본 골격은 mixamo다.
+        height_meters: spec.heightMeters ?? 1.7,
+        skeleton_template: "meshyrig",
       }),
     };
   }
   if (spec.kind === "animation") {
-    const rigId = boundedString(spec.rigTaskId, 128);
+    const rigId = trimmedString(spec.rigTaskId);
     if (!rigId || !MESHY_TASK_ID_REGEX.test(rigId)) {
       throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Invalid Meshy rigTaskId." });
     }
@@ -436,15 +467,15 @@ export function buildMeshyPostProcessRequest(spec: MeshyPostProcessRequest, allo
     };
   }
   if (spec.kind === "printability") {
-    if (spec.targetHeightMm !== undefined && (!Number.isFinite(spec.targetHeightMm) || spec.targetHeightMm <= 0)) {
-      throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "printability targetHeightMm must be positive." });
+    if (spec.targetHeightMm !== undefined && (!Number.isFinite(spec.targetHeightMm) || spec.targetHeightMm < 1 || spec.targetHeightMm > 1000)) {
+      throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "printability targetHeightMm must be within 1..1000mm." });
     }
     return {
       endpoint: MESHY_POST_PROCESS_ENDPOINTS.printability,
       estimatedCredits: 0,
       body: Object.freeze({
         ...safeModelRef(spec.inputTaskId, spec.modelUrl),
-        ...(spec.targetHeightMm !== undefined ? { target_height_mm: spec.targetHeightMm } : {}),
+        ...(spec.targetHeightMm !== undefined ? { intended_print_height_mm: spec.targetHeightMm } : {}),
       }),
     };
   }
@@ -456,16 +487,49 @@ export function buildMeshyPostProcessRequest(spec: MeshyPostProcessRequest, allo
   };
 }
 
+export function parseMeshyRetryAfterMs(value: string | null | undefined): number | null {
+  const seconds = value?.trim() ? Number(value) : NaN;
+  return Number.isFinite(seconds) && seconds >= 0
+    ? Math.min(300_000, Math.max(1_000, Math.round(seconds * 1_000)))
+    : null;
+}
+
+export function mapMeshyTaskFailure(
+  taskError: unknown,
+  apiKey: string,
+  rawStatus = "FAILED",
+): Studio3dGenerationProviderError {
+  const detail = recordOf(taskError);
+  const rawCode = trimmedString(detail?.code) ?? trimmedString(detail?.type) ?? rawStatus;
+  const message = trimmedString(detail?.message) ?? `Meshy 3D task ended with status: ${rawStatus}.`;
+  return new Studio3dGenerationProviderError({
+    code: "generation-failed",
+    message: redactSensitiveMessage(message, apiKey),
+    providerCode: redactSensitiveMessage(rawCode, apiKey).slice(0, 120),
+    // 종료된 작업은 다시 조회해도 성공하지 않는다. 새 유료 작업은 자동으로 만들지 않는다.
+    retryable: false,
+  });
+}
+
 export function mapMeshyFailure(
   status: number,
   payload: JsonRecord,
   apiKey: string,
   retryAfterHeader?: string | null,
 ): Studio3dGenerationProviderError {
-  const rawCode = boundedString(payload.code, 120) ?? boundedString(payload.error, 120);
-  const rawMsg = boundedString(payload.message, 240) ?? rawCode ?? `Meshy rejected the request with HTTP ${status}.`;
-  const safeCode = rawCode ? redactSensitiveMessage(rawCode, apiKey) : null;
-  if (status === 401 || status === 403) {
+  const rawCode = trimmedString(payload.code) ?? trimmedString(payload.error);
+  const rawType = trimmedString(payload.type);
+  const rawMsg = trimmedString(payload.message) ?? rawCode ?? `Meshy rejected the request with HTTP ${status}.`;
+  const providerCode = rawCode ?? rawType;
+  const safeCode = providerCode ? redactSensitiveMessage(providerCode, apiKey).slice(0, 120) : null;
+  const knownType = rawType !== null && [
+    "invalid_input", "timeout", "service_unavailable", "server_error", "authentication_error",
+    "insufficient_credits", "permission_denied", "not_found", "conflict", "rate_limited",
+  ].includes(rawType);
+  if (
+    rawType === "authentication_error" || rawCode === "api_key_missing" || rawCode === "api_key_invalid" ||
+    (!knownType && status === 401)
+  ) {
     return new Studio3dGenerationProviderError({
       code: "authentication",
       message: "Meshy 3D authentication failed.",
@@ -473,31 +537,49 @@ export function mapMeshyFailure(
       providerCode: safeCode,
     });
   }
-  if (status === 402 || /payment\s*required|insufficient\s*credit|no\s*more\s*credit|credits?\s*exhausted/iu.test(`${rawCode ?? ""} ${rawMsg}`)) {
+  // v2의 402에는 요금제 제한도 포함된다. 이전 응답의 PaymentRequired만 별도로 호환한다.
+  const legacyPaymentRequired = status === 402 && !rawType && (!rawCode || rawCode === "PaymentRequired");
+  if (
+    rawType === "insufficient_credits" || rawCode === "insufficient_credits" || rawCode === "credit_limit_reached" ||
+    legacyPaymentRequired
+  ) {
     return new Studio3dGenerationProviderError({
       code: "provider-rejected",
       message: "Meshy 3D credits are exhausted.",
       retryable: false,
-      responseStatus: 402,
+      responseStatus: status,
       providerCode: MESHY_3D_CREDITS_EXHAUSTED_PROVIDER_CODE,
     });
   }
-  if (status === 429) {
-    const secs = retryAfterHeader ? Number(retryAfterHeader) : NaN;
-    const retryAfterMs = Number.isFinite(secs) && secs >= 0 ? Math.min(300_000, Math.max(1_000, Math.round(secs * 1_000))) : null;
+  if (
+    rawType === "rate_limited" || rawCode === "rate_limit_exceeded" || rawCode === "pending_task_limit_reached" ||
+    rawCode === "concurrent_task_limit_reached" || (!knownType && status === 429)
+  ) {
     return new Studio3dGenerationProviderError({
       code: "rate-limited",
       message: "Meshy 3D rate limit was reached.",
       retryable: true,
-      responseStatus: 429,
-      retryAfterMs,
+      responseStatus: status,
+      retryAfterMs: parseMeshyRetryAfterMs(retryAfterHeader),
       providerCode: safeCode,
     });
   }
-  if (status >= 500) {
+  if (
+    rawType === "server_error" || rawType === "service_unavailable" || rawCode === "internal_error" ||
+    rawCode === "service_unavailable" || (!knownType && status >= 500)
+  ) {
     return new Studio3dGenerationProviderError({
       code: "provider-unavailable",
       message: "Meshy 3D is temporarily unavailable.",
+      retryable: true,
+      responseStatus: status,
+      providerCode: safeCode,
+    });
+  }
+  if (rawType === "timeout") {
+    return new Studio3dGenerationProviderError({
+      code: "timeout",
+      message: "Meshy 3D request timed out.",
       retryable: true,
       responseStatus: status,
       providerCode: safeCode,
@@ -530,5 +612,7 @@ export function extractMeshyTaskEndpoint(job: Studio3dGenerationJobIdentity): st
   if (!MESHY_TASK_ID_REGEX.test(job.taskUuid)) {
     throw new Studio3dGenerationProviderError({ code: "invalid-request", message: "Meshy taskUuid format is invalid." });
   }
-  return job.subscriptionKey;
+  return job.subscriptionKey === MESHY_POST_PROCESS_ENDPOINTS["creative-lab"]
+    ? job.subscriptionKey
+    : MESHY_TASKS_ENDPOINT;
 }

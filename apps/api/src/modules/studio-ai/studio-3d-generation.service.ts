@@ -39,7 +39,10 @@ import {
   type PaidOperationsSettingStore,
 } from "../membership-wallet/paid-operations-gate";
 import { createHyper3dRodinProvider } from "./studio-hyper3d-rodin-provider";
-import { STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION } from "./studio-3d-generation-provider";
+import {
+  STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,
+  Studio3dGenerationProviderError,
+} from "./studio-3d-generation-provider";
 import { createMeshy3dProvider, MESHY_3D_PROVIDER_ID, type Meshy3dFetch } from "./studio-meshy-provider";
 import { createTripo3dProvider, TRIPO_3D_PROVIDER_ID, type Tripo3dFetch } from "./studio-tripo3d-provider";
 import {
@@ -527,7 +530,26 @@ export class Studio3dGenerationService {
     if (!sealed) throw new ServiceUnavailableException("3D generation provider identity is unavailable.");
     const identity = openIdentity(sealed);
     const provider = this.#provider(providerApiKey, record.request.provider);
-    const progress = await provider.poll(identity, signal);
+    let progress: unknown;
+    try {
+      progress = await provider.poll(identity, signal);
+    } catch (error) {
+      if (record.request.provider !== MESHY_3D_PROVIDER_ID || !(error instanceof Studio3dGenerationProviderError)) {
+        throw error;
+      }
+      const providerCancelled = error.code === "cancelled"
+        && (error.providerCode === "CANCELED" || error.providerCode === "CANCELLED");
+      if (error.code !== "generation-failed" && !providerCancelled) throw error;
+      // 공급자가 확정한 종료만 저장한다. 통신 오류나 호출자 중단으로 유료 작업을 다시 제출하지 않는다.
+      const terminal = await this.#ledger.transition({
+        jobId: record.id,
+        expectedGeneration: record.generation,
+        state: providerCancelled ? "cancelled" : "failed",
+        terminalReason: error.message.slice(0, 240),
+      });
+      await this.#identityStore.delete(record.id);
+      return terminal;
+    }
     const state = providerState(progress);
     if (/fail|error|reject|violation/iu.test(state)) {
       return this.#ledger.transition({
