@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+
+import { resolveStudioShared3dCharacterIdentitiesFromElements } from "../runtime-leaves/studio-shared-3d-character-identity";
 
 import {
   STUDIO_SHARED_3D_MAX_CHARACTERS,
@@ -22,6 +25,28 @@ import {
 import { createWardrobeEquip, serializeWardrobe } from "./studio-vrm-wardrobe";
 
 describe("studio shared 3D scene bridge", () => {
+  it("첫 유효 원고의 해시를 보존하고 중복 원고와 인원 제한 뒤 레이어를 다시 읽지 않는다", () => {
+    const scene = createStudioVrmSceneDocument();
+    const canonical = serializeStudioVrmSceneDocument(scene);
+    if (!canonical) throw new Error("기본 장면을 직렬화할 수 없습니다.");
+    const sourceHash = "sha256:" + createHash("sha256").update(canonical).digest("hex");
+    const readDuplicate = vi.fn(() => Reflect.ownKeys(scene));
+    const readOverflow = vi.fn(() => scene);
+    const entry = { type: "image", vrmScene: scene };
+    const ids = Array.from({ length: STUDIO_SHARED_3D_MAX_CHARACTERS }, (_, i) => "cut-" + i);
+    const identities = resolveStudioShared3dCharacterIdentitiesFromElements([
+      { ...entry, id: ids[0], vrmScene: { ...scene, pose: { ...scene.pose, yOffset: Number.NaN } } },
+      { ...entry, id: ids[0] },
+      { ...entry, id: ids[0], vrmScene: new Proxy(scene, { ownKeys: readDuplicate }) },
+      ...ids.slice(1).map((id) => ({ ...entry, id })),
+      { ...entry, id: "overflow", get vrmScene() { return readOverflow(); } },
+    ]);
+    expect(identities.map(({ elementId }) => elementId)).toEqual(ids);
+    expect(identities.map(({ sourceHash: hash }) => hash)).toEqual(ids.map(() => sourceHash));
+    expect(readDuplicate).not.toHaveBeenCalled();
+    expect(readOverflow).not.toHaveBeenCalled();
+  });
+
   it("links canonical VRM authorities without projecting them into the background schema", () => {
     const scene = normalizeStudioVrmSceneDocument({
       ...createStudioVrmSceneDocument(),

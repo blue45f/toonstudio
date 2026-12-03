@@ -66,11 +66,6 @@ function safeLabel(value: unknown, fallback: string): string {
   return normalized ? Array.from(normalized).slice(0, 80).join("") : fallback;
 }
 
-function canonicalScene(scene: unknown): StudioVrmSceneDocument | null {
-  const serialized = serializeStudioVrmSceneDocument(scene);
-  return serialized ? parseStudioVrmSceneDocument(serialized) : null;
-}
-
 function sha256Text(value: string): `sha256:${string}` {
   return `sha256:${sha256HexPortable(TEXT_ENCODER.encode(value))}`;
 }
@@ -81,14 +76,15 @@ export function resolveStudioShared3dCharacterIdentitiesFromElements(
   const seen = new Set<string>();
   const characters: StudioShared3dCharacterIdentity[] = [];
   for (const element of elements) {
+    if (characters.length >= STUDIO_SHARED_3D_MAX_CHARACTERS_CORE) break;
     if (element.type !== "image" || !element.vrmScene) continue;
     const elementId = safeElementId(element.id);
-    const scene = canonicalScene(element.vrmScene);
-    if (!elementId || !scene || seen.has(elementId)) continue;
-    seen.add(elementId);
-    if (characters.length >= STUDIO_SHARED_3D_MAX_CHARACTERS_CORE) continue;
-    const canonicalJson = serializeStudioVrmSceneDocument(scene);
+    if (!elementId || seen.has(elementId)) continue;
+    const canonicalJson = serializeStudioVrmSceneDocument(element.vrmScene);
     if (!canonicalJson) continue;
+    const scene = parseStudioVrmSceneDocument(canonicalJson);
+    if (!scene) continue;
+    seen.add(elementId);
     const sourceHash = sha256Text(canonicalJson);
     const modelHash = sha256Text(JSON.stringify(scene.model));
     const sourceWorld = studioShared3dCharacterWorldTransform(scene);
