@@ -262,7 +262,7 @@ export function createStudioScene3dCutBg3dHost(
       if (reason) throw new Error(reason);
     },
     readPinnedCut: () => h.sceneBaseDocument.pinnedVersionedCut ?? null,
-    readSource(previous, refreshLinked = false) {
+    readSource(previous, refreshLinked = false, selectedCutSource) {
       const reason = blockedReason();
       if (reason) throw new Error(reason);
       const current = h.readCurrentCanonicalSceneForShot();
@@ -285,12 +285,42 @@ export function createStudioScene3dCutBg3dHost(
             hashStudioScene3dCommandState({ value: previous.legacyBg3d }))
       )
         scene = { ...scene, revision: previous.scene.revision + 1 };
-      const shared = (h.targetHasLinkedCharacters || h.includeSharedCharactersInCapture)
-        ? (refreshLinked ? h.liveSharedSceneSession?.characters : h.sharedCharacters) ?? h.sharedSceneSession?.characters ?? [] : [];
-      const pinned = refreshLinked ? undefined : current.pinnedVersionedCut?.source.linkedVrm;
-      if (!shared.length && !pinned && h.targetHasLinkedCharacters) throw new Error("연결한 VRM 원본을 찾지 못했어요. 원고의 연결 상태를 확인하세요.");
-      const linkedVrm = shared.length ? { version: 1, documentScope: h.cutDocumentKey,
-        characters: shared.map(({ elementId, label, stageTransform, scene: vrmScene }) => ({ elementId, label, stageTransform, vrmScene })) } : pinned;
+      const pinned = current.pinnedVersionedCut?.source.linkedVrm;
+      let linkedVrm = pinned;
+      if (refreshLinked) {
+        // The chosen cut, not the actor preview of the current viewport, owns membership.
+        const selected = selectedCutSource ? selectedCutSource.linkedVrm : pinned;
+        linkedVrm = undefined;
+        if (selected) {
+          if ((h.cutTeamDocument && !h.cutWorkId) || selected.documentScope !== h.cutDocumentKey) {
+            throw new Error("선택한 컷의 연결 VRM 원고 범위를 확인할 수 없어요.");
+          }
+          const live = new Map(h.liveSharedSceneSession?.characters.map((actor) => [actor.elementId, actor]));
+          linkedVrm = {
+            ...selected,
+            characters: selected.characters.map(({ elementId, label, stageTransform }) => {
+              const actor = live.get(elementId);
+              if (!actor) throw new Error(`‘${label}’의 연결 VRM 원본을 찾지 못했어요. 저장된 컷은 바꾸지 않았어요.`);
+              return { elementId, label: actor.label, stageTransform, vrmScene: actor.scene };
+            }),
+          };
+        }
+      } else {
+        const shared = (h.targetHasLinkedCharacters || h.includeSharedCharactersInCapture)
+          ? h.sharedCharacters ?? h.sharedSceneSession?.characters ?? []
+          : [];
+        if (!shared.length && !pinned && h.targetHasLinkedCharacters) {
+          throw new Error("연결한 VRM 원본을 찾지 못했어요. 원고의 연결 상태를 확인하세요.");
+        }
+        if (shared.length) {
+          if (!h.cutDocumentKey) throw new Error("연결 VRM 원고 범위를 확인할 수 없어요.");
+          linkedVrm = {
+            version: 1,
+            documentScope: h.cutDocumentKey,
+            characters: shared.map(({ elementId, label, stageTransform, scene: vrmScene }) => ({ elementId, label, stageTransform, vrmScene })),
+          };
+        }
+      }
       return parseStudioScene3dCutSource({ scene, characters: {}, legacyBg3d, linkedVrm });
     },
     async applySource(sourceInput, cut, signal, openingPinnedLayer) {
