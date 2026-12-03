@@ -50,9 +50,9 @@ export interface ShaperGen3dVisualProfile {
 export const SHAPER_GEN3D_VISUAL_PROFILES: readonly ShaperGen3dVisualProfile[] = Object.freeze([
   {
     id: "shaper-cel",
-    label: "SHAPER 표준 2단 셀",
+    label: "표준 2단 셀",
     badge: "TCP2 · v3.5 Delight",
-    summary: "SHAPER 기본 2단 셀 음영과 무음영(Delight) 베이스 텍스처로 가장 깔끔한 PSD 밑색·음영 분리를 제공해요.",
+    summary: "기본 2단 셀 음영과 무음영(Delight) 베이스 텍스처로 가장 깔끔한 PSD 밑색·음영 분리를 제공해요.",
     shadeToonyFactor: 0.94,
     shadeShiftFactor: -0.08,
     matcapIntensity: 0.35,
@@ -493,7 +493,7 @@ export function evaluateVrmGen3dShaperPreflight(
     },
     {
       id: "eye-gaze",
-      labelKo: "SHAPER 안구 시선·하이라이트 본",
+      labelKo: "안구 시선·하이라이트 본",
       passed: hasEyeGazeBones,
       detailKo: hasEyeGazeBones ? "leftEye·rightEye 활성 (F10 시선 잠금 호환)" : "안구 본 미감지 (시선 잠금 제한)",
     },
@@ -638,7 +638,7 @@ export const SHAPER_GEN3D_GENERATED_GLB_CATALOG: readonly ShaperGen3dGeneratedGl
   },
   {
     id: "shaper-cel-head-bust", slot: "hair", compatibleSlots: ["hair", "face", "eyes", "eyebrows", "body", "head"],
-    labelKo: "SHAPER 7등신 셀 두상·보브 헤어 마네킹",
+    labelKo: "7등신 셀 두상·보브 헤어 마네킹",
     summaryKo: "tripo3d MCP(Blender 5.2) + glbforge 검증 3D 소재 · 안구 하이라이트·레이어드 보브 헤어·아카데미 칼라 7머티리얼",
     assetUrl: "/assets/3d/shaper/shaper_cel_head_bust.glb",
     relativeDiskPath: "apps/web/public/assets/3d/shaper/shaper_cel_head_bust.glb",
@@ -649,7 +649,7 @@ export const SHAPER_GEN3D_GENERATED_GLB_CATALOG: readonly ShaperGen3dGeneratedGl
   },
   {
     id: "shaper-star-wing-wand", slot: "prop", compatibleSlots: ["prop", "hand-pose"],
-    labelKo: "SHAPER 로맨스 판타지 스타 윙 마법봉",
+    labelKo: "로맨스 판타지 스타 윙 마법봉",
     summaryKo: "tripo3d MCP(Blender 5.2) + glbforge 검증 3D 소품 · 크리스탈 스타 코어·페더 윙·골드 할로 링 4머티리얼",
     assetUrl: "/assets/3d/shaper/shaper_star_wing_wand.glb",
     relativeDiskPath: "apps/web/public/assets/3d/shaper/shaper_star_wing_wand.glb",
@@ -660,7 +660,7 @@ export const SHAPER_GEN3D_GENERATED_GLB_CATALOG: readonly ShaperGen3dGeneratedGl
   },
   {
     id: "shaper-academy-crest-shield", slot: "accessory", compatibleSlots: ["accessory", "outfit", "top", "outer", "bottom", "shoes"],
-    labelKo: "SHAPER 아카데미 엠블럼 룬 실드",
+    labelKo: "아카데미 엠블럼 룬 실드",
     summaryKo: "tripo3d MCP(Blender 5.2) + glbforge 검증 3D 소품 · 히터 실드·쌍검 부조·크림슨 룬 젬 4머티리얼",
     assetUrl: "/assets/3d/shaper/shaper_academy_crest_shield.glb",
     relativeDiskPath: "apps/web/public/assets/3d/shaper/shaper_academy_crest_shield.glb",

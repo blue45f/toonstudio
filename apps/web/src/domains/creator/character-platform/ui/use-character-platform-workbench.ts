@@ -32,8 +32,11 @@ import { useCharacterDocumentBinding } from "./use-character-document-binding";
 import { characterDocumentCompatibilityView } from "../application/character-shaper-document-plan";
 import { projectCharacterGarmentLook } from "../application/character-garment-look-plan";
 import { characterGarmentLookKey } from "../../contracts/character-document-v3/character-garment-look";
+import { characterEyeHighlightLookKey } from "../../contracts/character-document-v3/character-eye-highlight";
+import { useCharacterEyeHighlightRuntime } from "../runtime/use-character-eye-highlight-runtime";
 import { useCharacterDocumentHostRuntime } from "./use-character-document-host-runtime";
-import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource } from "../pose-v3/character-pose-runtime-adapter";
+import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource, type CharacterPoseRuntimeSource } from "../pose-v3/character-pose-runtime-adapter";
+import { isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
 import { sanitizeAvatarForgeState, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { normalizeStudioVrmPoseTranslations } from "../../vrm/studio-vrm-pose-translations";
@@ -79,6 +82,8 @@ export interface CharacterPlatformWorkbenchState {
   readonly authoring: ReturnType<typeof useCharacterAuthoringAuthority>;
   readonly groom: ReturnType<typeof useCharacterGroomRuntime>;
   readonly renderExtras: ReturnType<typeof useCharacterRenderExtras>;
+  /** G10 눈 하이라이트 오버레이 상태(모델이 없으면 null). */
+  readonly eyeHighlight: ReturnType<typeof useCharacterEyeHighlightRuntime>;
   readonly poseRuntime: ReturnType<typeof useCharacterPoseRuntime>;
   readonly hostRuntime: ReturnType<typeof useCharacterDocumentHostRuntime>;
   readonly webRuntime: ReturnType<typeof createCurrentStudioWebAuthoringRuntimePlan>;
@@ -150,10 +155,14 @@ function activeModelId(
 
 function customBones(
   source: unknown,
+  runtime: CharacterPoseRuntimeSource | null,
 ): Record<string, readonly [number, number, number]> {
   if (!source || typeof source !== "object" || Array.isArray(source)) return {};
   const values: Record<string, readonly [number, number, number]> = {};
   for (const [bone, entry] of Object.entries(source)) {
+    // 생성 아바타처럼 가슴 · 목 · 어깨 관절이 없는 리그도 있다. 스폰 포즈가 남긴 그런 관절 회전까지 문서 포즈로
+    // 옮기면 포즈 복원이 관절 누락으로 거절돼 셰이퍼 전체가 잠기므로, 지금 모델에 있는 사람형 관절만 옮긴다.
+    if (!isStudioHumanoidBoneName(bone) || (runtime && !runtime.humanoid.getNormalizedBoneNode(bone))) continue;
     const value = entry && typeof entry === "object" && "rotation" in entry ? entry.rotation : entry;
     if (
       !Array.isArray(value) ||
@@ -291,23 +300,25 @@ export function useCharacterPlatformWorkbench(
     const rotation = yaw === null ? captured.root.rotation
       : new Quaternion().setFromEuler(new Euler(0, yaw, 0)).toArray();
     const garments = projectCharacterGarmentLook(h.wardrobeState, h.costumeState);
+    // 호스트 이력 바인딩의 눈 하이라이트(문서 권한 모드의 런타임 바인딩에는 없다).
+    const eyeHighlight = binding.snapshot.eyeHighlight;
     return validateCharacterDocumentV3({
       ...migrated,
-      look: { ...migrated.look, ...(garments ? { garments } : {}) },
+      look: { ...migrated.look, ...(garments ? { garments } : {}), ...(eyeHighlight ? { eyeHighlight } : {}) },
       recipe: { ...migrated.recipe, slots: { ...migrated.recipe.slots,
         ...(migrated.recipe.slots.hair ? { hair: { ...migrated.recipe.slots.hair,
           overrides: Object.fromEntries(Object.entries(sanitizeAvatarForgeState(h.avatarForgeState ?? createAvatarForgeState()).hair)
             .map(([key, value]) => [`hair.${key}`, value])) } } : {}) } },
       pose: {
         ...migrated.pose,
-        bones: { ...captured.bones, ...quaternionBones(customBones(h.customBones)) },
+        bones: { ...captured.bones, ...quaternionBones(customBones(h.customBones, runtime)) },
         root: {
           position: [translations?.[0] ?? captured.root.position[0], typeof h.customYOffset === "number" && Number.isFinite(h.customYOffset) ? h.customYOffset : captured.root.position[1], translations?.[2] ?? captured.root.position[2]],
           rotation: [rotation[0], rotation[1], rotation[2], rotation[3]],
         },
       },
     });
-  }, [document, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState]);
+  }, [document, h.avatarForgeState, h.vrm, h.customBones, h.customYOffset, h.poseTranslations, h.bodyRotation, modelBaseYaw, h.wardrobeState, h.costumeState, binding.snapshot.eyeHighlight]);
   const sourceFingerprint = useMemo(() => JSON.stringify({
     model: documentV3Projection.model,
     compatibility: documentV3Projection.compatibility,
@@ -315,6 +326,7 @@ export function useCharacterPlatformWorkbench(
     deformation: documentV3Projection.deformation,
     colors: documentV3Projection.look.colors,
     garments: characterGarmentLookKey(documentV3Projection.look.garments),
+    eyeHighlight: characterEyeHighlightLookKey(documentV3Projection.look.eyeHighlight),
     expression: documentV3Projection.expression,
     pose: { root: documentV3Projection.pose.root, bones: documentV3Projection.pose.bones, poseId: documentV3Projection.pose.poseId },
     transparent: documentV3Projection.output.transparent,
@@ -364,6 +376,7 @@ export function useCharacterPlatformWorkbench(
   });
   const hostRuntime = useCharacterDocumentHostRuntime({ h, binding, current: document, authoring });
   const renderExtras = useCharacterRenderExtras({ h, document: documentV3, enabled: authoring.hydrated });
+  const eyeHighlight = useCharacterEyeHighlightRuntime({ h, look: documentV3.look.eyeHighlight, enabled: authoring.hydrated });
   const groom = useCharacterGroomRuntime({
     h, document: documentV3, modelKey: modelId, enabled: authoring.hydrated,
     originalHairMaterial: binding.profile.originalHairColors?.dominantMaterial,
@@ -608,6 +621,7 @@ export function useCharacterPlatformWorkbench(
     authoring,
     groom,
     renderExtras,
+    eyeHighlight,
     poseRuntime,
     hostRuntime,
     webRuntime,

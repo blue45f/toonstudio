@@ -143,7 +143,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
       </div>
 
       <div data-testid="shaper-parts-modifier-guide" className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-line bg-panel/60 px-2.5 py-1.5 text-[0.6rem] text-fg-3">
-        <span className="font-semibold text-fg-2">SHAPER 0.2s 모핑 (p={morphSample.power}) · Crease FNV-1a #{seamVertexHash.hash.toString(16).slice(0, 6)}</span>
+        <span className="font-semibold text-fg-2">파츠 교체 0.2초 모핑 (p={morphSample.power}) · Crease FNV-1a #{seamVertexHash.hash.toString(16).slice(0, 6)}</span>
         <span className="font-mono text-accent">{modifierLabel}</span>
       </div>
 

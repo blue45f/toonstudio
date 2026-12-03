@@ -23,6 +23,7 @@ scope.addEventListener("message", (event: MessageEvent<unknown>) => {
       createHairLayer: request.createHairLayer,
       extractedLines: request.extractedLines,
       garmentRegions: request.garmentRegions,
+      eyeHighlight: request.eyeHighlight,
     });
     post({ version: CHARACTER_PSD_WORKER_VERSION, kind: "result", requestId: request.requestId, blob, receipt });
   } catch {

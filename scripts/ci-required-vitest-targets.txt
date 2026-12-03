@@ -953,6 +953,7 @@ scripts/audit-brush-filter-visual-uniqueness.test.mjs
 scripts/bg3d-preserving-acl-contract.test.mjs
 scripts/bootstrap-empty-production-database.test.mjs
 scripts/browser-core-entry-isolation.test.ts
+scripts/check-derived-code-isolation.test.mjs
 scripts/check-product-tour-remotion-chunks.test.mjs
 scripts/check-studio-eager-graph.test.mjs
 scripts/ci-core-regression-shards.test.mjs

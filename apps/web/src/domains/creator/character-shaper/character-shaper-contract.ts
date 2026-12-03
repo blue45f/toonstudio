@@ -22,6 +22,7 @@ import type {
   AvatarForgeHairStyle,
   AvatarForgeSemanticFaceMorphId,
 } from "../vrm/studio-vrm-avatar-forge";
+import type { CharacterEyeHighlightLookV3 } from "../contracts/character-document-v3/character-eye-highlight";
 import type { CostumeSlot } from "../vrm/studio-vrm-costume";
 import type { StudioVrmSemanticFaceMorphProvider } from "../vrm/studio-vrm-semantic-face-morph";
 import type { WardrobeSlot } from "../vrm/studio-vrm-wardrobe";
@@ -403,6 +404,8 @@ export interface CharacterHostSnapshot {
   readonly handSide: CharacterHandSide;
   readonly lastHandPoseType: CharacterHandPoseType | null;
   readonly handPoseTypes?: Readonly<Partial<Record<"left" | "right", CharacterHandPoseType>>>;
+  /** G10 눈 하이라이트. 호스트 이력 바인딩은 자기 세션 값을, V3 문서 바인딩은 `look.eyeHighlight` 를 싣는다. */
+  readonly eyeHighlight?: CharacterEyeHighlightLookV3;
 }
 
 /* -------------------------------------------------------------------------- */

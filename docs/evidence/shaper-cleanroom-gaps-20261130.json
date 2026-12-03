@@ -161,7 +161,7 @@
         "reallyMissing": true,
         "sourceSupportsClaim": true
       },
-      "status": "2026-11-30 변경에서 PSD 경로의 바이너리 유래 함수(휘도 반전 선화 추출, 헤어 3-레이어 그룹·계획)와 그 옵션·문구, '헤어 (SHAPER 3-Layer)' 그룹명, 워크벤치의 'SHAPER 휘도 반전 선화 추출' 체크박스를 지웠다. 그래서 위 목록의 character-shaper-psd-assembly.ts(PsdWriter)와 CharacterPlatformWorkbench.tsx:580 항목은 해소됐다. 나머지 모듈은 저장소 소유자의 판단을 기다린다."
+      "status": "2026-11-30 변경에서 PSD 경로의 바이너리 유래 함수(휘도 반전 선화 추출, 헤어 3-레이어 그룹·계획)와 그 옵션·문구, '헤어 (SHAPER 3-Layer)' 그룹명, 워크벤치의 'SHAPER 휘도 반전 선화 추출' 체크박스를 지웠다. 그래서 위 목록의 character-shaper-psd-assembly.ts(PsdWriter)와 CharacterPlatformWorkbench.tsx:580 항목은 해소됐다. 나머지 모듈은 저장소 소유자의 판단을 기다린다. 2026-12-03: 소유자가 클린룸 재작성을 골랐다. 설계 1~3(격리 래칫 scripts/check-derived-code-isolation.mjs, 시험 전용 모듈 7개와 그 시험 삭제, 사용자 문구의 SHAPER 표기 교체)을 했고, 진행과 한계는 docs/reports/shaper-cleanroom-gap-analysis-2026-11-30.md 「진행」의 G07 항목에 있다. 살아 있는 모듈의 재도출(설계 4)은 남아 있다."
     },
     {
       "id": "G08",

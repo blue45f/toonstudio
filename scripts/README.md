@@ -44,11 +44,11 @@
   - 세부 배포·승인 절차는 [`DEPLOY.md`](../DEPLOY.md)와 [`docs/operations/ai-deployment-quickstart.md`](../docs/operations/ai-deployment-quickstart.md)를 따른다.
 
 ### 2.2 아키텍처 · 래칫 · 저장소 위생 (`architecture-ratchet`)
-- **주요 진입점**: `validate-architecture.mjs`, `validate-source-layout.mjs`, `validate-app-boundaries.mjs`, `check-source-file-size.mjs`, `check-studio-eager-graph.mjs`, `check-unconnected-code.mjs`, `check-package-scripts-catalog.mjs`, `audit-repo-hygiene.mjs`
+- **주요 진입점**: `validate-architecture.mjs`, `validate-source-layout.mjs`, `validate-app-boundaries.mjs`, `check-source-file-size.mjs`, `check-studio-eager-graph.mjs`, `check-derived-code-isolation.mjs`, `check-unconnected-code.mjs`, `check-package-scripts-catalog.mjs`, `audit-repo-hygiene.mjs`
 - **추천 명령**:
   - `pnpm run validate:architecture` / `pnpm run validate:app-boundaries` / `pnpm run validate:source-layout`
   - `pnpm run check:package-scripts-catalog` / `pnpm run test:package-scripts-catalog`
-  - `pnpm run check:source-file-size` / `pnpm run check:studio-eager-graph` / `pnpm run check:unconnected-code:gate`
+  - `pnpm run check:source-file-size` / `pnpm run check:studio-eager-graph` / `pnpm run check:derived-code-isolation` / `pnpm run check:unconnected-code:gate`
   - `pnpm run audit:repo-hygiene:check` / `pnpm run test:repo-hygiene`
 
 ### 2.3 타입 · 빌드 · 번들 · 공급망 (`typecheck-build-bundle`)

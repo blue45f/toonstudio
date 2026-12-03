@@ -1,3 +1,4 @@
+import type { CharacterEyeHighlightLookV3 } from "../contracts/character-document-v3/character-eye-highlight";
 import type { CharacterGarmentLookV3 } from "../contracts/character-document-v3/character-garment-look";
 import type { CharacterSurfaceInkDocument } from "../contracts/character-document-v3/character-surface-ink";
 import type { StudioLtInsertLayers } from "../lt-convert/studio-lt-raster-output";
@@ -120,6 +121,11 @@ export interface CharacterShaperBinding {
   commitColor(target: keyof CharacterRecipe["colors"], color: string | null): void;
   /** G09: 의상 부위별 색 · 무늬를 저작 문서 한 단계로 확정한다(문서 권한 모드). 없으면 편집기가 호스트를 바로 바꾼다. */
   commitGarmentLook?(garments: CharacterGarmentLookV3 | undefined, label: string): { readonly ok: boolean; readonly reason: string | null };
+  /**
+   * G10: 눈 하이라이트 설정을 실행 취소 한 단계로 확정한다. 호스트 이력 바인딩은 자기 기록에, V3 문서 바인딩은 저작 문서
+   * `look.eyeHighlight` 에 쓴다. 현재 값은 `snapshot.eyeHighlight` 로 읽는다.
+   */
+  commitEyeHighlight?(look: CharacterEyeHighlightLookV3, label: string): { readonly ok: boolean; readonly reason: string | null };
   /**
    * Shaper-grade pure session twin (recommend / photo pose / mirror / save).
    * Optional so lightweight test harnesses stay small; production binding always provides these.

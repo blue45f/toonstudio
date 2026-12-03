@@ -62,7 +62,7 @@ const PSD_PROGRESS_LABELS: Readonly<Record<string, string>> = {
   shadow: "음영", highlight: "하이라이트", "surface-paint": "표면 드로잉",
   "mask-face": "얼굴 마스크", "mask-eyes": "눈 마스크", "mask-hair": "머리카락 마스크",
   "mask-skin": "피부 마스크", "mask-top": "상의 마스크", "mask-bottom": "하의 마스크",
-  "mask-shoes": "신발 마스크", "mask-accessory": "액세서리 마스크",
+  "mask-shoes": "신발 마스크", "mask-accessory": "액세서리 마스크", "eye-highlight": "눈 하이라이트",
 };
 
 const BUTTON = cn(

@@ -25,12 +25,7 @@ import { mergeAvatarForgeHair } from "../vrm/studio-vrm-hair-sections";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { EXPRESSION_PRESETS } from "../studio-pose-presets";
-import {
-  applyAvatarForgeBodyPreset,
-  createAvatarForgeState,
-  sanitizeAvatarForgeState,
-  setAvatarForgeSemanticFaceMorph,
-} from "../vrm/studio-vrm-avatar-forge";
+import { applyAvatarForgeBodyPreset, createAvatarForgeState, sanitizeAvatarForgeState, setAvatarForgeSemanticFaceMorph } from "../vrm/studio-vrm-avatar-forge";
 import { STUDIO_VRM_PROPORTION_PRESETS } from "../vrm/studio-vrm-proportion-core";
 import { createPropInstance } from "../vrm/studio-vrm-props";
 import { applyWardrobeItemSelection, applyWardrobeSet, createWardrobeEquip, selectableWardrobeSetById } from "../vrm/studio-vrm-wardrobe";
@@ -52,6 +47,7 @@ import {
   shaperCharacterFromRecipe,
 } from "./character-shaper-grade-bridge";
 import { linkCharacterPresetInkHistory, useCharacterShaperHistory } from "./useCharacterShaperHistory";
+import { useCharacterEyeHighlightSession } from "./character-eye-highlight-session";
 import { CHARACTER_SHAPER_COLOR_LABELS as COLOR_LABELS, CHARACTER_SHAPER_EMPTY_SNAPSHOT as EMPTY_SNAPSHOT } from "./character-binding-defaults";
 
 import type { ShaperCharacter, ShaperImage } from "./character-shaper-grade";
@@ -348,7 +344,9 @@ export function useCharacterShaperBinding(
     [status, derivedSnapshot],
   );
   const activePreview = previewRef.current?.modelId === modelId ? previewRef.current : null;
-  const snapshot = activePreview?.snapshot ?? derivedSnapshot;
+  const eyeHighlight = useCharacterEyeHighlightSession({ modelId, busyRef, snapshot: activePreview?.snapshot ?? derivedSnapshot,
+    record: (label, link) => pushHistory(label, captureHostState(), link) }); // G10: 스냅숏 밖 세션 값 — 확정 한 번이 기록 한 단계
+  const snapshot = eyeHighlight.snapshot;
   const recipe = activePreview?.recipe ?? derivedRecipe;
 
   useEffect(() => {
@@ -1080,6 +1078,7 @@ export function useCharacterShaperBinding(
     commitSemanticMorphs,
     commitHairParams,
     commitColor,
+    commitEyeHighlight: eyeHighlight.commit,
     applyGradeRecommend,
     applyGradePoseFromImage,
     mirrorGradePose,
@@ -1116,6 +1115,7 @@ export function useCharacterShaperBinding(
     commitSemanticMorphs,
     commitHairParams,
     commitColor,
+    eyeHighlight.commit,
     applyGradeRecommend,
     applyGradePoseFromImage,
     mirrorGradePose,

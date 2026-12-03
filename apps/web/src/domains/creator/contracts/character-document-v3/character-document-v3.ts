@@ -18,6 +18,7 @@ import {
   type CharacterGeometryStrokeDocument,
 } from "./character-geometry-stroke";
 import { sanitizeCharacterGarmentLook, type CharacterGarmentLookV3 } from "./character-garment-look";
+import { sanitizeCharacterEyeHighlightLook, type CharacterEyeHighlightLookV3 } from "./character-eye-highlight";
 import {
   validateCharacterPoseDocumentV3,
   type CharacterPoseDocumentV3,
@@ -148,6 +149,8 @@ export interface CharacterDocumentV3 {
     readonly materialOverrides: readonly CharacterMaterialOverrideV3[];
     /** G09 의상 부위별 색 · 무늬(추가형 선택 필드 — 없으면 모든 부위가 옷 색을 따른다). */
     readonly garments?: CharacterGarmentLookV3;
+    /** G10 눈 하이라이트(추가형 선택 필드 — 없으면 하이라이트를 그리지 않는다). */
+    readonly eyeHighlight?: CharacterEyeHighlightLookV3;
   };
   readonly expression: CharacterExpressionStateV2;
   readonly pose: CharacterPoseDocumentV3;
@@ -271,7 +274,9 @@ function validateLook(input: CharacterDocumentV3["look"]): CharacterDocumentV3["
     return Object.freeze({ ...override });
   });
   const garments = sanitizeCharacterGarmentLook(input.garments);
-  return Object.freeze({ colors: Object.freeze(colors), materialOverrides: Object.freeze(overrides), ...(garments ? { garments } : {}) });
+  const eyeHighlight = sanitizeCharacterEyeHighlightLook(input.eyeHighlight);
+  return Object.freeze({ colors: Object.freeze(colors), materialOverrides: Object.freeze(overrides), ...(garments ? { garments } : {}),
+    ...(eyeHighlight ? { eyeHighlight } : {}) });
 }
 
 function validateSurfacePaint(

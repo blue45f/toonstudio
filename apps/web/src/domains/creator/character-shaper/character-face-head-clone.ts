@@ -16,6 +16,7 @@
  */
 import * as THREE from "three";
 
+import { isCharacterEyeHighlightOverlay } from "../character-platform/runtime/character-eye-highlight-surfaces";
 import { resolveStudioVrmAdaptiveFaceSourceGeometry } from "../vrm/studio-vrm-adaptive-face-deformer";
 import {
   createStudioVrmAvatarForgeFaceController,
@@ -204,7 +205,7 @@ export function buildCharacterFaceHeadClone(vrm: VRM, faceController: CharacterF
   let nodeMaterial = false;
   vrm.scene.traverse((object) => {
     const mesh = object as THREE.SkinnedMesh;
-    if (!mesh.isSkinnedMesh || !mesh.skeleton || isGenerated(mesh)) return;
+    if (!mesh.isSkinnedMesh || !mesh.skeleton || isGenerated(mesh) || isCharacterEyeHighlightOverlay(mesh)) return;
     if (!(mesh.skeleton.bones as readonly THREE.Object3D[]).includes(liveRawHead)) return;
     if (headDominatedCount(mesh, headSubtree) < HEAD_MIN_VERTICES) return;
     if (materialList(mesh.material).some(isCharacterFaceNodeMaterial)) nodeMaterial = true;

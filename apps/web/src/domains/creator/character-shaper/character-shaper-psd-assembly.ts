@@ -6,6 +6,7 @@ import { partitionCharacterPsdCoverage, trapCharacterPsdCoverageUnderLine } from
 import { clearCharacterPsdHairPixels, separateCharacterPsdHair, withoutCharacterPsdHair } from "./character-shaper-psd-hair";
 import { validateCharacterPsdPasses, CHARACTER_PSD_MAX_OUTPUT_BYTES } from "./character-shaper-psd-worker-protocol";
 import { splitCharacterGarmentRegions, type CharacterGarmentRegionLegendEntry } from "./character-psd-garment-regions";
+import { CHARACTER_PSD_EYE_HIGHLIGHT_LAYER_NAME, type CharacterPsdCroppedLayer } from "./character-psd-eye-highlight";
 
 import type { CharacterPsdExportReceipt, CharacterSemanticPass, CharacterSemanticPassId } from "./character-shaper-contract";
 
@@ -26,6 +27,12 @@ export interface BuildCharacterSemanticPsdOptions {
   readonly extractedLines?: boolean;
   /** G09: legend of the `garment-regions` pass. 「상의」·「하의」·「신발」 flats split into their garment regions. */
   readonly garmentRegions?: readonly CharacterGarmentRegionLegendEntry[];
+  /**
+   * G10: 눈 하이라이트 오버레이만 그린 픽셀(잘린 레이어). 「캐릭터」 색 묶음의 맨 위에 보통(Normal) 레이어로 둔다 —
+   * 뷰포트가 흰 하이라이트를 알파로 덮어 그리므로 보통 합성이 미리보기와 같은 그림이 되고, 레이어 색을 바꿔도
+   * 아래 색과 섞이지 않고 그 색으로 보인다. 선화는 그 위에 남는다.
+   */
+  readonly eyeHighlight?: CharacterPsdCroppedLayer;
 }
 export interface CharacterSemanticPsdResult {
   readonly blob: Blob;
@@ -163,7 +170,7 @@ function firstVisibleRaster(layers: readonly Layer[]): Layer["imageData"] {
 /**
  * Assemble the passes into one PSD in the order a colourist expects to find them:
  * line art (3D pen → inner lines → outer contour) → hidden extraction references → isolated
- * character (hair → highlight → shadow → flats) → hidden Beauty. The colour passes are captured
+ * character (eye highlight → hair → highlight → shadow → flats) → hidden Beauty. The colour passes are captured
  * without any line draw, so the line layers sit on top of clean flats and can be switched off or
  * recoloured on their own. Colour layers are opaque within their owned regions; a parent raster
  * mask applies the clean silhouette (flat alpha) once. Normal isolated groups and byte/sRGB Multiply/Screen follow W3C Compositing Level 1.
@@ -179,7 +186,7 @@ export function buildCharacterSemanticPsd(
   options: BuildCharacterSemanticPsdOptions,
 ): CharacterSemanticPsdResult {
   if (passes.length === 0) throw new Error("PSD로 저장할 렌더 패스가 없어요.");
-  validateCharacterPsdPasses(passes, skipped, options.title);
+  validateCharacterPsdPasses(passes, skipped, options.title, options.eyeHighlight);
   const { width, height } = passes[0];
   const byId = new Map<CharacterSemanticPassId, CharacterSemanticPass>();
   for (const pass of passes) {
@@ -318,6 +325,11 @@ export function buildCharacterSemanticPsd(
   }
   if (flatChildren.length > 0) {
     colourGroups.push(group(CHARACTER_PSD_GROUP_NAMES.flats, "normal", flatChildren));
+  }
+  const eye = options.eyeHighlight;
+  if (eye) {
+    colourGroups.unshift({ name: CHARACTER_PSD_EYE_HIGHLIGHT_LAYER_NAME, top: eye.top, left: eye.left, bottom: eye.top + eye.height,
+      right: eye.left + eye.width, opacity: 1, blendMode: "normal", imageData: { width: eye.width, height: eye.height, data: eye.rgba } });
   }
   if (coverage) {
     children.push({ ...group(CHARACTER_PSD_GROUP_NAMES.character, "normal", colourGroups),
