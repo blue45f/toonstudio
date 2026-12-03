@@ -205,7 +205,7 @@ describe("global book search and saved sources", () => {
     for (const provider of ["openlibrary", "googlebooks", "openbd"]) {
       const scope = container.querySelector(`.research-source--${provider}`);
       expect(scope, `${provider} 정체성 스코프가 없다`).toBeTruthy();
-      expect(scope?.querySelector(".resource-source-cover")).toBeTruthy();
+      expect(scope?.querySelector("p > span.resource-source-cover[aria-hidden='true']")).toBeTruthy();
     }
     expect(screen.getByText(/전 세계 도서 서지를 모은 열린 도서관에서 작품과 판본을 찾아요/u)).toBeTruthy();
     expect(screen.getByText(/Google 도서 검색으로 전 세계 책의 서지와 미리보기를 찾아요/u)).toBeTruthy();
