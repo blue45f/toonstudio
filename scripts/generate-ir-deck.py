@@ -253,7 +253,7 @@ class Deck:
         self.note(caps["local-first"]["body"])
 
         self.page(21, "비즈니스 모델 — 기본 무료 + AI 크레딧", "개인 구독 월 9,900원 · 팀 5석 29,000원 · 팀 15석 79,000원(2027년 6월 과금 시작) · 마켓은 향후 계획")
-        self.cards([(x["tier"], x["body"]) for x in d["businessModel"]], columns=2, height=4.3, size=15.5)
+        self.cards([(x["tier"], x["body"]) for x in d["businessModel"]], columns=2, y=2.4, height=4.5, size=14)
 
         self.page(22, "고객 검증은 전문가·제작팀부터 시작합니다", "도입 실적이 아닌 계획이며, 교육기관은 확대 검토 단계입니다.")
         self.cards([(x["title"], x["body"]) for x in d["gtm"]], height=3.0, size=17)
