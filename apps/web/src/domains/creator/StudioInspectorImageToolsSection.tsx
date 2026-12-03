@@ -8,6 +8,7 @@ import { studioWorkspaceDocumentIdentity } from "./studio-workspace-route";
 import { executeStudioInspectorArmedChange, executeStudioInspectorArmedToggle } from "./studio-inspector-tool-transition";
 import { LIQUIFY_RADIUS_RANGE, LIQUIFY_STRENGTH_RANGE } from "./studio-liquify-contract";
 import { updateStudioLiquifyStrokeDynamics, useStudioLiquifyStrokeDynamics } from "./liquify/studio-liquify-stroke-dynamics-store";
+import { studioLiquifyAdjustHandler, useStudioLiquifyAdjustPercent } from "./liquify/studio-liquify-adjust-store";
 import {
   StudioAiColorizePanel,
   StudioOnnxLineExtractPanel, StudioColorPalettePanel, StudioFloodFillPanel, StudioAutoColorHintsPanel,
@@ -21,6 +22,7 @@ import {
   expandContractSelection, rotateSelection, flipSelection, translateSelection, scaleSelection, isSelectionUsable,
 } from "./studio-selection-tools";
 import { StudioGapRepairPenControl } from "./selection/StudioGapRepairPenControl";
+import { useStudioSelectionBorderDraw } from "./selection/useStudioSelectionBorderDraw";
 import { StudioBgRemoveButton } from "./StudioBgRemoveButton";
 import { StudioRasterVectorizeButton } from "./StudioRasterVectorizeButton";
 import { StudioAiColorizeExtras } from "./ai/StudioAiColorizeExtras";
@@ -101,6 +103,10 @@ export function StudioInspectorSelectedImageTools({
   } = model;
   const personalImageRoute = useStudioPersonalImageRoute();
   const liquifyStrokeDynamics = useStudioLiquifyStrokeDynamics();
+  const drawSelectionBorder = useStudioSelectionBorderDraw(model);
+  const liquifyAdjustPercent = useStudioLiquifyAdjustPercent(selected?.type === "image" ? selected.src : undefined);
+  // 효과 양 0% 상태는 원본 그대로라 복원·매끄럽게 할 변위가 없다(효과 양만 다시 올릴 수 있다).
+  const refineLiquifyWarp = liquifyAdjustPercent > 0 ? model.refineLiquifyStroke : undefined;
   if (!selected) return null;
   return (
     <>
@@ -480,6 +486,7 @@ export function StudioInspectorSelectedImageTools({
                           flipX={selected.flipped === true}
                           flipY={selected.flippedY === true}
                           busy={pixelBusy}
+                          onDrawBorder={selectedWorkAssetDestructiveEditReason ? undefined : drawSelectionBorder} drawColor={color}
                           onCommitSelection={(next, intent) => {
                             clearPolyLassoDraft();
                             commitPixelSelectionState(
@@ -579,8 +586,10 @@ export function StudioInspectorSelectedImageTools({
                           momentum={liquifyStrokeDynamics.momentum}
                           onDistortionChange={(distortion) => updateStudioLiquifyStrokeDynamics({ distortion })}
                           onMomentumChange={(momentum) => updateStudioLiquifyStrokeDynamics({ momentum })}
-                          onReconstruct={model.refineLiquifyStroke && (() => model.refineLiquifyStroke?.("reconstruct"))}
-                          onSmooth={model.refineLiquifyStroke && (() => model.refineLiquifyStroke?.("smooth"))}
+                          onReconstruct={refineLiquifyWarp && (() => refineLiquifyWarp("reconstruct"))}
+                          onSmooth={refineLiquifyWarp && (() => refineLiquifyWarp("smooth"))}
+                          adjustPercent={liquifyAdjustPercent}
+                          onAdjust={model.refineLiquifyStroke && studioLiquifyAdjustHandler(model.refineLiquifyStroke)}
                           onOpenTutorial={() => openFeatureTutorial("liquify")}
                         />
                         <StudioHealClonePanel

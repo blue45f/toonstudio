@@ -46,11 +46,15 @@ export function findStudioLiquifySession(
     session.pageId === pageId && session.elementId === element.id && session.resultSrc === element.src) ?? null;
 }
 
-/** 선택 요소가 어떤 세션 상태의 결과 그대로이고 되돌릴 변위가 남아 있을 때만 복원·매끄럽게를 연다. */
+/**
+ * 선택 요소가 어떤 세션 상태의 결과 그대로이고 되돌릴 변위가 남아 있거나, 효과 양으로 만든 상태라 다시
+ * 올릴 수 있을 때만 복원·매끄럽게·효과 양을 연다.
+ */
 export function studioLiquifySessionCanRefine(
   sessions: readonly StudioLiquifyRefinementSession[],
   pageId: string,
   element: SessionElement,
 ): boolean {
-  return findStudioLiquifySession(sessions, pageId, element)?.hasDisplacement === true;
+  const session = findStudioLiquifySession(sessions, pageId, element);
+  return session?.hasDisplacement === true || session?.adjust !== undefined;
 }

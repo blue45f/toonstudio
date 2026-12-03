@@ -116,6 +116,9 @@ const LIQUIFY_MODE_PRESENTATIONS: readonly LiquifyModePresentation[] = [
   },
 ] as const;
 
+/** 효과 양 슬라이더(%): 0 이면 원본, 100 이면 효과를 처음 받은 그대로. */
+const LIQUIFY_ADJUST_PERCENT_RANGE = { min: 0, max: 100, step: 5 } as const;
+
 export type StudioLiquifyPanelProps = {
   /** 현재 왜곡 브러시가 무장(켜짐) 상태인지. */
   active: boolean;
@@ -153,6 +156,9 @@ export type StudioLiquifyPanelProps = {
   /** 누적 displacement 세션이 준비된 호출부에서만 제공한다. */
   onReconstruct?: () => void;
   onSmooth?: () => void;
+  /** 효과 양(%, Procreate Adjust 의 Amount). 끄는 동안은 화면만 바꾸고 손을 뗄 때 한 번 onAdjust 로 넘긴다. */
+  adjustPercent?: number;
+  onAdjust?: (percent: number) => void;
   onOpenTutorial?: () => void;
 };
 
@@ -183,6 +189,8 @@ export function StudioLiquifyPanel({
   onTogglePressureStrength,
   onReconstruct,
   onSmooth,
+  adjustPercent = 100,
+  onAdjust,
   onOpenTutorial,
 }: StudioLiquifyPanelProps): ReactElement {
   const titleId = useId();
@@ -318,7 +326,7 @@ export function StudioLiquifyPanel({
         </p>
       ) : null}
 
-      {onReconstruct || onSmooth ? (
+      {onReconstruct || onSmooth || onAdjust ? (
         <div>
           <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">
             {t("studio.liquifyRefine.heading", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.heading"])}
@@ -351,6 +359,24 @@ export function StudioLiquifyPanel({
               </StudioPanelChip>
             ) : null}
           </div>
+          {onAdjust ? (
+            <div className="mt-1.5">
+              <StudioSliderRow
+                label={t("studio.liquifyRefine.adjust", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.adjust"])}
+                min={LIQUIFY_ADJUST_PERCENT_RANGE.min}
+                max={LIQUIFY_ADJUST_PERCENT_RANGE.max}
+                step={LIQUIFY_ADJUST_PERCENT_RANGE.step}
+                value={adjustPercent}
+                onChange={() => undefined}
+                onCommit={onAdjust}
+                disabled={locked}
+                formatReadout={(draft) => `${draft}%`}
+              />
+              <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3 text-pretty">
+                {t("studio.liquifyRefine.adjustHint", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.adjustHint"])}
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

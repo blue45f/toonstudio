@@ -123,4 +123,28 @@ describe("StudioLiquifyPanel", () => {
     expect((screen.getByRole("slider", { name: /흐트러짐/ }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("slider", { name: /관성/ }) as HTMLInputElement).disabled).toBe(true);
   });
+
+  it("효과 양은 연결된 호출부에서만 슬라이더로 보이고 끄는 동안은 넘기지 않다가 손을 뗄 때 한 번 넘긴다", () => {
+    const onAdjust = vi.fn();
+    const { rerender } = render(<StudioLiquifyPanel {...props({ onReconstruct: vi.fn() })} />);
+    expect(screen.queryByRole("slider", { name: /효과 양/ })).toBeNull();
+    // 0% 상태처럼 복원·매끄럽게 없이 효과 양만 연결돼도 다듬기 줄이 보인다.
+    rerender(<StudioLiquifyPanel {...props({ adjustPercent: 100, onAdjust })} />);
+    expect(screen.getByText("변위 다듬기")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /원형 복원/ })).toBeNull();
+    expect(screen.getByText(/다시 오른쪽으로 끌면 되살아나요/)).toBeTruthy();
+    const slider = screen.getByRole("slider", { name: /효과 양/ }) as HTMLInputElement;
+    expect(slider.value).toBe("100");
+    expect(screen.getByText("100%")).toBeTruthy();
+
+    fireEvent.change(slider, { target: { value: "40" } });
+    expect(onAdjust).not.toHaveBeenCalled();
+    expect(screen.getByText("40%")).toBeTruthy();
+    fireEvent.pointerUp(slider);
+    expect(onAdjust).toHaveBeenCalledOnce();
+    expect(onAdjust).toHaveBeenCalledWith(40);
+
+    rerender(<StudioLiquifyPanel {...props({ adjustPercent: 40, onAdjust, busy: true })} />);
+    expect((screen.getByRole("slider", { name: /효과 양/ }) as HTMLInputElement).disabled).toBe(true);
+  });
 });

@@ -32,7 +32,7 @@ const NEGLIGIBLE_DISPLACEMENT_PX = 1 / 64;
 
 export interface StudioLiquifySessionRefineRequest {
   readonly mode: StudioLiquifySessionRefineMode;
-  /** 0..1 패널 강도. 0이면 필드를 바꾸지 않는다. */
+  /** 0..1. 복원·매끄럽게는 패널 강도(0이면 필드를 바꾸지 않는다), 효과 양은 기준 필드에 곱할 비율이다. */
   readonly amount: number;
   /** 브러시 반경(자연 px). 매끄럽게의 커널 크기를 정한다. */
   readonly radiusPx: number;
@@ -212,9 +212,10 @@ function smoothField(
 }
 
 /**
- * 패널 강도로 누적 필드 전체를 복원하거나 매끄럽게 한 새 필드. 입력 필드는 바꾸지 않는다.
- * 복원은 모든 변위를 강도만큼 원본 쪽으로 줄이고(100%면 0), 매끄럽게는 브러시 크기 규모로 흐린 필드
- * 쪽으로 강도만큼 옮긴다. 강도가 0이거나 입력이 비정상이면 null.
+ * 패널 강도로 누적 필드 전체를 복원하거나 매끄럽게 한 새 필드, 또는 효과 양 비율만큼 둔 새 필드. 입력
+ * 필드는 바꾸지 않는다. 복원은 모든 변위를 강도만큼 원본 쪽으로 줄이고(100%면 0), 매끄럽게는 브러시 크기
+ * 규모로 흐린 필드 쪽으로 강도만큼 옮긴다. 효과 양(adjust)은 받은 기준 필드에 비율을 곱한다(0이면 변위 0,
+ * 1이면 기준 그대로). 복원·매끄럽게의 강도가 0이거나 입력이 비정상이면 null.
  */
 export function refineStudioLiquifySessionField(
   field: LiquifyDisplacementField,
@@ -222,18 +223,23 @@ export function refineStudioLiquifySessionField(
   canvasWidth: number,
   canvasHeight: number,
 ): LiquifyDisplacementField | null {
-  const amount = Number.isFinite(request.amount) ? Math.min(1, Math.max(0, request.amount)) : 0;
-  if (amount <= 0 || !(canvasWidth > 0) || !(canvasHeight > 0)) return null;
+  if (!Number.isFinite(request.amount) || !(canvasWidth > 0) || !(canvasHeight > 0)) return null;
+  const amount = Math.min(1, Math.max(0, request.amount));
+  const adjusting = request.mode === "adjust";
+  if (!adjusting && amount <= 0) return null;
   if (request.mode === "smooth") return smoothField(field, amount, request.radiusPx, canvasWidth, canvasHeight);
   const out = allocateField(field.originX, field.originY, field.width, field.height);
   if (!out) return null;
-  const keep = 1 - amount;
+  const keep = adjusting ? amount : 1 - amount;
   for (let index = 0; index < field.dx.length; index += 1) {
     out.dx[index] = (field.dx[index] ?? 0) * keep;
     out.dy[index] = (field.dy[index] ?? 0) * keep;
   }
-  snapNegligible(out.dx);
-  snapNegligible(out.dy);
+  // 효과 양 100% 는 기준과 똑같아야 해서 작은 변위를 0 으로 붙이는 것은 복원만 한다.
+  if (!adjusting) {
+    snapNegligible(out.dx);
+    snapNegligible(out.dy);
+  }
   return out;
 }
 
