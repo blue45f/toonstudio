@@ -1,5 +1,5 @@
 /**
- * Sumi 브러시 랩 Wave 37 경쟁사 1:1 패리티 브러시 품질 고도화 커널.
+ * 스탬프 간격·끝선·강모·습식·스머지의 품질을 측정하는 결정적 커널.
  *
  * 기존 스탬프/보간/물리 강모/습식/스머지 파이프라인의 5대 핵심 한계를 해결하는 순수 결정적 수식:
  * 1. 구심(Centripetal, alpha=0.5) Catmull-Rom 스플라인 + 곡률·반경 변화율 적응형 스탬프 보간:
@@ -531,7 +531,7 @@ export function evaluateCentrifugalBristleTurnSplayAndTilt(params: {
 }
 
 /**
- * 4. Rebelle 7급 모세관 꽃양배추 엣지 링(Capillary Cauliflower) + 종이 골 과립 침전(Granulation) 커널.
+ * 4. 모세관 꽃양배추 엣지 링(Capillary Cauliflower) + 종이 골 과립 침전(Granulation) 커널.
  */
 export function evaluateCapillaryCauliflowerAndGranulation(params: {
   readonly wetness01: number;
@@ -610,7 +610,7 @@ export function evaluateCapillaryCauliflowerAndGranulation(params: {
 }
 
 /**
- * 5. Krita/CSP급 양방향 물감 픽업 스머지 리저버 및 강모 갈퀴(Rake) 미세 고랑 음영 커널.
+ * 5. 양방향 물감 픽업 스머지 리저버 및 강모 갈퀴(Rake) 미세 고랑 음영 커널.
  */
 export function evaluateAnisotropicSmudgeReservoirAndRake(params: {
   readonly brushLoadRgb: Rgb;

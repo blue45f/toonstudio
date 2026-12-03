@@ -9,7 +9,7 @@
 import {
   evaluateCentripetalCatmullCurvatureAdaptiveStamps,
   evaluateSubpixelDualEnvelopeLineartAA,
-} from "../../engine/brush-engine/competitor-wave37-kernels";
+} from "../../engine/brush-engine/physical-stroke-quality-kernels";
 import { evaluateBrushLabLinkedInkBarycentricSuite } from "../../engine/brush-engine/linked-ink-barycentric";
 
 export type WebtoonBrushGenreId =
