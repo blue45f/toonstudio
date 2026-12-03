@@ -1,7 +1,7 @@
 {
   "schemaVersion": "toonstudio.config-catalog.v1",
   "status": "current",
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-03",
   "policy": {
     "rootJsonPinning": "기존 루트 config/*.json 20종은 앱 소스·계약 테스트·SHA-256 감사 증거·CI 워크플로가 고정 경로로 직접 읽으므로 호환성을 위해 루트 경로를 유지하고 본 카탈로그로 전수 색인한다.",
     "newConfigPlacement": "신규 도메인 설정은 가능한 한 하위 디렉터리(config/deployment/, config/blender/, config/env/, config/playwright/ 등)에 둔다. 루트 JSON과 requireExplicitEntries=true 그룹(deployment)의 모든 JSON은 entries에 목적·consumers를 명시 등록해야 한다.",
@@ -120,6 +120,18 @@
       ],
       "pathPinned": true,
       "pinReason": "pre-commit·pre-push 다중 AI 네이밍 위생 게이트 단일 기준선"
+    },
+    {
+      "path": "config/derived-code-isolation-ratchet.json",
+      "group": "ratchets",
+      "purpose": "바이너리 유래 코드 격리 래칫 기준선(금지 export 가져오기·바이너리 토큰·분석 표기·상표 문구, G07)",
+      "consumers": [
+        "scripts/check-derived-code-isolation.mjs",
+        "scripts/check-derived-code-isolation.test.mjs",
+        "scripts/validate-architecture.mjs"
+      ],
+      "pathPinned": true,
+      "pinReason": "validate:architecture 격리 래칫 단일 기준선(Git 이력 대비 증가 거부)"
     },
     {
       "path": "config/config-catalog.json",

@@ -196,17 +196,17 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
       </fieldset> : null}
       {shaperDiamondMesh ? <div data-testid="shaper-groom-hybrid-inspector" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-xs text-fg-2">
         <div className="flex items-center justify-between font-semibold text-fg">
-          <span>{t("studio.character.groom.shaperHybridTitle", "SHAPER 50:50 하이브리드 스플라인 · 다이아몬드 단면")}</span>
+          <span>{t("studio.character.groom.shaperHybridTitle", "하이브리드 스플라인 · 다이아몬드 단면")}</span>
           <span className="font-mono text-[11px] text-fg-3">{shaperDiamondMesh.rings.length} 링 · 능선 0.8</span>
         </div>
         <label className="block space-y-1">
-          <span>{t("studio.character.groom.shaperZoneLabel", "두피 4구역 UV 보정 (HairBaseData::SetTexture)")}</span>
+          <span>{t("studio.character.groom.shaperZoneLabel", "두피 4구역 UV 보정")}</span>
           <select aria-label={t("studio.character.groom.shaperZoneSelect", "두피 UV 구역")} className={INPUT} value={shaperZoneIndex} disabled={groupDisabled} onChange={(event) => setShaperZoneIndex(Number(event.currentTarget.value) as ShaperHairBaseZoneIndex)}>
             {([0, 1, 2, 3] as const).map((zoneIdx) => <option key={zoneIdx} value={zoneIdx}>{SHAPER_HAIR_BASE_ZONE_CALIBRATIONS[zoneIdx].label}</option>)}
           </select>
         </label>
         <p className="font-mono text-[11px] text-fg-3">UV ({shaperCalibratedUv[0].toFixed(3)}, {shaperCalibratedUv[1].toFixed(3)}) · 정점 {shaperDiamondMesh.positions.length / 3}개 · DynamicBone v={stepShaperDynamicBoneVerletParticle({ position: [0.02, -0.1, 0], prevPosition: [0, -0.1, 0], restPosition: [0, -0.1, 0], segmentLength: 0.1, damping: 0.1, elasticity: 0.05, stiffness: 0.2, inert: 0 }).velocityMagnitude.toFixed(3)}</p>
-        <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="SHAPER 식모 휠 단축키">
+        <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="머리카락 휠 단축키">
           <button type="button" data-testid="shaper-groom-shortcut-length" className={BUTTON} disabled={groupDisabled} onClick={() => {
             const next = applyShaperHairScrollWheelShortcut(group.profile, "shift-scroll-up");
             profileChange("lengthScale", next.lengthScale);

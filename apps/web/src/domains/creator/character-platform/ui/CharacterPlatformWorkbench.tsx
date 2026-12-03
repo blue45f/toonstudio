@@ -494,7 +494,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         <p className="text-[0.68rem] leading-relaxed text-fg-3">선은 Hit Triangle의 배리센트릭 좌표와 보간된 Skin Weight를 저장해요. 포즈는 GPU Skinning으로 따라가며, 토폴로지가 달라지면 원본 획을 지우지 않고 재투영 필요 상태로 보존해요.</p>
         <div data-testid="shaper-ink-prism-badge" className="rounded-xl border border-line bg-panel/60 px-2.5 py-2 text-[0.65rem] text-fg-2">
           <div className="flex items-center justify-between font-semibold text-fg">
-            <span>SHAPER 3정점 삼각기둥 튜브 · 태블릿 2x 필압</span>
+            <span>삼각기둥 펜선 단면 · 태블릿 필압 증폭</span>
             <span className="font-mono text-accent">{shaperTabletOverdrive.toFixed(1)}x Max</span>
           </div>
           <p className="mt-1 font-mono text-[0.6rem] text-fg-3">단면: ±{(workbench.surfaceInk.style.baseWidth * 500).toFixed(2)}mm 좌우 기저 · +{(workbench.surfaceInk.style.baseWidth * 300).toFixed(2)}mm 능선 돌출 · 의상 가림 자동 마스킹</p>

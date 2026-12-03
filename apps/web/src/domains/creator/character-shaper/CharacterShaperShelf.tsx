@@ -273,7 +273,7 @@ function CharacterShaperShelfContent({
           className="mt-2 rounded-xl border border-line bg-card p-2 text-[0.66rem]"
         >
           <div className="flex items-center justify-between gap-1.5">
-            <span className="font-semibold text-fg">SHAPER 3D 리얼 툰 셰이더</span>
+            <span className="font-semibold text-fg">3D 툰 셰이더</span>
             <button
               type="button"
               data-testid="shaper-tripo-plan-toggle"
@@ -287,7 +287,7 @@ function CharacterShaperShelfContent({
               {showTripoPlan ? "파이프라인 접기" : "셰이더 파이프라인"}
             </button>
           </div>
-          <div role="group" aria-label="SHAPER 툰 비주얼 프로파일" className="mt-1.5 grid grid-cols-2 gap-1">
+          <div role="group" aria-label="툰 셰이더 스타일" className="mt-1.5 grid grid-cols-2 gap-1">
             {SHAPER_GEN3D_VISUAL_PROFILES.map((profile) => (
               <button
                 key={profile.id}
@@ -421,7 +421,7 @@ function CharacterShaperShelfContent({
             data-testid="shaper-shelf-modifier-hint"
             className="mt-1.5 text-xs text-fg-3"
           >
-            SHAPER 단축 조작 · Ctrl+클릭: 현재 색상 유지 · Alt+클릭: 포즈 좌우 반전
+            프리셋 카드 단축 조작 · Ctrl+클릭: 현재 색상 유지 · Alt+클릭: 포즈 좌우 반전
           </p>
         </div>
         {tags.length > 0 ? (

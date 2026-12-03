@@ -38,7 +38,7 @@ export const QUICKSTART_COMMANDS = Object.freeze([
   { label: "프로덕션 전체 빌드", command: "pnpm run build", note: "웹 타입체크 → Vite 번들 빌드 → 제3자 고지서 및 CSP 검증" },
   { label: "빠른 변경 파일 린트", command: "pnpm run lint:quick", note: "현재 변경된 JS/TS 파일만 즉시 ESLint 점검" },
   { label: "전체 타입체크(웹+API)", command: "pnpm run typecheck", note: "워크스페이스 링크 확인 + 웹 샤드 타입체크 + API 타입체크" },
-  { label: "아키텍처·문서·래칫 검증", command: "pnpm run validate:architecture", note: "문서 링크·소스 레이아웃·앱 경계·800줄 파일 크기·Studio 진입 그래프 일괄 검사" },
+  { label: "아키텍처·문서·래칫 검증", command: "pnpm run validate:architecture", note: "문서 링크·소스 레이아웃·앱 경계·800줄 파일 크기·Studio 진입 그래프·바이너리 유래 코드 격리 일괄 검사" },
   { label: "핵심 단위 테스트 빠른 실행", command: "pnpm run test:fast", note: "Vitest 단위 테스트 스위트 실행" },
   { label: "에이전트 하네스 변경 검증", command: "pnpm run harness:verify", note: "변경 범위에 맞춰 필수 하네스·검증 게이트 자동 실행" },
 ]);
@@ -86,7 +86,7 @@ const EXACT_DESCRIPTIONS = Object.freeze({
   "lint:security": "엄격 린트 + 시크릿 스캔 + 보안 취약점 통합 감사",
   typecheck: "워크스페이스 링크 + 웹 샤드 + Core API 전체 TypeScript 타입체크",
   "typecheck:web": "메모리 분할 샤드 기반 웹 앱 TypeScript 타입체크",
-  "validate:architecture": "아키텍처·문서·소스 레이아웃·앱 경계·파일 크기·Studio 진입 그래프 통합 검증",
+  "validate:architecture": "아키텍처·문서·소스 레이아웃·앱 경계·파일 크기·Studio 진입 그래프·바이너리 유래 코드 격리 통합 검증",
   "validate:documentation": "1,210+ 관리 문서의 상대 링크·권위 원장·한글·폐기 표현 검증",
   "validate:source-layout": "모노레포 폴더 레이아웃 및 레거시 경로 재유입 차단 래칫 검증",
   "validate:app-boundaries": "앱·패키지·도메인 간 금지된 cross-import 경계 래칫 검증",
@@ -94,6 +94,8 @@ const EXACT_DESCRIPTIONS = Object.freeze({
   "check:package-scripts-catalog": "package.json 스크립트 대상·config 카탈로그 JSON·scripts 카탈로그 무결성 게이트 검증",
   "test:package-scripts-catalog": "package.json·config·scripts 카탈로그 무결성 게이트 단위 테스트",
   "check:studio-eager-graph": "Studio 정적 진입 그래프 용량·금지 도메인·지연 무효화 0건 검증",
+  "check:derived-code-isolation": "바이너리 유래 코드 격리 래칫 검증(금지 export 가져오기·바이너리 토큰·분석 표기·상표 문구 신규 0건)",
+  "test:derived-code-isolation": "바이너리 유래 코드 격리 래칫 단위 테스트",
   "check:unconnected-code": "미연결 고아 모듈 후보 분석 리포트 출력",
   "check:unconnected-code:gate": "신규 미연결 고아 코드 0건 래칫 게이트 검증",
   "check:orphan-surfaces": "domains 하위 UI 서피스(Panel/Page/Workspace/Hub/Deck/Dialog) 비테스트 참조 0건 고속 정적 스캔",
@@ -236,7 +238,7 @@ const BUILD_KEYS = [
 const LINT_ARCH_KEYS = [
   "lint", "typecheck", "validate:architecture", "validate:app-boundaries", "validate:source-layout",
   "check:type-coverage", "check:source-file-size", "check:studio-eager-graph", "check:unconnected-code",
-  "test:unconnected-code", "test:code-structure-gates", "package-scripts-catalog", "quality:imports", "quality:deadcode",
+  "derived-code-isolation", "test:unconnected-code", "test:code-structure-gates", "package-scripts-catalog", "quality:imports", "quality:deadcode",
   "quality:cycles", "workspace-package-links", "pnpm-lockfile", "sonar", "test:lint-strict-budget",
 ];
 const DEV_KEYS = ["dev", "predev", "preview", "start", "mobile:doctor", "verify:mobile-native-media", "music:", "varco3d", "tripo3d"];

@@ -1,5 +1,5 @@
 /**
- * 캐릭터 플랫폼 포즈 v3 패널(끝 관절·이동 축·좌우 반전·롤 보정)과 헤어 패널(SHAPER 하이브리드 스플라인·두피 UV 구역)의
+ * 캐릭터 플랫폼 포즈 v3 패널(끝 관절·이동 축·좌우 반전·롤 보정)과 헤어 패널(하이브리드 스플라인·두피 UV 구역)의
  * ko/en 문구 사전.
  *
  * 두 패널은 `t(key, 한국어 기본 문구)`로 문구를 부르지만 키가 어느 사전에도 없어서, 영어를 비롯한 한국어 밖의 화면에도
@@ -23,11 +23,11 @@ registerI18nLocaleEntries("ko", {
   "studio.character.poseV3.offset1": "높이 이동",
   "studio.character.poseV3.offset2": "앞뒤 이동",
   "studio.character.poseV3.mirrorPose": "Alt+클릭 좌우 반전",
-  "studio.character.poseV3.shaperFixVector": "SHAPER BoneAI 롤 보정 · 50% Slerp 트위스트",
+  "studio.character.poseV3.shaperFixVector": "AI 관절 롤 보정 · 50% Slerp 트위스트",
   "studio.character.poseV3.cycleFixVector": "AI 관절 롤 보정 축 순환 (+90°)",
   // 헤어 (ui/CharacterGroomPanel)
-  "studio.character.groom.shaperHybridTitle": "SHAPER 50:50 하이브리드 스플라인 · 다이아몬드 단면",
-  "studio.character.groom.shaperZoneLabel": "두피 4구역 UV 보정 (HairBaseData::SetTexture)",
+  "studio.character.groom.shaperHybridTitle": "하이브리드 스플라인 · 다이아몬드 단면",
+  "studio.character.groom.shaperZoneLabel": "두피 4구역 UV 보정",
   "studio.character.groom.shaperZoneSelect": "두피 UV 구역",
 });
 
@@ -41,10 +41,10 @@ registerI18nLocaleEntries("en", {
   "studio.character.poseV3.offset1": "Move up/down",
   "studio.character.poseV3.offset2": "Move forward/back",
   "studio.character.poseV3.mirrorPose": "Mirror left and right (Alt+click)",
-  "studio.character.poseV3.shaperFixVector": "SHAPER BoneAI roll correction · 50% Slerp twist",
+  "studio.character.poseV3.shaperFixVector": "AI joint roll correction · 50% Slerp twist",
   "studio.character.poseV3.cycleFixVector": "Cycle the AI joint roll correction axis (+90°)",
   // 헤어 (ui/CharacterGroomPanel)
-  "studio.character.groom.shaperHybridTitle": "SHAPER 50:50 hybrid spline · diamond cross-section",
-  "studio.character.groom.shaperZoneLabel": "Scalp 4-zone UV correction (HairBaseData::SetTexture)",
+  "studio.character.groom.shaperHybridTitle": "Hybrid spline · diamond cross-section",
+  "studio.character.groom.shaperZoneLabel": "Scalp 4-zone UV correction",
   "studio.character.groom.shaperZoneSelect": "Scalp UV zone",
 });

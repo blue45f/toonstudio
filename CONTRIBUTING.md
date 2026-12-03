@@ -90,9 +90,10 @@ breaking change는 헤더의 `!` 또는 `BREAKING CHANGE:` footer로 표시한�
 | 명령 | 용도 |
 | --- | --- |
 | `pnpm run validate:documentation` | 현재 문서, 내부 링크와 폐기 경로 검사 |
-| `pnpm run validate:architecture` | 저장소·source·dependency·문서 경계와 파일 크기·Studio 진입 그래프 ratchet 검사 |
+| `pnpm run validate:architecture` | 저장소·source·dependency·문서 경계와 파일 크기·Studio 진입 그래프·바이너리 유래 코드 격리 ratchet 검사 |
 | `pnpm run check:source-file-size` | 소스 파일 크기 ratchet(새 파일 800줄 상한, 기록된 초과 파일 증가·새 `@ts-nocheck` 금지) |
 | `pnpm run check:studio-eager-graph` | Studio 진입 그래프 ratchet(빌드 없이 정적 import 성장을 원인 import와 함께 보고) |
+| `pnpm run check:derived-code-isolation` | 바이너리 유래 코드 격리 ratchet(SHAPER 분석에서 나온 금지 export 가져오기·바이너리 토큰·분석 표기·사용자 문구의 상표가 새로 생기면 실패, G07) |
 | `pnpm lint:strict` | import·JSX 접근성을 포함한 전체 ESLint |
 | `pnpm typecheck` | 애플리케이션과 API TypeScript 검사 |
 | `pnpm quality:imports` | Knip 미해결 import·미선언 의존성 검사 |

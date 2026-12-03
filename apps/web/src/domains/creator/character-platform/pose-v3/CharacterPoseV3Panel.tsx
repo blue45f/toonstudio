@@ -93,7 +93,7 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
     <button type="button" className={cn(BUTTON, "w-full")} disabled={!runtime.canUndo || runtime.blockedByPreview} onClick={runtime.undo}>{t("studio.character.poseV3.undo", "실행 취소")}</button>
     <div data-testid="shaper-pose-fix-vector-bar" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-xs text-fg-2">
       <div className="flex items-center justify-between">
-        <span className="font-semibold text-fg">{t("studio.character.poseV3.shaperFixVector", "SHAPER BoneAI 롤 보정 · 50% Slerp 트위스트")}</span>
+        <span className="font-semibold text-fg">{t("studio.character.poseV3.shaperFixVector", "AI 관절 롤 보정 · 50% Slerp 트위스트")}</span>
         <span className="font-mono text-[11px] text-fg-3">{fixVectorInfo.label}</span>
       </div>
       <div data-testid="shaper-pose-rig-inspector" className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-fg-3">

@@ -48,7 +48,8 @@
 검증 중 저장소의 제품 코드가 SHAPER 바이너리 분석에서 나왔다고 스스로 밝힌 모듈을 가져오는 것을 확인했다(예: `character-shaper-ui-model.ts`
 의 "SHAPER reverse-engineered UI/UX tokens", 헤어 식모·하이브리드 스플라인, REA 원장 유래 카메라 초점거리 프리셋, export preflight 의 설치기·런처
 매니페스트). 이 정리는 기존 기능을 바꾸거나 빼는 결정이라 저장소 소유자의 판단이 필요하다. 2026-11-30 PSD 변경은 그중 PSD 경로의 두 함수
-(휘도 반전 선화 추출, 헤어 3-레이어 그룹)와 그 옵션·문구만 자체 구현으로 바꿨다.
+(휘도 반전 선화 추출, 헤어 3-레이어 그룹)와 그 옵션·문구만 자체 구현으로 바꿨다. 소유자는 클린룸 재작성을 골랐고, 설계 1~3단계(격리 래칫 ·
+시험 전용 모듈 삭제 · 사용자 문구 교체)의 진행은 아래 「진행」의 G07 항목에 있다.
 
 ## 진행
 
@@ -406,7 +407,69 @@
     - 범위는 그린 순간에 정해진다. 이후 메시를 바꿔도 다시 판정하지 않는다.
     - 썸네일은 저장 순간의 장면을 그대로 그려 앞을 가리는 물체도 함께 찍는다.
     - 시간은 소프트웨어 WebGL 에서 쟀다. 실제 GPU 에서는 확인하지 않았다.
-- 나머지는 가치와 규모 순으로 이어 간다. G03 · G08 · G10 은 바이너리 유래 모듈과 얽혀 있어 G07 결정이 먼저다.
+- G07 1단계: 2026-12-03. 소유자가 고른 클린룸 재작성 가운데 설계 1~3(격리 · 시험 전용 모듈 삭제 · 문구)만 했다. 살아 있는 바이너리 유래
+  모듈은 금지 목록으로만 다루고 코드는 고치거나 다시 세우지 않았다(설계 4는 그 코드를 보지 않은 사람이 한다).
+  - 격리 래칫 `scripts/check-derived-code-isolation.mjs`. 금지 목록과 규칙은 `scripts/lib/derived-code-isolation-policy.mjs`, 기준선은
+    `config/derived-code-isolation-ratchet.json` 이다. `pnpm run validate:architecture` 의 마지막 단계라 pre-push(`scripts/verify-pre-push.sh`)와
+    CI 회귀 샤드에서 돈다.
+    - 네 가지를 센다. 금지 export 를 가져오는 제품 파일, 바이너리 토큰(`Assembly-CSharp`, .NET 메타데이터 토큰 0x0200xxxx · 0x0600xxxx),
+      SHAPER 분석 표기(SHAPER 를 지목한 주석 · 문자열 덩어리 안의 REA · 역공학 · reverse-engineering · REA 증거 ID · 디컴파일 멤버 표기
+      `Type::Member` · 네이티브 주소), SHAPER 상표 문구(문자열 · JSX 텍스트의 대문자 SHAPER 와 개발사 이름 HORANG).
+    - 대상은 `apps/<앱>/src` · `packages/<패키지>/src` 의 제품 코드다. 시험 파일과 문서는 보지 않는다. 주석 · 문자열 · JSX 텍스트는
+      TypeScript 파서로 가린다. 클린룸 정책만 설명하는 주석(클린룸 + 부정 표현, 바이너리 주소 · 토큰 · 디컴파일 표기 · 증거 ID 없음)과
+      자체 기능 이름 `CHARACTER SHAPER` · `CHARACTER_SHAPER_*` 식별자는 세지 않는다.
+    - 금지 모듈은 원장의 살아 있는 모듈 11개다. 그중 6개(`character-shaper-ui-model.ts`, 포즈 v3 계약, `character-shaper-custom-quality.ts`,
+      `character-canonical-part-plan.ts`, `character-export-preflight.ts`, `outline-policy.ts`)는 같은 파일에 자체 코드(포즈 문서 계약, G01 의
+      머리카락 그룹 계획, 외곽선 허용 규칙 등)가 있어서, 파일 머리말 · 구역 배너 · JSDoc 이 SHAPER 분석을 근거로 든 export 만 막는다.
+      나머지 5개는 모듈 전체를 막는다. `export *` · `export { }` 로 다시 내보내는 경유 모듈(예: `character-platform/pose-v3/character-pose-v3.ts`)을
+      따라가 실제로 금지 이름을 가져오는 파일만 센다. 원장이 적은 `character-shaper-psd-assembly.ts`(2026-11-30 정리)와
+      `character-shaper-reference-recommend.ts`(G05 에서 격자 블록 삭제)는 유래 표기가 남아 있지 않아 넣지 않았다.
+    - 기준선(2026-12-03): 금지 export 가져오기 29 · 바이너리 토큰 58 · 분석 표기 41 · 상표 문구 24. 기준선에 없는 가져오기나 기준선보다
+      많은 표기가 생기면 실패한다. 기준선은 `--tighten` 으로만 낮추고, merge-base · origin/main · HEAD 에 커밋된 기준선보다 늘린 기준선은
+      거부한다. 지금 저장소에서 검사는 약 4초 걸린다.
+    - 시험 10건(`scripts/check-derived-code-isolation.test.mjs`): 표기 규칙(정책 주석 예외와 그 위장, JSX 텍스트 속 `//`, JSX 주석, 자체 기능
+      이름), 제품 파일 판정, 별칭 · 상대 경로 · 워크스페이스 패키지 · 재수출 경유의 이름 단위 추적, CLI 의 생성 · 차단 · 낮추기와 커밋된
+      기준선 대비 증가 거부, 배선.
+  - 시험 전용 모듈 7개와 그 시험을 지웠다: `character-shaper-native-preset-codec.ts`(네이티브 프리셋 코덱),
+    `character-shaper-modifier-apply.ts`, `studio-ai-shaper-bone-preset-engine.ts`(AI 본 프리셋 엔진),
+    `studio-shaper-multipass-psd-compositor.ts`(멀티패스 PSD 합성기), `character-shaper-eyeball-seam-mask.ts`(안구 이음매 마스크),
+    `studio-vrm-shaper-shader-camera-controller.ts`(셰이더 · 카메라 컨트롤러), `character-shaper-hair-planting.ts`(헤어 식모). 모듈 4,757줄,
+    시험 1,690줄 · 44건이다.
+    - 확인: 모듈 이름을 가져오는 줄을 `apps` · `packages` · `tests` · `e2e` · `scripts` · `tools` · `services` 에서 찾으면 각자의 시험 파일과,
+      함께 지운 `character-shaper-modifier-apply.ts`(코덱의 타입만 가져옴)뿐이었다. `scripts/unconnected-code-baseline.json` 도 코덱을 뺀
+      6개를 `test-only-module` 로 기록하고 있었다. 지운 뒤 `node scripts/check-unconnected-code.mjs --check` 는 새 항목 0, 해소 6이라 그
+      6줄을 기준선에서 뺐다. 네이밍 래칫 기준선도 `--tighten` 으로 지운 파일 14개만 내렸다.
+    - 헤어 식모 시험 7건 가운데 마지막 1건은 그 모듈이 `export *` 로 다시 내보내던 하이브리드 스플라인 모듈(헤어 패널이 쓰는 살아 있는
+      모듈)을 검사했다. 이 1건은 지우지 않고 `character-groom-hybrid-spline.test.ts` 로 그대로 옮겼다. 그래서 지운 시험은 43건이다.
+  - 바꾼 사용자 문구(해요체 문장은 그대로, 이름표는 명사구):
+    - 3D 펜선 동작 방식 배지 「SHAPER 3정점 삼각기둥 튜브 · 태블릿 2x 필압」 → 「삼각기둥 펜선 단면 · 태블릿 필압 증폭」.
+    - 헤어 패널 「SHAPER 50:50 하이브리드 스플라인 · 다이아몬드 단면」 → 「하이브리드 스플라인 · 다이아몬드 단면」(영어
+      「Hybrid spline · diamond cross-section」), 「두피 4구역 UV 보정 (HairBaseData::SetTexture)」 → 「두피 4구역 UV 보정」(영어
+      「Scalp 4-zone UV correction」), 단축키 묶음 이름 「SHAPER 식모 휠 단축키」 → 「머리카락 휠 단축키」.
+    - 파츠 패널 「SHAPER 0.2s 모핑 (p=…) · Crease FNV-1a #…」 → 「파츠 교체 0.2초 모핑 (p=…) · Crease FNV-1a #…」.
+    - 포즈 v3 패널 「SHAPER BoneAI 롤 보정 · 50% Slerp 트위스트」 → 「AI 관절 롤 보정 · 50% Slerp 트위스트」(영어
+      「AI joint roll correction · 50% Slerp twist」).
+    - 셰이퍼 프리셋 선반 「SHAPER 3D 리얼 툰 셰이더」 → 「3D 툰 셰이더」, 묶음 이름 「SHAPER 툰 비주얼 프로파일」 → 「툰 셰이더 스타일」,
+      「SHAPER 단축 조작 · Ctrl+클릭: …」 → 「프리셋 카드 단축 조작 · Ctrl+클릭: …」.
+    - 선반이 보여 주는 스타일 · 소재 이름 「SHAPER 표준 2단 셀」 → 「표준 2단 셀」(설명 문장 앞 「SHAPER」도 뺐다), 「SHAPER 7등신 셀 두상 · 보브
+      헤어 마네킹」 · 「SHAPER 로맨스 판타지 스타 윙 마법봉」 · 「SHAPER 아카데미 엠블럼 룬 실드」에서 「SHAPER」를 뺐다. Blender 꾸러미 점검
+      항목 「SHAPER 안구 시선 · 하이라이트 본」 → 「안구 시선 · 하이라이트 본」. 이 소재들은 ToonStudio 가 만든 것이다.
+    - PSD 출력 그룹 이름 「헤어 (SHAPER 3-Layer)」는 2026-11-30 변경에서 이미 없어져 손대지 않았다.
+    - i18n 키 이름(`studio.character.groom.shaperHybridTitle` 등)과 `data-testid` 는 사용자에게 보이지 않아 그대로 두었다. 문구를 단언하던
+      시험은 없었고, 선반 시험이 확인하는 「Ctrl+클릭: 현재 색상 유지」는 그대로 남아 있다.
+  - 남은 한계:
+    - 상표 문구 24건은 기준선에 남겼다. 경쟁 플랫폼 묶음 AI 연출(rea15 · rea39)의 「SHAPER 직접 드로잉」 이름표와 프롬프트, 3D 도구 검색
+      별칭, 기술 지도의 경쟁사 행, 「25-AXIS SHAPER」 배지, 금지 모듈 안의 설치기 · 런처 매니페스트 상수와 제품 메타데이터, 제품에 쓰이지
+      않는 패키지 리믹스 문구다. rea15 워크벤치는 연출 줄에 「[Snaptoon·Frameo·SHAPER (모델)]」을 덧붙이므로 따로 결정이 필요하다.
+    - 금지 export 목록은 머리말 · 배너를 보고 손으로 정했다. 경유 모듈은 `export *` · `export { }` 만 따라가고, 가져온 뒤 다시 내보내기와
+      `import.meta.glob` 은 보지 않는다. 동적 `import()` 는 쓰는 이름을 몰라 보수적으로 센다.
+    - 주석의 유래 표기만 지우면 숫자가 줄어 래칫을 통과한다. 표기만 지우고 코드를 남기는 일은 리뷰가 막아야 한다.
+    - SHAPER 를 지목하지 않은 REA 표기(CSP · Photoshop 등 다른 제품)는 G07 범위가 아니라 세지 않는다. 대문자가 아닌 `Shaper` 는 자체
+      기능 이름과 겹쳐 세지 않는다. JSON · CSS 처럼 코드가 아닌 파일은 보지 않는다.
+    - 소재 ID · 파일 경로(`/assets/3d/shaper/…`)는 바꾸지 않아 내려받은 GLB 파일 이름에는 소문자 `shaper` 가 남는다.
+    - 문구만 바꿔 실브라우저 확인은 하지 않았다. 살아 있는 모듈 재도출(설계 4)과 문서의 「바이너리 유래, 제외」 표시(설계 5)는 하지 않았다.
+- 나머지는 가치와 규모 순으로 이어 간다. G03 · G08 · G10 은 각자 기대는 바이너리 유래 모듈(펜선 · 렌즈 · 안구)을 G07 설계 4로 다시 세운 뒤에
+  이어 간다.
 
 ## 열지 못한 출처
 
