@@ -44,6 +44,11 @@ export interface StudioFilterGalleryPreviewProps {
   /** 캔버스 미리보기가 켜져 있는지. 꺼져 있고 캔버스로 보라는 안내를 보일 때 켜는 단추를 함께 보인다. */
   readonly canvasPreviewEnabled?: boolean;
   readonly onEnableCanvasPreview?: () => void;
+  /**
+   * 미리보기 그림을 누르거나 끌 때 그림 사각형과 포인터 자리를 넘긴다(효과 중심 옮기기, studio-filter-gallery-center-pick).
+   * 없으면 미리보기는 보기 전용이다.
+   */
+  readonly onPickPoint?: (rect: DOMRect, clientX: number, clientY: number) => void;
   /** 대화상자 격자 안 배치. */
   readonly className?: string;
 }
@@ -147,6 +152,7 @@ export function StudioFilterGalleryPreview({
   filterMask,
   canvasPreviewEnabled = false,
   onEnableCanvasPreview,
+  onPickPoint,
   className,
 }: StudioFilterGalleryPreviewProps): ReactElement {
   const headingId = useId();
@@ -399,7 +405,17 @@ export function StudioFilterGalleryPreview({
                 role="img"
                 aria-label={studioFilterGalleryPreviewCopy(isSource ? "original" : stale ? "staleResultImage" : "resultImage")}
                 aria-hidden={visible ? undefined : true}
+                onPointerDown={onPickPoint ? (event) => {
+                  if (event.button !== 0) return;
+                  event.currentTarget.setPointerCapture?.(event.pointerId);
+                  onPickPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
+                } : undefined}
+                onPointerMove={onPickPoint ? (event) => {
+                  if (!event.currentTarget.hasPointerCapture?.(event.pointerId)) return;
+                  onPickPoint(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY);
+                } : undefined}
                 className={cn(
+                  onPickPoint && "cursor-crosshair touch-none",
                   // 맞춤은 줄이기만 한다: 가운데 두고 창을 넘는 쪽만 비율을 지켜 줄인다.
                   actualSize ? "block max-w-none [image-rendering:pixelated]" : "absolute inset-0 m-auto max-h-full max-w-full",
                   !isSource && stale && "opacity-40",
@@ -420,6 +436,11 @@ export function StudioFilterGalleryPreview({
             </>
           ) : null}
         </p>
+        {onPickPoint && showCanvas ? (
+          <p data-gallery-preview-pick-hint="true" className="text-[0.62rem] leading-snug text-fg-3">
+            {studioFilterGalleryPreviewCopy("pickCenterHint")}
+          </p>
+        ) : null}
         {status.tone === "info" ? (
           <p data-gallery-preview-caption="true" className="text-[0.62rem] leading-snug text-fg-3">{status.caption}</p>
         ) : null}
