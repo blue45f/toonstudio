@@ -5,7 +5,10 @@
 //! - 외부 `crates.io` 의존성 없이 표준 라이브러리(`std`)만으로 동작하여 오프라인·재현 가능 빌드를 보장한다.
 //! - 모든 공개 함수는 panic 대신 `Result<T, DrawingCoreError>` 또는 안정적인 FFI 오류 코드를 반환한다.
 
-#![cfg_attr(target_arch = "wasm64", feature(simd_wasm64))]
+#![cfg_attr(
+    all(target_arch = "wasm64", target_feature = "simd128"),
+    feature(simd_wasm64)
+)]
 #![deny(unsafe_code)]
 
 use std::error::Error;
@@ -22,11 +25,31 @@ pub mod bvh3d_sah_raycast_kernel;
 pub mod color_cmyk_oklch_kernel;
 #[cfg(feature = "pro-raster-tools")]
 pub mod color_halftone_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod drawing_tools_pro_adjust;
+#[cfg(feature = "pro-raster-tools")]
+pub mod drawing_tools_pro_geom;
+#[cfg(feature = "pro-raster-tools")]
+pub mod drawing_tools_pro_heal_liquify;
+#[cfg(feature = "pro-raster-tools")]
+pub mod drawing_tools_pro_kernel;
 pub mod filter_warp_kernel;
 #[cfg(feature = "pro-raster-tools")]
 pub mod flood_fill_selection_kernel;
 #[cfg(feature = "extended-3d")]
 pub mod humanoid_body_ik_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod production_brush_promotion_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod production_selection_fill_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod production_selection_segment_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod production_spatial_filter_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod production_tonal_filter_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod production_vector_trace_kernel;
 #[cfg(feature = "pro-raster-tools")]
 pub mod psd_psb_codec_kernel;
 pub mod simd_bvh_skinning_kernel;
@@ -323,4 +346,69 @@ pub use webtoon_slicer_dedup_kernel::{
     analyze_webtoon_row_energies, classify_and_dedup_tiles, fnv1a_hash_64,
     plan_webtoon_smart_slices, RowCutMetrics, TileClass, TileDedupEntry, TileDedupReport,
     WebtoonSliceConfig, WebtoonSliceSpan, FNV1A_64_OFFSET_BASIS, FNV1A_64_PRIME,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use drawing_tools_pro_adjust::{
+    apply_cube_lut_3d_in_place, apply_raster_adjustment_in_place, RasterAdjustmentKind,
+    RASTER_ADJUST_PARAM_LEN,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use drawing_tools_pro_kernel::{
+    apply_heal_clone_dabs_rgba, apply_liquify_displacement_field_rgba, delaunay_triangulate_2d,
+    dodge_burn_stroke_rgba_in_place, resample_polyline_uniform, scan_flood_region_mask_euclidean,
+    smudge_stroke_rgba_in_place, stabilize_stroke_samples_xyt, DodgeBurnKernelMode,
+    DodgeBurnStrokeConfig, DodgeBurnTonalRange, HealCloneDabSpec, LiquifyFieldApplySpec,
+    SmudgeStrokeConfig, StabilizerKernelMode,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use wasm_ffi::{
+    wasm_apply_cube_lut_3d_rgba, wasm_apply_raster_adjustment_rgba, wasm_delaunay_triangulate_2d,
+    wasm_dodge_burn_stroke_rgba, wasm_drawing_tools_pro_capabilities, wasm_heal_clone_dabs_rgba,
+    wasm_liquify_field_rgba, wasm_scan_flood_region_mask, wasm_smudge_stroke_rgba,
+    wasm_stabilize_stroke_samples, DODGE_BURN_FFI_PARAM_LEN, HEAL_CLONE_DAB_STRIDE,
+    LIQUIFY_FIELD_SPEC_LEN, SMUDGE_FFI_PARAM_LEN, WASM_DRAWING_TOOLS_PRO_CAPABILITIES,
+};
+
+#[cfg(feature = "pro-raster-tools")]
+pub use production_brush_promotion_kernel::{
+    mix_pigments_km38, mix_pigments_km38_batch, promoted_sumi_bin_dabs, promoted_sumi_coverage,
+    promoted_sumi_raster_tile_16x16, rasterize_soft_falloff_mask_rgba, KM38_BANDS,
+    PROMOTED_DAB_STRIDE_F32, PROMOTED_STROKE_TILE_F32_LEN, PROMOTED_TILE_DIM,
+    PROMOTED_WET_TILE_F32_LEN,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use production_selection_fill_kernel::{
+    apply_alpha_lock_raster_rgba, apply_color_to_alpha_rgba, build_color_range_mask_redmean,
+    rasterize_lasso_polygon_mask,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use production_selection_segment_kernel::{
+    compute_shrink_selection_inward_mask, run_grabcut_potts_segmentation,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use production_spatial_filter_kernel::apply_spatial_pixel_filter;
+#[cfg(feature = "pro-raster-tools")]
+pub use production_tonal_filter_kernel::{
+    apply_rgb_lut256_in_place, apply_tonal_color_op_in_place, box_blur_rgb_stride4,
+    cielab_to_srgb_rgba_batch, compute_histogram_256, srgb_rgba_to_cielab_batch,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use production_vector_trace_kernel::{
+    apply_geometric_distort_rgba, apply_mesh_liquify_points, expand_dihedral_symmetry_points,
+    quantize_image_trace_layers, smooth_polyline_around_anchor,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use wasm_ffi::{
+    wasm_apply_alpha_lock_rgba, wasm_apply_color_to_alpha_rgba,
+    wasm_apply_geometric_distort_rgba, wasm_apply_mesh_liquify_points,
+    wasm_apply_rgb_lut256_rgba, wasm_apply_spatial_pixel_filter_rgba,
+    wasm_apply_tonal_color_op_rgba, wasm_box_blur_rgb_f32, wasm_cielab_batch_convert,
+    wasm_color_range_mask_redmean, wasm_compute_histogram_256,
+    wasm_expand_dihedral_symmetry_points, wasm_grabcut_potts_segment,
+    wasm_mix_pigments_km38_batch, wasm_mix_pigments_km38_packed,
+    wasm_production_wave5_capabilities, wasm_promoted_brush_bin_dabs,
+    wasm_promoted_brush_raster_tile, wasm_quantize_image_trace_layers,
+    wasm_rasterize_lasso_polygon_mask, wasm_rasterize_soft_falloff_stamp_rgba,
+    wasm_shrink_selection_inward_mask, wasm_smooth_polyline_around_anchor,
+    WASM_PRODUCTION_WAVE5_CAPABILITIES,
 };

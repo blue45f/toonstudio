@@ -222,12 +222,12 @@ describe("실물 wasm64-unknown-unknown (memory64, flags=0x04) 바이너리 계�
     }
   });
 
-  it("extended-suite-memory64 (62 exports)의 Pro Raster · 3D/물리 · Wave-2 · Wave-3 커널이 wasm32와 0-diff로 일치하고 누수가 0건이다", async () => {
+  it("extended-suite-memory64 (95 exports)의 Pro Raster · Drawing Pro · Wave-5 · 3D/물리 · Wave-2 · Wave-3 커널이 wasm32와 0-diff로 일치하고 누수가 0건이다", async () => {
     const extMem64Bytes = readWasmFile("studio-wasm64-extended-suite-memory64.wasm");
     const extWasm32Bytes = readWasmFile("studio-wasm64-extended-suite.wasm");
 
     const { instance: rawInst64 } = await WebAssembly.instantiate(extMem64Bytes.slice().buffer, {});
-    expect(Object.keys(rawInst64.exports).length).toBe(62);
+    expect(Object.keys(rawInst64.exports).length).toBe(95);
     const rawDual64 = createDualAddressWidthWasmAdapter<Record<string, unknown>>(rawInst64.exports, {
       binaryBytes: extMem64Bytes,
     });
@@ -304,6 +304,13 @@ describe("실물 wasm64-unknown-unknown (memory64, flags=0x04) 바이너리 계�
       const cmyk64 = wave3_64.rgbaToCmykTac(f64.output.subarray(0, 64), { tacLimitPct: 260 });
       const cmyk32 = wave3_32.rgbaToCmykTac(f32.output.subarray(0, 64), { tacLimitPct: 260 });
       expect(Array.from(cmyk64.cmyk)).toEqual(Array.from(cmyk32.cmyk));
+
+      const sm64 = suite64.smudgeStrokeRgba(f64.output, 32, 32, new Float32Array([4, 4, 24, 24]), { radiusPx: 6, strength: 0.5 });
+      const sm32 = suite32.smudgeStrokeRgba(f32.output, 32, 32, new Float32Array([4, 4, 24, 24]), { radiusPx: 6, strength: 0.5 });
+      expect(Array.from(sm64.output)).toEqual(Array.from(sm32.output));
+      const del64 = suite64.delaunayTriangulate2d(new Float64Array([0, 0, 1, 0, 1, 1, 0, 1, 0.4, 0.6]));
+      const del32 = suite32.delaunayTriangulate2d(new Float64Array([0, 0, 1, 0, 1, 1, 0, 1, 0.4, 0.6]));
+      expect(Array.from(del64.trianglesU32)).toEqual(Array.from(del32.trianglesU32));
 
       const stats64 = suite64.getArenaStats();
       expect(stats64.activeAllocations).toBe(0);

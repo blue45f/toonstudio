@@ -1,3 +1,4 @@
+import { tryWasmTonalColorOpInPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Clarity / Dehaze Engine
  * 포토샵 "선명도(Clarity)" + "디헤이즈(Dehaze)" 보정 —
@@ -91,6 +92,16 @@ export function isIdentityClarity(c: Clarity): boolean {
 export function applyClarity(img: StudioImageDataLike, c: Clarity): void {
   if (isIdentityClarity(c)) return;
   const { data, width, height } = img;
+  if (
+    width > 0 &&
+    height > 0 &&
+    data.length === width * height * 4 &&
+    Math.fround(c.clarity) === c.clarity &&
+    Math.fround(c.dehaze) === c.dehaze &&
+    tryWasmTonalColorOpInPlace(data, width, height, 2, [c.clarity, c.dehaze])
+  ) {
+    return;
+  }
 
   // --- 1) 선명도: 중간톤 가중 언샤프 ---
   if (c.clarity !== 0 && width > 0 && height > 0) {

@@ -15,6 +15,7 @@
  * 원본 비반전 픽셀 좌표로 되돌려야 실제 래스터에 정확히 그려진다.
  */
 import { flipNormalizedPoint } from "./studio-magic-wand";
+import { tryWasmHealCloneDabsInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 import type { StudioImageDataLike } from "./studio-filters";
 import type { SelPoint } from "./studio-selection-tools";
@@ -302,6 +303,25 @@ export function stampHealCloneDab(
   );
 }
 
+function packFiniteHealCloneDabs(dabs: readonly HealCloneDab[]): Float32Array {
+  const valid = dabs.filter(
+    (d) =>
+      Number.isFinite(d.srcX) &&
+      Number.isFinite(d.srcY) &&
+      Number.isFinite(d.destX) &&
+      Number.isFinite(d.destY),
+  );
+  const packed = new Float32Array(valid.length * 4);
+  for (let i = 0; i < valid.length; i += 1) {
+    const d = valid[i]!;
+    packed[i * 4] = d.srcX;
+    packed[i * 4 + 1] = d.srcY;
+    packed[i * 4 + 2] = d.destX;
+    packed[i * 4 + 3] = d.destY;
+  }
+  return packed;
+}
+
 /** 스트로크 전체(도장 목록) 적용 — stampHealCloneDab 을 순서대로 호출한다(뒤 도장이 앞을 덮는다). */
 export function applyHealCloneDabs(
   src: StudioImageDataLike,
@@ -312,6 +332,37 @@ export function applyHealCloneDabs(
   opacity: number,
   mode: HealCloneMode
 ): void {
+  const R = Number.isFinite(radiusPx) ? Math.max(0, radiusPx) : 0;
+  const op = clampUnit(opacity);
+  if (
+    R > 0 &&
+    op > 0 &&
+    dabs.length > 0 &&
+    src.data !== dst.data &&
+    src.width > 0 &&
+    src.height > 0 &&
+    dst.width > 0 &&
+    dst.height > 0 &&
+    src.data.length >= src.width * src.height * 4 &&
+    dst.data.length >= dst.width * dst.height * 4
+  ) {
+    const packed = packFiniteHealCloneDabs(dabs);
+    if (
+      packed.length > 0 &&
+      tryWasmHealCloneDabsInPlace(
+        src.data.subarray(0, src.width * src.height * 4),
+        src.width,
+        src.height,
+        dst.data.subarray(0, dst.width * dst.height * 4),
+        dst.width,
+        dst.height,
+        packed,
+        { radiusPx: R, hardness: clampUnit(hardness), opacity: op, mode, meanFromSrcForDest: true },
+      )
+    ) {
+      return;
+    }
+  }
   for (const dab of dabs) {
     stampHealCloneDab(src, dst, dab, radiusPx, hardness, opacity, mode);
   }
@@ -335,6 +386,42 @@ export function applyHealCloneDabsFromSeparateRegions(
   mode: HealCloneMode,
 ): void {
   const radius = Number.isFinite(radiusPx) ? Math.max(0, radiusPx) : 0;
+  const op = clampUnit(opacity);
+  if (
+    radius > 0 &&
+    op > 0 &&
+    dabs.length > 0 &&
+    src.data !== dst.data &&
+    src.width > 0 &&
+    src.height > 0 &&
+    dst.width > 0 &&
+    dst.height > 0 &&
+    src.data.length >= src.width * src.height * 4 &&
+    dst.data.length >= dst.width * dst.height * 4
+  ) {
+    const packed = packFiniteHealCloneDabs(dabs);
+    if (
+      packed.length > 0 &&
+      tryWasmHealCloneDabsInPlace(
+        src.data.subarray(0, src.width * src.height * 4),
+        src.width,
+        src.height,
+        dst.data.subarray(0, dst.width * dst.height * 4),
+        dst.width,
+        dst.height,
+        packed,
+        {
+          radiusPx: radius,
+          hardness: clampUnit(hardness),
+          opacity: op,
+          mode,
+          meanFromSrcForDest: false,
+        },
+      )
+    ) {
+      return;
+    }
+  }
   const shifts = mode === "heal"
     ? dabs.map((dab) => computeHealCloneColorShift(src, dst, dab, radius, mode))
     : null;

@@ -1,3 +1,4 @@
+import { tryWasmComputeHistogram256 } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Histogram Engine
  * 포토샵/CSP "히스토그램" — 이미지 픽셀의 휘도(luma) 또는 R/G/B 단일 채널 분포를 256칸으로
@@ -108,8 +109,13 @@ export function computeHistogram(
     return emptyHistogramResult();
   }
 
-  const bins = new Uint32Array(256);
   const stride = studioHistogramStride(width, height);
+  const chCode: 0 | 1 | 2 | 3 = channel === "r" ? 1 : channel === "g" ? 2 : channel === "b" ? 3 : 0;
+  const wasmHist = tryWasmComputeHistogram256(data, width, height, chCode, stride);
+  if (wasmHist) {
+    return wasmHist;
+  }
+  const bins = new Uint32Array(256);
   const channelOffset = channel === "r" ? 0 : channel === "g" ? 1 : channel === "b" ? 2 : -1;
   let sampledPixels = 0;
 

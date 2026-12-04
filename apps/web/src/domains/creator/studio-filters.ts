@@ -1,3 +1,4 @@
+import { tryWasmTonalColorOpInPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Image Adjustment Engine
  * 포토샵급 이미지 보정 — 순수 픽셀 필터(색온도/샤픈/먹선/듀오톤), 원클릭 필터 프리셋,
@@ -122,6 +123,8 @@ export function hexToRgb(hex: string): { r: number; g: number; b: number } {
  */
 export function applyTemperature(img: StudioImageDataLike, amount: number): void {
   if (!Number.isFinite(amount) || amount === 0) return;
+  const pxCount = img.data.length >>> 2;
+  if (pxCount > 0 && pxCount * 4 === img.data.length && Math.fround(amount) === amount && tryWasmTonalColorOpInPlace(img.data, pxCount, 1, 3, [amount])) return;
   const shift = amount * 0.6;
   const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
@@ -139,6 +142,7 @@ export function applySharpen(img: StudioImageDataLike, amount: number): void {
   const a = Math.min(1, amount);
   const { data, width, height } = img;
   if (width < 3 || height < 3) return;
+  if (data.length === width * height * 4 && Math.fround(a) === a && tryWasmTonalColorOpInPlace(data, width, height, 4, [a])) return;
 
   withStudioFilterScratchBuffer(data.length, (src) => {
     src.set(data);
@@ -165,6 +169,8 @@ export function applySharpen(img: StudioImageDataLike, amount: number): void {
  */
 export function applyInkThreshold(img: StudioImageDataLike, level: number): void {
   if (!Number.isFinite(level) || level <= 0) return;
+  const pxCount = img.data.length >>> 2;
+  if (pxCount > 0 && pxCount * 4 === img.data.length && Math.fround(level) === level && tryWasmTonalColorOpInPlace(img.data, pxCount, 1, 5, [level])) return;
   const cut = Math.min(1, level) * 255;
   const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
@@ -183,6 +189,8 @@ export function applyInkThreshold(img: StudioImageDataLike, level: number): void
 export function applyDuotone(img: StudioImageDataLike, shadow: string, highlight: string): void {
   const lo = hexToRgb(shadow);
   const hi = hexToRgb(highlight);
+  const pxCount = img.data.length >>> 2;
+  if (pxCount > 0 && pxCount * 4 === img.data.length && tryWasmTonalColorOpInPlace(img.data, pxCount, 1, 6, [lo.r, lo.g, lo.b, hi.r, hi.g, hi.b])) return;
   const dr = hi.r - lo.r;
   const dg = hi.g - lo.g;
   const db = hi.b - lo.b;

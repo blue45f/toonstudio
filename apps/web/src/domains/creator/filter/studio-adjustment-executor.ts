@@ -7,33 +7,19 @@
  * black-white(헥스콘 분해) · photo-filter(기존 studio-photo-filter 위임) ·
  * selective-color(CMYK 근사) · color-lookup(.cube 3D LUT 삼선형 보간).
  *
- * 판정 근거 — 6종은 전부 이미 제품 안에 픽셀 실행 의미론이 있었다:
- *  - exposure: `studio-advanced-pixel-filters.ts`의 applyStudioExposureAdjustment
- *    (exposure EV·gamma·offset, 클램프 포함)를 그대로 위임한다.
- *  - vibrance: `studio-vibrance.ts`의 applyVibrance(vibrance·saturation 각
- *    -100..100 — PSD 범위와 정확히 일치)를 그대로 위임한다.
- *  - threshold: `studio-filters.ts` applyInkThreshold와 같은 휘도 가중치
- *    (0.299/0.587/0.114)·같은 경계 규칙(휘도 < level → 검정, 아니면 흰색)을 쓴다.
- *    PSD level 1..255를 그대로 받는 점만 다르다(inkThreshold는 0..1).
- *  - brightness-contrast·posterize·invert: 요소 필드(brightness/contrast/
- *    posterize/invert)와 조정 스택 엔진이 이미 같은 이름으로 존재하고, 여기서
- *    PSD 네이티브 파라미터 척도(아래 정규화 범위)로 실행 의미를 고정한다.
- *
- * color-lookup만은 데이터 의존이다: 내장 .cube 바이트가 있을 때만 픽셀에
- * 적용하고(적용했으면 true), 없거나 다른 형식이면 false를 돌려 호출자가
- * "적용한 척"을 하지 않게 한다 — 변환 단계의 notes 고지와 쌍을 이룬다.
- *
- * 파라미터는 효과 그래프 노드와 같은 값 유니온(number|string|boolean|number[])을
- * 받는다. 숫자 아닌 값·누락 키는 각 종류 기본값으로 떨어진다(외부 입력 안전장치 —
- * 기존 실행기들의 normalize 규약과 동일). 알파는 전 종류에서 보존한다.
- * 순수·결정적: DOM/Konva에 닿지 않는다.
+ * Native `wasm64` (`memory64`) 확장 스위트 런타임이 예열된 경우 10종 전부를
+ * Rust 커널(`wasm_apply_raster_adjustment_rgba` · `wasm_apply_cube_lut_3d_rgba`)로
+ * 제자리 가속 실행하고, 미준비 시 아래 결정론적 TS 참조 수식으로 즉시 폴백(Fail-Closed)한다.
  */
-import {
-  applyStudioExposureAdjustment,
-} from "../studio-advanced-pixel-filters";
-import { applyPhotoFilter } from "../studio-photo-filter";
+import { applyStudioExposureAdjustment } from "../studio-advanced-pixel-filters";
 import type { StudioImageDataLike } from "../studio-filters";
+import { applyPhotoFilter } from "../studio-photo-filter";
 import { applyVibrance, normalizeVibrance } from "../studio-vibrance";
+import {
+  tryWasmCubeLut3dInPlace,
+  tryWasmRasterAdjustmentInPlace,
+} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import type { WasmRasterAdjustmentKind } from "../wasm64-runtime-bridge/wasm64-extended-suite-types";
 
 import type { StudioAdjustmentKind } from "./studio-adjustment-effect-graph";
 
@@ -42,7 +28,7 @@ export type StudioAdjustmentParameters = Readonly<
   Record<string, number | string | boolean | readonly number[]>
 >;
 
-/** 이 실행기가 픽셀로 실행할 수 있는 조정 종류 — 신규 6종뿐이다. */
+/** 이 실행기가 픽셀로 실행할 수 있는 조정 종류. */
 export const STUDIO_ADJUSTMENT_EXECUTOR_KINDS = [
   "brightness-contrast",
   "exposure",
@@ -71,6 +57,16 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function tryWasmLinearPixelsAdjustment(
+  data: Uint8ClampedArray,
+  kind: WasmRasterAdjustmentKind,
+  params: readonly number[],
+): boolean {
+  const pixelCount = data.length >>> 2;
+  if (pixelCount <= 0 || pixelCount * 4 !== data.length) return false;
+  return tryWasmRasterAdjustmentInPlace(data, pixelCount, 1, kind, params);
+}
+
 // ---------------------------------------------------------------------------
 // brightness/contrast — PSD 척도: brightness -150..150, contrast -50..100
 // ---------------------------------------------------------------------------
@@ -92,23 +88,18 @@ export function normalizeBrightnessContrast(
   };
 }
 
-/**
- * 밝기/대비 적용. Photoshop 비레거시 알고리즘은 비공개 곡선이라, 여기서는
- * 선형 근사로 고정한다(가져오기 변환이 useLegacy인 경우도 같은 근사임을
- * 메모로 고지한다):
- *   factor = 1 + contrast/100        (contrast 100 → 2배, -50 → 0.5배)
- *   shift  = brightness/150 * 127.5  (brightness ±150 → ±127.5)
- *   c' = (c - 127.5) * factor + 127.5 + shift
- */
 export function applyBrightnessContrast(
   img: StudioImageDataLike,
   parameters: StudioAdjustmentParameters,
 ): void {
   const { brightness, contrast } = normalizeBrightnessContrast(parameters);
   if (brightness === 0 && contrast === 0) return;
+  const data = img.data;
+  if (tryWasmLinearPixelsAdjustment(data, "brightness-contrast", [brightness, contrast])) {
+    return;
+  }
   const factor = 1 + contrast / 100;
   const shift = (brightness / 150) * 127.5;
-  const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     for (let channel = 0; channel < 3; channel += 1) {
       data[i + channel] = (data[i + channel]! - 127.5) * factor + 127.5 + shift;
@@ -117,8 +108,7 @@ export function applyBrightnessContrast(
 }
 
 // ---------------------------------------------------------------------------
-// exposure — 기존 실행기에 위임 (PSD 척도: exposure -20..20 → 실행기 클램프 -5..5,
-// offset -0.5..0.5 → 클램프 -1..1, gamma 0.01..9.99 → 클램프 0.1..3)
+// exposure — 기존 실행기에 위임
 // ---------------------------------------------------------------------------
 
 export function applyExposureAdjustment(
@@ -133,7 +123,7 @@ export function applyExposureAdjustment(
 }
 
 // ---------------------------------------------------------------------------
-// vibrance — 기존 실행기에 위임 (PSD·실행기 모두 vibrance/saturation -100..100)
+// vibrance — 기존 실행기에 위임
 // ---------------------------------------------------------------------------
 
 export function applyVibranceAdjustment(
@@ -155,6 +145,9 @@ export function applyVibranceAdjustment(
 
 export function applyInvertAdjustment(img: StudioImageDataLike): void {
   const data = img.data;
+  if (tryWasmLinearPixelsAdjustment(data, "invert", [])) {
+    return;
+  }
   for (let i = 0; i < data.length; i += 4) {
     data[i] = 255 - data[i]!;
     data[i + 1] = 255 - data[i + 1]!;
@@ -172,19 +165,17 @@ export function normalizePosterizeLevels(
   return Math.round(clamp(numParam(parameters, "levels") ?? 4, 2, 255));
 }
 
-/**
- * 포스터라이즈 적용: 채널 값을 levels개 구간으로 양자화한다.
- *   band = 256/levels, scale = 255/(levels-1)
- *   c' = min(levels-1, floor(c/band)) * scale
- */
 export function applyPosterizeAdjustment(
   img: StudioImageDataLike,
   parameters: StudioAdjustmentParameters,
 ): void {
   const levels = normalizePosterizeLevels(parameters);
+  const data = img.data;
+  if (tryWasmLinearPixelsAdjustment(data, "posterize", [levels])) {
+    return;
+  }
   const band = 256 / levels;
   const scale = 255 / (levels - 1);
-  const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     for (let channel = 0; channel < 3; channel += 1) {
       const step = Math.min(levels - 1, Math.floor(data[i + channel]! / band));
@@ -203,17 +194,15 @@ export function normalizeThresholdLevel(
   return Math.round(clamp(numParam(parameters, "level") ?? 128, 1, 255));
 }
 
-/**
- * 임계값 적용: 휘도(0.299r+0.587g+0.114b — applyInkThreshold와 동일 가중치)를
- * 정수 레벨로 반올림해 level보다 작으면 순흑, 아니면 순백. 경계(휘도 == level)는
- * 흰색이다(PSD 규칙) — 반올림은 부동소수점 오차로 경계 픽셀이 흔들리지 않게 한다.
- */
 export function applyThresholdAdjustment(
   img: StudioImageDataLike,
   parameters: StudioAdjustmentParameters,
 ): void {
   const level = normalizeThresholdLevel(parameters);
   const data = img.data;
+  if (tryWasmLinearPixelsAdjustment(data, "threshold", [level])) {
+    return;
+  }
   for (let i = 0; i < data.length; i += 4) {
     const lum = Math.round(0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!);
     const value = lum < level ? 0 : 255;
@@ -222,7 +211,6 @@ export function applyThresholdAdjustment(
     data[i + 2] = value;
   }
 }
-
 
 // ---------------------------------------------------------------------------
 // black-white — PSD 척도: 6색 가중 -200..300 (기본 40/60/40/60/20/80)
@@ -260,16 +248,6 @@ function hexChannels(hex: string | undefined): readonly [number, number, number]
   return [(packed >> 16) & 0xff, (packed >> 8) & 0xff, packed & 0xff];
 }
 
-/**
- * 흑백 적용 — 헥스콘(hexcone) 분해 근사. 픽셀을 "중립 성분(min) + 인접한 두
- * 앵커 색 사이의 성분"으로 나누고, 각 성분에 해당 앵커 가중(%/100)을 곱해
- * 합산한다. 이 분해는 다음을 보장한다:
- *  - 순수 앵커 색(빨강·노랑·초록·청록·파랑·마젠타)은 정확히 가중% × 255
- *  - 무채색(r=g=b)은 가중과 무관하게 항등
- * Photoshop의 내부 곡선은 비공개라 중간 색조는 근사다. 틴트(useTint)는
- * gray에 틴트색 계수(0.4 + 1.2·tint/255)를 곱하는 근사로 적용한다.
- * 알파는 보존한다.
- */
 export function applyBlackWhiteAdjustment(
   img: StudioImageDataLike,
   parameters: StudioAdjustmentParameters,
@@ -280,14 +258,29 @@ export function applyBlackWhiteAdjustment(
     ? hexChannels(typeof tintRaw === "string" ? tintRaw : undefined)
     : undefined;
   const data = img.data;
+  if (
+    tryWasmLinearPixelsAdjustment(data, "black-white", [
+      w.reds,
+      w.yellows,
+      w.greens,
+      w.cyans,
+      w.blues,
+      w.magentas,
+      tint ? 1 : 0,
+      tint ? tint[0] : 0,
+      tint ? tint[1] : 0,
+      tint ? tint[2] : 0,
+    ])
+  ) {
+    return;
+  }
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i]!;
     const g = data[i + 1]!;
     const b = data[i + 2]!;
     const mn = Math.min(r, g, b);
-    let gray = mn; // 중립 성분은 가중 없이 그대로 (무채색 항등의 근거)
+    let gray = mn;
     if (b === mn) {
-      // 나머지는 빨강↔노랑↔초록 구간
       const rr = r - mn;
       const gg = g - mn;
       if (rr >= gg) gray += (rr - gg) * (w.reds / 100) + gg * (w.yellows / 100);
@@ -316,7 +309,7 @@ export function applyBlackWhiteAdjustment(
 }
 
 // ---------------------------------------------------------------------------
-// photo-filter — 기존 studio-photo-filter 엔진 위임 (PSD 규약과 동일함을 대조)
+// photo-filter — 기존 studio-photo-filter 엔진 위임
 // ---------------------------------------------------------------------------
 
 export function applyPhotoFilterAdjustment(
@@ -350,7 +343,6 @@ function selectiveCategory(r: number, g: number, b: number): SelectiveRangeName 
     if (lightness < 0.2) return "blacks";
     return "neutrals";
   }
-  // hue(도) — 표준 hexcone 계산
   const d = mx - mn;
   let h: number;
   if (mx === r) h = 60 * (((g - b) / d) % 6);
@@ -365,16 +357,6 @@ function selectiveCategory(r: number, g: number, b: number): SelectiveRangeName 
   return "magentas";
 }
 
-/**
- * 선택 색상 적용 — 근사. 픽셀을 9범위 중 하나로 분류(유채색은 hue 섹터 경계
- * 30° 단위, 무채색은 명도 0.8/0.2 경계)하고, 그 범위의 CMYK 보정을 단순
- * CMYK(c=255-r …) 공간에서 적용한다.
- *  - absolute: 보정값 %를 255 스케일 절대량으로 더한다.
- *  - relative: 보정값 %를 현재 채널량의 비율로 더한다.
- * k 보정은 세 채널 공통의 어둡기 이동으로 적용한다. Photoshop의 범위 겹침
- * (퍼지 경계)과 CMYK 분리 곡선은 비공개라 경계 근처는 근사다 — 파라미터
- * 자체는 변환 단계에서 무손실 보존된다.
- */
 export function applySelectiveColorAdjustment(
   img: StudioImageDataLike,
   parameters: StudioAdjustmentParameters,
@@ -386,9 +368,30 @@ export function applySelectiveColorAdjustment(
     if (Array.isArray(values) && values.length >= 4) ranges.set(name, values);
   }
   if (ranges.size === 0) return;
+
+  const data = img.data;
+  const wasmParams = new Float32Array(40);
+  wasmParams[0] = mode === "absolute" ? 1 : 0;
+  for (let ri = 0; ri < SELECTIVE_RANGE_NAMES.length; ri += 1) {
+    const vals = ranges.get(SELECTIVE_RANGE_NAMES[ri]!);
+    if (!vals) continue;
+    const base = 1 + ri * 4;
+    wasmParams[base] = clamp(vals[0] ?? 0, -100, 100);
+    wasmParams[base + 1] = clamp(vals[1] ?? 0, -100, 100);
+    wasmParams[base + 2] = clamp(vals[2] ?? 0, -100, 100);
+    wasmParams[base + 3] = clamp(vals[3] ?? 0, -100, 100);
+  }
+  const pixelCount = data.length >>> 2;
+  if (
+    pixelCount > 0 &&
+    pixelCount * 4 === data.length &&
+    tryWasmRasterAdjustmentInPlace(data, pixelCount, 1, "selective-color", wasmParams)
+  ) {
+    return;
+  }
+
   const delta = (channel: number, adjust: number): number =>
     mode === "absolute" ? (adjust / 100) * 255 : (adjust / 100) * channel;
-  const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i]!;
     const g = data[i + 1]!;
@@ -424,7 +427,6 @@ export interface StudioCubeLut {
   readonly table: readonly number[];
 }
 
-/** .cube 텍스트를 파싱한다. 형식이 아니거나 표가 부족하면 undefined. */
 export function parseCubeLut(text: string): StudioCubeLut | undefined {
   let size: number | undefined;
   const values: number[] = [];
@@ -452,12 +454,6 @@ function decodeBytesText(bytes: readonly number[]): string {
   return out;
 }
 
-/**
- * 컬러 룩업 적용. lutBytes 파라미터(가져오기가 보존한 바이트 배열)가 .cube
- * 텍스트일 때만 삼선형 보간으로 적용하고 true를 돌려준다. 데이터가 없거나
- * .cube가 아니면 픽셀을 건드리지 않고 false — 호출자가 미적용을 알 수 있다.
- * dataOrder="bgr"이면 입력 채널 순서를 바꿔 조회한다.
- */
 export function applyColorLookupAdjustment(
   img: StudioImageDataLike,
   parameters: StudioAdjustmentParameters,
@@ -468,9 +464,21 @@ export function applyColorLookupAdjustment(
   if (!lut) return false;
   const { size, table } = lut;
   const bgr = parameters.dataOrder === "bgr" || parameters.tableOrder === "bgr";
+  const data = img.data;
+  const pixelCount = data.length >>> 2;
+  if (
+    pixelCount > 0 &&
+    pixelCount * 4 === data.length &&
+    tryWasmCubeLut3dInPlace(data, pixelCount, 1, table, {
+      lutSize: size,
+      bgrOrder: bgr,
+    })
+  ) {
+    return true;
+  }
+
   const at = (ri: number, gi: number, bi: number, ch: number): number =>
     table[(((bi * size + gi) * size + ri) * 3) + ch]!;
-  const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     let rn = data[i]! / 255;
     const gn = data[i + 1]! / 255;
@@ -513,13 +521,6 @@ export function applyColorLookupAdjustment(
 // 디스패치
 // ---------------------------------------------------------------------------
 
-/**
- * 조정 종류 1건을 픽셀에 적용한다. 이 실행기가 담당하는 10종이면 적용하고
- * true를 돌려준다(color-lookup은 .cube 데이터가 있을 때만 true). 기존 7종
- * (levels·curves·hsl·color-balance·channel-mixer·gradient-map·lab)은 각자의
- * 기존 엔진 경로가 있어 여기서 적용한 척하지 않고 false를 돌려준다 —
- * 호출자(그래프 실행기)가 경로를 선택할 수 있게 하기 위함이다.
- */
 export function applyStudioAdjustmentPixels(
   img: StudioImageDataLike,
   kind: StudioAdjustmentKind,
