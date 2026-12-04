@@ -20,7 +20,6 @@ import {
   Scaling,
   SlidersHorizontal,
   Trash2,
-  Upload,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 
@@ -42,17 +41,15 @@ import {
   fetchStudioBg3dEssentialGlbAsFile,
   findStudioBg3dEssentialAsset,
 } from "./studio-bg3d-essential-pose-prop-catalog";
+import { StudioUnifiedStageBuildSection } from "./StudioUnifiedStageBuildSection";
 import { StudioUnifiedStageInkSection, StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkSections";
 import { StudioUnifiedStageCastSection } from "./StudioUnifiedStageCastSection";
+import { StudioUnifiedStageRigAndCroquisSection } from "./StudioUnifiedStageRigAndCroquisSection";
 import {
   STAGE_NAV_ITEMS,
-  QUICK_ROOM_TEMPLATES,
   type StudioUnifiedStageInspectorProps,
 } from "./studio-unified-stage-inspector-types";
-import {
-  STUDIO_STAGE_QUICK_PROP_CATALOG,
-  type StudioStageActorCatalogEntry,
-} from "./studio-stage-actor-catalog";
+import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import {
   applySelectedCharacterHeightMeters,
   arrangeCharactersFaceToFaceOnHost,
@@ -547,87 +544,13 @@ export function StudioUnifiedStageInspector({
 
         {/* ==================== STAGE 1: 공간·배치 ==================== */}
         {activeStage === "build" ? (
-          <div className="divide-y divide-line">
-            <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-rooms-heading">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 id="unified-stage-rooms-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
-                  {bt("배경 공간 세트 바로 놓기", "Quick Stage Environments")}
-                </h3>
-                <span className="text-[11px] text-fg-3">{bt("인물·소품 유지", "Keeps cast")}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {QUICK_ROOM_TEMPLATES.map((room) => (
-                  <button
-                    key={room.id}
-                    type="button"
-                    disabled={busy}
-                    data-testid={`unified-room-preset-${room.id}`}
-                    onClick={() => {
-                      const created = h.addSceneTemplate?.(room.id);
-                      if (created) {
-                        setStageNotice(
-                          bt(
-                            `“${room.ko}” 배경을 세팅했어요. 이제 2단계(캐릭터·포즈)에서 인물을 같은 공간에 올려보세요.`,
-                            `Loaded "${room.en}". Switch to Step 2 to place characters in the same space.`,
-                          ),
-                        );
-                      }
-                    }}
-                    className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
-                  >
-                    <span className="text-xs font-semibold text-fg">{bt(room.ko, room.en)}</span>
-                    <span className="text-[11px] text-fg-3">{bt(room.metaKo, room.metaEn)}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-props-heading">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <h3 id="unified-stage-props-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
-                  {bt("캐릭터 연동 가구·소품 추가", "Interactive Furniture & Props")}
-                </h3>
-                <span className="text-[11px] text-fg-3">{bt("바닥 스냅", "Floor snap")}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                {STUDIO_STAGE_QUICK_PROP_CATALOG.map((prop) => (
-                  <button
-                    key={prop.id}
-                    type="button"
-                    disabled={busy}
-                    data-testid={`unified-prop-item-${prop.id}`}
-                    onClick={() => void handleSpawnCatalogEntry(prop)}
-                    className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
-                  >
-                    <span className="text-xs font-semibold text-fg">{bt(prop.labelKo, prop.labelEn)}</span>
-                    <span className="text-[11px] text-fg-3">{bt(prop.badgeKo, prop.badgeEn)}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-import-heading">
-              <h3 id="unified-stage-import-heading" className="mb-1.5 text-xs font-bold text-fg [word-break:keep-all]">
-                {bt("외부 3D 배경·소품·VRM 파일 불러오기", "Import 3D Files (.GLB / .VRM / .SKP / .OBJ)")}
-              </h3>
-              <p className="mb-2.5 text-[11px] leading-relaxed text-fg-3 [word-break:keep-all]">
-                {bt(
-                  "SketchUp(.skp), Blender(.glb/.obj/.fbx), 캐릭터(.vrm) 파일을 같은 3D 공간으로 바로 가져옵니다.",
-                  "Import SketchUp (.skp), Blender (.glb/.obj/.fbx), and VRM (.vrm) files directly into this stage.",
-                )}
-              </p>
-              <button
-                type="button"
-                disabled={busy}
-                data-testid="unified-stage-upload-btn"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:border-accent/60 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
-              >
-                <Upload size={14} className="text-accent" aria-hidden />
-                {bt("내 컴퓨터에서 3D 파일 선택", "Choose 3D / VRM File")}
-              </button>
-            </section>
-          </div>
+          <StudioUnifiedStageBuildSection
+            h={h}
+            busy={busy}
+            onNotice={(msg) => setStageNotice(msg)}
+            onSpawnProp={(prop) => void handleSpawnCatalogEntry(prop)}
+            onOpenFilePicker={() => fileInputRef.current?.click()}
+          />
         ) : null}
 
         {/* ==================== STAGE 2: 캐릭터·포즈 ==================== */}
@@ -676,6 +599,11 @@ export function StudioUnifiedStageInspector({
             onFaceEachOther={handleFaceEachOther}
             onOpenFilePicker={() => fileInputRef.current?.click()}
             onSpawnCatalogEntry={(entry) => void handleSpawnCatalogEntry(entry)}
+          />
+          <StudioUnifiedStageRigAndCroquisSection
+            h={h}
+            busy={busy}
+            onNotice={(msg) => setStageNotice(msg)}
           />
           </>
         ) : null}
