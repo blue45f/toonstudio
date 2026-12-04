@@ -398,7 +398,8 @@ describe("공개 GLTFLoader embedded 이미지 소유권", () => {
     expect(originalFace.backMaterialId).toBeNull();
     const originalMaterial = originalFace.materialId === null ? undefined : parsed.materialsById.get(originalFace.materialId);
     if (!originalMaterial) throw new Error("원본 앞면 재질 누락");
-    const backMaterial = buildScene(skp).gltfMaterials.find((value) =>
+    // Match the product’s legacy unpainted-face policy, not OpenSKP’s new default.
+    const backMaterial = buildScene(skp, { unpaintedFaces: "tag" }).gltfMaterials.find((value) =>
       requiredRecord(requiredRecord(value).pbrMetallicRoughness).baseColorTexture === undefined);
     const backFactor = requiredArray(requiredRecord(requiredRecord(backMaterial).pbrMetallicRoughness).baseColorFactor).map((value) => {
       if (typeof value !== "number") throw new Error("원본 뒷면 색·alpha 누락"); return value;
