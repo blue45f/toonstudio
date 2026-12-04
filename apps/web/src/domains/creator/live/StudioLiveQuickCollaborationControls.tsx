@@ -334,12 +334,20 @@ export function StudioLiveQuickCollaborationControls({
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
               if (event.key !== "Escape") return;
               event.preventDefault();
               setComposerOpen(false);
               setDraft("");
             }}
           />
+          <span
+            aria-hidden="true"
+            className="shrink-0 px-1 text-[10px] font-medium tabular-nums text-fg-3"
+            data-testid="studio-live-cursor-chat-count"
+          >
+            {draft.length}/{STUDIO_LIVE_CURSOR_CHAT_MAX_LENGTH}
+          </span>
           <button
             aria-label="커서 메시지 보내기"
             className="grid size-9 shrink-0 place-items-center rounded-md bg-accent text-on-accent transition-colors disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"

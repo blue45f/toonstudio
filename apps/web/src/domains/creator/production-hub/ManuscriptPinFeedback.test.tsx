@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -12,7 +12,11 @@ import {
   createEmptyStudioCommentsDocument,
   type StudioCommentsDocument,
 } from "../studio-comments";
-import { MANUSCRIPT_PIN_URGENT_PREFIX } from "./manuscript-pin-feedback-model";
+import {
+  MANUSCRIPT_PIN_URGENT_PREFIX,
+  formatManuscriptPinSummaryMarkdown,
+  stepManuscriptPinSelection,
+} from "./manuscript-pin-feedback-model";
 
 afterEach(() => {
   cleanup();
@@ -666,5 +670,79 @@ describe("ManuscriptPinFeedbackBridge 삭제", () => {
     expect(container).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /핀 1, 미해결/ }));
     expect(screen.queryByRole("button", { name: "삭제" })).toBeNull();
+  });
+
+  it("멘션 후보 열린 상태에서 Escape를 누르면 초안이 보존되고 후보만 닫히며, ⌘+Enter로 즉시 등록된다", () => {
+    const onAddPin = vi.fn();
+    render(
+      <ManuscriptPinFeedback
+        imageSrc="https://example.com/manuscript.png"
+        pageId="page-1"
+        pins={[]}
+        currentActorId="user-1"
+        currentActorName="나"
+        assigneeOptions={[{ id: "u-2", displayName: "민수" }]}
+        onAddPin={onAddPin}
+        onAddReply={vi.fn()}
+        onToggleResolve={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /핀 꽂기/ }));
+    const stage = screen.getByRole("application", { name: /원고 뷰어/ });
+    vi.spyOn(stage, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 200, width: 200, height: 200, toJSON: () => ({}),
+    } as DOMRect);
+    fireEvent.click(stage, { clientX: 80, clientY: 100 });
+
+    const textarea = screen.getByLabelText("새 핀 코멘트") as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: "@민", selectionStart: 2 } });
+    expect(screen.getByRole("listbox", { name: "멘션 후보" })).toBeTruthy();
+
+    // 한글 조합 중(keyCode 229) Enter는 멘션 확정·제출을 가로채지 않는다.
+    fireEvent.keyDown(textarea, { key: "Enter", keyCode: 229 });
+    expect(screen.getByRole("listbox", { name: "멘션 후보" })).toBeTruthy();
+
+    // Escape는 후보 목록만 닫고 작성 중이던 본문은 보존한다.
+    fireEvent.keyDown(textarea, { key: "Escape" });
+    expect(screen.queryByRole("listbox", { name: "멘션 후보" })).toBeNull();
+    expect(textarea.value).toBe("@민");
+
+    fireEvent.change(textarea, { target: { value: "@민수 선 굵기 보강", selectionStart: 10 } });
+    fireEvent.keyDown(textarea, { key: "Enter", metaKey: true });
+    expect(onAddPin).toHaveBeenCalledTimes(1);
+  });
+
+  it("핀 숨기기(H), 단축키 도움말(?), 순환 이동([/]) 및 마크다운 요약 생성이 동작한다", () => {
+    const pins = [
+      makePin({ id: "pin-1", number: 1, status: "urgent", body: "긴급 대사 오타" }),
+      makePin({ id: "pin-2", number: 2, status: "open", body: "배경 톤 정리", threadId: "thread-2" }),
+    ];
+    expect(stepManuscriptPinSelection(pins, null, 1)?.id).toBe("pin-1");
+    expect(stepManuscriptPinSelection(pins, "pin-1", 1)?.id).toBe("pin-2");
+    expect(stepManuscriptPinSelection(pins, "pin-2", 1)?.id).toBe("pin-1");
+    const summary = formatManuscriptPinSummaryMarkdown(pins);
+    expect(summary).toContain("### 원고 핀 피드백 체크리스트");
+    expect(summary).toContain("[필수수정]");
+    expect(summary).toContain("긴급 대사 오타");
+
+    render(
+      <ManuscriptPinFeedback
+        imageSrc="https://example.com/manuscript.png"
+        pageId="page-1"
+        pins={pins}
+        currentActorId="user-1"
+        currentActorName="나"
+        onAddPin={vi.fn()}
+        onAddReply={vi.fn()}
+        onToggleResolve={vi.fn()}
+      />,
+    );
+    const stage = screen.getByRole("application", { name: /원고 뷰어/ });
+    fireEvent.keyDown(stage, { key: "?" });
+    expect(screen.getByTestId("manuscript-pin-shortcuts-popover")).toBeTruthy();
+    fireEvent.keyDown(stage, { key: "h" });
+    expect(within(stage).queryByRole("button", { name: /핀 1,/ })).toBeNull();
+    fireEvent.click(screen.getByTestId("manuscript-pin-toggle-visibility"));
+    expect(within(stage).getByRole("button", { name: /핀 1,/ })).toBeTruthy();
   });
 });

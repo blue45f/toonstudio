@@ -235,4 +235,34 @@ describe("RedpenCommentOverlaySvg & RedpenOverlayControlBar", () => {
     expect(log.textContent).toContain("다시 열기");
     expect(log.textContent).toContain("지훈");
   });
+
+  it("RedpenOverlayControlBar에서 마지막 획 취소와 감사 요약 복사 버튼이 동작하고 transition-all을 쓰지 않는다", () => {
+    const onUndo = vi.fn();
+    let state = createRedpenOverlayState({
+      threadId: "t-ctrl",
+      anchor: { cutId: "cut-02", u: 0.4, v: 0.6 },
+      createdAt: 1_000,
+      authorId: "editor",
+    });
+    state = addRedpenStroke(state, {
+      id: "s-1",
+      authorId: "editor",
+      authorName: "지훈",
+      createdAt: 1_100,
+      points: [{ u: 0.1, v: 0.1 }, { u: 0.4, v: 0.4 }],
+    });
+
+    const { container } = render(
+      <RedpenOverlayControlBar
+        overlay={state}
+        onToggleVisibility={vi.fn()}
+        onUndoLastStroke={onUndo}
+        threadSummary="주인공 어깨선 교정"
+      />,
+    );
+    expect(container.innerHTML.includes("transition-all")).toBe(false);
+    fireEvent.click(screen.getByTestId("redpen-undo-stroke-btn"));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("redpen-copy-audit-btn")).toBeTruthy();
+  });
 });

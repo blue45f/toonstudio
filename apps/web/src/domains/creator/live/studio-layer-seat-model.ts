@@ -527,3 +527,63 @@ export function takeoverStudioLayerSeat(input: {
     }),
   });
 }
+
+export interface StudioLayerSeatSweepResult {
+  readonly state: StudioLayerSeatState;
+  readonly expiredCount: number;
+  readonly nextQueuedRequest: StudioLayerSeatRequest | null;
+}
+
+/**
+ * Sweeps expired leases from a seat state (Magma / Clip Studio Teamwork ghost-lock cleanup)
+ * and surfaces the oldest pending petition so an owner or moderator can hand off immediately.
+ */
+export function sweepStudioLayerSeatExpiredLeases(
+  state: StudioLayerSeatState,
+  now: number
+): StudioLayerSeatSweepResult {
+  const assignment = validateStudioLayerAssignment(state.assignment);
+  if (!assignment || !isFiniteAt(now)) {
+    return Object.freeze({
+      state,
+      expiredCount: 0,
+      nextQueuedRequest: state.pendingRequests[0] ?? null,
+    });
+  }
+  const activeLeases = pruneExpiredStudioLayerSeatLeases(state.leases, now);
+  const expiredCount = Math.max(0, state.leases.length - activeLeases.length);
+  const nextState =
+    expiredCount === 0
+      ? state
+      : freezeState({
+          assignment,
+          leases: [...activeLeases],
+          pendingRequests: state.pendingRequests,
+        });
+  return Object.freeze({
+    state: nextState,
+    expiredCount,
+    nextQueuedRequest: nextState.pendingRequests[0] ?? null,
+  });
+}
+
+/**
+ * 1-click FIFO queue handoff: transfers an assigned user's seat directly to the oldest
+ * pending requester (`pendingRequests[0]`) and consumes their petition.
+ */
+export function handoffNextQueuedStudioLayerSeat(input: {
+  state: StudioLayerSeatState;
+  fromUserId: string;
+  now: number;
+}): StudioLayerSeatTransitionResult {
+  const nextRequest = input.state.pendingRequests[0];
+  if (!nextRequest) {
+    return denied("invalid-input", "대기 중인 좌석 요청이 없어요.");
+  }
+  return handoffStudioLayerSeat({
+    state: input.state,
+    fromUserId: input.fromUserId,
+    toUserId: nextRequest.userId,
+    now: input.now,
+  });
+}

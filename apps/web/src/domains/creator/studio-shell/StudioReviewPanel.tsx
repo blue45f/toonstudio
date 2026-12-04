@@ -8,6 +8,9 @@ import {
 import {
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCopy,
   MessageSquarePlus,
   RefreshCcw,
   Send,
@@ -273,6 +276,48 @@ export function StudioReviewPanel({
     if (statusFilter === "resolved") return list.filter((thread) => thread.status === "resolved");
     return list;
   }, [session?.threads, statusFilter]);
+
+  const stepOpenThread = (direction: -1 | 1) => {
+    const openList = (session?.threads ?? []).filter((thread) => thread.status === "open");
+    if (openList.length === 0) return;
+    const currentIdx = openList.findIndex((thread) => thread.id === highlightedThreadId);
+    const nextIdx =
+      currentIdx < 0
+        ? direction > 0
+          ? 0
+          : openList.length - 1
+        : (currentIdx + direction + openList.length) % openList.length;
+    const picked = openList[nextIdx];
+    if (!picked) return;
+    setHighlightedThreadId(picked.id);
+    if (picked.pinCoordinate) {
+      setSelectedCutId(picked.pinCoordinate.cutId);
+      setPinCoordinate(picked.pinCoordinate);
+      setTargetId(formatCutPinTargetId(picked.pinCoordinate));
+    }
+  };
+
+  const copyReviewSummary = async () => {
+    if (!session) return;
+    const lines = [
+      `## ${bt("검토 요약", "Review Summary")} (${session.versionId})`,
+      `- ${bt("상태", "Status")}: ${bt(STATUS_LABELS[session.status].ko, STATUS_LABELS[session.status].en)}`,
+      `- ${bt("열린 항목", "Open items")}: ${openThreads}`,
+      ...session.threads.map((thread, idx) => {
+        const mark = thread.status === "resolved" ? "[x]" : "[ ]";
+        const latest = thread.messages.at(-1)?.body ?? "";
+        return `${idx + 1}. ${mark} [${thread.kind}] ${thread.targetId} — ${latest}`;
+      }),
+    ];
+    const markdown = lines.join("\n");
+    try {
+      await navigator.clipboard?.writeText(markdown);
+      setMessage(bt("검토 요약을 클립보드에 복사했어요.", "Copied review summary to clipboard."));
+      setError(null);
+    } catch {
+      setError(bt("클립보드 복사를 지원하지 않는 환경이에요.", "Clipboard copy is unavailable in this environment."));
+    }
+  };
 
   const persist = (next: StudioReviewSession, success: string): boolean => {
     const result = workspace.update((current) => ({ ...current, reviewSession: next }));
@@ -676,7 +721,15 @@ export function StudioReviewPanel({
             value={body}
             disabled={immutable || !permissions.canComment}
             onChange={(event) => setBody(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                event.preventDefault();
+                addThread();
+              }
+            }}
             aria-label={bt("검토 내용", "Review message")}
+            placeholder={bt("검토 의견을 적어 주세요 (⌘/Ctrl+Enter 빠른 추가)", "Write review feedback (⌘/Ctrl+Enter to add)")}
             rows={4}
             className="mt-2 w-full rounded-xl border border-line bg-card px-3 py-2 text-sm leading-6 text-fg"
           />
@@ -717,9 +770,44 @@ export function StudioReviewPanel({
 
         <div className="rounded-2xl border border-line bg-panel/55 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-fg">
-              {bt("댓글·수정 요청", "Comments and change requests")}
-            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-black text-fg">
+                {bt("댓글·수정 요청", "Comments and change requests")}
+              </h3>
+              {openThreads > 0 ? (
+                <span className="inline-flex items-center gap-1" role="group" aria-label={bt("열린 항목 이동", "Step open items")}>
+                  <button
+                    type="button"
+                    data-testid="review-open-prev-btn"
+                    onClick={() => stepOpenThread(-1)}
+                    aria-label={bt("이전 열린 항목", "Previous open item")}
+                    className="inline-grid size-7 place-items-center rounded-full border border-line bg-card text-fg-2 hover:bg-panel hover:text-fg"
+                  >
+                    <ChevronLeft size={14} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="review-open-next-btn"
+                    onClick={() => stepOpenThread(1)}
+                    aria-label={bt("다음 열린 항목", "Next open item")}
+                    className="inline-grid size-7 place-items-center rounded-full border border-line bg-card text-fg-2 hover:bg-panel hover:text-fg"
+                  >
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                </span>
+              ) : null}
+              {session.threads.length > 0 ? (
+                <button
+                  type="button"
+                  data-testid="review-copy-summary-btn"
+                  onClick={() => { void copyReviewSummary(); }}
+                  className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-[11px] font-bold text-fg-2 hover:bg-panel hover:text-fg"
+                >
+                  <ClipboardCopy size={12} aria-hidden="true" />
+                  {bt("요약 복사", "Copy summary")}
+                </button>
+              ) : null}
+            </div>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("해결 상태 필터", "Resolution status filter")}>
               {([
                 { id: "all", ko: "전체", en: "All" },

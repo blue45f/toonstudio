@@ -32,6 +32,11 @@ interface ManuscriptPinSidebarProps {
   readonly currentActorId?: string | null;
   /** 전체 핀 기준 미읽음 수. 0보다 클 때만 머리말 배지로 보여 준다. */
   readonly unreadCount?: number;
+  /** 이전/다음 핀 순회 ([ / ] 단축키와 동일한 동작). */
+  readonly onStepPin?: (direction: 1 | -1) => void;
+  /** 어시스턴트 전달용 마크다운 체크리스트 복사. */
+  readonly onCopySummary?: () => void;
+  readonly copiedSummary?: boolean;
 }
 
 const FILTER_OPTIONS = [
@@ -54,22 +59,67 @@ export function ManuscriptPinSidebar({
   onSelectPin,
   currentActorId = null,
   unreadCount = 0,
+  onStepPin,
+  onCopySummary,
+  copiedSummary = false,
 }: ManuscriptPinSidebarProps) {
   const bt = useBilingual("ManuscriptPinFeedback");
   return (
     <aside className="manuscript-pin-sidebar" aria-label={bt("핀 목록", "Pin list")}>
       <div className="manuscript-pin-sidebar-head">
-        <h3 className="manuscript-pin-sidebar-title">
-          {bt("핀 피드백", "Pin feedback")}
-          <span className="manuscript-pin-count">
-            {bt(`미해결 ${openCount}개`, `${openCount} open`)}
-          </span>
-          {unreadCount > 0 ? (
-            <span className="manuscript-pin-count" data-tone="unread">
-              {bt(`미읽음 ${unreadCount}개`, `${unreadCount} unread`)}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="manuscript-pin-sidebar-title">
+            {bt("핀 피드백", "Pin feedback")}
+            <span className="manuscript-pin-count">
+              {bt(`미해결 ${openCount}개`, `${openCount} open`)}
             </span>
+            {unreadCount > 0 ? (
+              <span className="manuscript-pin-count" data-tone="unread">
+                {bt(`미읽음 ${unreadCount}개`, `${unreadCount} unread`)}
+              </span>
+            ) : null}
+          </h3>
+          {(onStepPin || onCopySummary) ? (
+            <div className="flex items-center gap-1" role="group" aria-label={bt("핀 빠른 탐색 및 복사", "Quick pin navigation and copy")}>
+              {onStepPin ? (
+                <>
+                  <button
+                    type="button"
+                    className="manuscript-pin-filter"
+                    disabled={pins.length === 0}
+                    onClick={() => onStepPin(-1)}
+                    aria-label={bt("이전 핀으로 이동", "Previous pin")}
+                    title={bt("이전 핀 ([ 또는 K)", "Previous pin ([ or K)")}
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    className="manuscript-pin-filter"
+                    disabled={pins.length === 0}
+                    onClick={() => onStepPin(1)}
+                    aria-label={bt("다음 핀으로 이동", "Next pin")}
+                    title={bt("다음 핀 (] 또는 J)", "Next pin (] or J)")}
+                  >
+                    ›
+                  </button>
+                </>
+              ) : null}
+              {onCopySummary ? (
+                <button
+                  type="button"
+                  className="manuscript-pin-filter"
+                  data-testid="manuscript-pin-copy-summary"
+                  disabled={pins.length === 0}
+                  onClick={onCopySummary}
+                  aria-label={bt("핀 피드백 체크리스트 복사", "Copy pin feedback checklist")}
+                >
+                  {copiedSummary ? bt("복사됨 ✓", "Copied ✓") : bt("요약 복사", "Copy list")}
+                </button>
+              ) : null}
+            </div>
           ) : null}
-        </h3>
+        </div>
         <div className="manuscript-pin-filters" role="group" aria-label={bt("필터", "Filter")}>
           {FILTER_OPTIONS.map((option) => (
             <button

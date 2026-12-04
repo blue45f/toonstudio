@@ -1213,30 +1213,52 @@ export function StudioRemoteCursorOverlay({
   // Export/hydration boundaries hide every overlay. The user's cursor preference hides only
   // remote pointers; anchored review comments remain available.
   if (hidden) return null;
+  const followedPeer = followingSessionId
+    ? peers.find((peer) => peer.sessionId === followingSessionId) ?? null
+    : null;
+  const followedColor = followedPeer ? studioLiveParticipantColor(followedPeer.sessionId) : null;
   return (
-    <StudioLiveCanvasOverlay
-      canvasWidth={canvasWidth}
-      canvasHeight={canvasHeight}
-      cursors={presentedCursors.map((value) => {
-        const chatText = chatTextBySession.get(value.participant.sessionId);
-        return {
-          ...value,
-          ...(chatText ? { chatText } : {}),
-          cursor: trailSuppressedSessionIds?.has(value.participant.sessionId)
-            ? { ...value.cursor, points: undefined }
-            : value.cursor,
-        };
-      })}
-      commentPins={commentPins}
-      onCommentPinClick={onCommentPinClick}
-      onCommentPinReanchor={onCommentPinReanchor}
-      commentPinReanchorableThreadIds={commentPinReanchorableThreadIds}
-      commentPinReanchorDisabledReason={commentPinReanchorDisabledReason}
-      onCommentQuickReplyPreload={onCommentQuickReplyPreload}
-      commentQuickReplyActive={commentQuickReplyActive}
-      flipX={flipX}
-      rotation={rotation}
-    />
+    <Fragment>
+      {followedPeer && followedColor ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] border-2"
+          data-studio-spotlight-following={followedPeer.sessionId}
+          style={{ borderColor: followedColor }}
+        >
+          <span
+            className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-panel/95 px-2.5 py-0.5 text-[11px] font-bold text-fg shadow-md"
+            data-testid="studio-spotlight-follow-banner"
+            style={{ borderColor: followedColor }}
+          >
+            {followedPeer.displayName} 화면 따라가는 중
+          </span>
+        </div>
+      ) : null}
+      <StudioLiveCanvasOverlay
+        canvasWidth={canvasWidth}
+        canvasHeight={canvasHeight}
+        cursors={presentedCursors.map((value) => {
+          const chatText = chatTextBySession.get(value.participant.sessionId);
+          return {
+            ...value,
+            ...(chatText ? { chatText } : {}),
+            cursor: trailSuppressedSessionIds?.has(value.participant.sessionId)
+              ? { ...value.cursor, points: undefined }
+              : value.cursor,
+          };
+        })}
+        commentPins={commentPins}
+        onCommentPinClick={onCommentPinClick}
+        onCommentPinReanchor={onCommentPinReanchor}
+        commentPinReanchorableThreadIds={commentPinReanchorableThreadIds}
+        commentPinReanchorDisabledReason={commentPinReanchorDisabledReason}
+        onCommentQuickReplyPreload={onCommentQuickReplyPreload}
+        commentQuickReplyActive={commentQuickReplyActive}
+        flipX={flipX}
+        rotation={rotation}
+      />
+    </Fragment>
   );
 }
 
