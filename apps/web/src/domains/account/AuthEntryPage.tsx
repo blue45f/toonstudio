@@ -129,12 +129,12 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
             <UserRound size={22} aria-hidden="true" />
           </span>
-          <h1 className="mt-5 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg">
+          <h1 className="mt-5 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg [word-break:keep-all]">
               {signup
                 ? bt("가입이 끝났어요", "You're all signed up")
                 : bt("이미 로그인되어 있어요", "You're already signed in")}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-fg-3">
+            <p className="mt-2 text-sm leading-relaxed text-fg-3 [word-break:keep-all]">
               {data.user.name ?? data.user.email
                 ? `${data.user.name ?? data.user.email} · ${bt("계정으로 이어서 작업할 수 있어요.", "you can keep working with your account.")}`
                 : bt("계정으로 이어서 작업할 수 있어요.", "You can keep working with your account.")}
@@ -158,7 +158,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           <>
             <AuthForm variant="page" initialMode={mode} />
             <section aria-labelledby={previewTitleId} className="mt-10 border-t border-line pt-7">
-              <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg">
+              <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg [word-break:keep-all]">
                 {bt("로그인 없이 바로 해 볼 수 있어요", "Things you can do right away")}
               </h2>
               <div className="mt-4 grid gap-2.5">
@@ -184,7 +184,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
                   />
                 ))}
               </div>
-              <p className="mt-4 flex items-center gap-2 text-xs leading-relaxed text-fg-3">
+              <p className="mt-4 flex items-center gap-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 <FolderOpen size={14} aria-hidden="true" className="shrink-0" />
                 {bt("로그인 전 작업은 이 브라우저에 저장돼요. 기기를 바꾸기 전에는 파일로 내보내 두세요.", "Work before signing in stays in this browser. Export it before switching devices.")}
               </p>

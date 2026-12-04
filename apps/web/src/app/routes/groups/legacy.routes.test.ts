@@ -1,10 +1,15 @@
-import { matchRoutes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { createElement } from "react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, matchRoutes, useLocation } from "react-router-dom";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { appRoutes } from "./app-routes";
 import { legacyRedirectRoutes } from "./legacy.routes";
 
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
+
+afterEach(cleanup);
 
 const EXPECTED_LEGACY_REDIRECTS = [
   { id: "legacy-new", path: "/new", target: "/create" },
@@ -15,6 +20,8 @@ const EXPECTED_LEGACY_REDIRECTS = [
   { id: "legacy-canvas", path: "/canvas", target: "/studio/canvas" },
   { id: "legacy-marketplace", path: "/marketplace", target: "/market" },
   { id: "legacy-ai", path: "/ai", target: "/studio/ai-lab" },
+  { id: "legacy-login", path: "/login", target: "/auth/login" },
+  { id: "legacy-signup", path: "/signup", target: "/auth/signup" },
 ] as const;
 
 describe("레거시 단축 URL redirect", () => {
@@ -49,5 +56,47 @@ describe("레거시 단축 URL redirect", () => {
     for (const expected of EXPECTED_LEGACY_REDIRECTS) {
       expect(canonicalSitePath(expected.path), expected.path).toBe(expected.target);
     }
+  });
+
+  it("preserves search and hash when redirecting /login and /signup", () => {
+    function LocationEcho() {
+      const location = useLocation();
+      return createElement("output", { "data-testid": "redirect-location" }, `${location.pathname}${location.search}${location.hash}`);
+    }
+
+    const loginRoute = legacyRedirectRoutes.find((route) => route.id === "legacy-login");
+    const signupRoute = legacyRedirectRoutes.find((route) => route.id === "legacy-signup");
+    expect(loginRoute).toBeDefined();
+    expect(signupRoute).toBeDefined();
+
+    render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ["/login?next=%2Fstudio#form"] },
+        createElement(
+          Routes,
+          null,
+          createElement(Route, { path: "/login", element: loginRoute!.element }),
+          createElement(Route, { path: "/auth/login", element: createElement(LocationEcho) }),
+        ),
+      ),
+    );
+    expect(screen.getByTestId("redirect-location").textContent).toBe("/auth/login?next=%2Fstudio#form");
+    cleanup();
+
+    render(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ["/signup?invite=demo#top"] },
+        createElement(
+          Routes,
+          null,
+          createElement(Route, { path: "/signup", element: signupRoute!.element }),
+          createElement(Route, { path: "/auth/signup", element: createElement(LocationEcho) }),
+        ),
+      ),
+    );
+    expect(screen.getByTestId("redirect-location").textContent).toBe("/auth/signup?invite=demo#top");
+    cleanup();
   });
 });

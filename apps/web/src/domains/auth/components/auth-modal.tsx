@@ -121,7 +121,7 @@ export function AuthModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         data-auth-modal="true"
-        className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-line-strong bg-panel shadow-[var(--elevation-3)] motion-safe:animate-[fade-up_0.22s_var(--ease-out-expo)_both] sm:max-h-[calc(100dvh-5rem)]"
+        className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-line-strong bg-panel shadow-[var(--elevation-3)] motion-safe:animate-[fade-up_0.22s_var(--ease-out-expo)_both] sm:max-h-[calc(100dvh-5rem)]"
       >
         <AuthForm
           variant="dialog"

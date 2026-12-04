@@ -49,4 +49,7 @@ export const legacyRedirectRoutes = defineAppRoutes([
   { id: "legacy-manual-article", path: "/manual/:articleId", element: <LegacyManualArticleRedirect /> },
   // 구 AI 단축 주소 -> AI 창작 실험실 (쿼리·해시·상태 보존).
   { id: "legacy-ai", path: "/ai", element: <StudioEntryRedirect pathname="/studio/ai-lab" /> },
+  // 구 로그인·회원가입 단축 주소 -> 정본 인증 화면 (쿼리·해시·상태 보존).
+  { id: "legacy-login", path: "/login", element: <StudioEntryRedirect pathname="/auth/login" /> },
+  { id: "legacy-signup", path: "/signup", element: <StudioEntryRedirect pathname="/auth/signup" /> },
 ]);
