@@ -8,6 +8,7 @@
 
 export { advanceWetPaperBristleFieldBuild } from "./studio-wet-paper-bristle";
 export { applyWetPaperDepositEvent } from "./studio-wet-paper-deposit";
+export { beginStudioWetPaperBakeTiming, getStudioWetPaperBakeTiming } from "./studio-wet-paper-host-timing";
 export {
   advanceWetPaperSolve,
   createWetPaperSolve,
