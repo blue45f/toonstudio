@@ -14,6 +14,7 @@ export const WASM64_EXTENDED_SUITE_EXPECTED_HOTPATH_CAPS = 0x7f;
 export const WASM64_EXTENDED_SUITE_EXPECTED_3D_CAPS = 0x3f;
 export const WASM64_EXTENDED_SUITE_EXPECTED_STAGE_CAPS = 0x07;
 export const WASM64_EXTENDED_SUITE_EXPECTED_CAPS = 0x7ffff;
+export const WASM64_EXTENDED_SUITE_EXPECTED_DRAWING_PRO_CAPS = 0x01ff;
 
 export type RgbaColorInput = number | readonly [number, number, number, number];
 export type HalftonePatternName = "dot" | "line" | "crosshatch" | "diamond";
@@ -37,6 +38,7 @@ export interface StudioWasm64ExtendedSuiteMetadata {
   readonly extended3dCapabilitiesMask: number;
   readonly atelierStageCapabilitiesMask: number;
   readonly extendedCapabilitiesMask: number;
+  readonly drawingToolsProCapabilitiesMask: number;
   readonly cpuTier: Wasm64ExecutableTier;
   readonly addressBits: 64 | 32;
   readonly memory64Active: boolean;
@@ -365,6 +367,79 @@ export interface WasmFoleyBiquadResult {
   readonly renderedFrames: number;
 }
 
+// ---------------------------------------------------------------------------
+// Wave-4 Pro Drawing Tools (9 C-ABI wrappers)
+// ---------------------------------------------------------------------------
+
+export interface WasmSmudgeStrokeOptions {
+  readonly radiusPx: number;
+  readonly strength: number;
+  readonly hardness?: number;
+  readonly fingerRgba?: RgbaColorInput;
+  readonly fingerAmount?: number;
+  readonly fingerDecay?: number;
+  readonly mutateInPlace?: boolean;
+}
+
+export type WasmDodgeBurnKernelMode = "dodge" | "burn" | "sponge-saturate" | "sponge-desaturate";
+export type WasmDodgeBurnTonalRange = "shadows" | "midtones" | "highlights";
+
+export interface WasmDodgeBurnOptions {
+  readonly radiusPx: number;
+  readonly hardness: number;
+  readonly exposure: number;
+  readonly mode: WasmDodgeBurnKernelMode;
+  readonly range?: WasmDodgeBurnTonalRange;
+  readonly protectTones?: boolean;
+  readonly colorGlowShift?: number;
+  readonly mutateInPlace?: boolean;
+}
+
+export interface WasmHealCloneOptions {
+  readonly radiusPx: number;
+  readonly hardness: number;
+  readonly opacity: number;
+  readonly mode: "heal" | "clone";
+  readonly meanFromSrcForDest?: boolean;
+  readonly mutateDstInPlace?: boolean;
+}
+
+export interface WasmLiquifyFieldOptions {
+  readonly fieldOriginX: number;
+  readonly fieldOriginY: number;
+  readonly fieldWidth: number;
+  readonly fieldHeight: number;
+  readonly regionOriginX?: number;
+  readonly regionOriginY?: number;
+  readonly canvasWidth?: number;
+  readonly canvasHeight?: number;
+  readonly mutateDstInPlace?: boolean;
+}
+
+export type WasmRasterAdjustmentKind =
+  | "brightness-contrast"
+  | "exposure"
+  | "vibrance"
+  | "invert"
+  | "posterize"
+  | "threshold"
+  | "black-white"
+  | "photo-filter"
+  | "selective-color";
+
+export interface WasmCubeLut3dOptions {
+  readonly lutSize: number;
+  readonly bgrOrder?: boolean;
+  readonly mutateInPlace?: boolean;
+}
+
+export type WasmStabilizerMode = "none" | "ema" | "spring";
+
+export interface WasmDelaunayResult {
+  readonly trianglesU32: Uint32Array;
+  readonly triangleCount: number;
+}
+
 export interface StudioWasm64ExtendedSuiteRuntime {
   readonly getMetadata: () => StudioWasm64ExtendedSuiteMetadata;
   readonly getArenaStats: () => WasmExtendedArenaStats;
@@ -413,6 +488,68 @@ export interface StudioWasm64ExtendedSuiteRuntime {
     options?: WasmVectorizeStrokeOptions,
   ) => WasmVectorizeStrokeResult;
   readonly parsePsdHeader: (bytes: Uint8Array) => WasmPsdHeaderInfo;
+  readonly smudgeStrokeRgba: (
+    rgba: Uint8Array | Uint8ClampedArray,
+    width: number,
+    height: number,
+    pointsXy: Float32Array,
+    options: WasmSmudgeStrokeOptions,
+  ) => { readonly output: Uint8Array; readonly dabCount: number };
+  readonly dodgeBurnStrokeRgba: (
+    rgba: Uint8Array | Uint8ClampedArray,
+    width: number,
+    height: number,
+    pointsXy: Float32Array,
+    options: WasmDodgeBurnOptions,
+  ) => { readonly output: Uint8Array; readonly dabCount: number };
+  readonly healCloneDabsRgba: (
+    srcRgba: Uint8Array | Uint8ClampedArray,
+    srcWidth: number,
+    srcHeight: number,
+    dstRgba: Uint8Array | Uint8ClampedArray,
+    dstWidth: number,
+    dstHeight: number,
+    dabsSrcDestXy: Float32Array,
+    options: WasmHealCloneOptions,
+  ) => { readonly output: Uint8Array; readonly appliedDabs: number };
+  readonly liquifyFieldRgba: (
+    srcRgba: Uint8Array | Uint8ClampedArray,
+    dstRgba: Uint8Array | Uint8ClampedArray,
+    bufWidth: number,
+    bufHeight: number,
+    dx: Float32Array,
+    dy: Float32Array,
+    options: WasmLiquifyFieldOptions,
+  ) => { readonly output: Uint8Array; readonly modifiedPixels: number };
+  readonly scanFloodRegionMask: (
+    rgba: Uint8Array | Uint8ClampedArray,
+    width: number,
+    height: number,
+    startX: number,
+    startY: number,
+    tolerance?: number,
+  ) => { readonly mask: Uint8Array; readonly matchedPixels: number };
+  readonly applyRasterAdjustmentRgba: (
+    rgba: Uint8Array | Uint8ClampedArray,
+    width: number,
+    height: number,
+    kind: WasmRasterAdjustmentKind,
+    params40: Float32Array | readonly number[],
+    mutateInPlace?: boolean,
+  ) => { readonly output: Uint8Array; readonly processedPixels: number };
+  readonly applyCubeLut3dRgba: (
+    rgba: Uint8Array | Uint8ClampedArray,
+    width: number,
+    height: number,
+    lutTable: Float32Array | readonly number[],
+    options: WasmCubeLut3dOptions,
+  ) => { readonly output: Uint8Array; readonly processedPixels: number };
+  readonly stabilizeStrokeSamples: (
+    samplesXyt: Float64Array,
+    mode: WasmStabilizerMode,
+    strength: number,
+  ) => Float64Array;
+  readonly delaunayTriangulate2d: (pointsXy: Float64Array) => WasmDelaunayResult;
   readonly encodeMorton2d: (x: number, y: number) => number;
   readonly encodeMorton3d: (x: number, y: number, z: number) => number;
   readonly skinVrmMesh4BoneSoa: (input: WasmVrmSkinningInput) => WasmVrmSkinningResult;
@@ -434,5 +571,6 @@ export interface StudioWasm64ExtendedSuiteRuntime {
   readonly stepVerletSpringChainsSoa: (input: WasmVerletSpringInput) => WasmVerletSpringResult;
   readonly solveFingerFabrikChain: (input: WasmFingerFabrikInput) => WasmFingerFabrikResult;
   readonly renderFoleyBiquadBlock: (input: WasmFoleyBiquadInput) => WasmFoleyBiquadResult;
+  readonly wave5: import("./wasm64-extended-suite-production-drawing").ExtendedWave5Ops;
   readonly dispose: () => void;
 }

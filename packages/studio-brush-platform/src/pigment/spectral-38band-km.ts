@@ -1,3 +1,4 @@
+import { getPromotedProductionBrushBackend } from "../lab-to-service-promotion";
 /** 38-band (380..750nm, 10nm) CIE 1931 2deg D65 Kubelka-Munk spectral pigment mixer. */
 export const SPECTRAL_38BAND_COUNT = 38 as const;
 export const SPECTRAL_38BAND_MIN_NM = 380 as const;
@@ -96,7 +97,7 @@ function kmBlendInto(linA: SpectralRgb01, linB: SpectralRgb01, fA: number, fB: n
   for (let i = 0; i < 38; i += 1) {
     const rA = RA[i]!, rB = RB[i]!;
     const ks = ((((1 - rA) * (1 - rA)) / (2 * rA)) * cA + (((1 - rB) * (1 - rB)) / (2 * rB)) * cB) * inv;
-    RM[i] = Math.max(EPS, 1 + ks - Math.sqrt(ks * ks + 2 * ks));
+    RM[i] = Math.max(EPS, 1 / (1 + ks + Math.sqrt(ks * ks + 2 * ks)));
   }
   return spectralReflectance38ToLinearRgb(RM);
 }
@@ -141,4 +142,30 @@ export function mixSpectral38BandSrgb8(
     1 - mt, mt, tsA, tsB,
   );
   return { r: spectralLinearToSrgb01(out.r) * 255, g: spectralLinearToSrgb01(out.g) * 255, b: spectralLinearToSrgb01(out.b) * 255 };
+}
+
+export function mixPigmentsKm38(
+  rgbaA: readonly [number, number, number, number],
+  rgbaB: readonly [number, number, number, number],
+  ratio: number,
+  tintStrengthA = 1,
+  tintStrengthB = 1,
+): [number, number, number, number] {
+  const promoted = getPromotedProductionBrushBackend();
+  if (promoted) {
+    const pA = ((rgbaA[0] & 0xff) | ((rgbaA[1] & 0xff) << 8) | ((rgbaA[2] & 0xff) << 16) | ((rgbaA[3] & 0xff) << 24)) >>> 0;
+    const pB = ((rgbaB[0] & 0xff) | ((rgbaB[1] & 0xff) << 8) | ((rgbaB[2] & 0xff) << 16) | ((rgbaB[3] & 0xff) << 24)) >>> 0;
+    const packed = promoted.mixPigmentsKm38Packed(pA, pB, ratio, tintStrengthA, tintStrengthB);
+    return [packed & 0xff, (packed >>> 8) & 0xff, (packed >>> 16) & 0xff, (packed >>> 24) & 0xff];
+  }
+  const t = clamp01(ratio);
+  const outA = Math.round((rgbaA[3] ?? 255) * (1 - t) + (rgbaB[3] ?? 255) * t);
+  const rgb = mixSpectral38BandSrgb8(
+    { r: rgbaA[0], g: rgbaA[1], b: rgbaA[2] },
+    { r: rgbaB[0], g: rgbaB[1], b: rgbaB[2] },
+    t,
+    tintStrengthA,
+    tintStrengthB,
+  );
+  return [Math.round(rgb.r), Math.round(rgb.g), Math.round(rgb.b), outA];
 }

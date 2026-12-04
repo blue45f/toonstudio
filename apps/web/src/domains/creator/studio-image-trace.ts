@@ -1,3 +1,4 @@
+import { tryWasmQuantizeImageTraceLayers } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Image Trace — 래스터 이미지 → 채움 벡터 패스 트레이싱 (ArtCraft cat7 T4).
  *
@@ -252,8 +253,28 @@ export function buildStudioImageTraceLayers(
   height: number,
   preset: StudioImageTracePreset,
 ): StudioImageTraceLayer[] {
-  const pixelTotal = Math.max(0, Math.floor(width) * Math.floor(height));
+  const wFloor = Math.floor(width);
+  const hFloor = Math.floor(height);
+  const pixelTotal = Math.max(0, wFloor * hFloor);
   if (pixelTotal === 0 || data.length < pixelTotal * 4) return [];
+  if (data instanceof Uint8ClampedArray) {
+    const wasmLayers = tryWasmQuantizeImageTraceLayers(
+      data,
+      wFloor,
+      hFloor,
+      preset.maxColors,
+      preset.id === "lineart",
+      preset.inkLumaThreshold,
+      STUDIO_IMAGE_TRACE_MIN_LAYER_PIXELS,
+    );
+    if (wasmLayers) {
+      return wasmLayers.map((l) => ({
+        color: rgbToHex(l.r, l.g, l.b),
+        mask: l.mask,
+        pixelCount: l.pixelCount,
+      }));
+    }
+  }
   if (preset.id === "lineart") {
     const layer = buildLineartLayer(data, pixelTotal, preset.inkLumaThreshold);
     return layer ? [layer] : [];

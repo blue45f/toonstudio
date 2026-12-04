@@ -1,3 +1,4 @@
+import { tryWasmBoxBlurRgbF32 } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * 분리형(separable) 박스블러 — r/g/b 채널의 로컬 평균(또는 번짐)을 dst(Float32)에 채운다.
  * clarity(중간톤 언샤프용 로컬 평균)와 glow(밝은 레이어 번짐)가 공유하는 순수 함수. 알파는 안 쓴다.
@@ -11,6 +12,9 @@ export function boxBlurRgb(
   height: number,
   r: number,
 ): void {
+  if (width > 0 && height > 0 && src.length === width * height * 4 && dst.length === src.length && r >= 0) {
+    if (tryWasmBoxBlurRgbF32(src, dst, width, height, Math.floor(r))) return;
+  }
   const tmp = new Float32Array(src.length); // 가로 패스 중간 결과(r/g/b만 의미 있음)
   const win = 2 * r + 1;
   const inv = 1 / win;

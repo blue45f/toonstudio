@@ -55,8 +55,12 @@ fn ranges_overlap(a_start: usize, a_len: usize, b_start: usize, b_len: usize) ->
     if a_len == 0 || b_len == 0 {
         return false;
     }
-    let a_end = a_start.saturating_add(a_len);
-    let b_end = b_start.saturating_add(b_len);
+    let Some(a_end) = a_start.checked_add(a_len) else {
+        return true;
+    };
+    let Some(b_end) = b_start.checked_add(b_len) else {
+        return true;
+    };
     a_start < b_end && b_start < a_end
 }
 
@@ -79,18 +83,21 @@ pub extern "C" fn wasm_hotpath_capabilities() -> u32 {
     WASM_HOTPATH_CAPABILITIES
 }
 
-/// 선형 메모리에서 16바이트 정렬된 작업 버퍼를 할당한다. 실패 또는 0바이트 요청 시 null 반환.
+/// 단일 `wasm_alloc` 및 FFI 슬라이스 상한 (`1 GiB`) — `wasm32`/`wasm64` 공통 `<= isize::MAX` 보장.
+pub(crate) const MAX_WASM_SINGLE_ALLOC_BYTES: usize = 1 << 30;
+
+/// 선형 메모리에서 16바이트 정렬되고 0으로 초기화된 작업 버퍼를 할당한다. 실패·상한 초과·0바이트 요청 시 null 반환.
 #[no_mangle]
 #[must_use]
 pub extern "C" fn wasm_alloc(byte_len: usize) -> *mut u8 {
-    if byte_len == 0 {
+    if byte_len == 0 || byte_len > MAX_WASM_SINGLE_ALLOC_BYTES {
         return ptr::null_mut();
     }
     let Ok(layout) = Layout::from_size_align(byte_len, WASM_ALLOC_ALIGN) else {
         return ptr::null_mut();
     };
-    // SAFETY: `byte_len > 0`이고 `Layout::from_size_align`이 크기·정렬 불변식을 검증했다.
-    unsafe { alloc::alloc(layout) }
+    // SAFETY: `byte_len > 0`이고 `alloc_zeroed`로 0-초기화해 출력 `&mut [T]` 생성 시 미초기화 참조 UB를 원천 차단한다.
+    unsafe { alloc::alloc_zeroed(layout) }
 }
 
 /// `wasm_alloc`으로 할당한 선형 메모리 버퍼를 해제한다.
@@ -99,13 +106,17 @@ pub extern "C" fn wasm_alloc(byte_len: usize) -> *mut u8 {
 /// `ptr`은 반드시 동일한 `byte_len`으로 `wasm_alloc`이 반환한 포인터이거나 null이어야 한다.
 #[no_mangle]
 pub unsafe extern "C" fn wasm_free(ptr: *mut u8, byte_len: usize) {
-    if ptr.is_null() || byte_len == 0 {
+    if ptr.is_null()
+        || byte_len == 0
+        || byte_len > MAX_WASM_SINGLE_ALLOC_BYTES
+        || !(ptr as usize).is_multiple_of(WASM_ALLOC_ALIGN)
+    {
         return;
     }
     let Ok(layout) = Layout::from_size_align(byte_len, WASM_ALLOC_ALIGN) else {
         return;
     };
-    // SAFETY: 호출자가 `wasm_alloc(byte_len)`이 반환한 유효 포인터와 동일 레이아웃을 전달했다.
+    // SAFETY: 호출자가 `wasm_alloc(byte_len)`이 반환한 16바이트 정렬 유효 포인터와 동일 레이아웃을 전달했다.
     unsafe { alloc::dealloc(ptr, layout) };
 }
 
@@ -684,4 +695,49 @@ pub use wave3_slicer_color::{
     wasm_webtoon_plan_smart_slices, WAVE3_CMYK_TAC_PARAM_LEN, WAVE3_CMYK_TAC_STATS_LEN,
     WAVE3_DEDUP_ENTRY_U64_STRIDE, WAVE3_DEDUP_SUMMARY_LEN, WAVE3_PALETTE_SWATCH_U32_STRIDE,
     WAVE3_SLICE_PARAM_LEN, WAVE3_SLICE_SPAN_STRIDE,
+};
+
+#[cfg(feature = "pro-raster-tools")]
+mod drawing_tools_pro;
+#[cfg(feature = "pro-raster-tools")]
+pub use drawing_tools_pro::{
+    wasm_apply_cube_lut_3d_rgba, wasm_apply_raster_adjustment_rgba, wasm_delaunay_triangulate_2d,
+    wasm_dodge_burn_stroke_rgba, wasm_drawing_tools_pro_capabilities, wasm_heal_clone_dabs_rgba,
+    wasm_liquify_field_rgba, wasm_scan_flood_region_mask, wasm_smudge_stroke_rgba,
+    wasm_stabilize_stroke_samples, DODGE_BURN_FFI_PARAM_LEN, HEAL_CLONE_DAB_STRIDE,
+    LIQUIFY_FIELD_SPEC_LEN, SMUDGE_FFI_PARAM_LEN, WASM_DRAWING_TOOLS_PRO_CAPABILITIES,
+};
+
+#[cfg(feature = "pro-raster-tools")]
+mod production_brush_promotion;
+#[cfg(feature = "pro-raster-tools")]
+mod production_selection_fill;
+#[cfg(feature = "pro-raster-tools")]
+mod production_tonal_filter;
+#[cfg(feature = "pro-raster-tools")]
+mod production_vector_trace;
+#[cfg(feature = "pro-raster-tools")]
+pub use production_brush_promotion::{
+    wasm_mix_pigments_km38_batch, wasm_mix_pigments_km38_packed,
+    wasm_production_wave5_capabilities, wasm_promoted_brush_bin_dabs,
+    wasm_promoted_brush_raster_tile, wasm_rasterize_soft_falloff_stamp_rgba,
+    WASM_PRODUCTION_WAVE5_CAPABILITIES,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use production_selection_fill::{
+    wasm_apply_alpha_lock_rgba, wasm_apply_color_to_alpha_rgba, wasm_color_range_mask_redmean,
+    wasm_grabcut_potts_segment, wasm_rasterize_lasso_polygon_mask,
+    wasm_shrink_selection_inward_mask,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use production_tonal_filter::{
+    wasm_apply_rgb_lut256_rgba, wasm_apply_spatial_pixel_filter_rgba,
+    wasm_apply_tonal_color_op_rgba, wasm_box_blur_rgb_f32, wasm_cielab_batch_convert,
+    wasm_compute_histogram_256,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use production_vector_trace::{
+    wasm_apply_geometric_distort_rgba, wasm_apply_mesh_liquify_points,
+    wasm_expand_dihedral_symmetry_points, wasm_quantize_image_trace_layers,
+    wasm_smooth_polyline_around_anchor,
 };

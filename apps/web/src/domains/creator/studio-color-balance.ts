@@ -1,3 +1,4 @@
+import { tryWasmTonalColorOpInPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Color Balance Engine
  * 포토샵 "색상 균형(Color Balance)" 보정 — 그림자/중간톤/하이라이트별 R·G·B 채널을
@@ -122,6 +123,16 @@ export function applyColorBalance(img: StudioImageDataLike, cb: ColorBalance): v
   const hB = highlights[2];
 
   const preserveLuminosity = safe.preserveLuminosity === true;
+  const pxCount = img.data.length >>> 2;
+  if (
+    pxCount > 0 &&
+    pxCount * 4 === img.data.length &&
+    tryWasmTonalColorOpInPlace(img.data, pxCount, 1, 0, [
+      sR, sG, sB, mR, mG, mB, hR, hG, hB, preserveLuminosity ? 1 : 0,
+    ])
+  ) {
+    return;
+  }
   const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i]!;

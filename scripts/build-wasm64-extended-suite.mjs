@@ -46,6 +46,7 @@ export const EXPECTED_ATELIER_STAGE_CAPABILITIES = 0x07;
 export const EXPECTED_EXTENDED_SUITE_CAPABILITIES = 0x7ffff;
 export const EXPECTED_WAVE2_CAPABILITIES = 0x1f;
 export const EXPECTED_WAVE3_CAPABILITIES = 0x0f;
+export const EXPECTED_DRAWING_TOOLS_PRO_CAPABILITIES = 0x01ff;
 
 const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"]);
 
@@ -129,6 +130,45 @@ export const WAVE3_NATIVE_EXPORTS = Object.freeze([
   "wasm_color_extract_palette_median_cut",
 ]);
 
+export const DRAWING_TOOLS_PRO_EXPORTS = Object.freeze([
+  "wasm_drawing_tools_pro_capabilities",
+  "wasm_smudge_stroke_rgba",
+  "wasm_dodge_burn_stroke_rgba",
+  "wasm_heal_clone_dabs_rgba",
+  "wasm_liquify_field_rgba",
+  "wasm_scan_flood_region_mask",
+  "wasm_apply_raster_adjustment_rgba",
+  "wasm_apply_cube_lut_3d_rgba",
+  "wasm_stabilize_stroke_samples",
+  "wasm_delaunay_triangulate_2d",
+]);
+
+export const PRODUCTION_WAVE5_EXPORTS = Object.freeze([
+  "wasm_production_wave5_capabilities",
+  "wasm_mix_pigments_km38_packed",
+  "wasm_mix_pigments_km38_batch",
+  "wasm_promoted_brush_bin_dabs",
+  "wasm_promoted_brush_raster_tile",
+  "wasm_rasterize_soft_falloff_stamp_rgba",
+  "wasm_color_range_mask_redmean",
+  "wasm_rasterize_lasso_polygon_mask",
+  "wasm_apply_color_to_alpha_rgba",
+  "wasm_apply_alpha_lock_rgba",
+  "wasm_shrink_selection_inward_mask",
+  "wasm_grabcut_potts_segment",
+  "wasm_apply_rgb_lut256_rgba",
+  "wasm_apply_tonal_color_op_rgba",
+  "wasm_apply_spatial_pixel_filter_rgba",
+  "wasm_compute_histogram_256",
+  "wasm_cielab_batch_convert",
+  "wasm_box_blur_rgb_f32",
+  "wasm_smooth_polyline_around_anchor",
+  "wasm_expand_dihedral_symmetry_points",
+  "wasm_apply_geometric_distort_rgba",
+  "wasm_apply_mesh_liquify_points",
+  "wasm_quantize_image_trace_layers",
+]);
+
 export const EXTENDED_SUITE_EXPORTS = Object.freeze([
   ...CORE_EXPORTS,
   ...EXTENDED_3D_EXPORTS,
@@ -136,6 +176,8 @@ export const EXTENDED_SUITE_EXPORTS = Object.freeze([
   ...PRO_RASTER_TOOLS_EXPORTS,
   ...WAVE2_NATIVE_EXPORTS,
   ...WAVE3_NATIVE_EXPORTS,
+  ...DRAWING_TOOLS_PRO_EXPORTS,
+  ...PRODUCTION_WAVE5_EXPORTS,
 ]);
 
 export const ARTIFACT_SPECS = Object.freeze([
@@ -170,7 +212,7 @@ export const ARTIFACT_SPECS = Object.freeze([
     optLevel: 3,
     targetFeatures: "+simd128,+relaxed-simd,+bulk-memory",
     wasmOptExtraFlags: ["--enable-simd", "--enable-relaxed-simd"],
-    maxBytes: 320 * 1024,
+    maxBytes: 440 * 1024,
     requiredExports: EXTENDED_SUITE_EXPORTS,
     exactExports: true,
     isExtendedSuite: true,

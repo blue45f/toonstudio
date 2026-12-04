@@ -1,3 +1,4 @@
+import { tryWasmSmoothPolylineAroundAnchor } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Curve Smoothing — 벡터 노드 편집("이동"/"굵기") 세 번째 하위 도구 "스무딩"의 순수 로직
  * 코어.
@@ -257,6 +258,13 @@ export function smoothPointsAroundIndex(
 
   const s = clamp01(strength, 0);
   if (s <= 0) return out;
+  if (points.length === n * 2) {
+    const radius = sanitizePositive(opts?.radiusPx, NODE_SMOOTH_RADIUS_PX);
+    const wasmSmoothed = tryWasmSmoothPolylineAroundAnchor(Float64Array.from(points), anchorIndex, s, radius);
+    if (wasmSmoothed && wasmSmoothed.length === points.length) {
+      return Array.from(wasmSmoothed);
+    }
+  }
 
   const { lo, hi } = findSmoothWindow(points, anchorIndex, opts?.radiusPx);
   if (hi - lo + 1 < NODE_SMOOTH_MIN_WINDOW_POINTS) return out;
