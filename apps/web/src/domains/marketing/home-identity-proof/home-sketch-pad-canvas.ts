@@ -1,13 +1,19 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 
-import type { SketchPoint, SketchStroke } from "./home-demo-persistence";
+import type { SketchPigmentId, SketchPoint, SketchStroke } from "./home-demo-persistence";
 
 export const PAD_WIDTH = 320;
 export const PAD_HEIGHT = 168;
 
 const SAFE_PAPER_FALLBACK = "ivory";
 const SAFE_RULE_FALLBACK = "silver";
-const SAFE_INK_FALLBACK = "darkslategray";
+
+const PIGMENT_TOKEN_MAP: Readonly<Record<SketchPigmentId, { readonly token: string; readonly fallback: string }>> = {
+  ink: { token: "--hip-ink", fallback: "darkslategray" },
+  vermilion: { token: "--hip-pigment-vermilion", fallback: "coral" },
+  cobalt: { token: "--hip-pigment-cobalt", fallback: "royalblue" },
+  emerald: { token: "--hip-pigment-emerald", fallback: "seagreen" },
+};
 
 /**
  * CSS 커스텀 프로퍼티에서 색상을 읽되, 구형 브라우저의 Canvas 2D 컨텍스트가
@@ -34,10 +40,20 @@ export function resolveCanvasTokenColor(
   return safeFallback;
 }
 
+function resolvePigmentStroke(
+  canvas: HTMLCanvasElement,
+  context: CanvasRenderingContext2D,
+  pigment: SketchPigmentId = "ink",
+): string {
+  const spec = PIGMENT_TOKEN_MAP[pigment] ?? PIGMENT_TOKEN_MAP.ink;
+  return resolveCanvasTokenColor(canvas, context, spec.token, spec.fallback);
+}
+
 export function renderStrokesToCanvas(
   canvas: HTMLCanvasElement | null,
   strokes: readonly SketchStroke[],
   activePoints: readonly SketchPoint[],
+  activePigment: SketchPigmentId = "vermilion",
 ): void {
   if (!canvas) return;
   let context: CanvasRenderingContext2D | null = null;
@@ -50,25 +66,23 @@ export function renderStrokesToCanvas(
 
   const paperFill = resolveCanvasTokenColor(canvas, context, "--hip-paper", SAFE_PAPER_FALLBACK);
   const ruleStroke = resolveCanvasTokenColor(canvas, context, "--hip-paper-border", SAFE_RULE_FALLBACK);
-  const inkStroke = resolveCanvasTokenColor(canvas, context, "--hip-ink", SAFE_INK_FALLBACK);
 
   context.fillStyle = paperFill;
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  // 컷 테두리 가이드를 얇게 그려 실제 원고 패드처럼 읽히게 한다.
   context.strokeStyle = ruleStroke;
   context.lineWidth = 1;
   context.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-  context.strokeStyle = inkStroke;
-  context.lineWidth = 2.6;
+  context.lineWidth = 3;
   context.lineCap = "round";
   context.lineJoin = "round";
 
-  const drawPath = (points: readonly SketchPoint[]) => {
+  const drawPath = (points: readonly SketchPoint[], pigment: SketchPigmentId) => {
     if (points.length === 0) return;
     const first = points[0];
     if (!first) return;
+    context.strokeStyle = resolvePigmentStroke(canvas, context, pigment);
     context.beginPath();
     context.moveTo(first.x * canvas.width, first.y * canvas.height);
     if (points.length === 1) {
@@ -84,10 +98,10 @@ export function renderStrokesToCanvas(
   };
 
   for (const stroke of strokes) {
-    drawPath(stroke.points);
+    drawPath(stroke.points, stroke.pigment ?? "ink");
   }
   if (activePoints.length > 0) {
-    drawPath(activePoints);
+    drawPath(activePoints, activePigment);
   }
 }
 

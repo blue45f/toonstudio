@@ -114,14 +114,14 @@
   background: var(--reference-bg);
 }
 :root[data-design-theme="starlight"] [data-site-experience] .site-theme-scene {
-  opacity: .1;
+  opacity: .06;
   filter: none;
 }
 :root[data-design-theme="starlight"] [data-site-experience] .site-theme-mosaic {
-  opacity: .08;
+  opacity: .025;
 }
 :root[data-design-theme="starlight"] [data-site-experience] :is(.site-theme-art--orbit, .site-theme-art--constellation) {
-  opacity: .14;
+  opacity: .09;
 }
 :root[data-design-theme="starlight"] .route-stage[data-site-art-placement="chrome"] :is(
   [data-page-container] > header,

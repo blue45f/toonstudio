@@ -6,6 +6,7 @@ import { ArrowRight, PanelsTopLeft, PencilLine, Plus, Zap } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useStudioHistoryEntrySessionKey } from "./studio-mode-project-create-session";
@@ -41,6 +42,11 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
   const starting = useRef(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const cardTilt = usePointerTilt<HTMLElement>({
+    maxTilt: 4.5,
+    perspectivePx: 1050,
+    enableSpecularRim: true,
+  });
 
   useEffect(() => {
     if (busyId === null || typeof window === "undefined") return;
@@ -73,29 +79,35 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
   if (presentation === "drawing-card") {
     return (
       <article
-        className="create-start-choice create-start-choice-drawing ink-frame"
+        ref={cardTilt.ref}
+        {...cardTilt.handlers}
+        className="create-start-choice create-start-choice-drawing atelier-tilt-surface ink-frame"
+        data-spectrum-domain="draw"
         data-ink-enter="panel"
-        style={{ "--ink-i": 1, "--ink-radius": "16px" } as CSSProperties}
+        style={{ "--ink-i": 1, "--ink-radius": "18px" } as CSSProperties}
       >
+        <span className="atelier-tilt-sheen" aria-hidden="true" />
         <div className="create-start-choice-copy">
           <div className="create-start-choice-text">
+            <span className="create-start-choice-pill" aria-hidden="true">
+              01 · {copy("즉시 캔버스", "Instant Canvas")}
+            </span>
             <h2>{copy("그림부터 시작", "Start with drawing")}</h2>
             <p className="create-start-choice-description">
               {copy("새 세로 웹툰 원고를 바로 열어요. 이름과 크기는 그리면서 바꿔도 돼요", "Opens a new vertical webtoon right away. Rename or resize it later")}
             </p>
           </div>
           <div>
-            {/* "바로 그리기"는 어느 화면에서나 같은 일: 새 웹툰 원고를 마법사 없이 연다. 가로 스케치는 "다른 규격" 안의 보조 선택. */}
             <button
               type="button"
               disabled={busyId !== null}
               onClick={() => start(QUICK_STARTS[0])}
-              className="create-start-choice-action ink-arrow"
+              className="create-start-choice-action fx-sheen ink-arrow"
               aria-busy={busyId !== null}
               aria-describedby={error ? errorId : undefined}
             >
               {busyId ? copy("새 웹툰 여는 중…", "Opening a new webtoon…") : copy("바로 그리기", "Start drawing")}
-              <ArrowRight size={16} strokeWidth={1.7} aria-hidden="true" />
+              <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
             </button>
             {error ? (
               <p id={errorId} role="alert" className="create-start-choice-error">
@@ -108,12 +120,13 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
             ) : null}
           </div>
         </div>
-        {/* 직접 그린 원고 카드 그림(홈 시작 카드와 같은 파일). 기울기·광택 같은 장식 움직임은 두지 않는다. */}
         <div className="create-start-choice-media" aria-hidden="true">
           <img
             className="create-start-choice-art"
-            src="/brand/manuscript-cards/start-tall.svg"
+            src="/brand/luminous-atelier-20261114/scene-hero-living-atelier.webp"
             alt=""
+            width={640}
+            height={420}
             loading="eager"
             decoding="async"
           />

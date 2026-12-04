@@ -268,6 +268,28 @@ describe("10초 스케치 패드 — 포인터 가드·저장 정직성", () => 
     expect(resolveCanvasTokenColor(canvas, legacyCtx, "--hip-paper", "ivory")).toBe("ivory");
   });
 
+  it("4가지 아티스트 안료 스와치(주홍·코발트·에메랄드·먹색) 선택 상태를 반영하고 IndexedDB에 색상까지 보존한다", async () => {
+    stubMockCanvasContext();
+    render(<HomeTenSecondProofStrip />);
+    await waitFor(() => expect(document.querySelector('[data-persistence="yes"]')).not.toBeNull());
+
+    const card = document.querySelector('[data-proof-card="local-sketch"]');
+    expect(card?.getAttribute("data-active-pigment")).toBe("vermilion");
+
+    const cobaltBtn = screen.getByRole("button", { name: "코발트" });
+    expect(cobaltBtn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(cobaltBtn);
+    expect(cobaltBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(card?.getAttribute("data-active-pigment")).toBe("cobalt");
+
+    fireEvent.click(screen.getByRole("button", { name: "예시 선 긋기" }));
+    await waitFor(() => expect(strokeCount()).toBe("1"));
+
+    const persisted = await loadHomeDemoStrokes();
+    expect(persisted).toHaveLength(1);
+    expect(persisted[0]?.pigment).toBe("cobalt");
+  });
+
   it("영어 모드에서 패드의 글자와 접근성 이름에 한글이 없다", async () => {
     useI18n.setState({ lang: "en" });
     stubMockCanvasContext();

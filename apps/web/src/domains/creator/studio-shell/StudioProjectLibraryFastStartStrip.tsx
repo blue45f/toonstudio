@@ -50,8 +50,6 @@ const FAST_START_ITEMS = [
     hintEn: "Arrange backgrounds and characters",
   },
   {
-    // 가져오기 화면(`/studio/import`)은 .clip을 받지 않는다(StudioImportIntake: ".clip 직접 가져오기는 아직 지원하지 않아요").
-    // 그래서 여기서도 CLIP을 약속하지 않는다.
     id: "psd-image-import",
     href: "/studio/import",
     icon: FileUp,
@@ -76,7 +74,7 @@ export function StudioProjectLibraryFastStartStrip({
       aria-label={bi("작업 시작 방식", "Ways to start creating")}
       data-studio-fast-start-strip="true"
       className={cn(
-        "studio-vivid-start-grid grid h-full auto-rows-fr grid-cols-2 gap-2.5",
+        "studio-vivid-start-grid grid h-full auto-rows-fr grid-cols-2 gap-3",
         columns === 4 && "xl:grid-cols-4!",
         className,
       )}
@@ -88,10 +86,10 @@ export function StudioProjectLibraryFastStartStrip({
             key={item.id}
             href={item.href}
             data-studio-fast-start-item={item.id}
-            className="studio-vivid-start-tile group min-h-11 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="studio-vivid-start-tile fx-press group min-h-11 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span className="studio-vivid-start-icon" aria-hidden="true">
-              <Icon size={20} strokeWidth={1.6} />
+              <Icon size={18} strokeWidth={1.7} />
             </span>
             <span className="studio-vivid-start-copy">
               <span className="studio-vivid-start-label">

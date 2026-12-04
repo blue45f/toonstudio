@@ -15,6 +15,10 @@ export const MAX_POINTS_PER_STROKE = 2000;
 const ESTIMATE_TIMEOUT_MS = 800;
 const OPEN_TIMEOUT_MS = 1500;
 
+export type SketchPigmentId = "ink" | "vermilion" | "cobalt" | "emerald";
+
+const VALID_PIGMENTS = new Set<SketchPigmentId>(["ink", "vermilion", "cobalt", "emerald"]);
+
 export interface SketchPoint {
   readonly x: number;
   readonly y: number;
@@ -23,6 +27,7 @@ export interface SketchPoint {
 export interface SketchStroke {
   readonly id: string;
   readonly points: readonly SketchPoint[];
+  readonly pigment?: SketchPigmentId;
 }
 
 export interface HomeDemoPersistenceProbeResult {
@@ -121,10 +126,6 @@ async function readStorageEstimateWithTimeout(): Promise<StorageEstimate | null>
   }
 }
 
-/**
- * quota 상태(타임아웃 보호)와 호출별 고유 키의 IndexedDB 쓰기·읽기·삭제 왕복으로
- * 현재 브라우저 탭에서 로컬 저장이 가능한지 검사한다.
- */
 export async function probeHomeDemoPersistence(): Promise<HomeDemoPersistenceProbeResult> {
   const factory = getIndexedDbFactory();
   if (!factory) return { supported: false, reason: "no-indexeddb" };
@@ -157,8 +158,9 @@ export async function probeHomeDemoPersistence(): Promise<HomeDemoPersistencePro
 
 export function isValidSketchStroke(value: unknown): value is SketchStroke {
   if (!value || typeof value !== "object") return false;
-  const candidate = value as { readonly id?: unknown; readonly points?: unknown };
+  const candidate = value as { readonly id?: unknown; readonly points?: unknown; readonly pigment?: unknown };
   if (typeof candidate.id !== "string" || candidate.id.length === 0 || candidate.id.length > 128) return false;
+  if (candidate.pigment !== undefined && !VALID_PIGMENTS.has(candidate.pigment as SketchPigmentId)) return false;
   if (!Array.isArray(candidate.points) || candidate.points.length === 0 || candidate.points.length > MAX_POINTS_PER_STROKE) {
     return false;
   }
@@ -206,10 +208,6 @@ export async function loadHomeDemoStrokes(): Promise<readonly SketchStroke[]> {
   }
 }
 
-/**
- * 단일 readwrite 트랜잭션 안에서 기존 획과 ID 기준으로 병합해 저장한다.
- * 다른 탭에서 그린 획이 덮어씌워지는 last-writer-wins 손실과 무제한 증가를 함께 막는다.
- */
 export async function saveHomeDemoStrokes(strokes: readonly SketchStroke[]): Promise<boolean> {
   const factory = getIndexedDbFactory();
   if (!factory) return false;
@@ -262,12 +260,15 @@ export async function clearHomeDemoStrokes(): Promise<boolean> {
   }
 }
 
-/** 키보드 사용자도 포인터 드래그 없이 저장을 시험할 수 있는 샘플 획. */
-export function createSampleDemoStroke(sequenceIndex: number): SketchStroke {
+export function createSampleDemoStroke(
+  sequenceIndex: number,
+  pigment: SketchPigmentId = "vermilion",
+): SketchStroke {
   const offset = (sequenceIndex % 4) * 0.09;
   const nonce = Math.random().toString(36).slice(2, 7);
   return {
     id: `sample-${sequenceIndex}-${Date.now()}-${nonce}`,
+    pigment,
     points: [
       { x: 0.16, y: 0.24 + offset },
       { x: 0.38, y: 0.18 + offset },
