@@ -102,6 +102,7 @@ const route = ({
  * 목적지와 같은 문맥을 쓴다. legacy.routes.test.ts가 두 표의 목적지 일치를 검증한다.
  */
 export const SITE_ROUTE_ALIASES = {
+  "/ai": "/studio/ai-lab",
   "/asset-points": "/account/points",
   "/brush-lab": "/studio/assets/brushes/new",
   "/canvas": "/studio/canvas",

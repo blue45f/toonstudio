@@ -558,6 +558,8 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
     border-radius: 1.25rem;
   }
   [data-studio-beta-notice-host="true"] {
+    left: 0;
+    right: 0;
     justify-content: flex-start;
     padding-right: max(0.75rem, var(--site-float-column));
   }
@@ -639,17 +641,30 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
     bottom: calc(max(1rem, var(--service-status-overlay-clearance, 0px)) + 4.5rem);
   }
   [data-studio-beta-notice-host="true"] {
+    left: 1rem;
+    right: 1rem;
     justify-content: flex-start;
   }
-  /* 스튜디오 베타 확인은 화면 맨 아래 줄을 쓰므로 같은 줄 오른쪽의 ⚙ 행(약 17rem)과 폭이 닿지 않게
-     좁은 태블릿(768px)에서는 호스트 폭(100%) 기준으로 줄여 스크롤바 오버플로를 막는다. */
+  /* 홈 데스크톱 왼쪽 하단에는 히어로 주요 CTA(바로 그리기)가 놓이므로
+     우측 맨 위로 버튼(4.75rem) 왼쪽으로 비켜 배치해 CTA 가림을 막는다. */
+  [data-studio-beta-notice-host="true"][data-studio-beta-notice-surface="home"] {
+    right: 4.75rem;
+    justify-content: flex-end;
+  }
+  :root:has(.workspace-sidebar) [data-studio-beta-notice-host="true"] {
+    left: calc(var(--layout-rail-icon) + 1rem);
+  }
+  /* 스튜디오 베타 확인은 알림 열(왼쪽)에 두고, 오른쪽 ⚙ 조작 열(약 17rem)과 닿지 않도록
+     호스트 폭(100%) 기준에서 조작 열 폭만 빼어 문구가 찌그러지지 않게 한다. */
   [data-studio-beta-notice="true"] {
-    width: min(25rem, calc(100% - 19rem));
+    width: min(25rem, calc(100% - 17.5rem));
+    max-width: min(25rem, calc(100% - 17.5rem));
   }
 }
 
 @media (min-width: 1280px) {
-  :root:has(.workspace-sidebar) [data-beta-open-prompt="engaged"] {
+  :root:has(.workspace-sidebar) [data-beta-open-prompt="engaged"],
+  :root:has(.workspace-sidebar) [data-studio-beta-notice-host="true"] {
     left: calc(var(--layout-rail-row) + 1rem);
   }
 }
