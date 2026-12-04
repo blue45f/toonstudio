@@ -1,4 +1,4 @@
-import { ArrowRight, Compass, Footprints, FolderOpen, LifeBuoy, Palette, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, Compass, Footprints, FolderOpen, LifeBuoy, Palette } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -116,7 +116,7 @@ function AuthFormSkeleton({ label }: { readonly label: string }) {
  */
 export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
   const bt = useBilingual("AuthEntryPage");
-  const { ready, status, data } = useSession();
+  const { ready, status } = useSession();
   const previewTitleId = useId();
   const signup = mode === "signup";
 
@@ -126,33 +126,32 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
     <AuthSplitLayout>
       {status === "authenticated" ? (
         <div>
-          <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
-            <UserRound size={22} aria-hidden="true" />
+          <span className="grid size-11 place-items-center rounded-xl bg-good/10 text-good">
+            <CheckCircle2 size={22} aria-hidden="true" />
           </span>
-          <h1 className="mt-5 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg [word-break:keep-all]">
-              {signup
-                ? bt("가입이 끝났어요", "You're all signed up")
-                : bt("이미 로그인되어 있어요", "You're already signed in")}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-fg-3 [word-break:keep-all]">
-              {data.user.name ?? data.user.email
-                ? `${data.user.name ?? data.user.email} · ${bt("계정으로 이어서 작업할 수 있어요.", "you can keep working with your account.")}`
-                : bt("계정으로 이어서 작업할 수 있어요.", "You can keep working with your account.")}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              <Link href="/studio/new" className={buttonClass({ size: "md", className: "min-h-11" })}>
+          <h1 className="mt-4 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg [word-break:keep-all]">
+            {bt("이미 로그인되어 있어요", "You're already signed in")}
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+            {bt("스튜디오에서 작업하던 작품을 다시 열거나 새로 시작할 수 있어요.", "Reopen a work in progress or start something new in Studio.")}
+          </p>
+          <nav aria-label={bt("로그인 후 이동", "After signing in")} className="mt-6">
+            <Link href="/studio" className={buttonClass({ size: "md", className: "min-h-11 w-full justify-between sm:w-auto sm:gap-6" })}>
+              {bt("스튜디오 열기", "Open Studio")}
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2">
+              <Link href="/studio/new" className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-fg-2 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent">
                 <Palette size={16} aria-hidden="true" />
-                {bt("첫 작품 만들기", "Create your first work")}
+                {bt("새 작품 만들기", "Create a new work")}
               </Link>
-              <Link href="/studio" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
-                {bt("Studio 열기", "Open Studio")}
-              </Link>
-              <Link href="/my" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>
-                {bt("내 공간으로", "Go to My Space")}
+              <Link href="/my" className="inline-flex min-h-11 items-center rounded-sm text-sm font-semibold text-fg-2 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent">
+                {bt("내 공간", "My Space")}
               </Link>
             </div>
-          </div>
-        ) : !ready ? (
+          </nav>
+        </div>
+      ) : !ready ? (
           <AuthFormSkeleton label={bt("세션을 확인하고 있어요", "Checking your session")} />
         ) : (
           <>

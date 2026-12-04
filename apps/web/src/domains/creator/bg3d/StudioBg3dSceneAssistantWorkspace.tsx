@@ -830,7 +830,7 @@ export function StudioBg3dSceneAssistantWorkspace({
           <div className="scene-assistant__footer-secondary">
             {step !== "choose" && (
               <button type="button" onClick={goBack}>
-                <ArrowLeft size={15} aria-hidden /> 이전
+                <ArrowLeft size={15} aria-hidden /> {step === "frame" ? bt("배치로 돌아가기", "Back to placement") : "이전"}
               </button>
             )}
           </div>

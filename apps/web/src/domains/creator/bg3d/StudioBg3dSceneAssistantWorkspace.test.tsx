@@ -327,6 +327,33 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     await waitFor(() => expect(screen.getByTestId("studio-bg3d-scene-assistant").getAttribute("data-step")).toBe("arrange"));
   });
 
+  it("카메라 거리만 바꾸고 나서 같은 장면의 배치 도구로 돌아간다", () => {
+    const host = createHost({
+      primitives: [{ id: "background" }],
+      customModels: [{ id: "hero-instance", modelId: "hero-model" }],
+      selectedIds: new Set(["hero-instance"]),
+    });
+    render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
+    const steps = screen.getByRole("navigation", { name: "장면 제작 단계" });
+    fireEvent.click(within(steps).getByRole("button", { name: "3. 구도 잡기" }));
+    expect(screen.getByText("추천 구도와 거리 버튼은 카메라만 움직여요.")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "더 가까이" }));
+    expect(host.zoomCameraBy).toHaveBeenCalledExactlyOnceWith(0.84);
+    const back = screen.getByRole("button", { name: "배치로 돌아가기" });
+    back.focus();
+    fireEvent.click(back);
+
+    expect(within(steps).getByRole("button", { name: "2. 배치·포즈" }).getAttribute("aria-current")).toBe("step");
+    expect(screen.getByText("1개 항목을 선택했어요.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "이전" })).toBe(back);
+    expect(document.activeElement).toBe(back);
+    expect(host.setSelectedIds).not.toHaveBeenCalled();
+    expect(host.setTransformMode).not.toHaveBeenCalled();
+    expect(host.applyCameraPreset).not.toHaveBeenCalled();
+    expect(host.handleInsert).not.toHaveBeenCalled();
+  });
+
   it("configures the renderer style and aspect before applying exactly once", async () => {
     const writeAspectRatio = vi.fn((ltExportAspectRatio: number | null) => {
       Object.assign(host, { ltExportAspectRatio });

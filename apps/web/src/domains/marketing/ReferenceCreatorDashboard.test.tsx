@@ -139,13 +139,10 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     expect(within(finale).getByRole("link", { name: "처음이라면 서비스 소개부터" }).getAttribute("href")).toBe("/about");
   });
 
-  it("증거 밴드는 코드로 확인한 사실 세 줄만 쓰고 근거 없는 수치·전문어를 쓰지 않는다", async () => {
+  it("증거 밴드는 실제 화면과 코드로 확인한 사실 세 줄을 구분한다", async () => {
     const root = await dashboard();
     const proof = screen.getByRole("region", { name: "웹툰은 이렇게 완성돼요" });
-    expect(within(proof).getAllByRole("listitem").map((item) => item.querySelector("strong")?.textContent)).toEqual([
-      "원고 그리기",
-      "팀과 검수하기",
-      "완성본 내보내기",
+    expect([...proof.querySelectorAll("[data-proof] strong")].map((item) => item.textContent)).toEqual([
       "설치 없이 브라우저에서",
       "이 브라우저에 먼저 저장",
       "PSD 레이어째 불러오기",
@@ -153,19 +150,21 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     expect(root?.textContent).not.toMatch(/수수료|0%|MCP|LLM|경쟁|\d+종|비교표/u);
   });
 
-  it("그림은 원고 카드 SVG와 실제 제품 화면 캡처만 쓰고 모두 장식(alt 빈 값)이며 홈에 영상은 없다", async () => {
+  it("홈은 원고 카드 SVG와 실제 작업 화면만 쓰며 자동 재생 영상은 없다", async () => {
     const root = await dashboard();
     const images = [...(root?.querySelectorAll("img") ?? [])];
-    expect(images.length).toBeGreaterThan(0);
-    for (const image of images) {
-      expect(image.getAttribute("src")).toMatch(
-        /^\/brand\/(?:manuscript-cards\/(?:start|story|together)-wide\.svg|product-tour\/(?:03-draw|07-production|09-publish)\.png)$/u,
-      );
-      expect(image.getAttribute("alt")).toBe("");
+    const tourImages = images.filter((image) => image.closest("[data-home-product-steps]"));
+    expect(tourImages.map((image) => image.getAttribute("src"))).toEqual([
+      "/brand/product-tour/03-draw.png",
+      "/brand/product-tour/07-production.png",
+      "/brand/product-tour/09-publish.png",
+    ]);
+    for (const image of images.filter((item) => !tourImages.includes(item))) {
+      expect(image.getAttribute("src")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-wide\.svg$/u);
     }
-    const sources = [...(root?.querySelectorAll("source") ?? [])];
-    expect(sources.length).toBeGreaterThan(0);
-    for (const source of sources) {
+    expect(images).toHaveLength(7);
+    for (const image of images) expect(image.getAttribute("alt")).toBe("");
+    for (const source of root?.querySelectorAll("source") ?? []) {
       expect(source.getAttribute("srcset")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-tall\.svg$/u);
     }
     // 생성형 AI 영상·포스터·표기는 홈 어디에도 없다.
@@ -215,7 +214,7 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
 });
 
 describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () => {
-  it("게스트와 목록을 읽지 못한 로그인 사용자에게는 아무것도 덧붙이지 않는다", async () => {
+  it("게스트와 목록을 읽지 못한 로그인 사용자에게는 새 원고와 둘러보기를 그대로 제공한다", async () => {
     await dashboard();
     expect(document.querySelector("[data-now-card]")).toBeNull();
     cleanup();
@@ -223,20 +222,27 @@ describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () =>
     await dashboard("ko", signedIn);
     expect(listProjects).toHaveBeenCalledTimes(1);
     expect(document.querySelector("[data-now-card]")).toBeNull();
+    const hero = screen.getByRole("region", { name: HERO_NAME });
+    expect(within(hero).getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
+    expect(within(hero).getByRole("link", { name: "작품 둘러보기" }).getAttribute("href")).toBe("/discover");
   });
 
-  it("이어 할 회차가 있으면 시작 밴드 위에 한 줄로 이어하기를 지목한다", async () => {
+  it("이어 할 회차가 있으면 첫 화면에서 새 원고보다 먼저 이어 갈 회차를 지목한다", async () => {
     useApp.setState({ userId: "user-1", sessionToken: "token" });
     listProjects.mockResolvedValue({ projects: [projectSummary({})] });
     await dashboard("ko", signedIn);
-    const line = await screen.findByText("하던 작업 이어하기");
+    const line = await screen.findByRole("link", { name: "이어서 작업" });
     const card = line.closest<HTMLElement>("[data-now-card]");
     expect(card?.getAttribute("data-now-card")).toBe("resume");
     if (!card) throw new Error("이어하기 줄이 필요합니다.");
     expect(within(card).getByText(/별빛 항해자: 진행 중 회차 2개/u)).toBeTruthy();
-    expect(within(card).getByRole("link", { name: /이어서 작업/u }).getAttribute("href")).toBe("/production/projects/project-1/episodes");
-    expectBefore(screen.getByRole("region", { name: HERO_NAME }), card);
-    expectBefore(card, screen.getByRole("region", { name: "어떻게 시작할까요?" }));
+    expect(line.getAttribute("href")).toBe("/production/projects/project-1/episodes");
+    expect(document.getElementById(line.getAttribute("aria-describedby") ?? "")?.textContent).toMatch(/별빛 항해자/u);
+    const hero = screen.getByRole("region", { name: HERO_NAME });
+    expect(hero.contains(card)).toBe(true);
+    expectBefore(line, within(hero).getByRole("link", { name: "바로 그리기" }));
+    expect(within(hero).getByRole("link", { name: "작품 둘러보기" }).getAttribute("href")).toBe("/discover");
+    expect(listProjects).toHaveBeenCalledTimes(1);
   });
 
   it("3일 안의 마감은 알리고, 작품이 없거나 할 일을 마친 상태는 덧붙이지 않는다", async () => {

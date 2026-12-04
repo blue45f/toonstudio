@@ -14,7 +14,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -30,6 +30,8 @@ import {
 import { EXTRA_SITE_MENU_DESTINATIONS, searchSiteMenu } from "./site-menu-search";
 import "./site-menu.css";
 import "./site-menu-progressive.css";
+
+const INITIAL_SEARCH_RESULTS = 5;
 
 const TASK_PICTOGRAMS: Readonly<Partial<Record<string, LucideIcon>>> = {
   discover: Compass,
@@ -74,6 +76,9 @@ export function SiteMenuDestinations({
   const contextualGroupId = activePathname === "/" ? null : currentGroupId;
   const [expandedGroupId, setExpandedGroupId] = useState(contextualGroupId);
   const [query, setQuery] = useState("");
+  const [showAllResults, setShowAllResults] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const extraResultsId = `${menuId}-more-results`;
   const searching = query.trim().length > 0;
   const results = searchSiteMenu(query);
   const occupiedHrefs = new Set(reservedDestinationHrefs);
@@ -90,9 +95,23 @@ export function SiteMenuDestinations({
       ...EXTRA_SITE_MENU_DESTINATIONS.filter((item) => item.groupId === group.id),
     ]),
   }));
+  const updateSearch = (value: string) => {
+    setQuery(value);
+    setShowAllResults(false);
+  };
   const clearSearch = () => {
-    setQuery("");
-    document.getElementById(`${menuId}-search`)?.focus();
+    updateSearch("");
+    searchInput.current?.focus();
+  };
+  const renderResult = (item: (typeof results)[number]) => {
+    const Icon = item.icon;
+    return <li key={item.id}>
+      <Link href={item.href} aria-label={siteNavigationText(item.label, locale)} aria-current={isActive(item.href, item.exact) ? "page" : undefined}>
+        <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
+        <span><strong>{siteNavigationText(item.label, locale)}</strong><small>{siteNavigationText(item.description, locale)}</small></span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </Link>
+    </li>;
   };
 
   return <div className="site-menu-progressive">
@@ -102,12 +121,13 @@ export function SiteMenuDestinations({
         <Search size={18} strokeWidth={1.7} aria-hidden="true" />
         <input
           id={`${menuId}-search`}
+          ref={searchInput}
           type="search"
           value={query}
           placeholder={bt("메뉴 이름이나 하고 싶은 일 검색", "Search menus or tasks")}
           autoComplete="off"
           aria-controls={`${menuId}-destinations`}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => updateSearch(event.target.value)}
         />
         {query ? <button type="button" onClick={clearSearch} aria-label={bt("메뉴 검색 지우기", "Clear menu search")}>
           <X size={16} aria-hidden="true" />
@@ -117,20 +137,30 @@ export function SiteMenuDestinations({
     <div id={`${menuId}-destinations`}>
       {searching ? <>
         <p className="site-menu-search__status" role="status">{bt("검색 결과", "Results")} · {results.length}</p>
-        {results.length ? <ul className="site-menu-results ink-cascade">
-          {results.map((item) => {
-            const Icon = item.icon;
-            return <li key={item.id}>
-              <Link href={item.href} aria-label={siteNavigationText(item.label, locale)} aria-current={isActive(item.href, item.exact) ? "page" : undefined}>
-                <Icon size={19} strokeWidth={1.7} aria-hidden="true" />
-                <span><strong>{siteNavigationText(item.label, locale)}</strong><small>{siteNavigationText(item.description, locale)}</small></span>
-                <ChevronRight size={16} aria-hidden="true" />
-              </Link>
-            </li>;
-          })}
-        </ul> : <div className="site-menu-empty">
+        {results.length ? <>
+          <ul className="site-menu-results ink-cascade">
+            {results.slice(0, INITIAL_SEARCH_RESULTS).map(renderResult)}
+          </ul>
+          {results.length > INITIAL_SEARCH_RESULTS ? <>
+            <button
+              type="button"
+              className="site-menu-more-results"
+              aria-expanded={showAllResults}
+              aria-controls={extraResultsId}
+              onClick={() => setShowAllResults((shown) => !shown)}
+            >
+              {showAllResults
+                ? bt("추가 결과 접기", "Hide additional results")
+                : `${bt("추가 결과 보기", "Show more results")} · ${results.length - INITIAL_SEARCH_RESULTS}`}
+              <ChevronDown size={16} aria-hidden="true" />
+            </button>
+            <ul id={extraResultsId} className="site-menu-results" hidden={!showAllResults} aria-label={bt("추가 검색 결과", "Additional search results")}>
+              {results.slice(INITIAL_SEARCH_RESULTS).map(renderResult)}
+            </ul>
+          </> : null}
+        </> : <div className="site-menu-empty">
           <p>{bt("일치하는 메뉴가 없어요", "No matching menus")}</p>
-          <p>{bt("다른 단어로 검색하거나 목적별 메뉴를 선택하세요", "Try another word or choose a task below")}</p>
+          <p>{bt("다른 단어로 검색하거나 목적별 메뉴를 선택하세요", "Try another word or return to the task menu")}</p>
           <button type="button" onClick={clearSearch}>{bt("목적별 메뉴 보기", "Browse tasks")}</button>
         </div>}
       </> : <>

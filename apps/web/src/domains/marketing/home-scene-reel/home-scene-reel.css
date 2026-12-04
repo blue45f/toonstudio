@@ -212,6 +212,61 @@
   transition: scale var(--motion-press, 110ms) var(--ease-out-expo), background-color var(--motion-fast, 140ms) ease;
 }
 
+/* 이어 할 회차가 있으면 그 작품이 주 행동이다. 새 원고와 둘러보기는 항상 함께 둔다. */
+.home-reel__resume { flex: 0 0 100%; min-inline-size: 0; }
+
+.home-reel .home-reel__resume-link {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 3.5rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 1rem;
+  background: color-mix(in oklch, var(--color-accent) 12%, var(--home-reel-shade));
+  color: var(--home-reel-on);
+  text-decoration: none;
+}
+
+.home-reel__resume-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 0.625rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.home-reel__resume-copy {
+  display: grid;
+  gap: 0.125rem;
+  min-inline-size: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.home-reel__resume-copy > strong { font-size: 1.0625rem; }
+.home-reel__resume-copy > span { font-size: 0.875rem; }
+.home-reel__resume-link:focus-visible { outline: 2px solid var(--home-reel-on); outline-offset: 3px; }
+.home-reel__actions:has(.home-reel__resume) { gap: 0.5rem 1rem; }
+.home-reel .home-reel__actions:has(.home-reel__resume) .home-reel__start {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  min-block-size: 2.75rem;
+  padding-inline: 0.25rem;
+  border-radius: 0;
+  background: transparent;
+  color: var(--home-reel-on);
+  font-size: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 0.3125rem;
+}
+.home-reel .home-reel__actions:has(.home-reel__resume) .home-reel__browse { margin-inline: 0; }
+
 .home-reel__start:active { scale: 0.975; }
 
 .home-reel__start > svg { transition: translate var(--motion-base, 200ms) var(--ease-out-expo); }
@@ -287,6 +342,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .home-reel .home-reel__start:hover { background: color-mix(in oklch, var(--color-accent) 90%, var(--color-on-accent)); }
+  .home-reel__resume-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
   .home-reel__start:hover > svg { translate: 3px 0; }
   .home-reel__browse:hover { text-decoration-color: var(--home-reel-on); }
   .home-reel__pause:hover { background: color-mix(in oklch, var(--home-reel-shade) 88%, transparent); }
@@ -319,4 +375,6 @@
   .home-reel__fill { background: Highlight; }
   .home-reel__start { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
   .home-reel__line--accent > span { color: inherit; }
+  .home-reel .home-reel__resume-link { border-color: LinkText; background: Canvas; color: LinkText; }
+  .home-reel__resume-icon { background: Highlight; color: HighlightText; }
 }
