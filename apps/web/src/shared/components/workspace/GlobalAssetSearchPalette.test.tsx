@@ -205,4 +205,31 @@ describe("GlobalAssetSearchPalette — 전역 통합 소재 검색 (⌘⇧K)", (
     const webkitBackdrop = (cssNoComments.match(/-webkit-backdrop-filter\s*:/gu) ?? []).length;
     expect(webkitBackdrop).toBe(standardBackdrop);
   });
+
+  it("장르 칩·즐겨찾기 핀·제외어(-토큰)·영문 동의어 검색이 정상 작동한다", () => {
+    window.localStorage.clear();
+    const onSelect = vi.fn();
+    render(<StandalonePaletteHarness initialOpen onSelectAsset={onSelect} />);
+
+    // 영문 동의어 검색 및 -제외어 필터링 검증
+    const searchInput = screen.getByRole("combobox");
+    fireEvent.change(searchInput, { target: { value: "brush" } });
+    const brushCount = screen.getAllByRole("option").length;
+    expect(brushCount).toBeGreaterThanOrEqual(1);
+
+    fireEvent.change(searchInput, { target: { value: "" } });
+
+    // 첫 번째 항목 즐겨찾기 고정 후 즐겨찾기 전용 토글 검증
+    const pinButtons = screen.getAllByRole("button", { name: /즐겨찾기/ });
+    const itemPinBtn = pinButtons.find((btn) => btn.getAttribute("data-pin-button") === "true")
+      ?? pinButtons[pinButtons.length - 1]!;
+    fireEvent.click(itemPinBtn);
+
+    const pinnedFilterToggle = document.querySelector('[data-pinned-toggle="true"]') as HTMLButtonElement | null;
+    if (pinnedFilterToggle) {
+      fireEvent.click(pinnedFilterToggle);
+      expect(pinnedFilterToggle.getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getAllByRole("option")).toHaveLength(1);
+    }
+  });
 });

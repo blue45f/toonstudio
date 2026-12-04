@@ -1,6 +1,8 @@
 import { LibraryBig, ListFilter, PackageSearch, Search, SearchX, X } from "lucide-react";
 import { useId } from "react";
 
+import type { MarketEmptyRecoverySuggestion } from "../models/market-search-operators";
+
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -10,6 +12,8 @@ const ESSENTIALS_HREF = "/studio/assets?view=essentials";
 interface MarketBrowseEmptyStateProps {
   readonly keyword?: string;
   readonly filterCount: number;
+  readonly recoveryActions?: readonly MarketEmptyRecoverySuggestion[];
+  readonly onApplyRecovery?: (patch: Readonly<Record<string, string | null>>) => void;
   readonly onEditKeyword: () => void;
   readonly onClearKeyword: () => void;
   readonly onShowFilters: () => void;
@@ -19,6 +23,8 @@ interface MarketBrowseEmptyStateProps {
 export function MarketBrowseEmptyState({
   keyword,
   filterCount,
+  recoveryActions = [],
+  onApplyRecovery,
   onEditKeyword,
   onClearKeyword,
   onShowFilters,
@@ -57,6 +63,29 @@ export function MarketBrowseEmptyState({
           <h2 id={titleId} className="text-base font-semibold text-fg [overflow-wrap:anywhere] [word-break:keep-all]">{title}</h2>
           <p className="mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{description}</p>
         </div>
+
+        {onApplyRecovery && recoveryActions.length > 0 ? (
+          <div
+            data-testid="market-empty-relaxation-chips"
+            aria-label={t("단계별 조건 완화 추천", "Step-by-step filter relaxation")}
+            className="mt-3 flex flex-wrap items-center gap-1.5"
+          >
+            <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
+              {t("조건 한 단계만 넓히기:", "Relax one filter:")}
+            </span>
+            {recoveryActions.map((action) => (
+              <button
+                key={action.id}
+                type="button"
+                onClick={() => onApplyRecovery(action.patch)}
+                className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-accent/40 bg-accent-soft/35 px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:bg-accent-soft [word-break:keep-all]"
+              >
+                {t(action.labelKo, action.labelEn)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
         <div className="mt-4 flex flex-wrap gap-2">
           {keyword ? (
             <>
