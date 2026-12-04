@@ -359,6 +359,57 @@ describe("CatalogController cover server transcode", () => {
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.send).toHaveBeenCalledWith(Buffer.from(webp));
   });
+
+  it.each([403, 404, 410])(
+    "maps upstream %i hotlink/missing cover to cached 404 instead of 502 flood",
+    async (status) => {
+      vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
+      const cancel = vi.fn().mockResolvedValue(undefined);
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status,
+        headers: new Headers({ "content-type": "text/html" }),
+        body: { cancel },
+      });
+      vi.stubGlobal("fetch", fetchMock);
+      const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+      await createController().proxyCover(
+        "https://image-comic.pstatic.net/hotlink-denied.jpg",
+        res as unknown as Response,
+        "320",
+        undefined,
+      );
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.setHeader).toHaveBeenCalledWith("X-ToonStudio-Cover-Status", "upstream-unavailable");
+      expect(res.setHeader).toHaveBeenCalledWith("Vary", "Accept");
+      expect(res.setHeader).toHaveBeenCalledWith(
+        "Cache-Control",
+        expect.stringContaining("max-age=3600"),
+      );
+      expect(res.send).toHaveBeenCalledWith("cover unavailable");
+      expect(cancel).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("keeps upstream 503 transient failure as 502 upstream error", async () => {
+    vi.stubEnv("COVER_IMAGE_POLICY", "proxy");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      headers: new Headers(),
+      body: { cancel: vi.fn().mockResolvedValue(undefined) },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const res = { status: vi.fn().mockReturnThis(), send: vi.fn(), setHeader: vi.fn() };
+    await createController().proxyCover(
+      "https://image-comic.pstatic.net/transient.jpg",
+      res as unknown as Response,
+      "320",
+      undefined,
+    );
+    expect(res.status).toHaveBeenCalledWith(502);
+    expect(res.send).toHaveBeenCalledWith("upstream error");
+  });
 });
 
 describe("CatalogController cover byte optimize (separate opt-in)", () => {

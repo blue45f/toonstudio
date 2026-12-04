@@ -285,4 +285,38 @@ describe("fetchEdgeCoverFallback & Cloudflare gateway 503 회복성", () => {
     expect(response.headers.get("cache-control")).toBe(EDGE_COVER_CACHE_CONTROL);
     expect(response.headers.get(EDGE_COVER_SOURCE_HEADER)).toBe(EDGE_COVER_FALLBACK_SOURCE);
   });
+
+  it.each([403, 404, 410])("업스트림이 %i(핫링크 거부·미존재)를 돌려주면 502 재시도 폭풍 대신 캐시된 404를 반환한다", async (status) => {
+    const cancel = vi.fn(async () => undefined);
+    const runtimeFetch = vi.fn<typeof fetch>(async () => ({
+      ok: false,
+      status,
+      headers: new Headers({ "content-type": "text/html" }),
+      body: { cancel },
+    }) as unknown as Response);
+    const response = await fetchEdgeCoverFallback(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fhotlink.jpg",
+      ),
+      runtimeFetch,
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe(EDGE_COVER_CACHE_CONTROL);
+    expect(response.headers.get("vary")).toBe("Accept");
+    expect(response.headers.get(EDGE_COVER_SOURCE_HEADER)).toBe(EDGE_COVER_FALLBACK_SOURCE);
+    expect(await response.json()).toEqual({ error: "EDGE_COVER_UPSTREAM_UNAVAILABLE" });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("업스트림 5xx 일시 장애는 502와 no-store를 유지한다", async () => {
+    const runtimeFetch = vi.fn<typeof fetch>(async () => new Response("error", { status: 503 }));
+    const response = await fetchEdgeCoverFallback(
+      new Request(
+        "https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Ftransient.jpg",
+      ),
+      runtimeFetch,
+    );
+    expect(response.status).toBe(502);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
 });
