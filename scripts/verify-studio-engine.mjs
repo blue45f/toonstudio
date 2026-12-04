@@ -87,7 +87,7 @@ verifyPkgIntegrity(
     "(then re-apply the eslint-disable banner per docs/engines/vello-baseline.md §2) and refresh INTEGRITY.sha256",
 );
 try {
-  materializeThorvgWasm({ checkOnly: true });
+  materializeThorvgWasm();
   console.log("thorvg-webcanvas wasm integrity: OK");
 } catch (error) {
   fail(error.message);
