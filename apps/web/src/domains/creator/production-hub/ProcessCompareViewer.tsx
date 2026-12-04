@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   Clapperboard,
   Columns2,
   FlipHorizontal2,
@@ -397,6 +398,17 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
     setSources((prev) => prev.map((s, i) => (i === index ? source : s)));
   }, []);
 
+  const handleSwapLeadPanes = useCallback(() => {
+    setSources((prev) => {
+      if (prev.length < 2 || !prev[0] || !prev[1]) return prev;
+      const next = [...prev];
+      next[0] = prev[1];
+      next[1] = prev[0];
+      return next;
+    });
+    setLiveMessage(bt("1·2번 페인을 맞바꿨어요", "Swapped panes 1 and 2"));
+  }, [bt]);
+
   // 검수 프리셋 원클릭 적용: 모델이 고른 [현재 원고, 상대 소스] 쌍을 2페인 나란히로 배치한다.
   // 프리셋은 배치가 끝이며, 이후 페인·모드 조작은 자유다(§5.7). 실패하면 사유별 안내를 남긴다.
   const handleApplyPreset = useCallback((preset: ProcessComparePresetId) => {
@@ -513,6 +525,13 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
             type="url"
             value={urlDraft}
             onChange={(event) => setUrlDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === "Enter" && urlDraft.trim()) {
+                event.preventDefault();
+                addUrl();
+              }
+            }}
             placeholder="https://…"
             aria-label={bt("외부 이미지 주소", "External image URL")}
           />
@@ -520,6 +539,13 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
             type="text"
             value={urlNote}
             onChange={(event) => setUrlNote(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === "Enter" && urlDraft.trim()) {
+                event.preventDefault();
+                addUrl();
+              }
+            }}
             placeholder={bt("출처 메모 (선택)", "Source note (optional)")}
             aria-label={bt("외부 이미지 출처 메모", "External image source note")}
           />
@@ -597,6 +623,18 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
             ))}
           </div>
         )}
+
+        <button
+          type="button"
+          className="pcv-tool-btn"
+          onClick={handleSwapLeadPanes}
+          disabled={sources.length < 2}
+          data-testid="pcv-swap-panes"
+          title={bt("1번·2번 페인 소스를 즉시 맞바꿔요", "Swap pane 1 and pane 2 sources")}
+        >
+          <ArrowLeftRight size={15} aria-hidden="true" />
+          {bt("A↔B 맞바꾸기", "Swap A↔B")}
+        </button>
 
         <button
           type="button"

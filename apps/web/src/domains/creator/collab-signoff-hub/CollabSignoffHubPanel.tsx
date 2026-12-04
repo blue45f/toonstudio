@@ -3,7 +3,7 @@
  * Calm Atelier 시맨틱 토큰 전용(원시 색상 미사용 · 명시적 transition 속성만 사용 · 순수 로컬 상태/정적 HTML 생성).
  */
 
-import { AlertTriangle, Check, Code2, Download, EyeOff, FileUp, GitBranch, Layers, ShieldCheck, Timer } from "lucide-react";
+import { AlertTriangle, Check, ClipboardCopy, Code2, Download, EyeOff, FileUp, GitBranch, Layers, ShieldCheck, Timer } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -54,6 +54,12 @@ function statusBadge(status: CutSignoffStatus, isEn: boolean): { readonly label:
   return { label: isEn ? "Pending" : "대기", cls: "bg-raised text-fg-2" };
 }
 
+function defaultBlindReviewExpiryIso(nowMs: number = Date.now()): string {
+  const expiry = new Date(nowMs + 7 * 24 * 60 * 60 * 1000);
+  expiry.setUTCHours(9, 0, 0, 0);
+  return expiry.toISOString();
+}
+
 export function CollabSignoffHubPanel({
   initialWorkTitle,
   initialEpisodeTitle,
@@ -70,13 +76,14 @@ export function CollabSignoffHubPanel({
     () => initialBoard ?? createInitialEpisodeSignoffBoard({ workTitle: initialWorkTitle, episodeTitle: initialEpisodeTitle, preset: "in-progress" }),
   );
   const [selectedStageId, setSelectedStageId] = useState<SignoffStageId>(() => board.activeStageIds[0] ?? "lineart");
+  const [cutFilter, setCutFilter] = useState<"all" | "rejected" | "pending" | "approved">("all");
   const [selectedReasonTags, setSelectedReasonTags] = useState<readonly RejectionReasonTag[]>(["art"]);
   const [rejectComment, setRejectComment] = useState("");
   const [statusNotice, setStatusNotice] = useState("");
 
   const [viewerNameDraft, setViewerNameDraft] = useState<string | null>(null);
   const [viewerOrgDraft, setViewerOrgDraft] = useState<string | null>(null);
-  const [expiresAtIso, setExpiresAtIso] = useState("2026-11-26T18:00:00+09:00");
+  const [expiresAtIso, setExpiresAtIso] = useState(() => defaultBlindReviewExpiryIso());
   const [blindStageId, setBlindStageId] = useState<SignoffStageId>("lineart");
   const [hideInternalNotes, setHideInternalNotes] = useState(true);
   const [showHtmlPreview, setShowHtmlPreview] = useState(false);
@@ -138,6 +145,28 @@ export function CollabSignoffHubPanel({
     setBoard(nextBoard);
     if (nextBoard.activeStageIds[0]) setSelectedStageId(nextBoard.activeStageIds[0]);
     setStatusNotice(nextParallel ? pick("선화 + 3D 배경 병렬 게이트 모드로 전환했어요.", "Switched to parallel Lineart + 3D BG gate mode.") : pick("7단계 완전 순차 결재선 모드로 전환했어요.", "Switched to strict 7-stage sequential gate mode."));
+  };
+
+  const handleCopySignoffDigest = async (): Promise<void> => {
+    const stageLines = SIGNOFF_STAGE_ORDER.map((stageId) => {
+      const meta = SIGNOFF_STAGE_META[stageId];
+      const progress = summarizeStageProgress(board, stageId);
+      const stageName = pick(meta.labelKo, meta.labelEn);
+      return `- ${stageName}: ${progress.approvedCount}/${progress.totalCuts}${progress.rejectedCount > 0 ? pick(` (반려 ${progress.rejectedCount})`, ` (${progress.rejectedCount} rejected)`) : ""}`;
+    });
+    const headerTitle = initialWorkTitle?.trim() || pick(board.workTitle, "Moonlight Atelier Contract");
+    const headerEp = initialEpisodeTitle?.trim() || pick(board.episodeTitle, "EP.14 Seal Fracture");
+    const digest = [
+      `## ${headerTitle} · ${headerEp}`,
+      `${pick("전체 진척", "Overall progress")}: ${overview.overallCompletionPct}% (${overview.completedStageCount}/${overview.totalStages})`,
+      ...stageLines,
+    ].join("\n");
+    try {
+      await navigator.clipboard?.writeText(digest);
+      setStatusNotice(pick("결재 현황 요약을 클립보드에 복사했어요.", "Copied sign-off digest to clipboard."));
+    } catch {
+      setStatusNotice(pick("클립보드 복사를 사용할 수 없는 환경이에요.", "Clipboard copy is unavailable in this environment."));
+    }
   };
 
   const applyExternalFeedback = (rawJson: string): void => {
@@ -208,6 +237,7 @@ export function CollabSignoffHubPanel({
               <span className="text-fg-2 tabular-nums">{pick(`완료 단계 ${overview.completedStageCount}/${overview.totalStages}`, `Completed ${overview.completedStageCount}/${overview.totalStages}`)}</span>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button type="button" data-testid="signoff-copy-digest-btn" onClick={() => { void handleCopySignoffDigest(); }} className={BTN_OUTLINE}><ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />{pick("결재 요약 복사", "Copy Sign-off Digest")}</button>
               <button type="button" onClick={handleToggleParallel} className={BTN_OUTLINE}>{isParallelEnabled ? pick("순차 결재선으로 전환", "Switch to Sequential") : pick("선화+3D 병렬 전환", "Enable Parallel Gate")}</button>
               <button type="button" onClick={handleApproveRemaining} className={BTN_SOLID}><Check className="h-3.5 w-3.5" aria-hidden="true" />{pick("현재 단계 잔여 컷 승인", "Approve Remaining Cuts")}</button>
             </div>
@@ -261,11 +291,51 @@ export function CollabSignoffHubPanel({
 
             <div>
               <label htmlFor={`${uid}-reject-comment`} className="mb-1 block text-xs font-semibold text-fg-2">{pick("반려 시 남길 수정 메모 (선택)", "Revision Note for Rejection (Optional)")}</label>
-              <input id={`${uid}-reject-comment`} type="text" value={rejectComment} onChange={(e) => setRejectComment(e.target.value)} placeholder={pick("예: 손가락 파지 각도 보정 후 재업로드 요청", "e.g., Adjust hand grip angle and re-upload")} className={INPUT_CLS} />
+              <input
+                id={`${uid}-reject-comment`}
+                type="text"
+                value={rejectComment}
+                onChange={(e) => setRejectComment(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  if (e.key === "Escape" && rejectComment) {
+                    e.preventDefault();
+                    setRejectComment("");
+                  }
+                }}
+                placeholder={pick("예: 손가락 파지 각도 보정 후 재업로드 요청", "e.g., Adjust hand grip angle and re-upload")}
+                className={INPUT_CLS}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pick("컷 결재 상태 필터", "Cut sign-off status filter")}>
+              {([
+                { id: "all", ko: "전체 컷", en: "All Cuts" },
+                { id: "rejected", ko: "반려만", en: "Rejected Only" },
+                { id: "pending", ko: "대기·검수중", en: "Pending / In Review" },
+                { id: "approved", ko: "승인 완료", en: "Approved" },
+              ] as const).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  data-testid={`signoff-cut-filter-${f.id}`}
+                  aria-pressed={cutFilter === f.id}
+                  onClick={() => setCutFilter(f.id)}
+                  className={cutFilter === f.id ? BTN_SOLID : BTN_OUTLINE}
+                >
+                  {pick(f.ko, f.en)}
+                </button>
+              ))}
             </div>
 
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {board.cuts.map((cut) => {
+              {board.cuts.filter((cut) => {
+                const st = cut.stageStates[selectedStageId].status;
+                if (cutFilter === "rejected") return st === "changes-requested";
+                if (cutFilter === "pending") return st === "pending" || st === "in-review";
+                if (cutFilter === "approved") return st === "approved";
+                return true;
+              }).map((cut) => {
                 const state = cut.stageStates[selectedStageId];
                 const badge = statusBadge(state.status, isEn);
                 return (

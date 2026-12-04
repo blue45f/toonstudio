@@ -339,4 +339,13 @@ describe("ProductionExternalReviewPage", () => {
     }
   });
 
+  it("워터마크 활성화 시 입력한 검수자 이름이 동적 추적 워터마크에 반영된다", async () => {
+    getProductionExternalReview.mockResolvedValue(reviewView);
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    const watermark = screen.getByTestId("extreview-dynamic-watermark");
+    expect(watermark.textContent).toContain("REVIEW");
+    fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "외부PD_지민" } });
+    expect(screen.getByTestId("extreview-dynamic-watermark").textContent).toContain("외부PD_지민");
+  });
 });
