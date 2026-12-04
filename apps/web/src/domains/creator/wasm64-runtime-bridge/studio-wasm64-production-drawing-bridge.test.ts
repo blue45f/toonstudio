@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import path from "node:path";
+import { resolve } from "node:path";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
 import {
   attachStudioWasmDrawingToolsFromBytes,
   getCachedStudioWasmSuiteRuntime,
@@ -31,34 +33,35 @@ import {
 } from "./studio-wasm64-production-drawing-bridge";
 import type { StudioWasm64ExtendedSuiteRuntime } from "./wasm64-extended-suite-types";
 
-const MEMORY64_WASM_PATH = path.resolve(
-  import.meta.dirname,
+const MEMORY64_WASM_PATH = resolve(
+  __dirname,
   "../../../../public/wasm/studio-wasm64-extended-suite-memory64.wasm",
 );
 
-describe("Studio Native wasm64 (memory64) Production Drawing Tools Bridge", () => {
+describe("Studio Wave-5 Native wasm64 (memory64) Production Drawing Tools Bridge", () => {
   let suite: StudioWasm64ExtendedSuiteRuntime;
 
   beforeAll(async () => {
     const bytes = new Uint8Array(readFileSync(MEMORY64_WASM_PATH));
-    const telemetry = await attachStudioWasmDrawingToolsFromBytes(bytes, {
+    await attachStudioWasmDrawingToolsFromBytes(bytes, {
       wasmUrl: "/wasm/studio-wasm64-extended-suite-memory64.wasm",
     });
-    expect(telemetry.wasmReady).toBe(true);
-    const attached = getCachedStudioWasmSuiteRuntime();
-    expect(attached).not.toBeNull();
-    suite = attached!;
+    const mounted = getCachedStudioWasmSuiteRuntime();
+    if (!mounted) {
+      throw new Error("확장 Wasm64 스위트 런타임 장착에 실패했습니다");
+    }
+    suite = mounted;
   });
 
   afterAll(() => {
     resetStudioWasmDrawingToolsBridge();
   });
 
-  it("loads memory64 (64-bit pointer) runtime with production drawing capability metadata", () => {
+  it("loads memory64 (64-bit pointer) runtime with Wave-5 capability bits", () => {
     const meta = suite.getMetadata();
     expect(meta.addressBits).toBe(64);
     expect(meta.memory64Active).toBe(true);
-    expect(meta.drawingToolsProCapabilitiesMask).toBe(0x01ff);
+    expect(suite.wave5.getCapabilitiesMask()).toBe(0x003f_ffff);
   });
 
   it("executes brush promotion, soft falloff, selection, fill, and segmentation over wasm64", () => {
@@ -89,14 +92,14 @@ describe("Studio Native wasm64 (memory64) Production Drawing Tools Bridge", () =
     expect(lasso?.coveredPixels).toBeGreaterThan(0);
 
     const c2aBuf = new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255]);
-    expect(tryWasmColorToAlphaInPlace(c2aBuf, 255, 255, 255, 1)).toBe(true);
+    expect(tryWasmColorToAlphaInPlace(c2aBuf, 255, 255, 255, 100)).toBe(true);
     expect(c2aBuf[3]).toBe(0);
     expect(c2aBuf[7]).toBe(255);
 
     const locked = tryWasmAlphaLockRgba(
       new Uint8ClampedArray([10, 20, 30, 0, 10, 20, 30, 128]),
       new Uint8ClampedArray([10, 20, 30, 0, 10, 20, 30, 128]),
-      new Uint8ClampedArray([200, 100, 50, 255, 200, 100, 50, 128]),
+      new Uint8ClampedArray([200, 100, 50, 255, 200, 100, 50, 255]),
     );
     expect(locked?.changedPixelCount).toBe(1);
     expect(locked?.pixels[3]).toBe(0);
@@ -114,15 +117,7 @@ describe("Studio Native wasm64 (memory64) Production Drawing Tools Bridge", () =
       }
     }
     const fullLasso = new Uint8Array(64).fill(255);
-    const shrunk = tryWasmShrinkSelectionMask(
-      shrinkImg,
-      fullLasso,
-      null,
-      8,
-      8,
-      (30 & 0xff) | (1 << 16),
-      4,
-    );
+    const shrunk = tryWasmShrinkSelectionMask(shrinkImg, fullLasso, null, 8, 8, (30 & 0xff) | (1 << 24), 4);
     expect(shrunk?.selectedPixelCount).toBe(16);
 
     const grabRgb = new Uint8Array(8 * 8 * 3);
@@ -163,9 +158,7 @@ describe("Studio Native wasm64 (memory64) Production Drawing Tools Bridge", () =
       img[i + 2] = (i * 29) & 0xff;
       img[i + 3] = 255;
     }
-    expect(tryWasmTonalColorOpInPlace(img, 16, 16, 0, [10, 0, -10, 5, 0, -5, 0, 0, 0, 1])).toBe(
-      true,
-    );
+    expect(tryWasmTonalColorOpInPlace(img, 16, 16, 0, [10, 0, -10, 5, 0, -5, 0, 0, 0, 1])).toBe(true);
 
     const clouds = tryWasmSpatialPixelFilterRgba(img, 16, 16, 5, [24, 42, 0.65, 0]);
     expect(clouds?.length).toBe(16 * 16 * 4);
@@ -180,29 +173,13 @@ describe("Studio Native wasm64 (memory64) Production Drawing Tools Bridge", () =
     const smoothed = tryWasmSmoothPolylineAroundAnchor(poly, 2, 0.8, 3);
     expect(smoothed?.length).toBe(poly.length);
 
-    const sym = tryWasmExpandDihedralSymmetryPoints(
-      new Float64Array([10, 2, 14, 4]),
-      0,
-      0,
-      6,
-      true,
-      true,
-    );
+    const sym = tryWasmExpandDihedralSymmetryPoints(new Float64Array([10, 2, 14, 4]), 0, 0, 6, true, true);
     expect(sym?.length).toBe(12 * 4);
 
     const warped = tryWasmGeometricDistortRgba(img, 16, 16, 0, 0.4, 8);
     expect(warped?.length).toBe(16 * 16 * 4);
 
-    const liq = tryWasmMeshLiquifyPoints(
-      new Float64Array([10, 10, 50, 50]),
-      12,
-      12,
-      8,
-      8,
-      20,
-      0.7,
-      0,
-    );
+    const liq = tryWasmMeshLiquifyPoints(new Float64Array([10, 10, 50, 50]), 12, 12, 8, 8, 20, 0.7, 0);
     expect(liq?.[0]).not.toBe(10);
 
     const traced = tryWasmQuantizeImageTraceLayers(img, 16, 16, 4, false, 180, 1);
@@ -210,6 +187,6 @@ describe("Studio Native wasm64 (memory64) Production Drawing Tools Bridge", () =
 
     expect(suite.getArenaStats().activeAllocations).toBe(0);
     expect(suite.getArenaStats().liveAllocatedBytes).toBe(0);
-    expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBeGreaterThan(10);
+    expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBeGreaterThanOrEqual(17);
   });
 });

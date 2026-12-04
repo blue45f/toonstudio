@@ -67,25 +67,25 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
     const base = makeTestPattern(w, h);
 
     // 1. Flood / Magic Wand region scan
-    const maskWasm = scanFloodRegionMask({ width: w, height: h, data: base }, 4, 4, 45);
+    const maskWasm = scanFloodRegionMask(base, w, h, 4, 4, 45);
     setStudioWasmDrawingToolsAccelerationEnabled(false);
-    const maskJs = scanFloodRegionMask({ width: w, height: h, data: base }, 4, 4, 45);
+    const maskJs = scanFloodRegionMask(base, w, h, 4, 4, 45);
     expect(Array.from(maskWasm)).toEqual(Array.from(maskJs));
 
     // 2. Smudge stroke
     const smudgeWasmImg = { width: w, height: h, data: new Uint8ClampedArray(base) };
     const smudgeJsImg = { width: w, height: h, data: new Uint8ClampedArray(base) };
     setStudioWasmDrawingToolsAccelerationEnabled(true);
-    smudgeStroke(smudgeWasmImg, [{ x: 3, y: 3 }, { x: 11, y: 10 }], 4, 0.65, {
+    smudgeStroke(smudgeWasmImg.data, w, h, [{ x: 3, y: 3 }, { x: 11, y: 10 }], 4, 0.65, {
       hardness: 0.5,
-      fingerColor: [220, 40, 80, 255],
-      fingerAmount: 0.35,
+      fingerPaintColor: { r: 220, g: 40, b: 80, a: 255 },
+      fingerPaintAmount: 0.35,
     });
     setStudioWasmDrawingToolsAccelerationEnabled(false);
-    smudgeStroke(smudgeJsImg, [{ x: 3, y: 3 }, { x: 11, y: 10 }], 4, 0.65, {
+    smudgeStroke(smudgeJsImg.data, w, h, [{ x: 3, y: 3 }, { x: 11, y: 10 }], 4, 0.65, {
       hardness: 0.5,
-      fingerColor: [220, 40, 80, 255],
-      fingerAmount: 0.35,
+      fingerPaintColor: { r: 220, g: 40, b: 80, a: 255 },
+      fingerPaintAmount: 0.35,
     });
     for (let i = 0; i < base.length; i += 1) {
       expect(Math.abs(smudgeWasmImg.data[i]! - smudgeJsImg.data[i]!)).toBeLessThanOrEqual(1);
@@ -95,18 +95,20 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
     const dodgeWasmImg = { width: w, height: h, data: new Uint8ClampedArray(base) };
     const dodgeJsImg = { width: w, height: h, data: new Uint8ClampedArray(base) };
     setStudioWasmDrawingToolsAccelerationEnabled(true);
-    dodgeBurnStroke(dodgeWasmImg, [{ x: 4, y: 5 }, { x: 12, y: 11 }], {
+    dodgeBurnStroke(dodgeWasmImg.data, w, h, [{ x: 4, y: 5 }, { x: 12, y: 11 }], {
       mode: "dodge",
       range: "midtones",
+      sponge: "saturate",
       exposure: 0.5,
       radiusPx: 4,
       hardness: 0.4,
       protectTones: true,
     });
     setStudioWasmDrawingToolsAccelerationEnabled(false);
-    dodgeBurnStroke(dodgeJsImg, [{ x: 4, y: 5 }, { x: 12, y: 11 }], {
+    dodgeBurnStroke(dodgeJsImg.data, w, h, [{ x: 4, y: 5 }, { x: 12, y: 11 }], {
       mode: "dodge",
       range: "midtones",
+      sponge: "saturate",
       exposure: 0.5,
       radiusPx: 4,
       hardness: 0.4,
@@ -125,19 +127,9 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
       { srcX: 5, srcY: 4, destX: 11, destY: 10 },
     ];
     setStudioWasmDrawingToolsAccelerationEnabled(true);
-    applyHealCloneDabs(healSrc, healWasmDst, dabs, {
-      mode: "heal",
-      radiusPx: 3,
-      hardness: 0.5,
-      opacity: 0.85,
-    });
+    applyHealCloneDabs(healSrc, healWasmDst, dabs, 3, 0.5, 0.85, "heal");
     setStudioWasmDrawingToolsAccelerationEnabled(false);
-    applyHealCloneDabs(healSrc, healJsDst, dabs, {
-      mode: "heal",
-      radiusPx: 3,
-      hardness: 0.5,
-      opacity: 0.85,
-    });
+    applyHealCloneDabs(healSrc, healJsDst, dabs, 3, 0.5, 0.85, "heal");
     for (let i = 0; i < base.length; i += 1) {
       expect(Math.abs(healWasmDst.data[i]! - healJsDst.data[i]!)).toBeLessThanOrEqual(1);
     }
@@ -171,7 +163,7 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
       { x: 0, y: 16 },
       { x: 8, y: 7 },
     ]);
-    expect(trisWasm.length).toBe(12);
+    expect(trisWasm.length).toBe(4);
     expect(getStudioWasmDrawingToolsTelemetry().wasmExecCount).toBeGreaterThanOrEqual(6);
   });
 

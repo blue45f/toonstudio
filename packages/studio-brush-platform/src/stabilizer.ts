@@ -1,9 +1,9 @@
+import { getStudioBrushWasm64Accelerator } from "./wasm64-brush-kernel-bridge";
+
 import type {
   ModeledSampleIR,
   StabilizerGraphIR,
 } from "@toonstudio/studio-project-model";
-
-import { getStudioBrushWasm64Accelerator } from "./wasm64-brush-kernel-bridge";
 
 /**
  * Custom stabilizer stage (ADR 0005): the first-party lane that ships before

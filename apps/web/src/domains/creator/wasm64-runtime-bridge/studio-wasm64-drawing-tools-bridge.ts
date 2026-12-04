@@ -8,10 +8,6 @@
  *   유클리드 플러드/마술봉 스캔·래스터 보정 9종 + 3D LUT·손떨림 보정·퍼펫 워프 들로네 삼각분할을 가속한다.
  */
 
-import {
-  createStudioWasm64ExtendedSuiteFromBytes,
-  loadStudioWasm64ExtendedSuiteRuntime,
-} from "./wasm64-extended-suite-loader";
 import type {
   LoadStudioWasm64ExtendedSuiteOptions,
   StudioWasm64ExtendedSuiteRuntime,
@@ -91,6 +87,7 @@ export async function attachStudioWasmDrawingToolsFromBytes(
   wasmBytes: Uint8Array | ArrayBuffer,
   options?: Pick<LoadStudioWasm64ExtendedSuiteOptions, "cpuTierHint" | "wasmUrl">,
 ): Promise<StudioWasmDrawingToolsTelemetry> {
+  const { createStudioWasm64ExtendedSuiteFromBytes } = await import("./wasm64-extended-suite-loader");
   const runtime = await createStudioWasm64ExtendedSuiteFromBytes(wasmBytes, options);
   if (cachedSuiteRuntime && cachedSuiteRuntime !== runtime) {
     cachedSuiteRuntime.dispose();
@@ -110,10 +107,13 @@ export async function warmStudioWasmDrawingToolsRuntime(
     if (warmingPromise) return warmingPromise;
   }
 
-  const task = loadStudioWasm64ExtendedSuiteRuntime({
-    ...options,
-    preferMemory64: options?.preferMemory64 ?? true,
-  })
+  const task = import("./wasm64-extended-suite-loader")
+    .then(({ loadStudioWasm64ExtendedSuiteRuntime }) =>
+      loadStudioWasm64ExtendedSuiteRuntime({
+        ...options,
+        preferMemory64: options?.preferMemory64 ?? true,
+      }),
+    )
     .then((runtime) => {
       if (cachedSuiteRuntime && cachedSuiteRuntime !== runtime) {
         cachedSuiteRuntime.dispose();
