@@ -263,10 +263,10 @@ export function CharacterShaperOutputDock({
   const entries: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
   const modelName = entries.find((entry) => entry.id === h.activeModelId)?.name ?? "character";
   const handoffPayload = resolveCharacterShaperHandoffMetadata({
-    bodyEntryId: binding.recipe.slots.body,
-    catalogEntries: binding.catalog.entries,
-    snapshotProportionPresetId: binding.snapshot.proportionPresetId,
-    snapshotBodyPresetId: binding.snapshot.bodyPresetId,
+    bodyEntryId: binding.recipe?.slots?.body ?? null,
+    catalogEntries: binding.catalog?.entries ?? [],
+    snapshotProportionPresetId: binding.snapshot?.proportionPresetId,
+    snapshotBodyPresetId: binding.snapshot?.bodyPresetId,
     modelName,
   });
   const exportBusy = running !== null;

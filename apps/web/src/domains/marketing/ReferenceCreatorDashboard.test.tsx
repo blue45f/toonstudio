@@ -110,7 +110,7 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
       "어떻게 시작할까요?",
       "10초만 그려 보세요.",
-      "열자마자 작업실.",
+      "웹툰은 이렇게 완성돼요",
       "오늘, 첫 컷을그려 보세요.",
     ]);
   });
@@ -141,8 +141,11 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
 
   it("증거 밴드는 코드로 확인한 사실 세 줄만 쓰고 근거 없는 수치·전문어를 쓰지 않는다", async () => {
     const root = await dashboard();
-    const proof = screen.getByRole("region", { name: "열자마자 작업실." });
+    const proof = screen.getByRole("region", { name: "웹툰은 이렇게 완성돼요" });
     expect(within(proof).getAllByRole("listitem").map((item) => item.querySelector("strong")?.textContent)).toEqual([
+      "원고 그리기",
+      "팀과 검수하기",
+      "완성본 내보내기",
       "설치 없이 브라우저에서",
       "이 브라우저에 먼저 저장",
       "PSD 레이어째 불러오기",
@@ -150,15 +153,19 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     expect(root?.textContent).not.toMatch(/수수료|0%|MCP|LLM|경쟁|\d+종|비교표/u);
   });
 
-  it("그림은 직접 그린 원고 카드 SVG만 쓰고 모두 장식(alt 빈 값)이며 홈에 영상은 없다", async () => {
+  it("그림은 원고 카드 SVG와 실제 제품 화면 캡처만 쓰고 모두 장식(alt 빈 값)이며 홈에 영상은 없다", async () => {
     const root = await dashboard();
     const images = [...(root?.querySelectorAll("img") ?? [])];
     expect(images.length).toBeGreaterThan(0);
     for (const image of images) {
-      expect(image.getAttribute("src")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-wide\.svg$/u);
+      expect(image.getAttribute("src")).toMatch(
+        /^\/brand\/(?:manuscript-cards\/(?:start|story|together)-wide\.svg|product-tour\/(?:03-draw|07-production|09-publish)\.png)$/u,
+      );
       expect(image.getAttribute("alt")).toBe("");
     }
-    for (const source of root?.querySelectorAll("source") ?? []) {
+    const sources = [...(root?.querySelectorAll("source") ?? [])];
+    expect(sources.length).toBeGreaterThan(0);
+    for (const source of sources) {
       expect(source.getAttribute("srcset")).toMatch(/^\/brand\/manuscript-cards\/(?:start|story|together)-tall\.svg$/u);
     }
     // 생성형 AI 영상·포스터·표기는 홈 어디에도 없다.
