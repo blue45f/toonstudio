@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { observeApiResponse, toAppApiError } from "./api-error";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { resolveApiError } from "@/shared/lib/http-safe";
 
 const HANGUL = /[가-힣]/u;
 
@@ -70,5 +71,36 @@ describe("오류 안내 문구 — 영어 화면에 한글 0", () => {
     expect(toAppApiError(new TypeError("Failed to fetch"), "불러오지 못했어요.").message).not.toMatch(HANGUL);
     const timeout = Object.assign(new Error("timeout"), { name: "TimeoutError" });
     expect(toAppApiError(timeout, "불러오지 못했어요.").message).not.toMatch(HANGUL);
+  });
+});
+
+describe("NestJS 기본 상태 문구·기계 토큰 필터링", () => {
+  it("400 Bad Request + Zod 문자열 배열에서 한국어 안내를 우선 추출한다", async () => {
+    useI18n.setState({ lang: "ko" });
+    const message = await messageOf(
+      400,
+      "POST",
+      { statusCode: 400, error: "Bad Request", message: ["제목을 입력해 주세요."] },
+      "저장하지 못했어요.",
+    );
+    expect(message).toBe("제목을 입력해 주세요.");
+    expect(resolveApiError(
+      { statusCode: 400, error: "Bad Request", message: ["제목을 입력해 주세요."] },
+      "저장하지 못했어요.",
+    )).toBe("제목을 입력해 주세요.");
+  });
+
+  it("403 Forbidden · 404 not_found · CORE_API_UPSTREAM_FAILED · unknown 영문 오류를 한국어 기본 안내로 치환한다", async () => {
+    useI18n.setState({ lang: "ko" });
+    expect(await messageOf(403, "POST", { statusCode: 403, error: "Forbidden", message: "Forbidden" }))
+      .toBe("이 작업을 할 권한이 없어요.");
+    expect(await messageOf(404, "GET", { statusCode: 404, error: "Not Found", message: "not_found" }))
+      .toBe("요청한 항목을 찾을 수 없어요.");
+    expect(await messageOf(502, "GET", { error: "CORE_API_UPSTREAM_FAILED" }))
+      .toBe("일부 온라인 기능을 일시적으로 사용할 수 없어요.");
+    expect(toAppApiError(new Error("CORE_API_UPSTREAM_FAILED"), "불러오지 못했어요.").message)
+      .toBe("불러오지 못했어요.");
+    expect(toAppApiError(new Error("Unexpected token '<'"), "불러오지 못했어요.").message)
+      .toBe("불러오지 못했어요.");
   });
 });
