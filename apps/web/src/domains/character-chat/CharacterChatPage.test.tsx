@@ -1,5 +1,5 @@
 /**
- * 캐릭터 토크 팬 페이지 테스트 — 키 없음 안내, 캐릭터 전환, 전송 흐름.
+ * 캐릭터 토크 팬 페이지 테스트 — 키 없음 안내, 캐릭터 전환, 전송 흐름 및 스토리월드 브리지.
  */
 
 // @vitest-environment jsdom
@@ -53,7 +53,13 @@ afterEach(() => {
 });
 
 describe("CharacterChatPage", () => {
-  it("키가 없으면 등록 안내와 캐릭터 인사말을 보여준다", () => {
+  it("키가 없으면 등록 안내와 캐릭터 인사말 및 스토리월드 설정 브리지를 보여준다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
     renderPage();
     expect(screen.getByText("지금은 파일럿 기간이에요")).toBeTruthy();
     expect(screen.getByRole("link", { name: /AI 키 등록하러 가기/ }).getAttribute("href")).toBe(
@@ -62,9 +68,21 @@ describe("CharacterChatPage", () => {
     const shaperBridge = screen.getByTestId("character-chat-shaper-bridge");
     expect(shaperBridge.getAttribute("href")).toBe("/studio/assets/characters/new");
     expect(shaperBridge.className).toContain("min-h-11");
-    // 첫 캐릭터(레이나)의 인사말이 스레드에 보인다.
+
+    const storyworldBridge = screen.getByTestId("character-chat-storyworld-bridge");
+    expect(storyworldBridge.getAttribute("href")).toBe("/studio/storyworld?view=settings");
+    expect(storyworldBridge.className).toContain("min-h-11");
+
+    const copyBtn = screen.getByTestId("character-chat-copy-canon-sheet");
+    expect(copyBtn.className).toContain("min-h-11");
+    fireEvent.click(copyBtn);
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+    expect(writeText.mock.calls[0]?.[0]).toContain("[캐릭터 설정 시트] 레이나");
+    expect(screen.getByText("설정 요약 복사됨")).toBeTruthy();
+
     expect(screen.getByText(/내 이름은 레이나/)).toBeTruthy();
-    // 입력은 잠겨 있다.
     expect((screen.getByLabelText("캐릭터에게 보낼 메시지") as HTMLTextAreaElement).disabled).toBe(true);
   });
 
@@ -179,13 +197,15 @@ describe("CharacterChatPage", () => {
     expect(status.textContent).toContain("보이스 TTS 감정 운율");
   });
 
-  it("영어 로케일(en)에서 REA 워크벤치 및 셰이퍼 브리지에 한글이 섞이지 않는다", () => {
+  it("영어 로케일(en)에서 워크벤치 및 브리지 버튼에 한글이 섞이지 않는다", () => {
     useI18n.setState({ lang: "en" });
     renderPage();
 
     const bar = screen.getByTestId("character-chat-rea-lorebook-bar");
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("character-chat-shaper-bridge").textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByTestId("character-chat-storyworld-bridge").textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByTestId("character-chat-copy-canon-sheet").textContent).not.toMatch(/[가-힣]/u);
 
     fireEvent.click(screen.getByTestId("char-chat-rea-fence-au-whatif-sandbox"));
     fireEvent.click(screen.getByTestId("char-chat-rea-tone-voice-tts-prosody"));
@@ -194,7 +214,6 @@ describe("CharacterChatPage", () => {
     expect(screen.getByTestId("character-chat-rea-status").textContent).toContain("Voice TTS Prosody");
   });
 });
-
 
 it("대화 입력을 설정 예시보다 먼저 보여 주고 예시 조작으로 AI 키 경계를 바꾸지 않는다", () => {
   renderPage();

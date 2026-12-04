@@ -2,14 +2,18 @@
  * paywall-model.ts
  *
  * 롤링 페이월 / 얼리 액세스 도메인 모델.
- * 서포터에게 먼저 공개하고 N일 후 전체 무료로 전환한다.
- * "서포터" 판정은 인터페이스(SupporterEvidence)로 추상화해
- * 후원·멤버십 트랙의 구체 구현에 의존하지 않는다.
+ * 서포터에게 먼저 공개하고 N일 후 전체 무료로 전환하며,
+ * 일반 독자에게 무료로 열어 둘 도입부 미리보기 컷 수(previewCutCount)를 함께 관리한다.
  */
 
 /** 얼리 액세스 기간 제한 (일). */
 export const EARLY_ACCESS_DAYS_MIN = 1;
 export const EARLY_ACCESS_DAYS_MAX = 90;
+
+/** 무료 미리보기 컷 수 제한 (컷). 0이면 미리보기 없이 전체 잠금. */
+export const PREVIEW_CUT_COUNT_MIN = 0;
+export const PREVIEW_CUT_COUNT_MAX = 20;
+export const DEFAULT_PREVIEW_CUT_COUNT = 3;
 
 /** 작품별 얼리 액세스 정책 (창작자가 설정). */
 export interface EarlyAccessPolicy {
@@ -20,6 +24,8 @@ export interface EarlyAccessPolicy {
   readonly enabled: boolean;
   /** 서포터 선공개 기간 (일). 이 기간이 지나면 전체 무료. */
   readonly earlyAccessDays: number;
+  /** 선공개 기간 중 일반 독자에게 무료로 보여줄 상단 미리보기 컷 수 (기본 3컷). */
+  readonly previewCutCount?: number;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -56,6 +62,13 @@ export interface ResolveEpisodeAccessInput {
   readonly publishedAt: string;
   readonly evidence: SupporterEvidence;
   readonly now?: Date;
+}
+
+/** 정책의 유효 무료 미리보기 컷 수를 정규화한다. */
+export function resolvePreviewCutCount(policy: Pick<EarlyAccessPolicy, "previewCutCount"> | null | undefined): number {
+  const raw = policy?.previewCutCount;
+  if (typeof raw !== "number" || !Number.isFinite(raw)) return DEFAULT_PREVIEW_CUT_COUNT;
+  return Math.min(PREVIEW_CUT_COUNT_MAX, Math.max(PREVIEW_CUT_COUNT_MIN, Math.round(raw)));
 }
 
 /**
@@ -111,14 +124,27 @@ export function isValidEarlyAccessDays(days: number): boolean {
   );
 }
 
+/** 무료 미리보기 컷 수가 유효한지. */
+export function isValidPreviewCutCount(cuts: number): boolean {
+  return (
+    Number.isInteger(cuts) &&
+    cuts >= PREVIEW_CUT_COUNT_MIN &&
+    cuts <= PREVIEW_CUT_COUNT_MAX
+  );
+}
+
 /** 정책 입력값 검사. 오류 키 또는 null. */
 export function validateEarlyAccessPolicy(input: {
   readonly titleId: string;
   readonly titleName: string;
   readonly earlyAccessDays: number;
+  readonly previewCutCount?: number;
 }): string | null {
   if (input.titleId.trim().length === 0) return "titleRequired";
   if (input.titleName.trim().length === 0) return "titleRequired";
   if (!isValidEarlyAccessDays(input.earlyAccessDays)) return "daysOutOfRange";
+  if (input.previewCutCount !== undefined && !isValidPreviewCutCount(input.previewCutCount)) {
+    return "previewCutsOutOfRange";
+  }
   return null;
 }

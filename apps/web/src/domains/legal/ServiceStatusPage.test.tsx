@@ -71,18 +71,25 @@ describe("ServiceStatusPage", () => {
     expect(screen.queryByText("현재 주요 기능이 정상입니다.")).toBeNull();
     expect(screen.getByText("기능 상태를 아직 확인하지 못했습니다.")).toBeTruthy();
     expect(screen.getByText("확인 전")).toBeTruthy();
+    expect(screen.queryByTestId("service-status-lane-summary")).toBeNull();
     expect(screen.getByRole("link", { name: "문제 제보하기" }).getAttribute("href")).toBe("/feedback");
     fireEvent.click(screen.getByRole("button", { name: "지금 다시 확인" }));
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("기능 11개의 상태를 아이콘과 글자로 보존하고 마지막 성공 시각을 표시한다", () => {
+  it("기능 11개의 상태와 5대 핵심 운영 레인 요약을 보존하고 마지막 성공 시각을 표시한다", () => {
     mocks.state = { ...mocks.state, status: "degraded", report: degradedReport() };
     show();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("일부 온라인 기능이 제한");
     expect(screen.getByText("inc_status")).toBeTruthy();
     expect(screen.getByText("최근 성공한 확인")).toBeTruthy();
     expect(document.querySelector("time")?.getAttribute("datetime")).toBe("2026-09-25T20:00:00.000Z");
+
+    expect(screen.getByTestId("service-status-lane-summary")).toBeTruthy();
+    expect(screen.getByTestId("service-lane-local-studio").getAttribute("data-lane-state")).toBe("available");
+    expect(screen.getByTestId("service-lane-discover-market").getAttribute("data-lane-state")).toBe("degraded");
+    expect(screen.getByTestId("service-lane-collab-publish").getAttribute("data-lane-state")).toBe("unavailable");
+
     const cards = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(cards).toHaveLength(11);
     expect(screen.getByText("Studio 로컬 편집")).toBeTruthy();

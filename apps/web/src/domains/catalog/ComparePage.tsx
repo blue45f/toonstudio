@@ -1,4 +1,4 @@
-import { ArrowRight, Scale, Swords } from "lucide-react";
+import { ArrowRight, Check, Link2, Scale, Swords } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -30,6 +30,31 @@ type CompareReaCohortId =
   | "ep10-lock-in"
   | "season-finale";
 
+const VALID_LENSES: ReadonlySet<CompareReaLensId> = new Set([
+  "retention-completion",
+  "binge-velocity",
+  "global-simulrelease",
+  "superlike-ip-value",
+]);
+
+const VALID_COHORTS: ReadonlySet<CompareReaCohortId> = new Set([
+  "ep1-to-ep3",
+  "ep10-lock-in",
+  "season-finale",
+]);
+
+function parseCompareLens(raw: string | null): CompareReaLensId {
+  return raw && VALID_LENSES.has(raw as CompareReaLensId)
+    ? (raw as CompareReaLensId)
+    : "retention-completion";
+}
+
+function parseCompareCohort(raw: string | null): CompareReaCohortId {
+  return raw && VALID_COHORTS.has(raw as CompareReaCohortId)
+    ? (raw as CompareReaCohortId)
+    : "ep1-to-ep3";
+}
+
 const COMPARE_RADAR_PRESETS = Object.freeze([
   { id: "binge-retention", labelKo: "정주행 몰입·연독률 가중치 (왓챠·시리즈)", labelEn: "Binge Retention Weight (Watcha · Series)", detailKo: "1~10화 초기 이탈 방어율(42%) + 25화 이후 정주행 탄력도(38%) + 컷 호흡 밀도(20%) 중심으로 두 작품의 연독 시너지를 비교해요.", detailEn: "Compares read-through synergy weighted by Ep 1-10 retention (42%), Ep 25+ binge momentum (38%) & panel pacing density (20%)." },
   { id: "worldbuilding-lore", labelKo: "세계관·복선 치밀도 (AniList·MAL·Bookmeter)", labelEn: "Worldbuilding & Lore Density (AniList · MAL)", detailKo: "설정집·코덱스 깊이, 복선 회수율, 장기 서사 완결성 지표를 중심으로 세계관 몰입도를 대조해요.", detailEn: "Contrasts lore depth, foreshadowing payoff ratio & long-arc narrative completeness across AniList/MAL/Bookmeter cohorts." },
@@ -46,13 +71,40 @@ const COMPARE_COHORT_WINDOWS = Object.freeze([
 export function ComparePage() {
   useBilingualI18nRevision();
   const bt = useBilingual(SCOPE);
-  const [searchParams] = useSearchParams();
-  const [compareLens, setCompareLens] = useState<CompareReaLensId>("retention-completion");
-  const [cohortWindow, setCohortWindow] = useState<CompareReaCohortId>("ep1-to-ep3");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const compareLens = parseCompareLens(searchParams.get("lens"));
+  const cohortWindow = parseCompareCohort(searchParams.get("cohort"));
   const [radarPresetId, setRadarPresetId] = useState<(typeof COMPARE_RADAR_PRESETS)[number]["id"]>("binge-retention");
   const [cohortWindowId, setCohortWindowId] = useState<(typeof COMPARE_COHORT_WINDOWS)[number]["id"]>("ep1-to-10");
+  const [shareCopied, setShareCopied] = useState<"idle" | "copied" | "unsupported">("idle");
   const activePreset = COMPARE_RADAR_PRESETS.find((item) => item.id === radarPresetId) ?? COMPARE_RADAR_PRESETS[0];
   const activeRadarCohort = COMPARE_COHORT_WINDOWS.find((item) => item.id === cohortWindowId) ?? COMPARE_COHORT_WINDOWS[0];
+
+  const updateQueryAxis = (key: "lens" | "cohort", value: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set(key, value);
+    setSearchParams(next, { replace: true });
+    setShareCopied("idle");
+  };
+
+  const handleCopyShareUrl = async () => {
+    const shareParams = new URLSearchParams(searchParams);
+    shareParams.set("lens", compareLens);
+    shareParams.set("cohort", cohortWindow);
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://www.toonstudio.cloud";
+    const shareUrl = `${origin}/compare?${shareParams.toString()}`;
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareCopied("copied");
+        return;
+      } catch {
+        setShareCopied("unsupported");
+        return;
+      }
+    }
+    setShareCopied("unsupported");
+  };
 
   const lensOptions: readonly {
     id: CompareReaLensId;
@@ -140,7 +192,7 @@ export function ComparePage() {
       />
       <SiteContextualSubNav pathnameOverride="/compare" className="mb-5" />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-xs text-fg-2">
-        <span className="inline-flex items-center gap-2 font-medium">
+        <span className="inline-flex items-center gap-2 font-medium [word-break:keep-all]">
           <Scale size={15} className="shrink-0 text-accent" aria-hidden="true" />
           {bt(
             "웹툰 제작 도구(Clip Studio Paint · Procreate · Blender 등 7종)와 ToonStudio 비교를 찾으시나요?",
@@ -149,7 +201,7 @@ export function ComparePage() {
         </span>
         <Link
           href="/about/compare"
-          className="inline-flex min-h-11 items-center rounded-xl border border-accent/50 bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent"
+          className="inline-flex min-h-11 items-center rounded-xl border border-accent/50 bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent [word-break:keep-all]"
         >
           {bt("경쟁 도구 7종 비교 보기", "View 7-tool comparison")}
         </Link>
@@ -236,16 +288,40 @@ export function ComparePage() {
                 "REA MULTI-AXIS TITLE BENCHMARK · COHORT RETENTION ENGINE",
               )}
             </p>
-            <h2 className="mt-1 text-sm font-bold text-fg sm:text-base">
+            <h2 className="mt-1 text-sm font-bold text-fg sm:text-base [word-break:keep-all]">
               {bt(
                 "비교 렌즈 & 회차 코호트 윈도우 시뮬레이터",
                 "Comparison Lens & Episode Cohort Window Simulator",
               )}
             </h2>
           </div>
-          <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
-            Naver Webtoon · KakaoPage · Piccoma · AniList · MangaUpdates · Tapas
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
+              Naver Webtoon · KakaoPage · Piccoma · AniList · MangaUpdates · Tapas
+            </span>
+            <button
+              type="button"
+              data-testid="compare-copy-share-url"
+              onClick={() => void handleCopyShareUrl()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/50 bg-card px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent hover:bg-accent/10 [word-break:keep-all]"
+            >
+              {shareCopied === "copied" ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {shareCopied === "copied"
+                ? bt("비교 주소 복사됨", "Comparison link copied")
+                : bt("비교 주소 복사", "Copy comparison link")}
+            </button>
+            {shareCopied !== "idle" ? (
+              <span
+                role="status"
+                data-testid="compare-copy-share-feedback"
+                className="text-xs font-medium text-fg-2 [word-break:keep-all]"
+              >
+                {shareCopied === "copied"
+                  ? bt("현재 렌즈·코호트 조건이 포함된 주소를 복사했어요.", "Copied link with active lens and cohort.")
+                  : bt("브라우저 주소창의 URL을 직접 복사해 공유할 수 있어요.", "Copy the browser address bar URL to share.")}
+              </span>
+            ) : null}
+          </div>
         </div>
 
         <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -260,9 +336,9 @@ export function ComparePage() {
                   type="button"
                   data-testid={`compare-rea-lens-${item.id}`}
                   aria-pressed={compareLens === item.id}
-                  onClick={() => setCompareLens(item.id)}
+                  onClick={() => updateQueryAxis("lens", item.id)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                     compareLens === item.id
                       ? "border-accent bg-accent/15 text-accent"
                       : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -285,9 +361,9 @@ export function ComparePage() {
                   type="button"
                   data-testid={`compare-rea-cohort-${item.id}`}
                   aria-pressed={cohortWindow === item.id}
-                  onClick={() => setCohortWindow(item.id)}
+                  onClick={() => updateQueryAxis("cohort", item.id)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    "inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                     cohortWindow === item.id
                       ? "border-accent bg-accent/15 text-accent"
                       : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -344,13 +420,13 @@ export function ComparePage() {
                 aria-pressed={radarPresetId === preset.id}
                 data-testid={`compare-rea-preset-${preset.id}`}
                 onClick={() => setRadarPresetId(preset.id)}
-                className={radarPresetId === preset.id ? "rounded-lg border border-accent bg-accent/15 px-2.5 py-1 font-bold text-accent" : "rounded-lg border border-line bg-panel px-2.5 py-1 text-fg-2"}
+                className={radarPresetId === preset.id ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent/15 px-3 py-2 font-bold text-accent [word-break:keep-all]" : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-2 text-fg-2 [word-break:keep-all]"}
               >
                 {bt(preset.labelKo, preset.labelEn)}
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-1" role="group" aria-label={bt("회차 코호트 구간", "Episode cohort window")}>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("회차 코호트 구간", "Episode cohort window")}>
             {COMPARE_COHORT_WINDOWS.map((cohort) => (
               <button
                 key={cohort.id}
@@ -358,7 +434,7 @@ export function ComparePage() {
                 aria-pressed={cohortWindowId === cohort.id}
                 data-testid={`compare-rea-radar-cohort-${cohort.id}`}
                 onClick={() => setCohortWindowId(cohort.id)}
-                className={cohortWindowId === cohort.id ? "rounded-md border border-accent bg-accent px-2 py-0.5 text-[11px] font-bold text-on-accent" : "rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] text-fg-3"}
+                className={cohortWindowId === cohort.id ? "inline-flex min-h-11 items-center rounded-md border border-accent bg-accent px-3 py-2 text-[11px] font-bold text-on-accent [word-break:keep-all]" : "inline-flex min-h-11 items-center rounded-md border border-line bg-panel px-3 py-2 text-[11px] text-fg-3 [word-break:keep-all]"}
               >
                 {bt(cohort.labelKo, cohort.labelEn)}
               </button>
@@ -373,4 +449,3 @@ export function ComparePage() {
     </Container>
   );
 }
-

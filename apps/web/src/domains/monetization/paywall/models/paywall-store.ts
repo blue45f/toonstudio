@@ -3,7 +3,11 @@
  *
  * 얼리 액세스 정책의 브라우저 저장소.
  */
-import type { EarlyAccessPolicy } from "./paywall-model";
+import {
+  DEFAULT_PREVIEW_CUT_COUNT,
+  resolvePreviewCutCount,
+  type EarlyAccessPolicy,
+} from "./paywall-model";
 
 const POLICY_STORAGE_KEY = "toonspectrum:monetization:early-access-policies";
 export const PAYWALL_STORE_EVENT = "toonspectrum:monetization:paywall-changed";
@@ -67,20 +71,25 @@ export function upsertEarlyAccessPolicy(input: {
   titleName: string;
   enabled: boolean;
   earlyAccessDays: number;
+  previewCutCount?: number;
 }): EarlyAccessPolicy {
   const now = new Date().toISOString();
   const policies = readPolicies();
-  // 작품당 1개 정책은 "같은 창작자" 범위에서만 성립한다. titleId만으로 찾으면
-  // 다른 창작자가 같은 titleId로 저장할 때 남의 정책을 덮어쓰는 혼선이 된다.
   const existing = policies.find(
     (policy) => policy.titleId === input.titleId && policy.creatorId === input.creatorId,
   );
+  const normalizedPreviewCuts =
+    input.previewCutCount !== undefined
+      ? resolvePreviewCutCount({ previewCutCount: input.previewCutCount })
+      : existing?.previewCutCount ?? DEFAULT_PREVIEW_CUT_COUNT;
+
   if (existing) {
     const updated: EarlyAccessPolicy = {
       ...existing,
       titleName: input.titleName.trim(),
       enabled: input.enabled,
       earlyAccessDays: Math.round(input.earlyAccessDays),
+      previewCutCount: normalizedPreviewCuts,
       updatedAt: now,
     };
     writePolicies(policies.map((policy) => (policy.id === existing.id ? updated : policy)));
@@ -93,6 +102,7 @@ export function upsertEarlyAccessPolicy(input: {
     titleName: input.titleName.trim(),
     enabled: input.enabled,
     earlyAccessDays: Math.round(input.earlyAccessDays),
+    previewCutCount: normalizedPreviewCuts,
     createdAt: now,
     updatedAt: now,
   };

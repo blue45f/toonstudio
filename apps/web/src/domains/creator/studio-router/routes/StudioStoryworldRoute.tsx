@@ -22,7 +22,9 @@ type StudioStoryworldRouteProps = {
 export function StudioStoryworldRoute(props: StudioStoryworldRouteProps) {
   const t = useT();
   const [params] = useSearchParams();
-  const initialView = params.get("view") === "plausibility" ? "plausibility" : null;
+  const rawView = params.get("view");
+  const initialView =
+    rawView === "plausibility" || rawView === "settings" ? rawView : null;
   return (
     <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.shell.loadingStoryworldLab", "스토리월드 인과관계 랩을 여는 중...")} />}>
       <StudioStoryworldLabPage {...props} initialView={initialView} />

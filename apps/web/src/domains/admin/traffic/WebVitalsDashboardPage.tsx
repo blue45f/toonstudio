@@ -1,6 +1,6 @@
 import { adminRestStatusText } from "../admin-i18n-loader";
-import { AlertTriangle, Gauge, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, Gauge, RefreshCw, Search } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
 import { Container } from "@/shared/components/section";
@@ -17,6 +17,17 @@ import {
 } from "../admin-console-model";
 
 const RANGE_OPTIONS = [7, 30, 90] as const;
+type TriageStatusFilter = "all" | "fail" | "pass" | "insufficient";
+
+const TRIAGE_STATUS_OPTIONS: readonly {
+  readonly id: TriageStatusFilter;
+  readonly label: string;
+}[] = [
+  { id: "all", label: "전체" },
+  { id: "fail", label: "기준 미달" },
+  { id: "pass", label: "기준 통과" },
+  { id: "insufficient", label: "표본 부족" },
+];
 
 const TONE_CLASS: Record<"good" | "warn" | "bad" | "muted", string> = {
   good: "border border-good/30 bg-good/15 text-good",
@@ -104,41 +115,59 @@ function PathCard({ summary }: { summary: WebVitalsPathSummary }) {
   );
 }
 
-/**
- * CWV 실측 대시보드 (G6 성능 실측 체계).
- *
- * 번들 게이트(랩 측정)와 별개로, 실제 방문자 브라우저에서 수집한 필드
- * 데이터만 보여 준다. 숫자는 서버 집계(p75·등급·회귀 판정)를 그대로
- * 표시하며, 표본이 부족하면 숫자를 만들지 않고 "표본 부족"으로 남긴다.
- * 회귀 경보는 페이지 최상단에 먼저 노출한다 — 대시보드를 열자마자
- * "느려진 곳이 있는가"에 답하는 것이 이 화면의 목적이다.
- */
 export function WebVitalsDashboardPage() {
   const t = useT();
   const [days, setDays] = useState<number>(30);
+  const [statusFilter, setStatusFilter] = useState<TriageStatusFilter>("all");
+  const [pathQuery, setPathQuery] = useState<string>("");
   const { data, loading, error, reload } = useApiResource<WebVitalsReport>(
     `/api/admin/traffic/web-vitals?days=${days}`,
     t("adminWebVitals.error", "성능 실측을 불러오지 못했어요."),
   );
 
+  const statusCounts = useMemo(() => {
+    const paths = data?.paths ?? [];
+    return {
+      all: paths.length,
+      fail: paths.filter((item) => item.status === "fail").length,
+      pass: paths.filter((item) => item.status === "pass").length,
+      insufficient: paths.filter((item) => item.status !== "fail" && item.status !== "pass").length,
+    };
+  }, [data?.paths]);
+
+  const filteredPaths = useMemo(() => {
+    const paths = data?.paths ?? [];
+    const normalizedQuery = pathQuery.trim().toLowerCase();
+    return paths.filter((item) => {
+      const matchesStatus =
+        statusFilter === "all"
+          ? true
+          : statusFilter === "insufficient"
+            ? item.status !== "fail" && item.status !== "pass"
+            : item.status === statusFilter;
+      const matchesPath = normalizedQuery ? item.path.toLowerCase().includes(normalizedQuery) : true;
+      return matchesStatus && matchesPath;
+    });
+  }, [data?.paths, pathQuery, statusFilter]);
+
   return (
     <Container className="max-w-none px-0 sm:px-0 lg:px-0">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-bold">
+        <h2 className="flex items-center gap-2 text-xl font-bold [word-break:keep-all]">
           <Gauge className="h-6 w-6" aria-hidden />
           {t("adminWebVitals.title", "성능 실측 (Core Web Vitals)")}
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {RANGE_OPTIONS.map((option) => (
             <button
               key={option}
               type="button"
               onClick={() => setDays(option)}
               aria-pressed={days === option}
-              className={buttonClass({
+              className={`${buttonClass({
                 variant: days === option ? "solid" : "outline",
                 size: "sm",
-              })}
+              })} min-h-11`}
             >
               {option}일
             </button>
@@ -146,7 +175,7 @@ export function WebVitalsDashboardPage() {
           <button
             type="button"
             onClick={() => reload()}
-            className={buttonClass({ variant: "outline", size: "sm" })}
+            className={`${buttonClass({ variant: "outline", size: "sm" })} min-h-11`}
           >
             <RefreshCw className="mr-1 h-4 w-4" aria-hidden />
             새로고침
@@ -168,7 +197,7 @@ export function WebVitalsDashboardPage() {
           <button
             type="button"
             onClick={() => reload()}
-            className={`${buttonClass({ variant: "solid", size: "sm" })} mt-4`}
+            className={`${buttonClass({ variant: "solid", size: "sm" })} mt-4 min-h-11`}
           >
             {adminRestStatusText("adminRest.status.webVitals.retry", "다시 불러오기")}
           </button>
@@ -184,11 +213,69 @@ export function WebVitalsDashboardPage() {
               )}
             </p>
           ) : (
-            <div className="mt-6 space-y-4">
-              {data.paths.map((summary) => (
-                <PathCard key={summary.path} summary={summary} />
-              ))}
-            </div>
+            <>
+              <section
+                data-testid="web-vitals-triage-bar"
+                aria-label="경로 상태 필터 및 검색"
+                className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4"
+              >
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="성능 판정 상태 필터">
+                  {TRIAGE_STATUS_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      data-testid={`web-vitals-filter-${option.id}`}
+                      aria-pressed={statusFilter === option.id}
+                      onClick={() => setStatusFilter(option.id)}
+                      className={`${buttonClass({
+                        variant: statusFilter === option.id ? "solid" : "outline",
+                        size: "sm",
+                      })} min-h-11 [word-break:keep-all]`}
+                    >
+                      {`${option.label} (${statusCounts[option.id]})`}
+                    </button>
+                  ))}
+                </div>
+                <label className="relative flex min-w-[14rem] flex-1 items-center sm:flex-initial">
+                  <Search className="pointer-events-none absolute left-3 h-4 w-4 text-fg-3" aria-hidden />
+                  <input
+                    type="search"
+                    data-testid="web-vitals-path-search"
+                    aria-label="성능 실측 경로 검색"
+                    value={pathQuery}
+                    onChange={(event) => setPathQuery(event.currentTarget.value)}
+                    placeholder="경로 검색 (예: /studio, /discover)"
+                    className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent sm:w-64"
+                  />
+                </label>
+              </section>
+              {filteredPaths.length === 0 ? (
+                <div
+                  data-testid="web-vitals-filtered-empty"
+                  className="mt-4 rounded-2xl border border-line bg-card p-6 text-center"
+                >
+                  <p className="text-sm text-fg-2 [word-break:keep-all]">
+                    선택한 상태나 검색어와 일치하는 경로가 없어요.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter("all");
+                      setPathQuery("");
+                    }}
+                    className={`${buttonClass({ variant: "outline", size: "sm" })} mt-3 min-h-11`}
+                  >
+                    필터 초기화
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 space-y-4">
+                  {filteredPaths.map((summary) => (
+                    <PathCard key={summary.path} summary={summary} />
+                  ))}
+                </div>
+              )}
+            </>
           )}
           <p className="mt-4 text-xs text-fg-3">
             최근 {data.windowDays}일 실측 · 직전 {data.windowDays}일과 비교해 회귀를 판정해요 ·

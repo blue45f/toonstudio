@@ -34,6 +34,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("ServiceStatusPage", ko, en);
 
 type CapabilityKey = keyof ServiceCapabilitiesReport["capabilities"];
+type CapabilityState = ServiceCapabilitiesReport["capabilities"][CapabilityKey];
 
 const CAPABILITY_COPY: Record<
   CapabilityKey,
@@ -85,6 +86,56 @@ const CAPABILITY_COPY: Record<
   },
 };
 
+const CORE_LANES: readonly {
+  readonly id: string;
+  readonly ko: string;
+  readonly en: string;
+  readonly noteKo: string;
+  readonly noteEn: string;
+  readonly keys: readonly CapabilityKey[];
+}[] = [
+  {
+    id: "local-studio",
+    ko: "로컬 스튜디오 편집",
+    en: "Local Studio Editing",
+    noteKo: "오프라인·브라우저 내 직접 동작",
+    noteEn: "Runs directly in browser",
+    keys: ["studioLocalEditing"],
+  },
+  {
+    id: "discover-market",
+    ko: "탐색 · 마켓 · 열람",
+    en: "Discovery & Market",
+    noteKo: "카탈로그 · 커뮤니티 조회 · 소재 탐색",
+    noteEn: "Catalog, community read & market",
+    keys: ["publicCatalog", "marketplaceRead", "communityRead"],
+  },
+  {
+    id: "account-cloud",
+    ko: "계정 · 클라우드 동기화",
+    en: "Account & Cloud Sync",
+    noteKo: "로그인 세션 · 서버 프로젝트 · 클라우드 저장",
+    noteEn: "Session, server projects & cloud save",
+    keys: ["authSession", "studioProjectRead", "studioCloudSave"],
+  },
+  {
+    id: "collab-publish",
+    ko: "실시간 협업 · 게시",
+    en: "Collaboration & Publish",
+    noteKo: "공동 편집 · 커뮤니티 작성 · 작품 배포",
+    noteEn: "Co-editing, community write & publish",
+    keys: ["realtimeCollaboration", "communityWrite", "publishing"],
+  },
+  {
+    id: "server-ai",
+    ko: "서버 AI 보조",
+    en: "Server AI Assist",
+    noteKo: "생성 · 분석 보조 작업",
+    noteEn: "Generation & analysis jobs",
+    keys: ["serverAi"],
+  },
+] as const;
+
 const STATE_COPY = {
   available: {
     ko: "정상",
@@ -105,6 +156,16 @@ const STATE_COPY = {
     icon: CloudOff,
   },
 } as const;
+
+function aggregateLaneState(
+  capabilities: ServiceCapabilitiesReport["capabilities"],
+  keys: readonly CapabilityKey[],
+): CapabilityState {
+  const states = keys.map((key) => capabilities[key]);
+  if (states.every((item) => item === "available")) return "available";
+  if (states.every((item) => item === "unavailable")) return "unavailable";
+  return "degraded";
+}
 
 function formatCheckedAt(value: string | undefined): string {
   if (!value) return bi("아직 확인하지 못했습니다.", "Not checked yet.");
@@ -269,6 +330,60 @@ export function ServiceStatusPage() {
               </div>
             </section>
           ) : null}
+
+          {report ? (
+            <section
+              data-testid="service-status-lane-summary"
+              aria-label={bi("5대 핵심 운영 레인 요약", "5 core operational lanes")}
+              className="mt-8 rounded-2xl border border-line bg-panel/60 p-4 sm:p-5"
+            >
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-sm font-bold text-fg [word-break:keep-all]">
+                  {bi("5대 핵심 영역별 요약", "Summary across 5 core lanes")}
+                </h2>
+                <p className="text-xs text-fg-3 [word-break:keep-all]">
+                  {bi(
+                    "온라인 서버가 제한되어도 로컬 스튜디오 편집과 파일 내보내기는 독립 동작합니다.",
+                    "Local Studio editing and file export run independently even when online services are limited.",
+                  )}
+                </p>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                {CORE_LANES.map((lane) => {
+                  const laneState = aggregateLaneState(report.capabilities, lane.keys);
+                  const statusCopy = STATE_COPY[laneState];
+                  const StatusIcon = statusCopy.icon;
+                  return (
+                    <div
+                      key={lane.id}
+                      data-testid={`service-lane-${lane.id}`}
+                      data-lane-state={laneState}
+                      className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-card p-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <strong className="text-xs font-bold leading-5 text-fg [word-break:keep-all]">
+                          {bi(lane.ko, lane.en)}
+                        </strong>
+                        <span
+                          className={cn(
+                            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold",
+                            statusCopy.className,
+                          )}
+                        >
+                          <StatusIcon className="size-3 shrink-0" aria-hidden="true" />
+                          {bi(statusCopy.ko, statusCopy.en)}
+                        </span>
+                      </div>
+                      <p className="text-[11px] leading-4 text-fg-3 [word-break:keep-all]">
+                        {bi(lane.noteKo, lane.noteEn)}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ) : null}
+
           <section className="mt-8" aria-labelledby="capability-status-title">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>

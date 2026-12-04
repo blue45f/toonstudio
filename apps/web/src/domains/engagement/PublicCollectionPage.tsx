@@ -1,6 +1,6 @@
 import { engagementStatusText } from "./engagement-status-i18n";
 import { apiFetch } from "@/platform/api";
-import { CheckCircle2, Copy, ListChecks, Share2, TriangleAlert } from "lucide-react";
+import { BookOpenCheck, CheckCircle2, Copy, ListChecks, Share2, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -24,17 +24,51 @@ import { useApp } from "@/shared/lib/store";
 
 const TITLE_CHUNK_SIZE = 70;
 
+async function fetchChunkWithStaticFallback(
+  chunk: readonly string[],
+  signal: AbortSignal,
+): Promise<Title[]> {
+  const encodedIds = encodeURIComponent(chunk.join(","));
+  try {
+    const response = await apiFetch(`/api/titles?ids=${encodedIds}`, {
+      signal,
+      cache: "no-store",
+    });
+    if (response.ok) {
+      const payload = (await response.json()) as { items?: Title[] };
+      return Array.isArray(payload.items) ? payload.items : [];
+    }
+  } catch (cause) {
+    if ((cause as Error)?.name === "AbortError") throw cause;
+  }
+
+  if (typeof globalThis.fetch === "function") {
+    const { handleStaticCatalogRequest } = await import(
+      "@/shared/catalog/catalog-static-engine"
+    );
+    const fallbackRes = await handleStaticCatalogRequest(
+      "/api/titles",
+      new URLSearchParams({ ids: chunk.join(",") }),
+      { signal },
+      globalThis.fetch.bind(globalThis),
+    );
+    if (fallbackRes.ok) {
+      const payload = (await fallbackRes.json()) as { items?: Title[] };
+      return Array.isArray(payload.items) ? payload.items : [];
+    }
+  }
+
+  throw new Error("shared titles unavailable");
+}
+
 async function fetchSharedTitles(ids: readonly string[], signal: AbortSignal): Promise<Title[]> {
   const chunks: string[][] = [];
   for (let index = 0; index < ids.length; index += TITLE_CHUNK_SIZE) {
     chunks.push(ids.slice(index, index + TITLE_CHUNK_SIZE));
   }
-  const responses = await Promise.all(chunks.map(async (chunk) => {
-    const response = await apiFetch(`/api/titles?ids=${encodeURIComponent(chunk.join(","))}`, { signal, cache: "no-store" });
-    if (!response.ok) throw new Error(`shared titles unavailable: ${response.status}`);
-    const payload = await response.json() as { items?: Title[] };
-    return Array.isArray(payload.items) ? payload.items : [];
-  }));
+  const responses = await Promise.all(
+    chunks.map((chunk) => fetchChunkWithStaticFallback(chunk, signal)),
+  );
   const byId = new Map(responses.flat().map((title) => [title.id, title]));
   return ids.flatMap((id) => {
     const title = byId.get(id);
@@ -82,6 +116,25 @@ export function PublicCollectionPage() {
   const [linkCopied, setLinkCopied] = useState(false);
   const createCollection = useApp((state) => state.createCollection);
   const toggleInCollection = useApp((state) => state.toggleInCollection);
+  const reads = useApp((state) => state.reads);
+
+  const completionSummary = useMemo(() => {
+    if (!snapshot || snapshot.titleIds.length === 0) {
+      return { total: 0, done: 0, reading: 0, want: 0, percent: 0 };
+    }
+    let done = 0;
+    let reading = 0;
+    let want = 0;
+    for (const id of snapshot.titleIds) {
+      const state = reads[id];
+      if (state === "done") done += 1;
+      else if (state === "reading") reading += 1;
+      else if (state === "want") want += 1;
+    }
+    const total = snapshot.titleIds.length;
+    const percent = Math.round((done / total) * 100);
+    return { total, done, reading, want, percent };
+  }, [reads, snapshot]);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -115,7 +168,7 @@ export function PublicCollectionPage() {
           <TriangleAlert className="mx-auto size-11 text-bad" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-black text-fg">{engagementStatusText("engagement.status.publicCollection.openFailedTitle", "공개 리스트를 열 수 없어요")}</h1>
           <p className="mt-2 text-sm leading-6 text-fg-2">{engagementStatusText("engagement.status.publicCollection.openFailedDescription", "링크가 손상되었거나 지원하지 않는 형식이에요.")}</p>
-          <Link href="/library?tab=collections" className={buttonClass({ className: "mt-6" })}>내 컬렉션 보기</Link>
+          <Link href="/library?tab=collections" className={buttonClass({ className: "mt-6 min-h-11" })}>내 컬렉션 보기</Link>
         </div>
       </Container>
     );
@@ -129,9 +182,9 @@ export function PublicCollectionPage() {
             <CollectionIcon value={snapshot.emoji} size="lg" />
             <div className="min-w-0">
               <p className="eyebrow text-accent">PUBLIC COLLECTION SNAPSHOT</p>
-              <h1 className="mt-2 break-words text-3xl font-black tracking-tight text-fg">{snapshot.name}</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">{snapshot.description}</p>
-              <p className="mt-3 text-xs text-fg-3">
+              <h1 className="mt-2 break-words text-3xl font-black tracking-tight text-fg [word-break:keep-all]">{snapshot.name}</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{snapshot.description}</p>
+              <p className="mt-3 text-xs text-fg-3 [word-break:keep-all]">
                 {snapshot.titleIds.length}편 · 공유 시점의 작품 구성이 링크에 고정된 스냅샷이에요. 원본 컬렉션의 이후 변경은 자동 반영되지 않아요.
               </p>
               <p
@@ -171,6 +224,36 @@ export function PublicCollectionPage() {
             </button>
           </div>
         </div>
+
+        {completionSummary.total > 0 ? (
+          <div
+            data-testid="public-collection-progress"
+            className="mt-5 rounded-2xl border border-line bg-panel/70 p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg [word-break:keep-all]">
+                <BookOpenCheck size={14} className="text-accent" aria-hidden="true" />
+                내 독서 완주율 {completionSummary.done}/{completionSummary.total}편 ({completionSummary.percent}%)
+              </span>
+              <span className="tabular-nums text-fg-3 [word-break:keep-all]">
+                보는 중 {completionSummary.reading}편 · 보고싶다 {completionSummary.want}편
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label="컬렉션 완독 진행률"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={completionSummary.percent}
+              className="mt-2 h-2 w-full overflow-hidden rounded-full bg-raised"
+            >
+              <div
+                className="h-full rounded-full bg-accent transition-[width] duration-200 motion-reduce:transition-none"
+                style={{ width: `${completionSummary.percent}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
       </header>
 
       {loadError ? (

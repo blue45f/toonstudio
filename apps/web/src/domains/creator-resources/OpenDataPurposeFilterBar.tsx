@@ -11,27 +11,31 @@ const bi = (ko: string, en: string): string =>
   translateBilingualValueForActiveLocale("OpenDataPurposeFilterBar", ko, en);
 
 /**
- * 시안 H (Open Data Archive Pinboard) — 28개 공공·박물관 고증 아카이브 목적별 필터 및 한·영 44px 검색 바.
+ * 28개 공공·박물관 고증 아카이브 목적별 필터, 권리 안전 필터 및 한·영 44px 검색 바.
  */
 export function OpenDataPurposeFilterBar({
   purpose,
   query,
+  commercialSafeOnly = false,
   matchCount,
   totalCount,
   onSelectPurpose,
+  onToggleCommercialSafe,
   onChangeQuery,
   onReset,
 }: {
   readonly purpose: OpenDataPurposeId;
   readonly query: string;
+  readonly commercialSafeOnly?: boolean;
   readonly matchCount: number;
   readonly totalCount: number;
   readonly onSelectPurpose: (purpose: OpenDataPurposeId) => void;
+  readonly onToggleCommercialSafe?: () => void;
   readonly onChangeQuery: (query: string) => void;
   readonly onReset: () => void;
 }) {
   useBilingualI18nRevision();
-  const isFiltered = purpose !== "all" || query.trim().length > 0;
+  const isFiltered = purpose !== "all" || commercialSafeOnly || query.trim().length > 0;
 
   return (
     <section
@@ -68,6 +72,18 @@ export function OpenDataPurposeFilterBar({
               {bi(item.label, item.enLabel)}
             </button>
           ))}
+          {onToggleCommercialSafe ? (
+            <button
+              type="button"
+              data-testid="open-data-rights-safe-toggle"
+              aria-pressed={commercialSafeOnly}
+              onClick={onToggleCommercialSafe}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg aria-pressed:border-good/50 aria-pressed:bg-good/15 aria-pressed:font-semibold aria-pressed:text-good"
+            >
+              <ShieldCheck size={13} aria-hidden="true" />
+              {bi("CC0·공공 개방 우선", "CC0 & Open Rights First")}
+            </button>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-canvas px-3 focus-within:border-accent lg:w-64">
