@@ -165,4 +165,59 @@ describe("StudioEcosystemService", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  it("광장 아바타 외형·한줄 간판·좌표 동기화, 감정 이펙트 브로드캐스트, 정식 공고 연결을 처리한다", () => {
+    const events = new StudioEcosystemEventsService();
+    const service = new StudioEcosystemService(events);
+    const seenTypes: string[] = [];
+    const stop = events.subscribe((evt) => seenTypes.push(evt.type));
+
+    const presence = service.upsertPlazaPresence({
+      userId: "u-avatar-1",
+      nickname: "하율",
+      roleCode: "001.021",
+      availability: "urgent-sub-ready",
+      tools: ["blender", "clip-studio-ex"],
+      cutRateKrw: 21000,
+      avatarArchetype: "cgi-director",
+      headline: "3D 성채·실내 투시 오늘 10컷 가능",
+      emoteId: "sparkle-focus",
+      floorX: 420,
+      floorY: 280,
+      facing: "right",
+    });
+    expect(presence.avatarArchetype).toBe("cgi-director");
+    expect(presence.headline).toBe("3D 성채·실내 투시 오늘 10컷 가능");
+    expect(presence.floorX).toBe(420);
+    expect(presence.facing).toBe("right");
+
+    const emote = service.triggerPlazaEmote({
+      senderId: "u-avatar-1",
+      senderName: "하율",
+      emoteId: "coffee-cheers",
+      zoneId: "bg3d-rigging",
+      shoutoutText: "배경 3D 급한 분 말씀해 주세요!",
+    });
+    expect(emote.emoteId).toBe("coffee-cheers");
+    expect(emote.shoutoutText).toBe("배경 3D 급한 분 말씀해 주세요!");
+    expect(service.listPlazaEmotes().items[0]?.id).toBe(emote.id);
+
+    const linkedParty = service.createPlazaParty({
+      title: "주간 판타지 배경 3D 외주",
+      studioName: "스튜디오 크라운",
+      genre: "modern-fantasy",
+      roleCode: "001.021",
+      budgetPerCutKrw: 22000,
+      urgent: true,
+      collaborationPostId: "collab-post-99",
+    });
+    expect(linkedParty.collaborationPostId).toBe("collab-post-99");
+    stop();
+
+    expect(seenTypes).toEqual([
+      "plaza.presence_updated",
+      "plaza.emote_triggered",
+      "plaza.party_created",
+    ]);
+  });
 });

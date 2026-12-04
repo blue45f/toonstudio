@@ -74,7 +74,15 @@ export class PlazaPostOutbox {
   private bind(localId: string, partyId: string): void {
     const local = this.find(localId);
     if (!local || local.serverPartyId) return;
-    this.set({ myPosts: upsertMyPost({ partyId, genre: local.input.genre, hidden: false }) });
+    const collabId = local.input.collaborationPostId?.trim() || undefined;
+    this.set({
+      myPosts: upsertMyPost({
+        partyId,
+        genre: local.input.genre,
+        hidden: false,
+        ...(collabId ? { collaborationPostId: collabId } : {}),
+      }),
+    });
     this.patchLocal(localId, { serverPartyId: partyId, sync: "pending", error: undefined });
     this.onServerChanged();
   }
@@ -149,6 +157,7 @@ export class PlazaPostOutbox {
       if (current && current.sync === "pending" && !current.serverPartyId) this.patchLocal(localId, { sync: "slow" });
     }, SLOW_AFTER_MS);
     try {
+      const collabId = local.input.collaborationPostId?.trim() || undefined;
       const response = await studioEcosystemClient.createPlazaParty({
         title,
         studioName: ctx.studioName,
@@ -156,6 +165,7 @@ export class PlazaPostOutbox {
         roleCode: local.input.roleCode,
         budgetPerCutKrw: Math.round(local.input.budgetPerCutKrw),
         urgent: local.input.urgent,
+        ...(collabId ? { collaborationPostId: collabId } : {}),
       });
       if (typeof response?.partyId !== "string" || response.partyId.length === 0) throw new PlazaWriteFailure("server");
       this.bind(localId, response.partyId);
@@ -178,6 +188,7 @@ export class PlazaPostOutbox {
  */
 export function localPostToPlazaPost(local: PlazaLocalPost): PlazaPost {
   const bound = local.serverPartyId;
+  const collabId = local.input.collaborationPostId?.trim() || undefined;
   return {
     postId: bound ?? local.localId,
     provenance: "local",
@@ -196,6 +207,7 @@ export function localPostToPlazaPost(local: PlazaLocalPost): PlazaPost {
         urgent: local.input.urgent,
       },
     ],
+    ...(collabId ? { collaborationPostId: collabId } : {}),
     ...(local.error ? { error: local.error } : {}),
   };
 }

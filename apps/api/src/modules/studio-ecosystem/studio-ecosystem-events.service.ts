@@ -6,6 +6,7 @@ export type StudioEcosystemEventType =
   | "plaza.slot_assigned"
   | "plaza.message_posted"
   | "plaza.presence_updated"
+  | "plaza.emote_triggered"
   | "plaza.trust_updated"
   | "plaza.starter_kit_updated"
   | "plaza.preflight_checked"

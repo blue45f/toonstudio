@@ -1,5 +1,5 @@
 /**
- * 걸어 다니는 2D 광장 바닥. 원고 한 장처럼 그린 칸 6개 위에 사람 도장·모집 쪽지·걷는 '나'.
+ * 걸어 다니는 2D 광장 바닥. 가상 스튜디오 일러스트 월드·전신 아바타(스튜디오 모드)와 원고 도면 6칸(도면 모드)을 지원한다.
  * 위치는 엔진 안 숫자이고 화면에는 transform만 쓴다. React는 엔진의 이산 스냅숏(칸·카드·걷는 중)만 받는다.
  * 루트 test id는 무대 크기가 0이어도 늘 렌더한다(그때는 배치·rAF 없음).
  */
@@ -7,6 +7,8 @@
 import { LocateFixed, Maximize2 } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
 
+import { PlazaFortuneModalCard } from "../avatar/PlazaFortuneModalCard";
+import type { PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
 import { visibleAxes } from "../plaza-fit";
 import { availabilityCopyKey, usePlazaCopy } from "../plaza-copy";
 import { usePlazaStore } from "../plaza-store";
@@ -53,6 +55,7 @@ export interface PlazaFloorStageProps {
   readonly onPresenceInZone: (zone: PlazaZoneId) => void;
   readonly onExampleOn: () => void;
   readonly streamEvents: PlazaData["streamEvents"];
+  readonly liveStage?: PlazaLiveStageState;
   /** 시험 전용. */
   readonly engineOptions?: PlazaFloorEngineOptions;
 }
@@ -60,13 +63,20 @@ export interface PlazaFloorStageProps {
 const KNOWN_LIVENESS: ReadonlySet<PlazaLiveness> = new Set(["live", "polling", "stale"]);
 
 export function PlazaFloorStage(props: PlazaFloorStageProps) {
-  const { pc, roleShort } = usePlazaCopy();
+  const copy = usePlazaCopy();
+  const { pc } = copy;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const keyboardRef = useRef<HTMLButtonElement | null>(null);
   const helpId = useId();
   const { engine, snapshot, reducedMotion } = usePlazaFloorEngine(rootRef, props.startZone, props.engineOptions);
   const walkRequest = usePlazaStore((s) => s.walkRequest);
-  const { fitFor, inviteGate, onTalk, onNearbyChange, selectedSlotId, selectedPostId } = props;
+  const { fitFor, inviteGate, onTalk, onNearbyChange, selectedSlotId, selectedPostId, liveStage } = props;
+
+  // 다중 탭 실시간 보행 좌표 브로드캐스트 리스너 연결
+  useEffect(() => {
+    engine.setMoveSampleListener(liveStage ? liveStage.broadcastSelfMove : null);
+    return () => engine.setMoveSampleListener(null);
+  }, [engine, liveStage]);
 
   // 서버가 응답하지 않는 동안에는 서버 토큰을 그리지 않는다(예시는 사용자가 켠 것이라 남긴다).
   const down = props.liveness === "down";
@@ -102,7 +112,10 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   const announcedNearestId = useRef<string | null>(null);
   const announceNearby = useEffectEvent((personId: string) => {
     const person = people.find((p) => p.id === personId);
-    if (person) announce(pc("sr.near", { name: person.name, role: roleShort(person.roleCode), status: statusOf(person) }));
+    if (person) {
+      const role = copy.roleShort ? copy.roleShort(person.roleCode) : person.roleCode;
+      announce(pc("sr.near", { name: person.name, role, status: statusOf(person) }));
+    }
   });
   useEffect(() => {
     if (announcedNearestId.current === snapshot.nearestId) return;
@@ -183,13 +196,14 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         data-testid="plaza-spatial-floor-canvas"
         data-plaza-layout={snapshot.layout ?? "none"}
         data-plaza-view={snapshot.mode}
+        data-plaza-visual={liveStage?.visualMode ?? "blueprint"}
         role="application"
         aria-roledescription={pc("stage.role")}
         aria-label={pc("stage.aria")}
         onPointerDown={(event) => {
           input.onPointerDown(event);
           const target = event.target instanceof Element ? event.target : null;
-          if (event.button === 0 && event.isPrimary && !target?.closest("button, a, input, [data-plaza-card]")) {
+          if (event.button === 0 && event.isPrimary && !target?.closest("button, a, input, [data-plaza-card], [data-testid='plaza-fortune-card']")) {
             // 뒤따르는 mousedown의 초점 이동만 막고 터치 스크롤은 유지한다.
             if (event.pointerType === "mouse") event.preventDefault();
             keyboardRef.current?.focus({ preventScroll: true });
@@ -223,6 +237,8 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             world={world}
             scale={s}
             zoneId={snapshot.zoneId}
+            moving={snapshot.moving}
+            facing={snapshot.facing}
             seats={seats}
             notes={notes}
             people={people}
@@ -232,6 +248,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             selectedPostId={selectedPostId}
             selectedSlotId={selectedSlotId}
             matchIds={props.matchIds}
+            liveStage={liveStage}
             onSelectPost={props.onSelectPost}
             onFilterPeopleByZone={props.onFilterPeopleByZone}
             onComposeInZone={props.onComposeInZone}
@@ -239,6 +256,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         ) : null}
         {world ? (
           <PlazaFloorStageCard
+            liveStage={liveStage}
             engine={engine}
             snapshot={snapshot}
             people={people}
@@ -255,6 +273,15 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             onComposeInZone={props.onComposeInZone}
             onPresenceInZone={props.onPresenceInZone}
             onFilterPeopleByZone={props.onFilterPeopleByZone}
+          />
+        ) : null}
+        {liveStage ? (
+          <PlazaFortuneModalCard
+            open={liveStage.fortuneOpen}
+            fortuneIndex={liveStage.fortuneIndex}
+            onRedraw={liveStage.redrawFortune}
+            onShareToChat={liveStage.shareFortuneToChat}
+            onClose={liveStage.closeFortune}
           />
         ) : null}
         {showEmpty ? <PlazaFloorEmpty x={snapshot.stageW / 2} y={snapshot.stageH / 2 - 32} onExampleOn={props.onExampleOn} /> : null}

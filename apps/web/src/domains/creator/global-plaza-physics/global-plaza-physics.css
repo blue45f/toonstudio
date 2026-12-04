@@ -36,7 +36,7 @@
 
 .gpp-shell[data-lighting-mood="warm-atelier"] {
   --gpp-floor: color-mix(in oklch, var(--color-canvas) 84%, var(--gpp-warn) 16%);
-  --gpp-room-bg: color-mix(in oklch, var(--color-panel) 82%, var(--gpp-warn) 18%);
+  --gpp-room-bg: color-mix(in oklch, var(--gpp-panel, var(--color-panel)) 82%, var(--gpp-warn) 18%);
 }
 
 .gpp-shell[data-lighting-mood="night-crunch"] {
@@ -300,6 +300,30 @@
   fill: var(--color-card);
   stroke: color-mix(in oklch, var(--gpp-accent) 55%, var(--color-line));
   stroke-width: 1;
+}
+
+.gpp-svg-backdrop-scrim {
+  fill: color-mix(in oklch, var(--gpp-floor) 64%, transparent);
+  pointer-events: none;
+}
+
+.gpp-svg-fountain-ring {
+  fill: color-mix(in oklch, var(--gpp-cool) 16%, var(--color-panel));
+  stroke: var(--gpp-cool);
+  stroke-width: 1.75;
+  stroke-dasharray: 5 3;
+}
+
+.gpp-svg-fountain-core {
+  fill: color-mix(in oklch, var(--gpp-accent) 36%, var(--gpp-good));
+  stroke: var(--color-canvas);
+  stroke-width: 1.5;
+}
+
+.gpp-svg-speech-callout {
+  fill: color-mix(in oklch, var(--color-card) 94%, var(--gpp-accent) 6%);
+  stroke: var(--gpp-accent);
+  stroke-width: 1.5;
 }
 
 .gpp-svg-label {

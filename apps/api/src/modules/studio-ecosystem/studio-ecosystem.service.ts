@@ -43,6 +43,7 @@ export interface EcosystemPlazaPartyRecord {
   readonly title: string;
   readonly studioName: string;
   readonly genre: string;
+  readonly collaborationPostId?: string;
   readonly slots: {
     readonly slotId: string;
     readonly roleCode: string;
@@ -54,6 +55,7 @@ export interface EcosystemPlazaPartyRecord {
 }
 
 export type PlazaPresenceAvailability = "urgent-sub-ready" | "online-ready" | "busy";
+export type PlazaAvatarFacing = "down" | "left" | "right" | "up";
 
 export interface EcosystemPlazaMessageRecord {
   readonly id: string;
@@ -71,7 +73,23 @@ export interface EcosystemPlazaPresenceRecord {
   readonly availability: PlazaPresenceAvailability;
   readonly tools: readonly string[];
   readonly cutRateKrw: number;
+  readonly avatarArchetype?: string;
+  readonly headline?: string;
+  readonly emoteId?: string;
+  readonly floorX?: number;
+  readonly floorY?: number;
+  readonly facing?: PlazaAvatarFacing;
   readonly updatedAt: string;
+}
+
+export interface EcosystemPlazaEmoteRecord {
+  readonly id: string;
+  readonly senderId: string;
+  readonly senderName: string;
+  readonly emoteId: string;
+  readonly zoneId: string | null;
+  readonly shoutoutText: string | null;
+  readonly createdAt: string;
 }
 
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
@@ -98,6 +116,7 @@ export class StudioEcosystemService {
         plazaParties?: EcosystemPlazaPartyRecord[];
         plazaMessages?: EcosystemPlazaMessageRecord[];
         plazaPresence?: EcosystemPlazaPresenceRecord[];
+        plazaEmotes?: EcosystemPlazaEmoteRecord[];
       };
       if (Array.isArray(raw.assignments)) {
         for (const item of raw.assignments) {
@@ -121,6 +140,9 @@ export class StudioEcosystemService {
           if (p?.userId) this.plazaPresence.set(p.userId, p);
         }
       }
+      if (Array.isArray(raw.plazaEmotes) && raw.plazaEmotes.length > 0) {
+        this.plazaEmotes.splice(0, this.plazaEmotes.length, ...raw.plazaEmotes.slice(0, 40));
+      }
     } catch {
       // 손상된 스냅샷 파일은 무시하고 기본 시드 상태로 기동한다.
     }
@@ -140,6 +162,7 @@ export class StudioEcosystemService {
             plazaParties: this.plazaParties.slice(0, 100),
             plazaMessages: this.plazaMessages.slice(0, 100),
             plazaPresence: [...this.plazaPresence.values()],
+            plazaEmotes: this.plazaEmotes.slice(0, 40),
           },
           null,
           2,
@@ -187,6 +210,7 @@ export class StudioEcosystemService {
   private readonly auditLogs: SecurityAuditEntry[] = [];
   private readonly cafePosts: EcosystemCafePostRecord[] = [];
   private readonly plazaPresence = new Map<string, EcosystemPlazaPresenceRecord>();
+  private readonly plazaEmotes: EcosystemPlazaEmoteRecord[] = [];
   private readonly plazaMessages: EcosystemPlazaMessageRecord[] = [
     {
       id: "plaza-msg-seed-1",
@@ -289,16 +313,19 @@ export class StudioEcosystemService {
     readonly roleCode: string;
     readonly budgetPerCutKrw: number;
     readonly urgent?: boolean;
+    readonly collaborationPostId?: string;
   }): EcosystemPlazaPartyRecord {
     const cleanTitle = input.title.trim();
     if (cleanTitle.length < 2) {
       throw new BadRequestException("파티 모집 제목은 2자 이상이어야 해요.");
     }
+    const cleanCollabPostId = input.collaborationPostId?.trim().slice(0, 80) || undefined;
     const party: EcosystemPlazaPartyRecord = {
       partyId: `party-${this.plazaParties.length + 1}-${Date.now().toString(36)}`,
       title: cleanTitle,
       studioName: input.studioName.trim() || "독립 스튜디오",
       genre: input.genre.trim() || "modern-fantasy",
+      ...(cleanCollabPostId ? { collaborationPostId: cleanCollabPostId } : {}),
       slots: [
         {
           slotId: `slot-${Date.now().toString(36)}`,
@@ -312,7 +339,12 @@ export class StudioEcosystemService {
     };
     this.plazaParties.unshift(party);
     this.persistState();
-    this.events?.emit("plaza.party_created", { partyId: party.partyId, title: party.title, genre: party.genre });
+    this.events?.emit("plaza.party_created", {
+      partyId: party.partyId,
+      title: party.title,
+      genre: party.genre,
+      ...(cleanCollabPostId ? { collaborationPostId: cleanCollabPostId } : {}),
+    });
     return party;
   }
 
@@ -410,6 +442,12 @@ export class StudioEcosystemService {
     readonly availability: PlazaPresenceAvailability;
     readonly tools?: readonly string[];
     readonly cutRateKrw?: number;
+    readonly avatarArchetype?: string;
+    readonly headline?: string;
+    readonly emoteId?: string;
+    readonly floorX?: number;
+    readonly floorY?: number;
+    readonly facing?: PlazaAvatarFacing;
   }): EcosystemPlazaPresenceRecord {
     const cleanUserId = (input.userId ?? "").trim();
     if (!cleanUserId) {
@@ -423,6 +461,23 @@ export class StudioEcosystemService {
     const availability = allowed.includes(input.availability)
       ? input.availability
       : "online-ready";
+    const existing = this.plazaPresence.get(cleanUserId);
+    const avatarArchetype = (input.avatarArchetype ?? existing?.avatarArchetype ?? "").trim().slice(0, 32) || undefined;
+    const headline =
+      input.headline !== undefined
+        ? input.headline.trim().slice(0, 48) || undefined
+        : existing?.headline;
+    const emoteId = (input.emoteId ?? existing?.emoteId ?? "").trim().slice(0, 32) || undefined;
+    const floorX =
+      typeof input.floorX === "number" && Number.isFinite(input.floorX)
+        ? Math.max(0, Math.min(2000, Math.round(input.floorX)))
+        : existing?.floorX;
+    const floorY =
+      typeof input.floorY === "number" && Number.isFinite(input.floorY)
+        ? Math.max(0, Math.min(2000, Math.round(input.floorY)))
+        : existing?.floorY;
+    const allowedFacings: readonly PlazaAvatarFacing[] = ["down", "left", "right", "up"];
+    const facing = input.facing && allowedFacings.includes(input.facing) ? input.facing : existing?.facing;
     const record: EcosystemPlazaPresenceRecord = {
       userId: cleanUserId,
       nickname: (input.nickname ?? "").trim().slice(0, 40) || "익명 어시스턴트",
@@ -432,6 +487,12 @@ export class StudioEcosystemService {
         ? input.tools.slice(0, 5)
         : ["clip-studio-ex"],
       cutRateKrw: Math.max(5000, Math.round(input.cutRateKrw || 15000)),
+      ...(avatarArchetype ? { avatarArchetype } : {}),
+      ...(headline ? { headline } : {}),
+      ...(emoteId ? { emoteId } : {}),
+      ...(floorX !== undefined ? { floorX } : {}),
+      ...(floorY !== undefined ? { floorY } : {}),
+      ...(facing ? { facing } : {}),
       updatedAt: new Date().toISOString(),
     };
     this.plazaPresence.set(cleanUserId, record);
@@ -441,6 +502,57 @@ export class StudioEcosystemService {
       nickname: record.nickname,
       roleCode: record.roleCode,
       availability: record.availability,
+      ...(avatarArchetype ? { avatarArchetype } : {}),
+      ...(headline ? { headline } : {}),
+      ...(emoteId ? { emoteId } : {}),
+      ...(floorX !== undefined ? { floorX } : {}),
+      ...(floorY !== undefined ? { floorY } : {}),
+      ...(facing ? { facing } : {}),
+    });
+    return record;
+  }
+
+  listPlazaEmotes() {
+    return { items: this.plazaEmotes.slice(0, 24) };
+  }
+
+  triggerPlazaEmote(input: {
+    readonly senderId: string;
+    readonly senderName: string;
+    readonly emoteId: string;
+    readonly zoneId?: string | null;
+    readonly shoutoutText?: string | null;
+  }): EcosystemPlazaEmoteRecord {
+    const cleanSenderId = (input.senderId ?? "").trim().slice(0, 64) || "guest";
+    const cleanSenderName = (input.senderName ?? "").trim().slice(0, 40) || "광장 창작자";
+    const cleanEmoteId = (input.emoteId ?? "").trim().slice(0, 32);
+    if (!cleanEmoteId) {
+      throw new BadRequestException("표시할 감정 동작 식별자가 필요해요.");
+    }
+    const rawShout = typeof input.shoutoutText === "string" ? input.shoutoutText.trim() : "";
+    if (rawShout.length > 80) {
+      throw new BadRequestException("확성기 한줄 외침은 80자 이하로 입력해 주세요.");
+    }
+    const record: EcosystemPlazaEmoteRecord = {
+      id: `plaza-emote-${this.plazaEmotes.length + 1}-${Date.now().toString(36)}`,
+      senderId: cleanSenderId,
+      senderName: cleanSenderName,
+      emoteId: cleanEmoteId,
+      zoneId: input.zoneId?.trim().slice(0, 40) || null,
+      shoutoutText: rawShout.length >= 2 ? rawShout : null,
+      createdAt: new Date().toISOString(),
+    };
+    this.plazaEmotes.unshift(record);
+    if (this.plazaEmotes.length > 40) this.plazaEmotes.length = 40;
+    this.persistState();
+    this.events?.emit("plaza.emote_triggered", {
+      id: record.id,
+      senderId: record.senderId,
+      senderName: record.senderName,
+      emoteId: record.emoteId,
+      zoneId: record.zoneId,
+      shoutoutText: record.shoutoutText,
+      createdAt: record.createdAt,
     });
     return record;
   }

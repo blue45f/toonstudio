@@ -4,7 +4,7 @@
  * 입력·목표·카메라 수렴·근접 대기가 모두 없으면 루프를 세운다(유휴 rAF 0). 숨겨진 탭에서는 멈춘다.
  */
 
-import type { PlazaZoneId } from "../plaza-types";
+import type { PlazaFacing, PlazaZoneId } from "../plaza-types";
 
 import { cameraSettled, centeredCamera, stepCamera } from "./plaza-floor-camera";
 import { NO_KEYS, isIdle, restingMotion, stepMotion, stopMotion, walkTo } from "./plaza-floor-motion";
@@ -32,6 +32,7 @@ export interface FloorSnapshot {
   /** 카드가 열린 사람(멈췄을 때만 정해진다). */
   readonly nearestId: string | null;
   readonly moving: boolean;
+  readonly facing: PlazaFacing;
   readonly cardFor: FloorCardTarget | null;
   readonly cardOpenedBy: CardOpener | null;
   /** 카드를 연 순간 '나'의 화면 위치(카드 자리 계산용). */
@@ -39,14 +40,33 @@ export interface FloorSnapshot {
 }
 
 export type FloorKey = keyof MotionKeys;
+export type FloorMoveSampleListener = (x: number, y: number, facing: PlazaFacing) => void;
 
 const INITIAL_SNAPSHOT: FloorSnapshot = Object.freeze({
-  layout: null, mode: "follow", scale: 0, stageW: 0, stageH: 0, offsetX: 0, offsetY: 0,
-  zoneId: null, nearestId: null, moving: false, cardFor: null, cardOpenedBy: null, cardMe: null,
+  layout: null,
+  mode: "follow",
+  scale: 0,
+  stageW: 0,
+  stageH: 0,
+  offsetX: 0,
+  offsetY: 0,
+  zoneId: null,
+  nearestId: null,
+  moving: false,
+  facing: "down",
+  cardFor: null,
+  cardOpenedBy: null,
+  cardMe: null,
 });
 
 /** 토큰 앞에서 멈추는 거리(화면 px). */
 export const TOKEN_FRONT_PX = 56;
+
+function resolveFacingFromVelocity(vx: number, vy: number, fallback: PlazaFacing): PlazaFacing {
+  if (vx === 0 && vy === 0) return fallback;
+  if (Math.abs(vx) >= Math.abs(vy)) return vx < 0 ? "left" : "right";
+  return vy < 0 ? "up" : "down";
+}
 
 export class PlazaFloorEngine {
   private readonly opts: FloorEngineOptions;
@@ -81,6 +101,8 @@ export class PlazaFloorEngine {
   private readonly tokenEls = new Map<string, HTMLElement>();
   private alertIds = new Set<string>();
   private heading = 0;
+  private facing: PlazaFacing = "down";
+  private moveSampleListener: FloorMoveSampleListener | null = null;
 
   constructor(opts: FloorEngineOptions) {
     this.opts = opts;
@@ -92,6 +114,10 @@ export class PlazaFloorEngine {
   };
 
   readonly getSnapshot = (): FloorSnapshot => this.snapshot;
+
+  setMoveSampleListener(listener: FloorMoveSampleListener | null): void {
+    this.moveSampleListener = listener;
+  }
 
   /** 처음 자리를 잡기 전에만 쓴다(주소의 zone). */
   setStartZone(zone: PlazaZoneId | null): void {
@@ -373,13 +399,24 @@ export class PlazaFloorEngine {
     if (!world) return;
     this.motion = stepMotion(this.motion, this.input(), dt, this.motionOptions());
     const moving = !isIdle(this.motion, this.input());
+    if (moving) {
+      this.facing = resolveFacingFromVelocity(this.motion.vx, this.motion.vy, this.facing);
+    }
     this.zoneId = zoneAt(world, this.motion, this.zoneId);
     if (this.following()) this.camY = stepCamera(this.camY, this.motion.y, dt, this.cameraFrame(), this.reduced);
     this.prox = stepProximity(this.prox, { me: this.motion, moving, nowMs: now, people: this.people, zoneId: this.zoneId, scale: this.scale });
     if (!moving && this.motion.target === null) this.placeMarker(null);
     this.applyAlerts();
     this.writeDom();
-    if (!moving && !this.wasIdle) writeSavedPosition(world.layout, this.meWorld());
+    if (moving && this.moveSampleListener) {
+      this.moveSampleListener(this.motion.x, this.motion.y, this.facing);
+    }
+    if (!moving && !this.wasIdle) {
+      writeSavedPosition(world.layout, this.meWorld());
+      if (this.moveSampleListener) {
+        this.moveSampleListener(this.motion.x, this.motion.y, this.facing);
+      }
+    }
     this.wasIdle = !moving;
     this.publish();
   }
@@ -408,6 +445,7 @@ export class PlazaFloorEngine {
     const moving = !isIdle(this.motion, this.input());
     const flag = moving ? "true" : "false";
     if (me.dataset.moving !== flag) me.dataset.moving = flag;
+    if (me.dataset.facing !== this.facing) me.dataset.facing = this.facing;
     if (moving && this.notchEl) {
       const angle = Math.round((Math.atan2(this.motion.vy, this.motion.vx) * 180) / Math.PI);
       if (angle !== this.heading && (this.motion.vx !== 0 || this.motion.vy !== 0)) {
@@ -437,6 +475,7 @@ export class PlazaFloorEngine {
       zoneId: this.world ? this.zoneId : null,
       nearestId: card?.kind === "person" && !this.prox.pinned ? card.id : null,
       moving: this.world ? !isIdle(this.motion, this.input()) : false,
+      facing: this.facing,
       cardFor: cardChanged ? card : prev.cardFor,
       cardOpenedBy: this.prox.openedBy,
       cardMe: this.cardMe,

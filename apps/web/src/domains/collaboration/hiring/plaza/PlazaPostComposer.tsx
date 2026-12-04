@@ -1,12 +1,14 @@
 /**
  * 모집 올리기 폼(맥락 칸 안, 모달 아님). 서버가 빈 값을 조용히 채우지 않게 제목 2자·금액 5,000원을 여기서 막고,
  * 장르는 "정하지 않음"이면 빈 값으로 보낸다. 스튜디오 이름 칸은 두지 않는다(데이터 쪽이 올리는 사람의 표시 이름을 보낸다).
+ * 선택 옵션으로 구인·의뢰 게시판(`/collaborate`)에도 정식 공고를 함께 등록할 수 있다.
  */
 
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 
+import type { CollaborationMode } from "../../../../../../../packages/core/src/collaboration";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { PlazaRolePicker } from "./PlazaRolePicker";
@@ -14,6 +16,7 @@ import { GENRE_ORDER, PLAZA_COPY_SCOPE, usePlazaCopy } from "./plaza-copy";
 import { plazaPrimaryProps } from "./plaza-primary-action";
 import { usePlazaStore } from "./plaza-store";
 import type { ExtendedWebtoonRoleCode, PlazaLiveness, PlazaPostOpeningInput, PlazaPrimaryId, PlazaZoneId, WebtoonGenreTag } from "./plaza-types";
+import { publishPlazaOpeningToBoard } from "./use-plaza-board-bridge";
 
 export const PLAZA_RATE_MIN = 5000;
 export const PLAZA_RATE_DEFAULT = 18000;
@@ -47,6 +50,8 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
   const [genre, setGenre] = useState<WebtoonGenreTag | null>(null);
   const [rate, setRate] = useState(PLAZA_RATE_DEFAULT);
   const [urgent, setUrgent] = useState(false);
+  const [syncBoard, setSyncBoard] = useState(false);
+  const [workMode, setWorkMode] = useState<CollaborationMode>("remote");
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
 
@@ -61,7 +66,27 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
     if (titleShort || rateLow || roleCode === null || offline || sending) return;
     setSending(true);
     try {
-      await props.onSubmit({ title: title.trim(), roleCode, genre, budgetPerCutKrw: Math.round(rate), urgent });
+      const cleanTitle = title.trim();
+      const roundedRate = Math.round(rate);
+      let collaborationPostId: string | null = null;
+      if (syncBoard) {
+        collaborationPostId = await publishPlazaOpeningToBoard({
+          title: cleanTitle,
+          roleCode,
+          genre,
+          budgetPerCutKrw: roundedRate,
+          urgent,
+          workMode,
+        });
+      }
+      await props.onSubmit({
+        title: cleanTitle,
+        roleCode,
+        genre,
+        budgetPerCutKrw: roundedRate,
+        urgent,
+        ...(collaborationPostId ? { collaborationPostId } : {}),
+      });
       props.onDone();
     } catch (error: unknown) {
       // 실패한 모집은 목록 줄에 '아직 서버에 올라가지 않았어요'로 남는다(입력값은 그 줄이 지닌다). 여기서는 목록으로 돌아간다.
@@ -142,6 +167,39 @@ export function PlazaPostComposer(props: PlazaPostComposerProps) {
         <input type="checkbox" checked={urgent} onChange={(event) => setUrgent(event.target.checked)} className="size-5 accent-[var(--color-fg)]" />
         {pc("compose.urgent")}
       </label>
+
+      {/* 정식 구인·의뢰 게시판 동시 등록 옵션 */}
+      <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-fg">
+          <input
+            type="checkbox"
+            data-testid="plaza-sync-board-checkbox"
+            checked={syncBoard}
+            onChange={(event) => setSyncBoard(event.target.checked)}
+            className="size-5 accent-[var(--color-fg)]"
+          />
+          <span>{pc("board.syncLabel")}</span>
+        </label>
+        <p className="text-xs text-fg-3">{pc("board.syncHint")}</p>
+        {syncBoard ? (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <label htmlFor={`${ids}-workmode`} className="text-xs font-medium text-fg-2">
+              {pc("board.workMode")}
+            </label>
+            <select
+              id={`${ids}-workmode`}
+              value={workMode}
+              onChange={(event) => setWorkMode(event.target.value as CollaborationMode)}
+              className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg"
+            >
+              <option value="remote">{pc("board.modeRemote")}</option>
+              <option value="hybrid">{pc("board.modeHybrid")}</option>
+              <option value="onsite">{pc("board.modeOnsite")}</option>
+            </select>
+          </div>
+        ) : null}
+      </div>
+
       <p className="text-sm text-fg-3">{pc("money")}</p>
       {offline ? <p className="text-sm text-fg-2">{pc("live.offline")}</p> : null}
       <div className="sticky bottom-[calc(var(--site-bottom-tabs-height,0px)+8px)] flex gap-2 bg-canvas py-1 lg:static lg:bg-transparent">

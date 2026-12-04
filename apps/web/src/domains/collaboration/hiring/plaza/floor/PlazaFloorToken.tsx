@@ -1,5 +1,5 @@
 /**
- * 바닥 위 토큰: 사람(추상 도장) · 무리(+N) · 모집 쪽지 · 나. 얼굴·몸을 그리지 않는다.
+ * 바닥 위 토큰: 크리에이터 전신 아바타(스튜디오 무대 모드) / 추상 도장(도면 모드) · 무리(+N) · 모집 쪽지 · 걷는 '나'.
  * 다른 사람 토큰은 자리 좌표로 한 번 그리고(memo) 움직이지 않는다. 위치는 transform으로만 놓는다.
  * 알림 반경 강조(data-alert)는 엔진이 DOM 속성으로 켜고 끈다.
  */
@@ -9,10 +9,26 @@ import { memo } from "react";
 import type { Ref } from "react";
 
 import { PlazaPersonGlyph } from "../PlazaPersonGlyph";
-import type { PlazaPerson, Provenance, SyncState } from "../plaza-types";
+import { PlazaAvatarFigure } from "../avatar/PlazaAvatarFigure";
+import { resolveArchetypeForRole } from "../avatar/plaza-avatar-catalog";
+import type {
+  PlazaAvatarArchetypeId,
+  PlazaEmoteId,
+  PlazaFacing,
+  PlazaPerson,
+  PlazaVisualMode,
+  Provenance,
+  SyncState,
+} from "../plaza-types";
 
 const LABEL_CLASS =
   "pointer-events-none absolute left-1/2 top-full mt-1 max-w-24 -translate-x-1/2 truncate whitespace-nowrap text-[12px] leading-4 text-fg [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)]";
+
+const BUBBLE_CLASS =
+  "pointer-events-none absolute bottom-full left-1/2 z-[6] mb-1 max-w-44 -translate-x-1/2 truncate whitespace-nowrap rounded-xl border border-accent bg-raised px-2.5 py-1 text-[11px] font-medium text-fg shadow-[var(--elevation-1)]";
+
+const SIGNBOARD_CLASS =
+  "pointer-events-none absolute bottom-full left-1/2 z-[5] mb-0.5 max-w-36 -translate-x-1/2 truncate whitespace-nowrap rounded-md border border-line-strong bg-canvas/95 px-1.5 py-0.5 text-[10px] font-medium text-fg-2";
 
 export interface PersonTokenProps {
   readonly person: PlazaPerson;
@@ -24,12 +40,33 @@ export interface PersonTokenProps {
   readonly showLabel: boolean;
   /** 고른 자리가 있을 때: 맞는 사람 = accent 고리, 아닌 사람 = 흐리게. */
   readonly match: "match" | "dim" | null;
+  readonly visualMode?: PlazaVisualMode;
+  readonly bubbleText?: string | null;
+  readonly emoteId?: PlazaEmoteId | null;
   readonly onPick: (personId: string) => void;
   readonly tokenRef: (personId: string, el: HTMLElement | null) => void;
 }
 
-export const PersonToken = memo(function PersonToken({ person, x, y, label, ariaLabel, exampleTag, showLabel, match, onPick, tokenRef }: PersonTokenProps) {
+export const PersonToken = memo(function PersonToken({
+  person,
+  x,
+  y,
+  label,
+  ariaLabel,
+  exampleTag,
+  showLabel,
+  match,
+  visualMode = "blueprint",
+  bubbleText = null,
+  emoteId = null,
+  onPick,
+  tokenRef,
+}: PersonTokenProps) {
   const example = person.provenance === "example";
+  const isStudio = visualMode === "studio";
+  const archetypeId = resolveArchetypeForRole(person.roleCode, person.avatarArchetype);
+  const activeEmote = emoteId ?? person.emoteId ?? null;
+
   return (
     <button
       type="button"
@@ -44,9 +81,36 @@ export const PersonToken = memo(function PersonToken({ person, x, y, label, aria
       className="group absolute left-0 top-0 flex size-12 items-center justify-center rounded-full"
       style={{ transform: `translate(${x - 24}px, ${y - 24}px)`, opacity: match === "dim" ? 0.4 : undefined }}
     >
+      {isStudio && bubbleText ? (
+        <span aria-hidden="true" data-plaza-speech-bubble="person" data-user-content="true" className={BUBBLE_CLASS}>
+          {bubbleText}
+        </span>
+      ) : isStudio && person.headline ? (
+        <span
+          aria-hidden="true"
+          data-plaza-signboard="person"
+          data-user-content={example ? undefined : "true"}
+          className={SIGNBOARD_CLASS}
+        >
+          {person.headline}
+        </span>
+      ) : null}
+
       {match === "match" ? <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full border-[1.5px] border-accent" /> : null}
       <span aria-hidden="true" className="pointer-events-none absolute inset-0.5 rounded-full border-2 border-line-strong opacity-0 group-data-[alert=true]:opacity-100" />
-      <PlazaPersonGlyph roleCode={person.roleCode} availability={person.availability} freshness={person.freshness} kind={example ? "example" : "person"} size={40} />
+      {isStudio ? (
+        <PlazaAvatarFigure
+          archetypeId={archetypeId}
+          availability={person.availability}
+          freshness={person.freshness}
+          facing={person.facing ?? "down"}
+          emoteId={activeEmote}
+          kind={example ? "example" : "person"}
+          size={48}
+        />
+      ) : (
+        <PlazaPersonGlyph roleCode={person.roleCode} availability={person.availability} freshness={person.freshness} kind={example ? "example" : "person"} size={40} />
+      )}
       {showLabel ? (
         <span aria-hidden="true" className={LABEL_CLASS} data-user-content={example ? undefined : "true"}>
           {label}
@@ -97,6 +161,7 @@ export interface NoteTokenProps {
   readonly sync: SyncState;
   readonly provenance: Provenance;
   readonly selected: boolean;
+  readonly linkedFormal?: boolean;
   readonly ariaLabel: string;
   readonly onPick: () => void;
   readonly noteRef?: Ref<HTMLButtonElement>;
@@ -104,7 +169,21 @@ export interface NoteTokenProps {
 }
 
 /** 20×24 종이(오른쪽 위 접힌 모서리 4px) + 숫자. 급함 = 위쪽 굵은 선 · 보내는 중 = 시계 · 실패·빈 자리 표시 = 점선. */
-export function NoteToken({ kind, x, y, figure, urgent, sync, provenance, selected, ariaLabel, onPick, noteRef, noteKey }: NoteTokenProps) {
+export function NoteToken({
+  kind,
+  x,
+  y,
+  figure,
+  urgent,
+  sync,
+  provenance,
+  selected,
+  linkedFormal = false,
+  ariaLabel,
+  onPick,
+  noteRef,
+  noteKey,
+}: NoteTokenProps) {
   const dashed = kind === "placeholder" || sync === "failed" || provenance === "example";
   const pending = kind === "note" && (sync === "pending" || sync === "slow");
   return (
@@ -131,6 +210,7 @@ export function NoteToken({ kind, x, y, figure, urgent, sync, provenance, select
           style={{ fill: kind === "placeholder" ? "none" : "var(--color-canvas)", stroke: selected ? "var(--color-accent)" : "var(--color-line-strong)" }}
         />
         {urgent && kind === "note" ? <line x1={2} y1={3} x2={13} y2={3} strokeWidth={2.5} style={{ stroke: "var(--color-fg)" }} /> : null}
+        {linkedFormal && kind === "note" ? <circle cx={15} cy={19} r={2.4} style={{ fill: "var(--color-accent)" }} /> : null}
       </svg>
       {pending ? (
         <Clock aria-hidden="true" size={12} strokeWidth={1.5} className="relative mt-1 text-fg-2" />
@@ -147,20 +227,54 @@ export interface MeTokenProps {
   readonly meRef: (el: HTMLDivElement | null) => void;
   readonly label: string;
   readonly roleCode: PlazaPerson["roleCode"] | null;
+  readonly visualMode?: PlazaVisualMode;
+  readonly archetypeId?: PlazaAvatarArchetypeId;
+  readonly facing?: PlazaFacing;
+  readonly moving?: boolean;
+  readonly headline?: string;
+  readonly bubbleText?: string | null;
+  readonly emoteId?: PlazaEmoteId | null;
+  readonly auraActive?: boolean;
 }
 
 /**
- * 걷는 나: 채운 원 + 진행 방향 쪽 6px 삼각 홈 + 이름표 "나".
+ * 걷는 나: 스튜디오 무대에서는 전신 크리에이터 아바타 + 머리 위 말풍선/간판, 도면 모드에서는 원형 도장 + 6px 진행 방향 홈.
  * 둘레 반경 64px 점선 원은 걷는 동안만(엔진이 data-moving을 켠다), 멈추면 120ms에 사라진다.
  */
-export function MeToken({ meRef, label, roleCode }: MeTokenProps) {
+export function MeToken({
+  meRef,
+  label,
+  roleCode,
+  visualMode = "blueprint",
+  archetypeId,
+  facing = "down",
+  moving = false,
+  headline = "",
+  bubbleText = null,
+  emoteId = null,
+  auraActive = false,
+}: MeTokenProps) {
+  const isStudio = visualMode === "studio";
+  const resolvedArchetype = resolveArchetypeForRole(roleCode, archetypeId);
+
   return (
     <div
       ref={meRef}
       data-plaza-me="true"
       data-moving="false"
-      className="group absolute left-0 top-0 size-10 [touch-action:none] will-change-transform"
+      data-facing={facing}
+      className="group absolute left-0 top-0 flex size-10 items-center justify-center [touch-action:none] will-change-transform"
     >
+      {isStudio && bubbleText ? (
+        <span aria-hidden="true" data-plaza-speech-bubble="me" data-user-content="true" className={BUBBLE_CLASS}>
+          {bubbleText}
+        </span>
+      ) : isStudio && headline ? (
+        <span aria-hidden="true" data-plaza-signboard="me" data-user-content="true" className={SIGNBOARD_CLASS}>
+          {headline}
+        </span>
+      ) : null}
+
       <span
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-1/2 size-32 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-line opacity-0 transition-opacity duration-[120ms] group-data-[moving=true]:opacity-100 motion-reduce:transition-none"
@@ -171,7 +285,19 @@ export function MeToken({ meRef, label, roleCode }: MeTokenProps) {
           <path d="M 0 0 L 7 5 L 0 10 Z" style={{ fill: "var(--color-fg)" }} />
         </svg>
       </span>
-      <PlazaPersonGlyph roleCode={roleCode} availability={null} kind="me" size={40} />
+      {isStudio ? (
+        <PlazaAvatarFigure
+          archetypeId={resolvedArchetype}
+          facing={facing}
+          moving={moving}
+          emoteId={emoteId}
+          auraActive={auraActive}
+          kind="me"
+          size={50}
+        />
+      ) : (
+        <PlazaPersonGlyph roleCode={roleCode} availability={null} kind="me" size={40} />
+      )}
       <span aria-hidden="true" className={LABEL_CLASS}>
         {label}
       </span>
