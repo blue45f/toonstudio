@@ -1,7 +1,6 @@
 {
   "$comment": "Known unconnected code at gate adoption. Shrink this list by wiring modules up or deleting them; --check fails on any finding not listed here.",
   "entries": [
-    "orphan-module:apps/web/src/domains/creator-resources/MakeHubPage.tsx",
     "orphan-module:apps/web/src/domains/creator/bg3d/studio-bg3d-editor-host.ts",
     "orphan-module:apps/web/src/domains/creator/brush-lab/StudioBrushV5QualityWorkbench.tsx",
     "orphan-module:apps/web/src/domains/creator/brush-lab/StudioBrushV5RuntimeWorkbench.tsx",
