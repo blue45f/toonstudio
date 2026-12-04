@@ -76,6 +76,7 @@ export function CollabSignoffHubPanel({
     () => initialBoard ?? createInitialEpisodeSignoffBoard({ workTitle: initialWorkTitle, episodeTitle: initialEpisodeTitle, preset: "in-progress" }),
   );
   const [selectedStageId, setSelectedStageId] = useState<SignoffStageId>(() => board.activeStageIds[0] ?? "lineart");
+  const [cutFilter, setCutFilter] = useState<"all" | "rejected" | "pending" | "approved">("all");
   const [selectedReasonTags, setSelectedReasonTags] = useState<readonly RejectionReasonTag[]>(["art"]);
   const [rejectComment, setRejectComment] = useState("");
   const [statusNotice, setStatusNotice] = useState("");
@@ -290,11 +291,51 @@ export function CollabSignoffHubPanel({
 
             <div>
               <label htmlFor={`${uid}-reject-comment`} className="mb-1 block text-xs font-semibold text-fg-2">{pick("반려 시 남길 수정 메모 (선택)", "Revision Note for Rejection (Optional)")}</label>
-              <input id={`${uid}-reject-comment`} type="text" value={rejectComment} onChange={(e) => setRejectComment(e.target.value)} placeholder={pick("예: 손가락 파지 각도 보정 후 재업로드 요청", "e.g., Adjust hand grip angle and re-upload")} className={INPUT_CLS} />
+              <input
+                id={`${uid}-reject-comment`}
+                type="text"
+                value={rejectComment}
+                onChange={(e) => setRejectComment(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                  if (e.key === "Escape" && rejectComment) {
+                    e.preventDefault();
+                    setRejectComment("");
+                  }
+                }}
+                placeholder={pick("예: 손가락 파지 각도 보정 후 재업로드 요청", "e.g., Adjust hand grip angle and re-upload")}
+                className={INPUT_CLS}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pick("컷 결재 상태 필터", "Cut sign-off status filter")}>
+              {([
+                { id: "all", ko: "전체 컷", en: "All Cuts" },
+                { id: "rejected", ko: "반려만", en: "Rejected Only" },
+                { id: "pending", ko: "대기·검수중", en: "Pending / In Review" },
+                { id: "approved", ko: "승인 완료", en: "Approved" },
+              ] as const).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  data-testid={`signoff-cut-filter-${f.id}`}
+                  aria-pressed={cutFilter === f.id}
+                  onClick={() => setCutFilter(f.id)}
+                  className={cutFilter === f.id ? BTN_SOLID : BTN_OUTLINE}
+                >
+                  {pick(f.ko, f.en)}
+                </button>
+              ))}
             </div>
 
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {board.cuts.map((cut) => {
+              {board.cuts.filter((cut) => {
+                const st = cut.stageStates[selectedStageId].status;
+                if (cutFilter === "rejected") return st === "changes-requested";
+                if (cutFilter === "pending") return st === "pending" || st === "in-review";
+                if (cutFilter === "approved") return st === "approved";
+                return true;
+              }).map((cut) => {
                 const state = cut.stageStates[selectedStageId];
                 const badge = statusBadge(state.status, isEn);
                 return (

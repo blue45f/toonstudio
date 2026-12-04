@@ -449,4 +449,20 @@ describe("collab-signoff-hub: 다중 결재선 · 컷별 부분 승인 · 블라
     expect(enView.container.textContent).not.toMatch(/[가-힣]/);
     expect(RAW_COLOR_REGEX.test(enView.container.innerHTML)).toBe(false);
   });
+
+  it("컷 상태별 빠른 필터(반려만·승인 완료)로 대량 컷 중 대상 컷만 즉시 추려낸다", () => {
+    render(<CollabSignoffHubPanel />);
+    const allCount = document.querySelectorAll("[data-cut-card]").length;
+    expect(allCount).toBe(12);
+
+    fireEvent.click(screen.getByTestId("signoff-cut-filter-rejected"));
+    expect(document.querySelectorAll("[data-cut-card]").length).toBe(1);
+
+    fireEvent.click(screen.getByTestId("signoff-cut-filter-approved"));
+    expect(document.querySelectorAll("[data-cut-card]").length).toBe(6);
+
+    fireEvent.click(screen.getByTestId("signoff-cut-filter-all"));
+    expect(document.querySelectorAll("[data-cut-card]").length).toBe(12);
+    expect(screen.getByTestId("signoff-copy-digest-btn")).toBeTruthy();
+  });
 });

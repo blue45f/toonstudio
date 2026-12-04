@@ -8,7 +8,7 @@
  * - status 로 로딩/오류를 구분한다. 다시 시도 버튼은 onRetry 가 있을
  *   때만 렌더링한다.
  */
-import { ArrowRight, Check, PenLine, RotateCcw } from "lucide-react";
+import { ArrowRight, Check, ClipboardCopy, PenLine, RotateCcw } from "lucide-react";
 import { Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -118,6 +118,7 @@ export function StageHandoffCard({
   // 인용을 기준 표시로 남긴다. 선택은 이 카드 인스턴스의 표시 상태일 뿐
   // 앞 단계 데이터를 바꾸지 않는다.
   const [choice, setChoice] = useState<StageHandoffChoice>("pending");
+  const [copiedHandoff, setCopiedHandoff] = useState(false);
   const [pptProDrawingOpen, setPptProDrawingOpen] = useState(false);
   const chooseUse = () => {
     setChoice("use");
@@ -126,6 +127,29 @@ export function StageHandoffCard({
   const chooseFresh = () => {
     setChoice("fresh");
     onStartFresh?.();
+  };
+  const copyHandoffSummary = async () => {
+    const lines: string[] = [
+      `## ${bt("단계 인계 요약", "Stage Handover Summary")}`,
+    ];
+    for (const section of handoff.sections) {
+      const sourceLabel = episodeStageDefinition(section.sourceStage).label;
+      lines.push(`### ${bt(section.title.ko, section.title.en)} (${bt(sourceLabel.ko, sourceLabel.en)})`);
+      for (const line of section.lines) {
+        lines.push(`- ${line}`);
+      }
+    }
+    if (handoff.unfrozenCharacters.length > 0) {
+      lines.push(
+        `- ${bt("미동결 캐릭터 주의", "Unfrozen characters")}: ${handoff.unfrozenCharacters.map((c) => c.characterName).join(" · ")}`,
+      );
+    }
+    try {
+      await navigator.clipboard?.writeText(lines.join("\n"));
+      setCopiedHandoff(true);
+    } catch {
+      setCopiedHandoff(false);
+    }
   };
   // 미동결 안내 — 동결 기준본이 붙은 섹션과 별개로, 아직 기준본이 없는
   // 등장 캐릭터를 숨기지 않고 이름으로 알린다. ready 상태에서만 보인다.
@@ -285,12 +309,32 @@ export function StageHandoffCard({
                 <PenLine className="size-4" aria-hidden="true" />
                 {bt("인용 없이 새로 쓰기", "Start fresh instead")}
               </button>
+              <button
+                type="button"
+                data-testid="stage-handoff-copy-btn"
+                onClick={() => { void copyHandoffSummary(); }}
+                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
+              >
+                <ClipboardCopy className="size-4" aria-hidden="true" />
+                {copiedHandoff ? bt("인계 복사됨", "Copied handover") : bt("인계 요약 복사", "Copy handover")}
+              </button>
             </div>
           ) : (
-            <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent" role="status">
-              <Check className="size-3.5" aria-hidden="true" />
-              {bt("이 인용을 기준으로 시작해요", "Starting from this handover")}
-            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent" role="status">
+                <Check className="size-3.5" aria-hidden="true" />
+                {bt("이 인용을 기준으로 시작해요", "Starting from this handover")}
+              </p>
+              <button
+                type="button"
+                data-testid="stage-handoff-copy-btn"
+                onClick={() => { void copyHandoffSummary(); }}
+                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-9 gap-1.5" })}
+              >
+                <ClipboardCopy className="size-3.5" aria-hidden="true" />
+                {copiedHandoff ? bt("인계 복사됨", "Copied handover") : bt("인계 요약 복사", "Copy handover")}
+              </button>
+            </div>
           )}
         </>
       )}

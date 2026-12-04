@@ -9,10 +9,14 @@ import {
   MIN_REDPEN_WIDTH_PX,
   acceptRedpenAndResolve,
   addRedpenStroke,
+  buildRedpenArrowStrokePoints,
+  buildRedpenEllipseStrokePoints,
+  buildRedpenRectStrokePoints,
   canvasPointToCutNormalizedAnchor,
   clampUnitInterval,
   createRedpenOverlayState,
   cutNormalizedAnchorToCanvasPoint,
+  formatRedpenOverlayAuditMarkdown,
   getVisibleRedpenStrokes,
   mergeRedpenOverlayStates,
   moveRedpenPinAnchor,
@@ -22,6 +26,7 @@ import {
   remapRedpenOverlayForCrop,
   removeRedpenStroke,
   toggleRedpenOverlayVisibility,
+  undoLatestAuthorRedpenStroke,
   type CutBoundingBox,
 } from "./studio-redpen-comment-overlay";
 
@@ -462,5 +467,52 @@ describe("동시 편집 충돌 결정론 병합 (CRDT Semilattice, #070)", () =>
       authorId: ARTIST.id,
     });
     expect(() => mergeRedpenOverlayStates(a, b)).toThrow(/서로 다른 스레드/);
+  });
+
+  it("사각형·타원·화살표 도형 프리미티브, 작성자 최근 획 취소, 감사 마크다운 요약이 정규화 불변식을 지킨다", () => {
+    const rect = buildRedpenRectStrokePoints({ u: 0.8, v: 0.7 }, { u: 0.2, v: 0.3 });
+    expect(rect).toHaveLength(5);
+    expect(rect[0]).toEqual({ u: 0.2, v: 0.3 });
+    expect(rect[4]).toEqual({ u: 0.2, v: 0.3 });
+
+    const ellipse = buildRedpenEllipseStrokePoints({ u: 0.5, v: 0.5 }, 0.1, 0.15, 16);
+    expect(ellipse).toHaveLength(17);
+    expect(ellipse.every((pt) => pt.u >= 0 && pt.u <= 1 && pt.v >= 0 && pt.v <= 1)).toBe(true);
+
+    const arrow = buildRedpenArrowStrokePoints({ u: 0.2, v: 0.2 }, { u: 0.6, v: 0.5 });
+    expect(arrow).toHaveLength(5);
+
+    let state = createRedpenOverlayState({
+      threadId: "t-shapes",
+      anchor: { cutId: "cut-04", u: 0.25, v: 0.75 },
+      createdAt: 1_000,
+      authorId: EDITOR.id,
+    });
+    state = addRedpenStroke(state, {
+      id: "s-editor-1",
+      authorId: EDITOR.id,
+      authorName: EDITOR.name,
+      createdAt: 1_100,
+      points: rect,
+    });
+    state = addRedpenStroke(state, {
+      id: "s-artist-1",
+      authorId: ARTIST.id,
+      authorName: ARTIST.name,
+      createdAt: 1_200,
+      points: arrow,
+    });
+    const undone = undoLatestAuthorRedpenStroke(state, EDITOR, 1_300);
+    expect(undone.strokes.map((s) => s.id)).toEqual(["s-artist-1"]);
+    expect(undone.removedStrokeIds).toContain("s-editor-1");
+
+    const accepted = acceptRedpenAndResolve(undone, ARTIST, 1_700_000_000_000, {
+      note: "구도 화살표 반영 완료",
+    });
+    const md = formatRedpenOverlayAuditMarkdown(accepted, "말풍선 여백 조정");
+    expect(md).toContain("cut-04 · 25%, 75%");
+    expect(md).toContain("[x] 해결됨");
+    expect(md).toContain("말풍선 여백 조정");
+    expect(md).toContain("구도 화살표 반영 완료");
   });
 });

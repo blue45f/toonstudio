@@ -1,4 +1,5 @@
-import { CircleDot, DoorOpen, Focus, MapPin, Navigation, Play, ScrollText, Square, Users } from "lucide-react";
+import { CircleDot, ClipboardCopy, DoorOpen, Focus, MapPin, Navigation, Play, ScrollText, Square, Users } from "lucide-react";
+import { useState } from "react";
 
 import {
   formatPresenceLocation,
@@ -77,6 +78,7 @@ export function ReviewSessionBar({
   now,
 }: ReviewSessionBarProps) {
   const bt = useBilingual("ReviewSessionBar");
+  const [copiedDigest, setCopiedDigest] = useState(false);
   const display = deriveSessionPresence(session, selfActorId, now);
   const selfParticipant = display.participants.find((p) => p.isSelf);
   const isHost = Boolean(session && selfActorId && session.hostActorId === selfActorId);
@@ -96,6 +98,29 @@ export function ReviewSessionBar({
   // 종료된 세션: 결정 이력 요약
   if (session && !sessionLive) {
     const summary = summarizeReviewSession(session, now);
+    const copyEndedDigest = async () => {
+      const lines = [
+        bt(
+          `## 함께 보기 결정 요약 (참여 ${summary.participantCount}명 · 승인 ${summary.approvals}건 · 수정 요청 ${summary.changeRequests}건)`,
+          `## Review Session Digest (${summary.participantCount} joined · ${summary.approvals} approvals · ${summary.changeRequests} change requests)`,
+        ),
+        ...summary.decisions.map((decision, idx) => {
+          const kindLabel =
+            decision.kind === "approve"
+              ? bt("승인", "Approved")
+              : decision.kind === "request-changes"
+                ? bt("수정 요청", "Changes requested")
+                : bt("메모", "Note");
+          return `${idx + 1}. [${kindLabel}] ${decision.displayName} — ${decision.summary}`;
+        }),
+      ];
+      try {
+        await navigator.clipboard?.writeText(lines.join("\n"));
+        setCopiedDigest(true);
+      } catch {
+        setCopiedDigest(false);
+      }
+    };
     return (
       <div data-review-session="ended" className="rounded-2xl border border-line bg-panel px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -106,6 +131,15 @@ export function ReviewSessionBar({
               `The review session ended. ${summary.participantCount} joined · ${summary.approvals} approvals · ${summary.changeRequests} change requests recorded.`,
             )}
           </p>
+          <button
+            type="button"
+            data-testid="review-session-copy-digest"
+            onClick={() => { void copyEndedDigest(); }}
+            className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-[0.6875rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+          >
+            <ClipboardCopy className="size-3" aria-hidden="true" />
+            {copiedDigest ? bt("복사됨", "Copied") : bt("결정 요약 복사", "Copy digest")}
+          </button>
         </div>
         {summary.decisions.length ? (
           <ul className="mt-2 space-y-1" aria-label={bt("세션 결정 이력", "Session decisions")}>
