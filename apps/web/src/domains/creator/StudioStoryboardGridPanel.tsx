@@ -37,6 +37,7 @@ import { StudioPanelChip } from "./studio-panel-ui";
 import { StudioCutPoseRecommendationPanel } from "./StudioCutPoseRecommendationPanel";
 import { cutPoseName } from "./studio-cut-pose";
 import { StudioPageThumbnail, type StudioPageDnd } from "./StudioPageThumbnails";
+import { StudioStoryboardPacingCoachBar } from "./ai/StudioStoryboardPacingCoachBar";
 import { StudioPanelShotTagFields } from "./StudioPanelShotTagFields";
 import {
   STORYBOARD_CONTROL_FILTERS,
@@ -760,6 +761,16 @@ export function StudioStoryboardGridPanel({
                 pageLabel={pageDisplayName(currentPosePage, currentPageIndex)}
                 catalog={poseCatalog}
                 onCutPoseChange={onCutPoseChange}
+              />
+            </div>
+          ) : null}
+          {viewMode === "sequence" ? (
+            <div className="mb-3">
+              <StudioStoryboardPacingCoachBar
+                pages={pages}
+                continuityRisks={summary.continuityRisks}
+                onShotTagChange={onShotTagChange}
+                onFocusContinuityFilter={() => focusPriorityQueue("continuity-risk")}
               />
             </div>
           ) : null}
