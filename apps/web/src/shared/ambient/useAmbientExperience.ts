@@ -28,6 +28,7 @@ import {
   writeAmbientLocation,
   type AmbientEffectChoice,
   type AmbientIntensity,
+  type AmbientLocationPreference,
   type AmbientPreferences,
 } from "./ambient-preferences";
 import { AmbientRenderer, type AmbientSurfaceSize } from "./ambient-renderer";
@@ -224,7 +225,7 @@ export function useAmbientCanvas(
 export interface AmbientExperience extends AmbientPreferences {
   setIntensity(intensity: AmbientIntensity): void;
   setEffect(effect: AmbientEffectChoice): void;
-  setLocation(location: "on" | "off"): void;
+  setLocation(location: NonNullable<AmbientLocationPreference>): void;
   /** prefers-reduced-motion 사용자인지. */
   readonly reducedMotion: boolean;
   readonly labels: AmbientLabels;
@@ -240,7 +241,7 @@ export function useAmbientExperience(): AmbientExperience {
   const reducedMotion = useReducedMotionPreference();
   const setIntensity = useCallback((next: AmbientIntensity) => writeAmbientIntensity(next), []);
   const setEffect = useCallback((next: AmbientEffectChoice) => writeAmbientEffect(next), []);
-  const setLocation = useCallback((next: "on" | "off") => writeAmbientLocation(next), []);
+  const setLocation = useCallback((next: NonNullable<AmbientLocationPreference>) => writeAmbientLocation(next), []);
   return {
     ...preferences,
     setIntensity,

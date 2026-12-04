@@ -179,6 +179,15 @@ describe("AmbientSettingsSection", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("true");
   });
 
+  it("기기 위치가 막혀도 도시를 직접 고르고 해당 도시를 표시한다", async () => {
+    stubGeolocation(false);
+    writeAmbientIntensity("subtle");
+    render(<AmbientSettingsSection />);
+    fireEvent.change(screen.getByRole("combobox", { name: "날씨를 볼 도시" }), { target: { value: "jeju" } });
+    expect(readAmbientPreferences().location).toBe("jeju");
+    await waitFor(() => expect(screen.getByText(/^제주 · 맑음 · /)).toBeTruthy());
+  });
+
   it("움직임 줄이기 사용자에게 안내한다", () => {
     stubReducedMotion(true);
     render(<AmbientSettingsSection />);

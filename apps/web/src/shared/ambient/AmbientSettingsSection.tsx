@@ -16,7 +16,7 @@ import { cn } from "@/shared/lib/utils";
 import type { AmbientScene } from "./ambient-engine";
 import { AMBIENT_WEATHER_CREDIT_URL } from "./ambient-labels";
 import type { AmbientTone } from "./ambient-layers";
-import type { AmbientEffectChoice } from "./ambient-preferences";
+import { AMBIENT_WEATHER_CITIES, isAmbientWeatherCity, type AmbientEffectChoice } from "./ambient-preferences";
 import type { AmbientSurfaceSize } from "./ambient-renderer";
 import { isAmbientGeolocationAvailable } from "./ambient-weather";
 import {
@@ -137,11 +137,10 @@ export function AmbientSettingsSection() {
 
   const locationSource = weather.reading?.source ?? (location === "on" ? "device" : "default");
   const locationChecked = location === "on";
-  const locationNote = !geolocationAvailable
-    ? labels.locationUnavailable
-    : location === "on" && weather.locationFallback
-      ? labels.locationFallback
-      : null;
+  const selectedCity = isAmbientWeatherCity(location) ? location : null;
+  const locationNote = geolocationAvailable
+    ? location === "on" && weather.locationFallback ? labels.locationFallback : null
+    : selectedCity === null ? labels.locationUnavailable : null;
 
   const previewMessage = off ? labels.previewOff : weatherPending ? labels.previewLoading : null;
   const still = reducedMotion || highContrast;
@@ -173,6 +172,9 @@ export function AmbientSettingsSection() {
       <fieldset className="border-b border-line py-4">
         <legend className="text-sm font-semibold text-fg">{labels.intensityLabel}</legend>
         <p className="mt-0.5 text-xs text-fg-3">{labels.intensityHint}</p>
+        {geolocationAvailable && location === null && effect === "auto" ? (
+          <p className="mt-1 text-xs text-fg-3">{labels.automaticLocationConsent}</p>
+        ) : null}
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
           {intensities.map((level) => {
             const checked = intensity === level;
@@ -183,7 +185,13 @@ export function AmbientSettingsSection() {
                   name={`${ids}-intensity`}
                   value={level}
                   checked={checked}
-                  onChange={() => setIntensity(level)}
+                  onChange={() => {
+                    // Turning on automatic weather here is an explicit user action.
+                    if (level !== "off" && effect === "auto" && location === null && geolocationAvailable) {
+                      setLocation("on");
+                    }
+                    setIntensity(level);
+                  }}
                   className="sr-only"
                 />
                 <span className="block text-sm font-semibold">{labels.intensityName(level)}</span>
@@ -256,6 +264,23 @@ export function AmbientSettingsSection() {
           aria-describedby={`${ids}-location-help`}
         />
       </div>
+
+      <label className="block border-b border-line py-4 text-sm font-semibold">
+        <span>{labels.locationCityLabel}</span>
+        <select
+          className="mt-2 block min-h-11 w-full rounded-lg border border-line bg-panel px-3 font-normal text-fg disabled:opacity-50"
+          value={selectedCity ?? ""}
+          disabled={off}
+          onChange={(event) => {
+            const city = event.currentTarget.value;
+            if (isAmbientWeatherCity(city)) setLocation(city);
+          }}
+        >
+          {Object.keys(AMBIENT_WEATHER_CITIES).filter(isAmbientWeatherCity).map((city) => (
+            <option key={city} value={city}>{labels.cityName(city)}</option>
+          ))}
+        </select>
+      </label>
 
       <div className="py-4">
         <p className="text-sm font-semibold text-fg">{labels.statusLabel}</p>

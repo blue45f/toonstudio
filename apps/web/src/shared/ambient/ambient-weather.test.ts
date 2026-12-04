@@ -156,6 +156,16 @@ describe("AmbientWeatherProvider 위치 정책", () => {
     release();
   });
 
+  it("도시를 직접 고르면 기기 위치를 요청하지 않는다", async () => {
+    const { deps } = makeDeps({ preference: "jeju" });
+    const provider = new AmbientWeatherProvider(deps);
+    const release = provider.retain();
+    await vi.waitFor(() => expect(provider.snapshot().reading?.source).toBe("jeju"));
+    expect(deps.getPosition).not.toHaveBeenCalled();
+    expect(requestedUrl(deps.fetchJson)).toContain("latitude=33.50");
+    release();
+  });
+
   it("켰는데 위치를 얻지 못하면 서울로 대체하고 알린다", async () => {
     const { deps } = makeDeps({ preference: "on" });
     deps.getPosition.mockRejectedValue(new Error("denied"));

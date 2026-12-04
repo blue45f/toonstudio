@@ -5,6 +5,7 @@
 import type { AmbientSceneKind, AmbientSceneSource } from "./ambient-engine";
 import type { AmbientEffectChoice, AmbientIntensity } from "./ambient-preferences";
 import type { AmbientSeason, AmbientTimePhase } from "./ambient-time";
+import { AMBIENT_WEATHER_CITIES, isAmbientWeatherCity, type AmbientWeatherCity } from "./ambient-preferences";
 import type { AmbientLocationSource, AmbientWeatherCondition } from "./ambient-weather";
 
 /** 상태 한 줄에 필요한 값. weather가 null이면 loading 여부로 문구를 고른다. */
@@ -41,6 +42,10 @@ export interface AmbientLabels {
   effectDescription(effect: AmbientEffectChoice): string;
   sceneName(kind: AmbientSceneKind): string;
   readonly locationLabel: string;
+  readonly locationCityLabel: string;
+  readonly locationCityPlaceholder: string;
+  readonly automaticLocationConsent: string;
+  cityName(city: AmbientWeatherCity): string;
   readonly locationDescription: string;
   readonly locationUnavailable: string;
   readonly locationFallback: string;
@@ -140,7 +145,7 @@ const WEATHER_NAMES: Record<AmbientWeatherCondition, Bilingual> = {
   thunderstorm: { ko: "뇌우", en: "Thunderstorm" },
 };
 
-const LOCATION_NAMES: Record<AmbientLocationSource, Bilingual> = {
+const LOCATION_NAMES: Record<"default" | "device", Bilingual> = {
   default: { ko: "서울", en: "Seoul" },
   device: { ko: "내 위치", en: "My location" },
 };
@@ -169,11 +174,17 @@ function makeLabels(ko: boolean): AmbientLabels {
     effectDescription: (effect) => text(EFFECT_DESCRIPTIONS[effect]),
     sceneName: (kind) => text(SCENE_NAMES[kind]),
     locationLabel: ko ? "내 위치 날씨 사용" : "Use my location's weather",
+    locationCityLabel: ko ? "날씨를 볼 도시" : "Weather city",
+    locationCityPlaceholder: ko ? "도시 직접 선택" : "Choose a city",
+    automaticLocationConsent: ko
+      ? "자동 날씨를 처음 켜면 브라우저가 위치 사용 여부를 물어요. 도시를 직접 고를 수도 있어요."
+      : "When you first enable automatic weather, your browser asks to use your location. You can also choose a city.",
+    cityName: (city) => text(AMBIENT_WEATHER_CITIES[city]),
     locationDescription: ko
-      ? "켜면 브라우저가 위치 권한을 물어요. 좌표는 약 1km 단위로 줄여 날씨 조회에만 쓰고 저장하지 않아요. 끄면 서울 날씨를 써요."
-      : "Your browser will ask for location access. Coordinates are rounded to about 1 km, used only for the weather lookup and never stored. When off, Seoul's weather is used.",
+      ? "켜면 브라우저가 위치 권한을 물어요. 좌표는 약 1km 단위로 줄여 날씨 조회에만 쓰고 저장하지 않아요. 끄면 선택한 도시의 날씨를 써요."
+      : "Your browser will ask for location access. Coordinates are rounded to about 1 km, used only for the weather lookup and never stored. When off, the selected city is used.",
     locationUnavailable: ko
-      ? "이 브라우저나 사이트 설정에서는 위치를 쓸 수 없어 서울 날씨를 사용해요."
+      ? "이 브라우저에서는 위치를 쓸 수 없어 서울 날씨를 사용해요. 아래에서 다른 도시를 고를 수 있어요."
       : "Location isn't available here, so Seoul's weather is used.",
     locationFallback: ko
       ? "위치를 확인하지 못해 서울 날씨를 사용해요. 브라우저에서 위치 권한을 허용한 뒤 다시 켜 주세요."
@@ -186,7 +197,7 @@ function makeLabels(ko: boolean): AmbientLabels {
           ? (ko ? "날씨 확인 중" : "Checking weather")
           : (ko ? "날씨 정보 없음" : "Weather unavailable");
       const moment = `${text(SEASON_NAMES[parts.season])} ${text(PHASE_NAMES[parts.timePhase])}`;
-      return `${text(LOCATION_NAMES[parts.location])} · ${weather} · ${moment}`;
+      return `${text(isAmbientWeatherCity(parts.location) ? AMBIENT_WEATHER_CITIES[parts.location] : LOCATION_NAMES[parts.location])} · ${weather} · ${moment}`;
     },
     backdropLine: (parts, pending = false) => {
       if (pending) return ko ? "배경: 날씨를 확인한 뒤 표시해요" : "Backdrop: shown once the weather loads";
