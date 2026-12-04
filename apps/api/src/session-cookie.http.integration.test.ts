@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { signSession } from "./server/session";
+import { encryptSessionCookieToken, signSession, verifySessionToken } from "./server/session";
 import { getSessionAuthenticationPrincipal, sessionAuth } from "./session-middleware";
 
 import type { Request, Response } from "express";
@@ -67,5 +67,17 @@ describe("운영 세션 쿠키 HTTP 인증 경계", () => {
     });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ userId: "host-user" });
+  });
+
+  it("메인 API는 신규 암호화 쿠키를 읽고 구버전 서명 검증기는 이를 인증하지 않는다", async () => {
+    const encrypted = encryptSessionCookieToken(hostUser);
+    const response = await fetch(`${origin}/api/auth/session`, {
+      headers: { Cookie: `__Host-toonstudio-auth-session=${encrypted}` },
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ userId: "host-user" });
+    // Rollback boundary: the pre-envelope API sent raw cookie bytes to this unchanged validator.
+    expect(verifySessionToken(encrypted)).toBeNull();
+    expect(verifySessionToken(hostUser)).toMatchObject({ userId: "host-user" });
   });
 });
