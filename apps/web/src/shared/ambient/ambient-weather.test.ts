@@ -11,7 +11,6 @@ import {
   mapAmbientWmoCode,
   parseAmbientWeatherResponse,
   roundAmbientCoordinate,
-  type AmbientGeolocationPermission,
   type AmbientWeatherDependencies,
 } from "./ambient-weather";
 
@@ -90,7 +89,6 @@ describe("parseAmbientWeatherResponse", () => {
 
 interface DepsOptions {
   readonly preference?: AmbientLocationPreference;
-  readonly permission?: AmbientGeolocationPermission;
   readonly online?: boolean;
 }
 
@@ -101,9 +99,6 @@ function makeDeps(options: DepsOptions = {}) {
     fetchJson: vi.fn<AmbientWeatherDependencies["fetchJson"]>().mockResolvedValue({
       current: { temperature_2m: 18, weather_code: 0 },
     }),
-    queryGeolocationPermission: vi
-      .fn<AmbientWeatherDependencies["queryGeolocationPermission"]>()
-      .mockResolvedValue(options.permission ?? "prompt"),
     getPosition: vi
       .fn<AmbientWeatherDependencies["getPosition"]>()
       .mockResolvedValue({ latitude: 35.179554, longitude: 129.075642 }),
@@ -130,7 +125,7 @@ function requestedUrl(fetchJson: ReturnType<typeof makeDeps>["deps"]["fetchJson"
 
 describe("AmbientWeatherProvider 위치 정책", () => {
   it("기본은 서울 날씨이며 위치 권한을 묻지 않는다", async () => {
-    const { deps } = makeDeps({ preference: null, permission: "prompt" });
+    const { deps } = makeDeps({ preference: null });
     const provider = new AmbientWeatherProvider(deps);
     const release = provider.retain();
     await vi.waitFor(() => expect(provider.snapshot().phase).toBe("ready"));
@@ -140,8 +135,8 @@ describe("AmbientWeatherProvider 위치 정책", () => {
     release();
   });
 
-  it("설정을 고른 적이 없고 권한이 이미 허용되어 있으면 내 위치를 쓴다(좌표 반올림)", async () => {
-    const { deps } = makeDeps({ preference: null, permission: "granted" });
+  it("제품에서 명시적으로 켜면 반올림한 좌표만 사용한다", async () => {
+    const { deps } = makeDeps({ preference: "on" });
     const provider = new AmbientWeatherProvider(deps);
     const release = provider.retain();
     await vi.waitFor(() => expect(provider.snapshot().phase).toBe("ready"));
@@ -153,12 +148,11 @@ describe("AmbientWeatherProvider 위치 정책", () => {
   });
 
   it("명시적으로 끈 사용자는 권한이 허용되어 있어도 위치를 쓰지 않는다", async () => {
-    const { deps } = makeDeps({ preference: "off", permission: "granted" });
+    const { deps } = makeDeps({ preference: "off" });
     const provider = new AmbientWeatherProvider(deps);
     const release = provider.retain();
     await vi.waitFor(() => expect(provider.snapshot().phase).toBe("ready"));
     expect(deps.getPosition).not.toHaveBeenCalled();
-    expect(deps.queryGeolocationPermission).not.toHaveBeenCalled();
     release();
   });
 

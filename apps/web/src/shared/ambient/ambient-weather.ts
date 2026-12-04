@@ -130,7 +130,6 @@ export function parseAmbientWeatherResponse(
 /* 브라우저 위치 권한                                                   */
 /* ------------------------------------------------------------------ */
 
-export type AmbientGeolocationPermission = "granted" | "prompt" | "denied" | "unsupported";
 
 interface PolicyDocument {
   readonly permissionsPolicy?: { allowsFeature(feature: string): boolean };
@@ -151,18 +150,6 @@ export function isAmbientGeolocationAvailable(): boolean {
     return policy.allowsFeature("geolocation");
   } catch {
     return true;
-  }
-}
-
-async function queryBrowserGeolocationPermission(): Promise<AmbientGeolocationPermission> {
-  if (!isAmbientGeolocationAvailable()) return "denied";
-  const permissions = typeof navigator === "undefined" ? undefined : navigator.permissions;
-  if (!permissions?.query) return "unsupported";
-  try {
-    const status = await permissions.query({ name: "geolocation" });
-    return status.state;
-  } catch {
-    return "unsupported";
   }
 }
 
@@ -187,7 +174,6 @@ function getBrowserPosition(): Promise<{ latitude: number; longitude: number }> 
 
 export interface AmbientWeatherDependencies {
   fetchJson(url: string, signal: AbortSignal): Promise<unknown>;
-  queryGeolocationPermission(): Promise<AmbientGeolocationPermission>;
   getPosition(): Promise<{ latitude: number; longitude: number }>;
   readLocationPreference(): AmbientLocationPreference;
   subscribePreferences(listener: () => void): () => void;
@@ -205,7 +191,6 @@ const browserDependencies: AmbientWeatherDependencies = {
     if (!response.ok) throw new Error(`weather request failed: ${response.status}`);
     return response.json() as Promise<unknown>;
   },
-  queryGeolocationPermission: queryBrowserGeolocationPermission,
   getPosition: getBrowserPosition,
   readLocationPreference: () => readAmbientPreferences().location,
   subscribePreferences: subscribeAmbientPreferences,
@@ -333,12 +318,8 @@ export class AmbientWeatherProvider {
   }
 
   private async resolveLocation(preference: AmbientLocationPreference): Promise<ResolvedLocation> {
-    if (preference === "off") return DEFAULT_RESOLVED_LOCATION;
-    if (preference === null) {
-      // 고른 적이 없으면 이미 허용된 경우에만 기기 위치를 쓴다(권한 팝업을 띄우지 않는다).
-      const permission = await this.deps.queryGeolocationPermission().catch(() => "unsupported");
-      if (permission !== "granted") return DEFAULT_RESOLVED_LOCATION;
-    }
+    // An existing site-wide browser permission is not consent to use location for weather.
+    if (preference !== "on") return DEFAULT_RESOLVED_LOCATION;
     try {
       const position = await this.withTimeout(this.deps.getPosition(), AMBIENT_LOCATION_TIMEOUT_MS);
       return {

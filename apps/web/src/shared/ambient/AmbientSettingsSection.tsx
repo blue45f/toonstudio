@@ -136,7 +136,7 @@ export function AmbientSettingsSection() {
   const off = intensity === "off";
 
   const locationSource = weather.reading?.source ?? (location === "on" ? "device" : "default");
-  const locationChecked = location === "on" || (location === null && weather.reading?.source === "device");
+  const locationChecked = location === "on";
   const locationNote = !geolocationAvailable
     ? labels.locationUnavailable
     : location === "on" && weather.locationFallback
