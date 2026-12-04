@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Download, FileCheck2, Rss } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Circle, Download, FileCheck2, Rss } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -31,6 +31,17 @@ const fieldClass = "mt-2 min-h-12 w-full scroll-mb-40 scroll-mt-24 rounded-xl bo
 const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-fg disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent";
 const primaryButton = "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-base font-bold text-on-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-cool sm:flex-none";
 
+function isValidHttpUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export function PublishCenterPage() {
   const [searchParams] = useSearchParams();
   const userId = useApp((state) => state.userId);
@@ -45,7 +56,6 @@ function PublishCenterSession() {
   const [searchParams] = useSearchParams();
   const { catalog, error, loading, refresh } = useIntegrationCatalog();
   const publishingProviders = useMemo(() => catalog?.providers.filter((provider) => provider.category === "publishing") ?? [], [catalog]);
-  // 작품·계정이 바뀌면 바깥 세션을 교체하지만 단계 이동은 같은 입력 소유자를 유지한다.
   const initialProjectId = searchParams.get("projectId")?.trim() ?? "";
   const projectId = initialProjectId;
   const [projectTitle, setProjectTitle] = useState("");
@@ -79,6 +89,39 @@ function PublishCenterSession() {
   const stepIndex = STEPS.indexOf(step);
   const stepNames = ko ? ["작품", "게시 정보", "준비 파일"] : ["Work", "Details", "File"];
 
+  const readinessItems = useMemo(() => [
+    {
+      id: "project",
+      done: projectVerified,
+      step: "project" as PreparationStep,
+      targetId: "publish-project-choice",
+      label: ko ? "제작 프로젝트 확인" : "Production project verified",
+    },
+    {
+      id: "title",
+      done: Boolean(title.trim()),
+      step: "details" as PreparationStep,
+      targetId: "publish-title",
+      label: ko ? "작품 제목 입력" : "Work title entered",
+    },
+    {
+      id: "url",
+      done: isValidHttpUrl(canonicalUrl),
+      step: "details" as PreparationStep,
+      targetId: "publish-canonical-url",
+      label: ko ? "대표 주소(http/https) 확인" : "Valid main URL (http/https)",
+    },
+    {
+      id: "channels",
+      done: channels.length > 0,
+      step: "details" as PreparationStep,
+      targetId: "publish-channel-list",
+      label: ko ? "포함할 채널 1개 이상 선택" : "At least 1 channel selected",
+    },
+  ], [canonicalUrl, channels.length, ko, projectVerified, title]);
+  const completedReadinessCount = readinessItems.filter((item) => item.done).length;
+  const firstIncompleteItem = readinessItems.find((item) => !item.done) ?? null;
+
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => {
     setStage(null); setVerifiedProjectId(null); setProjectError(false);
@@ -96,7 +139,6 @@ function PublishCenterSession() {
     return () => { active = false; };
   }, [userId, projectId, projectReload]);
 
-  // 단계 전환과 브라우저 Back은 같은 입력을 두고 현재 단계의 제목으로 초점을 옮긴다.
   useEffect(() => {
     if (!focusNonce && !searchParams.has("step")) return;
     if (pendingFocus.current && pendingFocus.current.search !== location.search) return;
@@ -213,7 +255,6 @@ function PublishCenterSession() {
             if (busy) return;
             setProjectChoicesOpen(false);
             if (project.projectId === projectId) { goToStep("details"); return; }
-            // 새 작품은 새 입력 소유자로 열고, Back 목적지도 같은 작품의 선택 단계로 만든다.
             const projectParams = new URLSearchParams(searchParams);
             projectParams.set("projectId", project.projectId); projectParams.set("step", "project");
             projectParams.delete("title"); projectParams.delete("canonicalUrl");
@@ -258,7 +299,38 @@ function PublishCenterSession() {
         </section>
       </div>
       <aside className="min-w-0 space-y-4" aria-label={ko ? "준비 중인 내용" : "Preparation summary"}>
-        <div className="hidden rounded-2xl border border-line bg-panel p-5 lg:block"><h2 className="text-lg font-bold text-fg">{ko ? "준비 중인 내용" : "Preparation summary"}</h2><dl className="mt-4 space-y-3 text-sm"><div><dt className="text-fg-2">{ko ? "제작 프로젝트" : "Production project"}</dt><dd className="mt-1 break-words font-bold text-fg">{projectTitle || (ko ? "작품 선택 필요" : "Choose a work")}</dd></div><div><dt className="text-fg-2">{ko ? "파일 형식" : "File format"}</dt><dd className="mt-1 text-fg">JSON · {ko ? "게시 정보" : "publication information"}</dd></div></dl></div>
+        <div data-testid="publish-readiness-checklist" className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-fg sm:text-lg break-keep">{ko ? "준비 중인 내용" : "Preparation summary"}</h2>
+            <span data-testid="publish-readiness-progress" className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-accent">
+              {ko ? `${completedReadinessCount} / 4 준비 완료` : `${completedReadinessCount} / 4 ready`}
+            </span>
+          </div>
+          <dl className="mt-3 hidden space-y-2.5 border-b border-line pb-3 text-sm lg:block">
+            <div><dt className="text-fg-2">{ko ? "제작 프로젝트" : "Production project"}</dt><dd className="mt-0.5 break-words font-bold text-fg">{projectTitle || (ko ? "작품 선택 필요" : "Choose a work")}</dd></div>
+            <div><dt className="text-fg-2">{ko ? "파일 형식" : "File format"}</dt><dd className="mt-0.5 text-fg">JSON · {ko ? "게시 정보" : "publication information"}</dd></div>
+          </dl>
+          <ul className="mt-3 space-y-2 text-xs sm:text-sm" aria-label={ko ? "필수 준비 체크리스트" : "Required readiness checklist"}>
+            {readinessItems.map((item) => (
+              <li key={item.id} data-testid={`publish-readiness-item-${item.id}`} data-ready={item.done ? "true" : "false"} className="flex items-center gap-2 text-fg-2 break-keep">
+                {item.done ? <CheckCircle2 size={16} aria-hidden className="shrink-0 text-cool" /> : <Circle size={16} aria-hidden className="shrink-0 text-fg-3" />}
+                <span className={item.done ? "font-semibold text-fg" : "text-fg-2"}>{item.label}</span>
+              </li>
+            ))}
+          </ul>
+          {firstIncompleteItem ? (
+            <button
+              type="button"
+              data-testid="publish-jump-incomplete"
+              disabled={busy}
+              onClick={() => goToStep(firstIncompleteItem.step, firstIncompleteItem.targetId)}
+              className={`${quietButton} mt-3 w-full break-keep`}
+            >
+              {ko ? `미완료 항목 입력: ${firstIncompleteItem.label}` : `Complete next: ${firstIncompleteItem.label}`}
+              <ArrowRight size={15} aria-hidden />
+            </button>
+          ) : null}
+        </div>
         {step !== "project" ? <details className="rounded-xl border border-line bg-panel px-4"><summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-fg-2">{ko ? "다른 전달 형식 · 피드 파일" : "Other handoff formats · feed files"}<ChevronDown size={15} aria-hidden /></summary><div className="space-y-3 border-t border-line pb-4 pt-3"><p className="text-sm leading-6 text-fg-2">{ko ? "RSS · JSON Feed · ActivityPub 파일 내용을 준비해요. 구독 주소의 게시·호스팅은 별도로 진행하세요." : "Prepare RSS, JSON Feed and ActivityPub file contents. Publish and host the subscription address separately."}</p><button type="button" disabled={busy || !projectVerified} onClick={() => void buildFeeds()} className={quietButton}><Rss size={15} aria-hidden />{ko ? "피드 파일 미리보기" : "Preview feed files"}</button></div></details> : null}
         <Link to={projectVerified ? `/production/projects/${encodeURIComponent(projectId)}/overview` : "/production/projects"} className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-accent hover:underline"><ArrowLeft size={15} aria-hidden />{projectVerified ? (ko ? "선택한 프로젝트로 돌아가기" : "Return to this project") : (ko ? "제작 프로젝트 목록으로" : "Production projects")}</Link>
         {projectVerified && stage && stageCurrent ? <details className="rounded-xl border border-line bg-panel px-4"><summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-fg-2">{ko ? "선택한 작품의 제작 단계" : "Production stage for this work"}</summary><div className="pb-4"><EpisodeStageStepper states={stage.states} variant="compact" /></div></details> : null}

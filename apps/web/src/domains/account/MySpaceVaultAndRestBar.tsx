@@ -1,4 +1,4 @@
-import { Compass, Gamepad2, KeyRound, ShieldAlert, ShieldCheck, Sun } from "lucide-react";
+import { BookMarked, Compass, Gamepad2, KeyRound, ShieldAlert, ShieldCheck, Sun } from "lucide-react";
 
 import {
   translateBilingualValueForActiveLocale,
@@ -37,24 +37,41 @@ export function MySpaceVaultAndRestBar() {
             "Find recovery data for your work and manage connections to other services.",
           )}
         </p>
+        <p
+          data-testid="my-space-storage-scope-note"
+          className="mt-2.5 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
+        >
+          {bi(
+            "작업 복구 자료는 스튜디오 원고·캔버스 전용이며, 별점·읽기 진도·리뷰·컬렉션 JSON 백업은 내 서재에서 따로 관리해요.",
+            "Work recovery covers Studio manuscripts and canvases only; manage ratings, reading progress, reviews, and collection JSON backups separately in My Library.",
+          )}
+        </p>
         <div className="mt-3.5 flex flex-wrap gap-2">
           <Link
             href="/studio/recovery"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent bg-accent px-3.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent/90"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent bg-accent px-3.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent/90 [word-break:keep-all]"
           >
             <ShieldAlert size={14} aria-hidden="true" />
             {bi("작업 복구 자료", "Work recovery data")}
           </Link>
           <Link
+            href="/library"
+            data-testid="my-space-library-backup-link"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card/90 px-3.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg [word-break:keep-all]"
+          >
+            <BookMarked size={14} aria-hidden="true" />
+            {bi("내 서재 기록·백업", "Library records & backup")}
+          </Link>
+          <Link
             href="/settings/api-keys"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card/90 px-3.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card/90 px-3.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg [word-break:keep-all]"
           >
             <KeyRound size={14} aria-hidden="true" />
             {bi("외부 서비스 연결 설정", "Service connection settings")}
           </Link>
           <Link
             href="/sitemap"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card/90 px-3.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card/90 px-3.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg [word-break:keep-all]"
           >
             <Compass size={14} aria-hidden="true" />
             {bi("전체 기능", "All tools")}

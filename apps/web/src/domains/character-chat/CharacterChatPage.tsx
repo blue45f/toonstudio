@@ -8,7 +8,7 @@
  * 볼 수 있다.
  */
 
-import { Box, KeyRound, MessageCircle, Search, Sparkles } from "lucide-react";
+import { Box, Check, ClipboardCopy, KeyRound, MessageCircle, Network, Search, Sparkles } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -60,6 +60,7 @@ export function CharacterChatPage() {
     readonly kind: SceneStarterKind;
   } | null>(null);
   const [scenePromptDraft, setScenePromptDraft] = useState<ScenePromptDraft | null>(null);
+  const [canonSheetCopied, setCanonSheetCopied] = useState(false);
   const sceneDraftSeqRef = useRef(0);
 
   const activeFence = resolveSpoilerFenceOption(spoilerFence);
@@ -229,7 +230,10 @@ export function CharacterChatPage() {
                   <li key={profile.id} className="shrink-0 lg:shrink">
                     <button
                       type="button"
-                      onClick={() => setSelectedId(profile.id)}
+                      onClick={() => {
+                        setSelectedId(profile.id);
+                        setCanonSheetCopied(false);
+                      }}
                       aria-pressed={active}
                       className={cn(
                         "flex min-h-11 w-56 items-center gap-3 rounded-2xl border p-3 text-left lg:w-full",
@@ -335,21 +339,67 @@ export function CharacterChatPage() {
         </div>
       )}
       <SiteDisclosure title={pickLang("대화 설정 예시 · 작가 도구", "Conversation examples and author tools")} className="mt-5">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <Link
             href="/studio/assets/characters/new"
             data-testid="character-chat-shaper-bridge"
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
           >
             <Box size={14} aria-hidden />
-            {t("3D 캐릭터 작업실 열기", "Open 3D Character Studio")}
+            {pickLang("3D 캐릭터 작업실 열기", "Open 3D Character Studio")}
           </Link>
+          <Link
+            href="/studio/storyworld?view=settings"
+            data-testid="character-chat-storyworld-bridge"
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
+          >
+            <Network size={14} aria-hidden />
+            {pickLang("스토리월드 인물 설정 열기", "Open Storyworld Character Sheet")}
+          </Link>
+          {selectedProfile ? (
+            <button
+              type="button"
+              data-testid="character-chat-copy-canon-sheet"
+              onClick={async () => {
+                const summaryLines = isKo
+                  ? [
+                      `[캐릭터 설정 시트] ${selectedProfile.characterName} (${selectedProfile.workTitle})`,
+                      `- 성격: ${selectedProfile.personality}`,
+                      `- 말투: ${selectedProfile.speechStyle}`,
+                      `- 금지 주제: ${selectedProfile.forbiddenTopics.join(", ") || "없음"}`,
+                      `- 대화 가드: ${activeFence.ko} / ${activeTone.ko}`,
+                    ]
+                  : [
+                      `[Character Canon Sheet] ${selectedProfile.characterName} (${selectedProfile.workTitle})`,
+                      `- Personality: ${selectedProfile.personality}`,
+                      `- Speech style: ${selectedProfile.speechStyle}`,
+                      `- Off-limits: ${selectedProfile.forbiddenTopics.join(", ") || "None"}`,
+                      `- Guardrail: ${activeFence.en} / ${activeTone.en}`,
+                    ];
+                if (!navigator.clipboard?.writeText) return;
+                try {
+                  await navigator.clipboard.writeText(summaryLines.join("\n"));
+                  setCanonSheetCopied(true);
+                } catch {
+                  setCanonSheetCopied(false);
+                }
+              }}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
+            >
+              {canonSheetCopied ? <Check size={14} aria-hidden /> : <ClipboardCopy size={14} aria-hidden />}
+              <span role="status">
+                {canonSheetCopied
+                  ? pickLang("설정 요약 복사됨", "Canon Summary Copied")
+                  : pickLang("캐릭터 설정 요약 복사", "Copy Canon Summary")}
+              </span>
+            </button>
+          ) : null}
           <Link
             href="/character-chat/manage"
             className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-4" })}
           >
             <MessageCircle size={14} aria-hidden />
-            {t("작가이신가요? 캐릭터 챗 열기", "Are you an author? Open a character chat")}
+            {pickLang("작가이신가요? 캐릭터 챗 열기", "Are you an author? Open a character chat")}
           </Link>
         </div>
 
@@ -382,7 +432,10 @@ export function CharacterChatPage() {
                 type="button"
                 data-testid={`char-chat-rea-fence-${item.id}`}
                 aria-pressed={active}
-                onClick={() => setSpoilerFence(item.id)}
+                onClick={() => {
+                  setSpoilerFence(item.id);
+                  setCanonSheetCopied(false);
+                }}
                 className={
                   active
                     ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors [word-break:keep-all]"
@@ -410,7 +463,10 @@ export function CharacterChatPage() {
                 type="button"
                 data-testid={`char-chat-rea-tone-${item.id}`}
                 aria-pressed={active}
-                onClick={() => setPersonaTone(item.id)}
+                onClick={() => {
+                  setPersonaTone(item.id);
+                  setCanonSheetCopied(false);
+                }}
                 className={
                   active
                     ? "inline-flex min-h-11 items-center rounded-xl border border-accent bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors [word-break:keep-all]"
