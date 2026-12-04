@@ -1,5 +1,5 @@
 /**
- * OpenSKP 1.3.0 parseSkp 결과의 원본 좌표 메타데이터. 형상·텍스처 바이트는 복제하지 않는다.
+ * OpenSKP parseSkp 결과의 원본 좌표 메타데이터. 형상·텍스처 바이트는 복제하지 않는다.
  * 인치/Z-up 값과 파서의 미노출·기본값 한계를 기록하며, 미터/Y-up 변환과 런타임 복원은 다른 권위가 맡는다.
  * 전체 수는 파서가 노출한 기록 수다. 파일에서 파서가 놓친 기록의 수를 0이라고 추정하지 않는다.
  */
@@ -106,9 +106,12 @@ export interface StudioBg3dSkpManifestDiagnostic {
   readonly path: string;
 }
 
+export const STUDIO_BG3D_OPENSKP_VERSION = "1.8.0" as const;
+type OpenSkpManifestVersion = "1.3.0" | typeof STUDIO_BG3D_OPENSKP_VERSION;
+
 export interface StudioBg3dSkpSceneManifest {
   readonly version: 1;
-  readonly parser: { readonly name: "openskp"; readonly version: "1.3.0" };
+  readonly parser: { readonly name: "openskp"; readonly version: OpenSkpManifestVersion };
   readonly coverage: "parser-exposed-metadata-only";
   readonly sourceVersion: string;
   readonly declaredUnits: string | null;
@@ -390,13 +393,13 @@ export function extractStudioBg3dSkpSceneManifest(model: unknown, options: Parti
       return { key, name: reader.string(item.name, `${key}.name`), frontColor: item.frontColor === null ? null : color(item.frontColor, `${key}.frontColor`), backColor: item.backColor === null ? null : color(item.backColor, `${key}.backColor`) };
     });
     const manifest: StudioBg3dSkpSceneManifest = {
-      version: 1, parser: { name: "openskp", version: "1.3.0" }, coverage: "parser-exposed-metadata-only",
+      version: 1, parser: { name: "openskp", version: STUDIO_BG3D_OPENSKP_VERSION }, coverage: "parser-exposed-metadata-only",
       sourceVersion: readSourceVersion(source.version, reader), declaredUnits: source.units === null ? null : reader.string(source.units, "units"),
       coordinates: { linearUnit: "inch", upAxis: "z", transforms: "definition-local" }, rootDefinitionKey: "root",
       pages: collection(array(source.pages, "pages", limits.maxPages).map((page, index) => reader.page(page, index))),
       tags: collection(array(source.layers, "layers", limits.maxTags).map((layer, index) => reader.tag(layer, index))),
       definitions: collection(definitions), instances: collection(instances), annotations: collection(annotations), styles: collection(styles),
-      diagnostics: [...MANIFEST_LIMITATIONS.map((item) => ({ ...item })), ...reader.diagnostics],
+      diagnostics: [...manifestLimitations(STUDIO_BG3D_OPENSKP_VERSION).map((item) => ({ ...item })), ...reader.diagnostics],
     };
     if (new TextEncoder().encode(JSON.stringify(manifest)).byteLength > limits.maxSerializedBytes) return budget("$serialized");
     return { ok: true, value: manifest };
@@ -477,16 +480,24 @@ function readCollection<T>(value: unknown, path: string, limit: number, parse: (
 }
 function key(value: unknown, expected: string, path: string): string { return literal(value, expected, path); }
 
+function manifestLimitations(version: OpenSkpManifestVersion) {
+  return version === "1.3.0" ? MANIFEST_LIMITATIONS
+    : MANIFEST_LIMITATIONS.filter(({ code }) => code !== "camera-less-pages-not-exposed");
+}
+
 class ManifestReader {
   readonly reader: Reader;
   readonly definitionById = new Map<number, string>();
   readonly definitionOrder = new Map<string, number>();
   readonly instanceOrdinal = new Map<string, number>();
   readonly annotationOrdinal = new Map<string, number>();
-  readonly expectedDiagnostics = new Set(MANIFEST_LIMITATIONS.map(({ code, path }) => `${code}\0${path}`));
+  readonly expectedDiagnostics: Set<string>;
   private lastInstanceParent = -1;
   private lastAnnotationRank = -1;
-  constructor(readonly limits: StudioBg3dSkpManifestLimits) { this.reader = new Reader(limits); }
+  constructor(readonly limits: StudioBg3dSkpManifestLimits, version: OpenSkpManifestVersion) {
+    this.reader = new Reader(limits);
+    this.expectedDiagnostics = new Set(manifestLimitations(version).map(({ code, path }) => `${code}\0${path}`));
+  }
 
   page(value: unknown, index: number): StudioBg3dSkpManifestPage {
     const path = `pages.items[${index}]`, source = shape(value, path, ["key", "name", "eye", "target", "up", "fov", "fovBasis", "parallel", "orthoHeight", "hiddenLayers", "savedStateFlags", "fieldPresence"]);
@@ -616,15 +627,17 @@ export function parseStudioBg3dSkpSceneManifest(value: unknown, options: Partial
     const source = shape(value, "$manifest", ["version", "parser", "coverage", "sourceVersion", "declaredUnits", "coordinates", "rootDefinitionKey", "pages", "tags", "definitions", "instances", "annotations", "styles", "diagnostics"]);
     literal(source.version, 1, "version"); literal(source.coverage, "parser-exposed-metadata-only", "coverage"); literal(source.rootDefinitionKey, "root", "rootDefinitionKey");
     const parser = shape(source.parser, "parser", ["name", "version"]), coordinates = shape(source.coordinates, "coordinates", ["linearUnit", "upAxis", "transforms"]);
-    literal(parser.name, "openskp", "parser.name"); literal(parser.version, "1.3.0", "parser.version");
+    literal(parser.name, "openskp", "parser.name");
+    const parserVersion = parser.version;
+    if (parserVersion !== "1.3.0" && parserVersion !== STUDIO_BG3D_OPENSKP_VERSION) return invalid("parser.version", "unsupported parser version");
     literal(coordinates.linearUnit, "inch", "coordinates.linearUnit"); literal(coordinates.upAxis, "z", "coordinates.upAxis"); literal(coordinates.transforms, "definition-local", "coordinates.transforms");
-    const r = new ManifestReader(limits);
+    const r = new ManifestReader(limits, parserVersion);
     const definitions = readCollection(source.definitions, "definitions", limits.maxDefinitions, (v, i) => r.definition(v, i));
     if (definitions.total === 0) invalid("definitions", "root definition is missing");
     const instances = readCollection(source.instances, "instances", limits.maxInstances, (v, i) => r.instance(v, i));
     ensureAcyclic(instances.items, definitions.items.map(({ key }) => key));
     const manifest: StudioBg3dSkpSceneManifest = {
-      version: 1, parser: { name: "openskp", version: "1.3.0" }, coverage: "parser-exposed-metadata-only", rootDefinitionKey: "root",
+      version: 1, parser: { name: "openskp", version: parserVersion }, coverage: "parser-exposed-metadata-only", rootDefinitionKey: "root",
       coordinates: { linearUnit: "inch", upAxis: "z", transforms: "definition-local" }, sourceVersion: readSourceVersion(source.sourceVersion, r.reader),
       declaredUnits: source.declaredUnits === null ? null : r.reader.string(source.declaredUnits, "declaredUnits"), definitions, instances,
       pages: readCollection(source.pages, "pages", limits.maxPages, (v, i) => r.page(v, i)), tags: readCollection(source.tags, "tags", limits.maxTags, (v, i) => r.tag(v, i)),

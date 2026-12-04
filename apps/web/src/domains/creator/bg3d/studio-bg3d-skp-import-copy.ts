@@ -149,6 +149,8 @@ export function describeStudioBg3dSkpWarning(warning: StudioBg3dSkpReportWarning
         return detail === "count"
           ? `텍스처 이미지가 너무 많아(${number}개) GLB에 넣지 않고 평균 색으로 가져왔어요.`
           : `텍스처 이미지 용량이 커서(${number}개) GLB에 넣지 않고 평균 색으로 가져왔어요.`;
+      case "hidden-instances-excluded":
+        return `SketchUp에서 숨긴 컴포넌트·그룹 ${number}개는 가져오지 않았어요.`;
       case "hidden-instances-included":
         return `SketchUp에서 숨긴 컴포넌트·그룹 ${number}개가 결과에 포함될 수 있어요. 필요 없으면 SketchUp에서 삭제한 뒤 다시 저장해 주세요.`;
       case "hidden-tags-included":

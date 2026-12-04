@@ -26,8 +26,8 @@ export const ENGINEERING_FOLLOWUP_CHAPTERS = [
       en: "SketchUp .skp files convert to GLB in the browser on import",
     },
     thesis: {
-      ko: "배경 3D 모델 가져오기가 .skp를 직접 받습니다. MIT 라이선스의 openskp 1.3.0(순수 TypeScript 파서)으로 브라우저 안에서 파일을 읽어 GLB로 바꾼 뒤 기존 GLB 가져오기 파이프라인에 합류합니다. 서버로 원본을 올리지도, SketchUp으로 돌아가 내보내지도 않습니다.",
-      en: "Background 3D model import accepts .skp directly. The MIT-licensed openskp 1.3.0, a pure TypeScript parser, reads the file inside the browser and converts it to GLB, which then joins the existing GLB import pipeline. The original is never uploaded to a server, and there is no round trip back into SketchUp to export first.",
+      ko: "배경 3D 모델 가져오기가 .skp를 직접 받습니다. MIT 라이선스의 openskp 1.8.0(순수 TypeScript 파서)으로 브라우저 안에서 파일을 읽어 GLB로 바꾼 뒤 기존 GLB 가져오기 파이프라인에 합류합니다. 서버로 원본을 올리지도, SketchUp으로 돌아가 내보내지도 않습니다.",
+      en: "Background 3D model import accepts .skp directly. The MIT-licensed openskp 1.8.0, a pure TypeScript parser, reads the file inside the browser and converts it to GLB, which then joins the existing GLB import pipeline. The original is never uploaded to a server, and there is no round trip back into SketchUp to export first.",
     },
     problem: {
       ko: ".skp는 Trimble의 독점 바이너리 포맷이라 브라우저가 기본으로는 읽지 못합니다. 배경 소재는 SketchUp과 그 소재 생태계에 많이 쌓여 있는데, 가져올 때마다 데스크톱 도구에서 DAE·GLB로 내보내는 왕복이 끼면 소재를 찾고 배치하는 동선이 끊깁니다.",
@@ -45,7 +45,7 @@ export const ENGINEERING_FOLLOWUP_CHAPTERS = [
       ko: "openskp는 Trimble과 무관한 비공식 파서라 .skp 일부는 해석에 실패할 수 있고, 원본은 데스크톱 32MiB·모바일 16MiB, 변환은 90초로 제한합니다. 장면(카메라)과 애니메이션은 가져오지 않고 숨긴 컴포넌트·태그의 형상은 결과에 들어갈 수 있습니다. 대안은 SketchUp에서 GLB·DAE로 내보내 가져오는 것이며 실패 안내가 함께 보여줍니다. 변환 검증은 openskp 작성기로 만든 .skp 바이트까지이며, 실제 사용자 파일과 브라우저의 대형 파일 성능은 측정하지 않았습니다.",
       en: "openskp is an unofficial parser unrelated to Trimble, so some .skp files fail to parse; the source is limited to 32 MiB on desktop and 16 MiB on mobile, and conversion to 90 seconds. Scenes (cameras) and animation are not imported, and geometry of hidden components and tags can end up in the result. The fallback is exporting GLB or DAE from SketchUp, and the failure message shows it. Conversion is verified up to .skp bytes produced by openskp's own builder; real user files and large-file performance in a real browser have not been measured.",
     },
-    technologies: ["openskp 1.3.0", "SketchUp .skp", "GLB / glTF", "Web Workers", "dynamic import"],
+    technologies: ["openskp 1.8.0", "SketchUp .skp", "GLB / glTF", "Web Workers", "dynamic import"],
     evidence: [
       evidence("code", "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-converter.ts", ".skp → GLB 변환 파사드와 실패 구분", ".skp-to-GLB conversion facade with distinct failures"),
       evidence("test", "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-converter.test.ts", "실제 .skp 바이트의 GLB 변환 왕복 검사", "Round-trip conversion test over real .skp bytes"),

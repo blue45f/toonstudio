@@ -127,7 +127,7 @@ describe("convertStudioBg3dSkp with the real openskp (main-thread backend)", () 
     expect(report?.warnings.map((warning) => warning.code)).toContain("empty-scene");
   });
 
-  it("warns that hidden instances and hidden tags are still part of the converted scene", async () => {
+  it("excludes hidden instances but reports hidden tag geometry separately", async () => {
     const bytes = buildBytes((builder) => {
       const scratch = builder.addLayer("Scratch", { color: [1, 2, 3], hidden: true });
       const box = builder.addComponentDefinition("Box", (definition) => { definition.addFace(square(10)); });
@@ -136,7 +136,8 @@ describe("convertStudioBg3dSkp with the real openskp (main-thread backend)", () 
       builder.addFace(square(10, 5), { layer: scratch });
     });
     const { report } = await convert(bytes);
-    expect(report.warnings).toContainEqual({ code: "hidden-instances-included", severity: "warning", count: 1, detail: null });
+    expect(report.warnings).toContainEqual({ code: "hidden-instances-excluded", severity: "info", count: 1, detail: null });
+    expect(report.size?.openSkpMeters[0]).toBeCloseTo(0.254, 5);
     expect(report.warnings).toContainEqual({ code: "hidden-tags-included", severity: "warning", count: 1, detail: "Scratch" });
   });
 

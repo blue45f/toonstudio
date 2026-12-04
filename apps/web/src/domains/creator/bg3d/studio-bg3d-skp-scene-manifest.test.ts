@@ -90,7 +90,7 @@ function vffModel(cameraDefaults = false): SkpModel {
 describe("SKP 원본 장면 manifest: 실제 parser 바이트", () => {
   it("실제 작성기→파서의 중첩 정의/배치를 한 번씩 보존하며 행렬을 미터나 Y-up으로 바꾸지 않는다", () => {
     const model = legacyModel(), manifest = expectOk(extractStudioBg3dSkpSceneManifest(model));
-    expect(manifest).toMatchObject({ version: 1, parser: { name: "openskp", version: "1.3.0" }, sourceVersion: "{17.0.1}",
+    expect(manifest).toMatchObject({ version: 1, parser: { name: "openskp", version: "1.8.0" }, sourceVersion: "{17.0.1}",
       declaredUnits: null, coordinates: { linearUnit: "inch", upAxis: "z", transforms: "definition-local" } });
     expect(manifest.definitions.total).toBe(3);
     expect(manifest.definitions.stored).toBe(3);
@@ -114,19 +114,20 @@ describe("SKP 원본 장면 manifest: 실제 parser 바이트", () => {
     expect(JSON.parse(JSON.stringify(manifest))).toEqual(manifest);
   });
 
-  it("실제 VFF 장면의 카메라/투영/숨김 태그를 보존하고 파서가 생략한 카메라 없는 장면의 총수는 모른다고 기록한다", () => {
+  it("실제 VFF 장면의 카메라·투영·숨김 태그와 카메라 미설정 장면을 보존한다", () => {
     const model = vffModel();
-    expect(model.pages).toHaveLength(2);
+    expect(model.pages).toHaveLength(3);
     const manifest = expectOk(extractStudioBg3dSkpSceneManifest(model));
     expect(manifest.declaredUnits).toBe("Millimeter");
     expect(manifest.coordinates.linearUnit).toBe("inch");
-    expect(manifest.pages).toMatchObject({ total: 2, stored: 2, sourceTotal: null });
+    expect(manifest.pages).toMatchObject({ total: 3, stored: 3, sourceTotal: null });
+    expect(manifest.pages.items[2]).toMatchObject({ name: "카메라 없는 장면", eye: null });
     expect(manifest.pages.items[0]).toEqual({ key: "page:0", name: "원근 컷", eye: [100, -200, 300], target: [10, 20, 30], up: [0, 0, 1],
       fov: 47.5, fovBasis: "not-exposed", parallel: false, orthoHeight: 0, hiddenLayers: ["지붕"], savedStateFlags: "not-exposed", fieldPresence: "parser-values-may-include-defaults" });
     expect(manifest.pages.items[1]).toMatchObject({ parallel: true, orthoHeight: 144 });
     expect(manifest.tags.items.find(({ name }) => name === "지붕")).toMatchObject({ hidden: true, color: [10, 20, 30] });
     expect(manifest.instances.items[0]).toMatchObject({ layer: "지붕", hidden: true, properties: {}, dynamicPropertiesCoverage: "parse-stage-only" });
-    expect(manifest.diagnostics.map(({ code }) => code)).toContain("camera-less-pages-not-exposed");
+    expect(manifest.diagnostics.map(({ code }) => code)).not.toContain("camera-less-pages-not-exposed");
     expect(manifest.diagnostics.map(({ code }) => code)).toContain("scene-state-flags-unavailable");
     expect(manifest.diagnostics.map(({ code }) => code)).toContain("camera-fov-basis-not-exposed");
     expect(manifest.diagnostics.map(({ code }) => code)).toContain("dynamic-attributes-parse-stage-only");
@@ -366,6 +367,13 @@ describe("SKP manifest 신뢰 경계: 형식과 손실 정보 보존", () => {
 });
 
 describe("SKP manifest 신뢰 경계: 계약 일관성", () => {
+  it("저장된 1.3.0 manifest를 읽을 때 기존 파서 버전과 진단을 보존한다", () => {
+    const m = expectOk(extractStudioBg3dSkpSceneManifest(legacyModel()));
+    const stored = { ...m, parser: { name: "openskp", version: "1.3.0" },
+      diagnostics: [...m.diagnostics, { code: "camera-less-pages-not-exposed", path: "pages" }] };
+    expect(expectOk(parseStudioBg3dSkpSceneManifest(stored))).toEqual(stored);
+  });
+
   it("version/parser/좌표계/원본 버전의 변조나 임의 필드를 거부한다", () => {
     const m = expectOk(extractStudioBg3dSkpSceneManifest(vffModel()));
     const invalid: readonly unknown[] = [
@@ -379,10 +387,10 @@ describe("SKP manifest 신뢰 경계: 계약 일관성", () => {
 
   it("total/stored/sourceTotal과 실제 배열 길이는 서로 일치해야 한다", () => {
     const m = expectOk(extractStudioBg3dSkpSceneManifest(vffModel()));
-    for (const pages of [{ ...m.pages, total: 3 }, { ...m.pages, stored: 1 }, { ...m.pages, total: 1.5 }, { ...m.pages, sourceTotal: 2 }]) {
+    for (const pages of [{ ...m.pages, total: m.pages.total + 1 }, { ...m.pages, stored: 1 }, { ...m.pages, total: 1.5 }, { ...m.pages, sourceTotal: 2 }]) {
       expectFailure(parseStudioBg3dSkpSceneManifest({ ...m, pages }), "invalid-source");
     }
-    expectFailure(parseStudioBg3dSkpSceneManifest({ ...m, pages: { ...m.pages, total: 3 } }), "invalid-source", "pages");
+    expectFailure(parseStudioBg3dSkpSceneManifest({ ...m, pages: { ...m.pages, total: m.pages.total + 1 } }), "invalid-source", "pages");
     expectFailure(parseStudioBg3dSkpSceneManifest({ ...m, definitions: { total: 0, stored: 0, sourceTotal: null, items: [] } }), "invalid-source", "definitions");
   });
 
