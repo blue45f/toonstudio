@@ -1,5 +1,6 @@
 import { CANVAS_W } from "../studio-assets";
 import { buildStudioLiveAdjustmentRenderTree, isStudioLiveAdjustment, studioLiveAdjustmentRenderRevision, studioLiveAdjustmentObjectRevision, type StudioLiveAdjustmentRenderTree } from "../studio-live-adjustment";
+import { applyStudioBlendPreview } from "../studio-blend-preview";
 import { isAdjustmentEl } from "../layer/studio-adjustment-element-guard";
 import { StudioAdjustmentElLazyBoundary } from "./StudioAdjustmentElLazyBoundary";
 import { StudioLiveAdjustmentGroup } from "./StudioLiveAdjustmentGroup";
@@ -108,6 +109,7 @@ export function StudioCanvasViewportDocumentLayer({
   snapBoundFunc,
   startEditText,
   studioFilterPageComposite,
+  studioBlendPreview,
   studioFilterPreview,
   studioLiveGesturePreviewRenderPlan,
   studioRasterHiddenOperationIds,
@@ -133,13 +135,18 @@ export function StudioCanvasViewportDocumentLayer({
                 // Only this paint-time array may contain ephemeral Blob URLs. The authored
                 // `elements`, page history, autosave, revisions, and CRDT publisher continue to
                 // see stable work-asset URIs.
-                const canvasRenderElements: El[] = studioFilterPreview
-                  ? studioLiveGesturePreviewRenderPlan.elements.map((element) =>
-                      element.id === studioFilterPreview.elementId && element.type === "image"
-                        ? ({ ...element, ...studioFilterPreview.patch } as El)
-                        : element,
-                    )
-                  : [...studioLiveGesturePreviewRenderPlan.elements];
+                // 합성 모드 미리보기(studioBlendPreview)도 같은 자리에서 렌더용으로만
+                // blendMode를 갈아끼운다 — 필터 미리보기와 동일하게 문서에는 닿지 않는다.
+                const canvasRenderElements: El[] = applyStudioBlendPreview(
+                  studioFilterPreview
+                    ? studioLiveGesturePreviewRenderPlan.elements.map((element) =>
+                        element.id === studioFilterPreview.elementId && element.type === "image"
+                          ? ({ ...element, ...studioFilterPreview.patch } as El)
+                          : element,
+                      )
+                    : [...studioLiveGesturePreviewRenderPlan.elements],
+                  studioBlendPreview,
+                );
                 if (studioFilterPageComposite && studioFilterPreview?.elementId === studioFilterPageComposite.id) {
                   const overlay = { ...studioFilterPageComposite, ...studioFilterPreview.patch, locked: true, noClip: true };
                   const sourceId = studioFilterPreview.replacementSourceId;

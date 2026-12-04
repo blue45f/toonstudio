@@ -278,6 +278,7 @@ export function StudioCanvasViewportStageHost({
     snapBoundFunc: viewport.stableHandlers.snapBoundFunc,
     startEditText: viewport.stableHandlers.startEditText,
     studioFilterPageComposite: viewport.studioFilterPageComposite,
+    studioBlendPreview: viewport.studioBlendPreview,
     studioFilterPreview: viewport.studioFilterPreview,
     studioLiveGesturePreviewRenderPlan: live.studioLiveGesturePreviewRenderPlan,
     studioRasterHiddenOperationIds: viewport.studioRasterHiddenOperationIds,

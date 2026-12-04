@@ -430,6 +430,8 @@ export type StudioCuttoonEditorViewSessionRest = {
   studioFilterMaskMasterRenderElements: import("../studio-element-model").El[];
   studioFilterPreparationBusy: boolean;
   studioFilterPreview: import("../filter/studio-filter-menu").StudioFilterPreview | null;
+  studioBlendPreview: import("../studio-blend-preview").StudioBlendPreview | null;
+  setStudioBlendPreview: (preview: import("../studio-blend-preview").StudioBlendPreview | null) => void;
   studioFilterSession: { id: number; target: "image"; elementId: string; kind: import("../filter/studio-filter-menu").StudioFilterKind; initialDraft?: import("../filter/studio-filter-menu").StudioFilterDraft; selection?: import("../studio-selection-tools").PixelSelection; } | { id: number; target: "page-composite"; elementId: string; kind: import("../filter/studio-filter-menu").StudioFilterKind; initialDraft?: import("../filter/studio-filter-menu").StudioFilterDraft; image: import("../studio-element-model").ImageEl & import("../studio-element-model").El; plan: import("../render/studio-raster-edit-preparation").StudioEditableRasterCopyPlan; mutationTicket: import("../studio-editor-scope").StudioEditorMutationTicket; pageId: string; historyIndex: number; } | null;
   studioFilterSessionIdRef: import("react").RefObject<number>;
   studioFilterTargetLabel: import("../filter/studio-filter-target-presentation").StudioFilterTargetLabel;

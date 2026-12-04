@@ -98,6 +98,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     selectedId,
     sourceHydrationPending,
     stageRef,
+    studioBlendPreview,
     studioCrdtOperationSyncReady,
     studioFilterPageComposite,
     studioFilterPreview,
@@ -571,6 +572,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && isStudioSkiaDocumentFrontierReady({ operationSyncReady: studioCrdtOperationSyncReady, documentLocked: collaborationDocumentLocked })
     && !masterEditMode
     && (activePage.hideMaster || masterRenderEls.length === 0)
+    && studioBlendPreview === null
     && studioFilterPreview === null
     && studioFilterPageComposite === null
     && advancedFillPreview === null
@@ -728,6 +730,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && !collaborationDocumentUnavailable
     && canvasRotation === 0
     && !timelinePlaying
+    && studioBlendPreview === null
     && studioFilterPreview === null
     && studioFilterPageComposite === null
     && advancedFillPreview === null

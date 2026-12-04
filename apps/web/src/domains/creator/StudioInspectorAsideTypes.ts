@@ -47,6 +47,7 @@ import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "./studio-editor-
 import type { StudioEffectFavoriteState, StudioEffectId } from "./studio-effect-favorites";
 import type { El, ImageEl } from "./studio-element-model";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
+import type { StudioBlendPreview } from "./studio-blend-preview";
 import type { StudioFigmaSelectionLayoutPatch } from "./studio-figma-selection-ux";
 import type { HealCloneMode } from "./studio-heal-clone";
 import type { StudioInspectorLayout } from "./studio-inspector-layout";
@@ -569,6 +570,9 @@ export interface StudioInspectorAsideProps {
   extendedBlendMode: StudioExtendedBlendModeId;
   extendedBlendOpacity: number;
   extendedBlendUnavailableReason: string | null;
+  /** 합성 모드 목록 호버/포커스 실시간 미리보기 — 렌더용 일시 override, 문서 미변경. */
+  studioBlendPreview: StudioBlendPreview | null;
+  setStudioBlendPreview: (preview: StudioBlendPreview | null) => void;
   pathBooleanBusy: boolean;
   pathBooleanUnavailableReason: string | null;
   paperVectorRefinementBusy: boolean;
