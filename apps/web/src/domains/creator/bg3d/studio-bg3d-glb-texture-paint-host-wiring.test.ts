@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 const EDITOR = "apps/web/src/domains/creator/bg3d/useStudioBg3dEditor.ts";
 const HOOK = "apps/web/src/domains/creator/bg3d/useStudioBg3dGlbTexturePaintHost.ts";
 const MOUNT = "apps/web/src/domains/creator/bg3d/StudioBg3dGlbTexturePaintMount.tsx";
+const PANEL = "apps/web/src/domains/creator/bg3d/StudioBg3dGlbTexturePaintPanel.tsx";
 const SIDEBAR = "apps/web/src/domains/creator/bg3d/StudioBg3dEditorSidebar.tsx";
 const SCENE_GRAPH = "apps/web/src/domains/creator/bg3d/StudioBg3dEditorSceneGraph.tsx";
 
@@ -53,5 +54,27 @@ describe("bg3d glb texture paint host mount", () => {
     expect(mount).toContain("onPaintChange={paint.onPaintChange}");
     expect(mount).toContain('h.hideOnTab("models")');
     expect(mount).toContain("if (!paint?.instance) return null;");
+  });
+});
+
+describe("bg3d head paint model mount", () => {
+  it("mount shows the head model picker even without a selected model and wires the import path", () => {
+    const mount = read(MOUNT);
+    expect(mount).toContain("StudioBg3dHeadPaintModelSection");
+    expect(mount).toContain("listStudioBg3dHeadPaintModels()");
+    expect(mount).toContain("loadStudioBg3dHeadPaintModel(");
+    expect(mount).toContain("importMarketplaceModelFiles");
+    expect(mount).toContain("DEFAULT_BG3D_MODEL_RIGHTS");
+    expect(mount).toContain("머리·얼굴 그리기용 모델");
+    expect(mount).toContain("STUDIO_BG3D_HEAD_MODEL_GAP_NOTE");
+  });
+
+  it("panel has the toggleable face guide overlay", () => {
+    const panel = read(PANEL);
+    expect(panel).toContain("얼굴 가이드 보기");
+    expect(panel).toContain("얼굴 가이드 숨기기");
+    expect(panel).toContain("STUDIO_BG3D_FACE_GUIDE_LANDMARKS");
+    expect(panel).toContain('role="img"');
+    expect(panel).toContain("STUDIO_BG3D_FACE_GUIDE_NOTE");
   });
 });

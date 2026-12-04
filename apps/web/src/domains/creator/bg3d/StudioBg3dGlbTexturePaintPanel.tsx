@@ -17,6 +17,12 @@ import {
   STUDIO_BG3D_TEXTURE_PAINT_MAX_STROKES,
 } from "./studio-bg3d-texture-paint";
 import {
+  STUDIO_BG3D_FACE_GUIDE_LANDMARKS,
+  STUDIO_BG3D_FACE_GUIDE_NOTE,
+  STUDIO_BG3D_FACE_GUIDE_VIEWBOX,
+  studioBg3dFaceGuidePoint,
+} from "./studio-bg3d-face-guide";
+import {
   StudioBg3dGlbTexturePaintSurface,
   getStudioBg3dModelTexturePaintForTarget,
   resolveStudioBg3dGlbTexturePaintSize,
@@ -85,6 +91,12 @@ export function StudioBg3dGlbTexturePaintPanel({
 }: StudioBg3dGlbTexturePaintPanelProps) {
   const [redoStack, setRedoStack] = useState<readonly StudioBg3dTexturePaintStroke[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  /** 얼굴 가이드 표시 여부 — 화면에만 뜨고 그린 텍스처는 바꾸지 않는다. */
+  const [faceGuideVisible, setFaceGuideVisible] = useState(false);
+  const faceGuidePoints = STUDIO_BG3D_FACE_GUIDE_LANDMARKS.map(studioBg3dFaceGuidePoint);
+  const faceGuideEyePoints = faceGuidePoints.filter((point) => point.kind === "eye");
+  const faceGuideNosePoints = faceGuidePoints.filter((point) => point.kind === "nose");
+  const faceGuideMouthPoints = faceGuidePoints.filter((point) => point.kind === "mouth");
   const paint = instance.modelTexturePaint ?? null;
   const paintable = paintability?.status === "paintable";
   const targets = paintability?.targets ?? [];
@@ -257,6 +269,74 @@ export function StudioBg3dGlbTexturePaintPanel({
         심 보정: UV 경계를 넘는 획은 반대편에 이어 그리고, 아일랜드 경계는 {seamPasses}텍셀
         블리드로 메워요. 아일랜드를 건너는 드래그는 자동으로 끊어 번짐을 막아요.
       </p>
+
+      <div className="flex flex-col gap-1.5">
+        <button
+          type="button"
+          disabled={controlsDisabled}
+          aria-pressed={faceGuideVisible}
+          onClick={() => setFaceGuideVisible((visible) => !visible)}
+          className={cx(
+            CONTROL_BUTTON,
+            faceGuideVisible && "border-accent/50 bg-accent-soft text-accent",
+          )}
+        >
+          {faceGuideVisible ? "얼굴 가이드 숨기기" : "얼굴 가이드 보기"}
+        </button>
+        {faceGuideVisible ? (
+          <div className="rounded-md border border-line bg-card p-2">
+            <svg
+              viewBox={`0 0 ${STUDIO_BG3D_FACE_GUIDE_VIEWBOX.width} ${STUDIO_BG3D_FACE_GUIDE_VIEWBOX.height}`}
+              role="img"
+              aria-label="얼굴 영역 가이드: 눈·코·입 위치 참고 표시"
+              className="h-auto w-full text-fg-2"
+            >
+              <title>얼굴 영역 가이드</title>
+              <ellipse
+                cx="100"
+                cy="120"
+                rx="76"
+                ry="104"
+                fill="none"
+                stroke="currentColor"
+                strokeDasharray="4 3"
+              />
+              {faceGuideEyePoints.map((point) => (
+                <circle
+                  key={point.id}
+                  cx={point.x}
+                  cy={point.y}
+                  r="7"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                >
+                  <title>{point.labelKo}</title>
+                </circle>
+              ))}
+              <polyline
+                points={faceGuideNosePoints.map((point) => `${point.x},${point.y}`).join(" ")}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <polyline
+                points={faceGuideMouthPoints.map((point) => `${point.x},${point.y}`).join(" ")}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+              <text x="70" y="80" textAnchor="middle" fontSize="10" fill="currentColor">왼쪽 눈</text>
+              <text x="130" y="80" textAnchor="middle" fontSize="10" fill="currentColor">오른쪽 눈</text>
+              <text x="114" y="122" fontSize="10" fill="currentColor">코</text>
+              <text x="100" y="196" textAnchor="middle" fontSize="10" fill="currentColor">입</text>
+            </svg>
+            <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+              {STUDIO_BG3D_FACE_GUIDE_NOTE}
+            </p>
+          </div>
+        ) : null}
+      </div>
 
       <div className="flex items-center gap-1.5" role="group" aria-label="브러시 색상">
         {BRUSH_SWATCHES.map((swatch) => (
