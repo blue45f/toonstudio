@@ -161,16 +161,21 @@ export function StudioProjectLibraryManagementContent({
   // 형식 카드 넷과 샘플 접이, 예제 안내 패널은 이 상태에서 그리지 않는다. 같은 목적지가 /create·예제 카드에 있다.
   const listToolsVisible = viewCounts.active >= STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS;
   const firstWork = !hasPersonalResume && !recentOwnerWork ? (
-    <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="flex flex-col gap-4 rounded-2xl border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
-      <div className="min-w-0 space-y-1">
-        <h2 id="studio-library-first-work-title" className="text-base font-semibold text-fg">{bi("세로 웹툰 캔버스를 바로 열어요", "Open a vertical webtoon canvas")}</h2>
-        <p className="text-sm text-fg-2">{bi("이 브라우저에 저장된 새 작품으로 열려요.", "It opens as a new work saved in this browser.")}</p>
-        {quickDraw.state === "blocked" ? (
-          <p role="alert" className="text-xs text-fg-2">
-            {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
-            <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="font-semibold text-accent underline underline-offset-4">{bi("저장 없이 그리기", "Draw without saving")}</Link>
-          </p>
-        ) : null}
+    <section aria-labelledby="studio-library-first-work-title" data-studio-first-work="true" className="studio-vivid-first-work flex flex-col gap-4 rounded-2xl border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-6">
+      <div className="flex min-w-0 items-center gap-4">
+        <div className="studio-vivid-first-emblem hidden shrink-0 sm:grid" aria-hidden="true">
+          <img src="/assets/studio/vibrant-sprites/emblem-studio.webp" alt="" loading="eager" decoding="async" />
+        </div>
+        <div className="min-w-0 space-y-1">
+          <h2 id="studio-library-first-work-title" className="text-base font-semibold text-fg">{bi("세로 웹툰 캔버스를 바로 열어요", "Open a vertical webtoon canvas")}</h2>
+          <p className="text-sm text-fg-2">{bi("이 브라우저에 저장된 새 작품으로 열려요.", "It opens as a new work saved in this browser.")}</p>
+          {quickDraw.state === "blocked" ? (
+            <p role="alert" className="text-xs text-fg-2">
+              {bi("이 브라우저에 새 작품을 저장하지 못했어요.", "Couldn't save a new work in this browser.")}{" "}
+              <Link href={STUDIO_QUICK_START_UNSAVED_HREF} className="font-semibold text-accent underline underline-offset-4">{bi("저장 없이 그리기", "Draw without saving")}</Link>
+            </p>
+          ) : null}
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
         <Link
@@ -181,7 +186,7 @@ export function StudioProjectLibraryManagementContent({
           onTouchStart={quickDraw.warm}
           aria-busy={quickDraw.state === "starting" ? true : undefined}
           data-studio-library-quick-draw="true"
-          className={buttonClass({ size: "lg", className: "min-h-12 rounded-lg font-semibold" })}
+          className={buttonClass({ size: "lg", className: "fx-sheen min-h-12 rounded-lg font-semibold" })}
         >
           {bi("바로 그리기", "Start drawing")}
           <ArrowRight size={16} aria-hidden="true" />

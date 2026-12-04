@@ -1,23 +1,89 @@
-/* 공개 홈(/) "10초 직접 해 보기" 스케치 패드.
- * 종이 색은 원고 종이를 흉내 내는 고정 oklch 값이고, 나머지는 의미 토큰만 쓴다.
- * 홈 밴드는 어두운 무대(--rd-art-scrim) 위라 글자는 --rd-on-art 계열을 쓴다.
+/* 공개 홈(/) "10초 직접 해 보기" 컬러 잉크 스케치 패드.
+ * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지.
  */
 
 .hip-pad-demo {
-  --hip-paper: oklch(0.982 0.007 86);
-  --hip-paper-border: color-mix(in oklch, var(--rd-on-art) 26%, transparent);
+  --hip-paper: oklch(0.985 0.006 86);
+  --hip-paper-border: color-mix(in oklch, var(--rd-on-art) 28%, transparent);
   --hip-ink: oklch(0.2 0.015 68);
   --hip-ink-soft: oklch(0.42 0.015 68);
+  --hip-pigment-vermilion: oklch(0.62 0.19 30);
+  --hip-pigment-cobalt: oklch(0.55 0.16 242);
+  --hip-pigment-emerald: oklch(0.56 0.15 158);
+  --hip-active-ring: var(--hip-pigment-vermilion);
   --hip-redline: var(--color-bad, var(--color-accent));
   display: grid;
   gap: 0.75rem;
   min-inline-size: 0;
+  padding: clamp(0.875rem, 2vw, 1.25rem);
+  border-radius: 1.5rem;
+  border: 1px solid color-mix(in oklch, var(--hip-active-ring) 46%, var(--hip-paper-border));
+  background:
+    radial-gradient(95% 95% at 0% 0%, color-mix(in oklch, var(--hip-active-ring) 18%, transparent), transparent 62%),
+    color-mix(in oklch, var(--rd-on-art) 6%, var(--rd-art-scrim));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--rd-on-art) 14%, transparent),
+    0 22px 44px -22px color-mix(in oklch, var(--rd-art-scrim) 90%, transparent);
+}
+
+.hip-pad-demo[data-active-pigment="vermilion"] { --hip-active-ring: oklch(0.72 0.18 32); }
+.hip-pad-demo[data-active-pigment="cobalt"] { --hip-active-ring: oklch(0.74 0.15 242); }
+.hip-pad-demo[data-active-pigment="emerald"] { --hip-active-ring: oklch(0.76 0.155 158); }
+.hip-pad-demo[data-active-pigment="ink"] { --hip-active-ring: oklch(0.84 0.04 76); }
+
+.hip-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.hip-swatch {
+  --swatch-color: var(--hip-pigment-vermilion);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.8rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--rd-on-art) 22%, transparent);
+  background: color-mix(in oklch, var(--rd-art-scrim) 72%, transparent);
+  color: color-mix(in oklch, var(--rd-on-art) 84%, transparent);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    scale var(--motion-press, 110ms) var(--ease-out-expo),
+    border-color var(--motion-fast, 140ms) ease,
+    background-color var(--motion-fast, 140ms) ease;
+}
+
+.hip-swatch[data-pigment="vermilion"] { --swatch-color: oklch(0.68 0.185 32); }
+.hip-swatch[data-pigment="cobalt"] { --swatch-color: oklch(0.68 0.15 242); }
+.hip-swatch[data-pigment="emerald"] { --swatch-color: oklch(0.72 0.155 158); }
+.hip-swatch[data-pigment="ink"] { --swatch-color: oklch(0.32 0.015 68); }
+
+.hip-swatch[aria-pressed="true"] {
+  border-color: var(--hip-active-ring);
+  background: color-mix(in oklch, var(--hip-active-ring) 22%, var(--rd-art-scrim));
+  color: var(--rd-on-art);
+}
+
+.hip-swatch:active { scale: 0.96; }
+
+.hip-swatch-dot {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: 999px;
+  background: var(--swatch-color);
+  border: 1.5px solid color-mix(in oklch, var(--rd-on-art) 52%, transparent);
 }
 
 .hip-pad-frame {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--hip-paper-border);
+  border: 1.5px solid color-mix(in oklch, var(--hip-active-ring) 52%, var(--hip-paper-border));
   border-radius: 1rem;
   background: var(--hip-paper);
 }
@@ -33,12 +99,10 @@
   cursor: crosshair;
 }
 
-/* 손가락은 "여기서 그려 보기"를 누르기 전까지 페이지를 스크롤한다. */
 @media (pointer: coarse) {
   .hip-pad-canvas:not([data-touch-draw="armed"]) { touch-action: pan-y; }
 }
 
-/* 안내 글은 마우스·펜 화면에서만. 손가락 화면에서는 "여기서 그려 보기" 단추가 그 자리를 맡는다. */
 .hip-pad-hint {
   position: absolute;
   inset: 0;
@@ -62,7 +126,7 @@
   gap: 0.5rem;
   padding-inline: 1.25rem;
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: 0.65rem;
   background: var(--hip-ink);
   color: var(--hip-paper);
   font: inherit;
@@ -76,10 +140,8 @@
 }
 
 .hip-pad-arm:active { scale: 0.97; }
-/* 사이트 공통 버튼 줄바꿈 규칙과 무관하게 한 줄로 둔다. */
 .hip-pad-arm__label { white-space: nowrap; }
 
-/* 마우스·펜이 있는 화면에서는 바로 그리므로 켜는 단추가 필요 없다. */
 @media (hover: hover) and (pointer: fine) {
   .hip-pad-arm,
   .hip-pad-action--touch { display: none; }
@@ -88,8 +150,8 @@
 
 .hip-pad-meta {
   margin: 0;
-  color: color-mix(in oklch, var(--rd-on-art) 76%, transparent);
-  font-size: 0.9375rem;
+  color: color-mix(in oklch, var(--rd-on-art) 78%, transparent);
+  font-size: 0.9rem;
   line-height: 1.5;
   word-break: keep-all;
 }
@@ -108,20 +170,26 @@
   gap: 0.4rem;
   padding-inline: 1rem;
   border: 1px solid color-mix(in oklch, var(--rd-on-art) 28%, transparent);
-  border-radius: 0.5rem;
-  background: transparent;
+  border-radius: 0.65rem;
+  background: color-mix(in oklch, var(--rd-art-scrim) 64%, transparent);
   color: var(--rd-on-art);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: 0.9rem;
   font-weight: 600;
   touch-action: manipulation;
   cursor: pointer;
   transition: scale var(--motion-press, 120ms) var(--ease-out-expo), border-color var(--motion-fast, 140ms) ease;
 }
 
+.hip-pad-action--sample {
+  border-color: color-mix(in oklch, var(--hip-active-ring) 62%, transparent);
+  background: color-mix(in oklch, var(--hip-active-ring) 18%, var(--rd-art-scrim));
+}
+
 .hip-pad-action:active { scale: 0.97; }
 .hip-pad-action[aria-disabled="true"] { opacity: 0.55; cursor: default; }
 
+.hip-swatch:focus-visible,
 .hip-pad-arm:focus-visible,
 .hip-pad-action:focus-visible {
   outline: 2px solid var(--rd-on-art);
@@ -129,20 +197,26 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .hip-swatch:hover,
   .hip-pad-action:hover { border-color: var(--rd-on-art); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hip-swatch,
   .hip-pad-arm,
   .hip-pad-action { transition: none; }
+  .hip-swatch:active,
   .hip-pad-arm:active,
   .hip-pad-action:active { scale: none; }
 }
 
 @media (forced-colors: active) {
+  .hip-pad-demo,
+  .hip-swatch,
   .hip-pad-frame,
   .hip-pad-action,
-  .hip-pad-arm { border: 1px solid CanvasText; }
+  .hip-pad-arm { border: 1px solid CanvasText; box-shadow: none; }
+  .hip-swatch:focus-visible,
   .hip-pad-arm:focus-visible,
   .hip-pad-action:focus-visible { outline: 2px solid Highlight; }
 }
