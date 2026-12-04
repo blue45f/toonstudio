@@ -66,6 +66,12 @@ import {
   type StudioMannequinHandSide,
 } from "./studio-mannequin-hand-presets";
 import {
+  createStudioMannequinMultiHandSelection,
+  resolveStudioMannequinMultiHandTargets,
+  STUDIO_MANNEQUIN_MULTI_HAND_TARGET_LABELS,
+  type StudioMannequinHandTargetId,
+} from "./studio-mannequin-multi-hand";
+import {
   STUDIO_MANNEQUIN_TIME_OF_DAY_LABELS,
   applyStudioMannequinTimeOfDay,
   createStudioMannequinLightingRig,
@@ -121,6 +127,26 @@ export interface StudioMagicPoserScene {
     side: "left" | "right",
     curls: Partial<Record<StudioMannequinFingerName, number>>,
   ) => void;
+  /**
+   * 상대 인형이 있으면 true. 손 탭에 상대 손 동시 적용 선택을 표시한다.
+   * 호스트가 없으면 상대 손 선택은 나오지 않는다(기존 동작 유지).
+   */
+  readonly hasPartnerFigure?: boolean;
+  /**
+   * 상대 손에 프리셋을 한 번에 적용한다(다중 손 동시 조절). 상대가 없으면
+   * false를 돌린다. 호스트가 되돌리기 1단계를 함께 기록한다.
+   */
+  readonly applyHandPresetToPartner?: (
+    preset: StudioMannequinHandPreset,
+    sides: readonly StudioMannequinHandSide[],
+    mirrored: boolean,
+  ) => boolean;
+  /** 상대 손가락 하나의 컬을 바꾼다(슬라이더). 상대가 없으면 false. */
+  readonly setPartnerFingerCurl?: (
+    side: StudioMannequinHandSide,
+    finger: StudioHandFingerName,
+    value: number,
+  ) => boolean;
   /**
    * 라이팅 스튜디오 릭(MP3)을 실제 뷰포트 조명으로 교체한다. 실제 씬 핸들의
    * `setLightingRig`를 그대로 넘기면 됩니다. 없으면 릭은 패널 상태와
@@ -294,7 +320,7 @@ export function StudioMagicPoserPanel({
   const [historySnapshot, setHistorySnapshot] =
     useState<StudioPoseHistory>(historyRef.current);
   const historyGestureRecordedRef = useRef(false);
-  const [lastHand, setLastHand] = useState<{ name: string; side: StudioMannequinHandSide | "both"; mirrored: boolean } | null>(null);
+  const [lastHand, setLastHand] = useState<{ name: string; side: StudioMannequinHandSide | "both"; mirrored: boolean; partnerSides: readonly StudioMannequinHandSide[] } | null>(null);
 
   // MP1 손
   const [handQuery, setHandQuery] = useState("");
@@ -302,6 +328,35 @@ export function StudioMagicPoserPanel({
   const [handSide, setHandSide] = useState<StudioMannequinHandSide>("right");
   const [handBoth, setHandBoth] = useState(false);
   const [handMirrored, setHandMirrored] = useState(false);
+  // 다중 손 동시 조절 — 상대 손에도 같은 손 모양을 한 번에 적용한다.
+  // 상대가 없을 때는 비어 있고 UI도 나오지 않는다.
+  const [partnerHandTargets, setPartnerHandTargets] = useState<
+    ReadonlySet<StudioMannequinHandTargetId>
+  >(() => new Set());
+  const hasPartnerFigure = scene?.hasPartnerFigure === true;
+  /** 지금 적용 대상인 손 모델(주인공 선택 + 상대 선택). 상대가 없으면 주인공만. */
+  const selectedHandTargets = useMemo(
+    () =>
+      resolveStudioMannequinMultiHandTargets(
+        createStudioMannequinMultiHandSelection([
+          ...(handBoth
+            ? (["lead-left", "lead-right"] as const)
+            : ([`lead-${handSide}`] as const)),
+          ...partnerHandTargets,
+        ]),
+        hasPartnerFigure,
+      ),
+    [handBoth, handSide, hasPartnerFigure, partnerHandTargets],
+  );
+
+  function togglePartnerHandTarget(target: StudioMannequinHandTargetId): void {
+    setPartnerHandTargets((previous) => {
+      const next = new Set(previous);
+      if (next.has(target)) next.delete(target);
+      else next.add(target);
+      return next;
+    });
+  }
   const [handFavorites, setHandFavorites] = useState<string[]>(() =>
     readMannequinHandPresetFavorites(),
   );
@@ -419,7 +474,10 @@ export function StudioMagicPoserPanel({
 
   function handleApplyHandPreset(preset: StudioMannequinHandPreset): void {
     pushPoseHistory();
-    setLastHand({ name: preset.name, side: handBoth ? "both" : handSide, mirrored: handMirrored && (handBoth || handSide === "right") });
+    const partnerSides = selectedHandTargets
+      .filter((target) => target.startsWith("partner-"))
+      .map((target) => (target === "partner-left" ? "left" : "right") as StudioMannequinHandSide);
+    setLastHand({ name: preset.name, side: handBoth ? "both" : handSide, mirrored: handMirrored && (handBoth || handSide === "right"), partnerSides });
     setHandRecent(recordMannequinHandPresetRecent(preset.id));
     setCurlsBySide((previous) => handBoth ? { left: preset.curl, right: preset.curl } : { ...previous, [handSide]: preset.curl });
     if (!scene) return;
@@ -437,6 +495,10 @@ export function StudioMagicPoserPanel({
       for (const [jointId, rotation] of Object.entries(applied.angles)) {
         if (rotation) scene.setJointRotation(jointId as StudioMannequinJointId, rotation);
       }
+    }
+    // 상대 손은 호스트가 손 상태·포즈 관절을 한 번에 바꾸고 1단계로 기록한다.
+    if (partnerSides.length > 0) {
+      scene.applyHandPresetToPartner?.(preset, partnerSides, handMirrored);
     }
     resetHistoryGesture();
   }
@@ -462,6 +524,12 @@ export function StudioMagicPoserPanel({
     // 프리셋 선택 여부와 무관하게 손가락 관절은 항상 실제 형상에 반영한다.
     for (const side of sides) {
       scene.setFingerCurls?.(side, { [finger]: curl });
+    }
+    // 고른 상대 손에도 같은 컬을 한 번에 반영한다.
+    for (const target of selectedHandTargets) {
+      if (target === "partner-left" || target === "partner-right") {
+        scene.setPartnerFingerCurl?.(target === "partner-left" ? "left" : "right", finger, curl);
+      }
     }
   }
 
@@ -607,6 +675,9 @@ export function StudioMagicPoserPanel({
               { ko: "손 모양 카드를 클릭하면 3D 손에 바로 적용돼요 (실시간 미리보기).", en: "Click a hand card to apply it to the 3D hand instantly." },
               { ko: "왼손, 오른손, 양손을 선택하세요. 좌우 미러를 켜면 오른손목 각도를 반사해요.", en: "Select the left, right or both hands. Mirror reflects the right wrist angle." },
               { ko: "손가락 슬라이더 5개로 굽힘을 미세 조절할 수 있어요.", en: "Fine-tune each finger with the five curl sliders." },
+              ...(hasPartnerFigure
+                ? [{ ko: "상대가 있으면 상대 왼손·오른손에도 같은 손 모양을 한 번에 적용할 수 있어요.", en: "When a partner figure is present, you can apply the same hand shape to the partner hands at once." }]
+                : []),
             ]}
           />
           <StudioSectionHeader
@@ -627,6 +698,17 @@ export function StudioMagicPoserPanel({
               좌우 미러
             </StudioToggleChip>
           </div>
+          {hasPartnerFigure ? (
+            <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="상대 손 동시 적용">
+              <span className="text-[0.68rem] font-bold text-fg-2">상대 손에도 함께 적용</span>
+              <StudioToggleChip active={partnerHandTargets.has("partner-left")} onClick={() => togglePartnerHandTarget("partner-left")}>
+                {STUDIO_MANNEQUIN_MULTI_HAND_TARGET_LABELS["partner-left"]}
+              </StudioToggleChip>
+              <StudioToggleChip active={partnerHandTargets.has("partner-right")} onClick={() => togglePartnerHandTarget("partner-right")}>
+                {STUDIO_MANNEQUIN_MULTI_HAND_TARGET_LABELS["partner-right"]}
+              </StudioToggleChip>
+            </div>
+          ) : null}
           <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="손 프리셋 카테고리">
             <StudioToggleChip active={handCategory === "all"} onClick={() => setHandCategory("all")}>
               전체
@@ -715,7 +797,12 @@ export function StudioMagicPoserPanel({
           )}
           <p role="status" className="mt-2 text-[0.66rem] text-fg-3">
             {lastHand
-              ? frozenStatus4Text("studio.frozenStatus4.magic.handApplied", { name: lastHand.name, side: lastHand.side === "both" ? frozenStatus4Text("studio.frozenStatus4.magic.sideBoth", "양손") : lastHand.side === "left" ? frozenStatus4Text("studio.frozenStatus4.magic.sideLeft", "왼손") : frozenStatus4Text("studio.frozenStatus4.magic.sideRight", "오른손"), mirror: lastHand.mirrored ? frozenStatus4Text("studio.frozenStatus4.magic.mirrorFragment", " · 미러") : "" }, "적용된 손: {name} · {side}{mirror}")
+              ? frozenStatus4Text("studio.frozenStatus4.magic.handApplied", { name: lastHand.name, side: [
+                  lastHand.side === "both" ? frozenStatus4Text("studio.frozenStatus4.magic.sideBoth", "양손") : lastHand.side === "left" ? frozenStatus4Text("studio.frozenStatus4.magic.sideLeft", "왼손") : frozenStatus4Text("studio.frozenStatus4.magic.sideRight", "오른손"),
+                  ...(lastHand.partnerSides.length === 0
+                    ? []
+                    : [`상대 ${lastHand.partnerSides.length === 2 ? frozenStatus4Text("studio.frozenStatus4.magic.sideBoth", "양손") : lastHand.partnerSides[0] === "left" ? frozenStatus4Text("studio.frozenStatus4.magic.sideLeft", "왼손") : frozenStatus4Text("studio.frozenStatus4.magic.sideRight", "오른손")}`]),
+                ].join(" + "), mirror: lastHand.mirrored ? frozenStatus4Text("studio.frozenStatus4.magic.mirrorFragment", " · 미러") : "" }, "적용된 손: {name} · {side}{mirror}")
               : frozenStatus4Text("studio.frozenStatus4.magic.handNone", "아직 적용된 손 프리셋이 없어요. 카드를 클릭해 보세요.")}
           </p>
           <div className="mt-2 space-y-1" onPointerDownCapture={resetHistoryGesture}>

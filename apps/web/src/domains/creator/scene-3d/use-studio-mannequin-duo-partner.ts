@@ -36,6 +36,21 @@ import {
   type StudioMannequinPose,
 } from "./studio-mannequin-poses";
 import {
+  applyStudioMannequinHandPresetToTargets,
+  type StudioMannequinHandTargetId,
+} from "./studio-mannequin-multi-hand";
+import {
+  clampStudioMannequinFingerPose,
+  clampStudioMannequinJointRotation,
+  studioMannequinFingerPoseFromCurls,
+} from "./studio-mannequin-model";
+import {
+  clampStudioHandCurlValue,
+  type StudioHandFingerName,
+  type StudioMannequinHandPreset,
+  type StudioMannequinHandSide,
+} from "./studio-mannequin-hand-presets";
+import {
   createStudioPoseHistory,
   describeStudioPoseHistory,
   recordStudioPoseHistory,
@@ -89,6 +104,20 @@ export function createStudioMannequinDuoPartner(
   });
 }
 
+/** 상대의 현재 손 상태. 명시적 상태가 없으면 라이브러리 프리셋, 둘 다 없으면 기본 손. */
+function resolvePartnerHands(partner: StudioMannequinPersistentPartner): StudioMannequinHandState {
+  return (
+    partner.hands ??
+    (partner.handPresetId
+      ? resolveStudioMannequinLibraryHandState(partner.handPresetId)
+      : undefined) ?? {
+      fingerPose: clampStudioMannequinFingerPose(undefined),
+      leftSplayDeg: {},
+      rightSplayDeg: {},
+    }
+  );
+}
+
 export interface StudioMannequinDuoPartnerOptions {
   readonly sceneRef: { readonly current: StudioMannequinSceneHandle | null };
   /**
@@ -124,6 +153,27 @@ export interface StudioMannequinDuoPartnerController {
     resolvePose: (partner: StudioMannequinPersistentPartner) => StudioMannequinPose,
     handPresetId?: string,
   ) => boolean;
+  /**
+   * 상대 손에 프리셋을 한 번에 적용한다(다중 손 동시 조절). 손가락 컬·벌림은
+   * 상대 손 상태에, 손목 각도는 상대 포즈 관절에 싣고 1단계로 기록한다.
+   * 상대가 없으면 false.
+   */
+  readonly applyHandPresetToPartner: (
+    preset: StudioMannequinHandPreset,
+    sides: readonly StudioMannequinHandSide[],
+    mirrored: boolean,
+  ) => boolean;
+  /**
+   * 상대 손가락 하나의 컬을 바꾼다(슬라이더). 드래그 1회는 1단계로 기록한다.
+   * 상대가 없으면 false.
+   */
+  readonly setPartnerFingerCurl: (
+    side: StudioMannequinHandSide,
+    finger: StudioHandFingerName,
+    value: number,
+  ) => boolean;
+  /** 손가락 컬 드래그가 끝나면 다음 드래그의 되돌리기 기록을 새로 시작한다. */
+  readonly resetPartnerHandHistoryGesture: () => void;
   /** 불러오기·가져오기 — 히스토리 없이 상대를 통째로 바꾼다(null 이면 1인). */
   readonly restorePartner: (
     partner: StudioMannequinPersistentPartner | null,
@@ -148,10 +198,14 @@ export function useStudioMannequinDuoPartner(
   const activeFigureRef = useRef<StudioMannequinFigureId>("lead");
   const historyRef = useRef(createStudioPoseHistory<StudioMannequinPersistentPartner>());
   const [historySnapshot, setHistorySnapshot] = useState(historyRef.current);
+  /** 손가락 컬 드래그 1회를 1단계로 묶는 플래그. 호스트가 제스처 시작에 리셋한다. */
+  const partnerHandHistoryGestureRef = useRef(false);
   const specCacheRef = useRef<{
     readonly params: StudioMannequinBodyParams;
     readonly spec: StudioMannequinSpec;
     readonly handPresetId?: string;
+    /** 명시적 손 상태(다중 손 조절). 참조가 바뀌면 스펙을 다시 만든다. */
+    readonly explicitHands?: StudioMannequinHandState;
     readonly hands?: StudioMannequinHandState;
   } | null>(null);
 
@@ -163,10 +217,11 @@ export function useStudioMannequinDuoPartner(
         return;
       }
       let cached = specCacheRef.current;
-      if (!cached || !haveSameStudioMannequinBodyParams(cached.params, next.params) || cached.handPresetId !== next.handPresetId) {
-        const hands = next.handPresetId ? resolveStudioMannequinLibraryHandState(next.handPresetId) : undefined;
+      if (!cached || !haveSameStudioMannequinBodyParams(cached.params, next.params) || cached.handPresetId !== next.handPresetId || cached.explicitHands !== next.hands) {
+        // 명시적 손 상태가 있으면 라이브러리 프리셋보다 우선한다.
+        const hands = next.hands ?? (next.handPresetId ? resolveStudioMannequinLibraryHandState(next.handPresetId) : undefined);
         cached = {
-          params: next.params, handPresetId: next.handPresetId, hands,
+          params: next.params, handPresetId: next.handPresetId, explicitHands: next.hands, hands,
           spec: buildStudioMannequinSpec(next.params, hands?.fingerPose),
         };
         specCacheRef.current = cached;
@@ -208,7 +263,17 @@ export function useStudioMannequinDuoPartner(
       }
       historyRef.current = recordStudioPoseHistory(historyRef.current, current);
       setHistorySnapshot(historyRef.current);
-      commitPartner({ ...current, pose: nextPose, ...(nextHandPresetId ? { handPresetId: nextHandPresetId } : {}) }, true);
+      // 라이브러리 프리셋이 바뀌면 손별 명시 상태는 더 이상 손을 설명하지 않으니 버린다.
+      const handsChanged = nextHandPresetId !== current.handPresetId;
+      commitPartner(
+        {
+          ...current,
+          pose: nextPose,
+          ...(nextHandPresetId ? { handPresetId: nextHandPresetId } : {}),
+          ...(handsChanged ? { hands: undefined } : {}),
+        },
+        true,
+      );
     },
     [commitPartner, groundPose, pushToScene, sceneRef],
   );
@@ -258,6 +323,95 @@ export function useStudioMannequinDuoPartner(
       return true;
     },
     [editPartnerPose],
+  );
+
+  /** 손가락 컬 드래그 1회를 되돌리기 1단계로 묶는다. */
+  const recordPartnerHandHistoryOncePerGesture = useCallback(() => {
+    if (partnerHandHistoryGestureRef.current) return;
+    const current = partnerRef.current;
+    if (!current) return;
+    partnerHandHistoryGestureRef.current = true;
+    historyRef.current = recordStudioPoseHistory(historyRef.current, current);
+    setHistorySnapshot(historyRef.current);
+  }, []);
+
+  const resetPartnerHandHistoryGesture = useCallback(() => {
+    partnerHandHistoryGestureRef.current = false;
+  }, []);
+
+  /**
+   * 상대 손에 프리셋을 한 번에 적용한다(다중 손 동시 조절). 컬·벌림은 손 상태에,
+   * 손목 각도는 상대 포즈 관절에 싣고 1단계로 기록한다. 손별 상태가 생기면
+   * 양손 공용 프리셋 ID는 더 이상 손을 설명하지 않으니 버린다.
+   */
+  const applyHandPresetToPartner = useCallback(
+    (preset: StudioMannequinHandPreset, sides: readonly StudioMannequinHandSide[], mirrored: boolean): boolean => {
+      const current = partnerRef.current;
+      if (!current || sides.length === 0) return false;
+      const targets: readonly StudioMannequinHandTargetId[] = sides.map((side) =>
+        side === "left" ? "partner-left" : "partner-right",
+      );
+      const plan = applyStudioMannequinHandPresetToTargets(preset, targets, mirrored);
+      const baseHands = resolvePartnerHands(current);
+      let nextFingerPose = baseHands.fingerPose;
+      let nextLeftSplay = baseHands.leftSplayDeg;
+      let nextRightSplay = baseHands.rightSplayDeg;
+      let nextPose = current.pose;
+      for (const entry of plan) {
+        const patch = studioMannequinFingerPoseFromCurls({ [entry.side]: entry.curl })[entry.side];
+        nextFingerPose = {
+          ...nextFingerPose,
+          [entry.side]: { ...nextFingerPose[entry.side], ...patch },
+        };
+        const nextSplay = {
+          ...(entry.side === "left" ? nextLeftSplay : nextRightSplay),
+          ...entry.splayDeg,
+        };
+        if (entry.side === "left") nextLeftSplay = nextSplay;
+        else nextRightSplay = nextSplay;
+        const jointId = entry.side === "left" ? "leftHand" : "rightHand";
+        const wrist = entry.angles[jointId];
+        if (wrist) {
+          nextPose = normalizeStudioMannequinPose({
+            joints: { ...nextPose.joints, [jointId]: clampStudioMannequinJointRotation(jointId, wrist) },
+            pelvisOffset: nextPose.pelvisOffset,
+          });
+        }
+      }
+      const nextHands: StudioMannequinHandState = Object.freeze({
+        fingerPose: clampStudioMannequinFingerPose(nextFingerPose),
+        leftSplayDeg: nextLeftSplay,
+        rightSplayDeg: nextRightSplay,
+      });
+      historyRef.current = recordStudioPoseHistory(historyRef.current, current);
+      setHistorySnapshot(historyRef.current);
+      commitPartner({ ...current, hands: nextHands, handPresetId: undefined, pose: nextPose }, true);
+      return true;
+    },
+    [commitPartner],
+  );
+
+  /** 상대 손가락 하나의 컬을 바꾼다(슬라이더). 드래그 1회는 1단계로 기록한다. */
+  const setPartnerFingerCurl = useCallback(
+    (side: StudioMannequinHandSide, finger: StudioHandFingerName, value: number): boolean => {
+      const current = partnerRef.current;
+      if (!current) return false;
+      const baseHands = resolvePartnerHands(current);
+      const patch = studioMannequinFingerPoseFromCurls({
+        [side]: { [finger]: clampStudioHandCurlValue(value) },
+      })[side];
+      const nextHands: StudioMannequinHandState = Object.freeze({
+        ...baseHands,
+        fingerPose: clampStudioMannequinFingerPose({
+          ...baseHands.fingerPose,
+          [side]: { ...baseHands.fingerPose[side], ...patch },
+        }),
+      });
+      recordPartnerHandHistoryOncePerGesture();
+      commitPartner({ ...current, hands: nextHands, handPresetId: undefined }, true);
+      return true;
+    },
+    [commitPartner, recordPartnerHandHistoryOncePerGesture],
   );
 
   const restorePartner = useCallback(
@@ -314,6 +468,9 @@ export function useStudioMannequinDuoPartner(
       setActiveFigure,
       placeDuo,
       applyPoseToPartner,
+      applyHandPresetToPartner,
+      setPartnerFingerCurl,
+      resetPartnerHandHistoryGesture,
       restorePartner,
       removePartner,
       undoPartner,
@@ -323,6 +480,7 @@ export function useStudioMannequinDuoPartner(
     }),
     [
       activeFigure,
+      applyHandPresetToPartner,
       applyPoseToPartner,
       attachScene,
       frameBoth,
@@ -332,8 +490,10 @@ export function useStudioMannequinDuoPartner(
       placement,
       redoPartner,
       removePartner,
+      resetPartnerHandHistoryGesture,
       restorePartner,
       setActiveFigure,
+      setPartnerFingerCurl,
       undoPartner,
     ],
   );

@@ -103,6 +103,53 @@ describe("StudioMagicPoserPanel", () => {
     expect(scene.setJointRotation).toHaveBeenCalled();
   });
 
+  it("상대가 없으면 상대 손 선택이 나오지 않는다 (다중 손)", () => {
+    const scene = createSceneStub();
+    render(<StudioMagicPoserPanel scene={scene} />);
+    fireEvent.click(screen.getByRole("button", { name: "손" }));
+    expect(screen.queryByRole("button", { name: "상대 왼손" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "상대 오른손" })).toBeNull();
+  });
+
+  it("상대 손을 고르면 프리셋이 주인공 손과 상대 손에 한 번에 적용된다 (다중 손)", () => {
+    const scene = {
+      ...createSceneStub(),
+      hasPartnerFigure: true,
+      applyHandPresetToPartner: vi.fn<() => boolean>(() => true),
+      setPartnerFingerCurl: vi.fn<() => boolean>(() => true),
+      setFingerCurls: vi.fn(),
+      setFingerSpread: vi.fn(),
+    };
+    render(<StudioMagicPoserPanel scene={scene} />);
+    fireEvent.click(screen.getByRole("button", { name: "손" }));
+    fireEvent.click(screen.getByRole("button", { name: "상대 오른손" }));
+    fireEvent.click(screen.getByRole("button", { name: "주먹" }));
+    // 주인공 오른손은 기존 경로로, 상대 오른손은 한 번의 호출로 적용된다.
+    expect(scene.setJointRotation).toHaveBeenCalledWith("rightHand", expect.any(Array));
+    expect(scene.applyHandPresetToPartner).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: "fist" }),
+      ["right"],
+      false,
+    );
+  });
+
+  it("상대 손을 고르면 손가락 컬 슬라이더도 상대 손에 함께 반영된다 (다중 손)", () => {
+    const scene = {
+      ...createSceneStub(),
+      hasPartnerFigure: true,
+      applyHandPresetToPartner: vi.fn<() => boolean>(() => true),
+      setPartnerFingerCurl: vi.fn<() => boolean>(() => true),
+      setFingerCurls: vi.fn(),
+      setFingerSpread: vi.fn(),
+    };
+    render(<StudioMagicPoserPanel scene={scene} />);
+    fireEvent.click(screen.getByRole("button", { name: "손" }));
+    fireEvent.click(screen.getByRole("button", { name: "상대 왼손" }));
+    fireEvent.change(screen.getByLabelText(/검지/), { target: { value: "50" } });
+    expect(scene.setFingerCurls).toHaveBeenLastCalledWith("right", { index: 50 });
+    expect(scene.setPartnerFingerCurl).toHaveBeenCalledWith("left", "index", 50);
+  });
+
   it("포즈 강도 슬라이더를 표시한다 (MP2)", () => {
     render(<StudioMagicPoserPanel scene={createSceneStub()} />);
     expect(screen.getByLabelText(/포즈 강도/)).toBeTruthy();
