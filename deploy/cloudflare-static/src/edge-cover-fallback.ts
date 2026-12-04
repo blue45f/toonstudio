@@ -289,6 +289,17 @@ export async function fetchEdgeCoverFallback(
 
     if (!upstream.ok) {
       await cancelBodySafely(upstream);
+      if (upstream.status === 403 || upstream.status === 404 || upstream.status === 410) {
+        return new Response(JSON.stringify({ error: "EDGE_COVER_UPSTREAM_UNAVAILABLE" }), {
+          status: 404,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": EDGE_COVER_CACHE_CONTROL,
+            vary: "Accept",
+            [EDGE_COVER_SOURCE_HEADER]: EDGE_COVER_FALLBACK_SOURCE,
+          },
+        });
+      }
       return edgeCoverError(502, "EDGE_COVER_UPSTREAM_ERROR");
     }
 

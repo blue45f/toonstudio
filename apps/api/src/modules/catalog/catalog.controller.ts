@@ -145,6 +145,15 @@ export class CatalogController {
       }
 
       if (!upstream) return res.status(502).send("too many redirects");
+      if (upstream.status === 403 || upstream.status === 404 || upstream.status === 410) {
+        await upstream.body?.cancel().catch(() => undefined);
+        // 원본 CDN이 핫링크 보호 등으로 영구 거절(403·404·410)한 경우 502 장애로 오인되지 않게
+        // 404로 응답해 타이포그래픽 폴백을 유지하고 동일 요청의 엣지·브라우저 재시도 폭주를 막는다.
+        res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
+        res.setHeader("Vary", "Accept");
+        res.setHeader("X-ToonStudio-Cover-Status", "upstream-unavailable");
+        return res.status(404).send("cover unavailable");
+      }
       if (!upstream.ok) return res.status(502).send("upstream error");
 
       const headerType = upstream.headers.get("content-type") ?? "";
