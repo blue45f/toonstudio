@@ -12,6 +12,7 @@ import {
   matchesOpenDataPurpose,
   type OpenDataPurposeId,
 } from "./open-data-purpose-filters";
+import { resolveOpenDataRightsTier } from "./open-data-rights-tier";
 import { researchSourceArtSrc, researchSourceIdentity } from "./research-source-identity";
 import { ResourceLayout } from "./ResourceLayout";
 import { ResearchSourceCardCover } from "./ResearchSourceCover";
@@ -57,15 +58,22 @@ export function OpenDataLabPage() {
   useBilingualI18nRevision();
   const [searchParams, setSearchParams] = useSearchParams();
   const purpose = parsePurposeParam(searchParams.get("purpose"));
+  const commercialSafeOnly = searchParams.get("rights") === "safe";
   const query = searchParams.get("q") ?? "";
   const normalizedQuery = query.normalize("NFC").trim().toLocaleLowerCase();
 
-  const updateFilterParams = (nextPurpose: OpenDataPurposeId, nextQuery: string) => {
+  const updateFilterParams = (
+    nextPurpose: OpenDataPurposeId,
+    nextQuery: string,
+    nextSafeOnly: boolean = commercialSafeOnly,
+  ) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
         if (nextPurpose === "all") next.delete("purpose");
         else next.set("purpose", nextPurpose);
+        if (nextSafeOnly) next.set("rights", "safe");
+        else next.delete("rights");
         if (nextQuery.trim()) next.set("q", nextQuery);
         else next.delete("q");
         return next;
@@ -76,13 +84,16 @@ export function OpenDataLabPage() {
 
   const filteredProviders = OPEN_DATA_PROVIDERS.filter((provider) => {
     const isKeyless = KEYLESS.has(provider);
+    const rightsTier = resolveOpenDataRightsTier(provider);
     if (!matchesOpenDataPurpose(provider, purpose, isKeyless)) return false;
+    if (commercialSafeOnly && !rightsTier.commercialFastTrack) return false;
     if (!normalizedQuery) return true;
     const identity = researchSourceIdentity(provider);
     const haystack = [
       provider,
       RESOURCE_LABELS[provider],
       WORKFLOW[provider],
+      rightsTier.badgeKo,
       identity.name,
       identity.tagline,
       RESOURCE_SEARCH_CONFIG[provider].intro,
@@ -177,11 +188,13 @@ export function OpenDataLabPage() {
     <OpenDataPurposeFilterBar
       purpose={purpose}
       query={query}
+      commercialSafeOnly={commercialSafeOnly}
       matchCount={filteredProviders.length}
       totalCount={OPEN_DATA_PROVIDERS.length}
-      onSelectPurpose={(nextPurpose) => updateFilterParams(nextPurpose, query)}
-      onChangeQuery={(nextQuery) => updateFilterParams(purpose, nextQuery)}
-      onReset={() => updateFilterParams("all", "")}
+      onSelectPurpose={(nextPurpose) => updateFilterParams(nextPurpose, query, commercialSafeOnly)}
+      onToggleCommercialSafe={() => updateFilterParams(purpose, query, !commercialSafeOnly)}
+      onChangeQuery={(nextQuery) => updateFilterParams(purpose, nextQuery, commercialSafeOnly)}
+      onReset={() => updateFilterParams("all", "", false)}
     />
     <section aria-labelledby="open-data-providers-title">
       <h2 id="open-data-providers-title" className="sr-only">{tx("공개 데이터 제공처")}</h2>
@@ -190,7 +203,7 @@ export function OpenDataLabPage() {
           <p className="font-bold text-fg">{tx("조건에 맞는 공개 데이터 제공처가 없어요.")}</p>
           <button
             type="button"
-            onClick={() => updateFilterParams("all", "")}
+            onClick={() => updateFilterParams("all", "", false)}
             className={`${RESOURCE_BUTTON} mt-3 bg-accent-soft`}
           >
             {tx("전체 14개 제공처 다시 보기")}
@@ -201,12 +214,16 @@ export function OpenDataLabPage() {
         {filteredProviders.map((provider) => {
           const config = RESOURCE_SEARCH_CONFIG[provider];
           const keyless = KEYLESS.has(provider);
+          const rightsMeta = resolveOpenDataRightsTier(provider);
           const identity = researchSourceIdentity(provider);
-          return <article key={provider} className={`research-source research-source--${provider} flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-5`}>
+          return <article key={provider} data-rights-tier={rightsMeta.tier} className={`research-source research-source--${provider} flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-5`}>
             <ResearchSourceCardCover identity={identity} />
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded-full border px-2 py-1 text-xs font-semibold ${keyless ? "border-good/30 bg-good/10" : "border-accent/30 bg-accent-soft text-accent"}`}>
                 {keyless ? tx("가입·키 없음") : tx("무료 서버 키 필요")}
+              </span>
+              <span className={`rounded-full border px-2 py-1 text-xs font-semibold ${rightsMeta.toneClass}`}>
+                {tx(rightsMeta.badgeKo)}
               </span>
               <span className="text-xs text-fg-2">{tx(WORKFLOW[provider])}</span>
             </div>

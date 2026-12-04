@@ -50,6 +50,11 @@ export function createExtendedWave5Ops(
   const e = rawExports as RawExtendedSuiteExports & RawWave5Exports;
 
   return {
+    getCapabilitiesMask: (): number =>
+      typeof e.wasm_production_wave5_capabilities === "function"
+        ? e.wasm_production_wave5_capabilities() >>> 0
+        : 0,
+
     mixPigmentsKm38Packed: (
       rgbaA: RgbaColorInput,
       rgbaB: RgbaColorInput,

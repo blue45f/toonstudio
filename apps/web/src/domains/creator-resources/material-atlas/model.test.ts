@@ -4,7 +4,8 @@ import snapshot from "./catalog.json";
 import {
   filterMaterials, makeMaterialBoard, materialSelectionFromParams, materialShareUrl,
   materialSourceUrl, materialSpecification, MAX_CATALOG_ASSETS, parseMaterialAsset,
-  parseMaterialBoard, parseMaterialCatalog, safeMaterialThumbnail, toggleMaterialSelection,
+  KOREAN_MATERIAL_LEXICON, extractMaterialChoseong, parseMaterialBoard, parseMaterialCatalog,
+  safeMaterialThumbnail, sortMaterials, toggleMaterialSelection,
 } from "./model";
 import type { MaterialAsset, MaterialCatalog } from "./model";
 import { MATERIAL_STUDIES } from "./studies";
@@ -93,5 +94,42 @@ describe("private-note-free links and bounded board backups", () => {
     const text = materialSpecification({ ...catalog, assets: [asset] }, [asset.id], "<script>alert(1)</script>\n# private", MATERIAL_STUDIES[0]);
     expect(text).toContain(asset.sourceUrl); expect(text).toContain("Artist"); expect(text).toContain(catalog.fetchedAt); expect(text).toContain("CC0 1.0");
     expect(text).not.toContain("<script>"); expect(text).toContain("&lt;script&gt;"); expect(text).toContain("이미지·영상 생성 결과가 아니에요");
+  });
+});
+
+describe("advanced Korean lexicon, Choseong, inline operators, and sorting", () => {
+  it("provides 80+ curated Korean-to-English material lexicon entries", () => {
+    expect(Object.keys(KOREAN_MATERIAL_LEXICON).length).toBeGreaterThanOrEqual(80);
+    expect(KOREAN_MATERIAL_LEXICON["대리석"]).toContain("marble");
+    expect(KOREAN_MATERIAL_LEXICON["아스팔트"]).toContain("asphalt");
+  });
+
+  it("matches Korean Choseong queries via Korean alias expansion", () => {
+    expect(extractMaterialChoseong("벽돌 바닥")).toBe("ㅂㄷ ㅂㄷ");
+    const hit = filterMaterials(assets, { ...options, query: "ㅂㄷ" });
+    expect(hit).toEqual([assets[1]]);
+  });
+
+  it("supports -exclude and !exclude negative terms including Korean aliases", () => {
+    const both = [
+      asset,
+      { ...asset, id: "polyhaven:wood_floor", sourceId: "wood_floor", title: "Wood Floor", kind: "texture" as const, tags: ["wood", "floor"] },
+    ];
+    expect(filterMaterials(both, { ...options, query: "나무 -의자" }).map((item) => item.id)).toEqual(["polyhaven:wood_floor"]);
+    expect(filterMaterials(both, { ...options, query: "wood !floor" }).map((item) => item.id)).toEqual(["polyhaven:wood_chair"]);
+  });
+
+  it("supports inline kind:/종류: and provider:/제공처: operators and selectedOnly", () => {
+    expect(filterMaterials(assets, { ...options, query: "kind:texture" })).toEqual([assets[1]]);
+    expect(filterMaterials(assets, { ...options, query: "종류:소품" })).toEqual([asset]);
+    expect(filterMaterials(assets, { ...options, query: "provider:ambientcg" })).toEqual([]);
+    expect(filterMaterials(assets, { ...options, selectedOnly: true, selectedIds: [assets[1].id] })).toEqual([assets[1]]);
+  });
+
+  it("sorts materials deterministically across curated, relevance, title-asc, and tag-rich modes", () => {
+    expect(sortMaterials(assets, "curated").map((item) => item.id)).toEqual(assets.map((item) => item.id));
+    expect(sortMaterials(assets, "title-asc").map((item) => item.title)).toEqual(["Brick Wall", "Wood Chair"]);
+    expect(sortMaterials(assets, "tag-rich").map((item) => item.id)).toEqual(["polyhaven:wood_chair", "polyhaven:brick_wall"]);
+    expect(sortMaterials(assets, "relevance", "벽돌")[0]?.id).toBe("polyhaven:brick_wall");
   });
 });

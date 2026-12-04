@@ -66,10 +66,12 @@ const studioCommentsPanelSessionSource = readFileSync(
   resolve("apps/web/src/domains/creator/StudioCommentsPanelSession.tsx"),
   "utf8"
 );
-const studioCanvasOverlaySource = readFileSync(
-  resolve("apps/web/src/domains/creator/live/StudioLiveCanvasOverlay.tsx"),
-  "utf8"
-);
+const studioCanvasOverlaySource = [
+  "apps/web/src/domains/creator/live/StudioLiveCanvasOverlay.tsx",
+  "apps/web/src/domains/creator/live/StudioCommentPinPreviewPortal.tsx",
+]
+  .map((path) => readFileSync(resolve(path), "utf8"))
+  .join("\n");
 const studioPointCommentComposerSource = readFileSync(
   resolve("apps/web/src/domains/creator/StudioPointCommentComposer.tsx"),
   "utf8"

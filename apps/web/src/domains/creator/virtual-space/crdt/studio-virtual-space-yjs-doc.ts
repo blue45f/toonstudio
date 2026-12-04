@@ -21,6 +21,14 @@ import {
   type StudioStickyNote,
   type StudioStickyNoteColor,
 } from "../studio-virtual-space-sticky-notes";
+import {
+  acceptSpaceCutHandoffItem,
+  advanceSpaceCutHandoffItem,
+  createSpaceCutHandoffItem,
+  sortSpaceCutHandoffItems,
+  type CreateSpaceCutHandoffInput,
+  type SpaceCutHandoffItem,
+} from "../studio-virtual-space-cut-handoff";
 
 export const VIRTUAL_SPACE_YJS_WIRE = "toonstudio-space-yjs-v1";
 const STORAGE_PREFIX = "toonstudio:virtual-space-yjs:v1:";
@@ -66,6 +74,7 @@ export interface VirtualSpaceYjsSnapshot {
   readonly roomPreset: SpaceRoomPresetState | null;
   readonly boardEntities: readonly StudioP2pBoardEntity[];
   readonly stickyNotes: readonly StudioStickyNote[];
+  readonly cutHandoffs?: readonly SpaceCutHandoffItem[] | undefined;
   readonly reviewPins: readonly SpaceCutReviewPin[];
   readonly bulletins: readonly SpaceBulletinItem[];
   readonly deadlines: readonly SpaceDeadlineWidget[];
@@ -167,6 +176,9 @@ function readSnapshotFromDoc(doc: Y.Doc, synced: boolean): VirtualSpaceYjsSnapsh
   const stickyMap = doc.getMap<StudioStickyNote>("stickyNotes");
   const stickyNotes = sortStickyNotesKanban([...stickyMap.values()]);
 
+  const handoffMap = doc.getMap<SpaceCutHandoffItem>("cutHandoffs");
+  const cutHandoffs = sortSpaceCutHandoffItems([...handoffMap.values()]);
+
   const pinMap = doc.getMap<SpaceCutReviewPin>("reviewPins");
   const reviewPins = [...pinMap.values()].sort((a, b) => b.createdAt - a.createdAt);
 
@@ -180,6 +192,7 @@ function readSnapshotFromDoc(doc: Y.Doc, synced: boolean): VirtualSpaceYjsSnapsh
     roomPreset,
     boardEntities: Object.freeze(boardEntities),
     stickyNotes,
+    cutHandoffs,
     reviewPins: Object.freeze(reviewPins),
     bulletins: Object.freeze(bulletins),
     deadlines: Object.freeze(deadlines),
@@ -415,6 +428,49 @@ export function useVirtualSpaceYjsDoc(input: {
     }, "local");
   }, [input.canEdit]);
 
+  const createCutHandoff = useCallback((draft: Omit<CreateSpaceCutHandoffInput, "id" | "authorSessionId" | "authorName">) => {
+    if (!input.canEdit) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const item = createSpaceCutHandoffItem({
+      ...draft,
+      id: makeEntityId("handoff"),
+      authorSessionId: input.selfSessionId,
+      authorName: input.selfDisplayName,
+    });
+    if (!item) return;
+    doc.transact(() => { doc.getMap<SpaceCutHandoffItem>("cutHandoffs").set(item.id, item); }, "local");
+  }, [input.canEdit, input.selfDisplayName, input.selfSessionId]);
+
+  const acceptCutHandoff = useCallback((id: string) => {
+    if (!input.canEdit) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const map = doc.getMap<SpaceCutHandoffItem>("cutHandoffs");
+    const existing = map.get(id);
+    if (!existing) return;
+    doc.transact(() => { map.set(id, acceptSpaceCutHandoffItem(existing, input.selfDisplayName)); }, "local");
+  }, [input.canEdit, input.selfDisplayName]);
+
+  const advanceCutHandoff = useCallback((id: string) => {
+    if (!input.canEdit) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const map = doc.getMap<SpaceCutHandoffItem>("cutHandoffs");
+    const existing = map.get(id);
+    if (!existing) return;
+    doc.transact(() => { map.set(id, advanceSpaceCutHandoffItem(existing)); }, "local");
+  }, [input.canEdit]);
+
+  const removeCutHandoff = useCallback((id: string) => {
+    if (!input.canEdit) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const map = doc.getMap<SpaceCutHandoffItem>("cutHandoffs");
+    if (!map.has(id)) return;
+    doc.transact(() => { map.delete(id); }, "local");
+  }, [input.canEdit]);
+
   const addBulletin = useCallback((title: string, body: string) => {
     if (!input.canEdit || !title.trim()) return;
     const doc = docRef.current;
@@ -518,6 +574,10 @@ export function useVirtualSpaceYjsDoc(input: {
     toggleStickyDone: (id: string) => mutateSticky(id, (n) => toggleStickyNoteDone(n)),
     recolorSticky: (id: string, color: StudioStickyNoteColor) => mutateSticky(id, (n) => recolorStickyNote(n, color)),
     removeSticky: (id: string) => mutateSticky(id, () => null),
+    createCutHandoff,
+    acceptCutHandoff,
+    advanceCutHandoff,
+    removeCutHandoff,
     addReviewPin,
     toggleReviewPinResolved,
     addBulletin,

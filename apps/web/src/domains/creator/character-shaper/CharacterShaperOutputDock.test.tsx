@@ -546,7 +546,8 @@ it("작업실 밖의 HUD는 연결되지 않은 조작을 비활성화한다", (
   expect(screen.getByText("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없어요.")).toBeTruthy();
 
   const keycaps = screen.getByTestId("shaper-hud-context-keycaps");
-  expect(keycaps.textContent).toContain("F10");
+  expect(keycaps.textContent).toContain("RMB / Alt+LMB");
+  expect(keycaps.textContent).toContain("턴테이블 회전");
 });
 
 
@@ -585,7 +586,7 @@ it("HUD 단축키 안내는 실제 세션 카메라 조작 방식과 함께 바�
   fireEvent.change(screen.getByLabelText("카메라 조작 방식"), { target: { value: "blender" } });
   const keycapsText = screen.getByTestId("shaper-hud-context-keycaps").textContent ?? "";
   expect(keycapsText).toContain("중간 버튼");
-  expect(keycapsText).toContain("카메라 회전 (Blender)");
+  expect(keycapsText).toContain("뷰포트 회전 (Shift 이동)");
 });
 
 it("출력 설정 시트가 Escape·바깥 클릭으로 닫히면 열기 검토를 취소한다", () => {

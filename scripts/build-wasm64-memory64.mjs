@@ -65,7 +65,7 @@ export const MEMORY64_ARTIFACT_SPECS = Object.freeze([
     id: "extended-suite-memory64",
     fileName: "studio-wasm64-extended-suite-memory64.wasm",
     features: ["full-suite"],
-    optLevel: 3,
+    optLevel: "z",
     targetFeatures: "+simd128,+relaxed-simd,+bulk-memory",
     wasmOptExtraFlags: ["--enable-memory64", "--enable-simd", "--enable-relaxed-simd"],
     maxBytes: 440 * 1024,
@@ -99,7 +99,11 @@ function buildCargoMemory64Env(targetFeatures) {
   const cargoBinCandidates = [join(home, ".cargo", "bin"), "/Users/hjunkim/.cargo/bin"];
   const pathParts = (process.env.PATH ?? "").split(":").filter(Boolean);
   for (const dir of cargoBinCandidates) {
-    if (existsSync(dir) && !pathParts.includes(dir)) {
+    if (existsSync(dir)) {
+      const existingIdx = pathParts.indexOf(dir);
+      if (existingIdx !== -1) {
+        pathParts.splice(existingIdx, 1);
+      }
       pathParts.unshift(dir);
     }
   }
@@ -154,7 +158,7 @@ function runCargoMemory64Build(spec) {
     targetDir,
     "--release",
     "--config",
-    `profile.release.opt-level=${spec.optLevel}`,
+    `profile.release.opt-level=${typeof spec.optLevel === "string" ? JSON.stringify(spec.optLevel) : spec.optLevel}`,
   ];
   if (spec.features.length > 0) {
     args.push("--features", spec.features.join(","));

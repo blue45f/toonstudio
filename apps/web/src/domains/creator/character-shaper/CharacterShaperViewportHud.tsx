@@ -28,8 +28,8 @@ import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 import {
   characterLightingToneLabel,
   nextCharacterLightingTone,
-  resolveShaperContextKeycapStatusGuide,
 } from "./character-shaper-ui-model";
+import { resolveViewportKeycapStatusGuide } from "./character-viewport-input-guide";
 
 import { useCharacterShaperSessionSettings } from "./character-shaper-session-settings";
 
@@ -395,7 +395,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
             aria-label="단축키 안내"
             className="hidden items-center gap-2 rounded-xl border border-line/60 bg-panel/85 px-2.5 py-1 text-xs font-medium text-fg-2 shadow-sm backdrop-blur xl:flex"
           >
-            {resolveShaperContextKeycapStatusGuide({
+            {resolveViewportKeycapStatusGuide({
               tab: paintMode ? "draw" : "camera",
               drawingActive: paintMode,
               cameraStyle: settings?.cameraStyle,

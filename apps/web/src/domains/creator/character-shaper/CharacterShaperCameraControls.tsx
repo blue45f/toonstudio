@@ -8,8 +8,8 @@ import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 import {
   applyCameraFocalLengthToCamera,
   applyFrontLightLockToScene,
-  SHAPER_CAMERA_FOCAL_PRESETS,
-} from "./character-shaper-custom-quality";
+  CHARACTER_CAMERA_FOCAL_PRESETS,
+} from "./character-camera-optics-metrics";
 import {
   DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET,
   useCharacterShaperSessionSettings,
@@ -20,7 +20,7 @@ import type { CharacterSlotKind } from "./character-shaper-contract";
 import type { StudioVrmPoserHost } from "../vrm/StudioVrmPoserHost";
 import type { CharacterShaperGazeMode } from "./character-shaper-session-settings";
 import type { CharacterShaperViewportHudProps } from "./character-shaper-ui-contract";
-import type { ShaperCameraControlStyle } from "./character-shaper-ui-model";
+import type { CameraControlStyle } from "./character-viewport-input-guide";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -204,7 +204,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
             onChange={(event) => handleFocalChange(Number(event.currentTarget.value))}
             className={cn(selectClass, "max-w-[8.5rem]")}
           >
-            {SHAPER_CAMERA_FOCAL_PRESETS.map((lens) => (
+            {CHARACTER_CAMERA_FOCAL_PRESETS.map((lens) => (
               <option key={lens.focalMm} value={String(lens.focalMm)}>
                 {lens.labelKo}
               </option>
@@ -241,7 +241,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           onChange={(event) => handleFocalChange(Number(event.currentTarget.value))}
           className={cn(selectClass, "max-w-full md:max-w-[8.5rem]")}
         >
-          {SHAPER_CAMERA_FOCAL_PRESETS.map((lens) => (
+          {CHARACTER_CAMERA_FOCAL_PRESETS.map((lens) => (
             <option key={lens.focalMm} value={String(lens.focalMm)}>
               {lens.labelKo}
             </option>
@@ -286,7 +286,7 @@ export function CharacterShaperCameraStyleSelect({
         data-testid={workbench ? "workbench-camera-style-select" : "shaper-camera-style-select"}
         disabled={disabled || !settings}
         value={settings?.cameraStyle ?? "unity"}
-        onChange={(event) => settings?.setCameraStyle(event.currentTarget.value as ShaperCameraControlStyle)}
+        onChange={(event) => settings?.setCameraStyle(event.currentTarget.value as CameraControlStyle)}
         className={compactPill ? cn(COMPACT_PILL_SELECT, "w-full") : SESSION_SELECT}
       >
         <option value="unity">{bt("기본 · 우클릭/Alt 회전", "Default · right/Alt orbit")}</option>

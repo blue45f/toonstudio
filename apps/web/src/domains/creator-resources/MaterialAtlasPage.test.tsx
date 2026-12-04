@@ -172,4 +172,26 @@ describe("material atlas independent browser workflow", () => {
     expect(screen.getByTestId("material-atlas-rea-status").textContent).toContain("PBR Wet Specular Pass");
     expect(screen.getByTestId("material-atlas-rea-status").textContent).toContain("4K Print Master");
   });
+
+  it("supports Choseong/negative queries, sort mode selection, picked-only toggle, and step-by-step relaxation", () => {
+    open();
+    const firstPickBtn = screen.getAllByRole("button", { name: /소재 담기/ })[0]!;
+    fireEvent.click(firstPickBtn);
+
+    const pickedToggle = screen.getByRole("button", { name: /담은 소재만 보기/ });
+    expect(pickedToggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(pickedToggle);
+    expect(pickedToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByRole("button", { name: /담은 소재 해제/ })).toHaveLength(1);
+
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    const sortSelect = screen.getByLabelText("정렬 기준") as HTMLSelectElement;
+    fireEvent.change(sortSelect, { target: { value: "title-asc" } });
+    expect(sortSelect.value).toBe("title-asc");
+
+    fireEvent.change(screen.getByLabelText("검색어"), { target: { value: "nonexistentxyz" } });
+    const relaxGroup = screen.getByLabelText("필터 단계별 해제");
+    fireEvent.click(within(relaxGroup).getByRole("button", { name: "담은 소재 필터 해제" }));
+    expect(screen.getByRole("button", { name: /담은 소재만 보기/ }).getAttribute("aria-pressed")).toBe("false");
+  });
 });
