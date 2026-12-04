@@ -3,6 +3,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
@@ -16,6 +17,7 @@ import {
   MAX_POINTS_PER_STROKE,
   probeHomeDemoPersistence,
   saveHomeDemoStrokes,
+  type SketchPigmentId,
   type SketchPoint,
   type SketchStroke,
 } from "./home-demo-persistence";
@@ -30,19 +32,32 @@ import "./home-identity-proof.css";
 
 type PersistenceState = "pending" | "yes" | "no";
 
+const PIGMENT_SWATCHES: readonly {
+  readonly id: SketchPigmentId;
+  readonly ko: string;
+  readonly en: string;
+}[] = [
+  { id: "vermilion", ko: "주홍", en: "Coral" },
+  { id: "cobalt", ko: "코발트", en: "Cobalt" },
+  { id: "emerald", ko: "에메랄드", en: "Emerald" },
+  { id: "ink", ko: "먹색", en: "Ink" },
+] as const;
+
 /**
- * 공개 홈(/) "10초 직접 해 보기" 스케치 패드.
+ * 공개 홈(/) "10초 직접 해 보기" 컬러 잉크 스케치 패드.
  * 마우스·펜은 바로 그린다. 손가락은 "여기서 그려 보기"를 누른 뒤에만 그려,
- * 스크롤하던 엄지가 패드에 갇히지 않는다. 이 브라우저에 저장할 수 있으면 그린 선을 남긴다.
+ * 스크롤하던 엄지가 패드에 갇히지 않는다.
  */
 export function HomeTenSecondProofStrip() {
   const bi = useBilingualLocalizer("domains.marketing.HomeTenSecondProofStrip");
   const [persistenceState, setPersistenceState] = useState<PersistenceState>("pending");
   const [strokes, setStrokes] = useState<readonly SketchStroke[]>([]);
+  const [activePigment, setActivePigment] = useState<SketchPigmentId>("vermilion");
   const [savedFlag, setSavedFlag] = useState<boolean>(false);
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [touchDrawArmed, setTouchDrawArmed] = useState<boolean>(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const swatchRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pointerIdRef = useRef<number | null>(null);
   const activePointsRef = useRef<SketchPoint[]>([]);
   const saveSeqRef = useRef<number>(0);
@@ -57,7 +72,6 @@ export function HomeTenSecondProofStrip() {
       }
       const restored = await loadHomeDemoStrokes();
       if (!active) return;
-      // 확인하는 사이 이미 그은 선이 있으면 그 선을 지우지 않는다.
       setStrokes((current) => (current.length > 0 ? current : restored));
       setSavedFlag(restored.length > 0);
       setSaveFailed(false);
@@ -69,8 +83,8 @@ export function HomeTenSecondProofStrip() {
   }, []);
 
   useEffect(() => {
-    renderStrokesToCanvas(canvasRef.current, strokes, []);
-  }, [strokes]);
+    renderStrokesToCanvas(canvasRef.current, strokes, [], activePigment);
+  }, [activePigment, strokes]);
 
   const persistStrokes = (nextStrokes: readonly SketchStroke[]) => {
     if (persistenceState !== "yes") return;
@@ -94,6 +108,7 @@ export function HomeTenSecondProofStrip() {
     const nonce = Math.random().toString(36).slice(2, 7);
     const nextStroke: SketchStroke = {
       id: `stroke-${Date.now()}-${strokes.length}-${nonce}`,
+      pigment: activePigment,
       points: points.slice(0, MAX_POINTS_PER_STROKE),
     };
     applyStrokes([...strokes, nextStroke].slice(-MAX_DEMO_STROKES));
@@ -106,13 +121,34 @@ export function HomeTenSecondProofStrip() {
     commitNewStroke(finished);
   };
 
+  const handleSwatchKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const currentIndex = PIGMENT_SWATCHES.findIndex((item) => item.id === activePigment);
+    const count = PIGMENT_SWATCHES.length;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (currentIndex + 1) % count;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (currentIndex - 1 + count) % count;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const target = PIGMENT_SWATCHES[nextIndex];
+    if (!target) return;
+    setActivePigment(target.id);
+    swatchRefs.current[nextIndex]?.focus();
+  };
+
   const handlePadPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (event.pointerType === "touch" && !touchDrawArmed) return;
     if (pointerIdRef.current !== null || event.isPrimary === false || event.button !== 0) return;
     pointerIdRef.current = event.pointerId;
     capturePointerSafely(event.currentTarget, event.pointerId);
     activePointsRef.current = [resolveRelativeCanvasPoint(event)];
-    renderStrokesToCanvas(canvasRef.current, strokes, activePointsRef.current);
+    renderStrokesToCanvas(canvasRef.current, strokes, activePointsRef.current, activePigment);
   };
 
   const handlePadPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -124,7 +160,7 @@ export function HomeTenSecondProofStrip() {
     if (activePointsRef.current.length < MAX_POINTS_PER_STROKE) {
       activePointsRef.current.push(resolveRelativeCanvasPoint(event));
     }
-    renderStrokesToCanvas(canvasRef.current, strokes, activePointsRef.current);
+    renderStrokesToCanvas(canvasRef.current, strokes, activePointsRef.current, activePigment);
   };
 
   const handlePadPointerFinish = (event: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -133,7 +169,7 @@ export function HomeTenSecondProofStrip() {
   };
 
   const handleAddSampleStroke = () => {
-    applyStrokes([...strokes, createSampleDemoStroke(strokes.length)].slice(-MAX_DEMO_STROKES));
+    applyStrokes([...strokes, createSampleDemoStroke(strokes.length, activePigment)].slice(-MAX_DEMO_STROKES));
   };
 
   const handleClearPad = () => {
@@ -153,7 +189,38 @@ export function HomeTenSecondProofStrip() {
         : bi("그린 선은 이 브라우저에 바로 남아요.", "Your lines stay in this browser as you draw.");
 
   return (
-    <div className="hip-pad-demo" data-proof-card="local-sketch" data-persistence={persistenceState} data-stroke-count={strokes.length} data-touch-draw={touchDrawArmed ? "armed" : "idle"}>
+    <div
+      className="hip-pad-demo"
+      data-proof-card="local-sketch"
+      data-persistence={persistenceState}
+      data-stroke-count={strokes.length}
+      data-active-pigment={activePigment}
+      data-touch-draw={touchDrawArmed ? "armed" : "idle"}
+    >
+      <div
+        className="hip-swatches"
+        role="group"
+        aria-label={bi("브러시 잉크 색상", "Brush ink color")}
+      >
+        {PIGMENT_SWATCHES.map((swatch, index) => (
+          <button
+            key={swatch.id}
+            ref={(el) => {
+              swatchRefs.current[index] = el;
+            }}
+            type="button"
+            className="hip-swatch min-h-11"
+            data-pigment={swatch.id}
+            aria-pressed={activePigment === swatch.id}
+            onKeyDown={handleSwatchKeyDown}
+            onClick={() => setActivePigment(swatch.id)}
+          >
+            <span className="hip-swatch-dot" aria-hidden="true" />
+            <span>{bi(swatch.ko, swatch.en)}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="hip-pad-frame">
         <canvas
           ref={canvasRef}

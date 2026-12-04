@@ -18,6 +18,7 @@ import {
 
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
@@ -43,6 +44,12 @@ const MyStoryStartFlow = lazyRetry(
 const AiQuickBlueprintComposer = lazyRetry(
   () => import("./ai-quick-blueprint/AiQuickBlueprintComposer").then((module) => ({ default: module.AiQuickBlueprintComposer })),
   "AiQuickBlueprintComposer",
+);
+
+/** 3D 디오라마 + Remotion 실시간 공정 모션 스테이지는 지연 청크로 분리한다. */
+const LazyStudioInteractiveMotionStage = lazyRetry(
+  () => import("./studio-shell/StudioInteractiveMotionStage").then((module) => ({ default: module.StudioInteractiveMotionStage })),
+  "StudioInteractiveMotionStage",
 );
 
 /** 갤러리 보기 조건 키 — 하나라도 있으면 갤러리 주소로 본다. */
@@ -128,37 +135,16 @@ function QuickDrawLaneCard() {
   );
 }
 
-const PIPELINE_MODE_EN_COPY: Readonly<
-  Record<string, { readonly step: string; readonly label: string; readonly description: string; readonly ctaLabel: string }>
-> = {
-  "worldbuilding-synopsis": {
-    step: "1 · Plan",
-    label: "Plan your story",
-    description: "Write down the world, characters, and story direction in a planning worksheet and keep your draft.",
-    ctaLabel: "Open planning worksheet",
-  },
-  "novel-to-script": {
-    step: "2 · New work",
-    label: "Choose a format and title",
-    description: "Set the format and title for a new work. In the editor, arrange your writing into dialogue and panels.",
-    ctaLabel: "Open new work settings",
-  },
-  "storyboard-3d-blocking": {
-    step: "3 · Edit",
-    label: "Arrange panels, balloons, and artwork",
-    description: "Place panels, speech balloons, and artwork in the webtoon editor. Choose resources and 3D tools when you need them.",
-    ctaLabel: "Open webtoon editor",
-  },
-  "ink-render-publish": {
-    step: "4 · Finish",
-    label: "Prepare episode publication",
-    description: "Review the episode and publication settings. Preparing files does not publish them externally; upload and schedule in the destination channel.",
-    ctaLabel: "Open episode publishing settings",
-  },
+const PIPELINE_MODE_EN_COPY: Readonly<Record<string, { readonly step: string; readonly label: string; readonly description: string; readonly ctaLabel: string }>> = {
+  "worldbuilding-synopsis": { step: "1 · Plan", label: "Plan your story", description: "Write down the world, characters, and story direction in a planning worksheet and keep your draft.", ctaLabel: "Open planning worksheet" },
+  "novel-to-script": { step: "2 · New work", label: "Choose a format and title", description: "Set the format and title for a new work. In the editor, arrange your writing into dialogue and panels.", ctaLabel: "Open new work settings" },
+  "storyboard-3d-blocking": { step: "3 · Edit", label: "Arrange panels, balloons, and artwork", description: "Place panels, speech balloons, and artwork in the webtoon editor. Choose resources and 3D tools when you need them.", ctaLabel: "Open webtoon editor" },
+  "ink-render-publish": { step: "4 · Finish", label: "Prepare episode publication", description: "Review the episode and publication settings. Preparing files does not publish them externally; upload and schedule in the destination channel.", ctaLabel: "Open episode publishing settings" },
 };
 
 export function CreateStartPage() {
   const bt = useBilingual("CreateStartPage");
+  const storyCardTilt = usePointerTilt<HTMLElement>({ maxTilt: 4.5, perspectivePx: 1050, enableSpecularRim: true });
   const userId = useApp((state) => state.userId);
   const [searchParams] = useSearchParams();
   const { hash } = useLocation();
@@ -319,12 +305,19 @@ export function CreateStartPage() {
             {/* 주 행동은 "바로 그리기" 하나: 그림 카드가 먼저(폰에서 위) 오고 채운 강조를 갖는다. 이야기는 외곽선 보조. */}
             <StudioQuickStart locale={locale} presentation="drawing-card" />
             <article
-              className="create-start-choice create-start-choice-story ink-frame"
+              ref={storyCardTilt.ref}
+              {...storyCardTilt.handlers}
+              className="create-start-choice create-start-choice-story atelier-tilt-surface ink-frame"
+              data-spectrum-domain="character"
               data-ink-enter="panel"
-              style={{ "--ink-i": 2, "--ink-radius": "16px" } as CSSProperties}
+              style={{ "--ink-i": 2, "--ink-radius": "18px" } as CSSProperties}
             >
+              <span className="atelier-tilt-sheen" aria-hidden="true" />
               <div className="create-start-choice-copy">
                 <div className="create-start-choice-text">
+                  <span className="create-start-choice-pill" aria-hidden="true">
+                    {bt("02 · 스토리 · 콘티", "02 · Story & Boards")}
+                  </span>
                   <h2>{bt("이야기부터 시작", "Start with a story")}</h2>
                   <p className="create-start-choice-description">
                     {bt("인물과 이야기를 정리해 첫 장면으로 풀어내요", "Bring your characters and story into a first scene")}
@@ -336,11 +329,12 @@ export function CreateStartPage() {
                 </Link>
               </div>
               <div className="create-start-choice-media ink-cover" aria-hidden="true">
-                {/* 직접 그린 원고 카드 그림(홈 시작 카드와 같은 파일). 생성형 로비 그림은 쓰지 않는다. */}
                 <img
                   className="create-start-choice-art"
-                  src="/brand/manuscript-cards/story-tall.svg"
+                  src="/brand/atelier-editorial/story-world-gallery.webp"
                   alt=""
+                  width={640}
+                  height={420}
                   loading="eager"
                   decoding="async"
                 />
@@ -380,6 +374,13 @@ export function CreateStartPage() {
               </Link>
             </nav>
           </div>
+
+          <Suspense fallback={null}>
+            <LazyStudioInteractiveMotionStage
+              locale={locale.startsWith("ko") ? "ko" : "en"}
+              className="mt-5"
+            />
+          </Suspense>
 
           <details
             onToggle={(event) => {

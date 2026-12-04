@@ -1,4 +1,6 @@
-/* 작업 홈: 이어하기를 먼저, 새 작업은 네 가지 선택으로 모은다. 시작 칸은 모두 같은 중립 면이다(강조색은 '이어서 작업' 하나). */
+/* 작업 홈(/studio): 도메인 안료 4색 비주얼 카드 + 3D 호버 리프트 + 반응형 벤토.
+ * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지.
+ */
 
 .studio-vivid-workbench {
   display: grid;
@@ -8,16 +10,46 @@
   min-width: 0;
 }
 
+.studio-vivid-first-work {
+  border-color: color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 38%, var(--color-line));
+  background:
+    radial-gradient(95% 95% at 0% 0%, color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 14%, transparent), transparent 58%),
+    var(--color-panel);
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 52%, transparent);
+}
+
+.studio-vivid-first-emblem {
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 42%, var(--color-line));
+  background: radial-gradient(
+    circle at 30% 25%,
+    color-mix(in oklch, var(--spectrum-pigment-character, var(--color-accent)) 20%, transparent),
+    var(--color-card)
+  );
+  overflow: hidden;
+}
+
+.studio-vivid-first-emblem > img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+}
+
 .studio-vivid-create {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 20px;
   min-width: 0;
-  padding: clamp(16px, 2vw, 28px);
+  padding: clamp(16px, 2vw, 26px);
   border: 1px solid var(--color-line);
-  border-radius: 16px;
-  background: var(--color-panel);
+  border-radius: 18px;
+  background:
+    radial-gradient(90% 90% at 100% 0%, color-mix(in oklch, var(--spectrum-pigment-3d, var(--color-cool)) 10%, transparent), transparent 62%),
+    var(--color-panel);
 }
 
 .studio-vivid-create-heading {
@@ -29,14 +61,12 @@
 
 .studio-vivid-create-heading > div { min-width: 0; }
 
-
-
 .studio-vivid-create-heading h2 {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   color: var(--color-fg);
-  font-size: clamp(1.125rem, 2.2vw, 1.5rem);
-  line-height: 1.4;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  line-height: 1.35;
+  letter-spacing: -0.03em;
   font-weight: 700;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -53,63 +83,106 @@
 .studio-vivid-start-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
+.studio-vivid-start-tile:nth-child(1) { --tile-pigment: var(--spectrum-pigment-draw, var(--color-accent)); }
+.studio-vivid-start-tile:nth-child(2) { --tile-pigment: var(--spectrum-pigment-character, var(--color-accent)); }
+.studio-vivid-start-tile:nth-child(3) { --tile-pigment: var(--spectrum-pigment-3d, var(--color-accent)); }
+.studio-vivid-start-tile:nth-child(4) { --tile-pigment: var(--spectrum-pigment-collab, var(--color-accent)); }
+
 .studio-vivid-start-tile {
+  --tile-pigment: var(--spectrum-domain-pigment, var(--color-accent));
   position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
   min-width: 0;
   padding: 16px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  background: var(--color-card);
+  border: 1px solid color-mix(in oklch, var(--tile-pigment) 34%, var(--color-line));
+  border-radius: 15px;
+  background:
+    radial-gradient(110% 100% at 0% 0%, color-mix(in oklch, var(--tile-pigment) 14%, transparent), transparent 62%),
+    var(--color-card);
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--tile-pigment) 56%, transparent);
   color: var(--color-fg);
   text-decoration: none;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition:
+    translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-vivid-start-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.studio-vivid-start-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in oklch, var(--tile-pigment) 42%, var(--color-line));
+  background: var(--color-panel);
+  overflow: hidden;
+}
+
+.studio-vivid-start-thumb > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .studio-vivid-start-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--color-line);
+  width: 30px;
+  height: 30px;
   border-radius: 8px;
-  color: var(--color-fg-2);
+  background: color-mix(in oklch, var(--tile-pigment) 15%, var(--color-panel));
+  color: var(--tile-pigment);
 }
+
 .studio-vivid-start-copy { display: block; min-width: 0; }
 
 .studio-vivid-start-label {
   display: block;
   color: var(--color-fg);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  font-weight: 650;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  font-weight: 700;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 .studio-vivid-start-hint {
   display: block;
-  margin-top: 5px;
+  margin-top: 4px;
   color: var(--color-fg-2);
   font-size: 0.75rem;
-  line-height: 1.6;
+  line-height: 1.5;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 .studio-vivid-start-arrow {
   position: absolute;
-  inset-block-start: 17px;
+  inset-block-start: 16px;
   inset-inline-end: 14px;
   color: var(--color-fg-3);
+  transition: translate 180ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms ease;
 }
 
 .studio-vivid-try-sample {
@@ -147,19 +220,20 @@
   height: 100%;
   padding: clamp(20px, 3vw, 36px);
   border: 1px solid var(--color-line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--color-panel);
 }
 
-/* 가장 최근 작품이 첫 화면에서 가장 크다. 강조 채움은 '이어서 작업' 하나(주 강조색)뿐이다. */
 [data-studio-library-vivid="true"] .studio-library-resume {
-  border-color: var(--color-line-strong) !important;
-  border-radius: 16px !important;
-  box-shadow: none !important;
+  border-color: color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 44%, var(--color-line-strong)) !important;
+  border-radius: 18px !important;
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 56%, transparent),
+    0 18px 36px -22px color-mix(in oklch, var(--color-fg) 20%, transparent) !important;
 }
 
-[data-studio-library-vivid="true"] .studio-library-resume-cover { height: 200px; border-radius: 15px 15px 0 0; }
-[data-studio-library-vivid="true"] .studio-library-resume-open { border-radius: 8px; min-height: 48px; padding-inline: 20px; font-size: 0.9375rem; }
+[data-studio-library-vivid="true"] .studio-library-resume-cover { height: 204px; border-radius: 17px 17px 0 0; }
+[data-studio-library-vivid="true"] .studio-library-resume-open { border-radius: 10px; min-height: 48px; padding-inline: 20px; font-size: 0.9375rem; }
 
 [data-studio-library-vivid="true"] .studio-library-entry-actions > a { border-radius: 8px; }
 [data-studio-library-vivid="true"] .studio-library-work-list-heading button { min-height: 44px; }
@@ -179,13 +253,28 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .studio-vivid-start-tile:hover { border-color: var(--color-line-strong); background: var(--color-raised); }
-  .studio-vivid-start-tile:hover .studio-vivid-start-arrow { color: var(--color-fg); }
+  .studio-vivid-start-tile:hover {
+    translate: 0 -3px;
+    border-color: var(--tile-pigment);
+    background:
+      radial-gradient(110% 100% at 0% 0%, color-mix(in oklch, var(--tile-pigment) 20%, transparent), transparent 64%),
+      var(--color-raised);
+    box-shadow:
+      inset 0 1.5px 0 var(--tile-pigment),
+      0 18px 36px -20px color-mix(in oklch, var(--tile-pigment) 26%, var(--color-canvas));
+  }
+  .studio-vivid-start-tile:hover .studio-vivid-start-thumb > img {
+    transform: scale(1.08);
+  }
+  .studio-vivid-start-tile:hover .studio-vivid-start-arrow {
+    translate: 2px -2px;
+    color: var(--tile-pigment);
+  }
 }
 
 @media (max-width: 639px) {
   .studio-vivid-create { gap: 16px; }
-  .studio-vivid-start-tile { gap: 11px; padding: 14px 12px; }
+  .studio-vivid-start-tile { gap: 10px; padding: 14px 12px; }
   .studio-vivid-start-hint { display: none; }
   .studio-vivid-start-arrow { inset-inline-end: 10px; inset-block-start: 14px; }
   [data-studio-library-vivid="true"] .studio-library-heading > div:first-child { flex-basis: 100%; }
@@ -195,19 +284,35 @@
 
 @media (prefers-reduced-motion: reduce) {
   .studio-vivid-start-tile,
-  .studio-vivid-try-sample > summary > svg:last-child { transition: none; }
+  .studio-vivid-start-thumb > img,
+  .studio-vivid-start-arrow,
+  .studio-vivid-try-sample > summary > svg:last-child {
+    transition: none;
+    translate: none;
+    scale: none;
+  }
 }
 
 :root[data-design-theme="contrast"] [data-studio-library-vivid="true"],
+:root[data-design-theme="contrast"] .studio-vivid-first-work,
 :root[data-design-theme="contrast"] .studio-vivid-create,
 :root[data-design-theme="contrast"] .studio-vivid-start-tile,
-:root[data-design-theme="contrast"] .studio-vivid-server-resume { background-image: none; }
+:root[data-design-theme="contrast"] .studio-vivid-server-resume {
+  background-image: none;
+  box-shadow: none !important;
+}
 
 @media (forced-colors: active) {
   [data-studio-library-vivid="true"],
+  .studio-vivid-first-work,
   .studio-vivid-create,
   .studio-vivid-start-tile,
-  .studio-vivid-server-resume { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
+  .studio-vivid-server-resume {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none !important;
+  }
   .studio-vivid-start-icon,
   .studio-vivid-start-arrow { background: Canvas; color: CanvasText; }
   [data-studio-library-vivid="true"] .studio-library-resume-open { background: ButtonFace; color: ButtonText; border-color: ButtonText; }

@@ -4,6 +4,7 @@ import type { CSSProperties, KeyboardEvent } from "react";
 
 import { useStudioQuickStartLink } from "@/domains/creator/public/studio-quick-start";
 import { useAtelierMotion } from "@/shared/components/site-experience/use-atelier-motion";
+import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
@@ -28,6 +29,12 @@ export function HomeSceneReelHero() {
   const quickDraw = useStudioQuickStartLink("webtoon");
   const quickDrawNoticeId = useId();
   const { hostRef, running, motionAllowed } = useAtelierMotion({ honorDefaultCalm: false });
+  const stageTilt = usePointerTilt<HTMLElement>({
+    maxTilt: 3.5,
+    disabled: !motionAllowed,
+    perspectivePx: 1120,
+    enableSpecularRim: true,
+  });
   const [playback, setPlayback] = useState<"still" | "playing" | "paused">("still");
   const reelAuto = motionAllowed && playback !== "still";
   const reelRunning = running && playback === "playing";
@@ -59,6 +66,8 @@ export function HomeSceneReelHero() {
   return (
     <div ref={hostRef} data-hero-motion="true" data-motion={reelRunning ? "playing" : "paused"}>
       <section
+        ref={stageTilt.ref}
+        {...stageTilt.handlers}
         className="home-reel"
         aria-labelledby="creator-hero-title"
         data-reel-running={reelRunning ? "true" : "false"}
@@ -90,6 +99,7 @@ export function HomeSceneReelHero() {
                   key={item.id}
                   type="button"
                   className="home-reel__scene min-h-11"
+                  data-scene-tab={item.id}
                   data-state={state}
                   aria-current={state === "active" ? "true" : undefined}
                   tabIndex={itemIndex === (sceneFocusIndex ?? index) ? 0 : -1}
@@ -132,7 +142,7 @@ export function HomeSceneReelHero() {
           <div className="home-reel__actions">
             <HomeNowCard />
             <Link
-              className="home-reel__start min-h-11"
+              className="home-reel__start fx-sheen min-h-11"
               href={START_FALLBACK_HREF}
               prefetch={false}
               aria-busy={quickDraw.state === "starting" ? true : undefined}

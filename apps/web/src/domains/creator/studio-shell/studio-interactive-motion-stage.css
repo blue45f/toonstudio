@@ -1,0 +1,411 @@
+/*
+ * StudioInteractiveMotionStage — 3D 패럴랙스 디오라마 + Remotion 라이브 모션 스테이지.
+ * 원시 hex/rgb/hsl 및 보라색(270~320deg) 0건, GPU 합성 속성(transform, opacity, scale, translate)만 전이.
+ */
+
+.sims-shell {
+  --sims-accent: var(--spectrum-pigment-draw, var(--color-accent));
+  --sims-accent-soft: color-mix(in oklch, var(--sims-accent) 16%, transparent);
+  --sims-border: color-mix(in oklch, var(--sims-accent) 38%, var(--color-line));
+  --sims-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid;
+  gap: 0.65rem;
+  min-inline-size: 0;
+  padding: clamp(0.875rem, 2vw, 1.25rem);
+  border-radius: 1.25rem;
+  border: 1px solid var(--sims-border);
+  background:
+    radial-gradient(95% 95% at 0% 0%, var(--sims-accent-soft), transparent 58%),
+    radial-gradient(80% 80% at 100% 100%, color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-cool)) 12%, transparent), transparent 60%),
+    var(--color-panel);
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in oklch, var(--sims-accent) 52%, transparent),
+    0 18px 40px -24px color-mix(in oklch, var(--color-fg) 22%, transparent);
+}
+
+.sims-shell[data-active-stage="draw"] {
+  --sims-accent: var(--spectrum-pigment-draw, oklch(0.715 0.165 28));
+}
+
+.sims-shell[data-active-stage="stage3d"] {
+  --sims-accent: var(--spectrum-pigment-3d, oklch(0.74 0.135 245));
+}
+
+.sims-shell[data-active-stage="publish"] {
+  --sims-accent: var(--spectrum-pigment-market, oklch(0.765 0.155 158));
+}
+
+.sims-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.sims-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.sims-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  color: var(--color-fg-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  word-break: keep-all;
+  transition:
+    border-color 160ms var(--sims-ease),
+    background-color 160ms var(--sims-ease),
+    color 160ms var(--sims-ease),
+    scale 120ms var(--sims-ease);
+}
+
+.sims-tab[aria-selected="true"] {
+  border-color: var(--sims-accent);
+  background: color-mix(in oklch, var(--sims-accent) 16%, var(--color-card));
+  color: var(--color-fg);
+}
+
+.sims-tab-num {
+  font-family: var(--font-display, monospace);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--sims-accent);
+}
+
+.sims-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--sims-accent);
+  background: var(--sims-accent);
+  color: var(--spectrum-pigment-draw-on, var(--color-on-accent));
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  word-break: keep-all;
+  transition:
+    background-color 160ms var(--sims-ease),
+    border-color 160ms var(--sims-ease),
+    scale 120ms var(--sims-ease);
+}
+
+.sims-tab:focus-visible,
+.sims-play-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.sims-progress-rail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.sims-progress-segment {
+  block-size: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--color-line-strong) 55%, transparent);
+  opacity: 0.45;
+  transition:
+    background-color 180ms var(--sims-ease),
+    opacity 180ms var(--sims-ease);
+}
+
+.sims-progress-segment[data-segment-stage="draw"] {
+  --seg-color: var(--spectrum-pigment-draw, oklch(0.715 0.165 28));
+}
+
+.sims-progress-segment[data-segment-stage="stage3d"] {
+  --seg-color: var(--spectrum-pigment-3d, oklch(0.74 0.135 245));
+}
+
+.sims-progress-segment[data-segment-stage="publish"] {
+  --seg-color: var(--spectrum-pigment-market, oklch(0.765 0.155 158));
+}
+
+.sims-progress-segment[data-segment-state="done"] {
+  background: var(--seg-color);
+  opacity: 0.72;
+}
+
+.sims-progress-segment[data-segment-state="active"] {
+  background: var(--seg-color);
+  opacity: 1;
+}
+
+.sims-viewport {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in oklch, var(--sims-accent) 34%, var(--color-line));
+  background: oklch(0.145 0.008 66);
+  color: oklch(0.965 0.008 84);
+  min-block-size: 16.5rem;
+}
+
+.sims-remotion-wrap {
+  aspect-ratio: 16 / 9;
+  inline-size: 100%;
+}
+
+.sims-diorama {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.125rem;
+  align-items: center;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  min-block-size: 16.5rem;
+  background:
+    radial-gradient(85% 85% at 15% 20%, color-mix(in oklch, var(--sims-accent) 22%, transparent), transparent 62%),
+    oklch(0.145 0.008 66);
+}
+
+@keyframes sims-stage-fade {
+  from {
+    opacity: 0.01;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sims-diorama {
+    animation: sims-stage-fade 280ms var(--sims-ease) both;
+  }
+}
+
+.sims-diorama-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.sims-diorama-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--sims-accent) 58%, transparent);
+  background: color-mix(in oklch, var(--sims-accent) 18%, oklch(0.18 0.008 66));
+  color: oklch(0.965 0.008 84);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+
+.sims-diorama-dot {
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 999px;
+  background: var(--sims-accent);
+}
+
+.sims-diorama-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.6vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  color: oklch(0.97 0.008 84);
+  word-break: keep-all;
+}
+
+.sims-diorama-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sims-diorama-chip {
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid oklch(0.96 0.008 84 / 0.18);
+  background: oklch(0.2 0.01 66 / 0.88);
+  color: oklch(0.86 0.01 80);
+  font-size: 0.75rem;
+  font-weight: 600;
+  word-break: keep-all;
+}
+
+.sims-diorama-visual {
+  position: relative;
+  min-block-size: 13.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sims-diorama-main {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 28rem;
+  aspect-ratio: 16 / 10;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid oklch(0.96 0.008 84 / 0.22);
+  box-shadow: 0 20px 44px -18px oklch(0.08 0.005 65 / 0.85);
+}
+
+.sims-diorama-main > img,
+.sims-diorama-sub > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.sims-diorama-hud {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-end: 0.6rem;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--sims-accent) 68%, transparent);
+  background: oklch(0.155 0.01 66 / 0.88);
+  color: oklch(0.965 0.008 84);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+
+.sims-diorama-sub {
+  position: absolute;
+  inset-inline-end: 0.25rem;
+  inset-block-end: -0.25rem;
+  inline-size: clamp(7.5rem, 34%, 11.5rem);
+  aspect-ratio: 16 / 10;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1.5px solid var(--sims-accent);
+  background: oklch(0.18 0.008 66);
+  box-shadow: 0 14px 32px -10px oklch(0.08 0.005 65 / 0.9);
+}
+
+.sims-diorama-emblem {
+  position: absolute;
+  inset-inline-start: 0.25rem;
+  inset-block-start: -0.25rem;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 0.9rem;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--sims-accent);
+  background: radial-gradient(
+    circle at 30% 25%,
+    color-mix(in oklch, var(--sims-accent) 26%, transparent),
+    oklch(0.19 0.01 66 / 0.94)
+  );
+  box-shadow: 0 12px 24px -8px oklch(0.08 0.005 65 / 0.85);
+}
+
+.sims-diorama-emblem > img {
+  inline-size: 78%;
+  block-size: 78%;
+  object-fit: contain;
+}
+
+@media (min-width: 768px) {
+  .sims-diorama {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: 1.5rem;
+    min-block-size: 18.5rem;
+  }
+
+  .sims-diorama-visual {
+    min-block-size: 16rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .sims-toolbar {
+    align-items: stretch;
+  }
+
+  .sims-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    inline-size: 100%;
+  }
+
+  .sims-tab {
+    justify-content: center;
+    padding-inline: 0.4rem;
+    font-size: 0.75rem;
+  }
+
+  .sims-play-btn {
+    inline-size: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sims-shell,
+  .sims-shell * {
+    animation: none !important;
+    transition: none !important;
+    scale: none !important;
+    translate: none !important;
+    transform: none !important;
+  }
+}
+
+:root[data-design-theme="contrast"] .sims-shell {
+  background: var(--color-panel);
+  border-width: 2px;
+  border-color: var(--color-line-strong);
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  .sims-shell,
+  .sims-viewport,
+  .sims-diorama,
+  .sims-tab,
+  .sims-play-btn,
+  .sims-diorama-badge,
+  .sims-diorama-chip,
+  .sims-diorama-hud {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .sims-tab[aria-selected="true"],
+  .sims-play-btn {
+    border: 2px solid Highlight;
+  }
+}
