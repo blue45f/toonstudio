@@ -249,7 +249,11 @@ export function createWorkspaceResolver(root, files) {
       const suffix = key.slice(star + 1);
       if (!subpath.startsWith(prefix) || !subpath.endsWith(suffix) || subpath.length < prefix.length + suffix.length) continue;
       const target = exportTarget(value);
-      if (target) return probe(`${manifest.dir}/${target.replace("*", subpath.slice(prefix.length, subpath.length - suffix.length))}`);
+      if (target) {
+        const matchedPath = subpath.slice(prefix.length, subpath.length - suffix.length);
+        // Node export patterns substitute every wildcard with the same literal path.
+        return probe(`${manifest.dir}/${target.split("*").join(matchedPath)}`);
+      }
     }
     return null;
   };
@@ -266,7 +270,7 @@ export function createWorkspaceResolver(root, files) {
       if (!matches) continue;
       const captured = alias.wildcard ? specifier.slice(alias.prefix.length, specifier.length - alias.suffix.length) : "";
       for (const target of alias.targets) {
-        const resolved = probe(alias.wildcard ? target.replace("*", captured) : target);
+        const resolved = probe(alias.wildcard ? target.replace("*", () => captured) : target);
         if (resolved) return resolved;
       }
     }
