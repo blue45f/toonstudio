@@ -119,7 +119,7 @@ describe("표면 그리기 마운트", () => {
     };
   }
 
-  it("선택한 도형이 있으면 도형 탭에서 표면 그리기 패널을 보여 주고, 없으면 아무것도 그리지 않는다", () => {
+  it("선택한 도형이 있으면 도형 탭에서 표면 그리기 패널을 보여 주고, 없으면 머리 모델 불러오기만 보여 준다", () => {
     const { rerender, container } = render(
       <StudioBg3dGlbTexturePaintMount h={{ primitiveTexturePaint: bagWith(box("a")), hideOnTab: (tab) => tab !== "shapes" }} />,
     );
@@ -131,8 +131,12 @@ describe("표면 그리기 마운트", () => {
     expect(section.isConnected).toBe(true);
     expect(section.hidden).toBe(true);
     expect(screen.queryByRole("region", { name: "도형 표면 그리기" })).toBeNull();
+    // 선택한 도형이 없어도 머리 모델 불러오기는 남는다 — 모델을 먼저 불러와야
+    // 표면 그리기를 시작할 수 있기 때문이다. 표면 그리기 패널만 사라진다.
     rerender(<StudioBg3dGlbTexturePaintMount h={{ primitiveTexturePaint: bagWith(null), hideOnTab: () => false }} />);
-    expect(container.textContent).toBe("");
+    expect(screen.queryByRole("region", { name: "도형 표면 그리기" })).toBeNull();
+    expect(screen.getByRole("region", { name: "머리 모델 불러오기" })).toBeTruthy();
+    expect(container.textContent).toContain("머리 모델 불러오기");
   });
 
   it("그릴 수 없는 이유를 패널 안내로 보여 주고 버튼을 잠근다", () => {
