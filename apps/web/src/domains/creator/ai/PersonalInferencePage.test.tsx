@@ -8,7 +8,8 @@ import { getUserAiSnapshot, lockUserAi } from "@/shared/ai/user-ai-store";
 
 import { getStudioServerAiStatus } from "../studio-server-ai-client";
 
-import { detectByokFromConfiguration, PersonalInferencePage } from "./PersonalInferencePage";
+import { PersonalInferencePage } from "./PersonalInferencePage";
+import { detectByokFromConfiguration } from "./personal-inference-byok";
 
 import type { PropsWithChildren } from "react";
 
@@ -97,6 +98,15 @@ describe("PersonalInferencePage AI hub", () => {
     expect(within(nav).getByRole("link", { name: /생성 실험실/u }).getAttribute("href")).toBe("/studio/generate");
     expect(screen.getByRole("list", { name: "제안 목록" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "AI로 할 수 있는 일 · 사용 조건" })).toBeTruthy();
+    expect(screen.getByText("AI 창작 허브")).toBeTruthy();
+    expect(screen.getByText("단계별 AI 보조 도구")).toBeTruthy();
+    expect(screen.getByText("지원 범위와 조건")).toBeTruthy();
+    expect(screen.queryByText("AI Creative Hub")).toBeNull();
+    expect(screen.queryByText("SMART AI ASSIST BY STAGE")).toBeNull();
+    expect(screen.queryByText("What AI can do")).toBeNull();
+    const step6Cta = screen.getByRole("link", { name: /제작 운영 허브 열기/u });
+    expect(step6Cta.getAttribute("href")).toBe("/production");
+    expect(document.querySelector('a[href="/studio/ops"]')).toBeNull();
     // 고급 기능인 내 AI 런타임은 접어 두되, 기능과 주소(#ai-runtime)는 그대로 있다.
     const disclosure = runtimeDisclosure();
     expect(disclosure.open).toBe(false);

@@ -20,7 +20,6 @@ import {
   type AiSimpleModePreferences,
   type AiWaterfallState,
   type StudioSimpleAiKeyRegistrationPayload,
-  type UserByokProviderId,
 } from "../ai-simple-setup";
 import {
   getStudioServerAiStatus,
@@ -31,6 +30,7 @@ import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";
 import { AiStudioPageHeader, AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
 import { PersonalRuntimeWorkspace } from "./PersonalRuntimeWorkspace";
 import { AI_DIRECTOR_ANCHOR, AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
+import { CLOUD_BYOK_ENDPOINT_SPECS, detectByokFromConfiguration } from "./personal-inference-byok";
 import { useHashAnchorScroll } from "./useHashAnchorScroll";
 
 const GENERATION_SETTINGS_ANCHOR = "ai-generation-settings";
@@ -46,52 +46,6 @@ type ServerAiStatusWithPremium = StudioServerAiStatus & {
     readonly model?: string;
   };
 };
-
-interface CloudByokProviderEndpointSpec {
-  readonly id: Exclude<UserByokProviderId, "ollama">;
-  readonly label: string;
-  readonly baseUrl: string;
-  readonly chatCompletionsPath: string;
-  readonly costPolicy: UserAiConnection["costPolicy"];
-  readonly defaultModel: string;
-}
-
-const CLOUD_BYOK_ENDPOINT_SPECS: Readonly<
-  Record<Exclude<UserByokProviderId, "ollama">, CloudByokProviderEndpointSpec>
-> = Object.freeze({
-  gemini: {
-    id: "gemini",
-    label: "Google Gemini",
-    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    chatCompletionsPath: "/chat/completions",
-    costPolicy: "provider-free-tier",
-    defaultModel: "gemini-2.5-pro",
-  },
-  openrouter: {
-    id: "openrouter",
-    label: "OpenRouter",
-    baseUrl: "https://openrouter.ai/api/v1",
-    chatCompletionsPath: "/chat/completions",
-    costPolicy: "openrouter-free",
-    defaultModel: "openrouter/free",
-  },
-  openai: {
-    id: "openai",
-    label: "OpenAI",
-    baseUrl: "https://api.openai.com/v1",
-    chatCompletionsPath: "/chat/completions",
-    costPolicy: "user-funded-byok",
-    defaultModel: "gpt-4.1",
-  },
-  anthropic: {
-    id: "anthropic",
-    label: "Anthropic Claude",
-    baseUrl: "https://api.anthropic.com/v1",
-    chatCompletionsPath: "/messages",
-    costPolicy: "user-funded-byok",
-    defaultModel: "claude-sonnet-5-5",
-  },
-});
 
 function readStoredSimpleAiPreferences(): Partial<AiSimpleModePreferences> {
   try {
@@ -126,41 +80,6 @@ function writeStoredSimpleAiPreferences(next: AiSimpleModePreferences): void {
   } catch {
     // 저장 공간 제한 시에도 현재 세션 상태는 유지한다.
   }
-}
-
-export function detectByokFromConfiguration(configuration: UserAiConfiguration): AiWaterfallState["userByok"] {
-  const assignedId = configuration.assignments.text;
-  const active =
-    configuration.connections.find((conn) => conn.id === assignedId && conn.enabled !== false)
-    ?? configuration.connections.find((conn) => conn.enabled !== false && conn.apiKey.trim().length > 0);
-  if (!active || !active.apiKey.trim()) return null;
-  let endpoint: URL;
-  try {
-    endpoint = new URL(active.baseUrl);
-  } catch {
-    return null;
-  }
-  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
-    return null;
-  }
-  const endpointPath = endpoint.pathname.replace(/\/$/u, "");
-  const spec = Object.values(CLOUD_BYOK_ENDPOINT_SPECS).find(({ baseUrl }) => {
-    const expected = new URL(baseUrl);
-    return endpoint.origin === expected.origin && endpointPath === expected.pathname;
-  });
-  // 고급 설정의 사용자 지정 연결은 유지하지만, 지원하는 간편 연결로 표시하지 않는다.
-  if (!spec) return null;
-  const key = active.apiKey.trim();
-  const maskedFingerprint = key.length <= 8
-    ? `${key.slice(0, 2)}••••`
-    : `${key.slice(0, 4)}••••${key.slice(-4)}`;
-  return {
-    providerId: spec.id,
-    configured: true,
-    keyFingerprint: maskedFingerprint,
-    endpointUrl: spec.baseUrl,
-    modelOverride: active.textModel || getUserByokProviderGuide(spec.id).defaultModel,
-  };
 }
 
 type AiStageCategory = "all" | "story" | "art" | "spatial" | "review";
@@ -260,8 +179,8 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
       en: "Checks uncolored gaps, resolution, and lettering legibility before upload, and builds short promo reels.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
-    href: "/studio/ops",
-    cta: { ko: "프로덕션 관제 열기", en: "Open Production Ops" },
+    href: "/production",
+    cta: { ko: "제작 운영 허브 열기", en: "Open Production Hub" },
   },
 ];
 
@@ -436,7 +355,7 @@ export function PersonalInferencePage() {
       <Container size="wide" className="space-y-5 py-4 sm:space-y-10 sm:py-10">
         <AiStudioPageHeader
           current="director"
-          eyebrow="AI Creative Hub"
+          eyebrow={bt("AI 창작 허브", "AI Creative Hub")}
           title={bt("AI와 함께, 아이디어를 장면으로", "Turn ideas into scenes with AI")}
           lede={bt("루나에게 제안을 받고, 필요하면 영상·3D 변환까지 이어가세요. 무엇을 할 수 있는지와 비용·키·데이터 조건을 먼저 보여 드려요.", "Get ideas from Luna, then continue into video or 3D conversion. Every tool shows what it does and its cost, key and data conditions up front.")}
           introMotif="spark"
@@ -531,7 +450,7 @@ export function PersonalInferencePage() {
             <div className="max-w-2xl">
               <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] text-accent">
                 <Cpu size={13} aria-hidden="true" />
-                {bt("SMART AI ASSIST BY STAGE", "SMART AI ASSIST BY STAGE")}
+                {bt("단계별 AI 보조 도구", "Smart AI assist by stage")}
               </p>
               <h2 id="ai-stage-workbench-title" className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg">
                 {bt("공정별 스마트 AI 창작 보조 워크벤치", "Smart AI Assist Workbench by Creation Stage")}
@@ -609,7 +528,7 @@ export function PersonalInferencePage() {
         >
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <div className="min-w-0 max-w-3xl">
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">What AI can do</p>
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">{bt("지원 범위와 조건", "What AI can do")}</p>
               <h2 id="ai-tools-title" className="mt-0.5 text-lg font-black tracking-[-0.02em] text-fg sm:text-xl">
                 {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
               </h2>
