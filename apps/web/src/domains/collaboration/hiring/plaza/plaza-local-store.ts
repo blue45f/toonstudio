@@ -9,6 +9,7 @@ export const PLAZA_STORAGE_KEYS = Object.freeze({
   myPosts: "toonstudio.plaza.myPosts",
   examples: "toonstudio.plaza.examples",
   selfPrefix: "toonstudio.plaza.self.",
+  stagePrefs: "toonstudio.plaza.stagePrefs",
 });
 
 type StorageKind = "local" | "session";
@@ -75,7 +76,15 @@ export function readMyPosts(): PlazaMyPostRecord[] {
     if (!item || typeof item !== "object") continue;
     const rec = item as Record<string, unknown>;
     if (typeof rec.partyId !== "string" || rec.partyId.length === 0) continue;
-    out.push({ partyId: rec.partyId, genre: isGenre(rec.genre) ? rec.genre : null, hidden: rec.hidden === true });
+    const collabId = typeof rec.collaborationPostId === "string" && rec.collaborationPostId.trim().length > 0
+      ? rec.collaborationPostId.trim()
+      : undefined;
+    out.push({
+      partyId: rec.partyId,
+      genre: isGenre(rec.genre) ? rec.genre : null,
+      hidden: rec.hidden === true,
+      ...(collabId ? { collaborationPostId: collabId } : {}),
+    });
   }
   return out;
 }

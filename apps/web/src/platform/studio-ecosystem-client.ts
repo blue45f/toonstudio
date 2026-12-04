@@ -28,6 +28,7 @@ export interface PlazaLiveMessageItem {
 }
 
 export type PlazaAvailabilityMode = "urgent-sub-ready" | "online-ready" | "busy";
+export type PlazaAvatarFacingMode = "down" | "left" | "right" | "up";
 
 export interface PlazaPresenceItem {
   readonly userId: string;
@@ -36,7 +37,23 @@ export interface PlazaPresenceItem {
   readonly availability: PlazaAvailabilityMode;
   readonly tools: readonly string[];
   readonly cutRateKrw: number;
+  readonly avatarArchetype?: string;
+  readonly headline?: string;
+  readonly emoteId?: string;
+  readonly floorX?: number;
+  readonly floorY?: number;
+  readonly facing?: PlazaAvatarFacingMode;
   readonly updatedAt: string;
+}
+
+export interface PlazaEmoteEventItem {
+  readonly id: string;
+  readonly senderId: string;
+  readonly senderName: string;
+  readonly emoteId: string;
+  readonly zoneId: string | null;
+  readonly shoutoutText: string | null;
+  readonly createdAt: string;
 }
 
 export interface PlazaTrustBadgeView {
@@ -155,8 +172,9 @@ export const studioEcosystemClient = {
     readonly roleCode: string;
     readonly budgetPerCutKrw: number;
     readonly urgent?: boolean;
+    readonly collaborationPostId?: string;
   }) {
-    return api.post<{ partyId: string }>("/studio-ecosystem/plaza/parties", payload);
+    return api.post<{ partyId: string; collaborationPostId?: string }>("/studio-ecosystem/plaza/parties", payload);
   },
 
   assignPlazaSlot(partyId: string, slotId: string, avatarId: string) {
@@ -202,9 +220,34 @@ export const studioEcosystemClient = {
     readonly availability: PlazaAvailabilityMode;
     readonly tools?: readonly string[];
     readonly cutRateKrw?: number;
+    readonly avatarArchetype?: string;
+    readonly headline?: string;
+    readonly emoteId?: string;
+    readonly floorX?: number;
+    readonly floorY?: number;
+    readonly facing?: PlazaAvatarFacingMode;
   }) {
     return api.post<PlazaPresenceItem>(
       "/studio-ecosystem/plaza/presence",
+      payload,
+    );
+  },
+
+  listPlazaEmotes() {
+    return api.get<{ items: PlazaEmoteEventItem[] }>(
+      "/studio-ecosystem/plaza/emotes",
+    );
+  },
+
+  triggerPlazaEmote(payload: {
+    readonly senderId: string;
+    readonly senderName: string;
+    readonly emoteId: string;
+    readonly zoneId?: string | null;
+    readonly shoutoutText?: string | null;
+  }) {
+    return api.post<PlazaEmoteEventItem>(
+      "/studio-ecosystem/plaza/emotes",
       payload,
     );
   },

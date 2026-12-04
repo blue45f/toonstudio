@@ -1,10 +1,14 @@
 /**
  * 모집 상세. 자리 고르기는 내 모집에서만(서버는 소유자를 보지 않는다 — 클라가 지키는 약속).
  * 채운 자리에는 진행 줄을 붙인다: 내 모집이거나, 내가 그 자리에 들어간 경우만.
+ * 정식 구인·의뢰 게시판(`/collaborate/:id`) 및 면접·제안 관리(`/team/recruiting`)로 바로 이어진다.
  */
 
-import { ArrowLeft, Check } from "lucide-react";
-import { createElement, useEffect } from "react";
+import { ArrowLeft, ArrowUpRight, Check } from "lucide-react";
+import { createElement, useEffect, type ReactNode } from "react";
+import { useInRouterContext } from "react-router-dom";
+
+import Link from "@/shared/navigation/router-link";
 
 import { PlazaProgress } from "./PlazaProgress";
 import { usePlazaCopy } from "./plaza-copy";
@@ -37,6 +41,33 @@ function matchesMyRole(self: PlazaSelf, slot: PlazaSlot): boolean {
   return self.roleCode === slot.roleCode || zoneOfRole(self.roleCode) === zoneOfRole(slot.roleCode);
 }
 
+const LINK_CHIP =
+  "inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-canvas px-3 text-xs font-medium text-fg-2 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+function DetailSafeLink({
+  href,
+  className,
+  children,
+}: {
+  readonly href: string;
+  readonly className: string;
+  readonly children: ReactNode;
+}) {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return (
+      <Link href={href} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  );
+}
+
 export function PlazaPostDetail(props: PlazaPostDetailProps) {
   const { post } = props;
   const { pc, roleLabel, krw } = usePlazaCopy();
@@ -56,9 +87,14 @@ export function PlazaPostDetail(props: PlazaPostDetailProps) {
         <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden="true" />
         {pc("posts.back")}
       </button>
-      <div>
-        <h3 className="text-base font-medium text-fg" data-user-content>{post.title}</h3>
+      <div className="flex flex-col gap-1">
+        <p className="text-base font-medium text-fg" data-user-content>{post.title}</p>
         {post.studioName ? <p className="text-sm text-fg-2" data-user-content>{post.studioName}</p> : null}
+        {post.collaborationPostId ? (
+          <span className="inline-flex self-start rounded-md border border-accent/50 bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">
+            {pc("board.linkedBadge")}
+          </span>
+        ) : null}
       </div>
       <ul className="flex flex-col gap-2">
         {post.slots.map((slot) => {
@@ -98,6 +134,30 @@ export function PlazaPostDetail(props: PlazaPostDetailProps) {
           );
         })}
       </ul>
+
+      {/* 실전 채용 파이프라인 연결: 정식 공고 지원·확장 및 면접실·제안 관리 */}
+      {post.provenance !== "example" ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3" data-testid="plaza-post-hiring-actions">
+          {post.collaborationPostId ? (
+            <DetailSafeLink href={`/collaborate/${post.collaborationPostId}`} className={`${LINK_CHIP} border-accent/60 text-fg`}>
+              <span>{pc("board.openFormal")}</span>
+              <ArrowUpRight className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+            </DetailSafeLink>
+          ) : post.mine ? (
+            <DetailSafeLink href="/collaborate/new?template=ink" className={LINK_CHIP}>
+              <span>{pc("board.exportFormal")}</span>
+              <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+            </DetailSafeLink>
+          ) : null}
+          <DetailSafeLink href="/team/recruiting?panel=rooms" className={LINK_CHIP}>
+            {pc("board.openInterviewRoom")}
+          </DetailSafeLink>
+          <DetailSafeLink href="/team/recruiting?panel=offers" className={LINK_CHIP}>
+            {pc("board.openOffers")}
+          </DetailSafeLink>
+        </div>
+      ) : null}
+
       {progressSlot ? (
         <PlazaProgress
           post={post}

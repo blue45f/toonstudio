@@ -1,6 +1,7 @@
 import "./global-plaza-physics.css";
 
 import {
+  ArrowUpRight,
   BellOff,
   Compass,
   FileSignature,
@@ -320,7 +321,7 @@ export function StudioGlobalMmorpgPlazaPanel({
       data-focus-mode={presenceMode}
       aria-label="글로벌 MMORPG 외주 광장 및 가상 스튜디오 물리·회의실 워크스페이스"
     >
-      {/* 최상단 헤더 + 포커스 타임 격리(1클릭 방해 금지) 토글 */}
+      {/* 최상단 헤더 + 실전 구인 광장/공고 바로가기 + 포커스 타임 격리 토글 */}
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3.5">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -332,31 +333,50 @@ export function StudioGlobalMmorpgPlazaPanel({
             </span>
           </div>
           <p className="text-xs text-fg-2">
-            물리 충돌, 스튜디오 오브젝트 10종, 방음 회의실 음성, 6개 언어 자동 번역, 동남아·글로벌 프리랜서 매칭을 한 화면에서 다뤄요.
+            전신 크리에이터 아바타, 스튜디오 오브젝트 10종, 방음 회의실 음성, 6개 언어 자동 번역, 실전 인력 채용을 한 화면에서 다뤄요.
           </p>
         </div>
 
-        {/* 1클릭 포커스 타임 격리 스위치 (사용자·코디네이터 #413 최우선 요구) */}
-        <button
-          type="button"
-          className="gpp-btn shrink-0"
-          data-variant={isFocusDnd ? "warn" : "good"}
-          aria-pressed={isFocusDnd}
-          data-testid="gpp-focus-mode-toggle"
-          onClick={handleTogglePresenceMode}
-        >
-          {isFocusDnd ? (
-            <>
-              <BellOff className="size-4" aria-hidden="true" />
-              <span>집중 작업 모드 (방해 금지 활성) → 광장 열기</span>
-            </>
-          ) : (
-            <>
-              <Radio className="size-4" aria-hidden="true" />
-              <span>광장 오픈 모드 → 집중 작업 모드(방해 금지)</span>
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/collaborate?view=plaza"
+            data-testid="gpp-open-public-plaza-link"
+            className="gpp-btn shrink-0"
+          >
+            <span>공개 구인 광장 열기</span>
+            <ArrowUpRight className="size-3.5 text-accent" aria-hidden="true" />
+          </a>
+          <a
+            href="/collaborate/new"
+            data-testid="gpp-post-formal-gig-link"
+            className="gpp-btn shrink-0"
+          >
+            <span>정식 공고 등록</span>
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </a>
+
+          {/* 1클릭 포커스 타임 격리 스위치 */}
+          <button
+            type="button"
+            className="gpp-btn shrink-0"
+            data-variant={isFocusDnd ? "warn" : "good"}
+            aria-pressed={isFocusDnd}
+            data-testid="gpp-focus-mode-toggle"
+            onClick={handleTogglePresenceMode}
+          >
+            {isFocusDnd ? (
+              <>
+                <BellOff className="size-4" aria-hidden="true" />
+                <span>집중 작업 모드 (방해 금지 활성) → 광장 열기</span>
+              </>
+            ) : (
+              <>
+                <Radio className="size-4" aria-hidden="true" />
+                <span>광장 오픈 모드 → 집중 작업 모드(방해 금지)</span>
+              </>
+            )}
+          </button>
+        </div>
       </header>
 
       {/* 콜드스타트 방어(하이브리드 실시간 + 상시 비동기 검증 풀) + 신뢰 가드레일 요약 바 */}
@@ -426,12 +446,15 @@ export function StudioGlobalMmorpgPlazaPanel({
             selectedGuildZone={guildZoneFilter}
             selectedFreelancerId={selectedFreelancerId}
             nearestObject={nearestObject}
+            recentMessages={messages}
+            viewerLang={viewerLang}
             onSelectGuildZone={setGuildZoneFilter}
             onClickFloor={handleClickFloor}
             onStepDirection={handleStepDirection}
             onEnterRoom={handleEnterRoom}
             onInteractObject={handleInteractObject}
             onSelectFreelancer={handleWalkAndNegotiate}
+            onSendPlazaShout={handleSendMessage}
           />
           <StudioGlobalPlazaVoiceChatDock
             voice={voice}

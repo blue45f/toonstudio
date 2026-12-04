@@ -26,6 +26,45 @@ export type SyncState = "synced" | "pending" | "slow" | "failed";
 export type PlazaAvailability = "now" | "with-notice" | "on-deadline";
 export type Freshness = "fresh" | "recent";
 
+/** 가상 스튜디오 전신 캐릭터 아바타 직군 프리셋(8종). */
+export type PlazaAvatarArchetypeId =
+  | "line-artist"
+  | "cgi-director"
+  | "colorist"
+  | "chief-pd"
+  | "story-writer"
+  | "action-mocap"
+  | "sound-letterer"
+  | "cat-mascot";
+
+/** 가상 스튜디오 광장 배경 테마(6종). */
+export type PlazaStageThemeId =
+  | "creator-plaza"
+  | "seoul-editorial"
+  | "cyber-neon"
+  | "hanok-atelier"
+  | "romance-conservatory"
+  | "sunset-rooftop";
+
+export type PlazaVisualMode = "studio" | "blueprint";
+export type PlazaFacing = "down" | "left" | "right" | "up";
+
+/** 광장 아바타 감정 표현·특수효과(6종). */
+export type PlazaEmoteId =
+  | "sparkle-focus"
+  | "ink-slash"
+  | "coffee-cheers"
+  | "heart-synergy"
+  | "victory-jump"
+  | "pd-stamp";
+
+/** 광장 바닥 상호작용 명소(4곳). */
+export type PlazaLandmarkId =
+  | "inspiration-fountain"
+  | "campfire-coffee"
+  | "fortune-capsule"
+  | "interview-conservatory";
+
 export interface PlazaTrust {
   readonly handoffs: number;
   readonly onTimePct: number;
@@ -48,6 +87,12 @@ export interface PlazaPerson {
   readonly secondaryRoleCodes: readonly ExtendedWebtoonRoleCode[];
   readonly utcOffsetHours: number | undefined;
   readonly trust: PlazaTrust | undefined;
+  readonly avatarArchetype?: PlazaAvatarArchetypeId;
+  readonly headline?: string;
+  readonly emoteId?: PlazaEmoteId;
+  readonly floorX?: number;
+  readonly floorY?: number;
+  readonly facing?: PlazaFacing;
 }
 
 export interface PlazaSlot {
@@ -73,6 +118,8 @@ export interface PlazaPost {
   /** 이 기기 기록(myPosts)에 저장된 장르만. 서버가 준 장르는 쓰지 않는다. 예시 모집은 예시 값. */
   readonly genre: WebtoonGenreTag | null;
   readonly slots: readonly PlazaSlot[];
+  /** 정식 구인·의뢰 게시판(`/collaborate/:id`)과 함께 등록된 경우 연결된 공고 ID. */
+  readonly collaborationPostId?: string;
   readonly error?: PlazaWriteError;
 }
 
@@ -81,6 +128,7 @@ export interface PlazaMyPostRecord {
   readonly partyId: string;
   readonly genre: WebtoonGenreTag | null;
   readonly hidden: boolean;
+  readonly collaborationPostId?: string;
 }
 
 export type PlazaLiveness = "loading" | "live" | "polling" | "stale" | "offline" | "down";
@@ -163,6 +211,7 @@ export interface PlazaPostOpeningInput {
   readonly genre: WebtoonGenreTag | null;
   readonly budgetPerCutKrw: number;
   readonly urgent: boolean;
+  readonly collaborationPostId?: string;
 }
 
 export interface PlazaSelfInput {
