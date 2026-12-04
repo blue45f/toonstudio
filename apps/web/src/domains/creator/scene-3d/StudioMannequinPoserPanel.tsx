@@ -1504,7 +1504,7 @@ export function StudioMannequinPoserPanel({
       <input ref={fileInputRef} type="file" accept=".mannequin,.json" className="hidden" onChange={handleImportJson} />
       <input ref={cspPepInputRef} type="file" accept=".pep,.xml" className="hidden" onChange={handleImportCspPep} />
       <input ref={csp3dpInputRef} type="file" accept=".3dp,.xml" className="hidden" onChange={handleImportCsp3dp} />
-      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-full md:min-h-[34rem] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"}>
+      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[calc(100dvh-10.5rem)] md:max-h-[48rem] md:min-h-[30rem] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"}>
         <header data-studio-mannequin-header="true" className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line/70 px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <h2 id={dialogTitleId} className="flex shrink-0 items-center gap-1.5 text-sm font-bold tracking-tight"><StudioToolArtwork tool="mannequin" className="[--studio-tool-art-size:20px]" />3D 데생 인형</h2>
