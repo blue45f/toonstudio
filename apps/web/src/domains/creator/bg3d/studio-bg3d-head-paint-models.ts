@@ -2,11 +2,10 @@
  * 머리·얼굴 그리기용 모델 목록 — Clip Studio 5.2 3D 헤드 페인팅 격차 대응.
  *
  * 표면 그리기(GLB 텍스처 페인팅)는 기본 색상(base color) 텍스처와 UV가 있는
- * 모델에서만 시작할 수 있다(`analyzeStudioBg3dGlbPaintability`). 레포에 있는
- * 두상·버스트 모델은 텍스처가 없어 그릴 수 없고, 그릴 수 있는 건 전신
- * 캐릭터의 스킨 텍스처(얼굴 포함)뿐이다. 이 모듈은 그 사실을 숨기지 않고
- * 목록으로 둔다: 그릴 수 있는 모델만 선택지에 올리고, 두상 모델은 그릴 수
- * 없는 이유와 함께 따로 기록한다.
+ * 모델에서만 시작할 수 있다(`analyzeStudioBg3dGlbPaintability`). 머리만 따로
+ * 있는 그리기용 모델은 Tripo Studio에서 만든 전용 두상 버스트 1개가 있고,
+ * 나머지 두상·버스트 모델은 텍스처가 없어 그릴 수 없어 아래에 따로 기록한다.
+ * 그릴 수 있는 전신 캐릭터는 스킨 텍스처(얼굴 포함)로 그린다.
  *
  * 검증 근거(2026-12-04, 실제 GLB 바이트 직접 확인):
  * - 그리기 가능: baseColorTexture 1개 + TEXCOORD_0 있음. 스킨 여부는 glTF
@@ -14,6 +13,10 @@
  * - 그리기 불가: textures/images 0개. shaper_cel_head_bust는 UV는 있으나
  *   텍스처가 없고, 두 quad 두상은 UV도 없다.
  * - sha256은 각 파일의 실제 바이트에서 계산했다.
+ * - 전용 두상 버스트: Tripo Studio HD v3.5 텍스트 생성(2026-12-04, 작업
+ *   01a23f10-4cd8-73df-9f3a-4403cb4a0e5c). 마스터 198,894삼각형·2048 텍스처를
+ *   웹용 99,446삼각형으로 줄이고 노드 배율 0.5로 마스터 치수(0.667×1.0×
+ *   0.959m)에 맞췄다. baseColorTexture 1개(JPEG 2048×2048) + TEXCOORD_0 있음.
  */
 
 export interface StudioBg3dHeadPaintModel {
@@ -24,8 +27,8 @@ export interface StudioBg3dHeadPaintModel {
   readonly assetUrl: string;
   readonly fileName: string;
   readonly sha256: `sha256:${string}`;
-  /** 얼굴은 전신 스킨 텍스처의 일부다 — 머리만 따로 있는 모델은 없다. */
-  readonly kind: "character";
+  /** 전신 캐릭터는 스킨 텍스처에, 머리 전용 모델은 두상 텍스처에 얼굴이 있다. */
+  readonly kind: "character" | "head";
   readonly paintable: true;
   /** 스킨(스켈레톤) 메시 소속 — 심 보정 강도를 올리는 근거. */
   readonly skinned: boolean;
@@ -42,8 +45,19 @@ export interface StudioBg3dHeadPaintUnavailableModel {
   readonly reasonKo: string;
 }
 
-/** 얼굴 그리기가 가능한 모델 — 전신 캐릭터의 스킨 텍스처에 얼굴이 들어 있다. */
+/** 얼굴 그리기가 가능한 모델 — 머리 전용 두상 버스트가 맨 앞에 있다. */
 export const STUDIO_BG3D_HEAD_PAINT_MODELS: readonly StudioBg3dHeadPaintModel[] = Object.freeze([
+  {
+    id: "studio-head-bust-paintable",
+    labelKo: "전용 두상 버스트",
+    assetUrl: "/assets/3d/shaper/studio_head_bust_paintable.glb",
+    fileName: "studio_head_bust_paintable.glb",
+    sha256: "sha256:8dc612d79066a283f8f506fb8da13e1212d662e24e345d9518a26516dad38c47",
+    kind: "head",
+    paintable: true,
+    skinned: false,
+    noteKo: "머리만 따로 있는 모델이에요. 기본 색상 텍스처에 얼굴이 들어 있어 얼굴을 직접 그릴 수 있어요.",
+  },
   {
     id: "tripo-h31-rigged-character",
     labelKo: "Tripo H3.1 리깅 캐릭터",
@@ -170,9 +184,9 @@ export const STUDIO_BG3D_HEAD_PAINT_UNAVAILABLE_MODELS: readonly StudioBg3dHeadP
     },
   ]);
 
-/** 머리 전용 그리기 모델이 없는 이유 — 선택지 아래 안내 문구로 쓴다. */
+/** 머리 전용 그리기 모델 상황 — 선택지 아래 안내 문구로 쓴다. */
 export const STUDIO_BG3D_HEAD_MODEL_GAP_NOTE =
-  "머리만 따로 있는 그리기용 모델은 아직 없어요. 두상·버스트 모델에는 기본 색상 텍스처가 없어 표면 그리기를 시작할 수 없고, 얼굴은 전신 캐릭터의 스킨 텍스처에서 그려요. 머리 전용 모델이 필요하면 기본 색상 텍스처와 UV를 포함한 두상 GLB를 마련해야 해요.";
+  "머리만 따로 있는 그리기용 모델이 마련됐어요. 전용 두상 버스트는 기본 색상 텍스처와 UV가 있어 얼굴을 직접 그릴 수 있어요. 나머지 두상 모델은 텍스처가 없어 그릴 수 없어요.";
 
 export function listStudioBg3dHeadPaintModels(): readonly StudioBg3dHeadPaintModel[] {
   return STUDIO_BG3D_HEAD_PAINT_MODELS;
