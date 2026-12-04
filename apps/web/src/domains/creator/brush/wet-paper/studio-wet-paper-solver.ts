@@ -30,6 +30,7 @@ import { stepWetPaperWater } from "./studio-wet-paper-water";
 
 import type { WetPaperBristleSample } from "./studio-wet-paper-bristle";
 import type { WetPaperDepositEvents, WetPaperInputDab } from "./studio-wet-paper-deposit";
+import type { WetPaperBakeTiming } from "./studio-wet-paper-host-timing";
 import type { WetPaperKernel } from "./studio-wet-paper-kernel";
 import type {
   StudioWetPaperBakeProgram,
@@ -141,7 +142,8 @@ export function wetPaperEvaporationScale(kernel: WetPaperKernel, step: number, s
   return 1 + kernel.dryRampGain * smoothstep(kernel.dryRampStart, 1, (step + 1) / Math.max(1, steps));
 }
 
-function stepWetPaperSolveOnce(solve: WetPaperSolve): void {
+function stepWetPaperSolveOnce(solve: WetPaperSolve, timing?: WetPaperBakeTiming): void {
+  const started = timing?.start("step");
   const { state, events, program, kernel } = solve;
   const step = state.stepIndex;
   while (solve.eventCursor < events.count && (events.step[solve.eventCursor] ?? 0) <= step) {
@@ -157,16 +159,19 @@ function stepWetPaperSolveOnce(solve: WetPaperSolve): void {
   }
   prepareWetPaperStep(state, solve.fillPaper);
   state.waterEvaporated += stepWetPaperWater(state, kernel, wetPaperEvaporationScale(kernel, step, solve.steps));
+  timing?.finish("step", started);
+  const pigmentStarted = timing?.start("pigment");
   stepWetPaperPigment(state, kernel);
+  timing?.finish("pigment", pigmentStarted);
   swapWetPaperBuffers(state);
   state.stepIndex += 1;
 }
 
 /** 최대 maxSteps 스텝 전진한다. 모든 고정 스텝을 마쳤으면 true. */
-export function advanceWetPaperSolve(solve: WetPaperSolve, maxSteps: number): boolean {
+export function advanceWetPaperSolve(solve: WetPaperSolve, maxSteps: number, timing?: WetPaperBakeTiming): boolean {
   const budget = Math.max(1, Math.floor(maxSteps));
   for (let index = 0; index < budget && solve.state.stepIndex < solve.steps; index += 1) {
-    stepWetPaperSolveOnce(solve);
+    stepWetPaperSolveOnce(solve, timing);
   }
   return solve.state.stepIndex >= solve.steps;
 }
