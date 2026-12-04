@@ -1,6 +1,9 @@
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 
 import { expect, test } from "vitest";
+
+import { runOnpodLedgerInspectWithClient } from "./onpod-additive-migrations.mjs";
 
 import {
   collectProductionCompatibilityIssues,
@@ -2324,25 +2327,39 @@ test("0152 조직 SSO SAML SP 서명 마이그레이션은 추가형 변경만 �
   expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
 });
 
-test("0152 조직 SSO SAML SP 서명 마이그레이션은 재실행 시 기존 제약을 건너뛴다", () => {
-  // 0152의 ADD CONSTRAINT는 가드가 없어 이미 적용된 DB에 다시 실행하면
-  // 'already exists'로 멈췄다. 0057과 같은 DO 블록 가드로 2개 제약을 각각
-  // pg_constraint 존재 확인 뒤 추가한다.
-  const sql = readFileSync(
-    new URL(
-      "../apps/api/src/platform/database/migrations/0152_organization_sso_saml_signing.sql",
-      import.meta.url,
-    ),
-    "utf8",
-  );
-  expect(sql).toContain("DO $organization_sso_provider_saml_signing_constraints$");
-  for (const constraint of [
-    "organization_sso_provider_saml_signature_algorithm_check",
-    "organization_sso_provider_saml_signing_check",
-  ]) {
-    expect(sql).toContain(`conname = '${constraint}'`);
-    expect(sql).toContain(`ADD CONSTRAINT "${constraint}"`);
+test("applied SAML signing migration is immutable and the inspector skips deployed bytes", async () => {
+  const id = "0152_organization_sso_saml_signing";
+  const deployedChecksum = "20632e7d90bb08ff5576e4a37c929b5e44271d235fa8ba402b936c9dd15d96c5"; // 1aa32026
+  const editedChecksum = "9dd3cb6a3b4322aba77100c211251bfa766883dd8076f6adf6e58a42351b8b05"; // #3232
+  const manifest = loadMigrationManifest();
+  const entry = manifest.find((migration) => migration.id === id);
+  expect(entry?.checksum).toBe(deployedChecksum);
+  const rows = manifest.map((migration) => ({
+    id: migration.id,
+    checksum: migration.checksum,
+    state: "applied",
+    provenance: migration.sequence <= 19 ? "adopted" : migration.sequence === 23 ? "bootstrap" : "executed",
+    appliedAt: "2026-12-04T01:00:00Z",
+  }));
+  rows.push({ id: "__managed_history_through_0019__", state: "applied", provenance: "adopted",
+    appliedAt: "2026-12-04T01:00:00Z",
+    checksum: createHash("sha256").update(manifest.slice(0, 19).map((m) => `${m.id}:${m.checksum}\n`).join("")).digest("hex") });
+  class LedgerFixture {
+    async connect() {}
+    async end() {}
+    async query(sql) {
+      if (/^(?:BEGIN READ ONLY$|SET LOCAL |ROLLBACK$)/u.test(sql)) return { rows: [] };
+      if (sql.startsWith("SELECT to_regclass")) return { rows: [{ ledger_exists: true, lock_exists: true }] };
+      if (sql.startsWith("SELECT count(*)")) return { rows: [{ cnt: "0" }] };
+      if (sql.startsWith('SELECT "id", "checksum"')) return { rows };
+      throw new Error("Unexpected inspector query");
+    }
   }
+  const runtime = { Client: LedgerFixture, createHash, env: { DATABASE_URL: "postgresql://toonstudio-db.db.onpod.local:5432/toonstudio" } };
+  expect(await runOnpodLedgerInspectWithClient(manifest, runtime))
+    .toMatchObject({ status: "ok", appliedCount: 154, pendingIds: [], checksumDriftIds: [] });
+  expect(await runOnpodLedgerInspectWithClient(manifest.map((m) => m.id === id ? { ...m, checksum: editedChecksum } : m), runtime))
+    .toMatchObject({ status: "error", reason: "LEDGER_CHECKSUM_DRIFT", checksumDriftIds: [id] });
 });
 
 test("0153 월 기본 크레딧·활동 적립·1인 5% GPU 독점 방지 마이그레이션은 추가형 장부 테이블만 만든다", () => {
