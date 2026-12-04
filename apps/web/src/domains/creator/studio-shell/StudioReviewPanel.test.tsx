@@ -154,5 +154,18 @@ describe("StudioReviewPanel approval eligibility", () => {
     fireEvent.click(screen.getByTestId("review-role-viewer"));
     expect((screen.getByTestId("review-add-thread-btn") as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "승인" }) as HTMLButtonElement).disabled).toBe(true);
+
+    // 6. 다시 편집자로 전환 후 ⌘/Ctrl+Enter 빠른 등록(IME 방어 포함) 및 열린 항목 순환·요약 복사 확인
+    fireEvent.click(screen.getByTestId("review-role-editor"));
+    const messageInput = screen.getByLabelText("검토 내용") as HTMLTextAreaElement;
+    fireEvent.change(messageInput, { target: { value: "배경 톤 밀도 보강 부탁해요." } });
+    fireEvent.keyDown(messageInput, { key: "Enter", ctrlKey: true, keyCode: 229 });
+    expect(messageInput.value).toBe("배경 톤 밀도 보강 부탁해요.");
+    fireEvent.keyDown(messageInput, { key: "Enter", ctrlKey: true });
+    expect(messageInput.value).toBe("");
+    expect(screen.getByText("배경 톤 밀도 보강 부탁해요.")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("review-open-next-btn"));
+    expect(screen.getByTestId("review-copy-summary-btn")).toBeTruthy();
   });
 });

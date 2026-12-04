@@ -349,3 +349,55 @@ export function countUnreadManuscriptPins(
 export function hasManuscriptPinDrawing(pin: Pick<ManuscriptPinFeedbackPin, "drawing">): boolean {
   return (pin.drawing?.strokes.length ?? 0) > 0;
 }
+
+/**
+ * 이전/다음 핀 순회 (`[`/`]`, `K`/`J` 단축키 및 사이드바 순회 버튼용).
+ * 선택된 핀이 없거나 목록에 없으면 정방향은 첫 핀, 역방향은 마지막 핀을 고른다.
+ */
+export function stepManuscriptPinSelection<T extends ManuscriptPin>(
+  pins: readonly T[],
+  currentId: string | null,
+  direction: 1 | -1,
+): T | null {
+  if (pins.length === 0) return null;
+  const currentIndex = currentId ? pins.findIndex((pin) => pin.id === currentId) : -1;
+  if (currentIndex < 0) {
+    return direction === 1 ? (pins[0] ?? null) : (pins[pins.length - 1] ?? null);
+  }
+  const nextIndex = (currentIndex + direction + pins.length) % pins.length;
+  return pins[nextIndex] ?? null;
+}
+
+/**
+ * 어시스턴트·협업자 전달용 마크다운 핀 피드백 요약 생성.
+ * 상태 가중치(긴급 → 미해결 → 해결됨) 순으로 정렬하고 좌표·담당자·답글 수를 함께 적는다.
+ */
+export function formatManuscriptPinSummaryMarkdown(
+  pins: readonly ManuscriptPinFeedbackPin[],
+  options?: { readonly pageLabel?: string },
+): string {
+  const heading = options?.pageLabel?.trim()
+    ? `### 원고 핀 피드백 체크리스트 (${options.pageLabel.trim()})`
+    : "### 원고 핀 피드백 체크리스트";
+  if (pins.length === 0) {
+    return `${heading}\n- 등록된 핀 피드백이 없습니다.`;
+  }
+  const sorted = sortPinsForSidebar(pins);
+  const openCount = countOpenManuscriptPins(sorted);
+  const urgentCount = sorted.filter((pin) => pin.status === "urgent").length;
+  const lines = [
+    heading,
+    `- 전체 ${sorted.length}건 · 미해결 ${openCount}건 · 필수 수정 ${urgentCount}건`,
+    "",
+  ];
+  for (const pin of sorted) {
+    const check = pin.status === "resolved" ? "[x]" : "[ ]";
+    const badge = pin.status === "urgent" ? "[필수수정] " : pin.status === "resolved" ? "[해결됨] " : "";
+    const coord = `(${Math.round(pin.x * 100)}%, ${Math.round(pin.y * 100)}%)`;
+    const assignee = pin.assigneeName ? ` · 담당: @${pin.assigneeName}` : "";
+    const replies = pin.replies.length > 0 ? ` · 답글 ${pin.replies.length}개` : "";
+    const cleanBody = pin.body.replace(/\s+/gu, " ").trim();
+    lines.push(`- ${check} #${pin.number} ${badge}${coord} ${cleanBody} — ${pin.authorName}${assignee}${replies}`);
+  }
+  return lines.join("\n");
+}

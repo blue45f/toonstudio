@@ -117,6 +117,7 @@ export function ManuscriptPinPopoverShell({
       style={style}
       role="dialog"
       aria-label={bt(`핀 ${pinNumber} 스레드`, `Pin ${pinNumber} thread`)}
+      onPointerDown={(event) => event.stopPropagation()}
     >
       <div className="manuscript-pin-popover-head">
         <span className="manuscript-pin-popover-num" data-status={status}>
@@ -210,9 +211,33 @@ export function ManuscriptPinDraftPopover({
           value={body}
           onChange={mention.handleChange}
           onSelect={mention.handleSelect}
-          onKeyDown={mention.handleKeyDown}
+          onKeyDown={(event) => {
+            mention.handleKeyDown(event);
+            if (event.defaultPrevented) return;
+            if (
+              !event.nativeEvent.isComposing &&
+              event.keyCode !== 229 &&
+              (event.metaKey || event.ctrlKey) &&
+              event.key === "Enter" &&
+              canSubmit
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              onSubmit();
+              return;
+            }
+            if (
+              event.key === "ArrowLeft" ||
+              event.key === "ArrowRight" ||
+              event.key === "ArrowUp" ||
+              event.key === "ArrowDown"
+            ) {
+              event.stopPropagation();
+            }
+          }}
           placeholder={bt("이 위치에 피드백을 남겨 보세요…", "Leave feedback for this spot…")}
           aria-label={bt("새 핀 코멘트", "New pin comment")}
+          aria-keyshortcuts="Meta+Enter Control+Enter Escape"
           role="combobox"
           aria-expanded={mention.open}
           aria-controls={mention.open ? listboxId : undefined}
@@ -222,7 +247,7 @@ export function ManuscriptPinDraftPopover({
         />
         <ManuscriptPinMentionSuggestions mention={mention} listboxId={listboxId} />
         <p className="manuscript-pin-composer-hint">
-          {bt("@이름 으로 협업자를 멘션할 수 있어요", "Mention collaborators with @name")}
+          {bt("@이름 으로 협업자를 멘션할 수 있어요 · ⌘/Ctrl+Enter 바로 등록", "Mention collaborators with @name · ⌘/Ctrl+Enter to submit")}
         </p>
         {packetGuidance.length > 0 && (
           <ul
@@ -372,9 +397,33 @@ export function ManuscriptPinThreadPopover({
           value={replyBody}
           onChange={mention.handleChange}
           onSelect={mention.handleSelect}
-          onKeyDown={mention.handleKeyDown}
+          onKeyDown={(event) => {
+            mention.handleKeyDown(event);
+            if (event.defaultPrevented) return;
+            if (
+              !event.nativeEvent.isComposing &&
+              event.keyCode !== 229 &&
+              (event.metaKey || event.ctrlKey) &&
+              event.key === "Enter" &&
+              replyBody.trim().length > 0
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              onSubmitReply();
+              return;
+            }
+            if (
+              event.key === "ArrowLeft" ||
+              event.key === "ArrowRight" ||
+              event.key === "ArrowUp" ||
+              event.key === "ArrowDown"
+            ) {
+              event.stopPropagation();
+            }
+          }}
           placeholder={bt("답글을 입력하세요…", "Write a reply…")}
           aria-label={bt("답글 입력", "Reply input")}
+          aria-keyshortcuts="Meta+Enter Control+Enter Escape"
           role="combobox"
           aria-expanded={mention.open}
           aria-controls={mention.open ? listboxId : undefined}
@@ -382,7 +431,7 @@ export function ManuscriptPinThreadPopover({
         />
         <ManuscriptPinMentionSuggestions mention={mention} listboxId={listboxId} />
         <p className="manuscript-pin-composer-hint">
-          {bt("@이름 으로 협업자를 멘션할 수 있어요", "Mention collaborators with @name")}
+          {bt("@이름 으로 협업자를 멘션할 수 있어요 · ⌘/Ctrl+Enter 답글 등록", "Mention collaborators with @name · ⌘/Ctrl+Enter to reply")}
         </p>
         <div className="manuscript-pin-composer-row">
           <button

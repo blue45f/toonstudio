@@ -132,4 +132,53 @@ describe("CompareReviewViewer 접근성·상호작용 계약", () => {
 
     expect(handle.getAttribute("aria-valuenow")).toBe("25");
   });
+
+  it("A↔B 맞바꾸기 버튼과 단축키 X로 첫 두 비교 소스를 교환하고, 원본 대조(O) 유지 중 기준 원본 배지를 표시한다", () => {
+    const onSessionChange = vi.fn();
+    renderViewer(twoPaneSession({ mode: "slider" }), { onSessionChange });
+
+    fireEvent.click(screen.getByTestId("crv-swap-panes"));
+    expect(onSessionChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        panes: [itemB.source, itemA.source],
+      }),
+    );
+
+    const holdBtn = screen.getByTestId("crv-hold-original");
+    fireEvent.pointerDown(holdBtn);
+    expect(screen.getByTestId("crv-holding-original-badge")).toBeTruthy();
+    fireEvent.pointerUp(holdBtn);
+    expect(screen.queryByTestId("crv-holding-original-badge")).toBeNull();
+
+    const root = screen.getByTestId("crv-root");
+    fireEvent.keyDown(root, { key: "o" });
+    expect(screen.getByTestId("crv-holding-original-badge")).toBeTruthy();
+    fireEvent.keyUp(root, { key: "o" });
+    expect(screen.queryByTestId("crv-holding-original-badge")).toBeNull();
+  });
+
+  it("비교 핀 작성 시 @멘션 자동완성 목록을 띄우고 ⌘+Enter로 등록한다", () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(STAGE_RECT);
+    const onCommentsChange = vi.fn();
+    renderViewer(twoPaneSession(), {
+      pinMode: true,
+      onCommentsChange,
+      assigneeOptions: [{ id: "u-pd", displayName: "서연PD" }],
+    });
+
+    fireEvent.click(screen.getByAltText("원본 시안"));
+    const bodyInput = screen.getByRole("textbox", { name: /핀 내용|Pin note/u });
+    fireEvent.change(bodyInput, { target: { value: "@서", selectionStart: 2 } });
+    expect(screen.getByTestId("crv-pin-mention-listbox")).toBeTruthy();
+
+    fireEvent.keyDown(bodyInput, { key: "Enter", keyCode: 229 });
+    expect(screen.getByTestId("crv-pin-mention-listbox")).toBeTruthy();
+
+    fireEvent.keyDown(bodyInput, { key: "Enter" });
+    expect((bodyInput as HTMLTextAreaElement).value).toBe("@서연PD ");
+
+    fireEvent.change(bodyInput, { target: { value: "@서연PD 톤 차이 확인 부탁해요", selectionStart: 19 } });
+    fireEvent.keyDown(bodyInput, { key: "Enter", ctrlKey: true });
+    expect(onCommentsChange).toHaveBeenCalledTimes(1);
+  });
 });

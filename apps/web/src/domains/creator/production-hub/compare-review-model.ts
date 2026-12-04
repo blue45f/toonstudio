@@ -275,6 +275,34 @@ export function setComparePaneSource(session: CompareSession, index: number, sou
   return { ...session, panes };
 }
 
+/**
+ * 첫 번째·두 번째 비교 페인(A↔B)을 즉시 맞바꾼다 (Frame.io v4 / SyncSketch 방식 전후 교차 대조).
+ * 페인이 2개 미만이면 원본 세션을 그대로 돌려준다.
+ */
+export function swapCompareLeadPanes(session: CompareSession): CompareSession {
+  if (session.panes.length < 2) return session;
+  const panes = [...session.panes];
+  const first = panes[0]!;
+  panes[0] = panes[1]!;
+  panes[1] = first;
+  return { ...session, panes };
+}
+
+/** 비교 핀 이전/다음 순회 선택기 (`[` / `]` 단축키용). */
+export function stepComparePinSelection(
+  pins: readonly ComparePin[],
+  currentId: string | null,
+  direction: 1 | -1,
+): ComparePin | null {
+  if (pins.length === 0) return null;
+  const currentIndex = currentId ? pins.findIndex((pin) => pin.id === currentId) : -1;
+  if (currentIndex < 0) {
+    return direction === 1 ? (pins[0] ?? null) : (pins[pins.length - 1] ?? null);
+  }
+  const nextIndex = (currentIndex + direction + pins.length) % pins.length;
+  return pins[nextIndex] ?? null;
+}
+
 /** 페인 수를 n개로 맞춘다. 줄이면 뒤에서 자르고, 늘리면 풀의 미배치 항목으로 채운다. */
 export function resizeComparePanes(session: CompareSession, count: number): CompareSession {
   const target = Math.min(COMPARE_PANES_MAX, Math.max(0, Math.floor(count)));
