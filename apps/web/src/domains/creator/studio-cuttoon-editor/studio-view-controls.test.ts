@@ -171,10 +171,33 @@ describe("studio view zoom", () => {
 
     expect(frame.scale).toBe(0.85);
     expect(frame.targetScrollLeft).toBe(0);
-    expect(frame.translateX).toBeCloseTo(-120, 6);
-    // CSS scaling would move the left edge +120px; the correction cancels it to the same x=0
-    // position the settled, non-negative native scroll can actually represent.
-    expect(800 * (1 - frame.scale) + frame.translateX).toBeCloseTo(0, 6);
+    expect(frame.translateX).toBeCloseTo(-30, 6);
+    // The fitted page has a 90px automatic margin on both sides in the committed layout.
+    expect(800 * (1 - frame.scale) + frame.translateX).toBeCloseTo(90, 6);
+  });
+
+  it("does not jump left between consecutive zoom-out frames on an already fitted canvas", () => {
+    const wrapLeft = 48;
+    const viewportWidth = 1392;
+    let baseWidth = 632;
+    for (let step = 0; step < 6; step += 1) {
+      const baseLeft = wrapLeft + (viewportWidth - baseWidth) / 2;
+      const clientX = baseLeft + baseWidth * 0.8;
+      const originX = clientX - baseLeft;
+      const frame = planStudioViewZoomGestureFrame({
+        baseZoom: 1, targetZoom: 0.878, baseWidth, baseHeight: 1400,
+        baseLeft, baseTop: 0, wrapLeft, wrapTop: 0,
+        viewportWidth, viewportHeight: 800,
+        originX, originY: 400, originClientX: clientX, originClientY: 400,
+        clientX, clientY: 400,
+      });
+      const liveLeft = baseLeft + originX * (1 - frame.scale) + frame.translateX;
+      const nextWidth = baseWidth * frame.scale;
+      expect(frame.targetScrollLeft).toBe(0);
+      expect(liveLeft).toBeCloseTo(wrapLeft + (viewportWidth - nextWidth) / 2, 8);
+      expect(liveLeft).toBeGreaterThan(baseLeft);
+      baseWidth = nextWidth;
+    }
   });
 
   it("preserves a moving pinch centroid when native scroll has room", () => {
@@ -235,11 +258,11 @@ describe("studio view zoom", () => {
       targetZoom: -1,
       originX: 100,
       originY: 120,
-      originClientX: 200,
+      originClientX: 480,
       originClientY: 180,
-      clientX: 200,
+      clientX: 480,
       clientY: 180,
-      baseLeft: 100,
+      baseLeft: 380,
       baseTop: 60,
       baseWidth: 240,
       baseHeight: 300,
@@ -280,7 +303,7 @@ describe("studio view zoom", () => {
       const wrapTop = 50;
       const scrollLeft = Math.min(210, Math.max(0, layout.width - 640));
       const scrollTop = Math.min(160, Math.max(0, layout.height - 480));
-      const baseLeft = wrapLeft - scrollLeft;
+      const baseLeft = wrapLeft + Math.max(0, (640 - layout.width) / 2) - scrollLeft;
       const baseTop = wrapTop - scrollTop;
       const clientX = 390;
       const clientY = 260;
@@ -309,7 +332,8 @@ describe("studio view zoom", () => {
       const previewX = baseLeft + originX + frame.translateX;
       const previewY = baseTop + originY + frame.translateY;
       // Settled layout: the same view-local point is scaled and offset by native scrolling.
-      const settledX = wrapLeft - frame.targetScrollLeft + originX * frame.scale;
+      const settledX = wrapLeft + Math.max(0, (640 - layout.width * frame.scale) / 2)
+        - frame.targetScrollLeft + originX * frame.scale;
       const settledY = wrapTop - frame.targetScrollTop + originY * frame.scale;
       expect(previewX).toBeCloseTo(settledX, 10);
       expect(previewY).toBeCloseTo(settledY, 10);
