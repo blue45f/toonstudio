@@ -9,26 +9,42 @@ import { StudioWorkflowStageCompassPopover } from "../studio-cuttoon-editor/Stud
 import {
   MANUAL_PIPELINE_STAGES,
   MANUAL_PIPELINE_STORAGE_KEY,
+  MANUAL_SYMPTOM_ROUTES,
   MANUAL_THREE_SUBSTAGES,
+  manualSymptomArticleHref,
   resolveContextualManualHref,
   resolveManualStageForArticle,
+  saveManualPipelineChecklist,
 } from "./manual-pipeline-compass";
 import { MANUAL_ARTICLES } from "./studio-manual-data";
 import { StudioManualPage } from "./StudioManualPage";
 
 afterEach(() => {
   cleanup();
-  window.localStorage.removeItem(MANUAL_PIPELINE_STORAGE_KEY);
+  window.localStorage.clear();
 });
 
 beforeEach(() => {
-  window.localStorage.removeItem(MANUAL_PIPELINE_STORAGE_KEY);
+  window.localStorage.clear();
 });
 
 describe("manual-pipeline-compass & in-studio stage compass", () => {
-  it("maps every canonical manual article to one of the 5 standard production stages", () => {
+  it("maps every canonical manual article to one of the 5 standard production stages with input, shortcuts, and deliverable", () => {
     expect(MANUAL_PIPELINE_STAGES).toHaveLength(5);
     expect(MANUAL_THREE_SUBSTAGES).toHaveLength(4);
+    expect(MANUAL_SYMPTOM_ROUTES).toHaveLength(6);
+
+    for (const stage of MANUAL_PIPELINE_STAGES) {
+      expect(stage.inputState.ko.length).toBeGreaterThan(8);
+      expect(stage.deliverableState.ko.length).toBeGreaterThan(8);
+      expect(stage.shortcuts).toHaveLength(3);
+    }
+
+    for (const symptom of MANUAL_SYMPTOM_ROUTES) {
+      const href = manualSymptomArticleHref(symptom);
+      expect(href.startsWith(`/studio/manual/${symptom.articleId}`)).toBe(true);
+    }
+
     for (const article of MANUAL_ARTICLES) {
       const resolved = resolveManualStageForArticle(article.id);
       expect(resolved, `missing stage mapping for ${article.id}`).not.toBeNull();
@@ -49,7 +65,7 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     expect(resolveContextualManualHref(null, null)).toBe("/studio/manual");
   });
 
-  it("renders the 5-stage compass on /studio/manual, switches to 3D 4-substage strip, and persists checklist ticks", () => {
+  it("renders symptom resolver, stage blueprint, 3D 4-substage strip, and live checklist sync on /studio/manual", () => {
     render(
       <MemoryRouter initialEntries={["/studio/manual"]}>
         <Routes>
@@ -60,16 +76,21 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     );
 
     const compass = screen.getByTestId("manual-pipeline-compass");
-    const tabs = within(compass).getAllByRole("tab");
-    expect(tabs).toHaveLength(5);
+    expect(within(compass).getAllByRole("tab")).toHaveLength(5);
+    expect(within(compass).getByText("시작 준비물")).toBeTruthy();
+    expect(within(compass).getByText("핵심 단축키")).toBeTruthy();
+    expect(within(compass).getByText("다음 공정 인계물")).toBeTruthy();
 
-    // 1단계 체크 항목 토글 시 진행도와 localStorage에 반영된다.
-    const firstCheck = within(compass).getByRole("button", {
-      name: /이번 화의 시작과 끝 변화를 한두 문장으로 정리했어요/u,
-    });
-    expect(firstCheck.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(firstCheck);
-    expect(firstCheck.getAttribute("aria-pressed")).toBe("true");
+    // 증상 칩 클릭 시 해당 공정(3단계 작화/채색)으로 즉시 전환되고 해결 안내 패널이 열린다.
+    const symptomBar = within(compass).getByTestId("manual-symptom-resolver");
+    fireEvent.click(within(symptomBar).getByRole("button", { name: "밑색이 선 밖으로 새요" }));
+    expect(within(compass).getByRole("tab", { name: /3 작화\/채색/u }).getAttribute("aria-selected")).toBe("true");
+    expect(within(compass).getByRole("link", { name: /해결 순서 보기/u }).getAttribute("href")).toBe(
+      "/studio/manual/selection-fill#fill",
+    );
+
+    // 다른 탭/컴포넌트에서 체크 상태를 저장하면 실시간 이벤트로 동기화된다.
+    saveManualPipelineChecklist({ "draw-layers": true });
     expect(within(compass).getByText("전체 점검 1/15")).toBeTruthy();
 
     // 2단계(3D/배경) 탭 클릭 시 Build -> Pose -> Shot -> Live Ink 4단계 보조 스트립이 표시된다.
@@ -81,7 +102,7 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     expect(within(substageStrip).getByText("Live Ink")).toBeTruthy();
   });
 
-  it("renders the stage bridge banner on individual manual articles with current step and neighbor jumps", () => {
+  it("renders the stage bridge banner and interactive follow-along step checks on individual manual articles", () => {
     render(
       <MemoryRouter initialEntries={["/studio/manual/brushes"]}>
         <Routes>
@@ -99,9 +120,21 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     expect(within(bridge).getByRole("link", { name: /다음 공정: 4 식자\/오디오/u }).getAttribute("href")).toBe(
       "/studio/manual/lettering",
     );
+
+    const stepProgress = screen.getByTestId("manual-article-step-progress");
+    expect(stepProgress.textContent).toContain("따라하기 체크 0/4단계");
+
+    const stepBtn = screen.getByRole("button", { name: /기본 조작 1번 단계 완료 표시/u });
+    expect(stepBtn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(stepBtn);
+    expect(stepBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("manual-article-step-progress").textContent).toContain("따라하기 체크 1/4단계");
+
+    fireEvent.click(screen.getByRole("button", { name: /체크 초기화/u }));
+    expect(screen.getByTestId("manual-article-step-progress").textContent).toContain("따라하기 체크 0/4단계");
   });
 
-  it("opens the non-blocking editor stage compass popover, shows 3D substages, and advances to the next stage", () => {
+  it("opens the non-blocking editor stage compass popover, shows shortcuts and 3D substages, and advances to the next stage", () => {
     const onActivateStage = vi.fn();
     render(
       <StudioWorkflowStageCompassPopover
@@ -116,6 +149,7 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
 
     const popover = screen.getByTestId("studio-workflow-compass-popover");
     expect(within(popover).getByLabelText("3D 작업 4단계 순서")).toBeTruthy();
+    expect(within(popover).getByLabelText("단계 핵심 단축키")).toBeTruthy();
     expect(within(popover).getByRole("link", { name: /매뉴얼/u }).getAttribute("href")).toBe(
       "/studio/manual/background-3d",
     );

@@ -7,19 +7,24 @@ import {
   ExternalLink,
   Lightbulb,
   RotateCcw,
+  Stethoscope,
+  X,
 } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   MANUAL_PIPELINE_STAGES,
+  MANUAL_SYMPTOM_ROUTES,
   MANUAL_THREE_SUBSTAGES,
   loadManualPipelineChecklist,
   manualPipelineWorkspaceHref,
+  manualSymptomArticleHref,
   resolveManualStageForArticle,
   saveManualPipelineChecklist,
+  subscribeManualPipelineChecklist,
   type ManualPipelineCheckState,
   type ManualPipelineStageId,
 } from "./manual-pipeline-compass";
@@ -28,8 +33,8 @@ import { findManualArticle, manualArticleHref } from "./studio-manual-search";
 
 /**
  * 매뉴얼 홈 상단의 "한눈에 보는 5단계 표준 창작 공정 나침반".
- * - 사용자가 현재 어느 단계에 있는지 즉시 파악하고, 다음 단계로 넘어가기 전
- *   필수 체크 3항목과 막혔을 때의 해결 팁, 연결된 생태계 표면을 한 화면에서 조작한다.
+ * - 증상별 1초 진단 라우터, 단계별 시작 준비물 → 핵심 단축키 → 인계 산출물 흐름,
+ *   3D 4단계(Build → Pose → Shot → Live Ink), 탭 간 실시간 동기화 점검표를 한 화면에서 제공한다.
  */
 export function ManualPipelineCompassSection({
   onNavigate,
@@ -38,9 +43,12 @@ export function ManualPipelineCompassSection({
 }) {
   const bt = useBilingual("StudioManualPage.pipeline");
   const [activeStageId, setActiveStageId] = useState<ManualPipelineStageId>("plan");
+  const [activeSymptomId, setActiveSymptomId] = useState<string | null>(null);
   const [checkedMap, setCheckedMap] = useState<ManualPipelineCheckState>(() =>
     loadManualPipelineChecklist(),
   );
+
+  useEffect(() => subscribeManualPipelineChecklist(setCheckedMap), []);
 
   const activeIndex = Math.max(
     0,
@@ -49,6 +57,9 @@ export function ManualPipelineCompassSection({
   const activeStage = MANUAL_PIPELINE_STAGES[activeIndex] ?? MANUAL_PIPELINE_STAGES[0]!;
   const nextStage = MANUAL_PIPELINE_STAGES[activeIndex + 1];
   const primaryArticle = findManualArticle(activeStage.primaryArticleId);
+  const selectedSymptom = activeSymptomId
+    ? MANUAL_SYMPTOM_ROUTES.find((entry) => entry.id === activeSymptomId) ?? null
+    : null;
 
   const completedInStage = activeStage.checks.filter((item) => checkedMap[item.id]).length;
   const totalChecks = MANUAL_PIPELINE_STAGES.reduce((sum, stage) => sum + stage.checks.length, 0);
@@ -75,6 +86,17 @@ export function ManualPipelineCompassSection({
       saveManualPipelineChecklist(next);
       return next;
     });
+  }
+
+  function selectSymptom(symptomId: string) {
+    if (activeSymptomId === symptomId) {
+      setActiveSymptomId(null);
+      return;
+    }
+    const found = MANUAL_SYMPTOM_ROUTES.find((entry) => entry.id === symptomId);
+    if (!found) return;
+    setActiveSymptomId(found.id);
+    setActiveStageId(found.stageId);
   }
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -105,14 +127,13 @@ export function ManualPipelineCompassSection({
     >
       <div className="manual-pipeline-head">
         <div className="manual-section-heading">
-          <span className="manual-eyebrow">End-to-end workflow</span>
           <h2 id="manual-pipeline-title">
             {bt("한눈에 따라가는 5단계 웹툰 완성 공정", "5-stage webtoon production compass")}
           </h2>
           <p>
             {bt(
-              "지금 작업 중인 단계를 고르면 꼭 챙길 완료 기준 3가지와 막혔을 때 바로 여는 문서·작업 공간을 보여 드려요.",
-              "Select your current stage to see its 3 readiness checks, quick unblock tip, and direct workspace launch.",
+              "지금 맡은 공정을 고르거나 막힌 증상을 누르면 완료 기준, 핵심 단축키, 바로 열 수 있는 작업 공간을 안내해 드려요.",
+              "Pick your stage or tap a blocker symptom to see readiness checks, key shortcuts, and the matching workspace.",
             )}
           </p>
         </div>
@@ -124,6 +145,70 @@ export function ManualPipelineCompassSection({
           )}
         </span>
       </div>
+
+      <div
+        className="manual-symptom-bar"
+        data-testid="manual-symptom-resolver"
+        role="group"
+        aria-label={bt("막힌 증상으로 해당 공정 바로 찾기", "Find stage by common blocker")}
+      >
+        <span className="manual-symptom-label">
+          <Stethoscope size={14} aria-hidden="true" />
+          {bt("자주 막히는 상황", "Quick unblock")}:
+        </span>
+        <div className="manual-symptom-chips">
+          {MANUAL_SYMPTOM_ROUTES.map((item) => {
+            const pressed = activeSymptomId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={pressed}
+                onClick={() => selectSymptom(item.id)}
+                className="manual-symptom-chip"
+              >
+                {bt(item.symptom.ko, item.symptom.en)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {selectedSymptom ? (
+        <div className="manual-symptom-diagnosis" role="region" aria-label={bt("선택한 증상 해결 안내", "Selected blocker resolution")}>
+          <div className="manual-symptom-diagnosis-copy">
+            <strong>{bt(selectedSymptom.symptom.ko, selectedSymptom.symptom.en)}</strong>
+            <p>{bt(selectedSymptom.diagnosis.ko, selectedSymptom.diagnosis.en)}</p>
+          </div>
+          <div className="manual-symptom-diagnosis-actions">
+            <Link
+              to={manualSymptomArticleHref(selectedSymptom)}
+              onClick={onNavigate}
+              className="manual-secondary"
+            >
+              <BookOpen size={14} aria-hidden="true" />
+              {bt("해결 순서 보기", "Read fix steps")}
+            </Link>
+            <a
+              href={selectedSymptom.workspacePath}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="manual-primary"
+            >
+              {bt("해당 작업 공간 열기", "Open workspace")}
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              aria-label={bt("증상 안내 닫기", "Dismiss symptom guide")}
+              onClick={() => setActiveSymptomId(null)}
+              className="manual-pipeline-reset"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div
         className="manual-pipeline-tabs"
@@ -205,6 +290,31 @@ export function ManualPipelineCompassSection({
           </div>
         </div>
 
+        <dl
+          className="manual-pipeline-blueprint"
+          aria-label={bt("단계 시작 준비물·단축키·산출물 요약", "Stage input, shortcuts, and deliverable")}
+        >
+          <div>
+            <dt>{bt("시작 준비물", "Input")}</dt>
+            <dd>{bt(activeStage.inputState.ko, activeStage.inputState.en)}</dd>
+          </div>
+          <div>
+            <dt>{bt("핵심 단축키", "Key shortcuts")}</dt>
+            <dd className="manual-pipeline-shortcuts">
+              {activeStage.shortcuts.map((sc) => (
+                <span key={`${activeStage.id}-${sc.keys}`} className="manual-pipeline-kbd-item">
+                  <kbd>{sc.keys}</kbd>
+                  <span>{bt(sc.label.ko, sc.label.en)}</span>
+                </span>
+              ))}
+            </dd>
+          </div>
+          <div>
+            <dt>{bt("다음 공정 인계물", "Deliverable")}</dt>
+            <dd>{bt(activeStage.deliverableState.ko, activeStage.deliverableState.en)}</dd>
+          </div>
+        </dl>
+
         {activeStage.id === "stage-3d" ? (
           <div
             className="manual-pipeline-3d-strip"
@@ -280,7 +390,7 @@ export function ManualPipelineCompassSection({
             <div className="manual-pipeline-tip">
               <div className="manual-pipeline-tip-head">
                 <Lightbulb size={15} aria-hidden="true" />
-                <strong>{bt("자주 막히는 지점 · 즉시 해결", "Quick unblock tip")}</strong>
+                <strong>{bt("이 공정에서 자주 막히는 지점", "Stage tip")}</strong>
               </div>
               <p>{bt(activeStage.blockerTip.ko, activeStage.blockerTip.en)}</p>
             </div>
@@ -347,7 +457,6 @@ export function ManualPipelineCompassSection({
 
 /**
  * 개별 매뉴얼 문서 상단에 놓이는 "현재 공정 위치 · 이전/다음 공정 브리지".
- * 문서를 읽는 사용자가 전체 5단계 파이프라인 중 어디에 서 있는지 한눈에 인식하게 한다.
  */
 export function ManualArticleStageBridge({
   article,
@@ -373,7 +482,7 @@ export function ManualArticleStageBridge({
             `Stage ${stage.stepNumber} of 5 · ${stage.shortLabel.en}`,
           )}
         </span>
-        <div className="manual-stage-bridge-Neighbor">
+        <div className="manual-stage-bridge-neighbors">
           {previousStage ? (
             <Link
               to={manualArticleHref(previousStage.primaryArticleId)}
@@ -421,7 +530,7 @@ export function HelpHubPipelineQuickGuide() {
   return (
     <section aria-label={bt("5단계 제작 공정 빠른 안내", "5-stage workflow quick guide")}>
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-[0.72rem] font-semibold uppercase tracking-wide text-fg-3">
+        <h3 className="text-[0.72rem] font-semibold tracking-wide text-fg-3">
           {bt("5단계 제작 공정 매뉴얼", "5-stage workflow guides")}
         </h3>
       </div>
@@ -434,7 +543,7 @@ export function HelpHubPipelineQuickGuide() {
             rel="noopener noreferrer"
             className="flex min-h-16 flex-col justify-between rounded-xl border border-line bg-card p-2.5 text-left transition hover:border-accent/45 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]"
           >
-            <span className="flex items-center justify-between gap-1 text-[0.66rem] font-bold text-accent">
+            <span className="flex items-center justify-between gap-1 font-mono text-[0.66rem] font-bold tabular-nums text-accent">
               <span>{stage.stepNumber}</span>
               <ExternalLink className="size-3 text-fg-3" aria-hidden="true" />
             </span>
@@ -447,4 +556,3 @@ export function HelpHubPipelineQuickGuide() {
     </section>
   );
 }
-
