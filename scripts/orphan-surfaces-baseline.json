@@ -11,7 +11,6 @@
     "Dialog": 0
   },
   "entries": [
-    "apps/web/src/domains/creator-resources/MakeHubPage.tsx",
     "apps/web/src/domains/creator/studio-shell/StudioDeferredSaveProjectCreatePage.tsx",
     "apps/web/src/domains/creator/StudioInsertHubWorkspace.tsx",
     "apps/web/src/domains/creator/StudioShadingAssistPanel.tsx",

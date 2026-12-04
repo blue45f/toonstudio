@@ -14,8 +14,6 @@ const HOME_EXPERIENCE = "apps/web/src/domains/marketing/CreatorHomeExperience.ts
 const HOME_DASHBOARD = "apps/web/src/domains/marketing/ReferenceCreatorDashboard.tsx";
 const HOME_INTRODUCTION = "apps/web/src/domains/marketing/CreatorStudioIntroduction.tsx";
 const PRODUCT_INTENT = "apps/web/src/domains/creator-resources/ProductIntentStart.tsx";
-const MAKE_HUB = "apps/web/src/domains/creator-resources/MakeHubPage.tsx";
-const CREATOR_ROUTES = "apps/web/src/app/routes/groups/creator-resources.routes.tsx";
 const CATALOG_ROUTES = "apps/web/src/app/routes/groups/catalog.routes.tsx";
 const ACCOUNT_ROUTES = "apps/web/src/app/routes/groups/account.routes.tsx";
 const SITE_NAVIGATION = "apps/web/src/shared/components/site-navigation.ts";
@@ -57,16 +55,6 @@ describe("purpose-first product UX foundation", () => {
     expect(source).toContain("onClick={openSearch}");
     expect(source).toContain('search: "프로젝트·컷·도구·소재를 바로 찾기"');
     expect(source).not.toContain('href="/search"\n              className="mt-6');
-  });
-
-  it("routes the unified Create hub without replacing direct Studio routes", () => {
-    const hub = readFileSync(MAKE_HUB, "utf8");
-    const routes = readFileSync(CREATOR_ROUTES, "utf8");
-    expect(routes).toContain('path: "/make"');
-    expect(hub).toContain('href="/studio"');
-    expect(hub).toContain('/studio?preset=webtoon');
-    expect(hub).toContain('/studio?preset=4cut');
-    expect(hub).toContain('/studio?preset=illustration');
   });
 
   it("routes Discover as the global find destination while preserving specialist discovery pages", () => {
@@ -124,8 +112,7 @@ describe("purpose-first product UX foundation", () => {
 
   it("indexes the new purpose hubs in the global command palette", () => {
     const palette = readFileSync(COMMAND_PALETTE, "utf8");
-    // 만들기 허브의 정문은 /create 시작 시트다. /make는 /studio/new로 넘기는 별칭이라
-    // 팔레트가 가리키면 시작 시트를 건너뛰어 진입점이 다시 둘로 갈라진다.
+    // 팔레트는 /create 시작 시트를 직접 열고, /make는 그 시트로 가는 호환 주소로 남긴다.
     for (const href of ["/discover", "/create", "/my", "/help"]) {
       expect(palette).toContain(`href: "${href}"`);
     }
