@@ -2,18 +2,26 @@ import {
   BookmarkPlus,
   CheckCircle2,
   Cpu,
+  EyeOff,
   History,
+  MinusCircle,
   ShieldCheck,
   Store,
   Trash2,
   X,
 } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { useMarketFollowedCreators } from "../hooks/use-market-followed-creators";
 import {
   buildMarketQuerySearchParams,
   useMarketSearchHistory,
 } from "../hooks/use-market-search-history";
+import {
+  MARKET_MAX_EXCLUDE_TERMS,
+  MARKET_MAX_EXCLUDE_TERM_LENGTH,
+  serializeExcludeTerms,
+} from "../models/market-search-operators";
 
 import type { MarketBrowseQueryValues } from "../models/market-query";
 import type { MarketDisplaySortMode } from "../models/market-similar-resources";
@@ -30,6 +38,7 @@ interface MarketBrowseFacetBarProps {
   readonly query: MarketBrowseQueryValues;
   readonly hasActiveFilters: boolean;
   readonly displaySort: MarketDisplaySortMode;
+  readonly acquiredCount?: number;
   readonly onChangeDisplaySort: (mode: MarketDisplaySortMode) => void;
   readonly onPatchParams: (patch: Record<string, string | null>) => void;
   readonly onApplyPresetSearch: (searchParams: string) => void;
@@ -59,9 +68,11 @@ const QUICK_WORKFLOW_TAGS = [
   "학교",
   "배경",
   "로판",
+  "무협",
   "선화",
   "야경",
   "포즈",
+  "말풍선",
 ] as const;
 
 function facetPillClass(active: boolean): string {
@@ -74,17 +85,11 @@ function facetPillClass(active: boolean): string {
   );
 }
 
-/**
- * 마켓 탐색 고도화 패싯 바:
- * - 서버 연동 패싯: AI 미포함만(`containsAi=false`), 상업 연재 허용(`commercial=true`), 호환 엔진(`engine`), 출처 구분(`origin`), 빠른 태그
- * - 팔로우 중인 배급자 빠른 필터 및 스토어 이동
- * - 최근 검색어 칩 & 저장한 필터 프리셋
- * - 현재 페이지 보조 정렬
- */
 export function MarketBrowseFacetBar({
   query,
   hasActiveFilters,
   displaySort,
+  acquiredCount = 0,
   onChangeDisplaySort,
   onPatchParams,
   onApplyPresetSearch,
@@ -99,6 +104,20 @@ export function MarketBrowseFacetBar({
     saveFilterPreset,
     removeFilterPreset,
   } = useMarketSearchHistory();
+  const [excludeDraft, setExcludeDraft] = useState("");
+  const composingExcludeRef = useRef(false);
+  const currentExcludes = query.excludeTerms ?? [];
+
+  const addExcludeKeyword = (rawTerm: string) => {
+    const nextSerialized = serializeExcludeTerms([...currentExcludes, rawTerm]);
+    onPatchParams({ exclude: nextSerialized });
+    setExcludeDraft("");
+  };
+
+  const removeExcludeKeyword = (termToRemove: string) => {
+    const remaining = currentExcludes.filter((item) => item !== termToRemove);
+    onPatchParams({ exclude: serializeExcludeTerms(remaining) });
+  };
 
   const handleSaveCurrentPreset = () => {
     const parts: string[] = [];
@@ -109,6 +128,10 @@ export function MarketBrowseFacetBar({
     if (query.engine) parts.push(query.engine);
     if (query.tag) parts.push(`#${query.tag}`);
     if (query.license) parts.push(query.license);
+    if (query.hideAcquired) parts.push(t("보유제외", "HideOwned"));
+    if (query.excludeTerms && query.excludeTerms.length > 0) {
+      parts.push(`-${query.excludeTerms.join(",")}`);
+    }
     const label = parts.length > 0 ? parts.join(" · ") : t("사용자 맞춤 필터", "Custom filter");
     saveFilterPreset(label, query);
   };
@@ -151,6 +174,25 @@ export function MarketBrowseFacetBar({
           >
             <CheckCircle2 className="size-3.5" aria-hidden="true" />
             {t("상업 연재 허용", "Commercial serial OK")}
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={query.hideAcquired === true}
+            onClick={() =>
+              onPatchParams({
+                hideAcquired: query.hideAcquired === true ? null : "true",
+              })
+            }
+            className={facetPillClass(query.hideAcquired === true)}
+          >
+            <EyeOff className="size-3.5" aria-hidden="true" />
+            <span>{t("보유 소재 숨기기", "Hide acquired")}</span>
+            {acquiredCount > 0 ? (
+              <span className="numeral tnum rounded-full bg-raised px-1.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+                {acquiredCount}
+              </span>
+            ) : null}
           </button>
 
           {ENGINE_OPTIONS.map((option) => {
@@ -205,6 +247,8 @@ export function MarketBrowseFacetBar({
               className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               <option value="server">{t("서버 기본 순서", "Server order")}</option>
+              <option value="relevanceBoost">{t("동의어·초성 정밀순", "Synonym & Choseong match")}</option>
+              <option value="commercialSafeFirst">{t("상업 안전·No-AI 우선", "Commercial & No-AI first")}</option>
               <option value="updatedDesc">{t("최근 업데이트순", "Recently updated")}</option>
               <option value="nameAsc">{t("이름 가나다순", "Name A–Z")}</option>
               <option value="byteSizeAsc">{t("경량 패키지순", "Smallest manifest")}</option>
@@ -248,6 +292,60 @@ export function MarketBrowseFacetBar({
             </button>
           );
         })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-t border-line/60 pt-2.5 text-xs">
+        <span className="inline-flex items-center gap-1 font-semibold text-fg-3">
+          <MinusCircle className="size-3.5" aria-hidden="true" />
+          {t("제외 키워드:", "Exclude keywords:")}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <input
+            type="text"
+            value={excludeDraft}
+            maxLength={MARKET_MAX_EXCLUDE_TERM_LENGTH}
+            disabled={currentExcludes.length >= MARKET_MAX_EXCLUDE_TERMS}
+            onCompositionStart={() => {
+              composingExcludeRef.current = true;
+            }}
+            onCompositionEnd={() => {
+              composingExcludeRef.current = false;
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter") return;
+              if (event.nativeEvent.isComposing || composingExcludeRef.current) {
+                event.preventDefault();
+                return;
+              }
+              event.preventDefault();
+              if (excludeDraft.trim()) addExcludeKeyword(excludeDraft);
+            }}
+            onChange={(event) => setExcludeDraft(event.target.value)}
+            aria-label={t("제외할 키워드 입력", "Enter keyword to exclude")}
+            placeholder={t("예: 호러, 실험용 (최대 5개)", "e.g. horror, draft (max 5)")}
+            className="min-h-11 w-44 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-50"
+          />
+          <button
+            type="button"
+            disabled={!excludeDraft.trim() || currentExcludes.length >= MARKET_MAX_EXCLUDE_TERMS}
+            onClick={() => addExcludeKeyword(excludeDraft)}
+            className="min-h-11 rounded-lg border border-line bg-panel px-2.5 font-medium text-fg-2 hover:border-line-strong hover:text-fg disabled:opacity-50"
+          >
+            {t("제외 추가", "Exclude")}
+          </button>
+        </div>
+        {currentExcludes.map((term) => (
+          <button
+            key={term}
+            type="button"
+            onClick={() => removeExcludeKeyword(term)}
+            aria-label={t(`제외 키워드 ${term} 해제`, `Remove excluded keyword ${term}`)}
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-bad/30 bg-bad/10 px-2.5 py-1 font-medium text-bad hover:bg-bad/15"
+          >
+            <span>-{term}</span>
+            <X className="size-3" aria-hidden="true" />
+          </button>
+        ))}
       </div>
 
       {followedCreators.length > 0 ? (

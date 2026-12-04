@@ -6,9 +6,9 @@ import catalogData from "./material-atlas/catalog.json";
 import {
   filterMaterials, makeMaterialBoard, materialSelectionFromParams, materialShareUrl,
   materialSpecification, MATERIAL_KINDS, MATERIAL_PROVIDERS, MAX_MATERIAL_NOTE,
-  MAX_MATERIAL_SELECTION, parseMaterialBoard, parseMaterialCatalog, toggleMaterialSelection,
+  MAX_MATERIAL_SELECTION, parseMaterialBoard, parseMaterialCatalog, sortMaterials, toggleMaterialSelection,
 } from "./material-atlas/model";
-import type { MaterialAsset, MaterialCatalog, MaterialKind, MaterialProvider } from "./material-atlas/model";
+import type { MaterialAsset, MaterialCatalog, MaterialKind, MaterialProvider, MaterialSortMode } from "./material-atlas/model";
 import { MATERIAL_STUDIES } from "./material-atlas/studies";
 import { MaterialAdvantageBanner } from "./material-discovery/MaterialAdvantageBanner";
 import { MaterialFilterChips } from "./material-discovery/MaterialFilterChips";
@@ -122,7 +122,7 @@ function MaterialCard({ asset, selected, previews, onToggle, onSendToStudio }: {
     <div><p className="text-xs text-accent">{MATERIAL_PROVIDERS[asset.provider].name} · {MATERIAL_KINDS[asset.kind]} · CC0</p><h3 className="mt-2 break-words font-bold">{asset.title}</h3></div>
     <p className="flex-1 text-xs leading-6 text-fg-3">{asset.tags.slice(0, 6).join(" · ")}</p><p className="text-xs text-fg-3">크레딧: {asset.authors.join(", ") || MATERIAL_PROVIDERS[asset.provider].name}</p>
     <div className="md-card-actions">
-      <button type="button" className={`${RESOURCE_BUTTON} ${selected ? "border-accent bg-accent-soft" : ""}`} aria-pressed={selected} aria-label={`${asset.title} 소재 담기`} onClick={onToggle}>{selected ? "담은 소재 해제" : "소재 담기"}</button>
+      <button type="button" className={`${RESOURCE_BUTTON} ${selected ? "border-accent bg-accent-soft" : ""}`} aria-pressed={selected} aria-label={`${asset.title} ${selected ? "담은 소재 해제" : "소재 담기"}`} onClick={onToggle}>{selected ? "담은 소재 해제" : "소재 담기"}</button>
       <button type="button" className={RESOURCE_BUTTON} aria-label={`${asset.title} 스튜디오 캔버스로 보내기`} onClick={onSendToStudio}>캔버스로 보내기</button>
     </div>
     <a className={RESOURCE_BUTTON} href={asset.sourceUrl} target="_blank" rel="noopener noreferrer">원문·다운로드 확인 ↗</a>
@@ -150,8 +150,12 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
   const kind: MaterialKind | "all" = kindValue === "texture" || kindValue === "model" || kindValue === "hdri" ? kindValue : "all";
   const study = MATERIAL_STUDIES.find((candidate) => candidate.id === params.get("study"));
   const selectedIds = materialSelectionFromParams(params, catalog.assets);
+  const sortRaw = params.get("sort") ?? "curated";
+  const sortMode: MaterialSortMode = sortRaw === "relevance" || sortRaw === "title-asc" || sortRaw === "tag-rich" ? sortRaw : "curated";
+  const selectedOnly = params.get("picked") === "1";
   const selected = selectedIds.flatMap((id) => catalog.assets.find((asset) => asset.id === id) ?? []);
-  const results = filterMaterials(catalog.assets, { query, provider, kind, study });
+  const filteredResults = filterMaterials(catalog.assets, { query, provider, kind, study, selectedOnly, selectedIds });
+  const results = sortMaterials(filteredResults, sortMode === "curated" && query.trim() ? "relevance" : sortMode, query);
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const rawPage = Number(params.get("page") ?? 1);
   const page = Math.min(totalPages, Math.max(1, Number.isSafeInteger(rawPage) ? rawPage : 1));
@@ -321,14 +325,34 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         onSubmitSearch={submitSearch} />
       <div className="mt-3"><MaterialFilterChips provider={provider} kind={kind} counts={{ provider: providerCounts, kind: kindCounts }}
         onProvider={(value) => changeParams({ provider: value })} onKind={(value) => changeParams({ kind: value })} /></div>
-      <div className="flex flex-wrap gap-2" aria-label="한글 추천 검색어">{["나무", "벽돌", "콘크리트", "의자", "숲", "야경"].map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, study: "" }); }}>{word}</button>)}<button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ q: "", provider: "", kind: "", study: "" })}>검색 조건 초기화</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" aria-label="한글 추천 검색어">{["나무", "벽돌", "콘크리트", "대리석", "의자", "숲", "야경"].map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, study: "" }); }}>{word}</button>)}<button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ q: "", provider: "", kind: "", study: "", sort: "", picked: "" })}>검색 조건 초기화</button></div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={`${RESOURCE_BUTTON} ${selectedOnly ? "border-accent bg-accent-soft text-accent" : ""}`} aria-pressed={selectedOnly} onClick={() => changeParams({ picked: selectedOnly ? "" : "1" })}>담은 소재만 보기 ({selected.length})</button>
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-fg-2">정렬
+            <select aria-label="정렬 기준" value={sortMode} onChange={(event) => changeParams({ sort: event.target.value === "curated" ? "" : event.target.value }, false)} className={`${RESOURCE_INPUT} w-auto py-1.5 text-xs`}>
+              <option value="curated">선별 기본순</option>
+              <option value="relevance">검색어 관련도순</option>
+              <option value="title-asc">이름순 (A-Z)</option>
+              <option value="tag-rich">태그 풍부순</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <p className="text-xs text-fg-3">팁: 초성(예: ㅂㄷ, ㄷㄹㅅ), 제외어(예: 나무 -의자), 종류 연산자(예: kind:hdri, 종류:소품)를 함께 조합할 수 있어요.</p>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={previews} onChange={(event) => setPreviews(event.target.checked)} className="size-5 shrink-0" />제공처 미리보기 이미지 불러오기</label>
       <p className="text-xs leading-6 text-fg-3">기본은 이미지 요청 없음이에요. 켜면 현재 보이는 소재의 작은 이미지를 제공처에서 불러와 IP 등 접속 정보가 전달될 수 있어요. 원본 모델·텍스처·HDRI는 자동 다운로드하지 않아요.</p>
     </section>
     <p role="status" className="text-sm text-fg-2">검색 결과 {results.length}개 · {page}/{totalPages} 페이지 · 표시 {shown.length}개</p>
     {shown.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="소재 검색 결과">{shown.map((asset) => <MaterialCard key={asset.id} asset={asset} selected={selectedIds.includes(asset.id)} previews={previews} onToggle={() => toggleSelected(asset.id)} onSendToStudio={() => sendToStudio(asset)} />)}</div>
-      : <div className="rounded-2xl border border-line bg-panel p-6"><h3 className="font-bold">{resourceStatusText("resources.status.atlas.searchEmpty", "조건에 맞는 소재가 없어요")}</h3><p className="mt-2 text-sm leading-7 text-fg-2">이 도감은 선별된 작은 목록이에요. 아래 추천 검색어로 다시 찾아보세요.</p>
-        <div className="md-empty-suggest" aria-label="추천 검색어">{TRENDING_MATERIAL_KEYWORDS.slice(0, 8).map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, provider: "", kind: "", study: "" }); }}>{word}</button>)}</div></div>}
+      : <div className="rounded-2xl border border-line bg-panel p-6"><h3 className="font-bold">{resourceStatusText("resources.status.atlas.searchEmpty", "조건에 맞는 소재가 없어요")}</h3><p className="mt-2 text-sm leading-7 text-fg-2">이 도감은 선별된 작은 목록이에요. 적용 중인 필터를 한 단계씩 풀거나 추천 검색어로 다시 찾아보세요.</p>
+        {(provider !== "all" || kind !== "all" || Boolean(study) || selectedOnly) && <div className="mt-3 flex flex-wrap gap-2" aria-label="필터 단계별 해제">
+          {selectedOnly && <button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ picked: "" })}>담은 소재 필터 해제</button>}
+          {provider !== "all" && <button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ provider: "" })}>제공처 제한 해제 ({MATERIAL_PROVIDERS[provider].name})</button>}
+          {kind !== "all" && <button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ kind: "" })}>종류 제한 해제 ({MATERIAL_KINDS[kind]})</button>}
+          {study && <button type="button" className={RESOURCE_BUTTON} onClick={() => changeParams({ study: "" })}>제작 가이드 해제</button>}
+        </div>}
+        <div className="md-empty-suggest" aria-label="추천 검색어">{TRENDING_MATERIAL_KEYWORDS.slice(0, 8).map((word) => <button key={word} type="button" className={RESOURCE_BUTTON} onClick={() => { saveRecentMaterialSearch(word); changeParams({ q: word, provider: "", kind: "", study: "", picked: "" }); }}>{word}</button>)}</div></div>}
     <nav className="flex flex-wrap items-center justify-center gap-3" aria-label="소재 결과 페이지"><button type="button" className={RESOURCE_BUTTON} disabled={page <= 1} onClick={() => changeParams({ page: String(page - 1) }, false)}>이전</button><span className="text-sm">{page}/{totalPages}</span><button type="button" className={RESOURCE_BUTTON} disabled={page >= totalPages} onClick={() => changeParams({ page: String(page + 1) }, false)}>다음</button></nav>
     <section id="material-board" aria-labelledby="material-board-title" className="scroll-mt-24 space-y-4 rounded-3xl border border-accent/30 bg-panel p-5 sm:p-7">
       <h2 id="material-board-title" className="text-xl font-bold">장면 소재 목록 {selected.length}/{MAX_MATERIAL_SELECTION}</h2>

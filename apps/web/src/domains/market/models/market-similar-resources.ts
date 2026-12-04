@@ -1,27 +1,44 @@
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
+import {
+  expandMarketSearchTerm,
+  extractMarketChoseong,
+  isMarketChoseongToken,
+} from "./market-search-operators";
+
 export type MarketDisplaySortMode =
   | "server"
   | "updatedDesc"
   | "nameAsc"
   | "byteSizeAsc"
-  | "entriesDesc";
+  | "entriesDesc"
+  | "commercialSafeFirst"
+  | "relevanceBoost";
 
 function isCommercialAllowedLicense(license: CreatorMarketplaceResourceRecord["license"]): boolean {
   return license !== "cc-by-nc-4.0";
 }
 
-/**
- * 실제 게시 manifest 속성(종류·공유 태그·호환 렌더러·상업 이용·AI 공개·배급자 다양성)만으로
- * 결정론적 유사 소재를 점수화한다. 허위 평점·인기도는 사용하지 않는다.
- */
+function collectExpandedTagSet(tags: readonly string[]): Set<string> {
+  const expanded = new Set<string>();
+  for (const tag of tags) {
+    const normalized = tag.toLocaleLowerCase("ko-KR");
+    expanded.add(normalized);
+    for (const synonym of expandMarketSearchTerm(normalized)) {
+      expanded.add(synonym);
+    }
+  }
+  return expanded;
+}
+
 export function scoreSimilarMarketResources(
   target: CreatorMarketplaceResourceRecord,
   candidates: readonly CreatorMarketplaceResourceRecord[],
   limit = 4,
 ): CreatorMarketplaceResourceRecord[] {
   if (limit <= 0) return [];
-  const targetTags = new Set(target.tags.map((tag) => tag.toLocaleLowerCase("ko-KR")));
+  const targetExactTags = new Set(target.tags.map((tag) => tag.toLocaleLowerCase("ko-KR")));
+  const targetExpandedTags = collectExpandedTagSet(target.tags);
   const targetEngines = new Set(target.compatibility.engines);
   const targetCommercial = isCommercialAllowedLicense(target.license);
 
@@ -40,18 +57,25 @@ export function scoreSimilarMarketResources(
       (target.kind === "3d-asset" && candidate.kind === "3d-preset") ||
       (target.kind === "3d-preset" && candidate.kind === "3d-asset") ||
       (target.kind === "palette" && candidate.kind === "filter") ||
-      (target.kind === "filter" && candidate.kind === "palette")
+      (target.kind === "filter" && candidate.kind === "palette") ||
+      (target.kind === "brush" && candidate.kind === "asset") ||
+      (target.kind === "asset" && candidate.kind === "brush")
     ) {
       score += 20;
     }
 
-    let sharedTagCount = 0;
+    let exactSharedTags = 0;
+    let synonymSharedTags = 0;
     for (const rawTag of candidate.tags) {
-      if (targetTags.has(rawTag.toLocaleLowerCase("ko-KR"))) {
-        sharedTagCount += 1;
+      const lowered = rawTag.toLocaleLowerCase("ko-KR");
+      if (targetExactTags.has(lowered)) {
+        exactSharedTags += 1;
+      } else if (targetExpandedTags.has(lowered)) {
+        synonymSharedTags += 1;
       }
     }
-    score += Math.min(sharedTagCount, 4) * 14;
+    score += Math.min(exactSharedTags, 4) * 14;
+    score += Math.min(synonymSharedTags, 3) * 7;
 
     let sharedEngineCount = 0;
     for (const engine of candidate.compatibility.engines) {
@@ -67,7 +91,6 @@ export function scoreSimilarMarketResources(
     if (isCommercialAllowedLicense(candidate.license) === targetCommercial) {
       score += 8;
     }
-    // 배급자 섹션("이 배급자의 다른 소재")과 겹치지 않도록 타 배급자에 소폭 다양성 가산점을 부여
     if (candidate.publisher.id !== target.publisher.id) {
       score += 4;
     }
@@ -85,12 +108,49 @@ export function scoreSimilarMarketResources(
   return scored.slice(0, limit).map((entry) => entry.record);
 }
 
-/**
- * 서버 페이지네이션 결과를 훼손하지 않고, 현재 불러온 페이지 내부에서만 보조 정렬을 수행한다.
- */
+export function computeClientQueryMatchBoost(
+  record: CreatorMarketplaceResourceRecord,
+  rawQuery?: string,
+): number {
+  const cleaned = (rawQuery ?? "").normalize("NFC").trim().toLowerCase();
+  if (!cleaned) {
+    return (isCommercialAllowedLicense(record.license) ? 6 : 0) + (!record.containsAi ? 4 : 0);
+  }
+
+  const tokens = cleaned.split(/\s+/u).filter(Boolean);
+  const name = record.name.normalize("NFC").toLowerCase();
+  const desc = record.description.normalize("NFC").toLowerCase();
+  const tags = record.tags.map((t) => t.normalize("NFC").toLowerCase());
+  const nameChoseong = extractMarketChoseong(record.name).replace(/\s+/gu, "");
+  const tagChoseong = record.tags.map((t) => extractMarketChoseong(t).replace(/\s+/gu, ""));
+
+  let boost = 0;
+  for (const token of tokens) {
+    const compact = token.replace(/\s+/gu, "");
+    const synonyms = expandMarketSearchTerm(token);
+    if (name === token) boost += 60;
+    else if (name.startsWith(token)) boost += 40;
+    else if (name.includes(token)) boost += 25;
+    else if (isMarketChoseongToken(compact) && nameChoseong.includes(compact)) boost += 22;
+    else if (synonyms.some((syn) => name.includes(syn))) boost += 18;
+
+    if (tags.some((tag) => tag === token)) boost += 20;
+    else if (tags.some((tag) => synonyms.some((syn) => tag.includes(syn)))) boost += 12;
+    else if (isMarketChoseongToken(compact) && tagChoseong.some((tc) => tc.includes(compact))) {
+      boost += 12;
+    }
+
+    if (desc.includes(token) || synonyms.some((syn) => desc.includes(syn))) {
+      boost += 6;
+    }
+  }
+  return boost;
+}
+
 export function sortMarketResourcesForDisplay(
   items: readonly CreatorMarketplaceResourceRecord[],
   mode: MarketDisplaySortMode,
+  searchQuery?: string,
 ): readonly CreatorMarketplaceResourceRecord[] {
   if (mode === "server" || items.length <= 1) return items;
   const copy = [...items];
@@ -105,5 +165,20 @@ export function sortMarketResourcesForDisplay(
       return copy.sort(
         (a, b) => (b.entries?.length ?? 0) - (a.entries?.length ?? 0),
       );
+    case "commercialSafeFirst":
+      return copy.sort((a, b) => {
+        const aRank = (isCommercialAllowedLicense(a.license) ? 2 : 0) + (!a.containsAi ? 1 : 0);
+        const bRank = (isCommercialAllowedLicense(b.license) ? 2 : 0) + (!b.containsAi ? 1 : 0);
+        if (bRank !== aRank) return bRank - aRank;
+        return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+      });
+    case "relevanceBoost":
+      return copy.sort((a, b) => {
+        const diff =
+          computeClientQueryMatchBoost(b, searchQuery)
+          - computeClientQueryMatchBoost(a, searchQuery);
+        if (diff !== 0) return diff;
+        return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+      });
   }
 }

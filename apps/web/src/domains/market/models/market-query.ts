@@ -20,6 +20,11 @@ import {
   CreatorMarketplaceResourceTagQuerySchema,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 
+import {
+  MARKET_MAX_EXCLUDE_TERMS,
+  MARKET_MAX_EXCLUDE_TERM_LENGTH,
+} from "./market-search-operators";
+
 export type MarketBrowseQueryParam =
   | "q"
   | "tag"
@@ -30,7 +35,9 @@ export type MarketBrowseQueryParam =
   | "containsAi"
   | "engine"
   | "commercial"
-  | "origin";
+  | "origin"
+  | "exclude"
+  | "hideAcquired";
 export type MarketBrowseQueryIssueCode = "duplicate" | "too-long" | "invalid";
 
 export interface MarketBrowseQueryIssue {
@@ -50,6 +57,8 @@ export interface MarketBrowseQueryValues {
   readonly engine?: CreatorMarketplaceResourceEngine;
   readonly commercial?: boolean;
   readonly origin?: CreatorMarketplaceResourceProvenanceOrigin;
+  readonly excludeTerms?: readonly string[];
+  readonly hideAcquired?: boolean;
 }
 
 export interface ParsedMarketBrowseQuery {
@@ -70,7 +79,17 @@ const LABEL_BY_PARAM: Record<MarketBrowseQueryParam, string> = {
   engine: "호환 엔진",
   commercial: "상업 이용 가능 여부",
   origin: "제작 출처",
+  exclude: "제외 키워드",
+  hideAcquired: "보유 소재 숨기기",
 };
+
+function hasControlChar(value: string): boolean {
+  for (const ch of value) {
+    const code = ch.codePointAt(0);
+    if (code !== undefined && (code <= 0x1f || code === 0x7f)) return true;
+  }
+  return false;
+}
 
 function readSingleParam(
   searchParams: URLSearchParams,
@@ -108,10 +127,6 @@ function pushBoundedTextIssue(
   });
 }
 
-/**
- * Read external URL state without silently widening a query. Invalid supplied filters are reported
- * and omitted; callers should pause the request while issues exist and let the user repair them.
- */
 export function parseMarketBrowseQuery(
   searchParams: URLSearchParams
 ): ParsedMarketBrowseQuery {
@@ -127,6 +142,8 @@ export function parseMarketBrowseQuery(
   const rawEngine = readSingleParam(searchParams, "engine", issues);
   const rawCommercial = readSingleParam(searchParams, "commercial", issues);
   const rawOrigin = readSingleParam(searchParams, "origin", issues);
+  const rawExclude = readSingleParam(searchParams, "exclude", issues);
+  const rawHideAcquired = readSingleParam(searchParams, "hideAcquired", issues);
 
   let search: string | undefined;
   if (rawSearch !== undefined) {
@@ -269,6 +286,42 @@ export function parseMarketBrowseQuery(
     }
   }
 
+  let excludeTerms: readonly string[] | undefined;
+  if (rawExclude !== undefined) {
+    const parts = rawExclude
+      .split(",")
+      .map((part) => part.normalize("NFC").trim().replace(/^[-!]+/u, "").trim().toLowerCase())
+      .filter(Boolean);
+    if (
+      parts.length === 0
+      || parts.length > MARKET_MAX_EXCLUDE_TERMS
+      || parts.some((part) => part.length > MARKET_MAX_EXCLUDE_TERM_LENGTH || hasControlChar(part))
+    ) {
+      issues.push({
+        param: "exclude",
+        code: parts.some((part) => part.length > MARKET_MAX_EXCLUDE_TERM_LENGTH)
+          ? "too-long"
+          : "invalid",
+        message: `제외 키워드는 각 ${MARKET_MAX_EXCLUDE_TERM_LENGTH}자 이내로 최대 ${MARKET_MAX_EXCLUDE_TERMS}개까지 지정할 수 있어요.`,
+      });
+    } else {
+      excludeTerms = [...new Set(parts)];
+    }
+  }
+
+  let hideAcquired: boolean | undefined;
+  if (rawHideAcquired !== undefined) {
+    const parsed = CreatorMarketplaceResourceBooleanQuerySchema.safeParse(rawHideAcquired);
+    if (parsed.success) hideAcquired = parsed.data;
+    else {
+      issues.push({
+        param: "hideAcquired",
+        code: "invalid",
+        message: "보유 소재 숨기기 조건 형식이 올바르지 않아 적용하지 않았어요.",
+      });
+    }
+  }
+
   return {
     values: {
       search,
@@ -281,6 +334,8 @@ export function parseMarketBrowseQuery(
       ...(engine !== undefined ? { engine } : {}),
       ...(commercial !== undefined ? { commercial } : {}),
       ...(origin !== undefined ? { origin } : {}),
+      ...(excludeTerms !== undefined ? { excludeTerms } : {}),
+      ...(hideAcquired !== undefined ? { hideAcquired } : {}),
     },
     searchDraft: firstSearchDraft,
     issues,

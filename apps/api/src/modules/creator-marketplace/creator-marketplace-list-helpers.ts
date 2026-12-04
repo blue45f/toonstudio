@@ -8,7 +8,11 @@ import {
   canonicalizeCreatorMarketplaceJson,
   creatorMarketplaceJsonByteSize,
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
-import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@toonstudio/contracts/creator-marketplace-starter-catalog";
+import {
+  CREATOR_MARKETPLACE_STARTER_RECORDS,
+  computeMarketplaceRelevanceScore,
+  matchesMarketplaceSearchQuery,
+} from "@toonstudio/contracts/creator-marketplace-starter-catalog";
 
 import type {
   CreatorMarketplaceLifecycleStoredRow,
@@ -64,20 +68,7 @@ export function starterRelevanceScore(
   record: CreatorMarketplaceResourceRecord,
   search: string,
 ): number {
-  const needle = search.toLowerCase();
-  const name = record.name.toLowerCase();
-  const packageId = record.packageId.toLowerCase();
-  let score = 0;
-  if (name === needle) score += 1200;
-  if (packageId === needle) score += 1000;
-  if (record.tags.some((tag) => tag.toLowerCase() === needle)) score += 800;
-  if (name.startsWith(needle)) score += 600;
-  if (packageId.startsWith(needle)) score += 500;
-  if (name.includes(needle)) score += 400;
-  if (packageId.includes(needle)) score += 300;
-  if (record.description.toLowerCase().includes(needle)) score += 160;
-  if (JSON.stringify(record.tags).toLowerCase().includes(needle)) score += 80;
-  return score;
+  return computeMarketplaceRelevanceScore(record, search);
 }
 
 /**
@@ -131,14 +122,10 @@ export function starterListCandidates(input: {
     records = records.filter((record) => record.publisher.id === input.publisherId);
   }
   if (input.search) {
-    const needle = input.search.toLowerCase().trim();
-    records = records.filter(
-      (record) =>
-        record.name.toLowerCase().includes(needle)
-        || record.description.toLowerCase().includes(needle)
-        || record.packageId.toLowerCase().includes(needle)
-        || record.tags.some((value) => value.toLowerCase().includes(needle)),
-    );
+    const needle = input.search.trim();
+    if (needle) {
+      records = records.filter((record) => matchesMarketplaceSearchQuery(record, needle));
+    }
   }
   return records.map((record) => ({
     record,

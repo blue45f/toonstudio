@@ -1,9 +1,14 @@
-import type { MaterialAsset } from "../material-atlas/model";
+import {
+  KOREAN_MATERIAL_LEXICON,
+  extractMaterialChoseong,
+  filterMaterials,
+  type MaterialAsset,
+} from "../material-atlas/model";
 
 /** 소재 탐색 UX 고도화의 순수 로직. React 의존성 없음. */
 
 export const TRENDING_MATERIAL_KEYWORDS = [
-  "나무", "벽돌", "콘크리트", "숲", "야경", "의자", "돌", "금속", "하늘", "도시",
+  "나무", "벽돌", "콘크리트", "숲", "야경", "의자", "돌", "금속", "하늘", "도시", "대리석", "아스팔트",
 ] as const;
 
 export const MATERIAL_SEARCH_EXAMPLES = [
@@ -14,7 +19,7 @@ const RECENT_KEY = "toonstudio.material-recent-searches.v1";
 const GUIDE_KEY = "toonstudio.material-guide-seen.v1";
 /** 스튜디오 캔버스 전달 계약. `/studio/new` 진입 시 스튜디오가 읽을 수 있다. */
 export const MATERIAL_DROP_KEY = "toonstudio.material-drop.v1";
-const MAX_RECENT = 5;
+const MAX_RECENT = 8;
 
 function readStrings(key: string, max: number): string[] {
   try {
@@ -53,6 +58,7 @@ export function markMaterialGuideSeen(): void {
 export interface MaterialSuggestion { value: string; kind: "keyword" | "tag" | "title"; count: number }
 
 const normalize = (value: string) => value.normalize("NFKC").toLowerCase().trim();
+const CHOSEONG_ONLY = /^[ㄱ-ㅎ]+$/u;
 
 export function prefersReducedMotion(): boolean {
   try {
@@ -60,31 +66,68 @@ export function prefersReducedMotion(): boolean {
   } catch { return false; }
 }
 
-/** 입력 접두사와 일치하는 태그·제목 기반 자동완성 후보. */
+/** 입력 접두사·한글 동의어·초성과 일치하는 태그·제목 기반 자동완성 후보. */
 export function buildMaterialSuggestions(query: string, assets: readonly MaterialAsset[], limit = 8): MaterialSuggestion[] {
   const needle = normalize(query);
   if (needle.length < 1) return [];
+  const isChoseong = CHOSEONG_ONLY.test(needle);
+
+  const lexiconCandidates: MaterialSuggestion[] = [];
+  for (const koWord of Object.keys(KOREAN_MATERIAL_LEXICON)) {
+    const koNorm = normalize(koWord);
+    if (koNorm === needle) continue;
+    const matchesPrefix = koNorm.startsWith(needle) || (isChoseong && extractMaterialChoseong(koNorm).startsWith(needle));
+    if (matchesPrefix) {
+      const hitCount = filterMaterials(assets as MaterialAsset[], { query: koWord, provider: "all", kind: "all" }).length;
+      if (hitCount > 0 || TRENDING_MATERIAL_KEYWORDS.includes(koWord as typeof TRENDING_MATERIAL_KEYWORDS[number])) {
+        lexiconCandidates.push({ value: koWord, kind: "keyword", count: hitCount });
+      }
+    }
+  }
+  lexiconCandidates.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "ko"));
+
   const tagCounts = new Map<string, number>();
   const titleHits = new Map<string, number>();
+  const englishExpansions = Object.hasOwn(KOREAN_MATERIAL_LEXICON, needle) ? KOREAN_MATERIAL_LEXICON[needle] : [];
+
   for (const asset of assets) {
     for (const tag of asset.tags) {
       const tagNorm = normalize(tag);
-      if (tagNorm.startsWith(needle) && tagNorm !== needle) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+      if (
+        (tagNorm.startsWith(needle) && tagNorm !== needle)
+        || englishExpansions.some((exp) => tagNorm.startsWith(exp))
+      ) {
+        tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+      }
     }
     const titleNorm = normalize(asset.title);
-    if (titleNorm.includes(needle) && titleNorm !== needle) titleHits.set(asset.title, (titleHits.get(asset.title) ?? 0) + 1);
+    if (
+      (titleNorm.includes(needle) && titleNorm !== needle)
+      || englishExpansions.some((exp) => titleNorm.includes(exp))
+    ) {
+      titleHits.set(asset.title, (titleHits.get(asset.title) ?? 0) + 1);
+    }
   }
-  const keywordHits = TRENDING_MATERIAL_KEYWORDS.filter((word) => normalize(word).startsWith(needle) && normalize(word) !== needle)
-    .map((value) => ({ value, kind: "keyword" as const, count: 0 }));
+
+  const seenValues = new Set<string>();
+  const merged: MaterialSuggestion[] = [];
+  for (const item of lexiconCandidates.slice(0, 4)) {
+    if (!seenValues.has(item.value)) { seenValues.add(item.value); merged.push(item); }
+  }
   const tagHits = [...tagCounts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, limit)
-    .map(([value, count]) => ({ value, kind: "tag" as const, count }));
+    .slice(0, limit);
+  for (const [value, count] of tagHits) {
+    if (merged.length >= limit) break;
+    if (!seenValues.has(value)) { seenValues.add(value); merged.push({ value, kind: "tag", count }); }
+  }
   const titleSuggestions = [...titleHits.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, Math.max(0, limit - tagHits.length - keywordHits.length))
-    .map(([value, count]) => ({ value, kind: "title" as const, count }));
-  return [...keywordHits, ...tagHits, ...titleSuggestions].slice(0, limit);
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  for (const [value, count] of titleSuggestions) {
+    if (merged.length >= limit) break;
+    if (!seenValues.has(value)) { seenValues.add(value); merged.push({ value, kind: "title", count }); }
+  }
+  return merged.slice(0, limit);
 }
 
 /** 트렌딩 캐러셀용 소재: 종류·제공처를 고르게 섞고 썸네일이 있는 것만. */

@@ -384,4 +384,18 @@ describe("3. StudioAiTeammateAndAssetSearchHub UI 인터랙션 & 접근성·계�
     expect(hostSource).toContain('from "./ai-teammate-and-search"');
     expect(hostSource).toContain("<StudioAiTeammateAndAssetSearchHub");
   });
+
+  it("초성 검색 및 -제외 키워드와 카테고리 필터 조합이 정확히 동작한다", () => {
+    render(
+      <StudioAiTeammateAndAssetSearchHub
+        initialTab="search"
+        onInsertAsset={vi.fn()}
+        onApplyBundle={vi.fn()}
+      />,
+    );
+    const searchInput = screen.getByRole("searchbox");
+    fireEvent.change(searchInput, { target: { value: "ㅇㅅ -학교" } });
+    const resultsGrid = screen.getByTestId("smart-asset-search-results");
+    expect(within(resultsGrid).getByText("비 오는 밤 옥상 난간 3D 무대")).toBeTruthy();
+  });
 });

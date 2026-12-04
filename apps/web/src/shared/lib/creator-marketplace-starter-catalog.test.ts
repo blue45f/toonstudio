@@ -7,8 +7,11 @@ import {
 import { CREATOR_MARKETPLACE_GPT25_STARTER_RECORDS } from "./creator-marketplace-gpt25-starter.generated";
 import {
   CREATOR_MARKETPLACE_STARTER_RECORDS,
+  computeMarketplaceRelevanceScore,
+  extractMarketplaceChoseong,
   filterStarterMarketplaceResources,
   findStarterMarketplaceResourceById,
+  matchesMarketplaceSearchQuery,
 } from "./creator-marketplace-starter-catalog";
 
 describe("creator-marketplace-starter-catalog", () => {
@@ -77,5 +80,35 @@ describe("creator-marketplace-starter-catalog", () => {
     const found = findStarterMarketplaceResourceById(first.id);
     expect(found).toEqual(first);
     expect(findStarterMarketplaceResourceById("00000000-0000-0000-0000-000000000000")).toBeNull();
+  });
+
+  it("supports Korean-English synonyms, Choseong, multi-token AND, -exclude, and relevance sorting", () => {
+    expect(extractMarketplaceChoseong("황실 티룸")).toBe("ㅎㅅ ㅌㄹ");
+
+    // English synonym 'classroom' matches Korean '교실' starter records
+    const classroom = filterStarterMarketplaceResources({ search: "classroom", sort: "relevance" });
+    expect(classroom.items.length).toBeGreaterThanOrEqual(1);
+    expect(classroom.items.some((r) => r.tags.includes("교실") || r.name.includes("교실"))).toBe(true);
+
+    // Choseong 'ㄹㅍ' matches 로판 starter records
+    const rofanChoseong = filterStarterMarketplaceResources({ search: "ㄹㅍ", sort: "relevance" });
+    expect(rofanChoseong.items.length).toBeGreaterThanOrEqual(2);
+
+    // Multi-token + negative '-팔레트' excludes palette items
+    const rofanNoPalette = filterStarterMarketplaceResources({ search: "로판 -팔레트", limit: 48 });
+    expect(rofanNoPalette.items.length).toBeGreaterThanOrEqual(1);
+    expect(rofanNoPalette.items.every((r) => r.kind !== "palette")).toBe(true);
+
+    // Relevance sort orders higher-scoring items first
+    const ranked = filterStarterMarketplaceResources({ search: "리얼 G펜", sort: "relevance" });
+    expect(ranked.items[0]?.packageId).toBe("official/brush/pro-real-g-pen");
+    if (ranked.items.length >= 2) {
+      expect(
+        computeMarketplaceRelevanceScore(ranked.items[0]!, "리얼 G펜"),
+      ).toBeGreaterThanOrEqual(
+        computeMarketplaceRelevanceScore(ranked.items[1]!, "리얼 G펜"),
+      );
+    }
+    expect(matchesMarketplaceSearchQuery(ranked.items[0]!, "gpen -배경")).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  computeClientQueryMatchBoost,
   scoreSimilarMarketResources,
   sortMarketResourcesForDisplay,
 } from "./market-similar-resources";
@@ -39,5 +40,24 @@ describe("market-similar-resources", () => {
         byName[index - 1]!.name.localeCompare(byName[index]!.name, "ko-KR"),
       ).toBeLessThanOrEqual(0);
     }
+  });
+
+  it("초성·한영 동의어 클라이언트 매칭 부스트와 상업 안전 우선·관련도 보조 정렬을 지원한다", () => {
+    const gpen = CREATOR_MARKETPLACE_STARTER_RECORDS.find(
+      (r) => r.packageId === "official/brush/pro-real-g-pen",
+    )!;
+    expect(computeClientQueryMatchBoost(gpen, "gpen")).toBeGreaterThan(0);
+    expect(computeClientQueryMatchBoost(gpen, "ㄹㅇ")).toBeGreaterThan(0);
+
+    const sample = CREATOR_MARKETPLACE_STARTER_RECORDS.slice(0, 8);
+    const commercialSorted = sortMarketResourcesForDisplay(sample, "commercialSafeFirst");
+    expect(commercialSorted).toHaveLength(sample.length);
+
+    const boosted = sortMarketResourcesForDisplay(
+      [sample[0]!, gpen],
+      "relevanceBoost",
+      "리얼 G펜",
+    );
+    expect(boosted[0]?.id).toBe(gpen.id);
   });
 });
