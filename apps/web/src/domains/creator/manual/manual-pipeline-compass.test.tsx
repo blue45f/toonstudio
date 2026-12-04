@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,7 +8,6 @@ import { StudioWorkflowStageCompassPopover } from "../studio-cuttoon-editor/Stud
 
 import {
   MANUAL_PIPELINE_STAGES,
-  MANUAL_PIPELINE_STORAGE_KEY,
   MANUAL_SYMPTOM_ROUTES,
   MANUAL_THREE_SUBSTAGES,
   manualSymptomArticleHref,
@@ -90,7 +89,9 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     );
 
     // 다른 탭/컴포넌트에서 체크 상태를 저장하면 실시간 이벤트로 동기화된다.
-    saveManualPipelineChecklist({ "draw-layers": true });
+    act(() => {
+      saveManualPipelineChecklist({ "draw-layer-split": true });
+    });
     expect(within(compass).getByText("전체 점검 1/15")).toBeTruthy();
 
     // 2단계(3D/배경) 탭 클릭 시 Build -> Pose -> Shot -> Live Ink 4단계 보조 스트립이 표시된다.

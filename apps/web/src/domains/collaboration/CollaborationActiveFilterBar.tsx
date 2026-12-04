@@ -50,7 +50,7 @@ export function CollaborationActiveFilterBar({
   }
   if (activeRole !== "all") {
     const roleLabel = collaborationRoleBilingualLabel(activeRole);
-    chips.push({ key: "role", label: bt(roleLabel.ko, roleLabel.en) });
+    chips.push({ key: "role", label: roleLabel ? bt(roleLabel.ko, roleLabel.en) : activeRole });
   }
   const activePay = params.get("payType");
   if (activePay && activePay !== "all") {

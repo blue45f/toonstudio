@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 
-import type { MarketResourceFamily } from "../models/market-resource-families";
+import type { MarketResourceFamily } from "../models/market-resource-taxonomy";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";

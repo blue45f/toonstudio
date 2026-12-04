@@ -26,8 +26,7 @@ import { SiteLinkCard } from "./public/site-link-card";
 import { SitePageHeader } from "./public/site-page-header";
 import { SITEMAP_DIRECTORY_ENTRIES } from "./site-directory-data";
 
-import { MANUAL_PIPELINE_STAGES } from "@/domains/creator/manual/manual-pipeline-compass";
-import { manualArticleHref } from "@/domains/creator/manual/studio-manual-search";
+import { MANUAL_PIPELINE_STAGES, manualArticleHref } from "@/domains/creator/public/manual";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { searchUnifiedHelpSections } from "@/shared/components/unified-search-providers";
 import { Container, Section } from "@/shared/components/section";
