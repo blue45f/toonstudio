@@ -6,6 +6,7 @@
 // 픽셀만 표시) — studio-magic-wand.ts 가 "칠하기" 대신 "선택 영역 윤곽 추출"에 재사용한다.
 // BFS 자체는 여기 한 곳에만 존재한다(중복 금지).
 import { hexToRgb } from "./studio-filters";
+import { tryWasmScanFloodRegionMask } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 function loadImage(src: string, abort?: AbortSignal): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -59,6 +60,30 @@ export function scanFloodRegionMask(
   startY: number,
   tolerance = 32,
 ): Uint8Array {
+  if (
+    Number.isInteger(w) &&
+    Number.isInteger(h) &&
+    w > 0 &&
+    h > 0 &&
+    Number.isInteger(startX) &&
+    Number.isInteger(startY) &&
+    startX >= 0 &&
+    startX < w &&
+    startY >= 0 &&
+    startY < h &&
+    data.length >= w * h * 4
+  ) {
+    const wasmMask = tryWasmScanFloodRegionMask(
+      data.subarray(0, w * h * 4),
+      w,
+      h,
+      startX,
+      startY,
+      tolerance,
+    );
+    if (wasmMask) return wasmMask;
+  }
+
   const startIdx = (startY * w + startX) * 4;
   const sr = data[startIdx] ?? 0;
   const sg = data[startIdx + 1] ?? 0;

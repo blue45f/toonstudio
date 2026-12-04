@@ -1,3 +1,4 @@
+import { tryWasmRgbLut256InPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Gradient Map Engine
  * 포토샵 "그라디언트 맵(Gradient Map)" 보정 — 각 픽셀의 휘도(0..1)를 여러 색 스톱으로 이뤄진
@@ -181,6 +182,7 @@ export function buildGradientLut(g: GradientMap): Uint8ClampedArray {
  */
 export function applyGradientMap(img: StudioImageDataLike, g: GradientMap): void {
   const lut = buildGradientLut(g);
+  if (tryWasmRgbLut256InPlace(img.data, new Uint8Array(lut.buffer, lut.byteOffset, lut.byteLength), true)) return;
   const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     const lum = 0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!;

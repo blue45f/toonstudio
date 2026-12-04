@@ -10,6 +10,8 @@
  * 함수가 여기 있으면 다시 Worker 클라이언트를 import해 순환 참조가 된다).
  */
 
+import { tryWasmSmudgeStrokeInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+
 // 픽셀 공간(원본 자연 해상도) 좌표 — SelPoint(정규화 0..1)와는 다른 개념이니 재사용 금지.
 export type SmudgePixelPoint = { x: number; y: number };
 
@@ -186,6 +188,31 @@ export function smudgeStroke(
   const fingerG = fingerColor ? clampByte(fingerColor.g) : 0;
   const fingerB = fingerColor ? clampByte(fingerColor.b) : 0;
   const fingerA = fingerColor ? clampByte(fingerColor.a ?? 255) : 255;
+
+  if (
+    Number.isInteger(w) &&
+    Number.isInteger(h) &&
+    data.length >= w * h * 4 &&
+    points.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y))
+  ) {
+    const ptsXy = new Float32Array(points.length * 2);
+    for (let k = 0; k < points.length; k += 1) {
+      ptsXy[k * 2] = points[k]!.x;
+      ptsXy[k * 2 + 1] = points[k]!.y;
+    }
+    if (
+      tryWasmSmudgeStrokeInPlace(data.subarray(0, w * h * 4), w, h, ptsXy, {
+        radiusPx: safeRadius,
+        strength,
+        hardness,
+        fingerRgba: [fingerR, fingerG, fingerB, fingerA],
+        fingerAmount: fingerAmount0,
+        fingerDecay,
+      })
+    ) {
+      return data;
+    }
+  }
 
   const rCeil = Math.ceil(safeRadius);
   // 긴 획에서 dab마다 수천 개의 임시 TypedArray를 만들면 Worker에서도 GC 정지가 누적된다.

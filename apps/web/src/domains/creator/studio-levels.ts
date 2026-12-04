@@ -1,3 +1,4 @@
+import { tryWasmRgbLut256InPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Levels / Tone Engine
  * 포토샵 "레벨(Levels)" 보정 — 입력 검정·흰점, 중간톤 감마, 출력 하한·상한을
@@ -116,6 +117,11 @@ export function applyLevels(img: StudioImageDataLike, p: LevelsParams): void {
   const safe = normalizeLevels(p);
   if (isIdentityLevels(safe)) return;
   const lut = buildLevelsLut(safe);
+  const lut768 = new Uint8Array(768);
+  lut768.set(lut, 0);
+  lut768.set(lut, 256);
+  lut768.set(lut, 512);
+  if (tryWasmRgbLut256InPlace(img.data, lut768, false)) return;
   const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     data[i] = lut[data[i]!]!;
@@ -204,6 +210,11 @@ export function applyLevelsChannels(
   const m = normalizeLevels(master);
   if (isIdentityLevels(m) && isIdentityLevelsChannels(channels)) return;
   const luts = buildChannelLevelsLuts(m, channels);
+  const lut768 = new Uint8Array(768);
+  lut768.set(luts.r, 0);
+  lut768.set(luts.g, 256);
+  lut768.set(luts.b, 512);
+  if (tryWasmRgbLut256InPlace(img.data, lut768, false)) return;
   const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     data[i] = luts.r[data[i]!]!;

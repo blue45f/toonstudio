@@ -8,6 +8,7 @@
  */
 
 import { hexToRgb, type StudioImageDataLike } from "./studio-filters";
+import { tryWasmRasterAdjustmentInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 // ---------------------------------------------------------------------------
 // 파라미터 타입·기본값·범위
@@ -80,6 +81,21 @@ export function applyPhotoFilter(img: StudioImageDataLike, p: PhotoFilter): void
   const safe = normalizePhotoFilter(p);
   if (isIdentityPhotoFilter(safe)) return;
   const { r: fr, g: fg, b: fb } = hexToRgb(safe.color);
+  const data = img.data;
+  const pixelCount = data.length >>> 2;
+  if (
+    pixelCount > 0 &&
+    pixelCount * 4 === data.length &&
+    tryWasmRasterAdjustmentInPlace(data, pixelCount, 1, "photo-filter", [
+      fr,
+      fg,
+      fb,
+      safe.density,
+      safe.preserveLuminosity ? 1 : 0,
+    ])
+  ) {
+    return;
+  }
   const d = safe.density / 100;
   const inv = 1 - d;
   // 채널별 멀티플라이 계수: c' = c * (inv + (f/255)*d) = c * mul[c].
@@ -87,7 +103,6 @@ export function applyPhotoFilter(img: StudioImageDataLike, p: PhotoFilter): void
   const mulG = inv + (fg / 255) * d;
   const mulB = inv + (fb / 255) * d;
 
-  const data = img.data;
   if (safe.preserveLuminosity) {
     for (let i = 0; i < data.length; i += 4) {
       const r = data[i]!;

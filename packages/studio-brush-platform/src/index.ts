@@ -11,3 +11,5 @@ export * from "./libmypaint";
 export * from "./providers";
 export * from "./stroke-budget";
 export * from "./natural-media-fullsize-benchmark";
+export * from "./wasm64-brush-kernel-bridge";
+export * from "./lab-to-service-promotion";

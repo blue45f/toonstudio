@@ -1,3 +1,4 @@
+import { tryWasmGrabCutSegment } from "../wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * 제로 의존성 네이티브 선택 래스터 커널 (GrabCut · FloodFill · Morphology · GaussianBlur).
  */
@@ -202,6 +203,11 @@ export function runNativeGrabCut(
   const ry0 = Math.max(0, Math.min(h, Math.floor(rect.y)));
   const rx1 = Math.max(rx0, Math.min(w, Math.floor(rect.x + rect.width)));
   const ry1 = Math.max(ry0, Math.min(h, Math.floor(rect.y + rect.height)));
+  const wasmGrab = tryWasmGrabCutSegment(rgb, w, h, rx0, ry0, rx1 - rx0, ry1 - ry0, iterCount, rngSeed);
+  if (wasmGrab) {
+    labels.set(wasmGrab);
+    return;
+  }
 
   for (let y = ry0; y < ry1; y += 1) {
     const rowOff = y * w;

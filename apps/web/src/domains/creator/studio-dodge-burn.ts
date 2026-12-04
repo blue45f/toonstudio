@@ -17,6 +17,7 @@
  */
 import { hslToRgb, rgbToHsl } from "./studio-selective-hsl";
 import { resampleSmudgePath, type SmudgePixelPoint } from "./studio-smudge";
+import { tryWasmDodgeBurnStrokeInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — smudge 와 같은 개념이라 타입을 공유한다.
 export type DodgeBurnPixelPoint = SmudgePixelPoint;
@@ -253,6 +254,39 @@ export function dodgeBurnStroke(
     settings.radiusPx === safeRadius ? settings : { ...settings, radiusPx: safeRadius };
 
   const step = safeRadius * DODGE_BURN_STEP_RATIO;
+  if (
+    Number.isInteger(w) &&
+    Number.isInteger(h) &&
+    data.length >= w * h * 4 &&
+    points.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y))
+  ) {
+    const ptsXy = new Float32Array(points.length * 2);
+    for (let k = 0; k < points.length; k += 1) {
+      ptsXy[k * 2] = points[k]!.x;
+      ptsXy[k * 2 + 1] = points[k]!.y;
+    }
+    const kernelMode =
+      dabSettings.mode === "dodge"
+        ? "dodge"
+        : dabSettings.mode === "burn"
+          ? "burn"
+          : dabSettings.sponge === "saturate"
+            ? "sponge-saturate"
+            : "sponge-desaturate";
+    if (
+      tryWasmDodgeBurnStrokeInPlace(data.subarray(0, w * h * 4), w, h, ptsXy, {
+        radiusPx: safeRadius,
+        hardness: dabSettings.hardness,
+        exposure,
+        mode: kernelMode,
+        range: dabSettings.range,
+        protectTones: Boolean(dabSettings.protectTones),
+        colorGlowShift: clamp01(dabSettings.colorGlowShift ?? 0),
+      })
+    ) {
+      return data;
+    }
+  }
   const resampled = resampleSmudgePath(points, step).slice(0, DODGE_BURN_MAX_DABS);
   for (const p of resampled) applyDodgeBurnDab(data, w, h, p, dabSettings);
   return data;

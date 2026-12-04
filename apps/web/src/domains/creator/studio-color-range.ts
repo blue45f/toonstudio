@@ -1,3 +1,4 @@
+import { tryWasmColorRangeMaskRedmean } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Color Range — 포토샵 "선택 > 색상 범위(Select > Color Range)" 순수 코어.
  *
@@ -153,6 +154,14 @@ export function buildColorRangeMask(
     Math.max(COLOR_RANGE_FUZZINESS_RANGE.min, Number.isFinite(fuzziness) ? fuzziness : 0),
   );
   const antiAlias = opts?.antiAlias ?? true;
+  if (clean.length === 1) {
+    const s0 = clean[0]!;
+    const wasmMask = tryWasmColorRangeMaskRedmean(data, width, height, s0.r, s0.g, s0.b, f, false, antiAlias);
+    if (wasmMask) {
+      alpha.set(wasmMask);
+      return { width, height, alpha };
+    }
+  }
   for (let p = 0; p < width * height; p++) {
     const idx = p * 4;
     const a = data[idx + 3]!;
