@@ -25,6 +25,8 @@ export interface StudioRadialQuickDialTriggerAndHostProps {
   readonly blocked: boolean;
   readonly onPushCue: (keycap: string, label: string, value?: string) => void;
   readonly onResetZoom: () => void;
+  readonly hideTrigger?: boolean;
+  readonly triggerTarget?: HTMLElement | null;
 }
 
 function isEditableKeyboardTarget(target: EventTarget | null): boolean {
@@ -61,6 +63,8 @@ export function StudioRadialQuickDialTriggerAndHost({
   blocked,
   onPushCue,
   onResetZoom,
+  hideTrigger = false,
+  triggerTarget,
 }: StudioRadialQuickDialTriggerAndHostProps): ReactElement {
   const clarity = useStudioDrawingClarity();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -220,31 +224,35 @@ export function StudioRadialQuickDialTriggerAndHost({
     ? formatStudioShortcutChord(profile.dialTriggerShortcut)
     : "미지정";
 
+  const triggerButton = (
+    <button
+      ref={triggerRef}
+      type="button"
+      className="studio-drawing-ergonomics-chip min-h-11"
+      aria-pressed={open}
+      aria-haspopup="menu"
+      aria-keyshortcuts={profile.dialTriggerShortcut || undefined}
+      data-studio-radial-quick-dial-trigger="true"
+      data-radial-dial-inferred-context={inferredContext}
+      onClick={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        setManualContext(null);
+        setAnchor({
+          x: Math.round(rect.left + rect.width / 2),
+          y: Math.round(rect.bottom + 148),
+        });
+        setOpen((prev) => !prev);
+      }}
+      title={`상황별 8방향 퀵 다이얼 열기 (${formattedTrigger} · 현재: ${activeContextMeta.labelKo})`}
+    >
+      <Compass size={15} aria-hidden="true" />
+      <span>8방향 다이얼 · {activeContextMeta.labelKo}</span>
+    </button>
+  );
+
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="studio-drawing-ergonomics-chip min-h-11"
-        aria-pressed={open}
-        aria-haspopup="menu"
-        aria-keyshortcuts={profile.dialTriggerShortcut || undefined}
-        data-studio-radial-quick-dial-trigger="true"
-        data-radial-dial-inferred-context={inferredContext}
-        onClick={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          setManualContext(null);
-          setAnchor({
-            x: Math.round(rect.left + rect.width / 2),
-            y: Math.round(rect.bottom + 148),
-          });
-          setOpen((prev) => !prev);
-        }}
-        title={`상황별 8방향 퀵 다이얼 열기 (${formattedTrigger} · 현재: ${activeContextMeta.labelKo})`}
-      >
-        <Compass size={15} aria-hidden="true" />
-        <span>8방향 다이얼 · {activeContextMeta.labelKo}</span>
-      </button>
+      {hideTrigger ? null : triggerTarget ? createPortal(triggerButton, triggerTarget) : triggerButton}
 
       {open && typeof document !== "undefined"
         ? createPortal(

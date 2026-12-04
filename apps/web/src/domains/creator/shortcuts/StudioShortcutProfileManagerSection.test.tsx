@@ -121,6 +121,8 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
       />,
     );
 
+    const auxToggle = screen.getByRole("button", { name: /^옵션/ });
+    fireEvent.click(auxToggle);
     const dialTrigger = screen.getByRole("button", { name: "8방향 다이얼 · 드로잉" });
     expect(dialTrigger.getAttribute("data-radial-dial-inferred-context")).toBe("drawing");
 
@@ -140,6 +142,9 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
         })}
       />,
     );
+    if (!screen.queryByRole("button", { name: "8방향 다이얼 · 검수" })) {
+      fireEvent.click(screen.getByRole("button", { name: /^옵션/ }));
+    }
     const reviewTrigger = screen.getByRole("button", { name: "8방향 다이얼 · 검수" });
     expect(reviewTrigger.getAttribute("data-radial-dial-inferred-context")).toBe("review");
     fireEvent.click(reviewTrigger);

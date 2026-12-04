@@ -44,7 +44,7 @@ import {
   type StudioDrawingErgonomicsSymmetryType,
   type StudioDrawingHandedness,
 } from "./studio-drawing-ergonomics-presets";
-import { StudioDrawingAuxGuideChips, StudioDrawingInputHudStrip, StudioDrawingWorkflowStagePills } from "./StudioDrawingInputHudStrip";
+import { StudioDrawingAuxGuideChips, StudioDrawingInputHudStrip } from "./StudioDrawingInputHudStrip";
 import { StudioDrawingErgonomicsOverlays } from "./StudioDrawingErgonomicsOverlays";
 import { StudioLiveFoleyFeelControls } from "./StudioLiveFoleyFeelControls";
 import { cycleLiveFoleyPreset, getLiveFoleyState, setStudioPressureCurvePreset, subscribeLiveFoleyState } from "./studio-live-stroke-foley-bridge";
@@ -150,10 +150,13 @@ function readLiveFeelPressed() {
 export function StudioDrawingQuickErgonomicsBar({
   session: s,
   onOptionActions,
+  hidePreviewToggle = false,
 }: {
   readonly session: StudioDrawingErgonomicsSession;
   /** 옮긴 옵션 토글을 검색(F1·⌘K)에서 실행하도록 처리기를 올려 보낸다. */
   readonly onOptionActions?: (actions: StudioDrawingOptionActions | null) => void;
+  /** 행 1 `미리보기`가 이미 보일 때 행 2 중복 미리보기 버튼을 숨긴다. */
+  readonly hidePreviewToggle?: boolean;
 }) {
   const clarity = useStudioDrawingClarity();
   const bt = useBilingual("studio.drawingClarity");
@@ -162,18 +165,18 @@ export function StudioDrawingQuickErgonomicsBar({
   const [quickWheelOpen, setQuickWheelOpen] = useState(false);
   const [quickWheelAnchor, setQuickWheelAnchor] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const [miniDockOpen, setMiniDockOpen] = useState(false);
-  // 전체: 옵션 토글을 줄에 펼쳐 두고 '옵션'은 접기 버튼. 간단히·집중: 접힘이 기본이고 펼치면 팝오버로 뜬다.
+  // 전체: 핵심 7~8개 컨트롤만 행 2에 남기고 저빈도 보조 도구는 `옵션 · N개 켜짐` 팝오버로 접어 둔다.
   const optionsInline = studioUiDensityAllows(s.uiDensityMode ?? "full", "context-aux");
-  const showWorkflowStages = studioUiDensityAllows(s.uiDensityMode ?? "full", "workflow-stages");
-  const [auxState, setAuxState] = useState({ inline: optionsInline, collapsed: !optionsInline });
-  if (auxState.inline !== optionsInline) setAuxState({ inline: optionsInline, collapsed: !optionsInline });
-  const auxCollapsed = auxState.inline === optionsInline ? auxState.collapsed : !optionsInline;
+  const [auxState, setAuxState] = useState({ inline: optionsInline, collapsed: true });
+  if (auxState.inline !== optionsInline) setAuxState({ inline: optionsInline, collapsed: true });
+  const auxCollapsed = auxState.inline === optionsInline ? auxState.collapsed : true;
   const setAuxCollapsed = (next: boolean) => setAuxState({ inline: optionsInline, collapsed: next });
   const [optionsAnchor, setOptionsAnchor] = useState<StudioRowPopoverAnchor | null>(null);
+  const [dialTriggerHost, setDialTriggerHost] = useState<HTMLSpanElement | null>(null);
   const optionsTriggerRef = useRef<HTMLElement | null>(null);
   const optionsPanelRef = useRef<HTMLDivElement>(null);
   const optionsPanelId = useId();
-  const optionsPopoverOpen = !optionsInline && !auxCollapsed && optionsAnchor !== null;
+  const optionsPopoverOpen = !auxCollapsed && optionsAnchor !== null;
   useStudioRowPopoverDismiss(optionsPopoverOpen, () => setAuxCollapsed(true), [optionsTriggerRef, optionsPanelRef], () => optionsTriggerRef.current);
   const [localZenFocus, setLocalZenFocus] = useState(false);
   const [liveFeel, setLiveFeel] = useState(() => readLiveFeelPressed());
@@ -367,7 +370,7 @@ export function StudioDrawingQuickErgonomicsBar({
   useEffect(() => { quickShapeToggleRef.current = toggleQuickShape; });
   const toggleOptions = (trigger: HTMLElement) => {
     optionsTriggerRef.current = trigger;
-    if (!optionsInline) setOptionsAnchor(studioRowPopoverAnchor(trigger));
+    setOptionsAnchor(studioRowPopoverAnchor(trigger));
     setAuxCollapsed(!auxCollapsed);
   };
   const drawingTool = s.tool === "draw";
@@ -426,9 +429,10 @@ export function StudioDrawingQuickErgonomicsBar({
       onToggleHandedness={handleToggleHandedness}
       tool={s.tool}
       blocked={blocked}
+      hidePreviewToggle={hidePreviewToggle}
     />
   );
-  const wrapOptions = (pod: ReactNode) => optionsInline || !optionsAnchor ? pod
+  const wrapOptions = (pod: ReactNode) => !optionsAnchor ? null
     : <StudioDrawingOptionsPopoverFrame id={optionsPanelId} anchor={optionsAnchor} panelRef={optionsPanelRef}>{pod}</StudioDrawingOptionsPopoverFrame>;
   const miniDockMode: StudioContextMiniDockMode = s.bg3dOpen ? "bg3d" : activeDrawMode === "eraser" ? "eraser" : s.tool === "select" ? "select" : "pen";
 
@@ -584,14 +588,13 @@ export function StudioDrawingQuickErgonomicsBar({
         {optionsInline ? null : optionsStrip}
       </div>
 
-      {/* 포드 3: 필기감·보조 세그먼트 포드 — 간단히에서는 `옵션` 팝오버 안 */}
-      {optionsInline || (optionsPopoverOpen && optionsAnchor) ? wrapOptions(<div
+      {/* 포드 3: 필기감 핵심(보정·필압)만 행 2에 유지하고, 저빈도 보조·보기 도구는 `옵션` 팝오버로 모은다 */}
+      {optionsInline ? <div
         className="studio-drawing-instrument-pod studio-drawing-instrument-pod--feel"
         role="group"
         data-studio-instrument-pod="feel"
         aria-label={bt("필기감 및 보조 도구", "Stroke feel and auxiliary guides")}
       >
-        {optionsInline ? <>
         <div className="studio-drawing-stabilizer-group" role="group" aria-label={bt("손떨림 보정 강도 조절", "Stroke stabilizer control")}>
           <button
             type="button"
@@ -632,7 +635,6 @@ export function StudioDrawingQuickErgonomicsBar({
           data-studio-pressure-preset={activePressurePreset}
           data-studio-pressure-curve={activeFoleyPressureCurve}
           data-studio-pressure-bezier={`${activePressureCurve.x1},${activePressureCurve.y1},${activePressureCurve.x2},${activePressureCurve.y2}`}
-          data-studio-aux-control="true"
           onClick={() => applyPressurePreset(resolveNextPressurePreset(activePressurePreset))}
           data-tooltip={bt("필압", "Pressure")}
           data-tooltip-description={blocked ? undefined : bt("누를 때마다 표준·부드러움·단단함·강약으로 바뀌어요.", "Each press steps Linear, Soft, Firm, Expressive.")}
@@ -640,11 +642,20 @@ export function StudioDrawingQuickErgonomicsBar({
           <Gauge size={17} aria-hidden />
           <span>{pressurePresetLabel}</span>
         </button>
+      </div> : null}
 
-        <StudioLiveFoleyFeelControls blocked={blocked} blockedReason={blockedReason} blockedReasonId={blockedReasonId} hidePressureChip onPushCue={pushCue} />
-        </> : <StudioDrawingOptionSegments blocked={blocked} blockedReasonId={blockedReasonId} stabilizer={stabilizerSafe} onStabilizer={(next) => s.setStabilizer(next)}
-          pressurePreset={activePressurePreset} onPressurePreset={applyPressurePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} />}
-
+      {optionsPopoverOpen && optionsAnchor ? wrapOptions(<div
+        className="studio-drawing-instrument-pod studio-drawing-instrument-pod--feel"
+        role="group"
+        data-studio-instrument-pod={optionsInline ? undefined : "feel"}
+        aria-label={bt("필기감 및 보조 도구", "Stroke feel and auxiliary guides")}
+      >
+        {optionsInline ? (
+          <StudioLiveFoleyFeelControls blocked={blocked} blockedReason={blockedReason} blockedReasonId={blockedReasonId} hidePressureChip onPushCue={pushCue} />
+        ) : (
+          <StudioDrawingOptionSegments blocked={blocked} blockedReasonId={blockedReasonId} stabilizer={stabilizerSafe} onStabilizer={(next) => s.setStabilizer(next)}
+            pressurePreset={activePressurePreset} onPressurePreset={applyPressurePreset} symmetry={s.symmetryType} onSymmetry={s.changeStudioSymmetryType} onPushCue={pushCue} />
+        )}
         <StudioDrawingAuxGuideChips
           session={s}
           blocked={blocked}
@@ -655,24 +666,47 @@ export function StudioDrawingQuickErgonomicsBar({
           onToggleQuickShape={toggleQuickShape}
           cyclingChips={optionsInline}
         />
-        {optionsInline ? null : <StudioDrawingEngineStatusChip />}
+        {optionsInline ? (
+          <>
+            <button
+              ref={quickWheelTriggerRef}
+              type="button"
+              className="studio-drawing-ergonomics-chip"
+              disabled={blocked}
+              aria-pressed={quickWheelOpen}
+              aria-keyshortcuts="Q"
+              data-studio-quick-wheel-trigger="true" data-studio-compact-icon-chip="true" data-studio-aux-control="true"
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                setQuickWheelAnchor({ x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.bottom + 112) });
+                setQuickWheelOpen((open) => !open);
+              }}
+              data-tooltip={bt("퀵 휠", "Quick wheel")}
+              data-tooltip-shortcut="Q"
+            >
+              <Compass size={17} aria-hidden />
+              <span>{bt("퀵 휠", "Wheel")}</span>
+            </button>
+            <span ref={setDialTriggerHost} className="contents" />
+            <button
+              ref={miniDockTriggerRef}
+              type="button"
+              className="studio-drawing-ergonomics-chip"
+              disabled={blocked}
+              aria-pressed={miniDockOpen}
+              data-studio-mini-dock-toggle="true" data-studio-compact-icon-chip="true" data-studio-aux-control="true"
+              onClick={() => setMiniDockOpen((open) => !open)}
+              data-tooltip={bt("미니 독", "Mini dock")}
+              data-tooltip-description={bt("두께·불투명도를 바꾸는 작은 바를 열고 닫아요.", "Opens or closes the small size and opacity bar.")}
+            >
+              <SlidersHorizontal size={17} aria-hidden />
+              <span>{bt("미니 독", "Mini dock")}</span>
+            </button>
+          </>
+        ) : <StudioDrawingEngineStatusChip />}
       </div>) : null}
 
-      {showWorkflowStages ? <StudioDrawingWorkflowStagePills
-        activePanel={clarity?.panel}
-        onOpenPanel={clarity?.open}
-        blocked={blocked}
-        blockedReason={blockedReason}
-        blockedReasonId={blockedReasonId}
-        drawingLineActive={s.tool === "draw" && s.drawMode !== "eraser"}
-        onActivatePen={() => s.activatePrimaryCanvasTool("draw", "pen")}
-        bg3dOpen={s.bg3dOpen}
-        onToggleBg3d={() => s.studioLeftToolRailHandlers.toggleBg3dEditor()}
-        exportMenuOpen={s.exportMenuOpen}
-        onOpenExportMenu={() => s.setExportMenuOpen(true)}
-      /> : null}
-
-      {/* 포드 4(좌): 배율 · 빠른 휠 · 집중 · 미리보기·조명 · 방향 뷰 캡슐 */}
+      {/* 포드 4(좌): 배율 · 집중 · 방향 뷰 캡슐 (8방향 다이얼 호스트는 상시 유지, 버튼은 전체 밀도 `옵션` 팝오버로 이동) */}
       <div
         className="studio-drawing-instrument-pod studio-drawing-instrument-pod--view"
         role="group"
@@ -706,42 +740,14 @@ export function StudioDrawingQuickErgonomicsBar({
           />
         )}
 
-        {optionsInline ? <button
-          ref={quickWheelTriggerRef}
-          type="button"
-          className="studio-drawing-ergonomics-chip"
-          disabled={blocked}
-          aria-pressed={quickWheelOpen}
-          aria-keyshortcuts="Q"
-          data-studio-quick-wheel-trigger="true" data-studio-compact-icon-chip="true"
-          onClick={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            setQuickWheelAnchor({ x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.bottom + 112) });
-            setQuickWheelOpen((open) => !open);
-          }}
-          data-tooltip={bt("퀵 휠", "Quick wheel")}
-          data-tooltip-shortcut="Q"
-        >
-          <Compass size={17} aria-hidden />
-          <span>{bt("퀵 휠", "Wheel")}</span>
-        </button> : null}
-
-        <StudioRadialQuickDialTriggerAndHost session={s} blocked={blocked} onPushCue={pushCue} onResetZoom={resetZoomToActualPixel} />
-
-        {optionsInline ? <button
-          ref={miniDockTriggerRef}
-          type="button"
-          className="studio-drawing-ergonomics-chip"
-          disabled={blocked}
-          aria-pressed={miniDockOpen}
-          data-studio-mini-dock-toggle="true" data-studio-compact-icon-chip="true"
-          onClick={() => setMiniDockOpen((open) => !open)}
-          data-tooltip={bt("미니 독", "Mini dock")}
-          data-tooltip-description={bt("두께·불투명도를 바꾸는 작은 바를 열고 닫아요.", "Opens or closes the small size and opacity bar.")}
-        >
-          <SlidersHorizontal size={17} aria-hidden />
-          <span>{bt("미니 독", "Mini dock")}</span>
-        </button> : null}
+        <StudioRadialQuickDialTriggerAndHost
+          session={s}
+          blocked={blocked}
+          onPushCue={pushCue}
+          onResetZoom={resetZoomToActualPixel}
+          hideTrigger={optionsInline && !optionsPopoverOpen}
+          triggerTarget={optionsInline ? dialTriggerHost : undefined}
+        />
 
         {optionsInline ? optionsStrip : null}
       </div>

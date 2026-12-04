@@ -429,7 +429,7 @@ function StudioDrawingClarityDesktopBar({
         </button>
       </div>
       <div ref={clarity.setSelectionHost} className="studio-drawing-selection-slot" />
-      {working ? <Suspense fallback={null}><LazyStudioDrawingQuickErgonomicsBar session={s} onOptionActions={setOptionActions} /></Suspense> : null}
+      {working ? <Suspense fallback={null}><LazyStudioDrawingQuickErgonomicsBar session={s} onOptionActions={setOptionActions} hidePreviewToggle={extras} /></Suspense> : null}
     </div>
     {searchOrigin === documentScope && inspectorVisible ? <p role="status" className="px-3 py-1 text-xs text-fg-2">{bt("검색을 여는 중", "Opening search")}</p> : null}
   </>;

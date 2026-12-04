@@ -17,6 +17,7 @@ import {
   type StudioDrawingErgonomicsSession,
   type StudioDrawingErgonomicsSymmetryType,
 } from "./StudioDrawingQuickErgonomicsBar";
+import { StudioDrawingInputHudStrip, StudioDrawingWorkflowStagePills } from "./StudioDrawingInputHudStrip";
 import { mapPressurePresetToFoleyCurve } from "./studio-drawing-ergonomics-presets";
 import {
   getStudioPressureCurvePreset,
@@ -93,14 +94,31 @@ function createErgonomicsSession(
 }
 
 describe("StudioDrawingQuickErgonomicsBar", () => {
-  it("웹툰 제작 5단계 바로가기(① 콘티·컷 ~ ⑤ 마감·출고)가 각각의 세션·패널 핸들러를 호출한다", () => {
+  it("웹툰 제작 5단계 바로가기(① 콘티·컷 ~ ⑤ 마감·출고)가 각각의 세션·패널 핸들러를 호출하고 행 2 퀵 바에는 중복 배치하지 않는다", () => {
     const clarity = createClarityMock({ panel: "pages" });
     const session = createErgonomicsSession();
 
-    render(
+    const { unmount } = render(
       <DrawingClarityContext.Provider value={clarity}>
         <StudioDrawingQuickErgonomicsBar session={session} />
       </DrawingClarityContext.Provider>,
+    );
+    expect(document.querySelector(".studio-drawing-stage-pills")).toBeNull();
+    unmount();
+
+    render(
+      <StudioDrawingWorkflowStagePills
+        activePanel={clarity.panel}
+        onOpenPanel={clarity.open}
+        blocked={false}
+        blockedReasonId="blocked-reason"
+        drawingLineActive
+        onActivatePen={() => session.activatePrimaryCanvasTool("draw", "pen")}
+        bg3dOpen={false}
+        onToggleBg3d={() => session.studioLeftToolRailHandlers.toggleBg3dEditor()}
+        exportMenuOpen={false}
+        onOpenExportMenu={() => session.setExportMenuOpen(true)}
+      />,
     );
 
     const storyboardBtn = screen.getByRole("button", { name: "① 콘티·컷" });
@@ -225,6 +243,15 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
 
     render(<ControlsHarness />);
 
+    // 100% 실제 픽셀 배율 복귀는 행 2에 바로 노출
+    const zoomBtn = screen.getByRole("button", { name: /캔버스 배율 150%/ });
+    expect(zoomBtn.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(zoomBtn);
+    expect(setActualPixelView).toHaveBeenCalledTimes(1);
+
+    // 저빈도 보조 도구는 전체 밀도에서도 기본 접힘(`옵션 · N개 켜짐`) 팝오버 안에 정리된다
+    fireEvent.click(screen.getByRole("button", { name: /^옵션 · / }));
+
     // 크기 고정
     const sizeLockBtn = screen.getByRole("button", { name: "크기 고정" });
     expect(sizeLockBtn.getAttribute("aria-pressed")).toBe("true");
@@ -264,12 +291,6 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(guideBtn.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(guideBtn);
     expect(guideBtn.getAttribute("aria-pressed")).toBe("true");
-
-    // 100% 실제 픽셀 배율 복귀
-    const zoomBtn = screen.getByRole("button", { name: /캔버스 배율 150%/ });
-    expect(zoomBtn.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(zoomBtn);
-    expect(setActualPixelView).toHaveBeenCalledTimes(1);
   });
 
   it("setActualPixelView 핸들러가 없는 최소 세션에서도 setZoom(1)로 100% 배율 복귀하며 영문 로케일을 지원한다", () => {
@@ -283,17 +304,19 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
 
     render(<StudioDrawingQuickErgonomicsBar session={session} />);
 
-    expect(screen.getByRole("button", { name: "Flip view" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Symmetry" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Brush Lab" })).toBeTruthy();
-
     const zoomBtn = screen.getByRole("button", { name: /Canvas zoom 200%/ });
     fireEvent.click(zoomBtn);
     expect(setZoom).toHaveBeenCalledWith(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Options · / }));
+    expect(screen.getByRole("button", { name: "Flip view" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Symmetry" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Brush Lab" })).toBeTruthy();
   });
 
   it("방사형 퀵 휠은 Q로만 열리고, 빠른 액세스 단축키 Shift+Q나 이미 처리된 Q에는 열리지 않는다", () => {
     render(<StudioDrawingQuickErgonomicsBar session={createErgonomicsSession()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^옵션 · / }));
     const wheelTrigger = screen.getByRole("button", { name: "퀵 휠" });
     expect(wheelTrigger.getAttribute("aria-keyshortcuts")).toBe("Q");
     expect(wheelTrigger.getAttribute("aria-pressed")).toBe("false");
@@ -345,8 +368,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(toolbar.querySelector("button")).toBe(brushPill);
     const readout = screen.getByRole("button", { name: "현재 브러시 두께 8px" });
     expect(readout.textContent).toBe("두께 8px");
-    const firstStage = screen.getByRole("button", { name: "① 콘티·컷" });
-    expect(readout.compareDocumentPosition(firstStage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "① 콘티·컷" })).toBeNull();
     fireEvent.click(brushPill);
     expect(activatePrimaryCanvasTool).toHaveBeenCalledWith("draw", "pen");
     expect(toggleCatalog).toHaveBeenCalledWith("desktop-dock", brushPill);
@@ -421,6 +443,7 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(mapPressurePresetToFoleyCurve("hard")).toBe("firm");
     expect(mapPressurePresetToFoleyCurve("s-curve")).toBe("firm");
 
+    fireEvent.click(screen.getByRole("button", { name: /^옵션 · / }));
     const quickShapeBtn = screen.getByRole("button", { name: "도형 스냅" });
     expect(quickShapeBtn.getAttribute("aria-pressed")).toBe("true");
     expect(quickShapeBtn.getAttribute("data-studio-quickmenu-slot-count")).toBe("6");
@@ -486,7 +509,9 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     render(<StudioDrawingQuickErgonomicsBar session={session} />);
 
     const toolbar = screen.getByRole("toolbar", { name: /그리기 옵션/ });
-    const engineButton = toolbar.querySelector<HTMLButtonElement>('[data-studio-supergap-hub-trigger="true"]');
+    fireEvent.click(screen.getByRole("button", { name: /^옵션 · / }));
+    const popover = screen.getByRole("group", { name: "그리기 옵션" });
+    const engineButton = popover.querySelector<HTMLButtonElement>('[data-studio-supergap-hub-trigger="true"]');
     expect(engineButton).toBeTruthy();
 
     fireEvent.click(engineButton!);
@@ -519,6 +544,46 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     });
     expect(pill.textContent).toContain("일반 지우개");
     expect(pill.textContent).not.toContain("매끈한 펜");
+  });
+
+  it("전체(full) 밀도에서도 행 2에는 핵심 컨트롤만 노출하고 저빈도 보조 도구는 옵션 팝오버에 접어 두며 hidePreviewToggle을 존중한다", () => {
+    const view = render(
+      <StudioDrawingQuickErgonomicsBar
+        session={createErgonomicsSession({ uiDensityMode: "full", setColor: vi.fn() })}
+        hidePreviewToggle
+      />,
+    );
+    expect(screen.getByRole("button", { name: /^현재 도구 / })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "보정 꺼짐" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "필압 표준" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^옵션 · / }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "미리보기·조명" })).toBeNull();
+    for (const folded of [/도형 스냅/, /크기 고정/, /좌우 반전/, /원근 스냅/, /브러시 랩/, /모바일 폭 가이드/, /퀵 휠/, /미니 독/, /8방향 다이얼/, /엔진 상태/]) {
+      expect(screen.queryByRole("button", { name: folded }), String(folded)).toBeNull();
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: /^옵션 · / }));
+    const popover = screen.getByRole("group", { name: "그리기 옵션" });
+    expect(within(popover).getByRole("button", { name: "도형 스냅" })).toBeTruthy();
+    expect(within(popover).getByRole("button", { name: "퀵 휠" })).toBeTruthy();
+    expect(within(popover).getByRole("button", { name: /8방향 다이얼/ })).toBeTruthy();
+    expect(within(popover).getByRole("button", { name: "미니 독" })).toBeTruthy();
+    view.unmount();
+
+    render(
+      <StudioDrawingInputHudStrip
+        activeAuxCount={0}
+        auxCollapsed
+        onToggleAuxCollapsed={vi.fn()}
+        zenFocus={false}
+        onToggleZenFocus={vi.fn()}
+        handedness="right"
+        onToggleHandedness={vi.fn()}
+        tool="draw"
+        blocked={false}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "미리보기·조명" })).toBeTruthy();
   });
 
   describe("간단히 밀도 — 옵션 줄은 손에 든 도구 것만", () => {
