@@ -39,6 +39,10 @@ describe("StudioWetPaperLbmWebGpuRuntime", () => {
     expect(fallback.getStatus()).toBe("cpu-fallback");
     expect(await fallback.prepare()).toBe("cpu-fallback");
     expect(fallback.step().workgroups).toBe(0);
+    await expect(fallback.dispatchPilot({
+      fIn: new Float32Array(0), rhoIn: new Float32Array(0),
+      fields: new Float32Array(0), wall: new Uint32Array(0),
+    })).rejects.toThrow("준비된 WebGPU 계산 장치");
   });
 
   it("장치가 있어도 파이프라인을 만들어 보기 전에는 ready 가 아니고, 만든 뒤에만 작업 그룹을 낸다", async () => {
