@@ -34,6 +34,9 @@ export interface MarketComparisonSummary {
   readonly totalEntryCount: number;
   readonly totalManifestBytes: number;
   readonly aiIncludedCount: number;
+  readonly noAiCount: number;
+  readonly commercialReadyCount: number;
+  readonly lightestRecordId: string | null;
   readonly commonEngines: readonly string[];
 }
 
@@ -67,6 +70,25 @@ function provenance(record: CreatorMarketplaceResourceRecord): string {
   return `외부 허용 출처 · ${record.provenance.sourceName}`;
 }
 
+function commercialRightsSummary(record: CreatorMarketplaceResourceRecord): string {
+  if (record.license === "cc-by-nc-4.0") {
+    return "비상업 전용 (상업 연재 BOM 차단 · 출처 표기)";
+  }
+  if (record.license === "cc-by-4.0") {
+    return "상업 연재 가능 (출처 표기 필수)";
+  }
+  if (record.license === "cc0-1.0") {
+    return "상업 연재 가능 (CC0 무제한 · 출처 불요)";
+  }
+  return "상업 연재 가능 (원본 재배포 금지)";
+}
+
+function averageEntryByteLabel(record: CreatorMarketplaceResourceRecord): string {
+  const entryCount = Math.max(1, record.entries.length);
+  const avgBytes = Math.round(record.manifestByteSize / entryCount);
+  return `${formatMarketByteSize(avgBytes)} / 항목`;
+}
+
 export function createMarketComparisonRows(
   records: readonly CreatorMarketplaceResourceRecord[],
 ): MarketComparisonRow[] {
@@ -84,6 +106,11 @@ export function createMarketComparisonRows(
       "라이선스",
       records.map((record) => marketLicenseMeta(record.license).label),
     ),
+    row(
+      "commercial-rights",
+      "상업 연재·권리 요약",
+      records.map(commercialRightsSummary),
+    ),
     row("engines", "호환 엔진", records.map(engines)),
     row(
       "entries",
@@ -94,6 +121,11 @@ export function createMarketComparisonRows(
       "size",
       "manifest 크기",
       records.map((record) => formatMarketByteSize(record.manifestByteSize)),
+    ),
+    row(
+      "entry-density",
+      "항목당 평균 크기",
+      records.map(averageEntryByteLabel),
     ),
     row("delivery", "전달 방식", records.map(deliveryModes)),
     row(
@@ -122,6 +154,12 @@ export function summarizeMarketComparison(
         .map((engine) => ENGINE_LABELS[engine] ?? engine)
         .sort((left, right) => left.localeCompare(right));
 
+  const aiIncludedCount = records.filter((record) => record.containsAi).length;
+  const commercialReadyCount = records.filter((record) => record.license !== "cc-by-nc-4.0").length;
+  const lightest = records.length === 0
+    ? null
+    : [...records].sort((a, b) => a.manifestByteSize - b.manifestByteSize)[0]!;
+
   return {
     itemCount: records.length,
     kindCount: new Set(records.map((record) => record.kind)).size,
@@ -131,7 +169,10 @@ export function summarizeMarketComparison(
       (sum, record) => sum + record.manifestByteSize,
       0,
     ),
-    aiIncludedCount: records.filter((record) => record.containsAi).length,
+    aiIncludedCount,
+    noAiCount: records.length - aiIncludedCount,
+    commercialReadyCount,
+    lightestRecordId: lightest?.id ?? null,
     commonEngines,
   };
 }

@@ -10,6 +10,11 @@ import {
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigationType, useSearchParams } from "react-router-dom";
 
+import { MarketBrowseAppliedFilterChips } from "../components/MarketBrowseAppliedFilterChips";
+import {
+  MarketBrowseStagePresetsMenu,
+  MarketBrowseSubcategorySection,
+} from "../components/MarketBrowseCategoryAndStagePanel";
 import { MarketBrowseEmptyState } from "../components/MarketBrowseEmptyState";
 import { MarketBrowseFacetBar } from "../components/MarketBrowseFacetBar";
 import { MarketCompareShelf } from "../components/MarketCompareShelf";
@@ -20,6 +25,7 @@ import { MarketViewToggle } from "../components/MarketViewToggle";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketSentenceSearch } from "../components/MarketSentenceSearch";
 import { MARKET_COMPARE_MAX_ITEMS, useMarketCompare } from "../hooks/use-market-compare";
+import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketSearchHistory } from "../hooks/use-market-search-history";
 
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -37,6 +43,11 @@ import {
   parseMarketBrowseQuery,
   resolveMarketBrowseSort,
 } from "../models/market-query";
+import {
+  buildMarketEmptyRecoveryActions,
+  extractMarketInlineOperators,
+  filterVisibleMarketResources,
+} from "../models/market-search-operators";
 import {
   sortMarketResourcesForDisplay,
   type MarketDisplaySortMode,
@@ -69,25 +80,6 @@ import "../components/market-atelier.css";
 import "./market-browse-search.css";
 
 const PAGE_SIZE = 12;
-
-interface ProcessPresetFilter {
-  readonly id: string;
-  readonly labelKo: string;
-  readonly labelEn: string;
-  readonly kind: string | null;
-  readonly tag: string | null;
-  readonly license: string | null;
-}
-
-const PROCESS_PRESET_FILTERS: readonly ProcessPresetFilter[] = [
-  { id: "all", labelKo: "전체 공정", labelEn: "All stages", kind: null, tag: null, license: null },
-  { id: "3d-bg", labelKo: "3D 배경·소품", labelEn: "3D backgrounds & props", kind: "3d-asset", tag: null, license: null },
-  { id: "line-brush", labelKo: "선화·펜 브러시", labelEn: "Line-art & pen brushes", kind: "brush", tag: null, license: null },
-  { id: "pose-char", labelKo: "포즈·캐릭터", labelEn: "Poses & characters", kind: "3d-preset", tag: null, license: null },
-  { id: "color-tone", labelKo: "채색·톤·텍스처", labelEn: "Color, tone & textures", kind: "palette", tag: null, license: null },
-  { id: "lettering", labelKo: "식자·말풍선", labelEn: "Lettering & balloons", kind: "template", tag: null, license: null },
-  { id: "free-cc0", labelKo: "무료/즉시 사용", labelEn: "Free / CC0 ready", kind: null, tag: null, license: "cc0-1.0" },
-] as const;
 
 export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const t = useBilingual("MarketBrowsePage");
@@ -122,6 +114,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     return () => owner.removeEventListener("keydown", closeOnEscape);
   }, []);
   const { compareCount, clearCompare } = useMarketCompare();
+  const { isAcquired, totalCount: acquiredCount } = useMarketLibrary();
   const { recordRecentSearch } = useMarketSearchHistory();
   const [displaySort, setDisplaySort] = useState<MarketDisplaySortMode>("server");
   const [quickPreviewRecord, setQuickPreviewRecord] =
@@ -138,9 +131,6 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const composingRef = useRef(false);
   const serializedSearchParams = searchParams.toString();
   const searchParamsRef = useRef(new URLSearchParams(searchParams));
-  // React Router search-param updates are navigation calls, not queued React state updates.
-  // Keep an eager snapshot so submit + sort/filter actions in the same turn merge instead of
-  // replacing one another with a stale render's URL.
   if (searchParamsRef.current.toString() !== serializedSearchParams) {
     searchParamsRef.current = new URLSearchParams(searchParams);
   }
@@ -148,13 +138,26 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const [draftSearch, setDraftSearch] = useState(() => parsedUrlQuery.searchDraft);
   const pendingSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const query = {
+  const serverQuery = {
     limit: PAGE_SIZE,
-    ...parsedUrlQuery.values,
+    search: parsedUrlQuery.values.search,
+    tag: parsedUrlQuery.values.tag,
+    kind: parsedUrlQuery.values.kind,
+    license: parsedUrlQuery.values.license,
+    publisher: parsedUrlQuery.values.publisher,
+    ...(parsedUrlQuery.values.containsAi !== undefined ? { containsAi: parsedUrlQuery.values.containsAi } : {}),
+    ...(parsedUrlQuery.values.engine !== undefined ? { engine: parsedUrlQuery.values.engine } : {}),
+    ...(parsedUrlQuery.values.commercial !== undefined ? { commercial: parsedUrlQuery.values.commercial } : {}),
+    ...(parsedUrlQuery.values.origin !== undefined ? { origin: parsedUrlQuery.values.origin } : {}),
     sort: resolveMarketBrowseSort(parsedUrlQuery.values),
   };
+  const query = {
+    ...serverQuery,
+    ...(parsedUrlQuery.values.excludeTerms ? { excludeTerms: parsedUrlQuery.values.excludeTerms } : {}),
+    ...(parsedUrlQuery.values.hideAcquired !== undefined ? { hideAcquired: parsedUrlQuery.values.hideAcquired } : {}),
+  };
   const hasInvalidQuery = parsedUrlQuery.issues.length > 0;
-  const page = useMarketResources(hasInvalidQuery ? null : query);
+  const page = useMarketResources(hasInvalidQuery ? null : serverQuery);
   const activeFamily = marketResourceFamilyForKind(query.kind);
   const pageTitle = activeFamily
     ? t(`${activeFamily.label} 찾기`, `Find ${activeFamily.labelEn}`)
@@ -214,6 +217,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     setDraftSearch(value);
     cancelPendingSearchCommit();
     if (composingRef.current) return;
+    const inlineCheck = extractMarketInlineOperators(value);
+    if (inlineCheck.hasInlineOperators) return;
     const parsed = CreatorMarketplaceResourceSearchQuerySchema.safeParse(value);
     if (!parsed.success) return;
     pendingSearchTimerRef.current = setTimeout(() => {
@@ -222,11 +227,11 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     }, 300);
   }, [cancelPendingSearchCommit, patchParams]);
 
-  const clearSearch = useCallback(() => {
+  const clearSearch = () => {
     cancelPendingSearchCommit();
     setDraftSearch("");
     patchParams({ q: null, ...(query.sort === "relevance" ? { sort: null } : {}) });
-  }, [cancelPendingSearchCommit, patchParams, query.sort]);
+  };
 
   const resetFilters = useCallback(() => {
     cancelPendingSearchCommit();
@@ -243,10 +248,11 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       engine: null,
       commercial: null,
       origin: null,
+      exclude: null,
+      hideAcquired: null,
     });
   }, [cancelPendingSearchCommit, patchParams]);
 
-  // 문장으로 읽은 조건은 기존 URL 필터를 그대로 바꾼다(새 API 없음). 대기 중이던 키워드 반영이 뒤늦게 덮어쓰지 않게 먼저 멈춘다.
   const applySentenceFilters = useCallback((patch: Readonly<Record<string, string | null>>) => {
     cancelPendingSearchCommit();
     patchParams({ ...patch });
@@ -271,16 +277,35 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       query.containsAi !== undefined ||
       query.engine ||
       query.commercial !== undefined ||
-      query.origin,
+      query.origin ||
+      (query.excludeTerms && query.excludeTerms.length > 0) ||
+      query.hideAcquired,
   );
 
-  const activeFilterCount = [activeKind, activeLicense, query.tag, query.publisher,
-    query.containsAi !== undefined, query.engine, query.commercial !== undefined, query.origin,
+  const activeFilterCount = [
+    activeKind,
+    activeLicense,
+    query.tag,
+    query.publisher,
+    query.containsAi !== undefined,
+    query.engine,
+    query.commercial !== undefined,
+    query.origin,
+    Boolean(query.excludeTerms && query.excludeTerms.length > 0),
+    query.hideAcquired === true,
   ].filter(Boolean).length;
 
-  const visibleItems = useMemo(
-    () => sortMarketResourcesForDisplay(page.items, displaySort),
-    [displaySort, page.items],
+  const filteredItems = filterVisibleMarketResources(page.items, {
+    excludeTerms: query.excludeTerms,
+    hideAcquired: query.hideAcquired,
+    isAcquired,
+  });
+
+  const visibleItems = sortMarketResourcesForDisplay(filteredItems, displaySort, query.search);
+
+  const recoveryActions = useMemo(
+    () => buildMarketEmptyRecoveryActions(parsedUrlQuery.values),
+    [parsedUrlQuery.values],
   );
 
   const canLoadMoreMarket =
@@ -306,7 +331,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
 
   return (
     <div ref={supplementaryMenus} className="market-browse-page market-browse-search [--site-control-size:48px]">
-      <CampusObjectSource objects={hasInvalidQuery ? [] : page.items.map((record) => ({
+      <CampusObjectSource objects={hasInvalidQuery ? [] : visibleItems.map((record) => ({
         id: record.id, title: record.name, href: `/market/resource/${encodeURIComponent(record.id)}`,
       }))} />
       <section>
@@ -334,6 +359,15 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 event.preventDefault();
                 if (composingRef.current) return;
                 cancelPendingSearchCommit();
+                const inline = extractMarketInlineOperators(draftSearch, query.excludeTerms);
+                if (inline.hasInlineOperators) {
+                  const cp = CreatorMarketplaceResourceSearchQuerySchema.safeParse(inline.cleanSearch);
+                  const nextQ = cp.success ? cp.data || null : null;
+                  if (nextQ) recordRecentSearch(nextQ);
+                  setDraftSearch(nextQ ?? "");
+                  patchParams({ ...inline.patch, q: nextQ, ...(nextQ ? {} : query.sort === "relevance" ? { sort: null } : {}) });
+                  return;
+                }
                 const parsed = CreatorMarketplaceResourceSearchQuerySchema.safeParse(draftSearch);
                 if (parsed.success) {
                   if (parsed.data) recordRecentSearch(parsed.data);
@@ -379,8 +413,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                         : undefined
                     }
                     placeholder={t(
-                      "예: 고백 장면, 학교 배경, G펜, 야간 보정",
-                      "e.g. confession scene, school background, G-pen, night retouch",
+                      "예: 고백 장면, 학교 배경, tag:로판 kind:brush -호러",
+                      "e.g. confession scene, tag:rofan kind:brush -horror",
                     )}
                     className="h-12 w-full appearance-none rounded-[9px] border border-line bg-card pl-10 pr-12 text-base text-fg placeholder:text-fg-3 outline-none transition-colors duration-150 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/50 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
                   />
@@ -503,7 +537,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 <div className="flex flex-wrap items-center justify-end gap-2.5">
                   {!hasInvalidQuery && !page.loading && !page.error ? (
                     <p className="text-xs text-fg-3 tabular-nums" aria-live="polite">
-                      {t("현재", "Showing")} <span className="numeral tnum font-medium text-fg tabular-nums">{page.items.length}</span>{t("개 표시", " items")}
+                      {t("현재", "Showing")} <span className="numeral tnum font-medium text-fg tabular-nums">{visibleItems.length}</span>{t("개 표시", " items")}
                     </p>
                   ) : null}
                   <MarketViewToggle value={layout} onChange={(value) => patchParams({ layout: value })} />
@@ -576,91 +610,21 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 </div>
 
                 {activeFamily ? (
-                  <section
-                    aria-labelledby="market-subcategory-title"
-                    className="rounded-[10px] border border-line bg-card/70 p-3.5"
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-[8px] border border-line bg-panel text-accent">
-                        <activeFamily.icon className="size-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <h3 id="market-subcategory-title" className="text-sm font-semibold text-fg [word-break:keep-all]">
-                          {t(`${activeFamily.label} 세부 카테고리`, `${activeFamily.labelEn} subcategories`)}
-                        </h3>
-                        <p className="mt-0.5 text-xs leading-5 text-fg-3 [word-break:keep-all]">
-                          {t(activeFamily.description, activeFamily.descriptionEn)}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-                      {activeFamily.subcategories.map((subcategory) => {
-                        const selected = activeKind === subcategory.kind && query.tag === subcategory.tag;
-                        return (
-                          <button
-                            key={subcategory.id}
-                            type="button"
-                            onClick={() => patchParams({ kind: subcategory.kind, tag: selected ? null : subcategory.tag ?? null })}
-                            aria-pressed={selected}
-                            className={cn(
-                              "min-h-14 rounded-[10px] border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                              selected ? "border-accent/50 bg-accent-soft" : "border-line bg-panel hover:border-line-strong hover:bg-raised",
-                            )}
-                          >
-                            <strong className={cn("block text-xs font-medium [word-break:keep-all]", selected ? "text-accent" : "text-fg")}>{t(subcategory.label, subcategory.labelEn)}</strong>
-                            <span className="mt-0.5 block text-xs leading-5 text-fg-3 [word-break:keep-all]">{t(subcategory.description, subcategory.descriptionEn)}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
+                  <MarketBrowseSubcategorySection
+                    activeFamily={activeFamily}
+                    activeKind={activeKind}
+                    activeTag={query.tag}
+                    onPatchParams={patchParams}
+                  />
                 ) : null}
 
                 <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
-                  <details className="market-browse-extra-menu" data-market-quick-filters="">
-                    <summary>{t("자주 쓰는 조건으로 찾기", "Find with common filters")} <ChevronDown size={16} aria-hidden="true" /></summary>
-                    <section
-                      aria-label={t("웹툰 제작 공정별 원클릭 프리셋", "Webtoon production stage presets")}
-                      className="market-browse-menu-body"
-                    >
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="mr-1 text-xs font-medium text-fg-3">
-                          {t("공정별 프리셋:", "Stage presets:")}
-                        </span>
-                        {PROCESS_PRESET_FILTERS.map((preset) => {
-                          const selected =
-                            preset.id === "all"
-                              ? !activeKind && !query.tag && !activeLicense
-                              : preset.id === "free-cc0"
-                                ? activeLicense === "cc0-1.0" && !activeKind
-                                : activeKind === preset.kind && (preset.tag ? query.tag === preset.tag : !query.tag);
-                          return (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              aria-pressed={selected}
-                              data-market-process-preset={preset.id}
-                              onClick={() =>
-                                patchParams({
-                                  kind: preset.kind,
-                                  tag: preset.tag,
-                                  license: preset.license,
-                                })
-                              }
-                              className={cn(
-                                "min-h-12 rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150 [word-break:keep-all]",
-                                selected
-                                  ? "border-accent/60 bg-accent-soft text-fg"
-                                  : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-                              )}
-                            >
-                              {t(preset.labelKo, preset.labelEn)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  </details>
+                  <MarketBrowseStagePresetsMenu
+                    activeKind={activeKind}
+                    activeTag={query.tag}
+                    activeLicense={activeLicense}
+                    onPatchParams={patchParams}
+                  />
 
                   <details className="market-browse-extra-menu" data-market-advanced-filters="">
                     <summary>{t("상업 이용·호환 조건", "Commercial use & compatibility")} <ChevronDown size={16} aria-hidden="true" /></summary>
@@ -669,6 +633,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                         query={parsedUrlQuery.values}
                         hasActiveFilters={hasActiveFilters}
                         displaySort={displaySort}
+                        acquiredCount={acquiredCount}
                         onChangeDisplaySort={setDisplaySort}
                         onPatchParams={patchParams}
                         onApplyPresetSearch={applyPresetSearch}
@@ -681,18 +646,15 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               </section>
 
               {hasActiveFilters ? (
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs" aria-label={t("적용된 조건", "Applied filters")}>
-                  {activeKind ? <button type="button" aria-label={t(`종류: ${marketKindMeta(activeKind).label} 필터 제거`, `Remove kind filter: ${marketKindMeta(activeKind).label}`)} onClick={() => patchParams({ kind: null })} className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">{marketKindMeta(activeKind).label}<X className="size-3" aria-hidden="true" /></button> : null}
-                  {query.search ? <button type="button" aria-label={t(`검색: “${query.search}” 필터 제거`, `Remove search filter: “${query.search}”`)} onClick={clearSearch} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">{t("검색", "Search")}: “{query.search}” <X className="size-3" aria-hidden="true" /></button> : null}
-                  {query.tag ? <button type="button" aria-label={t(`#${query.tag} 태그 필터 제거`, `Remove #${query.tag} tag filter`)} onClick={() => patchParams({ tag: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">#{query.tag} <X className="size-3" aria-hidden="true" /></button> : null}
-                  {activeLicense ? <button type="button" aria-label={t(`${MARKET_LICENSES.find((meta) => meta.license === activeLicense)?.label ?? activeLicense} 필터 제거`, `Remove license filter: ${MARKET_LICENSES.find((meta) => meta.license === activeLicense)?.label ?? activeLicense}`)} onClick={() => patchParams({ license: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">{MARKET_LICENSES.find((meta) => meta.license === activeLicense)?.label} <X className="size-3" aria-hidden="true" /></button> : null}
-                  {query.containsAi !== undefined ? <button type="button" aria-label={t(`${query.containsAi ? "AI 포함 공개" : "AI 미포함만"} 필터 제거`, "Remove AI disclosure filter")} onClick={() => patchParams({ containsAi: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">{query.containsAi ? t("AI 포함 공개", "AI included") : t("AI 미포함만", "No-AI only")} <X className="size-3" aria-hidden="true" /></button> : null}
-                  {query.commercial !== undefined ? <button type="button" aria-label={t(`${query.commercial ? "상업 연재 허용" : "비상업 전용"} 필터 제거`, "Remove commercial filter")} onClick={() => patchParams({ commercial: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">{query.commercial ? t("상업 연재 허용", "Commercial OK") : t("비상업 전용", "Non-commercial")} <X className="size-3" aria-hidden="true" /></button> : null}
-                  {query.engine ? <button type="button" aria-label={t(`렌더러: ${query.engine} 필터 제거`, `Remove engine filter: ${query.engine}`)} onClick={() => patchParams({ engine: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">{t("렌더러", "Engine")}: {query.engine} <X className="size-3" aria-hidden="true" /></button> : null}
-                  {query.origin ? <button type="button" aria-label={t(`출처: ${query.origin} 필터 제거`, `Remove origin filter: ${query.origin}`)} onClick={() => patchParams({ origin: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">{t("출처", "Origin")}: {query.origin} <X className="size-3" aria-hidden="true" /></button> : null}
-                  {query.publisher ? <button type="button" aria-label={t(`배급자: ${activePublisherLabel} 필터 제거`, `Remove publisher filter: ${activePublisherLabel}`)} onClick={() => patchParams({ publisher: null })} className="inline-flex min-h-12 max-w-full items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg"><span className="max-w-64 truncate">{t("배급자", "Publisher")}: {activePublisherLabel}</span><X className="size-3 shrink-0" aria-hidden="true" /></button> : null}
-                  <button type="button" onClick={resetFilters} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-bad/10 px-2.5 text-bad hover:bg-bad/20"><RotateCcw className="size-3" aria-hidden="true" />{t("조건 초기화", "Reset filters")}</button>
-                </div>
+                <MarketBrowseAppliedFilterChips
+                  activeKind={activeKind}
+                  activeLicense={activeLicense}
+                  activePublisherLabel={activePublisherLabel}
+                  query={parsedUrlQuery.values}
+                  onPatchParams={patchParams}
+                  onClearSearch={clearSearch}
+                  onResetFilters={resetFilters}
+                />
               ) : null}
             </>
           }
@@ -735,10 +697,12 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 : visibleItems.map((record, index) => <li key={record.id} {...introItemProps(index)}><MarketResourceCard record={record} presentation={layout === "list" ? "row" : "card"} onQuickPreview={setQuickPreviewRecord} className="h-full" /></li>)}
             </ul>
 
-            {!page.loading && page.items.length === 0 ? (
+            {!page.loading && visibleItems.length === 0 ? (
               <MarketBrowseEmptyState
                 keyword={activeSearch}
                 filterCount={activeFilterCount}
+                recoveryActions={recoveryActions}
+                onApplyRecovery={(patch) => patchParams({ ...patch })}
                 onEditKeyword={() => {
                   searchInput.current?.focus();
                   searchInput.current?.select();

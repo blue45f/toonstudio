@@ -42,6 +42,10 @@ export interface StudioMarketplaceSearchQuery {
   readonly includeBlockedRights: boolean;
   readonly sort: StudioMarketplaceSearchSort;
   readonly limit: number;
+  readonly excludeTerms?: readonly string[];
+  readonly minimumRating?: number | null;
+  readonly hideOwned?: boolean;
+  readonly hideInstalled?: boolean;
 }
 
 export interface StudioMarketplaceSearchHit {
@@ -59,14 +63,91 @@ export interface StudioMarketplaceSearchResult {
   readonly hits: readonly StudioMarketplaceSearchHit[];
   readonly typeFacets: readonly StudioMarketplaceFacet[];
   readonly aiFacets: readonly StudioMarketplaceFacet[];
+  readonly tagFacets: readonly StudioMarketplaceFacet[];
 }
 
+const HANGUL_START = 0xac00;
+const HANGUL_END = 0xd7a3;
+const CHOSEONG = [
+  "ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ",
+  "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ",
+] as const;
+
+const STUDIO_SYNONYMS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  로판: ["로판", "판타지", "황실", "궁전", "대성전"],
+  황실: ["황실", "궁전", "로판", "대성전"],
+  학원: ["학교", "교실", "고등학교", "복도"],
+  학교: ["학교", "교실", "고등학교", "학원"],
+  교실: ["교실", "학교", "고등학교"],
+  자취방: ["자취방", "원룸", "오피스텔", "현대"],
+  원룸: ["원룸", "자취방", "오피스텔"],
+  사극: ["사극", "조선시대", "저막", "주막", "한옥"],
+  무협: ["무협", "사극", "조선시대", "주막", "객주"],
+  주막: ["주막", "저막", "객주", "조선시대"],
+});
+
 function normalized(value: string): string {
-  return value.normalize("NFKC").trim().replace(/\s+/gu, " ").toLocaleLowerCase();
+  return value.normalize("NFC").trim().replace(/\s+/gu, " ").toLocaleLowerCase();
+}
+
+function extractChoseong(text: string): string {
+  let result = "";
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= HANGUL_START && code <= HANGUL_END) {
+      result += CHOSEONG[Math.floor((code - HANGUL_START) / 588)] ?? text[i] ?? "";
+    } else {
+      result += text[i] ?? "";
+    }
+  }
+  return result.toLowerCase();
+}
+
+function isChoseongToken(token: string): boolean {
+  if (!token) return false;
+  for (let i = 0; i < token.length; i += 1) {
+    if (!CHOSEONG.includes((token[i] ?? "") as (typeof CHOSEONG)[number])) return false;
+  }
+  return true;
 }
 
 function queryTokens(value: string): string[] {
   return normalized(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+function parseInlineTextDirectives(rawText: string): {
+  cleanText: string;
+  inlineExcludeTerms: string[];
+  inlineTags: string[];
+  inlineNoAi: boolean;
+} {
+  const parts = rawText.normalize("NFC").trim().split(/\s+/u).filter(Boolean);
+  const words: string[] = [];
+  const inlineExcludeTerms: string[] = [];
+  const inlineTags: string[] = [];
+  let inlineNoAi = false;
+
+  for (const part of parts) {
+    const lower = part.toLocaleLowerCase();
+    if ((part.startsWith("-") || part.startsWith("!")) && part.length > 1) {
+      inlineExcludeTerms.push(lower.slice(1));
+    } else if (lower.startsWith("tag:") && part.length > 4) {
+      inlineTags.push(lower.slice(4));
+    } else if (part.startsWith("#") && part.length > 1) {
+      inlineTags.push(lower.slice(1));
+    } else if (lower === "noai" || lower === "ai:none") {
+      inlineNoAi = true;
+    } else {
+      words.push(part);
+    }
+  }
+
+  return {
+    cleanText: words.join(" "),
+    inlineExcludeTerms,
+    inlineTags,
+    inlineNoAi,
+  };
 }
 
 function validUnique(values: readonly string[]): boolean {
@@ -80,14 +161,30 @@ function relevance(item: StudioMarketplaceSearchItem, text: string): number {
   const title = normalized(item.title);
   const description = normalized(item.description);
   const tags = item.tags.map(normalized);
+  const titleChoseong = extractChoseong(item.title).replace(/\s+/gu, "");
+  const tagChoseong = item.tags.map((tag) => extractChoseong(tag).replace(/\s+/gu, ""));
+
   let score = 0;
   if (title === query) score += 120;
   else if (title.startsWith(query)) score += 85;
   else if (title.includes(query)) score += 60;
+
   for (const token of queryTokens(query)) {
+    const compact = token.replace(/\s+/gu, "");
     if (title.includes(token)) score += 20;
+    else if (isChoseongToken(compact) && titleChoseong.includes(compact)) score += 18;
+
     if (tags.some((tag) => tag.includes(token))) score += 12;
+    else if (isChoseongToken(compact) && tagChoseong.some((tc) => tc.includes(compact))) score += 10;
+
     if (description.includes(token)) score += 4;
+
+    if (Object.hasOwn(STUDIO_SYNONYMS, token)) {
+      const synonyms = STUDIO_SYNONYMS[token]!;
+      if (synonyms.some((syn) => title.includes(syn) || tags.some((tag) => tag.includes(syn)))) {
+        score += 10;
+      }
+    }
   }
   score += item.qualityScore * 0.15 + item.rating * 2;
   if (item.owned) score += 2;
@@ -107,9 +204,13 @@ function validateQuery(query: StudioMarketplaceSearchQuery): void {
   if (!validUnique(query.types)
     || !validUnique(query.compatibilityTargets)
     || !validUnique(query.destinations)
+    || (query.excludeTerms !== undefined && !validUnique(query.excludeTerms))
     || new Set(query.aiClassifications).size !== query.aiClassifications.length
     || !Number.isSafeInteger(query.limit)
     || query.limit < 1
+    || (query.minimumRating !== undefined
+      && query.minimumRating !== null
+      && (!Number.isFinite(query.minimumRating) || query.minimumRating < 0 || query.minimumRating > 5))
     || (query.minimumPriceMinor !== null
       && (!Number.isSafeInteger(query.minimumPriceMinor) || query.minimumPriceMinor < 0))
     || (query.maximumPriceMinor !== null
@@ -154,10 +255,18 @@ export function searchStudioMarketplace(
   const ids = catalog.map((item) => item.id);
   if (new Set(ids).size !== ids.length) throw new Error("Marketplace item ids must be unique.");
   catalog.forEach(validateItem);
+
+  const { cleanText, inlineExcludeTerms, inlineTags, inlineNoAi } = parseInlineTextDirectives(query.text);
+  const allExcludeTerms = [
+    ...(query.excludeTerms ?? []).map(normalized),
+    ...inlineExcludeTerms,
+  ];
   const types = new Set(query.types);
   const compatibility = new Set(query.compatibilityTargets);
   const destinations = new Set(query.destinations);
   const ai = new Set(query.aiClassifications);
+
+  const textTokens = queryTokens(cleanText);
   const filtered = catalog.filter((item) => {
     if (!query.includeBlockedRights && item.rightsStatus === "blocked") return false;
     if (types.size > 0 && !types.has(item.type)) return false;
@@ -165,15 +274,57 @@ export function searchStudioMarketplace(
       && ![...compatibility].every((target) => item.compatibilityTargets.includes(target))) return false;
     if (destinations.size > 0
       && ![...destinations].every((destination) => item.destinations.includes(destination))) return false;
+    if (inlineNoAi && item.aiClassification !== "none") return false;
     if (ai.size > 0 && !ai.has(item.aiClassification)) return false;
     if (query.minimumPriceMinor !== null && item.priceMinor < query.minimumPriceMinor) return false;
     if (query.maximumPriceMinor !== null && item.priceMinor > query.maximumPriceMinor) return false;
+    if (query.minimumRating !== undefined && query.minimumRating !== null && item.rating < query.minimumRating) {
+      return false;
+    }
     if (query.onlyOwned && !item.owned) return false;
     if (query.onlyInstalled && !item.installed) return false;
     if (query.onlySaved && !item.saved) return false;
+    if (query.hideOwned && item.owned) return false;
+    if (query.hideInstalled && item.installed) return false;
+
+    if (inlineTags.length > 0) {
+      const loweredTags = item.tags.map(normalized);
+      if (!inlineTags.every((t) => loweredTags.some((candidate) => candidate.includes(t)))) {
+        return false;
+      }
+    }
+
+    if (allExcludeTerms.length > 0) {
+      const hay = normalized(`${item.title} ${item.description} ${item.tags.join(" ")}`);
+      if (allExcludeTerms.some((term) => hay.includes(term))) return false;
+    }
+
+    if (textTokens.length > 0) {
+      const title = normalized(item.title);
+      const description = normalized(item.description);
+      const itemTags = item.tags.map(normalized);
+      const titleChoseong = extractChoseong(item.title).replace(/\s+/gu, "");
+      const tagChoseong = item.tags.map((tag) => extractChoseong(tag).replace(/\s+/gu, ""));
+      const matchesAll = textTokens.every((token) => {
+        const compact = token.replace(/\s+/gu, "");
+        if (title.includes(token) || description.includes(token) || itemTags.some((tag) => tag.includes(token))) {
+          return true;
+        }
+        if (isChoseongToken(compact) && (titleChoseong.includes(compact) || tagChoseong.some((tc) => tc.includes(compact)))) {
+          return true;
+        }
+        if (Object.hasOwn(STUDIO_SYNONYMS, token)) {
+          const synonyms = STUDIO_SYNONYMS[token]!;
+          return synonyms.some((syn) => title.includes(syn) || description.includes(syn) || itemTags.some((tag) => tag.includes(syn)));
+        }
+        return false;
+      });
+      if (!matchesAll) return false;
+    }
     return true;
   });
-  const hits = filtered.map((item) => Object.freeze({ item, relevance: relevance(item, query.text) }));
+
+  const hits = filtered.map((item) => Object.freeze({ item, relevance: relevance(item, cleanText) }));
   hits.sort((left, right) => {
     const value = query.sort === "relevance"
       ? right.relevance - left.relevance
@@ -193,13 +344,10 @@ export function searchStudioMarketplace(
     hits: Object.freeze(hits.slice(0, query.limit)),
     typeFacets: Object.freeze(facets(filtered.map((item) => item.type))),
     aiFacets: Object.freeze(facets(filtered.map((item) => item.aiClassification))),
+    tagFacets: Object.freeze(facets(filtered.flatMap((item) => item.tags)).slice(0, 12)),
   });
 }
 
-/**
- * 기성 웹툰 3D 스케치업(.skp) 소재 시장(텀블벅, 에이콘3D, 픽셀) 대표 아키타입 카탈로그.
- * 문 개폐·서랍 슬라이드·들창 들어열개·병풍 폴딩·조명 점등 등 동적 구성 요소(Dynamic Components)를 내장한다.
- */
 export const STUDIO_WEBTOON_SKP_MARKETPLACE_CATALOG: readonly StudioMarketplaceSearchItem[] = Object.freeze([
   Object.freeze({
     id: "skp-archetype-fantasy-imperial-palace",
@@ -286,4 +434,3 @@ export const STUDIO_WEBTOON_SKP_MARKETPLACE_CATALOG: readonly StudioMarketplaceS
     updatedAt: "2026-10-22T00:00:00.000Z",
   }),
 ]);
-

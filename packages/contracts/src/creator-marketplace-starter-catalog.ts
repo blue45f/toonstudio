@@ -7,15 +7,27 @@ import {
   canonicalizeCreatorMarketplaceJson,
   creatorMarketplaceJsonByteSize,
 } from "./creator-marketplace-resource-contract";
+import {
+  filterStarterMarketplaceCatalog,
+  type FilterStarterRecordsOptions,
+} from "./creator-marketplace-search-engine";
 import { sha256HexPortable } from "./sha256-portable";
 
 import type {
   CreatorMarketplaceJsonValue,
-  CreatorMarketplaceResourceEngine,
   CreatorMarketplaceResourceKind,
-  CreatorMarketplaceResourceProvenanceOrigin,
   CreatorMarketplaceResourceRecord,
 } from "./creator-marketplace-resource-contract";
+
+export {
+  computeMarketplaceRelevanceScore,
+  expandMarketplaceSearchToken,
+  extractMarketplaceChoseong,
+  isMarketplaceChoseongQuery,
+  matchesMarketplaceSearchQuery,
+  parseMarketplaceSearchTokens,
+  type FilterStarterRecordsOptions,
+} from "./creator-marketplace-search-engine";
 
 function sha256Hex(value: unknown): string {
   const json = canonicalizeCreatorMarketplaceJson(value);
@@ -716,79 +728,6 @@ export function findStarterMarketplaceResourceById(
   );
 }
 
-export interface FilterStarterRecordsOptions {
-  limit?: number;
-  search?: string;
-  kind?: string;
-  license?: string;
-  tag?: string;
-  publisher?: string;
-  containsAi?: boolean;
-  engine?: CreatorMarketplaceResourceEngine;
-  commercial?: boolean;
-  origin?: CreatorMarketplaceResourceProvenanceOrigin;
-  sort?: "newest" | "relevance";
-}
-
-/**
- * 검색/필터 쿼리에 맞게 공식 스타터 리소스를 필터링하여 페이지 형태로 반환
- */
-export function filterStarterMarketplaceResources(
-  options: FilterStarterRecordsOptions = {},
-): {
-  items: CreatorMarketplaceResourceRecord[];
-  limit: number;
-  hasMore: boolean;
-  nextCursor: string | null;
-} {
-  const limit = Math.max(1, Math.min(options.limit ?? 24, 48));
-  let filtered = [...CREATOR_MARKETPLACE_STARTER_RECORDS];
-
-  if (options.kind) {
-    filtered = filtered.filter((r) => r.kind === options.kind);
-  }
-  if (options.license) {
-    filtered = filtered.filter((r) => r.license === options.license);
-  }
-  if (options.containsAi !== undefined) {
-    filtered = filtered.filter((r) => r.containsAi === options.containsAi);
-  }
-  if (options.engine) {
-    filtered = filtered.filter((r) => r.compatibility.engines.includes(options.engine!));
-  }
-  if (options.commercial !== undefined) {
-    filtered = filtered.filter((r) =>
-      options.commercial ? r.license !== "cc-by-nc-4.0" : r.license === "cc-by-nc-4.0",
-    );
-  }
-  if (options.origin) {
-    filtered = filtered.filter((r) => r.provenance.origin === options.origin);
-  }
-  if (options.tag) {
-    const targetTag = options.tag.toLowerCase();
-    filtered = filtered.filter((r) =>
-      r.tags.some((t) => t.toLowerCase() === targetTag),
-    );
-  }
-  if (options.publisher) {
-    filtered = filtered.filter((r) => r.publisher.id === options.publisher);
-  }
-  if (options.search) {
-    const query = options.search.toLowerCase().trim();
-    filtered = filtered.filter(
-      (r) =>
-        r.name.toLowerCase().includes(query) ||
-        r.description.toLowerCase().includes(query) ||
-        r.packageId.toLowerCase().includes(query) ||
-        r.tags.some((t) => t.toLowerCase().includes(query)),
-    );
-  }
-
-  const items = filtered.slice(0, limit);
-  return {
-    items,
-    limit,
-    hasMore: filtered.length > limit,
-    nextCursor: null,
-  };
+export function filterStarterMarketplaceResources(options: FilterStarterRecordsOptions = {}) {
+  return filterStarterMarketplaceCatalog(CREATOR_MARKETPLACE_STARTER_RECORDS, options);
 }
