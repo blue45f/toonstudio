@@ -20,6 +20,7 @@ import {
   type StudioMannequinPose,
 } from "./studio-mannequin-poses";
 import { resolveStudioMannequinLibraryPresetPose } from "./studio-mannequin-preset-application";
+import { getStudioMannequinHandPreset } from "./studio-mannequin-hand-presets";
 import {
   composeStudioMannequinDuoState,
   createStudioMannequinDuoPartner,
@@ -123,6 +124,90 @@ describe("useStudioMannequinDuoPartner — 2인 구도 상대 인형(B-02)", () 
     act(() => hook.result.current.restorePartner(reopened?.partner ?? null));
     expect(hook.result.current.partner?.handPresetId).toBe("hand-fist");
     expect(latest()?.spec.fingerPose).toEqual(fist?.spec.fingerPose);
+  });
+
+  it("다중 손 프리셋은 고른 상대 손에만 컬·벌림·손목을 싣고 1단계로 되돌린다", () => {
+    const { scene, stateRef, hook } = setup();
+    placeHug(hook);
+    const original = hook.result.current.partner;
+    if (!original) throw new Error("상대 인형이 없습니다.");
+    const point = getStudioMannequinHandPreset("point");
+    if (!point) throw new Error("가리키기 프리셋이 없다");
+    const latest = () => scene.setPartner.mock.lastCall?.[0];
+    act(() => {
+      expect(hook.result.current.applyHandPresetToPartner(point, ["right"], false)).toBe(true);
+    });
+    const applied = latest();
+    // 오른손만 바뀌고 왼손은 그대로다.
+    expect(applied?.hands?.fingerPose.right?.thumb).toEqual([100, 100, 100]);
+    expect(applied?.hands?.fingerPose.right?.index).toEqual([0, 0, 0]);
+    expect(applied?.hands?.fingerPose.left?.thumb).toEqual([0, 0, 0]);
+    expect(applied?.hands?.rightSplayDeg).toEqual({});
+    // 포즈 정규화가 각도를 양자화하므로 근사 비교한다.
+    const rightWrist = applied?.pose.joints.rightHand;
+    expect(rightWrist?.[0]).toBeCloseTo(0);
+    expect(rightWrist?.[1]).toBeCloseTo(0.2);
+    expect(rightWrist?.[2]).toBeCloseTo(0);
+    expect(applied?.pose.joints.leftHand).toBeUndefined();
+    expect(hook.result.current.partner?.handPresetId).toBeUndefined();
+    // 저장·다시 열기에도 손별 상태가 남는다.
+    const reopened = parseStudioMannequinState(serializeStudioMannequinState(stateRef.current));
+    expect(reopened?.partner?.hands?.fingerPose.right?.thumb).toEqual([100, 100, 100]);
+    expect(reopened?.partner?.hands?.fingerPose.left?.thumb).toEqual([0, 0, 0]);
+    act(() => hook.result.current.undoPartner());
+    expect(hook.result.current.partner).toEqual(original);
+    expect(latest()?.hands).toBeUndefined();
+  });
+
+  it("상대 손가락 컬 슬라이더는 드래그 1회를 1단계로 묶는다", () => {
+    const { scene, hook } = setup();
+    placeHug(hook);
+    const latest = () => scene.setPartner.mock.lastCall?.[0];
+    act(() => {
+      expect(hook.result.current.setPartnerFingerCurl("left", "index", 40)).toBe(true);
+      expect(hook.result.current.setPartnerFingerCurl("left", "index", 55)).toBe(true);
+    });
+    expect(latest()?.hands?.fingerPose.left?.index).toEqual([55, 55, 55]);
+    expect(latest()?.hands?.fingerPose.right?.index).toEqual([0, 0, 0]);
+    // 두 번의 틱이 1단계라 되돌리기 한 번이면 원래 손으로 돌아간다.
+    act(() => hook.result.current.undoPartner());
+    expect(latest()?.hands).toBeUndefined();
+    act(() => hook.result.current.redoPartner());
+    expect(latest()?.hands?.fingerPose.left?.index).toEqual([55, 55, 55]);
+    // 제스처를 리셋하면 다음 드래그는 새 단계가 된다.
+    act(() => hook.result.current.resetPartnerHandHistoryGesture());
+    act(() => {
+      expect(hook.result.current.setPartnerFingerCurl("left", "index", 70)).toBe(true);
+    });
+    act(() => hook.result.current.undoPartner());
+    expect(latest()?.hands?.fingerPose.left?.index).toEqual([55, 55, 55]);
+  });
+
+  it("손별 상태가 있어도 라이브러리 손 프리셋을 새로 고르면 그 프리셋이 손을 덮는다", () => {
+    const { scene, hook } = setup();
+    placeHug(hook);
+    const point = getStudioMannequinHandPreset("point");
+    if (!point) throw new Error("가리키기 프리셋이 없다");
+    act(() => {
+      expect(hook.result.current.applyHandPresetToPartner(point, ["right"], false)).toBe(true);
+    });
+    act(() => hook.result.current.setActiveFigure("partner"));
+    const latest = () => scene.setPartner.mock.lastCall?.[0];
+    act(() => {
+      expect(hook.result.current.applyPoseToPartner((current) => current.pose, "hand-peace")).toBe(true);
+    });
+    expect(hook.result.current.partner?.handPresetId).toBe("hand-peace");
+    expect(hook.result.current.partner?.hands).toBeUndefined();
+    expect(latest()?.hands?.fingerPose.left?.thumb).toEqual([100, 100, 100]);
+    expect(latest()?.hands?.fingerPose.right?.thumb).toEqual([100, 100, 100]);
+  });
+
+  it("상대가 없으면 상대 손 조작은 아무것도 하지 않고 false를 돌린다", () => {
+    const { hook } = setup();
+    const point = getStudioMannequinHandPreset("point");
+    if (!point) throw new Error("가리키기 프리셋이 없다");
+    expect(hook.result.current.applyHandPresetToPartner(point, ["left"], false)).toBe(false);
+    expect(hook.result.current.setPartnerFingerCurl("left", "index", 30)).toBe(false);
   });
 
   it("2인 프리셋 배치는 상대 인형을 씬에 넣고 영속 스냅샷·개정 번호를 같은 틱에 갱신한다", () => {

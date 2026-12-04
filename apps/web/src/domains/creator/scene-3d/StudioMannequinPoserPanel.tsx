@@ -355,7 +355,8 @@ export function StudioMannequinPoserPanel({
 
   const resetPoseHistoryGesture = useCallback(() => {
     rotateGestureRecordedRef.current = false;
-  }, []);
+    duo.resetPartnerHandHistoryGesture();
+  }, [duo]);
 
   const recordPoseHistoryOncePerGesture = useCallback(() => {
     if (rotateGestureRecordedRef.current) return;
@@ -400,13 +401,17 @@ export function StudioMannequinPoserPanel({
       },
       setFingerSpread,
       setFingerCurls,
+      // 다중 손 동시 조절 — 상대 손은 2인 구도 훅이 손 상태·포즈 관절을 함께 바꾼다.
+      hasPartnerFigure: duo.partner !== null,
+      applyHandPresetToPartner: duo.applyHandPresetToPartner,
+      setPartnerFingerCurl: duo.setPartnerFingerCurl,
       setLightingRig: (rig: StudioMannequinLightingRig) => {
         lightingRigRef.current = rig;
         sceneRef.current?.setLightingRig(rig);
       },
       getLightingRig: () => sceneRef.current?.getLightingRig() ?? lightingRigRef.current,
     }),
-    [applySemanticMeta, commitPose, groundFootPose, readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, setFingerCurls, setFingerSpread],
+    [applySemanticMeta, commitPose, duo.applyHandPresetToPartner, duo.partner, duo.setPartnerFingerCurl, groundFootPose, readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, setFingerCurls, setFingerSpread],
   );
 
   const morphBaseParamsRef = useRef<StudioMannequinBodyParams | null>(null);

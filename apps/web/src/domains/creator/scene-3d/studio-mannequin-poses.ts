@@ -8,18 +8,22 @@
  */
 
 import {
+  STUDIO_MANNEQUIN_FINGER_NAMES,
   STUDIO_MANNEQUIN_JOINT_IDS,
   canonicalizeStudioMannequinAngle,
   clampStudioMannequinBodyParams,
+  clampStudioMannequinFingerPose,
   clampStudioMannequinJointRotation,
   isStudioMannequinJointId,
   type StudioMannequinBodyParams,
+  type StudioMannequinFingerName,
   type StudioMannequinJointId,
   type StudioMannequinVec3,
 } from "./studio-mannequin-model";
 
 import { STUDIO_MANNEQUIN_POSE_PRESETS } from "./studio-mannequin-pose-presets";
 
+import type { StudioMannequinHandState } from "./studio-mannequin-ecorche-anatomy";
 import type { StudioMannequinPoseGroundSpec } from "./studio-mannequin-pose-ground-contact";
 
 export { STUDIO_MANNEQUIN_POSE_PRESETS };
@@ -378,6 +382,12 @@ export interface StudioMannequinPersistentRigState {
 export interface StudioMannequinPersistentPartner {
   /** 포즈 라이브러리에서 선택한 양손 모양. 기존 문서는 기본 손으로 연다. */
   readonly handPresetId?: string;
+  /**
+   * 손별 손 상태(다중 손 동시 조절). 있으면 `handPresetId`보다 우선한다.
+   * 손 프리셋 ID만으로는 표현할 수 없는 손별 모양(왼손만 다른 프리셋,
+   * 슬라이더로 바꾼 컬 등)을 저장한다. 없으면 기존 동작 그대로다.
+   */
+  readonly hands?: StudioMannequinHandState;
   readonly params: StudioMannequinBodyParams;
   readonly pose: StudioMannequinPose;
   /** 상대 루트 위치(m). 주인공 원점·+Z 응시 프레임. */
@@ -488,8 +498,51 @@ export function haveSameStudioMannequinBodyParams(a: StudioMannequinBodyParams, 
   return left.length === right.size && left.every(([key, value]) => right.get(key) === value);
 }
 
+/** 손가락 벌림 각도(-90~90도)를 방어적으로 정규화한다. 유효값이 없으면 undefined. */
+function canonicalPartnerSplay(
+  input: unknown,
+): Partial<Readonly<Record<StudioMannequinFingerName, number>>> | undefined {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return undefined;
+  const source = input as Partial<Record<StudioMannequinFingerName, unknown>>;
+  const resolved: Partial<Record<StudioMannequinFingerName, number>> = {};
+  let found = false;
+  for (const name of STUDIO_MANNEQUIN_FINGER_NAMES) {
+    const value = source[name];
+    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    resolved[name] = Math.min(90, Math.max(-90, value));
+    found = true;
+  }
+  return found ? Object.freeze(resolved) : undefined;
+}
+
+/**
+ * 상대 손 상태를 방어적으로 정규화한다. 손 상태 키가 아예 없으면 undefined를
+ * 돌려 기존 문서(v1·handPresetId만 있는 문서)를 그대로 둔다.
+ */
+function canonicalPartnerHands(input: unknown): StudioMannequinHandState | undefined {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return undefined;
+  const source = input as {
+    readonly fingerPose?: unknown;
+    readonly leftSplayDeg?: unknown;
+    readonly rightSplayDeg?: unknown;
+  };
+  if (
+    source.fingerPose === undefined &&
+    source.leftSplayDeg === undefined &&
+    source.rightSplayDeg === undefined
+  ) {
+    return undefined;
+  }
+  return Object.freeze({
+    fingerPose: clampStudioMannequinFingerPose(source.fingerPose),
+    leftSplayDeg: canonicalPartnerSplay(source.leftSplayDeg) ?? {},
+    rightSplayDeg: canonicalPartnerSplay(source.rightSplayDeg) ?? {},
+  });
+}
+
 function canonicalPartner(source: {
   readonly handPresetId?: unknown;
+  readonly hands?: unknown;
   readonly params?: unknown;
   readonly pose?: unknown;
   readonly offset?: unknown;
@@ -498,12 +551,14 @@ function canonicalPartner(source: {
   const offset: readonly unknown[] = Array.isArray(source.offset) ? source.offset : [];
   const yaw = canonicalizeStudioMannequinAngle(source.yawRad);
   const handPreset = findStudioMannequinPosePreset(source.handPresetId);
+  const hands = canonicalPartnerHands(source.hands);
   return {
     params: clampStudioMannequinBodyParams(source.params),
     pose: normalizeStudioMannequinPose(source.pose),
     offset: [quantizePartnerAxis(offset[0]), quantizePartnerAxis(offset[1]), quantizePartnerAxis(offset[2])],
     yawRad: yaw <= -Math.PI + 1e-6 ? canonicalizeStudioMannequinAngle(Math.PI - 1e-6) : yaw,
     ...(handPreset && studioMannequinPosePresetScope(handPreset) === "hand-only" ? { handPresetId: handPreset.id } : {}),
+    ...(hands ? { hands } : {}),
   };
 }
 
