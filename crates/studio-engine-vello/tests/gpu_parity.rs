@@ -34,13 +34,20 @@ struct Gpu {
     renderer: Renderer,
 }
 
-fn gpu() -> Option<Gpu> {
+fn gpu(require_hardware: bool) -> Result<(Gpu, wgpu::AdapterInfo), String> {
     let instance = wgpu::Instance::default();
     let adapter =
         pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-            .ok()?;
+            .map_err(|error| format!("wgpu adapter unavailable: {error}"))?;
+    let info = adapter.get_info();
+    if require_hardware && !is_hardware_device(info.device_type) {
+        return Err(format!(
+            "expected an identified hardware GPU, found {info:?}"
+        ));
+    }
     let (device, queue) =
-        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()?;
+        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+            .map_err(|error| format!("wgpu device request failed: {error}"))?;
     let renderer = Renderer::new(
         &device,
         RendererOptions {
@@ -50,12 +57,15 @@ fn gpu() -> Option<Gpu> {
             pipeline_cache: None,
         },
     )
-    .ok()?;
-    Some(Gpu {
-        device,
-        queue,
-        renderer,
-    })
+    .map_err(|error| format!("Vello renderer initialization failed: {error}"))?;
+    Ok((
+        Gpu {
+            device,
+            queue,
+            renderer,
+        },
+        info,
+    ))
 }
 
 fn render_gpu(gpu: &mut Gpu, scene_ir: &SceneIR) -> Vec<u8> {
@@ -246,10 +256,72 @@ fn normalize(json: &str) -> String {
     value.to_string()
 }
 
+fn is_hardware_device(kind: wgpu::DeviceType) -> bool {
+    matches!(
+        kind,
+        wgpu::DeviceType::IntegratedGpu | wgpu::DeviceType::DiscreteGpu
+    )
+}
+
+#[test]
+fn native_hardware_classification_rejects_software_and_unknown() {
+    use wgpu::DeviceType::*;
+    for kind in [Cpu, VirtualGpu, Other] {
+        assert!(!is_hardware_device(kind));
+    }
+    for kind in [IntegratedGpu, DiscreteGpu] {
+        assert!(is_hardware_device(kind));
+    }
+}
+
+/// Strict, one-shot native probe; no browser, display, fixture file, or report write.
+/// cargo test --locked --test gpu_parity native_hardware_stroke_readback -- --ignored --exact --nocapture
+#[test]
+#[ignore = "requires a physical GPU; explicit invocation fails rather than silently skipping"]
+fn native_hardware_stroke_readback() {
+    let scene = studio_engine_vello::parse_scene(&normalize(
+        r#"{
+        "version":11,"width":37, "height":19,
+        "background":{"r":1,"g":1,"b":1,"a":1},
+        "nodes":[{"id":"probe-stroke","kind":"stroke-path","path":{"verbs":[
+            {"v":"M","x":7.5,"y":9.5},{"v":"L","x":29.5,"y":9.5}
+        ]},"paint":{"kind":"solid","color":{"r":1,"g":0,"b":0,"a":1}},"strokeWidth":6}]
+    }"#,
+    ))
+    .expect("bounded stroke fixture");
+    let (mut gpu, adapter) = gpu(true).expect("strict physical GPU probe");
+    let pixels = render_gpu(&mut gpu, &scene);
+    assert_eq!(pixels.len(), 37 * 19 * 4);
+    let pixel = |x: usize, y: usize| &pixels[(y * 37 + x) * 4..][..4];
+    for x in 8..=28 {
+        assert_eq!(pixel(x, 9), &[255, 0, 0, 255], "stroke center at x={x}");
+    }
+    for (x, y) in [(0, 0), (36, 9), (0, 18), (36, 18), (18, 3), (18, 15)] {
+        assert_eq!(
+            pixel(x, y),
+            &[255, 255, 255, 255],
+            "background at ({x}, {y})"
+        );
+    }
+    println!(
+        "{}",
+        serde_json::json!({
+            "backend": format!("{:?}", adapter.backend),
+            "deviceType": format!("{:?}", adapter.device_type),
+            "adapter": adapter.name,
+            "width": scene.width,
+            "height": scene.height,
+            "readbackRgbaBytes": pixels.len(),
+            "strokeCenterRgba": pixel(18, 9),
+            "backgroundRgba": pixel(36, 18),
+        })
+    );
+}
+
 #[test]
 fn gpu_matches_cpu_on_the_vector_corpus() {
-    let Some(mut gpu) = gpu() else {
-        eprintln!("SKIP: no wgpu adapter available on this host");
+    let Ok((mut gpu, _)) = gpu(false) else {
+        eprintln!("SKIP: no usable wgpu adapter available on this host");
         return;
     };
     let mut rows = Vec::new();
