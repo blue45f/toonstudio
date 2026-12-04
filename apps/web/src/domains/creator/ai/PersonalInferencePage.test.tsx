@@ -8,7 +8,7 @@ import { getUserAiSnapshot, lockUserAi } from "@/shared/ai/user-ai-store";
 
 import { getStudioServerAiStatus } from "../studio-server-ai-client";
 
-import { PersonalInferencePage } from "./PersonalInferencePage";
+import { detectByokFromConfiguration, PersonalInferencePage } from "./PersonalInferencePage";
 
 import type { PropsWithChildren } from "react";
 
@@ -253,5 +253,49 @@ describe("PersonalInferencePage simple AI setup persistence & live status", () =
     expect(badge.textContent).not.toContain("무료 토큰 모두 소진");
     expect(screen.getByTestId("ai-free-remaining-summary").textContent).toContain("서버 공용 AI 연결 전");
     expect(screen.getByTestId("ai-byok-exhausted-banner").textContent).not.toContain("무료 토큰이 모두 소진됐어요");
+  });
+});
+
+
+describe("PersonalInferencePage 간편 연결 표시", () => {
+  function detectTextConnection(baseUrl: string) {
+    return detectByokFromConfiguration({
+      version: 1,
+      connections: [{
+        id: "test-text",
+        label: "Test connection",
+        baseUrl,
+        apiKey: "example-test-key",
+        textModel: "test-model",
+        imageModel: "",
+        chatCompletionsPath: "/chat/completions",
+        imageGenerationPath: "/images/generations",
+        imageEditPath: "/images/edits",
+        costPolicy: "user-funded-byok",
+        enabled: true,
+      }],
+      assignments: { text: "test-text", image: null, inference: null, "three-d": null },
+    });
+  }
+
+  it.each([
+    ["https://generativelanguage.googleapis.com/v1beta/openai", "gemini"],
+    ["https://openrouter.ai/api/v1/", "openrouter"],
+    ["https://api.openai.com/v1", "openai"],
+    ["https://api.anthropic.com/v1", "anthropic"],
+  ])("공식 연결 주소 %s만 제공자 이름으로 표시한다", (baseUrl, providerId) => {
+    expect(detectTextConnection(baseUrl)?.providerId).toBe(providerId);
+  });
+
+  it.each([
+    "https://api.example.test/v1",
+    "https://api.openai.com/v2",
+    "https://openrouter.ai:8443/api/v1",
+    "http://api.openai.com/v1",
+    "https://api.openai.com/v1?language=ko",
+    "https://api.openai.com/v1#chat",
+    "not an address",
+  ])("지원하지 않는 주소 %s는 간편 연결로 표시하지 않는다", (baseUrl) => {
+    expect(detectTextConnection(baseUrl)).toBeNull();
   });
 });
