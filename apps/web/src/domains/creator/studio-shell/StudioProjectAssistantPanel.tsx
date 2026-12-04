@@ -707,6 +707,7 @@ function StudioProjectAssistantPanelBody({
             }
           >
             <LazyStudioFreeAiAssistWorkbench
+              projectId={projectId}
               projectTitle={readLocalProjectContext(projectId).title}
               fetchImpl={fetchImpl}
             />
