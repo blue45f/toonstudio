@@ -831,4 +831,48 @@ describe("createEdgeApiCacheCoalescer — Singleflight·SWR·보안 격리 증�
       assert.equal(crossOrigin.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.BYPASS, `${path}: foreign origin must BYPASS`);
     }
   });
+
+  it("선두 요청이 도중에 취소(abort)되어도 병합 중인 팔로워의 원점 요청과 캐시 저장은 중단되지 않는다", async () => {
+    const cache = createMemoryEdgeCache();
+    const coalescer = createEdgeApiCacheCoalescer({ cache });
+    let releaseOrigin;
+    const originReady = new Promise((resolve) => { releaseOrigin = resolve; });
+    let seenSignalAbortedAtFinish = true;
+
+    const leaderController = new AbortController();
+    const leaderPromise = coalescer.handle(
+      new Request(`${BASE}/api/titles?page=1`, { signal: leaderController.signal }),
+      async (req) => {
+        await originReady;
+        seenSignalAbortedAtFinish = Boolean(req.signal?.aborted);
+        return new Response(JSON.stringify({ items: ["w1"] }), {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "cache-control": "public, max-age=30, s-maxage=120",
+          },
+        });
+      },
+    );
+
+    const followerPromise = coalescer.handle(
+      new Request(`${BASE}/api/titles?page=1`),
+      async () => {
+        throw new Error("must coalesce into singleflight instead of calling origin twice");
+      },
+    );
+
+    leaderController.abort(new DOMException("Client tab closed", "AbortError"));
+    releaseOrigin();
+
+    const [, followerResponse] = await Promise.all([leaderPromise, followerPromise]);
+    assert.equal(seenSignalAbortedAtFinish, false);
+    assert.equal(followerResponse.status, 200);
+    assert.equal(followerResponse.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.COALESCED);
+    assert.deepEqual(await followerResponse.json(), { items: ["w1"] });
+    const cachedHit = await coalescer.handle(new Request(`${BASE}/api/titles?page=1`), async () => {
+      throw new Error("cache should be populated");
+    });
+    assert.equal(cachedHit.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT);
+  });
 });

@@ -15,7 +15,7 @@ export const EDGE_COVER_CACHE_CONTROL =
 
 export const EDGE_COVER_MAX_BYTES = 5 * 1024 * 1024;
 const EDGE_COVER_MAX_REDIRECTS = 3;
-const EDGE_COVER_TIMEOUT_MS = 8_000;
+export const EDGE_COVER_TIMEOUT_MS = 8_000;
 const MAX_URL_LENGTH = 8_192;
 
 const COVER_STANDARD_WIDTHS: ReadonlySet<number> = new Set([160, 320, 480, 640, 960]);
@@ -212,15 +212,39 @@ function edgeCoverError(status: number, code: string): Response {
   });
 }
 
-function createFetchSignal(requestSignal: AbortSignal | undefined): AbortSignal | undefined {
+/**
+ * 요청 취소 신호와 라우트 제한 시간을 안전하게 합성한다.
+ * `AbortSignal.any`가 없는 환경에서도 누수 없이 동작하도록 폴백을 제공한다.
+ */
+export function composeAbortSignal(
+  requestSignal: AbortSignal | undefined,
+  timeoutMs: number | undefined,
+): AbortSignal | undefined {
   const timeoutSignal =
-    typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-      ? AbortSignal.timeout(EDGE_COVER_TIMEOUT_MS)
+    timeoutMs !== undefined
+    && timeoutMs > 0
+    && typeof AbortSignal !== "undefined"
+    && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(timeoutMs)
       : undefined;
-  if (requestSignal && timeoutSignal && typeof AbortSignal.any === "function") {
+  if (!requestSignal) return timeoutSignal;
+  if (!timeoutSignal) return requestSignal;
+  if (typeof AbortSignal.any === "function") {
     return AbortSignal.any([requestSignal, timeoutSignal]);
   }
-  return requestSignal ?? timeoutSignal;
+  if (requestSignal.aborted) return requestSignal;
+  const controller = new AbortController();
+  const onRequestAbort = (): void => {
+    timeoutSignal.removeEventListener("abort", onTimeoutAbort);
+    controller.abort(requestSignal.reason);
+  };
+  const onTimeoutAbort = (): void => {
+    requestSignal.removeEventListener("abort", onRequestAbort);
+    controller.abort(timeoutSignal.reason);
+  };
+  requestSignal.addEventListener("abort", onRequestAbort, { once: true });
+  timeoutSignal.addEventListener("abort", onTimeoutAbort, { once: true });
+  return controller.signal;
 }
 
 /**
@@ -258,7 +282,7 @@ export async function fetchEdgeCoverFallback(
         method: method === "HEAD" ? "HEAD" : "GET",
         headers: upstreamHeaders,
         redirect: "manual",
-        signal: createFetchSignal(request.signal),
+        signal: composeAbortSignal(request.signal, EDGE_COVER_TIMEOUT_MS),
       });
 
       if (response.status >= 300 && response.status < 400) {
