@@ -24,8 +24,8 @@ import {
   CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY,
   isCharacterShaperTypingTarget,
   pushCharacterShaperKeyLayer,
-  resolveShaperContextKeycapStatusGuide,
 } from "../../character-shaper/character-shaper-ui-model";
+import { resolveViewportKeycapStatusGuide } from "../../character-shaper/character-viewport-input-guide";
 import { executeCharacterAuthoringTaskInBrowser } from "../runtime/character-authoring-worker-client";
 import { LegacyCharacterAppearanceImport } from "./LegacyCharacterAppearanceImport";
 import { CharacterGroomPanel } from "./CharacterGroomPanel";
@@ -33,7 +33,7 @@ import { CharacterPoseV3Panel } from "../pose-v3/CharacterPoseV3Panel";
 import { CharacterCanonicalPartsPanel } from "./CharacterCanonicalPartsPanel";
 import { CharacterPresetListSection, CharacterPresetSaveSection } from "./CharacterPresetLibraryPanel";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
-import { computeShaperRealTabletWidthMultiplier } from "../surface-ink/character-shaper-barycentric-pen-line";
+import { computeTabletStrokeWidthMultiplier } from "../surface-ink/character-tablet-stroke-width";
 import { characterFramedExportSize } from "../../character-shaper/character-shaper-framing";
 import { boundCharacterSemanticCaptureSize } from "../../character-shaper/character-shaper-semantic-psd";
 import { roundExportSize } from "../../vrm/studio-vrm-poser-helpers";
@@ -190,7 +190,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   const vrmLicenseBadges = summarizeVrmUsageMatrix(activeVrmLicense);
   const activeSubRoute = VRM_CHARACTER_SUB_ROUTES.find((route) => route.workbenchTab === tab) ?? VRM_CHARACTER_SUB_ROUTES[0]!;
   const onwardBridges = resolveCreatorPostActionBridgeRoutes(tab === "presets" ? "preset" : tab === "groom" ? "groom" : tab === "pose" ? "pose" : tab === "ink" ? "ink" : "render");
-  const shaperTabletOverdrive = computeShaperRealTabletWidthMultiplier(1.0, 0.18, true);
+  const shaperTabletOverdrive = computeTabletStrokeWidthMultiplier(1.0, 0.18, true);
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const [launcherRoot, setLauncherRoot] = useState<HTMLElement | null>(null);
   const compact = !useMediaQuery(CHARACTER_SHAPER_TABLET_QUERY);
@@ -211,7 +211,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   const compactGroomPreview = open && shellCompact && tab === "groom"
     && workbench.authoring.snapshot.previewCommandId?.startsWith(groomPreviewPrefix) === true;
   const viewportOverlay = drawing || compactGroomPreview;
-  const shaperContextStatusGuide = resolveShaperContextKeycapStatusGuide({
+  const shaperContextStatusGuide = resolveViewportKeycapStatusGuide({
     tab,
     drawingActive: drawing,
     cameraStyle: settings?.cameraStyle,

@@ -2,7 +2,7 @@
  * Character Shaper — 8종 화풍 팩(Art-Style Packs) · 27채널 OKLab 색 상속 브리지.
  *
  * `@toonstudio/studio-project-model/character-art-style`로 정식 승격된 렌더러 중립 화풍·색 계약을
- * `apps/web` 실시간 Three.js MToon(`ShaperMtoonMaterialSettings`) 및 `CharacterRecipeColors`에
+ * `apps/web` 실시간 Three.js MToon(`ToonMaterialSettings`) 및 `CharacterRecipeColors`에
  * 직접 매핑한다. 외부 실험 앱(`apps/character-lab`) 직접 import는 0건이다.
  */
 import {
@@ -21,7 +21,7 @@ import {
 } from "@toonstudio/studio-project-model/character-art-style";
 
 import type { CharacterRecipeColors } from "./character-shaper-contract";
-import type { ShaperMtoonMaterialSettings } from "./character-shaper-mtoon-uniforms";
+import type { ToonMaterialSettings } from "./character-toon-material-uniforms";
 
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/iu;
 
@@ -78,13 +78,13 @@ export interface ArtStyleMtoonBridgeOptions {
 }
 
 /**
- * 화풍 팩 1종(`ArtStylePack`)을 본 서비스 3D 셰이퍼의 실시간 MToon 재질 설정(`ShaperMtoonMaterialSettings`)으로
+ * 화풍 팩 1종(`ArtStylePack`)을 본 서비스 3D 캐릭터 스튜디오의 실시간 MToon 재질 설정(`ToonMaterialSettings`)으로
  * 결정적으로 변환한다.
  */
 export function buildShaperMtoonSettingsFromArtStylePack(
   pack: ArtStylePack,
   options?: ArtStyleMtoonBridgeOptions,
-): ShaperMtoonMaterialSettings {
+): ToonMaterialSettings {
   const referenceSkin = normalizeHexOrFallback(
     options?.skinHex,
     pack.palette.skin[0] ?? DEFAULT_STUDIO_BASE_COLORS.skin,
@@ -181,7 +181,7 @@ function describeOriginKo(origin: ChannelColorOrigin): string {
 }
 
 /**
- * 현재 3D 셰이퍼 레시피 색(`CharacterRecipeColors`)으로부터 27채널 OKLab 색 상속 팔레트를 계산한다.
+ * 현재 3D 캐릭터 스튜디오 레시피 색(`CharacterRecipeColors`)으로부터 27채널 OKLab 색 상속 팔레트를 계산한다.
  * 사용자가 아직 비워 둔 기본 채널은 선택된 화풍 팩(또는 기본 웹툰 로맨스 팩)의 기준색으로 보완한다.
  */
 export function resolveShaper27ChannelPalette(

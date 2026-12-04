@@ -1,5 +1,5 @@
 /**
- * 로컬 3D Shaper(HORANG v1.05 Build 9 · RootMotion FinalIK / DynamicBone REA) Pro 프리셋 카탈로그.
+ * 3D 캐릭터 스튜디오 Pro IK · 소품 소켓 · 2인 인터랙션 · 만화 원근 프리셋 카탈로그.
  *
  * - 양손 소품·무기 소켓 6종 (`SHAPER_HAND_SOCKET_PROPS`: 검·펜·커피잔·스마트폰·우산·마법봉)
  * - 2인 인터랙션 웹툰 포즈 12종 (`SHAPER_DUO_INTERACTION_PRESETS`)
