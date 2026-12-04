@@ -1,7 +1,7 @@
 "use no memo";
 // 호스트 객체의 참조를 유지한 채 값이 바뀌면 도우미와 공용 뷰포트를 함께 갱신한다.
 
-import { ArrowLeft, ArrowRight, Box, CircleUserRound, Compass, Copy, Cuboid, Focus, ImagePlus, Layers3, Loader2, Maximize2, Move3d, Rotate3d, Scaling, SlidersHorizontal, Trash2, Upload, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Box, CircleUserRound, Compass, ImagePlus, Loader2, SlidersHorizontal, Upload, UserPlus } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 
 import type { ReactNode } from "react";
@@ -18,10 +18,31 @@ import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
+import {
+  STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
+  STUDIO_STAGE_QUICK_PROP_CATALOG,
+  STUDIO_STAGE_VRM_CHARACTER_CATALOG,
+  type StudioStageActorCatalogEntry,
+} from "./studio-stage-actor-catalog";
+import { SceneAssistantArrangeStep } from "./StudioBg3dSceneAssistantArrangeStep";
+import {
+  STUDIO_BG3D_ASSISTANT_STEPS,
+  STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS,
+  nextStudioBg3dAssistantStep,
+  previousStudioBg3dAssistantStep,
+  resolveStudioBg3dAssistantInsertLineOverride,
+  studioBg3dAssistantLineSettings,
+  studioBg3dAssistantOutputSettings,
+  studioBg3dAssistantStepIndex,
+} from "./studio-bg3d-scene-assistant";
+import {
+  spawnDialogueDuoOnHost,
+  spawnStageActorOnHost,
+  type StudioStageSpawnerHostLike,
+} from "./studio-stage-actor-spawner";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { AssetCard, AssistantStepper, GoalPicker, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
-import { STUDIO_BG3D_ASSISTANT_STEPS, nextStudioBg3dAssistantStep, previousStudioBg3dAssistantStep, resolveStudioBg3dAssistantInsertLineOverride, studioBg3dAssistantLineSettings, studioBg3dAssistantOutputSettings, studioBg3dAssistantStepIndex } from "./studio-bg3d-scene-assistant";
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantSheetState, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
 import "./studio-bg3d-scene-assistant.css";
@@ -37,7 +58,15 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly open: boolean;
   readonly operation?: "insert" | "update";
   readonly primitives?: readonly AssistantSceneNode[];
-  readonly customModels?: readonly AssistantSceneNode[];
+  readonly customModels?: StudioStageSpawnerHostLike["customModels"];
+  readonly sharedCharacters?: StudioStageSpawnerHostLike["sharedCharacters"];
+  readonly selectedCustomModel?: StudioStageSpawnerHostLike["selectedCustomModel"];
+  readonly selectedModelJoints?: StudioStageSpawnerHostLike["selectedModelJoints"];
+  readonly updateCustomModelPose?: StudioStageSpawnerHostLike["updateCustomModelPose"];
+  readonly updateCustomModelTransform?: StudioStageSpawnerHostLike["updateCustomModelTransform"];
+  readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
+  readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
+  readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];
   readonly sharedCharacterCaptureElementIds?: readonly string[];
   readonly selectedIds?: ReadonlySet<string>;
   readonly setSelectedIds?: (ids: Set<string>) => void;
@@ -108,11 +137,6 @@ interface StudioBg3dSceneAssistantWorkspaceProps {
   readonly viewport?: ReactNode;
   readonly onHostChange?: () => void;
 }
-const TRANSFORM_ACTIONS = Object.freeze([
-  { id: "translate", label: "위치 옮기기", icon: Move3d },
-  { id: "rotate", label: "방향 바꾸기", icon: Rotate3d },
-  { id: "scale", label: "크게·작게", icon: Scaling },
-] as const);
 
 function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): string {
   return [
@@ -193,9 +217,12 @@ function ChooseStep({
   assets,
   busy,
   hasScene,
+  canSpawnStageCatalog,
   onGoalChange,
   onSceneSelect,
   onAssetAdd,
+  onStageCatalogSpawn,
+  onSpawnDialogueDuo,
   onOpenProfessional,
 }: {
   readonly goal: StudioBg3dAssistantGoal;
@@ -203,9 +230,12 @@ function ChooseStep({
   readonly assets: readonly AssistantAsset[];
   readonly busy: boolean;
   readonly hasScene: boolean;
+  readonly canSpawnStageCatalog: boolean;
   readonly onGoalChange: (goal: StudioBg3dAssistantGoal) => void;
   readonly onSceneSelect: (preset: StudioBg3dSceneChoice) => void;
   readonly onAssetAdd: (asset: AssistantAsset) => void;
+  readonly onStageCatalogSpawn: (entry: StudioStageActorCatalogEntry) => void;
+  readonly onSpawnDialogueDuo: () => void;
   readonly onOpenProfessional: () => void;
 }) {
   const bt = useBilingual("StudioBg3dSceneAssistantIllustration");
@@ -265,6 +295,38 @@ function ChooseStep({
             </h4>
             <span>선택 후 화면에서 위치만 정하세요</span>
           </div>
+          {canSpawnStageCatalog ? (
+            <div className="mb-2.5 space-y-2" data-testid="scene-assistant-unified-stage-cast">
+              {goal === "character" ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onSpawnDialogueDuo}
+                  className="flex min-h-11 w-full items-center justify-between rounded-lg border border-accent/45 bg-accent-soft/35 px-3 py-2 text-left text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-45 [word-break:keep-all]"
+                >
+                  <span>2인 대화 투샷 바로 배치 (1.3m 마주 보기)</span>
+                  <ArrowRight size={14} aria-hidden />
+                </button>
+              ) : null}
+              <div className="grid grid-cols-2 gap-1.5">
+                {(goal === "character"
+                  ? [...STUDIO_STAGE_VRM_CHARACTER_CATALOG.slice(0, 4), ...STUDIO_STAGE_POSE_MANNEQUIN_CATALOG.slice(0, 2)]
+                  : STUDIO_STAGE_QUICK_PROP_CATALOG
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onStageCatalogSpawn(item)}
+                    className="flex min-h-12 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
+                  >
+                    <span className="text-[10px] font-semibold text-accent">{item.badgeKo}</span>
+                    <span className="text-xs font-bold text-fg">{item.labelKo}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {goal === "character" ? (
             <div className="scene-assistant__tool-links" aria-label="인물 제작 도구">
               <a href={studioAssistantSurfaceHref("poser")}>
@@ -300,113 +362,6 @@ function ChooseStep({
         <div><Upload size={18} aria-hidden /><span><strong>이미지에서 3D 만들기</strong><small>캐릭터, 소품, 배경 이미지를 입체 장면으로 변환</small></span></div>
         <a href="/studio/lift3d">이미지 선택</a>
       </section>
-    </div>
-  );
-}
-function ArrangeStep({
-  h,
-  selectedCount,
-  objectCount,
-  placementActive,
-  busy,
-  onReturnToChoose,
-}: {
-  readonly h: StudioBg3dSceneAssistantHost;
-  readonly selectedCount: number;
-  readonly objectCount: number;
-  readonly placementActive: boolean;
-  readonly busy: boolean;
-  readonly onReturnToChoose: (goal: StudioBg3dAssistantGoal) => void;
-}) {
-  return (
-    <div className="scene-assistant__step-body" data-step="arrange">
-      <section className="scene-assistant__status-card" data-active={placementActive || undefined}>
-        <span className="scene-assistant__status-icon">
-          {placementActive ? <Move3d size={20} aria-hidden /> : <Layers3 size={20} aria-hidden />}
-        </span>
-        <div>
-          <p>{placementActive ? "배치 위치를 정하는 중" : `${objectCount}개 항목으로 장면 구성됨`}</p>
-          <strong>
-            {placementActive
-              ? "화면에서 원하는 바닥이나 표면을 누르세요."
-              : selectedCount > 0
-                ? `${selectedCount}개 항목을 선택했어요.`
-                : "화면의 물체를 눌러 바로 조정하세요."}
-          </strong>
-        </div>
-      </section>
-
-      {selectedCount > 0 ? (
-        <section aria-labelledby="scene-assistant-transform-title">
-          <div className="scene-assistant__section-title compact">
-            <h4 id="scene-assistant-transform-title">선택 항목 조정</h4>
-          </div>
-          <div className="scene-assistant__action-grid three">
-            {TRANSFORM_ACTIONS.map((action) => {
-              const Icon = action.icon;
-              return (
-                <button
-                  key={action.id}
-                  type="button"
-                  aria-pressed={h.transformMode === action.id}
-                  disabled={busy}
-                  onClick={() => h.setTransformMode(action.id)}
-                >
-                  <Icon size={18} aria-hidden /><span>{action.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-      {selectedCount > 0 ? (
-        <div className="scene-assistant__quick-actions">
-          {!h.groundSelectionDisabledReason ? (
-            <button type="button" disabled={busy} onClick={h.groundSelectedEntity}>
-              <Maximize2 size={15} aria-hidden /> 바닥에 놓기
-            </button>
-          ) : null}
-          {!h.focusSelectionDisabledReason ? (
-            <button type="button" disabled={busy} onClick={h.focusSelectedEntity}>
-              <Focus size={15} aria-hidden /> 선택 항목 보기
-            </button>
-          ) : null}
-          <button type="button" disabled={busy} onClick={h.duplicateSelected}>
-            <Copy size={15} aria-hidden /> 복제
-          </button>
-          <button className="danger" type="button" disabled={busy} onClick={h.deleteSelected}>
-            <Trash2 size={15} aria-hidden /> 삭제
-          </button>
-        </div>
-      ) : null}
-
-      <section aria-labelledby="scene-assistant-add-title">
-        <div className="scene-assistant__section-title compact">
-          <h4 id="scene-assistant-add-title">장면에 더하기</h4>
-          <span>필요한 것만 추가하세요</span>
-        </div>
-        <div className="scene-assistant__add-grid">
-          <button type="button" onClick={() => onReturnToChoose("background")}>
-            <Layers3 size={20} aria-hidden /><span><strong>배경 바꾸기</strong><small>장소 프리셋 선택</small></span>
-          </button>
-          <button type="button" onClick={() => onReturnToChoose("character")}>
-            <CircleUserRound size={20} aria-hidden /><span><strong>인물·포즈</strong><small>캐릭터 소재 선택</small></span>
-          </button>
-          <button type="button" onClick={() => onReturnToChoose("props")}>
-            <Cuboid size={20} aria-hidden /><span><strong>소품</strong><small>가구·물건 선택</small></span>
-          </button>
-        </div>
-      </section>
-
-      <details className="scene-assistant__details">
-        <summary>간단한 도형 직접 추가</summary>
-        <div className="scene-assistant__primitive-row">
-          <button type="button" disabled={busy} onClick={() => h.addPrimitive("box")}>상자</button>
-          <button type="button" disabled={busy} onClick={() => h.addPrimitive("cylinder")}>원기둥</button>
-          <button type="button" disabled={busy} onClick={() => h.addPrimitive("plane")}>평면</button>
-          <button type="button" disabled={busy} onClick={() => h.addPrimitive("sphere")}>구</button>
-        </div>
-      </details>
     </div>
   );
 }
@@ -648,6 +603,35 @@ export function StudioBg3dSceneAssistantWorkspace({
   };
 
   let stepContent: ReactNode;
+  const canSpawnStageCatalog = typeof h.importMarketplaceModelFiles === "function"
+    || typeof h.addComposite === "function";
+  const spawnStageCatalogItem = async (entry: StudioStageActorCatalogEntry) => {
+    if (busy) return;
+    setPreparingModel(entry.labelKo);
+    try {
+      if (await spawnStageActorOnHost(h, entry)) {
+        setStep("arrange");
+        setSheetState("half");
+        frameWholeScene();
+      }
+    } finally {
+      setPreparingModel(null);
+    }
+  };
+  const spawnStageDuo = async () => {
+    if (busy) return;
+    setPreparingModel("2인 대화 투샷");
+    try {
+      if (await spawnDialogueDuoOnHost(h)) {
+        setStep("arrange");
+        setSheetState("half");
+        frameWholeScene();
+      }
+    } finally {
+      setPreparingModel(null);
+    }
+  };
+
   if (step === "choose") {
     stepContent = (
       <ChooseStep
@@ -656,9 +640,12 @@ export function StudioBg3dSceneAssistantWorkspace({
         assets={goal === "background" ? assistantAssets : assistantAssets.slice(0, 8)}
         busy={busy}
         hasScene={hasScene}
+        canSpawnStageCatalog={canSpawnStageCatalog}
         onGoalChange={setGoal}
         onSceneSelect={replaceWithScene}
         onAssetAdd={addAsset}
+        onStageCatalogSpawn={(entry) => { void spawnStageCatalogItem(entry); }}
+        onSpawnDialogueDuo={() => { void spawnStageDuo(); }}
         onOpenProfessional={() => {
           h.setActivePanelTab("models");
           h.setModelsPanelActivated(true);
@@ -668,7 +655,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     );
   } else if (step === "arrange") {
     stepContent = (
-      <ArrangeStep
+      <SceneAssistantArrangeStep
         h={h}
         selectedCount={selectedCount}
         objectCount={objectCount}
@@ -756,7 +743,7 @@ export function StudioBg3dSceneAssistantWorkspace({
           {placementActive
             ? null
             : selectedCount > 0
-              ? `${selectedCount}개 선택 · ${TRANSFORM_ACTIONS.find((item) => item.id === h.transformMode)?.label ?? "위치 조정"}`
+              ? `${selectedCount}개 선택 · ${h.transformMode ? STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS[h.transformMode] : "위치 조정"}`
               : hasScene
                 ? "물체를 누르면 바로 조정할 수 있어요"
                 : "시작점 선택에서 장면을 골라 주세요"}

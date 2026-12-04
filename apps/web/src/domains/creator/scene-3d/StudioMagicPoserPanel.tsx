@@ -68,9 +68,9 @@ import {
 import {
   createStudioMannequinMultiHandSelection,
   resolveStudioMannequinMultiHandTargets,
-  STUDIO_MANNEQUIN_MULTI_HAND_TARGET_LABELS,
   type StudioMannequinHandTargetId,
 } from "./studio-mannequin-multi-hand";
+import { StudioMagicPoserPartnerHandSelector } from "./StudioMagicPoserPartnerHandSelector";
 import {
   STUDIO_MANNEQUIN_TIME_OF_DAY_LABELS,
   applyStudioMannequinTimeOfDay,
@@ -127,21 +127,15 @@ export interface StudioMagicPoserScene {
     side: "left" | "right",
     curls: Partial<Record<StudioMannequinFingerName, number>>,
   ) => void;
-  /**
-   * 상대 인형이 있으면 true. 손 탭에 상대 손 동시 적용 선택을 표시한다.
-   * 호스트가 없으면 상대 손 선택은 나오지 않는다(기존 동작 유지).
-   */
+  /** 상대 인형이 있으면 손 탭에 상대 손 동시 적용 선택을 표시한다. */
   readonly hasPartnerFigure?: boolean;
-  /**
-   * 상대 손에 프리셋을 한 번에 적용한다(다중 손 동시 조절). 상대가 없으면
-   * false를 돌린다. 호스트가 되돌리기 1단계를 함께 기록한다.
-   */
+  /** 상대 손에 프리셋을 한 번에 적용한다(호스트가 되돌리기 1단계 기록). */
   readonly applyHandPresetToPartner?: (
     preset: StudioMannequinHandPreset,
     sides: readonly StudioMannequinHandSide[],
     mirrored: boolean,
   ) => boolean;
-  /** 상대 손가락 하나의 컬을 바꾼다(슬라이더). 상대가 없으면 false. */
+  /** 상대 손가락 하나의 컬을 바꾼다. */
   readonly setPartnerFingerCurl?: (
     side: StudioMannequinHandSide,
     finger: StudioHandFingerName,
@@ -699,15 +693,10 @@ export function StudioMagicPoserPanel({
             </StudioToggleChip>
           </div>
           {hasPartnerFigure ? (
-            <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="상대 손 동시 적용">
-              <span className="text-[0.68rem] font-bold text-fg-2">상대 손에도 함께 적용</span>
-              <StudioToggleChip active={partnerHandTargets.has("partner-left")} onClick={() => togglePartnerHandTarget("partner-left")}>
-                {STUDIO_MANNEQUIN_MULTI_HAND_TARGET_LABELS["partner-left"]}
-              </StudioToggleChip>
-              <StudioToggleChip active={partnerHandTargets.has("partner-right")} onClick={() => togglePartnerHandTarget("partner-right")}>
-                {STUDIO_MANNEQUIN_MULTI_HAND_TARGET_LABELS["partner-right"]}
-              </StudioToggleChip>
-            </div>
+            <StudioMagicPoserPartnerHandSelector
+              partnerHandTargets={partnerHandTargets}
+              onToggleTarget={togglePartnerHandTarget}
+            />
           ) : null}
           <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="손 프리셋 카테고리">
             <StudioToggleChip active={handCategory === "all"} onClick={() => setHandCategory("all")}>

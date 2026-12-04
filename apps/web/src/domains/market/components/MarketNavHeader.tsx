@@ -291,7 +291,7 @@ export function MarketNavHeader({ className }: MarketNavHeaderProps) {
             className={buttonClass({
               variant: "outline",
               size: "sm",
-              className: "min-h-11 shrink-0 gap-1.5 rounded-[8px]",
+              className: "min-h-11 min-w-11 shrink-0 gap-1.5 rounded-[8px]",
             })}
           >
             <Palette className="size-3.5" aria-hidden="true" />

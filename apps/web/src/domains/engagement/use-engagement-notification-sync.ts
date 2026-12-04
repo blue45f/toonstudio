@@ -202,14 +202,14 @@ export function useEngagementNotificationSync(): void {
   }, []);
 
   const subscriptionIds = useMemo(
-    () => Object.entries(subscriptions)
+    () => Object.entries(subscriptions ?? {})
       .filter(([, enabled]) => enabled)
       .map(([titleId]) => titleId)
       .sort((left, right) => left.localeCompare(right)),
     [subscriptions],
   );
   const hiatusReadIds = useMemo(
-    () => Object.entries(reads)
+    () => Object.entries(reads ?? {})
       .filter(([, readState]) => readState === "hiatus")
       .map(([titleId]) => titleId)
       .sort((left, right) => left.localeCompare(right)),

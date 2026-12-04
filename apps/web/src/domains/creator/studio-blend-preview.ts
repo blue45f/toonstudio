@@ -13,6 +13,11 @@
 
 import type { El } from "./studio-element-model";
 
+export interface StudioFilterRenderPreview {
+  readonly elementId: string;
+  readonly patch: Record<string, unknown>;
+}
+
 export type StudioLayerBlendModeOption = {
   id: string;
   label: string;
@@ -73,4 +78,41 @@ export function applyStudioBlendPreview(
   const next = [...elements];
   next[index] = { ...target, blendMode: preview.mode };
   return next;
+}
+
+/** 필터·합성 모드 미리보기를 문서에 닿지 않게 렌더 배열로 합성한다. */
+export function resolveStudioCanvasRenderElements(
+  elements: readonly El[],
+  filterPreview: StudioFilterRenderPreview | null,
+  blendPreview: StudioBlendPreview | null,
+): El[] {
+  const filtered = filterPreview
+    ? elements.map((element) =>
+        element.id === filterPreview.elementId && element.type === "image"
+          ? ({ ...element, ...filterPreview.patch } as El)
+          : element,
+      )
+    : [...elements];
+  return applyStudioBlendPreview(filtered, blendPreview);
+}
+
+/** 캔버스 위에 일시적인 합성·필터·채우기 미리보기가 없는지 검사한다. */
+export function hasNoStudioCanvasOverlayPreview(
+  blendPreview: unknown,
+  filterPreview: unknown,
+  filterPageComposite: unknown,
+  advancedFillPreview: unknown,
+): boolean {
+  return blendPreview === null && filterPreview === null && filterPageComposite === null && advancedFillPreview === null;
+}
+
+/** 아래 이미지 레이어와 확장 합성 병합이 가능한지 검사한다. */
+export function resolveExtendedBlendUnavailableReason(
+  selected: El | null | undefined,
+  elements: readonly El[],
+): string | null {
+  if (selected?.type !== "image") return "이미지 요소를 선택하세요.";
+  const index = elements.findIndex((element) => element.id === selected.id);
+  const below = index > 0 ? elements[index - 1] : undefined;
+  return below?.type === "image" ? null : "바로 아래에 이미지 레이어가 있어야 해요.";
 }

@@ -3,6 +3,12 @@ export type StudioBg3dAssistantGoal = "background" | "character" | "props";
 export type StudioBg3dAssistantSheetState = "peek" | "half" | "full";
 export type StudioBg3dAssistantOutputStyle = "color" | "line" | "tone" | "reference";
 
+export const STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS: Readonly<Record<"translate" | "rotate" | "scale", string>> = Object.freeze({
+  translate: "위치 옮기기",
+  rotate: "방향 바꾸기",
+  scale: "크게·작게",
+});
+
 export interface StudioBg3dAssistantScenePreset {
   readonly id: string;
   readonly templateId: string;

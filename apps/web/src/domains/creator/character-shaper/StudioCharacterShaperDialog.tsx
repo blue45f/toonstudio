@@ -12,6 +12,8 @@ import { Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Upload, UserRoun
 import { useEffect, useId, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
+
 import { STUDIO_FOCUS_RING, StudioEmptyState } from "../studio-panel-ui";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
 import { StudioVrmPoserViewport } from "../vrm/StudioVrmPoserViewport";
@@ -101,6 +103,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const t = useT();
   const bt = useBilingual("CharacterCreationDrawer");
   useStudio3dVisualViewport(h.dialogRef as RefObject<HTMLElement | null>);
+  useModalBackgroundInert(h.dialogRef as RefObject<HTMLElement | null>, true, { lockScroll: false });
   const isDesktop = useMediaQuery(CHARACTER_SHAPER_DESKTOP_QUERY);
   const isTablet = useMediaQuery(CHARACTER_SHAPER_TABLET_QUERY);
   const touchLandscape = useMediaQuery(CHARACTER_SHAPER_TOUCH_LANDSCAPE_QUERY);

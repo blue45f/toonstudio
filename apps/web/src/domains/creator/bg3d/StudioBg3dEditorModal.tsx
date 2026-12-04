@@ -16,13 +16,17 @@ import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
 import type { RefObject } from "react";
 
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
 
 import type { StudioWebXrSessionState } from "../studio-webxr-session";
+import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
+import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
+import { executeShelfEntryOnHost } from "./studio-stage-actor-spawner";
 import type { StudioBg3dReadinessSnapshot } from "./studio-bg3d-readiness-state";
 import type { StudioBg3dResourceRecoveryPorts } from "./studio-bg3d-resource-recovery-host";
 
@@ -105,7 +109,35 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     webXrSessionState,
     requestUserClose,
   } = h;
-  const [experienceMode, setExperienceMode] = useState<StudioBg3dExperienceMode>("simple");
+  const [urlRequestedStage] = useState<string>(() => {
+    if (typeof h.initialUnifiedStage === "string" && h.initialUnifiedStage.trim()) {
+      return h.initialUnifiedStage.trim();
+    }
+    if (typeof window !== "undefined") {
+      try {
+        return new URLSearchParams(window.location.search).get("stage")?.trim() ?? "";
+      } catch {
+        return "";
+      }
+    }
+    return "";
+  });
+  const hasUrlStageRequest =
+    urlRequestedStage === "build"
+    || urlRequestedStage === "pose"
+    || urlRequestedStage === "shot"
+    || urlRequestedStage === "ink"
+    || urlRequestedStage === "live-ink";
+  const [experienceMode, setExperienceMode] = useState<StudioBg3dExperienceMode>(() =>
+    h.defaultExperienceMode === "pro" || hasUrlStageRequest ? "pro" : "simple",
+  );
+  const [activeUnifiedStage, setActiveUnifiedStage] = useState<Bg3dShelfStageId>(() => {
+    if (urlRequestedStage === "pose" || urlRequestedStage === "shot" || urlRequestedStage === "ink") {
+      return urlRequestedStage;
+    }
+    if (urlRequestedStage === "live-ink") return "ink";
+    return "build";
+  });
   const [, refreshViewport] = useReducer((version: number) => version + 1, 0);
   const [liveCaptureSnapshot, setLiveCaptureSnapshot] = useState<Scene3DCaptureSnapshot | null>(null);
   const [isLiveCapturing, setIsLiveCapturing] = useState(false);
@@ -265,7 +297,9 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     if (anchor) anchor.before(viewportMount);
     else viewportMount.remove();
   }, [viewportMount]);
+  const [guideOpen, setGuideOpen] = useState(false);
   useStudio3dVisualViewport(modalDialogRef, open);
+  useModalBackgroundInert(modalDialogRef, open, { lockScroll: false });
   if (!open && !webXrRendererLifetimeRetained) return null;
   const viewportSlot = <span hidden ref={placeViewport} />;
 
@@ -482,7 +516,8 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
         </header>
         <details
           data-testid="bg3d-motion-guide-disclosure"
-          className="border-b border-line bg-panel/75 px-2.5 py-0.5 sm:px-3 sm:py-1"
+          onToggle={(event) => setGuideOpen(event.currentTarget.open)}
+          className="shrink-0 border-b border-line bg-panel/75 px-2.5 py-0.5 sm:px-3 sm:py-1"
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:text-fg">
             <span className="truncate">
@@ -490,39 +525,43 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               <span className="hidden sm:inline"> · 구도 잠금부터 선화 추출까지</span>
             </span>
           </summary>
-          <div className="pb-2 pt-1">
-            <PageMotionExplainerBanner
-              id="bg3d-staging-guide"
-              domain="3d"
-              kicker="4초 3D 배경 가이드"
-              heading="3D 공간을 돌려 구도와 투시를 고정한 뒤 선화를 굽습니다"
-              summary="장면 배치, 눈높이·소실점 잠금, 시간대 조명을 맞추고 2D 원고 레이어로 바로 추출하는 흐름입니다."
-              steps={[
-                {
-                  id: "bg3d-place",
-                  label: "공간·소품 배치",
-                  detail: "교실·실내·거리 프리셋과 캐릭터 3D 포즈를 배치해요.",
-                  previewTimeSec: 0,
-                },
-                {
-                  id: "bg3d-camera",
-                  label: "카메라·투시 잠금",
-                  detail: "렌즈 화각, 눈높이, 단면 컷어웨이를 고르게 맞춰요.",
-                  previewTimeSec: 1.4,
-                },
-                {
-                  id: "bg3d-bake",
-                  label: "2D 컷 선화 추출",
-                  detail: "LT 선·톤 분리 결과를 캔버스 원고 레이어로 내보내요.",
-                  previewTimeSec: 2.8,
-                },
-              ]}
-              cta={{ label: "정밀 모델러 (DCC) 열기", href: "/studio/3d/dcc/model" }}
-              videoSrc="/brand/page-guides/bg3d-staging.mp4"
-              posterSrc="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
-              posterAlt="3D 배경 배치에서 카메라 구도 고정, 2D 컷 선화 추출로 이어지는 안내 장면"
-            />
-          </div>
+          {guideOpen ? (
+            <div className="pb-2 pt-1">
+              <PageMotionExplainerBanner
+                id="bg3d-staging-guide"
+                domain="3d"
+                compact={false}
+                defaultCollapsed={false}
+                kicker="4초 3D 배경 가이드"
+                heading="3D 공간을 돌려 구도와 투시를 고정한 뒤 선화를 굽습니다"
+                summary="장면 배치, 눈높이·소실점 잠금, 시간대 조명을 맞추고 2D 원고 레이어로 바로 추출하는 흐름입니다."
+                steps={[
+                  {
+                    id: "bg3d-place",
+                    label: "공간·소품 배치",
+                    detail: "교실·실내·거리 프리셋과 캐릭터 3D 포즈를 배치해요.",
+                    previewTimeSec: 0,
+                  },
+                  {
+                    id: "bg3d-camera",
+                    label: "카메라·투시 잠금",
+                    detail: "렌즈 화각, 눈높이, 단면 컷어웨이를 고르게 맞춰요.",
+                    previewTimeSec: 1.4,
+                  },
+                  {
+                    id: "bg3d-bake",
+                    label: "2D 컷 선화 추출",
+                    detail: "LT 선·톤 분리 결과를 캔버스 원고 레이어로 내보내요.",
+                    previewTimeSec: 2.8,
+                  },
+                ]}
+                cta={{ label: "정밀 모델러 (DCC) 열기", href: "/studio/3d/dcc/model" }}
+                videoSrc="/brand/page-guides/bg3d-staging.mp4"
+                posterSrc="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
+                posterAlt="3D 배경 배치에서 카메라 구도 고정, 2D 컷 선화 추출로 이어지는 안내 장면"
+              />
+            </div>
+          ) : null}
         </details>
         <div
           aria-busy={isCapturing || undefined}
@@ -541,6 +580,8 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
             <StudioBg3dProfessionalWorkspace
               cutHost={h}
               scopeKey={h.sharedStageSessionScopeKey ?? null}
+              activeStage={activeUnifiedStage}
+              onActiveStageChange={setActiveUnifiedStage}
               captureSnapshot={liveCaptureSnapshot}
               isLiveCapturing={isLiveCapturing}
               onRequestLiveCapture={handleRequestLiveCapture}
@@ -559,8 +600,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               onBakeToManuscriptCut={handleBakeToManuscriptCut}
               onRestoreReshootFromBakedLayer={handleRestoreReshootFromBakedLayer}
               onInsertShelfAsset={(entry) => {
-                const addModel = h.addCustomModelToScene as ((modelId: string) => Promise<boolean> | boolean) | undefined;
-                void addModel?.(entry.id);
+                void executeShelfEntryOnHost(h as any, entry).then(() => refreshViewport());
               }}
               onGroundSnap={() => {
                 const ground = h.groundSelectedEntity as (() => void) | undefined;
@@ -578,13 +618,30 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               }}
               outliner={<StudioBg3dSceneOutliner controller={h.outlinerController} variant="dock" />}
               viewport={viewportSlot}
-              inspector={(
-                <StudioBg3dEditorSidebar
-                  h={h}
-                  experienceMode="pro"
-                  onOpenPro={() => setExperienceMode("pro")}
-                />
-              )}
+              inspector={
+                h.preferLegacySidebar === true ? (
+                  <StudioBg3dEditorSidebar
+                    h={h}
+                    experienceMode="pro"
+                    onOpenPro={() => setExperienceMode("pro")}
+                  />
+                ) : (
+                  <StudioUnifiedStageInspector
+                    h={h}
+                    activeStage={activeUnifiedStage}
+                    onSelectStage={setActiveUnifiedStage}
+                    wallCutawayConfig={wallCutawayConfig}
+                    onToggleWallCutaway={() =>
+                      setWallCutawayConfig({ ...wallCutawayConfig, enabled: !wallCutawayConfig.enabled })
+                    }
+                    activeAtmosphereId={activeWebtoonAtmosphereId}
+                    onApplyAtmosphere={handleApplyWebtoonAtmosphere}
+                    onBakeToManuscriptCut={() => {
+                      void (h.handleInsert as (() => void | Promise<void>) | undefined)?.();
+                    }}
+                  />
+                )
+              }
             />
           )}
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h} simplified={experienceMode === "simple"} />, viewportMount)}

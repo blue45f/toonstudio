@@ -419,22 +419,19 @@
 .character-gesture-guide__chips {
   display: flex;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x;
-  scrollbar-width: none;
-}
-.character-gesture-guide__chips::-webkit-scrollbar {
-  display: none;
 }
 .character-gesture-guide__chip {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
@@ -443,7 +440,7 @@
   background: color-mix(in oklab, var(--color-card) 92%, transparent);
   font-size: 12px;
   line-height: 1.25;
-  white-space: nowrap;
+  white-space: normal;
   word-break: keep-all;
 }
 .character-gesture-guide__icon {

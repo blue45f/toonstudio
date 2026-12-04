@@ -108,6 +108,8 @@ interface StudioBg3dProfessionalWorkspaceProps {
   readonly lastBakedLayer?: BakedManuscriptCutLayer | null;
   readonly onRestoreReshootFromBakedLayer?: (layer: BakedManuscriptCutLayer) => void;
   readonly onBakeToManuscriptCut?: (layer: BakedManuscriptCutLayer) => void;
+  readonly activeStage?: Bg3dShelfStageId;
+  readonly onActiveStageChange?: (stage: Bg3dShelfStageId) => void;
   readonly onInsertShelfAsset?: (entry: AssetShelfEntry) => void;
   readonly onGroundSnap?: (result: GroundSnapResult) => void;
   readonly onSelectReverseShot?: (shot: Axis180ShotSpec) => void;
@@ -164,6 +166,8 @@ export function StudioBg3dProfessionalWorkspace({
   onRequestLiveCapture,
   lastBakedLayer: externalLastBakedLayer = null,
   onRestoreReshootFromBakedLayer,
+  activeStage: controlledActiveStage,
+  onActiveStageChange,
   onBakeToManuscriptCut,
   onInsertShelfAsset,
   onGroundSnap,
@@ -181,7 +185,15 @@ export function StudioBg3dProfessionalWorkspace({
   const [axisSide, setAxisSide] = useState<AxisHalfPlaneSide>(1);
   const [radialPieOpen, setRadialPieOpen] = useState(false);
   const [radialPieOrigin, setRadialPieOrigin] = useState<{ readonly x: number; readonly y: number }>({ x: 280, y: 260 });
-  const [activeStage, setActiveStage] = useState<Bg3dShelfStageId>("build");
+  const [internalActiveStage, setInternalActiveStage] = useState<Bg3dShelfStageId>("build");
+  const activeStage = controlledActiveStage ?? internalActiveStage;
+  const setActiveStage = useCallback(
+    (next: Bg3dShelfStageId) => {
+      setInternalActiveStage(next);
+      onActiveStageChange?.(next);
+    },
+    [onActiveStageChange],
+  );
   const [placedShelfAssetIds, setPlacedShelfAssetIds] = useState<readonly string[]>([]);
   const [liveInkMode, setLiveInkMode] = useState<LiveInkPreviewMode>(defaultLiveInkMode);
   const [splitWipeRatio, setSplitWipeRatio] = useState<number>(0.5);

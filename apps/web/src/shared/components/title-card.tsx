@@ -181,7 +181,9 @@ export function TitleCard({
         <div className="mt-2.5 flex flex-col gap-1.5 px-1.5">
           <div className="flex items-center justify-between gap-2">
             <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
-            <span className={cn("shrink-0 text-[0.7rem] font-medium", price.tone)}>{price.label}</span>
+            {title.availability.length > 0 ? (
+              <span className={cn("shrink-0 text-[0.7rem] font-medium", price.tone)}>{price.label}</span>
+            ) : null}
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="min-w-0 truncate text-xs text-fg-2">
@@ -232,7 +234,9 @@ export function TitleRow({ title, className }: { title: Title; className?: strin
           <h3 className="min-w-0 truncate text-[0.95rem] font-semibold text-fg transition-colors group-hover:text-accent">
             {title.title}
           </h3>
-          <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{price.label}</span>
+          {title.availability.length > 0 ? (
+            <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{price.label}</span>
+          ) : null}
         </div>
         <p className="line-clamp-2 text-xs leading-relaxed text-fg-2">{title.synopsis}</p>
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">

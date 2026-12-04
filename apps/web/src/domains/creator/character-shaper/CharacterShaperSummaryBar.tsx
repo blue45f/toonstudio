@@ -254,8 +254,8 @@ export function CharacterShaperSummaryBar({
           if (entry) h.loadModelFromLibraryEntry(entry);
         }}
         className={cn(
-          "h-9 max-w-[12rem] appearance-none truncate rounded-lg border border-line bg-card pl-2.5 pr-7 text-[0.75rem] font-semibold text-fg",
-          "hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11",
+          "min-h-11 h-11 max-w-[12rem] appearance-none truncate rounded-lg border border-line bg-card pl-2.5 pr-7 text-[0.75rem] font-semibold text-fg",
+          "hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50",
           STUDIO_FOCUS_RING,
         )}
       >
@@ -403,9 +403,15 @@ export function CharacterShaperSummaryBar({
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden max-[380px]:basis-full sm:gap-3">
         {!compact && <StudioToolArtwork tool="character" className="[--studio-tool-art-size:34px]" />}
-        <div className="min-w-0">
+        <div className={compact ? "min-w-0" : "shrink-0"}>
           {/* 좁은 화면은 머리말 대신 지금 모델 이름을 제목 아래에 두어 제목이 잘리지 않게 한다. */}
-          <h2 id={titleId} className="truncate text-[0.95rem] font-bold tracking-tight text-fg sm:text-base">
+          <h2
+            id={titleId}
+            className={cn(
+              "text-[0.95rem] font-bold tracking-tight text-fg [word-break:keep-all] sm:text-base",
+              compact ? "truncate" : "whitespace-nowrap",
+            )}
+          >
             {t("studio.settings.tool.characterShaper", "3D 캐릭터 작업실")}
           </h2>
           {compact ? (
@@ -420,8 +426,8 @@ export function CharacterShaperSummaryBar({
         {compact ? null : (
           <>
             {modelPicker ?? <span className="text-[0.75rem] text-fg-3">모델 없음</span>}
-            <span aria-hidden className="hidden h-6 w-px shrink-0 bg-line lg:inline-block" />
-            <span className="hidden min-w-0 truncate text-[0.75rem] font-medium text-fg-2 lg:inline" title={summary.lines.join("\n")}>
+            <span aria-hidden className="hidden h-6 w-px shrink-0 bg-line xl:inline-block" />
+            <span className="hidden min-w-0 truncate text-[0.75rem] font-medium text-fg-2 xl:inline" title={summary.lines.join("\n")}>
               {styleText}
             </span>
             <span className="hidden xl:inline-flex">

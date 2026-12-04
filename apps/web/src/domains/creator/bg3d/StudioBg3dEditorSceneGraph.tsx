@@ -21,6 +21,7 @@ import {
 import { resolveStudioBg3dOrthographicPlanes } from "./studio-bg3d-orthographic-frustum";
 import { hasStudioBg3dEntityTransformChanged } from "./studio-bg3d-multi-transform";
 import { StudioBg3dAttachedTransformControls } from "./StudioBg3dAttachedTransformControls";
+import { StudioBg3dSharedCharacterGizmoBridge } from "./StudioBg3dSharedCharacterGizmoBridge";
 import { StudioBg3dWallCutawayController } from "./StudioBg3dWallCutawayController";
 import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG } from "./studio-bg3d-wall-cutaway-runtime";
 
@@ -586,6 +587,37 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
             );
           })()}
         </group>
+      ) : !immersiveSceneActive &&
+        !isCapturing &&
+        !physicsInteractionLocked &&
+        !surfaceSnapArmed &&
+        !measurementActive &&
+        !placementActive &&
+        !firstSelectedId &&
+        effectiveSelectedSharedCharacter ? (
+        <StudioBg3dSharedCharacterGizmoBridge
+          character={effectiveSelectedSharedCharacter}
+          mode={transformMode}
+          space={transformSpace}
+          translationSnap={
+            snapSettings.enabled && snapSettings.translateAxes !== "none" && snapSettings.translateStep > 0
+              ? snapSettings.translateStep
+              : null
+          }
+          rotationSnap={
+            snapSettings.enabled && snapSettings.rotateStepDegrees > 0
+              ? (snapSettings.rotateStepDegrees * Math.PI) / 180
+              : null
+          }
+          disabled={sharedCharacterStatuses[effectiveSelectedSharedCharacter.runtimeKey] === "unavailable"}
+          onDraggingChanged={(dragging) => {
+            if (h.mainOrbitControlsRef?.current) {
+              h.mainOrbitControlsRef.current.enabled = !dragging && !immersiveSceneActive && !isCapturing && !placementActive && !measurementActive;
+            }
+            setIsTransforming(dragging);
+          }}
+          onCommitTransform={commitSharedCharacterTransform}
+        />
       ) : null}
     </Fragment>
   );

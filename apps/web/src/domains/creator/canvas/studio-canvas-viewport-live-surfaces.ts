@@ -31,6 +31,7 @@ import {
 import type {
   StudioRenderSurfaceAuthority,
 } from "../render/StudioRenderSurface";
+import { hasNoStudioCanvasOverlayPreview } from "../studio-blend-preview";
 import { CANVAS_W } from "../studio-assets";
 import { studioCanonicalDryMediaEligibilityFailure } from "../studio-canonical-vnext-dry-media-eligibility";
 import { containingPanel } from "../studio-element-geometry";
@@ -572,10 +573,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && isStudioSkiaDocumentFrontierReady({ operationSyncReady: studioCrdtOperationSyncReady, documentLocked: collaborationDocumentLocked })
     && !masterEditMode
     && (activePage.hideMaster || masterRenderEls.length === 0)
-    && studioBlendPreview === null
-    && studioFilterPreview === null
-    && studioFilterPageComposite === null
-    && advancedFillPreview === null
+    && hasNoStudioCanvasOverlayPreview(studioBlendPreview, studioFilterPreview, studioFilterPageComposite, advancedFillPreview)
     && !timelineOpen
     && !timelinePlaying
     && !frameAnimOpen
@@ -730,10 +728,7 @@ export function useStudioCanvasViewportLiveSurfaces(props: StudioCanvasViewportP
     && !collaborationDocumentUnavailable
     && canvasRotation === 0
     && !timelinePlaying
-    && studioBlendPreview === null
-    && studioFilterPreview === null
-    && studioFilterPageComposite === null
-    && advancedFillPreview === null
+    && hasNoStudioCanvasOverlayPreview(studioBlendPreview, studioFilterPreview, studioFilterPageComposite, advancedFillPreview)
     && !webGpuPreviewAuthorized
     && studioRasterHiddenOperationIds.size === 0
     && !canonicalDryMediaVisibleElements.some((element) => element.type === "image" && element.adjustmentLayer)

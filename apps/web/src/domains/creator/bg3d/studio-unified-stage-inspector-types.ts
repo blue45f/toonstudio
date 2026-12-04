@@ -1,0 +1,177 @@
+import {
+  Box,
+  Camera,
+  PenTool,
+  UsersRound,
+} from "lucide-react";
+
+import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
+import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
+import type {
+  StudioShared3dCharacterRuntimeStatus,
+  StudioShared3dCharacterSource,
+  StudioShared3dCharacterTransformCommitHandler,
+} from "../studio-shared-3d-scene-bridge";
+import type {
+  StudioBg3dSharedStageMaterializationKind,
+  StudioBg3dSharedStageMutationKind,
+} from "./studio-bg3d-shared-stage-editor-session";
+import type {
+  StudioBg3dWebtoonAtmospherePreset,
+  StudioBg3dWebtoonAtmospherePresetId,
+} from "./studio-bg3d-lighting-studio";
+import type { Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
+import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+
+export interface StageCameraLensState {
+  readonly fovDegrees?: number;
+  readonly [key: string]: unknown;
+}
+
+export interface StageSavedShotSummary {
+  readonly id: string;
+  readonly name?: string;
+}
+
+export interface StageMorphTargetLike {
+  readonly key: string;
+  readonly name: string;
+}
+
+export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike {
+  readonly primitives?: ReadonlyArray<{ readonly id: string; readonly name?: string; readonly kind?: string }>;
+  readonly sharedCharacters?: readonly StudioShared3dCharacterSource[];
+  readonly selectedIds?: ReadonlySet<string>;
+  readonly setSelectedIds?: (ids: Set<string>) => void;
+  readonly selectedPrimitive?: { readonly id: string; readonly name?: string; readonly kind?: string } | null;
+  readonly effectiveSelectedSharedCharacter?: StudioShared3dCharacterSource | null;
+  readonly effectiveSelectedSharedCharacterElementId?: string | null;
+  readonly setSelectedSharedCharacterElementId?: (id: string | null) => void;
+  readonly sharedCharacterStatuses?: Readonly<Record<string, StudioShared3dCharacterRuntimeStatus | undefined>>;
+  readonly sharedCharacterGroundings?: Readonly<Record<string, StudioBg3dSharedCharacterGroundingResult | undefined>>;
+  readonly commitSharedCharacterTransform?: StudioShared3dCharacterTransformCommitHandler;
+  readonly selectedModelMorphTargets?: readonly StageMorphTargetLike[];
+  readonly genericModelClassifications?: ReadonlyMap<string, string>;
+  readonly isCapturing?: boolean;
+  readonly isRestoringScene?: boolean;
+  readonly isUploadingModel?: boolean;
+  readonly isBatchRenderingShots?: boolean;
+  readonly applyingTemplateId?: string | null;
+  readonly deletingModelId?: string | null;
+  readonly setPoseJointSelection?: (selection: { readonly modelId: string; readonly key: string }) => void;
+  readonly selectedPoseEulerDegrees?: readonly [number, number, number];
+  readonly updateCustomModelMorph?: (
+    id: string,
+    updater: () => { readonly weights: readonly { readonly key: string; readonly weight: number }[] },
+  ) => void;
+  readonly sceneBaseDocument?: {
+    readonly camera?: { readonly fovDegrees?: number };
+    readonly output?: { readonly sixPassLt?: unknown };
+  };
+  readonly twoPointPerspectiveActive?: boolean;
+  readonly applyTwoPointPerspective?: () => void;
+  readonly resetTwoPointPerspective?: () => void;
+  readonly updateCameraLens?: (updater: (prev: StageCameraLensState) => StageCameraLensState) => void;
+  readonly captureCurrentShot?: () => void;
+  readonly applyCameraPreset?: (presetId: string) => void;
+  readonly savedShots?: readonly StageSavedShotSummary[];
+  readonly applySavedShot?: (shotId: string) => void;
+  readonly lineArtPreview?: boolean;
+  readonly ltLineSettings?: { readonly enabled?: boolean; readonly widthPx?: number; readonly depthEnabled?: boolean; readonly textureLineEnabled?: boolean };
+  readonly ltToneSettings?: { readonly mode?: string; readonly type?: string; readonly opacity?: number };
+  readonly updateLtLineSettings?: (settings: Record<string, unknown>) => void;
+  readonly updateLtToneSettings?: (settings: Record<string, unknown>) => void;
+  readonly transformMode?: "translate" | "rotate" | "scale";
+  readonly setTransformMode?: (mode: "translate" | "rotate" | "scale") => void;
+  readonly groundSelectionDisabledReason?: string | null;
+  readonly surfaceSnapArmed?: boolean;
+  readonly surfaceSnapDisabledReason?: string | null;
+  readonly toggleSurfaceSnap?: () => void;
+  readonly focusSelectionDisabledReason?: string | null;
+  readonly duplicateSelected?: () => void;
+  readonly deleteSelected?: () => void;
+  readonly handlePanelTabChange?: (tab: string) => void;
+  readonly updateSixPassLt?: (settings: unknown) => void;
+  readonly operation?: "insert" | "update";
+  readonly initialScene?: { readonly output?: { readonly sixPassLt?: unknown } };
+  readonly sixPassLtUnavailableReason?: string | null;
+  readonly frozenCut?: boolean;
+  readonly cutWorkId?: string | null;
+  readonly sceneRecoveryError?: string | null;
+  readonly hasCloneFailure?: boolean;
+  readonly readinessState?: { readonly phase?: string; readonly stage?: string };
+  readonly engineRuntime?: { readonly plan?: { readonly status?: string } };
+  readonly hasPendingClone?: boolean;
+  readonly hasPendingSharedCharacter?: boolean;
+  readonly hasFilledOutput?: boolean;
+  readonly setLtEditorSection?: (section: string) => void;
+  readonly sharedStageUpdateBlockedReason?: string | null;
+  readonly error?: string | null;
+  readonly librarySaveNotice?: string | null;
+  readonly placementActive?: boolean;
+  readonly insertBlocked?: boolean;
+  readonly immersiveSceneActive?: boolean;
+  readonly requestUserClose?: () => void;
+  readonly handleSaveToLibrary?: () => void;
+  readonly sharedCharacterCaptureElementIds?: readonly string[];
+  readonly mayApplyEmptySharedStageMutation?: boolean;
+  readonly sixPassLtInsertUnavailableReason?: string | null;
+  readonly handleInsert?: () => void | Promise<void>;
+  readonly sharedStageMutationKind?: StudioBg3dSharedStageMutationKind;
+  readonly sharedStageMaterializationKind?: StudioBg3dSharedStageMaterializationKind;
+  readonly transparentInsert?: boolean;
+  readonly updateBackgroundTransparency?: (transparent: boolean) => void;
+  readonly [key: string]: unknown;
+}
+
+export interface StudioUnifiedStageInspectorProps {
+  readonly h: StudioUnifiedStageHostLike;
+  readonly activeStage: Bg3dShelfStageId;
+  readonly onSelectStage: (stage: Bg3dShelfStageId) => void;
+  readonly wallCutawayConfig?: Bg3dWallCutawayConfig;
+  readonly onToggleWallCutaway?: () => void;
+  readonly activeAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
+  readonly onApplyAtmosphere?: (preset: StudioBg3dWebtoonAtmospherePreset) => void;
+  readonly onBakeToManuscriptCut?: () => void;
+}
+
+export const STAGE_NAV_ITEMS: readonly {
+  readonly id: Bg3dShelfStageId;
+  readonly step: string;
+  readonly ko: string;
+  readonly en: string;
+  readonly icon: typeof Box;
+}[] = [
+  { id: "build", step: "1", ko: "공간·배치", en: "Stage", icon: Box },
+  { id: "pose", step: "2", ko: "캐릭터·포즈", en: "Cast & Pose", icon: UsersRound },
+  { id: "shot", step: "3", ko: "카메라·조명", en: "Camera & Light", icon: Camera },
+  { id: "ink", step: "4", ko: "선화·굽기", en: "Live Ink", icon: PenTool },
+] as const;
+
+export const QUICK_ROOM_TEMPLATES: readonly {
+  readonly id: string;
+  readonly ko: string;
+  readonly en: string;
+  readonly metaKo: string;
+  readonly metaEn: string;
+}[] = [
+  { id: "classroom", ko: "학교 교실", en: "Classroom", metaKo: "학원·청춘 기본", metaEn: "School room" },
+  { id: "cafe", ko: "카페 실내", en: "Cafe Interior", metaKo: "일상 대화 컷", metaEn: "Dialogue set" },
+  { id: "apartment_room", ko: "원룸·침실", en: "Studio Room", metaKo: "주거 실내", metaEn: "Bedroom set" },
+  { id: "office", ko: "오피스·회의실", en: "Modern Office", metaKo: "직장 드라마", metaEn: "Office set" },
+  { id: "alley", ko: "도시 골목길", en: "City Alley", metaKo: "추격·야간 컷", metaEn: "Street alley" },
+  { id: "rooftop", ko: "학교 옥상", en: "School Rooftop", metaKo: "난간·하늘 구도", metaEn: "Rooftop set" },
+] as const;
+
+export const QUICK_CAMERA_ANGLES: readonly {
+  readonly id: string;
+  readonly ko: string;
+  readonly en: string;
+}[] = [
+  { id: "threeQuarter", ko: "반측면 기본", en: "3/4 View" },
+  { id: "front", ko: "정면 아이레벨", en: "Eye Level" },
+  { id: "highAngle", ko: "하이앵글 부감", en: "High Angle" },
+  { id: "lowAngle", ko: "로우앵글 앙각", en: "Low Angle" },
+] as const;
+
+export const HEIGHT_PRESET_CM = [156, 165, 172, 182, 190] as const;

@@ -520,6 +520,9 @@ function parseSurface(tail: readonly string[]): ParsedSurface | null {
     return { dccMode: null, surface: tail[0] };
   }
   if (tail[0] !== "3d") return null;
+  if (tail.length === 2 && tail[1] === "stage") {
+    return { dccMode: null, surface: "bg3d" };
+  }
   if (tail.length === 1 || (tail.length === 2 && tail[1] === "dcc")) {
     return { dccMode: "model", surface: "dcc" };
   }

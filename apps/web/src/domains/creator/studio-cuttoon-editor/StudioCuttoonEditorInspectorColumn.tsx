@@ -15,6 +15,7 @@ import { STUDIO_MOBILE_EDITING_DOCK_UI } from "../studio-mobile-dock-presets-con
 import { StudioMobileEditingDock } from "../studio-mobile-editing-dock-loader";
 import { resolveStudioPathBooleanReasonCode } from "../status-i18n/studio-producer-error-i18n-path-boolean";
 import { studioPathBooleanUnavailableReason } from "../studio-path-boolean";
+import { resolveExtendedBlendUnavailableReason } from "../studio-blend-preview";
 import { canRedoPixelSelectionHistory, canUndoPixelSelectionHistory } from "../studio-pixel-selection-session-history";
 import { StudioPanelResizeHandle } from "../StudioPanelResizeHandle";
 import { useStudioDeferredCommandSearch } from "../useStudioDeferredCommandSearch";
@@ -807,13 +808,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           extendedBlendOpacity={extendedBlendOpacity}
           studioBlendPreview={studioBlendPreview}
           setStudioBlendPreview={setStudioBlendPreview}
-          extendedBlendUnavailableReason={(() => {
-            if (selected?.type !== "image") return "이미지 요소를 선택하세요.";
-            const index = elements.findIndex((element: El) => element.id === selected.id);
-            const below = index > 0 ? elements[index - 1] : undefined;
-            if (below?.type !== "image") return "바로 아래에 이미지 레이어가 있어야 해요.";
-            return null;
-          })()}
+          extendedBlendUnavailableReason={resolveExtendedBlendUnavailableReason(selected, elements)}
           applyExtendedBlendMergeDown={applyExtendedBlendMergeDown}
           setExtendedBlendMode={setExtendedBlendMode}
           setExtendedBlendOpacity={setExtendedBlendOpacity}
