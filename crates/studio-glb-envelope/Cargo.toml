@@ -7,3 +7,7 @@ publish = false
 
 [lib]
 crate-type = ["rlib"]
+
+[[example]]
+name = "browser_shadow"
+crate-type = ["cdylib"]
