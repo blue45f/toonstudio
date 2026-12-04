@@ -1,3 +1,4 @@
+import { tryWasmExpandDihedralSymmetryPoints } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Kaleidoscope(만화경) 대칭 — 기존 "radial"(방사) 대칭자를 확장한다.
  *
@@ -135,6 +136,27 @@ export function getKaleidoscopePoints(points: number[], spec: KaleidoscopeSpec):
   if (points.length === 0) return [points];
   const count = normalizeRadialCount(spec.radialCount);
   const { centerX: cx, centerY: cy, mirror } = spec;
+  if (count <= 32) {
+    const evenLen = points.length & ~1;
+    if (evenLen >= 2) {
+      const wasmExpanded = tryWasmExpandDihedralSymmetryPoints(
+        Float64Array.from(points.slice(0, evenLen)),
+        cx,
+        cy,
+        count,
+        mirror,
+        false,
+      );
+      if (wasmExpanded) {
+        const armCount = mirror ? (count - 1) + count : count - 1;
+        const outArms: number[][] = [points];
+        for (let a = 0; a < armCount; a += 1) {
+          outArms.push(Array.from(wasmExpanded.subarray(a * evenLen, (a + 1) * evenLen)));
+        }
+        return outArms;
+      }
+    }
+  }
 
   const transform = (angleFn: (s: number) => number, reflect: boolean, sMax: number): number[][] => {
     const variations: number[][] = [];

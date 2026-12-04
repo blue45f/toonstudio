@@ -1,3 +1,4 @@
+import { tryWasmColorToAlphaInPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Color to Alpha Engine
  * 크리타/김프 "색상 투명화(Color to Alpha)" — 키 색상과의 채널별 최대 발산도를 알파로 삼아
@@ -86,6 +87,9 @@ export function isIdentityColorToAlpha(p: ColorToAlpha): boolean {
 export function applyColorToAlpha(img: StudioImageDataLike, p: ColorToAlpha): void {
   if (isIdentityColorToAlpha(p)) return;
   const { r: kr, g: kg, b: kb } = hexToRgb(p.keyColor);
+  if (Math.fround(p.strength) === p.strength && tryWasmColorToAlphaInPlace(img.data, kr, kg, kb, p.strength)) {
+    return;
+  }
   const t = Math.min(1, Math.max(0, p.strength / 100));
   // 채널별 "밝은 쪽"/"어두운 쪽" 방향 각각의 분모 — || 1은 도달 불가능한 분기의 방어용(위 설명).
   const drHi = 255 - kr || 1;

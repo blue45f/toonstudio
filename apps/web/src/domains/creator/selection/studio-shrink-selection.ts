@@ -1,3 +1,4 @@
+import { tryWasmShrinkSelectionMask } from "../wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Shrink Selection — CSP `축소 선택(Shrink selection, var 151)` 및
  * `참조 레이어 틈 닫기 자동 선택(Reference-Layer Gap-Closing Auto Select, vars 22/23/459)` 순수 엔진.
@@ -256,6 +257,32 @@ export function computeShrinkSelectionMask(
         holeSeedsMask[i] = 255;
       }
     }
+  }
+
+  const modeCode = targetMode === "transparent" ? 0 : targetMode === "surrounding-color" ? 1 : 2;
+  const packedOpts =
+    (Math.round(colorTol) & 0xff) |
+    ((Math.round(alphaThreshold) & 0xff) << 8) |
+    ((closeGapRadius & 0xff) << 16) |
+    ((modeCode & 0x0f) << 24) |
+    ((options?.cutoutTransparentInteriorHoles ? 1 : 0) << 28);
+  const wasmShrunk = tryWasmShrinkSelectionMask(
+    image.data,
+    lassoMask,
+    (options?.holePolygons?.length ?? 0) > 0 ? holeSeedsMask : null,
+    w,
+    h,
+    packedOpts >>> 0,
+    Math.max(1, Math.floor(options?.minInteriorHoleAreaPx ?? 9)),
+  );
+  if (wasmShrunk) {
+    return {
+      mask: wasmShrunk.mask,
+      width: w,
+      height: h,
+      selectedPixelCount: wasmShrunk.selectedPixelCount,
+      holeCount: wasmShrunk.holeCount,
+    };
   }
 
   // 올가미 테두리 픽셀 추출 및 대표 배경색 샘플링

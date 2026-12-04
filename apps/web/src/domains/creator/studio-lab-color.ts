@@ -1,3 +1,4 @@
+import { tryWasmCielabToSrgbBatch, tryWasmSrgbToCielabBatch } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio CIELAB Color Space Engine & Color Profile Management
  *
@@ -214,3 +215,39 @@ export const DEFAULT_STUDIO_SOFT_PROOF_CONFIG: StudioSoftProofConfig = Object.fr
   showGamutWarning: false,
   gamutWarningColorHex: "#ff007f",
 });
+
+export function rgbaBatchToLabFloat32(rgba: Uint8Array | Uint8ClampedArray): Float32Array {
+  const wasmLab = tryWasmSrgbToCielabBatch(rgba);
+  if (wasmLab) return wasmLab;
+  const pixelCount = Math.floor(rgba.length / 4);
+  const out = new Float32Array(pixelCount * 3);
+  for (let i = 0; i < pixelCount; i += 1) {
+    const lab = rgbToLab(rgba[i * 4]!, rgba[i * 4 + 1]!, rgba[i * 4 + 2]!);
+    out[i * 3] = lab.l;
+    out[i * 3 + 1] = lab.a;
+    out[i * 3 + 2] = lab.b;
+  }
+  return out;
+}
+
+export function labFloat32BatchToRgba(
+  labInterleaved: Float32Array,
+  alphaSrc?: Uint8Array | Uint8ClampedArray | null,
+): Uint8ClampedArray {
+  const wasmRgba = tryWasmCielabToSrgbBatch(labInterleaved, alphaSrc);
+  if (wasmRgba) return wasmRgba;
+  const pixelCount = Math.floor(labInterleaved.length / 3);
+  const out = new Uint8ClampedArray(pixelCount * 4);
+  for (let i = 0; i < pixelCount; i += 1) {
+    const rgb = labToRgb(
+      labInterleaved[i * 3]!,
+      labInterleaved[i * 3 + 1]!,
+      labInterleaved[i * 3 + 2]!,
+    );
+    out[i * 4] = rgb.r;
+    out[i * 4 + 1] = rgb.g;
+    out[i * 4 + 2] = rgb.b;
+    out[i * 4 + 3] = alphaSrc ? (alphaSrc[i * 4 + 3] ?? 255) : 255;
+  }
+  return out;
+}

@@ -1,3 +1,4 @@
+import { tryWasmLassoPolygonMask } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * 둘러싸기(래소) 채우기 — 드래그로 그린 닫힌 경로 안쪽을 채우는 DOM/canvas 무관 엔진 어댑터.
  *
@@ -211,6 +212,22 @@ export function rasterizeStudioLassoFillMask(
   }
   const windingRule = options?.windingRule ?? "even-odd";
   const polygon = normalizePoints(points, options?.rdpEpsilonPx ?? 0);
+  const flatPts = new Float32Array(polygon.length * 2);
+  let exactF32 = true;
+  for (let i = 0; i < polygon.length; i += 1) {
+    const px = polygon[i]!.x;
+    const py = polygon[i]!.y;
+    flatPts[i * 2] = px;
+    flatPts[i * 2 + 1] = py;
+    if (Math.fround(px) !== px || Math.fround(py) !== py) exactF32 = false;
+  }
+  if (exactF32) {
+    const wasmRes = tryWasmLassoPolygonMask(flatPts, width, height, windingRule === "non-zero");
+    if (wasmRes) {
+      for (let i = 0; i < wasmRes.mask.length; i += 1) wasmRes.mask[i] = wasmRes.mask[i]! ? 1 : 0;
+      return wasmRes.mask;
+    }
+  }
   const mask = new Uint8Array(width * height);
   const edges: Array<readonly [number, number, number, number]> = [];
   for (let index = 0; index < polygon.length; index++) {

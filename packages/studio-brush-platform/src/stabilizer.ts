@@ -1,3 +1,5 @@
+import { getStudioBrushWasm64Accelerator } from "./wasm64-brush-kernel-bridge";
+
 import type {
   ModeledSampleIR,
   StabilizerGraphIR,
@@ -27,6 +29,33 @@ export function applyStabilizer(
 ): ModeledSampleIR[] {
   if (config.kind === "none" || config.strength === 0 || samples.length < 3) {
     return [...samples];
+  }
+  const wasmAccel = getStudioBrushWasm64Accelerator();
+  if (
+    wasmAccel &&
+    (config.kind === "ema" || config.kind === "spring") &&
+    Number.isFinite(config.strength) &&
+    samples.every((s) => Number.isFinite(s.x) && Number.isFinite(s.y) && Number.isFinite(s.tMs))
+  ) {
+    try {
+      const packed = new Float64Array(samples.length * 3);
+      for (let i = 0; i < samples.length; i += 1) {
+        const s = samples[i]!;
+        packed[i * 3] = s.x;
+        packed[i * 3 + 1] = s.y;
+        packed[i * 3 + 2] = s.tMs;
+      }
+      const xyOut = wasmAccel.stabilizeStrokeSamples(packed, config.kind, config.strength);
+      if (xyOut.length === samples.length * 2) {
+        return samples.map((s, i) => ({
+          ...s,
+          x: i === samples.length - 1 ? s.x : xyOut[i * 2]!,
+          y: i === samples.length - 1 ? s.y : xyOut[i * 2 + 1]!,
+        }));
+      }
+    } catch {
+      // Fail-Closed: TS 참조 보정기로 즉시 복귀
+    }
   }
   const smoothed =
     config.kind === "ema" ? emaStabilize(samples, config) : springStabilize(samples, config);
