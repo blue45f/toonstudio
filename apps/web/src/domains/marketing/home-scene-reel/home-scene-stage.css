@@ -1,37 +1,32 @@
 /*
- * 홈 히어로 잉크 무대 — 무대 전용 규칙만.
- * 제목·약속 줄·버튼·진행 막대·멈춤 버튼은 기존 home-scene-reel.css가 맡는다(여기 없음).
- *
- * 필요한 토큰(값은 reference-creator-dashboard.css의 .reference-dashboard에 정의. 여기서는 참조만 한다):
- *   --home-stage-paper        원고 용지(따뜻한 미색)
- *   --home-stage-paper-shade  아래에 깔린 종이
- *   --home-stage-ink          먹(선·칠·망점)
- *   --home-stage-desk         책상 = var(--rd-art-scrim)
- * 그 밖에 쓰는 기존 토큰: --color-accent(펜촉·캐럿), --font-sans, --font-serif, --ease-out-expo.
- *
- * 상태(모두 .home-reel 섹션의 data 속성, 기존 HomeSceneReelHero가 이미 붙이는 것 + 하나 추가):
- *   data-reel-running="false"  → 무대 애니메이션 그 자리에서 멈춤(사용자 멈춤·화면 밖·숨은 탭)
- *   data-reel-auto="false"     → 모션 감소·사이트 '차분히': 애니메이션 없음 = 끝 프레임
- * * 장면 SVG 상태: data-state="active" | "backdrop"(4장면 뒤에 깔린 2장면, 끝 프레임 고정)
- *
- * 규칙: SVG 마크업이 곧 끝 프레임. keyframes는 시작 상태만 적는다.
- * 움직이는 속성은 transform·opacity·stroke-dashoffset뿐. transition은 쓰지 않는다.
+ * 홈 히어로 잉크 무대 — 프리즘 조명 + 3D 원근 패럴랙스 스테이지.
+ * 보라색(270~320°) 및 원시 hex/rgb 금지.
  */
 
-/* ------------------------------------------------------------ 무대 바탕 */
+/* ------------------------------------------------------------ 무대 바탕 + 다중 안료 조명 */
 .home-reel__stage {
   --home-stage-guide: color-mix(in oklch, var(--home-stage-paper) 80%, var(--home-stage-ink));
   --home-stage-pencil: color-mix(in oklch, var(--home-stage-paper) 85%, var(--home-stage-ink));
   background:
-    radial-gradient(ellipse at 78% 46%, color-mix(in oklch, var(--home-stage-paper) 12%, var(--home-stage-desk)), transparent 65%),
+    radial-gradient(
+      56rem 42rem at var(--sheen-x, 76%) var(--sheen-y, 44%),
+      color-mix(in oklch, var(--reel-scene-pigment, oklch(0.735 0.175 32)) 26%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      44rem 34rem at 22% 84%,
+      color-mix(in oklch, var(--reel-scene-secondary, oklch(0.8 0.155 72)) 16%, transparent),
+      transparent 64%
+    ),
+    radial-gradient(ellipse at 78% 46%, color-mix(in oklch, var(--home-stage-paper) 14%, var(--home-stage-desk)), transparent 65%),
     var(--home-stage-desk);
   overflow: clip;
-  /* 레일(진행 막대·멈춤) 아래부터 무대. 종이는 레일 밑으로 잘려 들어간다. */
-  clip-path: inset(7.25rem 0 0 0);
+  perspective: var(--stage-perspective, 1120px);
+  clip-path: inset(6.75rem 0 0 0);
 }
 .home-reel__rail { position: relative; z-index: 1; }
 
-/* 원고 한 장 = 1000×1000 좌표. 더미 전체가 −5° 기울어 화면 밖으로 흘러간다. */
+/* 원고 한 장 = 1000×1000 좌표 + 3D 원근 패럴랙스 기울기 */
 .home-reel-sheet {
   position: absolute;
   inset-inline-start: 0.75rem;
@@ -39,16 +34,14 @@
   inline-size: 24rem;
   block-size: 24rem;
   rotate: -5deg;
-  transform-origin: 0 0;
+  transform-origin: 45% 45%;
+  transform-style: preserve-3d;
+  transform:
+    rotateX(var(--tilt-rx, 0deg))
+    rotateY(var(--tilt-ry, 0deg))
+    translate3d(calc(var(--stage-px, 0) * 10px), calc(var(--stage-py, 0) * 7px), 0);
 }
-/*
- * 세로 화면(폰·세로 태블릿): 하단 탭·첫 방문 안내가 글자 자리를 위로 밀어 올리므로, 무대를 레일과 글자 사이
- * 칸(섹션 격자 2행)에만 깐다. 더미의 아래 끝은 늘 제목 위 1.25rem에서 멈춘다(아래 깔린 종이 두 장이 맨 위
- * 종이보다 1rem쯤 더 내려오므로 맨 위 종이는 칸 바닥 2.75rem 위에서 끝난다).
- * 종이 크기는 칸 높이를 따르되, 폰에서는 화면 폭의 86% 아래로 줄이지 않는다. 칸이 낮으면 크기를 지키고 위쪽을
- * 레일 밑으로 더 밀어 넣는다(시안처럼 종이가 오른쪽 밖으로 흘러나가는 구도). 다만 위쪽을 칸 높이 + 4rem 넘게
- * 감추지는 않는다(세로 태블릿에서 장면의 위 칸이 통째로 사라지지 않게). 종이가 화면 폭보다 좁아지면 오른쪽에 붙인다.
- */
+
 @media not ((min-width: 768px) and (min-aspect-ratio: 4/5)) {
   .home-reel__stage {
     grid-row: 2 / 3;
@@ -64,11 +57,7 @@
     block-size: var(--home-reel-sheet-size);
   }
 }
-/*
- * 세로 태블릿(폭 600px 이상 세로 화면): 옆으로 남는 자리가 넉넉하므로 위를 감추지 않는다. 종이는 칸 안에
- * 통째로 들어가는 크기(기울기로 올라가는 오른쪽 위 모서리와 아래 깔린 종이 두 장 몫을 뺀 높이)로 줄이고
- * 오른쪽에 붙인다. 장면의 위 칸·첫 줄 글씨가 레일 밑으로 잘려 들어가지 않는다.
- */
+
 @media (min-width: 600px) and (not ((min-width: 768px) and (min-aspect-ratio: 4/5))) {
   .home-reel-sheet {
     --home-reel-sheet-size: min(100cqh - 4.5rem, 100cqw - 1.5rem);
@@ -78,21 +67,27 @@
 @media (min-width: 768px) and (min-aspect-ratio: 4/5) {
   .home-reel-sheet {
     inset-inline-start: max(46vw, 41rem);
-    inset-block-start: 12.5rem;
-    inline-size: min(100vw - max(46vw, 41rem), 100svh - 12.5rem + 3.75rem);
-    block-size: min(100vw - max(46vw, 41rem), 100svh - 12.5rem + 3.75rem);
+    inset-block-start: 11.75rem;
+    inline-size: min(100vw - max(46vw, 41rem), 100svh - 11.75rem + 3.75rem);
+    block-size: min(100vw - max(46vw, 41rem), 100svh - 11.75rem + 3.75rem);
   }
 }
 .home-reel-desk,
 .home-reel-scene { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
-.home-reel-scene { visibility: hidden; }
+.home-reel-desk {
+  transform: translate3d(calc(var(--stage-px, 0) * -6px), calc(var(--stage-py, 0) * -5px), -22px);
+}
+.home-reel-scene {
+  visibility: hidden;
+  filter: drop-shadow(0 24px 36px color-mix(in oklch, var(--home-stage-desk) 68%, transparent));
+}
 .home-reel-scene:is([data-state="active"], [data-state="backdrop"]) { visibility: visible; }
 .home-reel-scene * { transform-box: view-box; }
 
 /* ------------------------------------------------------------ 칠과 선 */
-.home-reel-desk .home-reel-paper-under2 { fill: color-mix(in oklch, var(--home-stage-paper-shade) 82%, var(--home-stage-ink)); }
+.home-reel-desk .home-reel-paper-under2 { fill: color-mix(in oklch, var(--home-stage-paper-shade) 78%, var(--reel-scene-pigment, var(--home-stage-ink))); }
 .home-reel-desk .home-reel-paper-under { fill: var(--home-stage-paper-shade); }
-.home-reel-desk .home-reel-paper-cast { fill: color-mix(in oklch, var(--home-stage-desk) 72%, transparent); }
+.home-reel-desk .home-reel-paper-cast { fill: color-mix(in oklch, var(--home-stage-desk) 74%, transparent); }
 .home-reel-dot { fill: var(--home-stage-ink); }
 .home-reel-scene .home-reel-paper,
 .home-reel-scene .home-reel-balloon-fill { fill: var(--home-stage-paper); }
@@ -100,7 +95,6 @@
 .home-reel-scene .home-reel-phone { fill: var(--home-stage-ink); }
 .home-reel-scene .home-reel-pencil { fill: none; stroke: var(--home-stage-pencil); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .home-reel-scene .home-reel-knock { fill: var(--home-stage-paper); stroke: var(--home-stage-paper); stroke-linejoin: round; }
-/* 마스크 채널: 흰색 = 보임. 색이 아니라 마스크 값이라 토큰을 쓰지 않는다. */
 .home-reel-scene .home-reel-mk { fill: none; stroke: white; stroke-linecap: butt; }
 .home-reel-scene .home-reel-wipe { fill: white; }
 .home-reel-scene .home-reel-rule { fill: none; stroke: var(--home-stage-ink); stroke-width: 7; stroke-linejoin: miter; }
@@ -108,8 +102,8 @@
 .home-reel-scene .home-reel-cut { fill: none; stroke: var(--home-stage-ink); stroke-width: 5; stroke-linecap: round; }
 .home-reel-scene .home-reel-panel-rule { fill: none; stroke: var(--home-stage-ink); stroke-width: 5; }
 .home-reel-scene .home-reel-slot { fill: none; stroke: var(--home-stage-paper); stroke-width: 4; stroke-linecap: round; }
-.home-reel-scene .home-reel-nib { fill: none; stroke: var(--color-accent); stroke-width: 15; stroke-linecap: round; stroke-dasharray: 0.0001 2; opacity: 0; }
-.home-reel-scene .home-reel-caret { fill: var(--color-accent); opacity: 0; }
+.home-reel-scene .home-reel-nib { fill: none; stroke: var(--reel-scene-pigment, var(--color-accent)); stroke-width: 16; stroke-linecap: round; stroke-dasharray: 0.0001 2; opacity: 0; }
+.home-reel-scene .home-reel-caret { fill: var(--reel-scene-pigment, var(--color-accent)); opacity: 0; }
 .home-reel-scene :is(.home-reel-comp, .home-reel-comp-soft, .home-reel-comp-faint, .home-reel-comp-bold, .home-reel-comp-ink, .home-reel-comp-ink-soft) {
   fill: none; stroke: var(--home-stage-ink); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round;
 }
@@ -119,28 +113,23 @@
 .home-reel-scene .home-reel-t-say { font-family: var(--font-sans); font-weight: 800; font-size: 92px; letter-spacing: -0.02em; fill: var(--home-stage-ink); }
 .home-reel-scene .home-reel-t-script { font-family: var(--font-serif); font-weight: 700; font-size: 42px; fill: var(--home-stage-ink); }
 .home-reel-scene .home-reel-t-num { font-family: var(--font-sans); font-weight: 800; font-size: 30px; fill: var(--home-stage-ink); }
-.home-reel-scene .home-reel-burst { fill: var(--home-stage-ink); opacity: 0; transform-origin: 520px 470px; }
+.home-reel-scene .home-reel-burst { fill: var(--reel-scene-pigment, var(--home-stage-ink)); opacity: 0; transform-origin: 520px 470px; }
 .home-reel-scene .home-reel-a-from { transform: var(--to, none); }
 .home-reel-scene .home-reel-a-out { opacity: 0; }
 
-/* 넓은 화면: 휴대폰 1.4배(설계 1.6배 × 0.875) — 오른쪽으로 잘리지 않게 */
 @media (min-width: 768px) and (min-aspect-ratio: 4/5) {
   .home-reel-scene .home-reel-phone-place { transform: translate(-30px, 0px) scale(0.875); transform-origin: 330px 58px; }
 }
-/* 폰: 휴대폰을 올려 아랫부분이 종이 안에 보이게, 콘티는 레일 밑에 가리지 않게 내린다 */
 @media not ((min-width: 768px) and (min-aspect-ratio: 4/5)) {
   .home-reel-scene .home-reel-phone-place { transform: translate(10px, -560px); }
   .home-reel-scene .home-reel-story-place { transform: translate(0px, 104px); }
 }
-/* 세로 태블릿: 종이 위가 감춰지지 않으니 콘티는 제자리, 휴대폰은 종이 안에 들어오게 줄인다(칸 위아래로 잘리지 않게). */
 @media (min-width: 600px) and (not ((min-width: 768px) and (min-aspect-ratio: 4/5))) {
   .home-reel-scene .home-reel-phone-place { transform: translate(0px, -40px) scale(0.7); transform-origin: 330px 58px; }
   .home-reel-scene .home-reel-story-place { transform: none; }
 }
 
-/* ------------------------------------------------------------ 움직임
- * 지연 = 장면 기준 시각(--d) − 시각 회귀 시험용 시점(--home-reel-seek).
- * --d·--t·--e·--from·--to·--cx·--tm은 생성된 SVG가 요소마다 인라인으로 준다. */
+/* ------------------------------------------------------------ 움직임 */
 .home-reel-scene[data-state="active"] .home-reel-a-draw { stroke-dasharray: 1 1.02; animation: home-reel-k-draw var(--t) var(--e, linear) both; }
 .home-reel-scene[data-state="active"] .home-reel-a-nib { animation: home-reel-k-nib var(--t) var(--e, linear) none; }
 .home-reel-scene[data-state="active"] .home-reel-a-out { animation: home-reel-k-out var(--t) var(--ease-out-expo) both; }
@@ -160,7 +149,6 @@
   animation: home-reel-k-caret var(--tm) var(--e, linear) both, home-reel-k-on var(--t) linear none;
   animation-delay: calc(var(--d) - var(--home-reel-seek, 0ms));
 }
-/* 첫 진입: 진행 막대도 같은 만큼 앞당겨 장면 길이를 맞춘다. 번쩍임은 없다. */
 
 @keyframes home-reel-k-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes home-reel-k-nib { from { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: -1; opacity: 1; } }
@@ -192,6 +180,8 @@
 .home-reel[data-reel-auto="false"] .home-reel-scene *,
 .home-reel-scene[data-state="backdrop"] * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
+  .home-reel-sheet,
+  .home-reel-desk { transform: none !important; }
   .home-reel-scene * { animation: none !important; }
 }
 @media (forced-colors: active) {

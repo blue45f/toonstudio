@@ -1,4 +1,6 @@
-/* 작품 시작 시트(/create) — 밤의 원고 책상 톤 · 분리된 아트워크 프레임과 정돈된 타이포그래피 (2026-11-18). */
+/* 작품 시작 시트(/create) — 프리즘 도메인 안료 + 3D 아틀리에 카드 · 모바일-데스크톱 반응형 정본.
+ * 원시 hex/rgb/hsl 및 보라색(270~320°) 사용 금지.
+ */
 .create-start-page[data-page-container] {
   max-width: var(--site-content-max, var(--layout-content-standard, 82.5rem));
   color: var(--color-fg);
@@ -6,8 +8,8 @@
 
 .create-start-heading,
 :root[data-design-theme] .route-stage .create-start-page > .create-start-heading {
-  margin-bottom: 12px;
-  padding: 2px 0 12px;
+  margin-bottom: 14px;
+  padding: 2px 0 14px;
   border-bottom: 1px solid var(--color-line);
   background: transparent;
   background-image: none;
@@ -16,10 +18,10 @@
 .create-start-heading h1 {
   display: block;
   margin: 0;
-  font-size: clamp(1.375rem, 5vw, 2.25rem);
-  font-weight: 600;
-  line-height: 1.22;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.5rem, 5vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
   word-break: keep-all;
   text-wrap: balance;
 }
@@ -27,7 +29,7 @@
 .create-start-heading > p {
   margin: 6px 0 0;
   color: var(--color-fg-2);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   line-height: 1.5;
   word-break: keep-all;
 }
@@ -48,27 +50,43 @@
   color: var(--color-accent);
 }
 
-/* 두 가지 핵심 시작 카드 — 모바일(<640px)은 단일 열 컴팩트 스택으로 첫 화면에 빠른 진입까지 담는다. */
+/* 두 가지 핵심 시작 카드 — 모바일은 큼직한 비주얼 썸네일 행, 데스크톱은 2열 3D 쇼케이스 카드 */
 .create-start-choice-grid {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 :root[data-design-theme] .route-stage .create-start-choice,
 .create-start-choice {
-  --ink-radius: 16px;
+  --ink-radius: 18px;
+  --choice-pigment: var(--spectrum-pigment-draw, var(--color-accent));
   position: relative;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px;
-  align-items: start;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  align-items: stretch;
+  gap: 14px;
   min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  background: var(--color-panel);
-  box-shadow: none;
-  transition: border-color 180ms var(--ink-ease, ease), background-color 180ms var(--ink-ease, ease);
+  padding: 16px;
+  border: 1px solid color-mix(in oklch, var(--choice-pigment) 38%, var(--color-line));
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 110% at 0% 0%, color-mix(in oklch, var(--choice-pigment) 15%, transparent), transparent 60%),
+    var(--color-panel);
+  box-shadow:
+    inset 0 1.5px 0 color-mix(in oklch, var(--choice-pigment) 55%, transparent),
+    0 14px 32px -20px color-mix(in oklch, var(--color-fg) 18%, transparent);
+  transition:
+    border-color 180ms var(--ink-ease, ease),
+    background-color 180ms var(--ink-ease, ease);
+}
+
+.create-start-choice-drawing {
+  --choice-pigment: var(--spectrum-pigment-draw, oklch(0.715 0.165 28));
+}
+
+.create-start-choice-story {
+  --choice-pigment: var(--spectrum-pigment-character, oklch(0.79 0.158 72));
 }
 
 :root[data-design-theme] .route-stage .create-start-preset-card {
@@ -78,22 +96,43 @@
 }
 
 .create-start-choice:hover {
-  border-color: var(--color-line-strong);
-  background: color-mix(in oklch, var(--color-panel) 84%, var(--color-card));
+  border-color: var(--choice-pigment);
+  background:
+    radial-gradient(120% 110% at 0% 0%, color-mix(in oklch, var(--choice-pigment) 20%, transparent), transparent 62%),
+    color-mix(in oklch, var(--color-panel) 84%, var(--color-card));
 }
 
 .create-start-choice-copy {
+  position: relative;
+  z-index: 1;
   display: flex;
   min-width: 0;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
 
 .create-start-choice-text {
   display: grid;
   gap: 6px;
   min-width: 0;
+}
+
+.create-start-choice-pill {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--choice-pigment) 44%, var(--color-line));
+  background: color-mix(in oklch, var(--choice-pigment) 14%, var(--color-card));
+  color: var(--color-fg);
+  font-family: var(--font-display, monospace);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  word-break: keep-all;
 }
 
 .create-start-choice-kind {
@@ -115,10 +154,10 @@
 
 .create-start-choice h2 {
   margin: 0;
-  font-size: 1.3125rem;
-  line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 1.35rem;
+  line-height: 1.28;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--color-fg);
   word-break: keep-all;
 }
@@ -127,20 +166,21 @@
   margin: 0;
   color: var(--color-fg-2);
   font-size: 0.875rem;
-  line-height: 1.55;
+  line-height: 1.52;
   word-break: keep-all;
 }
 
 .create-start-choice-media {
   display: block;
   position: relative;
-  width: 56px;
-  height: 56px;
-  min-height: 56px;
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
+  z-index: 1;
+  width: 96px;
+  min-height: 96px;
+  border: 1px solid color-mix(in oklch, var(--choice-pigment) 34%, var(--color-line));
+  border-radius: 14px;
   background: var(--color-canvas);
   overflow: clip;
+  box-shadow: 0 12px 26px -14px color-mix(in oklch, var(--color-fg) 28%, transparent);
 }
 
 .create-start-choice-art {
@@ -148,13 +188,19 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 32%;
+  object-position: center 36%;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 작은 조작 옆 표지는 선 아이콘 하나(그림 아이콘·그림자 없음). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .create-start-choice:hover .create-start-choice-art {
+    transform: scale(1.06);
+  }
+}
+
 .create-start-line-icon {
   flex-shrink: 0;
-  color: var(--color-fg-2);
+  color: var(--color-accent);
 }
 
 .create-start-choice-action {
@@ -163,19 +209,24 @@
   justify-content: space-between;
   gap: 12px;
   width: fit-content;
-  min-width: 160px;
+  min-width: 164px;
   max-width: 100%;
   min-height: 48px;
-  padding: 10px 16px;
+  padding: 10px 18px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 11px;
   background: var(--color-accent);
   color: var(--color-on-accent);
-  font-size: 0.875rem;
-  font-weight: 600;
+  box-shadow: 0 10px 24px -12px color-mix(in oklch, var(--color-accent) 55%, transparent);
+  font-size: 0.9rem;
+  font-weight: 700;
   text-align: start;
   overflow-wrap: anywhere;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    scale 120ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .create-start-choice-action:hover:not(:disabled) {
@@ -183,20 +234,21 @@
 }
 
 .create-start-choice-action:active:not(:disabled) {
-  transform: scale(0.98);
+  scale: 0.975;
 }
 
-/* 주 행동은 "바로 그리기"(그림 카드) 하나. 이야기 카드는 외곽선 보조로 두어 화면의 채운 강조를 하나로 유지한다. */
+/* 이야기 카드는 마리골드 테두리 보조 버튼으로 위계를 지킨다. */
 .create-start-choice-story .create-start-choice-action {
-  border-color: var(--color-line-strong);
+  border-color: color-mix(in oklch, var(--choice-pigment) 52%, var(--color-line-strong));
   background: var(--color-card);
   color: var(--color-fg);
-  font-weight: 500;
+  box-shadow: none;
+  font-weight: 650;
 }
 
 .create-start-choice-story .create-start-choice-action:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  background: var(--color-raised);
+  border-color: var(--choice-pigment);
+  background: color-mix(in oklch, var(--choice-pigment) 14%, var(--color-raised));
   color: var(--color-fg);
 }
 
@@ -230,9 +282,11 @@
 .create-start-recent {
   min-width: 0;
   padding: 10px 14px;
-  border: 1px solid var(--color-line);
-  border-radius: 12px;
-  background: var(--color-panel);
+  border: 1px solid color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-accent)) 36%, var(--color-line));
+  border-radius: 14px;
+  background:
+    radial-gradient(90% 90% at 0% 50%, color-mix(in oklch, var(--spectrum-pigment-collab, var(--color-accent)) 12%, transparent), transparent 62%),
+    var(--color-panel);
 }
 
 .create-start-recent-link {
@@ -244,11 +298,11 @@
 
 .create-start-recent-link > img,
 .create-start-recent-placeholder {
-  width: 40px;
-  height: 44px;
+  width: 42px;
+  height: 46px;
   flex-shrink: 0;
   border: 1px solid var(--color-line);
-  border-radius: 8px;
+  border-radius: 9px;
   object-fit: cover;
 }
 
@@ -258,7 +312,7 @@
   background: var(--color-card);
   color: var(--color-accent);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .create-start-recent-copy {
@@ -276,8 +330,8 @@
 .create-start-recent-copy strong {
   word-break: keep-all;
   overflow-wrap: break-word;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 650;
   line-height: 1.4;
 }
 
@@ -286,9 +340,9 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  color: var(--color-fg-2);
+  color: var(--color-accent);
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 650;
 }
 
 .create-start-secondary {
@@ -302,19 +356,19 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border: 1px solid var(--color-line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--color-panel);
   color: var(--color-fg);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   overflow-wrap: anywhere;
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
 
 .create-start-secondary a:hover {
-  border-color: var(--color-line-strong);
+  border-color: var(--color-accent);
   background: var(--color-raised);
 }
 
@@ -328,13 +382,13 @@
 .create-start-secondary svg,
 .create-start-recent svg {
   flex-shrink: 0;
-  color: var(--color-fg-3);
+  color: var(--color-fg-2);
 }
 
 .create-start-section-nav {
   display: grid;
   gap: 8px;
-  margin-top: 32px;
+  margin-top: 28px;
   padding-top: 20px;
   border-top: 1px solid var(--color-line);
 }
@@ -346,12 +400,12 @@
   justify-content: space-between;
   gap: 12px;
   border: 1px solid var(--color-line);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 12px 16px;
   color: var(--color-fg-2);
   background: var(--color-panel);
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
   transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
 
@@ -366,7 +420,6 @@
   color: var(--color-fg-3);
 }
 
-/* 터치 최소 영역(44px)을 보장하되 !important로 하위 컴팩트 조작부를 강제 팽창시키지 않는다. */
 .create-start-page :where(a, button, summary) {
   min-height: 44px;
   scroll-margin-block: 96px;
@@ -377,7 +430,7 @@
 
 @media (hover: none) {
   .create-start-choice:hover {
-    border-color: var(--color-line);
+    border-color: color-mix(in oklch, var(--choice-pigment) 38%, var(--color-line));
     background: var(--color-panel);
   }
   .create-start-secondary a:hover,
@@ -395,12 +448,12 @@
 @media (min-width: 640px) {
   .create-start-heading,
   :root[data-design-theme] .route-stage .create-start-page > .create-start-heading {
-    margin-bottom: 24px;
-    padding: 4px 0 20px;
+    margin-bottom: 22px;
+    padding: 4px 0 18px;
   }
 
   .create-start-heading > p {
-    margin-top: 10px;
+    margin-top: 8px;
     font-size: 0.9375rem;
     line-height: 1.6;
   }
@@ -412,23 +465,22 @@
 
   :root[data-design-theme] .route-stage .create-start-choice,
   .create-start-choice {
-    grid-template-columns: minmax(0, 1.12fr) minmax(156px, 0.88fr);
+    grid-template-columns: minmax(0, 1.08fr) minmax(168px, 0.92fr);
     align-items: stretch;
-    min-height: 224px;
-    padding: 20px;
-    gap: 16px;
-    border-radius: 16px;
+    min-height: 236px;
+    padding: 22px;
+    gap: 18px;
+    border-radius: 20px;
   }
 
   .create-start-choice-media {
-    display: block;
     width: auto;
     height: auto;
-    min-height: 124px;
+    min-height: 150px;
   }
 
   .create-start-choice h2 {
-    font-size: 1.5rem;
+    font-size: 1.55rem;
   }
 
   .create-start-section-nav {
@@ -443,14 +495,14 @@
   }
 
   .create-start-choice {
-    grid-template-columns: minmax(0, 1.12fr) minmax(210px, 0.88fr);
-    min-height: 248px;
-    padding: 24px;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1.05fr) minmax(224px, 0.95fr);
+    min-height: 264px;
+    padding: 26px;
+    gap: 22px;
   }
 
   .create-start-choice h2 {
-    font-size: 1.75rem;
+    font-size: 1.8rem;
   }
 
   .create-start-choice-description {
@@ -458,8 +510,8 @@
   }
 
   .create-start-choice-action {
-    min-width: 184px;
-    padding: 10px 18px;
+    min-width: 188px;
+    padding: 11px 20px;
     font-size: 0.9375rem;
   }
 
@@ -489,15 +541,16 @@
   }
 }
 
-@media (max-width: 359px) {
+@media (max-width: 419px) {
   .create-start-choice {
     grid-template-columns: minmax(0, 1fr);
-    padding: 14px;
+    padding: 16px;
   }
 
   .create-start-choice-media {
     order: -1;
-    height: 120px;
+    width: 100%;
+    height: 148px;
   }
 
   .create-start-secondary {
@@ -511,6 +564,7 @@
   .create-start-page *::after {
     animation: none !important;
     transition: none !important;
+    scale: none !important;
   }
 }
 
@@ -525,6 +579,7 @@
   .create-start-choice,
   .create-start-choice-media,
   .create-start-choice-action,
+  .create-start-choice-pill,
   .create-start-recent,
   .create-start-secondary a,
   .create-start-section-nav a {

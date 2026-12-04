@@ -1,13 +1,13 @@
 /*
- * 홈 첫 화면 장면 릴.
+ * 홈 첫 화면 장면 릴 — 프리즘 아티스트 안료 무대 + 3D 원근 스테이지.
  * 무대(책상) 위 글자는 테마와 무관해야 하므로 홈 대시보드의 미디어 전용 토큰
- * (--rd-on-art, --rd-art-scrim)만 쓴다. 주 행동 색만 테마 악센트를 따른다.
+ * (--rd-on-art, --rd-art-scrim)만 쓴다. 보라색(270~320°) 사용 금지.
  */
 .home-reel {
   --home-reel-on: var(--rd-on-art);
   --home-reel-shade: var(--rd-art-scrim);
-  /* 글줄과 장면 줄의 왼쪽·오른쪽 끝을 사이트 머리의 안쪽 폭(--site-content-max)에 맞춘다.
-     무대 그림만 화면 끝까지 흐르고, 넓은 화면에서도 로고와 제목이 같은 세로선에 선다. */
+  --reel-scene-pigment: oklch(0.735 0.175 32);
+  --reel-scene-secondary: oklch(0.8 0.155 72);
   --home-reel-page-gutter: var(--site-page-gutter, var(--layout-gutter, 1rem));
   --home-reel-content-max: var(--site-content-max, var(--layout-content-standard, 82.5rem));
   --home-reel-gutter: max(
@@ -21,15 +21,35 @@
   isolation: isolate;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  min-block-size: max(34rem, 100svh);
+  min-block-size: max(35rem, 100svh);
   margin-block-start: calc(-1 * var(--home-reel-header));
-  padding-block-start: calc(var(--home-reel-header) + 0.75rem);
+  padding-block-start: calc(var(--home-reel-header) + 0.85rem);
   overflow: clip;
   color: var(--home-reel-on);
   background: var(--home-reel-shade);
 }
 
-/* 배경 원고 무대(home-scene-stage.css가 그림을 맡는다). 글자 자리는 늘 책상 색이라 스크림이 필요 없다. */
+/* 4대 장면별 생동감 있는 OKLCH 아티스트 안료 조명 (Zero-Violet) */
+.home-reel[data-reel-scene="draw"] {
+  --reel-scene-pigment: oklch(0.735 0.175 32);
+  --reel-scene-secondary: oklch(0.8 0.155 72);
+}
+
+.home-reel[data-reel-scene="panel"] {
+  --reel-scene-pigment: oklch(0.8 0.16 72);
+  --reel-scene-secondary: oklch(0.735 0.175 32);
+}
+
+.home-reel[data-reel-scene="story"] {
+  --reel-scene-pigment: oklch(0.77 0.155 158);
+  --reel-scene-secondary: oklch(0.79 0.135 198);
+}
+
+.home-reel[data-reel-scene="finish"] {
+  --reel-scene-pigment: oklch(0.755 0.145 238);
+  --reel-scene-secondary: oklch(0.77 0.155 158);
+}
+
 .home-reel__stage {
   position: absolute;
   inset: 0;
@@ -38,8 +58,8 @@
 
 .home-reel__rail {
   display: flex;
-  align-items: flex-start;
-  gap: 0.25rem;
+  align-items: center;
+  gap: 0.5rem;
   padding-inline: var(--home-reel-gutter);
 }
 
@@ -47,22 +67,45 @@
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.375rem;
+  gap: 0.5rem;
   min-inline-size: 0;
 }
 
 .home-reel__scene {
+  --tab-pigment: oklch(0.735 0.175 32);
   position: relative;
   display: block;
   padding: 0;
-  border: 0;
-  border-radius: 0.375rem;
-  background: transparent;
+  border: 1px solid color-mix(in oklch, var(--home-reel-on) 14%, transparent);
+  border-radius: 0.875rem;
+  background: color-mix(in oklch, var(--home-reel-shade) 72%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
+  overflow: hidden;
   touch-action: manipulation;
+  transition:
+    border-color var(--motion-fast, 140ms) ease,
+    background-color var(--motion-fast, 140ms) ease,
+    scale var(--motion-press, 110ms) var(--ease-out-expo);
+}
+
+.home-reel__scene[data-scene-tab="draw"] { --tab-pigment: oklch(0.735 0.175 32); }
+.home-reel__scene[data-scene-tab="panel"] { --tab-pigment: oklch(0.8 0.16 72); }
+.home-reel__scene[data-scene-tab="story"] { --tab-pigment: oklch(0.77 0.155 158); }
+.home-reel__scene[data-scene-tab="finish"] { --tab-pigment: oklch(0.755 0.145 238); }
+
+.home-reel__scene[data-state="active"] {
+  border-color: color-mix(in oklch, var(--tab-pigment) 68%, var(--home-reel-on));
+  background: color-mix(in oklch, var(--tab-pigment) 18%, var(--home-reel-shade));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--home-reel-on) 16%, transparent);
+}
+
+.home-reel__scene:active {
+  scale: 0.98;
 }
 
 .home-reel__scene:focus-visible {
@@ -73,16 +116,15 @@
 .home-reel__bar {
   position: absolute;
   inset: 0 0 auto;
-  block-size: 3px;
+  block-size: 3.5px;
   overflow: hidden;
-  border-radius: 3px;
-  background: color-mix(in oklch, var(--home-reel-on) 28%, transparent);
+  background: color-mix(in oklch, var(--home-reel-on) 20%, transparent);
 }
 
 .home-reel__fill {
   position: absolute;
   inset: 0;
-  background: var(--home-reel-on);
+  background: var(--tab-pigment);
   transform: scaleX(0);
   transform-origin: left center;
 }
@@ -95,14 +137,10 @@
   animation: home-reel-fill var(--home-reel-scene-ms, 5600ms) linear forwards;
 }
 
-/* 화면 밖·숨은 탭·사용자가 멈춘 동안에는 진행을 그 자리에 세운다.
-   위 animation 단축 속성(특이도 0,5,0)을 이겨야 하므로 같은 꼴 + 상태 속성으로 쓴다. */
 .home-reel[data-reel-running="false"] .home-reel__scene[data-state="active"] .home-reel__fill { animation-play-state: paused; }
 
-/* 키보드로 장면 막대를 살피는 동안에는 장면이 저절로 넘어가지 않는다. */
 .home-reel[data-reel-auto="true"] .home-reel__scenes:has(:focus-visible) .home-reel__scene[data-state="active"] .home-reel__fill { animation-play-state: paused; }
 
-/* 자동 전환을 쓰지 않는 방문자에게는 지금 장면의 막대를 가득 채워 위치만 알린다. */
 .home-reel[data-reel-auto="false"] .home-reel__scene[data-state="active"] .home-reel__fill { transform: scaleX(1); }
 
 @keyframes home-reel-fill {
@@ -116,20 +154,26 @@
   justify-content: center;
   gap: 0.25rem;
   min-block-size: 3.125rem;
-  padding: 0.5rem 0.125rem 0.25rem;
-  color: color-mix(in oklch, var(--home-reel-on) 82%, var(--home-reel-shade));
+  padding: 0.55rem 0.25rem 0.35rem;
+  color: color-mix(in oklch, var(--home-reel-on) 84%, var(--home-reel-shade));
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.3;
   text-align: center;
 }
-.home-reel__label > svg { flex: none; }
-.home-reel__label > span { overflow-wrap: anywhere; word-break: keep-all; }
+
+.home-reel__label > svg {
+  flex: none;
+  color: var(--tab-pigment);
+}
+
+.home-reel__label > span {
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
 
 .home-reel__scene[data-state="active"] .home-reel__label {
   color: var(--home-reel-on);
-  background: color-mix(in oklch, var(--home-reel-on) 10%, var(--home-reel-shade));
-  border-radius: 0 0 0.375rem 0.375rem;
 }
 
 @media (min-width: 768px) {
@@ -137,36 +181,38 @@
     flex-direction: row;
     justify-content: flex-start;
     gap: 0.5rem;
-    padding-inline: 0.75rem;
+    padding-inline: 0.875rem;
     font-size: 0.875rem;
     text-align: start;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .home-reel__scene:hover .home-reel__label { color: var(--home-reel-on); }
+  .home-reel__scene:hover {
+    border-color: color-mix(in oklch, var(--tab-pigment) 54%, transparent);
+  }
+  .home-reel__scene:hover .home-reel__label {
+    color: var(--home-reel-on);
+  }
 }
 
 .home-reel__copy {
   grid-row: 3;
-  /* 글줄 폭은 42rem으로 고정하고, 좌우 여백(머리 정렬선까지의 거리)은 그 바깥에 더한다. */
-  max-inline-size: calc(42rem + 2 * var(--home-reel-gutter));
+  max-inline-size: calc(43rem + 2 * var(--home-reel-gutter));
   padding: 0 var(--home-reel-gutter) max(1.75rem, calc(env(safe-area-inset-bottom) + 1.25rem));
-  /* 하단 탭(불투명 면)이 있는 폭에서는 탭 높이만큼 더 올린다. 탭이 없으면 변수는 0이다. */
   padding-block-end: max(1.75rem, calc(env(safe-area-inset-bottom) + 1.25rem), calc(var(--site-bottom-tabs-height, 0px) + 1.25rem));
 }
 
 .home-reel__title {
   margin: 0;
-  font-size: clamp(2.5rem, 9.4vw + 0.35rem, 5.25rem);
+  font-size: clamp(2.5rem, 9.2vw + 0.35rem, 5.35rem);
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.08;
   letter-spacing: -0.04em;
   word-break: keep-all;
   text-wrap: balance;
 }
 
-/* 줄 단위 마스크 리빌: 글자가 아래에서 올라온다. 주 행동은 기다리지 않고 바로 보인다. */
 .home-reel__line {
   display: block;
   overflow: hidden;
@@ -175,14 +221,17 @@
 
 .home-reel__line > span { display: block; }
 
-.home-reel__line--accent > span { color: var(--color-accent); }
+.home-reel__line--accent > span {
+  color: var(--reel-scene-pigment);
+  transition: color 280ms var(--ease-out-expo);
+}
 
 .home-reel__promise {
-  margin: 1rem 0 0;
+  margin: 0.875rem 0 0;
   max-inline-size: 34rem;
-  color: color-mix(in oklch, var(--home-reel-on) 86%, transparent);
-  font-size: clamp(1rem, 2.4vw + 0.4rem, 1.25rem);
-  line-height: 1.55;
+  color: color-mix(in oklch, var(--home-reel-on) 88%, transparent);
+  font-size: clamp(1rem, 2.2vw + 0.4rem, 1.25rem);
+  line-height: 1.5;
   word-break: keep-all;
 }
 
@@ -190,7 +239,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 1.125rem;
+  gap: 0.625rem 0.875rem;
   margin-block-start: 1.5rem;
 }
 
@@ -201,18 +250,25 @@
   justify-content: center;
   gap: 0.625rem;
   min-block-size: 3.5rem;
-  padding-inline: 1.625rem;
+  padding-inline: 1.75rem;
   border-radius: 1rem;
+  border: 1px solid color-mix(in oklch, var(--home-reel-on) 18%, var(--color-accent));
   background: var(--color-accent);
   color: var(--color-on-accent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--home-reel-on) 28%, transparent),
+    0 14px 32px -12px color-mix(in oklch, var(--color-accent) 62%, transparent);
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
   touch-action: manipulation;
-  transition: scale var(--motion-press, 110ms) var(--ease-out-expo), background-color var(--motion-fast, 140ms) ease;
+  transition:
+    scale var(--motion-press, 110ms) var(--ease-out-expo),
+    translate var(--motion-fast, 140ms) var(--ease-out-expo),
+    background-color var(--motion-fast, 140ms) ease,
+    box-shadow var(--motion-fast, 140ms) ease;
 }
 
-/* 이어 할 회차가 있으면 그 작품이 주 행동이다. 새 원고와 둘러보기는 항상 함께 둔다. */
 .home-reel__resume { flex: 0 0 100%; min-inline-size: 0; }
 
 .home-reel .home-reel__resume-link {
@@ -223,9 +279,9 @@
   gap: 0.75rem;
   min-block-size: 3.5rem;
   padding: 0.625rem 0.875rem;
-  border: 1px solid var(--color-accent);
+  border: 1px solid var(--reel-scene-pigment);
   border-radius: 1rem;
-  background: color-mix(in oklch, var(--color-accent) 12%, var(--home-reel-shade));
+  background: color-mix(in oklch, var(--reel-scene-pigment) 16%, var(--home-reel-shade));
   color: var(--home-reel-on);
   text-decoration: none;
 }
@@ -257,13 +313,13 @@
   flex: 0 1 auto;
   justify-content: flex-start;
   min-block-size: 2.75rem;
-  padding-inline: 0.25rem;
-  border-radius: 0;
-  background: transparent;
+  padding-inline: 0.875rem;
+  border-radius: 0.875rem;
+  border-color: color-mix(in oklch, var(--home-reel-on) 24%, transparent);
+  background: color-mix(in oklch, var(--home-reel-shade) 72%, transparent);
+  box-shadow: none;
   color: var(--home-reel-on);
   font-size: 1rem;
-  text-decoration: underline;
-  text-underline-offset: 0.3125rem;
 }
 .home-reel .home-reel__actions:has(.home-reel__resume) .home-reel__browse { margin-inline: 0; }
 
@@ -281,16 +337,27 @@
 .home-reel__browse {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   margin-inline: auto;
-  padding-inline: 0.25rem;
+  min-block-size: 3.25rem;
+  padding-inline: 1.25rem;
+  border-radius: 0.95rem;
+  border: 1px solid color-mix(in oklch, var(--home-reel-on) 22%, transparent);
+  background: color-mix(in oklch, var(--home-reel-shade) 68%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: var(--home-reel-on);
-  font-size: 1rem;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklch, var(--home-reel-on) 42%, transparent);
-  text-underline-offset: 0.3125rem;
+  font-size: 0.96875rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color var(--motion-fast, 140ms) ease,
+    background-color var(--motion-fast, 140ms) ease,
+    scale var(--motion-press, 110ms) var(--ease-out-expo);
 }
 
-/* 새 작품을 저장하지 못했을 때만 나온다. 어두운 판 위에 올려 어느 장면에서도 읽힌다. */
+.home-reel__browse:active { scale: 0.98; }
+
 .home-reel__notice {
   display: grid;
   gap: 0.25rem;
@@ -324,56 +391,77 @@
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  margin-inline-end: -0.5rem;
-  border: 0;
+  border: 1px solid color-mix(in oklch, var(--home-reel-on) 22%, transparent);
   border-radius: 999px;
-  /* 밝은 장면 위에서도 글리프가 묻히지 않게 어두운 칩 바탕을 깐다. */
-  background: color-mix(in oklch, var(--home-reel-shade) 72%, transparent);
+  background: color-mix(in oklch, var(--home-reel-shade) 76%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: var(--home-reel-on);
   cursor: pointer;
   touch-action: manipulation;
-  transition: color var(--motion-fast, 140ms) ease, background-color var(--motion-fast, 140ms) ease;
+  transition:
+    color var(--motion-fast, 140ms) ease,
+    border-color var(--motion-fast, 140ms) ease,
+    background-color var(--motion-fast, 140ms) ease,
+    scale var(--motion-press, 110ms) var(--ease-out-expo);
 }
 
-/* 첫 방문 안내는 탭 위 기준선(--site-float-base)에 선다(studio-overlay-stacking.css). 그 위로 주 행동을 올려 가리지 않게 한다. */
+.home-reel__pause:active { scale: 0.96; }
+
 :root:has([data-studio-beta-notice-surface="home"]) .home-reel__copy {
   padding-block-end: calc(max(var(--site-float-base, 1rem), var(--service-status-overlay-clearance, 0px)) + var(--first-run-notice-height, 3.5rem) + 1rem);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .home-reel .home-reel__start:hover { background: color-mix(in oklch, var(--color-accent) 90%, var(--color-on-accent)); }
+  .home-reel .home-reel__start:hover {
+    translate: 0 -2px;
+    background: color-mix(in oklch, var(--color-accent) 90%, var(--color-on-accent));
+  }
   .home-reel__resume-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
   .home-reel__start:hover > svg { translate: 3px 0; }
-  .home-reel__browse:hover { text-decoration-color: var(--home-reel-on); }
-  .home-reel__pause:hover { background: color-mix(in oklch, var(--home-reel-shade) 88%, transparent); }
+  .home-reel__browse:hover {
+    border-color: color-mix(in oklch, var(--reel-scene-pigment) 64%, var(--home-reel-on));
+    background: color-mix(in oklch, var(--reel-scene-pigment) 16%, var(--home-reel-shade));
+  }
+  .home-reel__pause:hover {
+    border-color: var(--reel-scene-pigment);
+    background: color-mix(in oklch, var(--reel-scene-pigment) 20%, var(--home-reel-shade));
+  }
 }
 
-/* 가로로 넓은 화면: 글자는 왼쪽 아래에, 그림의 주인공은 오른쪽에 둔다. */
 @media (min-width: 768px) and (min-aspect-ratio: 4/5) {
   .home-reel__copy { padding-block-end: calc(var(--site-bottom-tabs-height, 0px) + clamp(2.5rem, 7vh, 4.5rem)); }
   .home-reel .home-reel__start { flex: 0 0 auto; }
   .home-reel__browse { margin-inline: 0; }
-
-  /* 넓은 화면에서는 첫 방문 안내가 오른쪽 아래 카드라 글자 영역과 겹치지 않는다. */
   :root:has([data-studio-beta-notice-surface="home"]) .home-reel__copy { padding-block-end: calc(var(--site-bottom-tabs-height, 0px) + clamp(2.5rem, 7vh, 4.5rem)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .home-reel__scene,
   .home-reel__label,
+  .home-reel__line--accent > span,
   .home-reel__start,
-  .home-reel__start > svg { transition: none; }
+  .home-reel__start > svg,
+  .home-reel__browse,
+  .home-reel__pause { transition: none; }
 
   .home-reel__line > span,
   .home-reel__promise { animation: none; }
 
-  .home-reel__start:active { scale: none; }
+  .home-reel__scene:active,
+  .home-reel__start:active,
+  .home-reel__browse:active,
+  .home-reel__pause:active { scale: none; }
 }
 
 @media (forced-colors: active) {
   .home-reel { background: Canvas; color: CanvasText; }
+  .home-reel__scene,
+  .home-reel__browse,
+  .home-reel__pause { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; backdrop-filter: none; }
   .home-reel__bar { background: GrayText; }
   .home-reel__fill { background: Highlight; }
-  .home-reel__start { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  .home-reel__start { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; box-shadow: none; }
   .home-reel__line--accent > span { color: inherit; }
   .home-reel .home-reel__resume-link { border-color: LinkText; background: Canvas; color: LinkText; }
   .home-reel__resume-icon { background: Highlight; color: HighlightText; }

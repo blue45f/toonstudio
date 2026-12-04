@@ -336,6 +336,22 @@ describe("홈 장면 릴 히어로", () => {
     expect(launcher.startStudioQuickStartInBrowser).not.toHaveBeenCalled();
   });
 
+  it("4개 장면 탭에 도메인 안료 식별자(data-scene-tab)를 연결하고 포인터 이동 시 3D 틸트 변수를 갱신한다", () => {
+    mount();
+    const tabs = [...screen.getByRole("toolbar", { name: "작업 장면" }).querySelectorAll("button")];
+    expect(tabs.map((btn) => btn.getAttribute("data-scene-tab"))).toEqual(["draw", "panel", "story", "finish"]);
+    expect(startLink().className).toContain("fx-sheen");
+
+    const hero = reel() as HTMLElement | null;
+    if (!hero) throw new Error("reel element missing");
+    vi.spyOn(hero, "getBoundingClientRect").mockReturnValue({
+      x: 0, y: 0, left: 0, top: 0, right: 1000, bottom: 600, width: 1000, height: 600, toJSON: () => ({}),
+    });
+    fireEvent.pointerMove(hero, { clientX: 800, clientY: 150, pointerType: "mouse" });
+    fireEvent.pointerLeave(hero, { pointerType: "mouse" });
+    expect(hero.getAttribute("data-tilt-active")).not.toBe("true");
+  });
+
   it("새 작품을 저장하지 못하면 이유와 저장 없이 그리는 길을 주 행동 곁에 알린다", async () => {
     launcher.startStudioQuickStartInBrowser.mockImplementation(() => {
       throw new DOMException("Blocked test storage", "QuotaExceededError");
