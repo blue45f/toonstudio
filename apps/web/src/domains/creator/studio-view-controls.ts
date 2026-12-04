@@ -377,10 +377,14 @@ export function planStudioViewZoomGestureFrame(
   const clientY = Number.isFinite(input.clientY) ? input.clientY : originClientY;
   const translateX = clientX - originClientX;
   const translateY = clientY - originClientY;
-  const maximumScrollLeft = Math.max(0, baseWidth * scale - viewportWidth);
+  const scaledWidth = baseWidth * scale;
+  const maximumScrollLeft = Math.max(0, scaledWidth - viewportWidth);
+  // The zoom host uses mx-auto in the real layout. Match its centered position
+  // while the document fits so clearing the compositor transform cannot snap it.
+  const centeredLeft = Math.max(0, (viewportWidth - scaledWidth) / 2);
   const maximumScrollTop = Math.max(0, baseHeight * scale - viewportHeight);
   const targetScrollLeft = clampFinite(
-    originX * scale - (clientX - wrapLeft),
+    centeredLeft + originX * scale - (clientX - wrapLeft),
     0,
     maximumScrollLeft
   );
@@ -393,7 +397,7 @@ export function planStudioViewZoomGestureFrame(
   const naturalTop = baseTop + originY * (1 - scale) + translateY;
   return {
     scale,
-    translateX: translateX + wrapLeft - targetScrollLeft - naturalLeft,
+    translateX: translateX + wrapLeft + centeredLeft - targetScrollLeft - naturalLeft,
     translateY: translateY + wrapTop - targetScrollTop - naturalTop,
     targetScrollLeft,
     targetScrollTop,
