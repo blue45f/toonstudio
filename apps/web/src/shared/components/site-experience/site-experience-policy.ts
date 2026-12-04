@@ -16,7 +16,7 @@ function normalizedExperiencePath(pathname: string): string {
 /** Editors and administrative tools never inherit promotional chrome or effects. */
 export function supportsSiteExperience(pathname: string): boolean {
   const path = normalizedExperiencePath(pathname);
-  return !/^\/title\/[^/]+\/read\/\d+$/u.test(path) && !/^\/(?:studio|shaper|brush-lab|music|production|admin|auth)(?:\/|$)/u.test(path);
+  return !/^\/title\/[^/]+\/read\/\d+$/u.test(path) && !/^\/(?:studio|shaper|brush-lab|music|production|admin|auth|ai|login|signup)(?:\/|$)/u.test(path);
 }
 
 const STUDIO_ROUTE_GUIDE_PATHS = new Set([
@@ -31,19 +31,19 @@ const STUDIO_ROUTE_GUIDE_PATHS = new Set([
  * site-experience-policy.test.ts 가 라우터 정의와 양방향으로 맞는지 확인한다.
  */
 export const KNOWN_ROUTE_ROOTS: ReadonlySet<string> = new Set([
-  "about", "accessibility", "account", "admin", "asset-points", "auth", "author", "authors", "automation",
+  "about", "accessibility", "account", "admin", "ai", "asset-points", "auth", "author", "authors", "automation",
   "brand-film", "brush-lab", "business", "business-plan", "calendar",
   "canvas", "challenges", "character", "character-chat", "character-lab", "character-shaper",
   "collaborate", "community", "compare", "contact", "copyright", "create", "creator",
   "creator-hub", "creator-support", "creators", "cuts", "design", "developers", "devices",
   "discover", "docs", "draw-app", "ecosystem", "events", "explore", "features", "feedback",
   "fortune", "guide", "help", "home", "hub", "insights", "install", "integrations", "ir", "learn",
-  "library", "lists", "make", "manual", "market", "marketplace", "me", "membership", "memberships",
+  "library", "lists", "login", "make", "manual", "market", "marketplace", "me", "membership", "memberships",
   "messages", "more", "motion-webtoon", "music", "my", "new", "news", "newsletter",
   "notifications", "now", "offline", "onboarding", "opportunities", "pencafe", "play", "pricing",
   "principles", "privacy", "product-tour", "production", "promo-library", "publish", "publishing",
   "random", "ranking", "read", "recommend", "references", "research", "reviews", "search",
-  "settings", "shaper", "share", "showcase", "sitemap", "status", "story", "story-lab", "studio",
+  "settings", "shaper", "share", "showcase", "sitemap", "status", "story", "story-lab", "studio", "signup",
   "support", "support-creators", "support-us", "tags", "team", "tech", "terms", "title", "tour",
   "u", "watch",
 ]);
