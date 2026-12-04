@@ -128,31 +128,38 @@ function writeStoredSimpleAiPreferences(next: AiSimpleModePreferences): void {
   }
 }
 
-function detectByokFromConfiguration(configuration: UserAiConfiguration): AiWaterfallState["userByok"] {
+export function detectByokFromConfiguration(configuration: UserAiConfiguration): AiWaterfallState["userByok"] {
   const assignedId = configuration.assignments.text;
   const active =
     configuration.connections.find((conn) => conn.id === assignedId && conn.enabled !== false)
     ?? configuration.connections.find((conn) => conn.enabled !== false && conn.apiKey.trim().length > 0);
   if (!active || !active.apiKey.trim()) return null;
-  let providerId: UserByokProviderId = "openai";
+  let endpoint: URL;
   try {
-    const host = new URL(active.baseUrl).hostname.toLowerCase();
-    if (host.includes("googleapis.com")) providerId = "gemini";
-    else if (host.includes("openrouter.ai")) providerId = "openrouter";
-    else if (host.includes("anthropic.com")) providerId = "anthropic";
+    endpoint = new URL(active.baseUrl);
   } catch {
-    // 기본값 openai 유지
+    return null;
   }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+    return null;
+  }
+  const endpointPath = endpoint.pathname.replace(/\/$/u, "");
+  const spec = Object.values(CLOUD_BYOK_ENDPOINT_SPECS).find(({ baseUrl }) => {
+    const expected = new URL(baseUrl);
+    return endpoint.origin === expected.origin && endpointPath === expected.pathname;
+  });
+  // 고급 설정의 사용자 지정 연결은 유지하지만, 지원하는 간편 연결로 표시하지 않는다.
+  if (!spec) return null;
   const key = active.apiKey.trim();
   const maskedFingerprint = key.length <= 8
     ? `${key.slice(0, 2)}••••`
     : `${key.slice(0, 4)}••••${key.slice(-4)}`;
   return {
-    providerId,
+    providerId: spec.id,
     configured: true,
     keyFingerprint: maskedFingerprint,
-    endpointUrl: active.baseUrl,
-    modelOverride: active.textModel || getUserByokProviderGuide(providerId).defaultModel,
+    endpointUrl: spec.baseUrl,
+    modelOverride: active.textModel || getUserByokProviderGuide(spec.id).defaultModel,
   };
 }
 
