@@ -392,8 +392,8 @@ export function MarketComparePage() {
                 </p>
                 <p className="mt-1 text-xs text-fg-2 tabular-nums">
                   {t(
-                    `${summary.aiIncludedCount}/${summary.itemCount}개가 AI 포함으로 공개되었어요.`,
-                    `${summary.aiIncludedCount} of ${summary.itemCount} are disclosed as AI-assisted.`,
+                    `No-AI ${summary.noAiCount}/${summary.itemCount}개 · AI 포함 ${summary.aiIncludedCount}개 공개`,
+                    `No-AI ${summary.noAiCount}/${summary.itemCount} · AI-assisted ${summary.aiIncludedCount}`,
                   )}
                 </p>
               </div>
@@ -403,14 +403,17 @@ export function MarketComparePage() {
                   {t("사용권 확인", "License check")}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-                  {summary.licenseCount > 1
+                  {t(
+                    `상업 연재 가능 ${summary.commercialReadyCount}/${summary.itemCount}개 · `,
+                    `Commercial-ready ${summary.commercialReadyCount}/${summary.itemCount} · `,
+                  )}{summary.licenseCount > 1
                     ? t(
-                        `${summary.licenseCount}개 라이선스가 섞여 있어요. 프로젝트 사용 전 각각 확인하세요.`,
-                        `${summary.licenseCount} licenses are mixed. Check each before using in your project.`,
+                        `${summary.licenseCount}개 라이선스 혼재`,
+                        `${summary.licenseCount} licenses mixed`,
                       )
                     : t(
-                        "선택 항목의 라이선스 종류가 같아요. 세부 조건은 각 상세에서 확인하세요.",
-                        "Selected items share the same license type. Check the details of each for specifics.",
+                        "동일 라이선스",
+                        "Same license",
                       )}
                 </p>
               </div>

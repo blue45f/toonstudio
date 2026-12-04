@@ -286,12 +286,15 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
   const page = Number.isInteger(pageValue) && pageValue >= 1 && pageValue <= 20 ? pageValue : 1;
   const [draft, setDraft] = useState(query);
   const [savedOnly, setSavedOnly] = useState(false);
+  const [refineQuery, setRefineQuery] = useState("");
+  const [imagesOnly, setImagesOnly] = useState(false);
+  const [resultSort, setResultSort] = useState<"default" | "title" | "creator">("default");
   const [result, setResult] = useState<ResourceSearchResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [requestError, setRequestError] = useState("");
   const [retry, setRetry] = useState(0);
   const { workspace, update, error, ready, saving, writable } = useCreatorWorkspace();
-  useEffect(() => { setDraft(query); }, [query]);
+  useEffect(() => { setDraft(query); setRefineQuery(""); setImagesOnly(false); setResultSort("default"); }, [query, provider]);
   useEffect(() => {
     setResult(null); setRequestError("");
     if (savedOnly || !query) { setLoading(false); return; }
@@ -314,7 +317,30 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     return () => { disposed = true; window.clearTimeout(timeout); controller.abort(); };
   }, [provider, query, effectiveQuery, page, retry, savedOnly]);
   const savedItems = workspace.saved.filter((item) => item.provider === provider);
-  const items = savedOnly ? savedItems : result?.items ?? [];
+  const rawItems = savedOnly ? savedItems : result?.items ?? [];
+  const items = (() => {
+    let filtered = rawItems;
+    if (imagesOnly) {
+      filtered = filtered.filter((item) => Boolean(item.imageUrl));
+    }
+    const refineTokens = refineQuery.normalize("NFKC").toLowerCase().trim().split(/\s+/u).filter(Boolean);
+    if (refineTokens.length > 0) {
+      filtered = filtered.filter((item) => {
+        const hay = [item.title, item.creator, item.description, item.credit].filter(Boolean).join(" ").normalize("NFKC").toLowerCase();
+        return refineTokens.every((tok) => {
+          if ((tok.startsWith("-") || tok.startsWith("!")) && tok.length > 1) return !hay.includes(tok.slice(1));
+          return hay.includes(tok);
+        });
+      });
+    }
+    if (resultSort === "title") {
+      return [...filtered].sort((a, b) => a.title.localeCompare(b.title, "ko"));
+    }
+    if (resultSort === "creator") {
+      return [...filtered].sort((a, b) => (a.creator || "").localeCompare(b.creator || "", "ko"));
+    }
+    return filtered;
+  })();
   // wikimedia 검색 결과 1건이 곧 대시보드다 (S4-09) — 일별 시계열이 실린 항목이면
   // 카드 그리드 대신 조회 추이 대시보드로 본체를 교체하고, 시계열이 없으면 기존 카드로 폴백한다.
   const dashboardItem = !savedOnly && provider === "wikimedia"
@@ -341,13 +367,18 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     <h2 id="resource-search-heading" className="sr-only">자료 검색</h2>
     <form className="space-y-3 rounded-2xl border border-line bg-panel p-4" onSubmit={(event) => { event.preventDefault(); searchFor(draft.trim()); }}>
       <label htmlFor={`resource-query-${provider}`} className="block text-base font-semibold">{RESOURCE_LABELS[provider]} 검색</label>
-      <div className="resource-search-submit"><input id={`resource-query-${provider}`} className={RESOURCE_INPUT} type="search" required minLength={2} maxLength={80} value={draft} placeholder={config.hint} onChange={(event) => setDraft(event.target.value)} /><button className={`${RESOURCE_BUTTON} shrink-0 bg-accent-soft`} type="submit">검색하기</button></div>
+      <div className="resource-search-submit"><input id={`resource-query-${provider}`} className={RESOURCE_INPUT} type="search" required minLength={2} maxLength={80} value={draft} placeholder={config.hint} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.nativeEvent.isComposing && event.key === "Enter") event.preventDefault(); }} /><button className={`${RESOURCE_BUTTON} shrink-0 bg-accent-soft`} type="submit">검색하기</button></div>
       <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">{config.examples.map((value) => <button key={value} type="button" className={`${RESOURCE_BUTTON} shrink-0 whitespace-nowrap`} onClick={() => searchFor(value)}>{value}</button>)}</div>
     </form>
     {translationEnabled && query && <TranslatedQueryNotice state={translated} />}
     <div className="flex flex-wrap items-center gap-3">
-      <button className={RESOURCE_BUTTON} aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}>검색 결과</button>
-      <button className={RESOURCE_BUTTON} aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}>저장한 자료 {savedItems.length}</button>
+      <button type="button" className={RESOURCE_BUTTON} aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}>검색 결과</button>
+      <button type="button" className={RESOURCE_BUTTON} aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}>저장한 자료 {savedItems.length}</button>
+      {savedOnly && savedItems.length > 0 && (
+        <button type="button" className={RESOURCE_BUTTON} onClick={() => downloadText(`${provider}-attributions.md`, attributionMarkdown(savedItems), "text/markdown;charset=utf-8")}>
+          {bt("저장 목록 출처 Markdown 내보내기", "Export saved attributions")}
+        </button>
+      )}
     </div>
     </section>
     </ResourceSearchHeader>}>
@@ -396,9 +427,52 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
         ))}
       </div>
     ) : (
+      <>
+      {rawItems.length > 1 && (
+        <div data-testid="resource-result-refine-bar" className="mb-4 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-panel p-3">
+          <input
+            type="search"
+            aria-label={bt("결과 내 재검색", "Filter within results")}
+            value={refineQuery}
+            onChange={(event) => setRefineQuery(event.target.value)}
+            placeholder={bt("결과 내 키워드 또는 -제외어 입력…", "Keyword or -exclude within results…")}
+            className={`${RESOURCE_INPUT} min-w-[180px] flex-1 py-1.5 text-xs`}
+          />
+          {provider !== "googlefonts" && (
+            <button
+              type="button"
+              aria-pressed={imagesOnly}
+              onClick={() => setImagesOnly((prev) => !prev)}
+              className={`${RESOURCE_BUTTON} py-1.5 text-xs ${imagesOnly ? "border-accent bg-accent-soft text-accent" : ""}`}
+            >
+              {bt("이미지만 보기", "Images only")}
+            </button>
+          )}
+          <select
+            aria-label={bt("결과 정렬", "Sort results")}
+            value={resultSort}
+            onChange={(event) => setResultSort(event.target.value as "default" | "title" | "creator")}
+            className={`${RESOURCE_INPUT} w-auto py-1.5 text-xs`}
+          >
+            <option value="default">{bt("기본 순서", "Default order")}</option>
+            <option value="title">{bt("제목순", "By title")}</option>
+            <option value="creator">{bt("저작자·기관순", "By creator")}</option>
+          </select>
+          {(refineQuery.trim() || imagesOnly || resultSort !== "default") && (
+            <button
+              type="button"
+              onClick={() => { setRefineQuery(""); setImagesOnly(false); setResultSort("default"); }}
+              className={`${RESOURCE_BUTTON} py-1.5 text-xs`}
+            >
+              {bt("재검색 초기화", "Reset filter")}
+            </button>
+          )}
+        </div>
+      )}
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy={!savedOnly && loading}>
         {items.map((item) => { const decoration = cardDecoration?.(item); return <ResourceCard key={item.id} item={item} saved={workspace.saved.some((saved) => saved.id === item.id)} disabled={!ready || !writable || saving} onToggle={() => toggle(item)} kindLabel={decoration?.kindLabel} wideTile={decoration?.wideTile} />; })}
       </div>
+      </>
     )}
     {!savedOnly && result && (result.status === "ready" || result.status === "partial") && <nav className="flex items-center justify-center gap-4" aria-label="검색 결과 페이지">
       <button className={RESOURCE_BUTTON} disabled={page <= 1 || loading} onClick={() => changeSearchPage(query, page - 1)}>이전</button><span>{page} 페이지</span>
