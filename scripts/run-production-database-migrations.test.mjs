@@ -2324,6 +2324,27 @@ test("0152 조직 SSO SAML SP 서명 마이그레이션은 추가형 변경만 �
   expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
 });
 
+test("0152 조직 SSO SAML SP 서명 마이그레이션은 재실행 시 기존 제약을 건너뛴다", () => {
+  // 0152의 ADD CONSTRAINT는 가드가 없어 이미 적용된 DB에 다시 실행하면
+  // 'already exists'로 멈췄다. 0057과 같은 DO 블록 가드로 2개 제약을 각각
+  // pg_constraint 존재 확인 뒤 추가한다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0152_organization_sso_saml_signing.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  expect(sql).toContain("DO $organization_sso_provider_saml_signing_constraints$");
+  for (const constraint of [
+    "organization_sso_provider_saml_signature_algorithm_check",
+    "organization_sso_provider_saml_signing_check",
+  ]) {
+    expect(sql).toContain(`conname = '${constraint}'`);
+    expect(sql).toContain(`ADD CONSTRAINT "${constraint}"`);
+  }
+});
+
 test("0153 월 기본 크레딧·활동 적립·1인 5% GPU 독점 방지 마이그레이션은 추가형 장부 테이블만 만든다", () => {
   const sql = readFileSync(
     new URL(
