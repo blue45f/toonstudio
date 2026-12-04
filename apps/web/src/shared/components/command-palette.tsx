@@ -2,59 +2,22 @@ import { apiFetch } from "@/platform/api";
 import * as Dialog from "@radix-ui/react-dialog";
 import { playSfx } from "@toonstudio/core/fx";
 import { Command } from "cmdk";
-import {
-  Search,
-  CornerDownLeft,
-  X,
-  Clock,
-  ExternalLink,
-  Tag,
-  BookOpen,
-  GraduationCap,
-  Store,
-} from "lucide-react";
+import { Search, CornerDownLeft, X, Clock, ExternalLink, Tag, BookOpen, GraduationCap, Store } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
 
-import {
-  PALETTE_COMMANDS,
-  PALETTE_MODE_TABS,
-  palettePagesForLocale,
-  PALETTE_STUDIO_TOOLS,
-  TRENDING_TAGS,
-} from "./command-palette-data";
-import {
-  CommandPaletteBeginnerQuickStart,
-  CommandPaletteCommandsGroup,
-  CommandPaletteSpectrumRibbon,
-  CommandPaletteStudioToolsGroup,
-} from "./command-palette-competitor-ui";
+import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS, TRENDING_TAGS } from "./command-palette-data";
+import { CommandPaletteBeginnerQuickStart, CommandPaletteCommandsGroup, CommandPaletteSpectrumRibbon, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
 import "./command-palette-motion.css";
 import { CommandPalettePreview } from "./command-palette-preview";
-import {
-  matchesCommandSearch,
-  rankPaletteCommands,
-  rankPalettePages,
-  rankPaletteStudioTools,
-} from "./command-palette-search";
+import { matchesCommandSearch, rankPaletteCommands, rankPalettePages, rankPaletteStudioTools, scoreCommandSearch } from "./command-palette-search";
 import { CommandPaletteUnavailableStudioSection } from "./command-palette-unavailable-section";
-import {
-  inspectStudioCommandExecutionFromPalette,
-  requestStudioCommandExecutionFromPalette,
-  requestStudioCommandSearchFromAppShell,
-  studioCommandSearchBridgeListenerCount,
-} from "@/shared/lib/studio-command-search-bridge";
+import { inspectStudioCommandExecutionFromPalette, requestStudioCommandExecutionFromPalette, requestStudioCommandSearchFromAppShell, studioCommandSearchBridgeListenerCount } from "@/shared/lib/studio-command-search-bridge";
 import type { UnavailableStudioFeatureMatch, UnifiedSearchSection } from "./unified-search";
 import { LoadingState } from "./LoadingState";
 import { MiniPoster } from "./rank-row";
 import { RatingInline } from "./ui/stars";
-
-import type {
-  CommandContext,
-  PaletteMode,
-  PaletteSelectedItem,
-} from "./command-palette-types";
+import type { CommandContext, PaletteMode, PaletteSelectedItem } from "./command-palette-types";
 import type { Title } from "@/shared/lib/types";
-
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { genreTextColor } from "@/shared/lib/genre-color";
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -65,14 +28,16 @@ import { toast } from "@/shared/lib/toast-store";
 import { cn } from "@/shared/lib/utils";
 import { useRouter } from "@/shared/navigation/navigation";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
-import {
-  fetchSearchResponse,
-  isSearchAbortError,
-} from "@/platform/search-client";
+import { fetchSearchResponse, isSearchAbortError } from "@/platform/search-client";
 
 type PaletteCommandItem = (typeof PALETTE_COMMANDS)[number];
 type PaletteStudioToolItem = (typeof PALETTE_STUDIO_TOOLS)[number];
 type PalettePageItem = ReturnType<typeof palettePagesForLocale>[number];
+
+type PaletteShortcutEntry =
+  | { readonly kind: "command"; readonly kindLabel: string; readonly id: string; readonly title: string; readonly subtitle: string; readonly icon: PaletteCommandItem["icon"]; readonly keys: readonly string[]; readonly score: number; readonly item: PaletteCommandItem }
+  | { readonly kind: "studio-tool"; readonly kindLabel: string; readonly id: string; readonly title: string; readonly subtitle: string; readonly icon: PaletteStudioToolItem["icon"]; readonly keys: readonly string[]; readonly score: number; readonly item: PaletteStudioToolItem }
+  | { readonly kind: "page"; readonly kindLabel: string; readonly id: string; readonly title: string; readonly subtitle: string; readonly icon: PalettePageItem["icon"]; readonly keys: readonly string[]; readonly score: number; readonly item: PalettePageItem };
 
 /** 퍼지 보강 결과 — 정확 필터에 못 든 항목을 오타 허용으로 뒤에 붙인다. */
 interface FuzzyPaletteExtras {
@@ -119,27 +84,9 @@ export function CommandPalette({
 
   const trimmedQ = q.trim();
   const debouncedTrimmedQ = debouncedQ.trim();
-
-  // Strip prefix characters like >, @, /, #, ? if present at start for inner searching
-  let effectiveQuery = trimmedQ;
-  let activePrefix = "";
-  if (trimmedQ.startsWith(">")) {
-    activePrefix = ">";
-    effectiveQuery = trimmedQ.slice(1).trim();
-  } else if (trimmedQ.startsWith("@")) {
-    activePrefix = "@";
-    effectiveQuery = trimmedQ.slice(1).trim();
-  } else if (trimmedQ.startsWith("/")) {
-    activePrefix = "/";
-    effectiveQuery = trimmedQ.slice(1).trim();
-  } else if (trimmedQ.startsWith("#")) {
-    activePrefix = "#";
-    effectiveQuery = trimmedQ.slice(1).trim();
-  } else if (trimmedQ.startsWith("?")) {
-    activePrefix = "?";
-    effectiveQuery = trimmedQ.slice(1).trim();
-  }
-
+  const matchedPrefix = ([">", "@", "/", "#", "?"] as const).find((p) => trimmedQ.startsWith(p));
+  const activePrefix = matchedPrefix ?? "";
+  const effectiveQuery = matchedPrefix ? trimmedQ.slice(1).trim() : trimmedQ;
   const searchSettling = Boolean(effectiveQuery) && effectiveQuery !== debouncedTrimmedQ;
   const isSearching = Boolean(effectiveQuery) && (searchSettling || searchLoading);
 
@@ -499,6 +446,46 @@ export function CommandPalette({
   const visiblePages = fuzzySettled
     ? [...rankedPages.map((r) => r.item), ...fuzzyExtras.pages]
     : rankedPages.map((r) => r.item);
+  const visibleShortcutItems = useMemo((): readonly PaletteShortcutEntry[] => {
+    if (activeMode !== "shortcuts") return [];
+    const entries: PaletteShortcutEntry[] = [
+      ...PALETTE_COMMANDS.filter((cmd) => Boolean(cmd.shortcut?.length)).map((cmd): PaletteShortcutEntry => ({
+        kind: "command",
+        kindLabel: "명령",
+        id: cmd.id,
+        title: cmd.title,
+        subtitle: cmd.subtitle,
+        icon: cmd.icon,
+        keys: cmd.shortcut!,
+        score: effectiveQuery ? scoreCommandSearch(cmd.title, effectiveQuery, [...cmd.keywords, ...cmd.shortcut!, cmd.shortcut!.join(" "), cmd.shortcut!.join("+")], cmd.subtitle, cmd.competitorAliases) : 1,
+        item: cmd,
+      })),
+      ...PALETTE_STUDIO_TOOLS.filter((tool) => tool.shortcutKey.trim().length > 0).map((tool): PaletteShortcutEntry => ({
+        kind: "studio-tool",
+        kindLabel: "스튜디오",
+        id: tool.id,
+        title: tool.name,
+        subtitle: tool.tip,
+        icon: tool.icon,
+        keys: [tool.shortcutKey],
+        score: effectiveQuery ? scoreCommandSearch(tool.name, effectiveQuery, [...tool.keywords, tool.shortcutKey, ...tool.shortcutKey.split("+").map((part) => part.trim()).filter(Boolean)], tool.tip, tool.competitorAliases) : 1,
+        item: tool,
+      })),
+      ...pages.filter((page) => Boolean(page.shortcut?.length)).map((page): PaletteShortcutEntry => ({
+        kind: "page",
+        kindLabel: "페이지",
+        id: page.id,
+        title: page.title,
+        subtitle: page.subtitle,
+        icon: page.icon,
+        keys: page.shortcut!,
+        score: effectiveQuery ? scoreCommandSearch(page.title, effectiveQuery, [...page.keywords, ...page.shortcut!, page.shortcut!.join(" "), page.shortcut!.join("+")], page.subtitle) : 1,
+        item: page,
+      })),
+    ];
+    if (!effectiveQuery) return entries;
+    return entries.filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score);
+  }, [activeMode, effectiveQuery, pages]);
   const toolAliasMatchById = new Map(
     rankedStudioTools.filter((r) => r.matchedAlias).map((r) => [r.item.id, r.matchedAlias!]),
   );
@@ -507,9 +494,11 @@ export function CommandPalette({
   const toolsBeforeCommands = effectiveQuery.length > 0
     && visibleStudioTools.length > 0
     && (visibleCommands.length === 0 || topStudioToolScore > topCommandScore);
-  const firstRankedValue = toolsBeforeCommands
-    ? visibleStudioTools[0]?.id ?? ""
-    : visibleCommands[0]?.id ?? visibleStudioTools[0]?.id ?? (results[0] ? `title-${results[0].id}` : visiblePages[0]?.id ?? "");
+  const firstRankedValue = activeMode === "shortcuts"
+    ? visibleShortcutItems[0]?.id ?? ""
+    : toolsBeforeCommands
+      ? visibleStudioTools[0]?.id ?? ""
+      : visibleCommands[0]?.id ?? visibleStudioTools[0]?.id ?? (results[0] ? `title-${results[0].id}` : visiblePages[0]?.id ?? "");
 
   useEffect(() => {
     if (!open || !effectiveQuery || !firstRankedValue) return;
@@ -544,7 +533,14 @@ export function CommandPalette({
   }
 
   if (!selectedItem) {
-    if (toolsBeforeCommands && visibleStudioTools.length > 0) {
+    if (activeMode === "shortcuts" && visibleShortcutItems.length > 0) {
+      const firstShortcut = visibleShortcutItems[0]!;
+      selectedItem = firstShortcut.kind === "command"
+        ? { type: "command", command: firstShortcut.item }
+        : firstShortcut.kind === "studio-tool"
+          ? { type: "studio-tool", tool: firstShortcut.item }
+          : { type: "page", page: firstShortcut.item };
+    } else if (toolsBeforeCommands && visibleStudioTools.length > 0) {
       selectedItem = { type: "studio-tool", tool: visibleStudioTools[0]! };
     } else if (results.length > 0) {
       selectedItem = { type: "title", title: results[0]! };
@@ -649,7 +645,7 @@ export function CommandPalette({
             <span className="flex items-center gap-1 rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
               {activePrefix}
               <span className="text-[10px] font-normal">
-                {activeMode === "commands" ? "명령" : activeMode === "titles" ? "작품" : activeMode === "studio" ? "도구" : "태그"}
+                {activePrefix === "#" ? "태그" : activeMode === "commands" ? "명령" : activeMode === "titles" ? "작품" : activeMode === "studio" ? "도구" : activeMode === "shortcuts" ? "단축키" : "태그"}
               </span>
             </span>
           )}
@@ -730,7 +726,11 @@ export function CommandPalette({
               visibleCommands.length === 0 &&
               visibleStudioTools.length === 0 &&
               visibleUnavailableStudioItems.length === 0 &&
-              visiblePages.length === 0 && (
+              visiblePages.length === 0 &&
+              visibleShortcutItems.length === 0 &&
+              unifiedCourseItems.length === 0 &&
+              unifiedHelpItems.length === 0 &&
+              unifiedAssetItems.length === 0 && (
                 <div className="px-4 py-12 text-center text-sm text-fg-3">
                   <p>{t("common.notFoundWithQuery").replace("{query}", `'${effectiveQuery}'`)}</p>
                   <p className="mt-1 text-xs text-fg-3">
@@ -837,7 +837,7 @@ export function CommandPalette({
                     key={`recent-${item.id}`}
                     value={`title-${item.id}`}
                     onSelect={() => go(`/title/${item.slug}`, item.title)}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors data-[selected=true]:bg-raised"
+                    className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors data-[selected=true]:bg-raised"
                   >
                     <MiniPoster title={item} className="w-8 shrink-0" />
                     <div className="min-w-0 flex-1">
@@ -894,12 +894,52 @@ export function CommandPalette({
               </>
             )}
 
+            {/* Shortcuts Section */}
+            {activeMode === "shortcuts" && visibleShortcutItems.length > 0 && (
+              <Command.Group
+                forceMount
+                heading={<div className="px-2 py-1 text-[11px] font-medium text-fg-3 tabular-nums">단축키 ({visibleShortcutItems.length})</div>}
+              >
+                {visibleShortcutItems.map((entry) => {
+                  const Icon = entry.icon;
+                  return (
+                    <Command.Item
+                      forceMount
+                      key={`shortcut-${entry.id}`}
+                      value={entry.id}
+                      onSelect={() => {
+                        if (entry.kind === "command") executeCommand(entry.item.id);
+                        else if (entry.kind === "studio-tool") executeStudioTool(entry.item.id);
+                        else go(entry.item.href);
+                      }}
+                      className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
+                    >
+                      <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-accent"><Icon size={15} /></div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-fg break-keep">{entry.title}</span>
+                          <span className="rounded bg-panel px-1.5 py-0.5 text-[10px] text-fg-3">{entry.kindLabel}</span>
+                        </div>
+                        <p className="truncate text-xs text-fg-3">{entry.subtitle}</p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {entry.keys.map((k, idx) => (
+                          <kbd key={`${entry.id}-${idx}-${k}`} className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent">{k}</kbd>
+                        ))}
+                      </div>
+                      <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
+                    </Command.Item>
+                  );
+                })}
+              </Command.Group>
+            )}
+
             {/* Search Results (Titles) */}
             {results.length > 0 && (
               <Command.Group
                 forceMount
                 heading={
-                  <div className="px-2 py-1 text-[11px] font-medium text-fg-3">
+                  <div className="px-2 py-1 text-[11px] font-medium text-fg-3 tabular-nums">
                     작품 검색 결과 ({results.length})
                   </div>
                 }
@@ -910,7 +950,7 @@ export function CommandPalette({
                     key={`search-res-${item.id}`}
                     value={`title-${item.id}`}
                     onSelect={() => go(`/title/${item.slug}`, item.title)}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors data-[selected=true]:bg-raised"
+                    className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors data-[selected=true]:bg-raised"
                   >
                     <MiniPoster title={item} className="w-8 shrink-0" />
                     <div className="min-w-0 flex-1">
@@ -925,7 +965,7 @@ export function CommandPalette({
                       </span>
                     </div>
                     <RatingInline value={item.stats.ratingAvg} estimated={statsAreEstimated(item)} size="xs" />
-                    <CornerDownLeft size={13} className="text-fg-3 opacity-0 data-[selected=true]:opacity-100" />
+                    <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
                   </Command.Item>
                 ))}
 
@@ -950,46 +990,33 @@ export function CommandPalette({
               ] as const
             ).map(({ items, title, prefix, Icon }) =>
               items.length > 0 ? (
-                <Command.Group
-                  key={prefix}
-                  forceMount
-                  heading={
-                    <div className="px-2 py-1 text-[11px] font-medium text-fg-3">
-                      {title} ({items.length})
-                    </div>
-                  }
-                >
-                  {items.map((item) => (
-                    <Command.Item
-                      forceMount
-                      key={`${prefix}-${item.id}`}
-                      value={`${prefix}-${item.id}`}
-                      onSelect={() => go(item.href, effectiveQuery)}
-                      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
-                    >
-                      <Icon size={16} className="text-fg-3 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <span className="font-medium text-fg">{item.title}</span>
-                        {item.description ? (
-                          <span className="ml-2 text-xs text-fg-3">{item.description}</span>
-                        ) : null}
-                      </div>
-                    </Command.Item>
-                  ))}
-                </Command.Group>
-              ) : null,
-            )}
+                  <Command.Group
+                    key={prefix}
+                    forceMount
+                    heading={<div className="px-2 py-1 text-[11px] font-medium text-fg-3 tabular-nums">{title} ({items.length})</div>}
+                  >
+                    {items.map((item) => (
+                      <Command.Item
+                        forceMount
+                        key={`${prefix}-${item.id}`}
+                        value={`${prefix}-${item.id}`}
+                        onSelect={() => go(item.href, effectiveQuery)}
+                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
+                      >
+                        <Icon size={16} className="text-fg-3 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <span className="font-medium text-fg">{item.title}</span>
+                          {item.description ? <span className="ml-2 text-xs text-fg-3">{item.description}</span> : null}
+                        </div>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                ) : null,
+              )}
 
             {/* Unified Search: Assets Link (전용 표면 서버 검색으로 이어가기) */}
             {unifiedAssetsMoreHref && effectiveQuery && (
-              <Command.Group
-                forceMount
-                heading={
-                  <div className="px-2 py-1 text-[11px] font-medium text-fg-3">
-                    소재
-                  </div>
-                }
-              >
+              <Command.Group forceMount heading={<div className="px-2 py-1 text-[11px] font-medium text-fg-3">소재</div>}>
                 <Command.Item
                   forceMount
                   value="__assets-search"
@@ -1005,14 +1032,7 @@ export function CommandPalette({
 
             {/* Pages Section */}
             {visiblePages.length > 0 && (
-              <Command.Group
-                forceMount
-                heading={
-                  <div className="px-2 py-1 text-[11px] font-medium text-fg-3">
-                    페이지 바로가기
-                  </div>
-                }
-              >
+              <Command.Group forceMount heading={<div className="px-2 py-1 text-[11px] font-medium text-fg-3">페이지 바로가기</div>}>
                 {visiblePages.map((page) => {
                   const Icon = page.icon;
                   return (
@@ -1027,21 +1047,14 @@ export function CommandPalette({
                       <div className="min-w-0 flex-1">
                         <span className="font-medium text-fg">{page.title}</span>
                         <span className="ml-2 text-xs text-fg-3">
-                          {page.trail ? (
-                            <span className="font-medium text-fg-2">{page.trail} › </span>
-                          ) : null}
+                          {page.trail ? <span className="font-medium text-fg-2">{page.trail} › </span> : null}
                           {page.subtitle}
                         </span>
                       </div>
                       {page.shortcut && (
                         <div className="hidden items-center gap-1 sm:flex">
                           {page.shortcut.map((k) => (
-                            <kbd
-                              key={k}
-                              className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-fg-3"
-                            >
-                              {k}
-                            </kbd>
+                            <kbd key={k} className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-fg-3">{k}</kbd>
                           ))}
                         </div>
                       )}
@@ -1054,40 +1067,20 @@ export function CommandPalette({
 
           {/* Right: Live Inspector Preview (Hidden on small mobile screens) */}
           <div className="hidden w-[360px] shrink-0 bg-card/25 md:block">
-            <CommandPalettePreview
-              selectedItem={selectedItem}
-              onExecute={handleExecuteSelected}
-            />
+            <CommandPalettePreview selectedItem={selectedItem} onExecute={handleExecuteSelected} />
           </div>
         </div>
 
         {/* Footer Navigation Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-panel/80 px-4 py-2 text-[11px] text-fg-3">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[10px] text-fg-2">←→</kbd>
-              <span>분류 전환</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">&gt;</kbd>
-              <kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">/</kbd>
-              <span>접두사 필터</span>
-            </span>
+            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[10px] text-fg-2">←→</kbd><span>분류 전환</span></span>
+            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">&gt;</kbd><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">/</kbd><span>접두사 필터</span></span>
           </div>
-
           <div className="hidden items-center gap-3 sm:flex">
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">↑↓</kbd>
-              <span>이동</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">↵</kbd>
-              <span>실행</span>
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">Esc</kbd>
-              <span>닫기</span>
-            </span>
+            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">↑↓</kbd><span>이동</span></span>
+            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">↵</kbd><span>실행</span></span>
+            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">Esc</kbd><span>닫기</span></span>
           </div>
         </div>
       </Command>
