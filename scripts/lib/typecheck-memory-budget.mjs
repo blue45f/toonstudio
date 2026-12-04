@@ -11,6 +11,7 @@ export const DEFAULT_HEAP_MB = 8192;
 export const MIN_SAFE_HEAP_MB = 1024;
 export const FREE_MEMORY_HEADROOM_RATIO = 0.8;
 export const DEFAULT_MAX_SOURCE_BYTES = 4 * MIB;
+export const WORKER_CONCURRENCY_MIN_FREE_BYTES = 12 * GIB;
 
 /** macOS `vm_stat` 출력에서 즉시 회수 가능한 가용 메모리(free+inactive+speculative+purgeable)를 바이트로 계산한다. */
 export function parseDarwinVmStatAvailableBytes(output) {
@@ -88,9 +89,11 @@ export function clampHeapToFreeMemory(desiredHeapMb, desiredMaxBytes, freeMemory
     ? Math.min(desiredMaxBytes, 2 * MIB)
     : heapMb < 8192
       ? Math.min(desiredMaxBytes, 4 * MIB)
-      : heapMb < 12288
+      : heapMb < 10240
         ? Math.min(desiredMaxBytes, 8 * MIB)
-        : desiredMaxBytes;
+        : heapMb < 12288
+          ? Math.min(desiredMaxBytes, 16 * MIB)
+          : desiredMaxBytes;
   return {
     heapMb,
     maxBytes,
@@ -98,6 +101,39 @@ export function clampHeapToFreeMemory(desiredHeapMb, desiredMaxBytes, freeMemory
     freeMemoryGiB,
     safeFreeCapMb,
     unclampedHeapMb: desiredHeapMb,
+  };
+}
+
+/**
+ * 명시적 `--worker-concurrency > 1` 요청 시 가용 메모리가 `concurrency * 12 GiB` 이상일 때만 허용한다.
+ * 조건을 충족하지 못하면 안전한 병렬 수(`>= 1`)로 자동 하향한다.
+ */
+export function resolveWorkerConcurrency(
+  requestedConcurrency = 1,
+  explicitConcurrency = false,
+  freeMemoryBytes = undefined,
+) {
+  if (!explicitConcurrency || !Number.isSafeInteger(requestedConcurrency) || requestedConcurrency <= 1) {
+    return 1;
+  }
+  if (!Number.isFinite(freeMemoryBytes) || freeMemoryBytes <= 0) {
+    return 1;
+  }
+  const maxSafeConcurrency = Math.floor(freeMemoryBytes / WORKER_CONCURRENCY_MIN_FREE_BYTES);
+  return Math.max(1, Math.min(requestedConcurrency, maxSafeConcurrency));
+}
+
+/**
+ * 영속 워커 재활용 임계치(RSS 및 V8 heapUsed)를 계산한다.
+ * 워커 프로세스 재사용 중 한도가 가까워지면 샤드 경계에서 깨끗하게 프로세스를 교체한다.
+ */
+export function resolveWorkerRecycleThresholds({ heapMb, safeFreeCapMb = null }) {
+  const rssLimitMb = safeFreeCapMb !== null && Number.isFinite(safeFreeCapMb)
+    ? Math.min(heapMb * 0.9, safeFreeCapMb * 0.95)
+    : heapMb * 0.9;
+  return {
+    maxRssBytes: Math.floor(rssLimitMb * MIB),
+    maxHeapUsedBytes: Math.floor(heapMb * 0.78 * MIB),
   };
 }
 
@@ -183,15 +219,36 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
     ? totalMemoryBytes / GIB
     : 0;
   const totalMemoryGiB = Number(totalGiB.toFixed(1));
-  const freeGuard = !isCi && freeMemoryBytes !== undefined
-    ? clampHeapToFreeMemory(options.heapMb, options.maxBytes, freeMemoryBytes)
+  const requestedConcurrency = options.workerConcurrency ?? 1;
+  const explicitConcurrency = Boolean(options.explicitWorkerConcurrency);
+  const effectiveConcurrency = resolveWorkerConcurrency(
+    requestedConcurrency,
+    explicitConcurrency,
+    isCi ? undefined : freeMemoryBytes,
+  );
+  const perWorkerFreeBytes = freeMemoryBytes !== undefined && effectiveConcurrency > 1
+    ? freeMemoryBytes / effectiveConcurrency
+    : freeMemoryBytes;
+  const freeGuard = !isCi && perWorkerFreeBytes !== undefined
+    ? clampHeapToFreeMemory(options.heapMb, options.maxBytes, perWorkerFreeBytes)
     : null;
 
   let effective = options;
+  if (explicitConcurrency && requestedConcurrency !== effectiveConcurrency) {
+    effective = {
+      ...effective,
+      workerConcurrency: effectiveConcurrency,
+      memoryWarning:
+        effective.memoryWarning
+        ?? `명시된 --worker-concurrency ${requestedConcurrency}가 현재 가용 메모리 기준(워커당 12GiB 필요)을 초과해 ${effectiveConcurrency}로 조정됐습니다.`,
+    };
+  } else if (effectiveConcurrency > 1 && effective.workerConcurrency !== effectiveConcurrency) {
+    effective = { ...effective, workerConcurrency: effectiveConcurrency };
+  }
   if (freeGuard?.clamped) {
     if (!options.explicitHeap || options.autoTune) {
       effective = {
-        ...options,
+        ...effective,
         heapMb: freeGuard.heapMb,
         maxBytes: freeGuard.maxBytes,
         tuningTier: `${options.tuningTier ?? "adaptive"}+free-clamped`,
@@ -205,9 +262,10 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
       };
     } else {
       effective = {
-        ...options,
+        ...effective,
         memoryWarning:
-          `명시된 --heap-mb ${options.heapMb}MB가 현재 가용 메모리(${freeGuard.freeMemoryGiB}GiB / 전체 ${totalMemoryGiB}GiB)의 안전 상한(${freeGuard.safeFreeCapMb}MB)을 초과합니다. 병렬 작업 중 SIGABRT가 발생하면 --heap-mb 없이 실행하거나 --auto-tune을 사용하세요.`,
+          effective.memoryWarning
+          ?? `명시된 --heap-mb ${options.heapMb}MB가 현재 가용 메모리(${freeGuard.freeMemoryGiB}GiB / 전체 ${totalMemoryGiB}GiB)의 안전 상한(${freeGuard.safeFreeCapMb}MB)을 초과합니다. 병렬 작업 중 SIGABRT가 발생하면 --heap-mb 없이 실행하거나 --auto-tune을 사용하세요.`,
       };
     }
   }

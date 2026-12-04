@@ -52,7 +52,7 @@ fi
 if [ "$skip_typecheck" -eq 1 ]; then
   echo "문서 전용 푸시로 전체 typecheck를 생략합니다."
 else
-  NODE_OPTIONS='--max-old-space-size=16384' pnpm run typecheck
+  TOONSTUDIO_TYPECHECK_AUTO_TUNE=1 NODE_OPTIONS='--max-old-space-size=16384' pnpm run typecheck
 fi
 
 if [ -n "$BASE" ]; then

@@ -1,9 +1,13 @@
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
+
+import { resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 
@@ -232,6 +236,38 @@ export function preflightDiagnostics(program) {
   };
 }
 
+function executePhaseOnLoaded(loaded, job) {
+  const { program, identity, fingerprint } = loaded;
+  assertReadOnlyMode(program.getCompilerOptions());
+  if (job.fingerprint && fingerprint !== job.fingerprint) {
+    throw new Error("검사 중 프로젝트 입력이 바뀌었습니다. 모든 파일이 고정된 상태에서 전체 검증을 다시 실행하세요.");
+  }
+  if (job.phase === "inventory") return { identity, fingerprint };
+  if (job.phase === "preflight") return { fingerprint, ...preflightDiagnostics(program) };
+  if (job.phase === "inventory-preflight") return { identity, fingerprint, ...preflightDiagnostics(program) };
+  if (job.phase === "semantic") {
+    if (!loaded.filesMap) {
+      loaded.filesMap = new Map(program.getSourceFiles().map((file) => [resolve(file.fileName), file]));
+    }
+    const checked = [];
+    const diagnostics = [];
+    for (const path of job.files) {
+      const source = loaded.filesMap.get(path);
+      if (!source) throw new Error(`전체 프로그램에 없는 검사 파일: ${path}`);
+      // 파일 없는 지연 global 진단도 반환될 수 있어 진단을 파일명으로 필터링하지 않는다.
+      diagnostics.push(...program.getSemanticDiagnostics(source));
+      checked.push(path);
+    }
+    diagnostics.push(...program.getGlobalDiagnostics());
+    return {
+      fingerprint,
+      checked,
+      diagnostics: ts.sortAndDeduplicateDiagnostics(diagnostics).map(serializeDiagnostic),
+    };
+  }
+  throw new Error(`알 수 없는 worker 단계: ${job.phase}`);
+}
+
 export function runWorker(job) {
   const started = Date.now();
   const resolvedProject = resolve(job.project);
@@ -252,39 +288,324 @@ export function runWorker(job) {
   }
 
   const loaded = loadFullProgram(resolvedProject, resolvedCwd);
-  const { program, identity, fingerprint } = loaded;
-  assertReadOnlyMode(program.getCompilerOptions());
-  if (job.fingerprint && fingerprint !== job.fingerprint) {
-    throw new Error("검사 중 프로젝트 입력이 바뀌었습니다. 모든 파일이 고정된 상태에서 전체 검증을 다시 실행하세요.");
-  }
-  let result;
-  if (job.phase === "inventory") result = { identity, fingerprint };
-  else if (job.phase === "preflight") result = { fingerprint, ...preflightDiagnostics(program) };
-  else if (job.phase === "inventory-preflight") result = { identity, fingerprint, ...preflightDiagnostics(program) };
-  else if (job.phase === "semantic") {
-    const files = new Map(program.getSourceFiles().map((file) => [resolve(file.fileName), file]));
-    const checked = [];
-    const diagnostics = [];
-    for (const path of job.files) {
-      const source = files.get(path);
-      if (!source) throw new Error(`전체 프로그램에 없는 검사 파일: ${path}`);
-      // 파일 없는 지연 global 진단도 반환될 수 있어 진단을 파일명으로 필터링하지 않는다.
-      diagnostics.push(...program.getSemanticDiagnostics(source));
-      checked.push(path);
-    }
-    diagnostics.push(...program.getGlobalDiagnostics());
-    result = { fingerprint, checked, diagnostics: ts.sortAndDeduplicateDiagnostics(diagnostics).map(serializeDiagnostic) };
-  } else throw new Error(`알 수 없는 worker 단계: ${job.phase}`);
+  const result = executePhaseOnLoaded(loaded, job);
   return { ...result, elapsedMs: Date.now() - started, peakRssBytes: process.resourceUsage().maxRSS * 1024 };
 }
 
+/**
+ * 한 워커 프로세스 안에서 `loadFullProgram()`을 최초 1회만 호출해 전체 AST/바인더를 유지하고,
+ * 여러 샤드를 순차 검사한다. `verify-snapshot`과 입력 fingerprint 대조는 매번 디스크 기준으로 검증한다.
+ */
+export function createPersistentWorkerSession({
+  loadProgram = loadFullProgram,
+  verifySnapshot = verifyProgramInputsSnapshot,
+  getMemoryUsage = () => process.memoryUsage(),
+  getPeakRssBytes = () => process.resourceUsage().maxRSS * 1024,
+} = {}) {
+  let cached = null;
+
+  return {
+    get hasLoadedProgram() {
+      return cached !== null;
+    },
+    runJob(job) {
+      const started = Date.now();
+      const resolvedProject = resolve(job.project);
+      const resolvedCwd = resolve(job.cwd);
+      const memSnapshot = () => {
+        const usage = getMemoryUsage();
+        return { rss: usage.rss, heapUsed: usage.heapUsed };
+      };
+
+      if (job.phase === "verify-snapshot") {
+        const verification = verifySnapshot(
+          resolvedProject,
+          resolvedCwd,
+          job.identity,
+          job.fingerprint,
+        );
+        return {
+          ...verification,
+          elapsedMs: Date.now() - started,
+          peakRssBytes: getPeakRssBytes(),
+          memoryUsage: memSnapshot(),
+          reusedProgram: false,
+        };
+      }
+
+      const mustReload = job.forceReload === true || (job.phase === "inventory" && Boolean(job.fingerprint));
+      if (mustReload) cached = null;
+
+      let reusedProgram = false;
+      if (!cached || cached.project !== resolvedProject || cached.cwd !== resolvedCwd) {
+        const loaded = loadProgram(resolvedProject, resolvedCwd);
+        cached = {
+          project: resolvedProject,
+          cwd: resolvedCwd,
+          program: loaded.program,
+          identity: loaded.identity,
+          fingerprint: loaded.fingerprint,
+          filesMap: null,
+        };
+      } else {
+        reusedProgram = true;
+      }
+
+      const result = executePhaseOnLoaded(cached, job);
+      return {
+        ...result,
+        elapsedMs: Date.now() - started,
+        peakRssBytes: getPeakRssBytes(),
+        memoryUsage: memSnapshot(),
+        reusedProgram,
+      };
+    },
+    dispose() {
+      cached = null;
+    },
+  };
+}
+
+const WORKER_SCRIPT_PATH = fileURLToPath(import.meta.url);
+const WORKER_DEFAULT_CWD = fileURLToPath(new URL("../", import.meta.url));
+
+function withoutHeapOption(value = "") {
+  return value.replace(/(?:^|\s)--max[-_]old[-_]space[-_]size(?:=|\s+)\d+/gu, " ").trim();
+}
+
+function isOomMessage(text = "") {
+  return /heap out of memory|allocation failed|v8::internal::FatalProcessOutOfMemory/iu.test(text);
+}
+
+export function createWorkerRunner(options, scratch) {
+  let sequence = 0;
+  const cwd = options.cwd ?? WORKER_DEFAULT_CWD;
+  return (job) => {
+    const id = sequence++;
+    const input = resolve(scratch, `${id}.input.json`);
+    const output = resolve(scratch, `${id}.output.json`);
+    writeFileSync(input, JSON.stringify({ project: options.project, cwd, ...job, output }));
+    const processResult = spawnSync(process.execPath, [`--max-old-space-size=${options.heapMb}`, WORKER_SCRIPT_PATH, input], {
+      cwd,
+      env: { ...process.env, NODE_OPTIONS: withoutHeapOption(process.env.NODE_OPTIONS) },
+      encoding: "utf8",
+      maxBuffer: 4 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    if (processResult.error) throw processResult.error;
+    if (processResult.status !== 0) {
+      const memoryFailure = [134, 137].includes(processResult.status)
+        || ["SIGABRT", "SIGKILL"].includes(processResult.signal);
+      return {
+        failed: true,
+        memoryFailure,
+        exit: processResult.status,
+        signal: processResult.signal,
+        message: String(processResult.stderr).slice(-3000),
+      };
+    }
+    return JSON.parse(readFileSync(output, "utf8"));
+  };
+}
+
+export function spawnPersistentWorkerClient(options) {
+  const cwd = options.cwd ?? WORKER_DEFAULT_CWD;
+  const child = spawn(process.execPath, [`--max-old-space-size=${options.heapMb}`, WORKER_SCRIPT_PATH, "--persistent"], {
+    cwd,
+    env: { ...process.env, NODE_OPTIONS: withoutHeapOption(process.env.NODE_OPTIONS) },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  let nextId = 1;
+  let stdoutBuffer = "";
+  let stderrTail = "";
+  let closed = false;
+  let pending = null;
+  const finishPending = (payload) => {
+    if (!pending) return;
+    const current = pending;
+    pending = null;
+    current.resolve(payload);
+  };
+  child.stderr.on("data", (chunk) => {
+    stderrTail = `${stderrTail}${String(chunk)}`.slice(-4000);
+  });
+  child.stdout.on("data", (chunk) => {
+    stdoutBuffer += String(chunk);
+    for (let nl = stdoutBuffer.indexOf("\n"); nl !== -1; nl = stdoutBuffer.indexOf("\n")) {
+      const line = stdoutBuffer.slice(0, nl).trim();
+      stdoutBuffer = stdoutBuffer.slice(nl + 1);
+      if (!line) continue;
+      let parsed;
+      try {
+        parsed = JSON.parse(line);
+      } catch (error) {
+        finishPending({
+          failed: true,
+          memoryFailure: false,
+          exit: 2,
+          signal: null,
+          message: `IPC JSON 파싱 실패: ${error instanceof Error ? error.message : String(error)}`,
+        });
+        return;
+      }
+      if (!pending || (parsed.id !== undefined && parsed.id !== pending.id)) continue;
+      finishPending(parsed.ok
+        ? parsed.result
+        : { failed: true, memoryFailure: isOomMessage(parsed.error), exit: 2, signal: null, message: parsed.error ?? "" });
+    }
+  });
+  child.stdin.on("error", () => {});
+  child.on("error", (error) => {
+    closed = true;
+    finishPending({ failed: true, memoryFailure: false, exit: null, signal: null, message: error.message });
+  });
+  child.on("close", (code, signal) => {
+    closed = true;
+    const memoryFailure = [134, 137].includes(code) || ["SIGABRT", "SIGKILL"].includes(signal) || isOomMessage(stderrTail);
+    finishPending({ failed: true, memoryFailure, exit: code, signal, message: stderrTail.slice(-3000) });
+  });
+  return {
+    jobsCompleted: 0,
+    run(job) {
+      if (closed) {
+        return Promise.resolve({ failed: true, memoryFailure: false, exit: null, signal: null, message: "이미 종료된 worker입니다." });
+      }
+      const id = nextId++;
+      return new Promise((resolvePromise) => {
+        pending = { id, resolve: resolvePromise };
+        child.stdin.write(`${JSON.stringify({ id, job: { project: options.project, cwd, ...job } })}\n`);
+      });
+    },
+    async close() {
+      if (closed) return;
+      await new Promise((resolveClose) => {
+        const timer = setTimeout(() => {
+          if (!closed) child.kill("SIGKILL");
+          resolveClose();
+        }, 500);
+        timer.unref?.();
+        child.once("close", () => {
+          clearTimeout(timer);
+          resolveClose();
+        });
+        try {
+          child.stdin.end(`${JSON.stringify({ type: "shutdown" })}\n`);
+        } catch {
+          child.kill("SIGKILL");
+        }
+      });
+    },
+    async kill() {
+      if (closed) return;
+      await new Promise((resolveKill) => {
+        child.once("close", resolveKill);
+        child.kill("SIGKILL");
+      });
+    },
+  };
+}
+
+export function createPersistentWorkerPool(
+  options,
+  scratch,
+  {
+    onProgress = () => {},
+    recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: options.heapMb }),
+    spawnClient = () => spawnPersistentWorkerClient(options),
+    runSingleShot = null,
+  } = {},
+) {
+  const singleShot = runSingleShot ?? createWorkerRunner(options, scratch);
+  const idleClients = [];
+  const liveClients = new Set();
+  const exceedsMemory = (result) => {
+    const mem = result?.memoryUsage;
+    if (!mem || !recycleThresholds) return false;
+    return mem.rss > recycleThresholds.maxRssBytes || mem.heapUsed > recycleThresholds.maxHeapUsedBytes;
+  };
+  return {
+    async run(job) {
+      const client = idleClients.pop() ?? (() => {
+        const created = spawnClient();
+        liveClients.add(created);
+        return created;
+      })();
+      const wasReused = client.jobsCompleted > 0;
+      const result = await client.run(job);
+      if (result.failed) {
+        liveClients.delete(client);
+        await client.kill();
+        if (wasReused && (job.phase === "semantic" || job.phase === "verify-snapshot")) {
+          onProgress(`재사용 워커 중단(${result.signal ?? result.exit ?? "error"})으로 단일 샤드 새 워커 재시도: ${job.files?.length ?? 1}개`);
+          return singleShot(job);
+        }
+        return result;
+      }
+      client.jobsCompleted += 1;
+      if (exceedsMemory(result)) {
+        const { rss, heapUsed } = result.memoryUsage;
+        onProgress(`워커 메모리 임계치 초과(RSS ${(rss / 1024 ** 3).toFixed(2)}GiB · heap ${(heapUsed / 1024 ** 3).toFixed(2)}GiB)로 다음 샤드 전 워커를 재활용합니다.`);
+        liveClients.delete(client);
+        await client.close();
+      } else {
+        idleClients.push(client);
+      }
+      return result;
+    },
+    async closeAll() {
+      const targets = [...liveClients];
+      liveClients.clear();
+      idleClients.length = 0;
+      await Promise.allSettled(targets.map((client) => client.close()));
+    },
+  };
+}
+
+function runPersistentStdioLoop() {
+  const session = createPersistentWorkerSession();
+  const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
+  rl.on("line", (line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let message;
+    try {
+      message = JSON.parse(trimmed);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      process.stdout.write(`${JSON.stringify({ id: null, ok: false, error: `잘못된 IPC JSON: ${detail}` })}\n`);
+      return;
+    }
+    if (message.type === "shutdown") {
+      session.dispose();
+      rl.close();
+      process.stdin.pause();
+      return;
+    }
+    const id = message.id ?? null;
+    try {
+      const result = session.runJob(message.job ?? message);
+      process.stdout.write(`${JSON.stringify({ id, ok: true, result })}\n`);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      process.stdout.write(`${JSON.stringify({ id, ok: false, error: detail })}\n`);
+    }
+  });
+  rl.on("close", () => {
+    session.dispose();
+  });
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    const job = JSON.parse(readFileSync(process.argv[2], "utf8"));
-    const result = runWorker(job);
-    writeFileSync(job.output, `${JSON.stringify(result)}\n`);
-  } catch (error) {
-    process.stderr.write(`전체 타입 검사 worker 실패: ${error instanceof Error ? error.message : String(error)}\n`);
-    process.exitCode = 2;
+  if (process.argv[2] === "--persistent") {
+    runPersistentStdioLoop();
+  } else {
+    try {
+      const job = JSON.parse(readFileSync(process.argv[2], "utf8"));
+      const result = runWorker(job);
+      writeFileSync(job.output, `${JSON.stringify(result)}\n`);
+    } catch (error) {
+      process.stderr.write(`전체 타입 검사 worker 실패: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 2;
+    }
   }
 }
