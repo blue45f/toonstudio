@@ -1,6 +1,6 @@
 /**
  * Character Shaper — 커스텀 파츠(헤어·의상·액세서리) 3D 품질 일관성 동기화 및
- * SHAPER REA 내재화(초점거리 24–135mm FOV · 정면광 고정 · 안구 하이라이트 · 신장/등신비) 순수·런타임 유틸.
+ * 원클릭 장르 스타터 및 커스텀 의상·헤어 Z-파이팅 자동 방지 순수·런타임 유틸.
  *
  * 해결 대상(#236):
  * 1. 커스텀 헤어/의상/소품 장착 시 VRM 본체 MToon과 이질적인 플라스틱 광택·어두운 환경광·그림자 누락 동기화.
@@ -17,113 +17,9 @@ import { isStudioVrmMtoonMaterial } from "../vrm/studio-vrm-mtoon-brand";
 import type { CharacterOriginalHairColors } from "./character-shaper-contract";
 import type { AvatarForgeFaceParams, AvatarForgeHairParams } from "../vrm/studio-vrm-avatar-forge";
 import type { CostumeSlot } from "../vrm/studio-vrm-costume";
-import type { StudioVrmProportions } from "../vrm/studio-vrm-proportion-core";
 import type { WardrobeSlot, WardrobeState } from "../vrm/studio-vrm-wardrobe";
-import type { ShaperMtoonMaterialSettings } from "./character-shaper-mtoon-uniforms";
+import type { ToonMaterialSettings } from "./character-toon-material-uniforms";
 
-/* -------------------------------------------------------------------------- */
-/* 1. SHAPER 카메라 초점거리(24–135mm) ↔ 수직 FOV 변환 (35mm 풀프레임 24mm 센서) */
-/* -------------------------------------------------------------------------- */
-
-export interface ShaperFocalLengthPreset {
-  readonly focalMm: number;
-  readonly labelKo: string;
-  readonly hintKo: string;
-  readonly fovDeg: number;
-}
-
-const FULL_FRAME_SENSOR_HEIGHT_MM = 24;
-
-/** 35mm 풀프레임 초점거리(mm)를 수직 시야각(deg)으로 변환한다. */
-export function focalLengthMmToVerticalFovDeg(focalMm: number): number {
-  const safeMm = Number.isFinite(focalMm) ? Math.min(200, Math.max(14, focalMm)) : 50;
-  const rad = 2 * Math.atan(FULL_FRAME_SENSOR_HEIGHT_MM / (2 * safeMm));
-  return Number(((rad * 180) / Math.PI).toFixed(1));
-}
-
-export const SHAPER_CAMERA_FOCAL_PRESETS: readonly ShaperFocalLengthPreset[] = Object.freeze([
-  { focalMm: 24, labelKo: "24mm 광각", hintKo: "역동적 원근감", fovDeg: focalLengthMmToVerticalFovDeg(24) },
-  { focalMm: 35, labelKo: "35mm 스냅", hintKo: "자연스러운 전신", fovDeg: focalLengthMmToVerticalFovDeg(35) },
-  { focalMm: 50, labelKo: "50mm 표준", hintKo: "기본 웹툰 시점", fovDeg: focalLengthMmToVerticalFovDeg(50) },
-  { focalMm: 85, labelKo: "85mm 인물", hintKo: "왜곡 적은 클로즈업", fovDeg: focalLengthMmToVerticalFovDeg(85) },
-  { focalMm: 135, labelKo: "135mm 망원", hintKo: "평면적 일러스트 구도", fovDeg: focalLengthMmToVerticalFovDeg(135) },
-]);
-
-interface PerspectiveCameraLike {
-  fov?: number;
-  isPerspectiveCamera?: boolean;
-  updateProjectionMatrix?: () => void;
-  position?: { readonly x: number; readonly y: number; readonly z: number };
-}
-
-/** 호스트 뷰포트 카메라에 초점거리(mm) 기반 수직 FOV를 즉시 적용한다. */
-export function applyCameraFocalLengthToCamera(
-  camera: PerspectiveCameraLike | null | undefined,
-  focalMm: number,
-): number | null {
-  if (!camera || typeof camera.fov !== "number") return null;
-  const fovDeg = focalLengthMmToVerticalFovDeg(focalMm);
-  camera.fov = fovDeg;
-  camera.updateProjectionMatrix?.();
-  return fovDeg;
-}
-
-/* -------------------------------------------------------------------------- */
-/* 2. SHAPER 정면광 고정 (UIManager.SetFrontLight)                             */
-/* -------------------------------------------------------------------------- */
-
-const lightBaselinePositions = new WeakMap<object, readonly [number, number, number]>();
-
-interface SceneLightCandidate {
-  readonly isDirectionalLight?: boolean;
-  readonly position?: { x: number; y: number; z: number; set?: (x: number, y: number, z: number) => void };
-}
-
-/**
- * 주 방향광을 카메라 정면 오프셋에 고정하거나(웹툰 얼굴 음영 정리) 원본 광원 위치로 복원한다.
- */
-export function applyFrontLightLockToScene(
-  scene: { readonly traverse?: (cb: (obj: THREE.Object3D) => void) => void } | null | undefined,
-  cameraPosition: { readonly x: number; readonly y: number; readonly z: number } | null | undefined,
-  enabled: boolean,
-): number {
-  if (!scene || typeof scene.traverse !== "function") return 0;
-  let updated = 0;
-  scene.traverse((node) => {
-    const light = node as unknown as SceneLightCandidate;
-    if (!light.isDirectionalLight || !light.position) return;
-    if (!lightBaselinePositions.has(node)) {
-      lightBaselinePositions.set(node, [light.position.x, light.position.y, light.position.z]);
-    }
-    if (enabled && cameraPosition) {
-      const cx = Number.isFinite(cameraPosition.x) ? cameraPosition.x : 0;
-      const cy = Number.isFinite(cameraPosition.y) ? cameraPosition.y : 1.5;
-      const cz = Number.isFinite(cameraPosition.z) ? cameraPosition.z : 2.5;
-      const nx = cx * 0.9 + 0.25;
-      const ny = Math.max(1.2, cy + 0.35);
-      const nz = cz * 0.9 + 0.4;
-      if (typeof light.position.set === "function") light.position.set(nx, ny, nz);
-      else {
-        light.position.x = nx;
-        light.position.y = ny;
-        light.position.z = nz;
-      }
-      updated += 1;
-    } else {
-      const base = lightBaselinePositions.get(node);
-      if (base) {
-        if (typeof light.position.set === "function") light.position.set(base[0], base[1], base[2]);
-        else {
-          light.position.x = base[0];
-          light.position.y = base[1];
-          light.position.z = base[2];
-        }
-        updated += 1;
-      }
-    }
-  });
-  return updated;
-}
 
 /* -------------------------------------------------------------------------- */
 /* 3. 커스텀 헤어·의상·소품 비-MToon 재질 품질 일관성 동기화 (#236)             */
@@ -181,7 +77,7 @@ export interface CustomAttachmentQualitySyncResult {
  */
 export function syncCustomAttachmentQuality(
   roots: readonly ({ readonly traverse?: (cb: (obj: THREE.Object3D) => void) => void } | null | undefined)[],
-  settings: Pick<ShaperMtoonMaterialSettings, "shadeWidth" | "rLightWidth" | "shaderMode">,
+  settings: Pick<ToonMaterialSettings, "shadeWidth" | "rLightWidth" | "shaderMode">,
 ): CustomAttachmentQualitySyncResult {
   const visited = new Set<object>();
   let harmonizedMaterials = 0;
@@ -593,93 +489,6 @@ export function syncHostCostumeVisibilityForWardrobe(
   host.updateCostume({ hidden: [...hidden], recolor: { ...(costume.recolor ?? {}) } });
 }
 
-/* -------------------------------------------------------------------------- */
-/* 5. SHAPER 신장(cm)·등신비 실측 (`BodyData::GetBodyHeight`) & 안구 하이라이트 */
-/* -------------------------------------------------------------------------- */
-
-export interface ShaperBodyMetrics {
-  readonly heightCm: number;
-  readonly headRatio: number;
-  readonly summaryKo: string;
-}
-
-/** VRM 체형 비율에서 SHAPER 기준 신장(cm)과 등신비를 계산한다. */
-export function computeShaperBodyMetrics(proportions: Partial<StudioVrmProportions> | null | undefined): ShaperBodyMetrics {
-  const overall = typeof proportions?.overallHeight === "number" && Number.isFinite(proportions.overallHeight)
-    ? proportions.overallHeight
-    : 1;
-  const headBodyRatio = typeof proportions?.headBodyRatio === "number" && Number.isFinite(proportions.headBodyRatio)
-    ? proportions.headBodyRatio
-    : 1;
-  const heightCm = Math.round(165 * Math.min(1.4, Math.max(0.55, overall)));
-  const headRatio = Number(Math.min(9.0, Math.max(2.5, 7.0 * headBodyRatio)).toFixed(1));
-  return Object.freeze({
-    heightCm,
-    headRatio,
-    summaryKo: `신장 약 ${heightCm}cm · ${headRatio.toFixed(1)}등신`,
-  });
-}
-
-export type ShaperEyeballHighlightMode = "fix" | "cam" | "light" | "world";
-
-export interface ShaperEyeballHighlightSettings {
-  readonly mode: ShaperEyeballHighlightMode;
-  readonly offsetX: number;
-  readonly offsetY: number;
-  readonly alpha: number;
-}
-
-export const DEFAULT_SHAPER_EYEBALL_HIGHLIGHT: ShaperEyeballHighlightSettings = Object.freeze({
-  mode: "cam",
-  offsetX: 0,
-  offsetY: 0,
-  alpha: 0.9,
-});
-
-export const SHAPER_EYEBALL_HIGHLIGHT_MODE_OPTIONS: readonly {
-  readonly id: ShaperEyeballHighlightMode;
-  readonly labelKo: string;
-  readonly hintKo: string;
-}[] = Object.freeze([
-  { id: "cam", labelKo: "카메라 추종", hintKo: "시점에 맞춰 하이라이트 유지" },
-  { id: "fix", labelKo: "정면 고정", hintKo: "눈동자 위치에 고정" },
-  { id: "light", labelKo: "광원 추종", hintKo: "조명 방향에 맞춰 반사" },
-  { id: "world", labelKo: "월드 고정", hintKo: "3D 공간 축 기준 고정" },
-]);
-
-const EYE_HIGHLIGHT_PATTERN = /(?:highlight|catchlight|glint|eye_?light|eyelight|하이라이트)/iu;
-
-/**
- * SHAPER EyeballData(highlight X/Y/Alpha/Mode) 파라미터를 VRM 안구 하이라이트 재질/메시에 반영한다.
- */
-export function applyEyeballHighlightSettingsToVrm(
-  vrm: { readonly scene?: { readonly traverse?: (cb: (obj: THREE.Object3D) => void) => void } | null } | null | undefined,
-  settings: ShaperEyeballHighlightSettings,
-): number {
-  const traverse = vrm?.scene?.traverse;
-  if (!vrm?.scene || typeof traverse !== "function") return 0;
-  let updated = 0;
-  const alpha = Math.min(1, Math.max(0, Number.isFinite(settings.alpha) ? settings.alpha : 0.9));
-  traverse.call(vrm.scene, (node) => {
-    const mesh = node as Partial<THREE.Mesh>;
-    if (!mesh.isMesh || !mesh.material) return;
-    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const meshMatch = EYE_HIGHLIGHT_PATTERN.test(mesh.name ?? "");
-    for (const mat of mats) {
-      const typed = mat as { name?: string; opacity?: number; transparent?: boolean; userData?: Record<string, unknown>; needsUpdate?: boolean };
-      if (!meshMatch && !EYE_HIGHLIGHT_PATTERN.test(typed.name ?? "")) continue;
-      if (typeof typed.opacity === "number") {
-        typed.transparent = alpha < 0.99 || Boolean(typed.transparent);
-        typed.opacity = alpha;
-      }
-      const userData = (typed.userData ??= {});
-      userData.shaperEyeballHighlight = settings;
-      typed.needsUpdate = true;
-      updated += 1;
-    }
-  });
-  return updated;
-}
 
 /* -------------------------------------------------------------------------- */
 /* 6. 초보자용 원클릭 장르별 캐릭터 스타터 프리셋                                */
@@ -693,7 +502,7 @@ export interface CharacterGenreStarterPreset {
   readonly hair: Partial<AvatarForgeHairParams>;
   readonly skinHex: string;
   readonly irisHex: string;
-  readonly material: Partial<ShaperMtoonMaterialSettings>;
+  readonly material: Partial<ToonMaterialSettings>;
 }
 
 export function matchesCharacterShaperPatch<T extends object>(value: T, patch: Partial<T>): boolean {

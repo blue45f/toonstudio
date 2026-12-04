@@ -387,7 +387,7 @@ export function StudioPoserPage(): ReactElement {
                       });
                     }}
                     onApplyPose={(poseId) => {
-                      void applyBodyRef.current?.({});
+                      void applyBodyRef.current?.({}, poseId as Parameters<StudioMannequinApplyBody>[1]);
                       toast(pickLang(`추천 포즈를 선택했어요: ${poseId}`, `Selected suggested pose: ${poseId}`), {
                         tone: "success",
                         durationMs: 2_500,

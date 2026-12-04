@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
-import { DEFAULT_SHAPER_MTOON_SETTINGS } from "./character-shaper-mtoon-uniforms";
+import { DEFAULT_TOON_MATERIAL_SETTINGS } from "./character-toon-material-uniforms";
 import {
   CharacterShaperSettingsContext,
   DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET,
@@ -9,13 +9,13 @@ import {
 import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
 
 import type { CharacterExportEdge } from "./character-shaper-export";
-import type { ShaperMtoonMaterialSettings } from "./character-shaper-mtoon-uniforms";
+import type { ToonMaterialSettings } from "./character-toon-material-uniforms";
 import type {
   CharacterShaperGazeMode,
   CharacterShaperGazeOffset,
   CharacterShaperPsdOptions,
 } from "./character-shaper-session-settings";
-import type { ShaperCameraControlStyle } from "./character-shaper-ui-model";
+import type { CameraControlStyle } from "./character-viewport-input-guide";
 import type { ReactNode } from "react";
 
 /** 동일 작업실의 HUD·품질 검수·실제 출력이 한 세션 설정을 읽는다. */
@@ -27,10 +27,10 @@ export function CharacterShaperSessionSettingsProvider({ children, gazeAvailable
   const [psdOptions, setPsdOptions] = useState<CharacterShaperPsdOptions>({ createHairLayer: true });
   const [exportEdge, setExportEdge] = useState<CharacterExportEdge>(2048);
   const [framing, setFraming] = useState(DEFAULT_CHARACTER_OUTPUT_FRAMING);
-  const [cameraStyle, setCameraStyle] = useState<ShaperCameraControlStyle>("unity");
+  const [cameraStyle, setCameraStyle] = useState<CameraControlStyle>("unity");
   const [gazeMode, setGazeMode] = useState<CharacterShaperGazeMode>("cam");
   const [gazeOffset, setGazeOffset] = useState<CharacterShaperGazeOffset>(DEFAULT_CHARACTER_SHAPER_GAZE_OFFSET);
-  const [shaperMaterial, setShaperMaterial] = useState<ShaperMtoonMaterialSettings>(DEFAULT_SHAPER_MTOON_SETTINGS);
+  const [shaperMaterial, setShaperMaterial] = useState<ToonMaterialSettings>(DEFAULT_TOON_MATERIAL_SETTINGS);
   const value = useMemo(
     () => ({
       psdOptions,

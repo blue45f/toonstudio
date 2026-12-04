@@ -1,5 +1,5 @@
 "use no memo";
-import { Upload } from "lucide-react";
+import { Sparkles, Upload } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -7,6 +7,10 @@ import {
   STUDIO_STAGE_QUICK_PROP_CATALOG,
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
+import {
+  STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_TRIPO_SET_PACK,
+} from "./studio-stage-mcp-asset-packs";
 import {
   QUICK_ROOM_TEMPLATES,
   type StudioUnifiedStageHostLike,
@@ -20,7 +24,7 @@ export interface StudioUnifiedStageBuildSectionProps {
   readonly onOpenFilePicker: () => void;
 }
 
-/** 통합 3D 스테이지 1단계: 배경 공간 세트·가구 소품·외부 3D/VRM 파일 반입 섹션. */
+/** 통합 3D 스테이지 1단계: 배경 공간 세트·가구 소품·Tripo/Meshy 검증 에셋·외부 파일 반입 섹션. */
 export function StudioUnifiedStageBuildSection({
   h,
   busy,
@@ -85,6 +89,52 @@ export function StudioUnifiedStageBuildSection({
             >
               <span className="text-xs font-semibold text-fg">{bt(prop.labelKo, prop.labelEn)}</span>
               <span className="text-[11px] text-fg-3">{bt(prop.badgeKo, prop.badgeEn)}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-mcp-packs-heading">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 id="unified-stage-mcp-packs-heading" className="inline-flex items-center gap-1 text-xs font-bold text-fg [word-break:keep-all]">
+            <Sparkles size={13} className="text-accent" aria-hidden />
+            {bt("Tripo × Meshy 검증 3D 에셋 팩", "Tripo × Meshy Verified 3D Packs")}
+          </h3>
+          <span className="text-[11px] font-medium text-accent">{bt("GLBForge 100점", "100/100 Verified")}</span>
+        </div>
+        <p className="mb-2 text-[11px] text-fg-3 [word-break:keep-all]">
+          {bt(
+            "Meshopt·WebP 경량화를 마친 배경 세트 6종과 캐릭터 착용·파지 웹툰 소품 6종을 바닥(Y=0)에 즉시 배치해요.",
+            "Spawn 6 Meshopt+WebP stage kits and 6 webtoon hero props directly onto the Y=0 floor.",
+          )}
+        </p>
+        <div className="mb-2 grid grid-cols-2 gap-1.5" data-testid="unified-stage-tripo-pack-grid">
+          {STUDIO_STAGE_TRIPO_SET_PACK.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              disabled={busy}
+              data-testid={`unified-tripo-item-${item.id}`}
+              onClick={() => onSpawnProp(item)}
+              className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
+            >
+              <span className="text-xs font-semibold text-fg">{bt(item.labelKo, item.labelEn)}</span>
+              <span className="text-[11px] text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-1.5" data-testid="unified-stage-meshy-pack-grid">
+          {STUDIO_STAGE_MESHY_PROP_PACK.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              disabled={busy}
+              data-testid={`unified-meshy-item-${item.id}`}
+              onClick={() => onSpawnProp(item)}
+              className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
+            >
+              <span className="text-xs font-semibold text-fg">{bt(item.labelKo, item.labelEn)}</span>
+              <span className="text-[11px] text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
             </button>
           ))}
         </div>
