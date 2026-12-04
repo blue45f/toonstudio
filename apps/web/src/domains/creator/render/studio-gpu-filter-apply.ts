@@ -11,7 +11,7 @@
  *    감지해 null 로 닫는다(fail-closed).
  *  - 체인 순서는 buildImageFilters(studio-konva-filters.ts)가 같은 필드를 적용하는 순서와
  *    동일하다: Gaussian → Morphology → Convolution → Brighten→Contrast → HSL → Levels
- *    → Curve → ColorBalance
+ *    → Curve → ColorBalance → Invert
  *    (계약 테스트가 buildImageFilters 실물과 대조한다). 인접한 LUT 스텝(밝기대비/레벨/커브)
  *    은 LUT 합성으로 한 lut3 디스패치에 융합된다 — 합성은 순차 실행과 비트 동일하므로
  *    체인 순서 의미가 보존된다.
@@ -49,6 +49,7 @@ import {
   packStudioGpuCurvesLut,
   packStudioGpuHslParams,
   packStudioGpuLevelsLut,
+  packStudioGpuInvertLut,
   packStudioGpuLut3Uniform,
   patchStudioGpuFilterPixelCount,
 } from "./studio-gpu-filter-kernels";
@@ -95,6 +96,7 @@ export const STUDIO_GPU_FILTER_SUPPORTED_FIELDS = [
   "curve",
   "curveCh",
   "colorBalance",
+  "invert",
   "blurFx",
   "morphology",
   "convolution",
@@ -354,6 +356,13 @@ export function planStudioGpuFilterChain(el: ImageFilterFields): StudioGpuFilter
       uniform: packStudioGpuColorBalanceParams(el.colorBalance),
     });
   }
+  if (el.invert) {
+    steps.push({
+      kernelId: "invert",
+      uniform: packStudioGpuLut3Uniform(),
+      lut: packStudioGpuInvertLut(),
+    });
+  }
   return steps.length > 0 ? fuseAdjacentLutSteps(steps) : null;
 }
 
@@ -372,6 +381,7 @@ export function isStudioGpuFilterChainEligible(el: ImageFilterFields): boolean {
     || hasActiveLevelsFields(el)
     || hasActiveCurveFields(el)
     || hasActiveColorBalanceFields(el)
+    || el.invert === true
     || activeGaussianBlurFx(el) !== null
     || activeMorphology(el) !== null
     || activeConvolution(el) !== null

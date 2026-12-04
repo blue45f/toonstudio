@@ -31,6 +31,7 @@ const SUPPORTED_FILTER_FN_TO_KERNEL = new Map<unknown, StudioGpuFilterKernelId>(
   [registry.Filters.Levels, "levels"],
   [registry.Filters.Curve, "curves"],
   [registry.Filters.ColorBalance, "color-balance"],
+  [registry.Filters.Invert, "invert"],
 ]);
 
 /** CPU 체인에서 지원 필터만 추출해 (인접 중복 제거된) 커널 id 순서를 만든다. */
@@ -88,6 +89,8 @@ afterEach(() => {
 
 describe("studio-gpu-filter-apply: 체인 계획", () => {
   const FIVE_FIELD_CASES: readonly [string, ImageFilterFields][] = [
+    ["반전만", { invert: true }],
+    ["레벨 뒤 반전", { levelsBlack: 20, levelsWhite: 220, invert: true }],
     ["밝기만", { brightness: 0.3 }],
     ["대비만", { contrast: -25 }],
     ["밝기+대비", { brightness: -0.2, contrast: 45 }],
@@ -232,6 +235,16 @@ describe("studio-gpu-filter-apply: 체인 계획", () => {
     expect(plan!.at(-1)?.fusedKernelIds).toEqual(["brightness-contrast", "levels"]);
     expect(new DataView(plan![1]!.uniform).getUint32(12, true)).toBe(5);
     expect(new DataView(plan![5]!.uniform).getUint32(12, true)).toBe(6);
+  });
+
+  it("inversion maps all RGB bytes, does not admit unsupported mixed chains, and has no false identity", () => {
+    expect(isStudioGpuFilterChainEligible({ invert: true })).toBe(true);
+    expect(isStudioGpuFilterChainEligible({ invert: false })).toBe(false);
+    expect(planStudioGpuFilterChain({ invert: true, sepia: true })).toBeNull();
+    expect(isStudioGpuFilterChainEligible({ invert: true, grayscale: true })).toBe(false);
+    const step = planStudioGpuFilterChain({ invert: true })?.[0];
+    expect(step?.kernelId).toBe("invert");
+    expect(Array.from(step?.lut ?? [])).toEqual(Array.from({ length: 768 }, (_, i) => 255 - (i % 256)));
   });
 
   it("공간 필터 항등은 계획에서 빠지고 non-Gaussian blur는 전체 CPU 폴백한다", () => {
