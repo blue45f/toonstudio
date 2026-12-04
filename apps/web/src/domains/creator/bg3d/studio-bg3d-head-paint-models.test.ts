@@ -12,12 +12,12 @@ import {
 const SHA256_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
 describe("머리·얼굴 그리기용 모델 목록", () => {
-  it("그리기 가능한 모델은 전신 캐릭터뿐이고 식별자가 겹치지 않는다", () => {
+  it("그리기 가능한 모델은 전신 캐릭터와 머리 전용 모델이고 식별자가 겹치지 않는다", () => {
     const models = listStudioBg3dHeadPaintModels();
     expect(models.length).toBeGreaterThan(0);
     expect(new Set(models.map((model) => model.id)).size).toBe(models.length);
     for (const model of models) {
-      expect(model.kind).toBe("character");
+      expect(["character", "head"]).toContain(model.kind);
       expect(model.paintable).toBe(true);
       expect(model.assetUrl).toMatch(/^\/(assets|models)\//);
       expect(model.assetUrl.endsWith(`/${model.fileName}`)).toBe(true);
@@ -48,8 +48,8 @@ describe("머리·얼굴 그리기용 모델 목록", () => {
     }
   });
 
-  it("머리 전용 모델이 없는 이유를 숨기지 않는다", () => {
-    expect(STUDIO_BG3D_HEAD_MODEL_GAP_NOTE).toContain("머리만 따로 있는 그리기용 모델은 아직 없어요");
+  it("머리 전용 모델 상황을 숨기지 않는다", () => {
+    expect(STUDIO_BG3D_HEAD_MODEL_GAP_NOTE).toContain("머리만 따로 있는 그리기용 모델이 마련됐어요");
     expect(STUDIO_BG3D_HEAD_MODEL_GAP_NOTE).toContain("기본 색상 텍스처");
   });
 });
