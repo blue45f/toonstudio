@@ -3,8 +3,6 @@ import { resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createDualAddressWidthWasmAdapter } from "../../../apps/web/src/domains/creator/wasm64-runtime-bridge/wasm64-memory64-abi-adapter";
-
 import {
   PROMOTED_DAB_STRIDE_F32,
   PROMOTED_STROKE_TILE_F32_LEN,
@@ -27,13 +25,12 @@ const EXTENDED_MEMORY64_WASM_PATH = resolve(
 async function createRealWasm64PromotedBackend(): Promise<PromotedWasm64BrushBackend> {
   const bytes = new Uint8Array(readFileSync(EXTENDED_MEMORY64_WASM_PATH));
   const { instance } = await WebAssembly.instantiate(bytes, {});
-  const adapted = createDualAddressWidthWasmAdapter<Record<string, unknown>>(instance.exports, {
-    binaryBytes: bytes,
-  });
-  const raw = adapted.adaptedExports;
+  const raw = instance.exports as Record<string, unknown>;
   const mem = raw.memory as WebAssembly.Memory;
-  const alloc = raw.wasm_alloc as (n: number) => number;
-  const free = raw.wasm_free as (p: number, n: number) => void;
+  const rawAlloc = raw.wasm_alloc as (n: bigint) => bigint;
+  const rawFree = raw.wasm_free as (p: bigint, n: bigint) => void;
+  const alloc = (n: number): number => Number(rawAlloc(BigInt(n)));
+  const free = (p: number, n: number): void => rawFree(BigInt(p), BigInt(n));
   const km38 = raw.wasm_mix_pigments_km38_packed as (
     a: number,
     b: number,
@@ -41,7 +38,19 @@ async function createRealWasm64PromotedBackend(): Promise<PromotedWasm64BrushBac
     ta: number,
     tb: number,
   ) => number;
-  const binFn = raw.wasm_promoted_brush_bin_dabs as (
+  const rawBinFn = raw.wasm_promoted_brush_bin_dabs as (
+    dp: bigint,
+    dc: number,
+    tx: number,
+    ty: number,
+    cp: bigint,
+    op: bigint,
+    rp: bigint,
+    rc: number,
+    dtp: bigint,
+    sp: bigint,
+  ) => number;
+  const binFn = (
     dp: number,
     dc: number,
     tx: number,
@@ -52,8 +61,32 @@ async function createRealWasm64PromotedBackend(): Promise<PromotedWasm64BrushBac
     rc: number,
     dtp: number,
     sp: number,
+  ): number =>
+    rawBinFn(
+      BigInt(dp),
+      dc,
+      tx,
+      ty,
+      BigInt(cp),
+      BigInt(op),
+      BigInt(rp),
+      rc,
+      BigInt(dtp),
+      BigInt(sp),
+    );
+  const rawTileFn = raw.wasm_promoted_brush_raster_tile as (
+    tx: number,
+    ty: number,
+    dp: bigint,
+    dc: number,
+    rp: bigint,
+    rl: number,
+    s: number,
+    e: number,
+    sp: bigint,
+    wp: bigint,
   ) => number;
-  const tileFn = raw.wasm_promoted_brush_raster_tile as (
+  const tileFn = (
     tx: number,
     ty: number,
     dp: number,
@@ -64,11 +97,12 @@ async function createRealWasm64PromotedBackend(): Promise<PromotedWasm64BrushBac
     e: number,
     sp: number,
     wp: number,
-  ) => number;
+  ): number =>
+    rawTileFn(tx, ty, BigInt(dp), dc, BigInt(rp), rl, s, e, BigInt(sp), BigInt(wp));
 
   return {
-    addressBits: adapted.addressBits,
-    memory64Active: adapted.memory64Active,
+    addressBits: 64,
+    memory64Active: true,
     mixPigmentsKm38Packed: (a, b, r, ta, tb) => km38(a >>> 0, b >>> 0, r, ta, tb) >>> 0,
     binPromotedDabs: (dabsF32, dabCount, tilesX, tilesY, refsCap) => {
       const tileTotal = tilesX * tilesY;

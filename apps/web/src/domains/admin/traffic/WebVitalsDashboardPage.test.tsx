@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -122,5 +122,34 @@ describe("WebVitalsDashboardPage (G6)", () => {
 
     expect(screen.getByText(/성능 실측을 불러오지 못했어요/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "다시 불러오기" })).toBeTruthy();
+  });
+
+  it("filters paths by fail/pass/insufficient status and search query with reset recovery", () => {
+    api.state.data = {
+      generatedAt: "2026-10-14T00:00:00.000Z",
+      windowDays: 30,
+      status: "regressed",
+      alerts: [],
+      paths: [
+        { path: "/studio", status: "fail", metrics: [{ metric: "LCP", p75: 3100, rating: "poor", samples: 48, status: "fail" }] },
+        { path: "/discover", status: "pass", metrics: [{ metric: "LCP", p75: 1400, rating: "good", samples: 120, status: "pass" }] },
+        { path: "/lists/indie", status: "insufficient-data", metrics: [{ metric: "LCP", p75: null, rating: null, samples: 2, status: "insufficient-data" }] },
+      ],
+    };
+    render(<WebVitalsDashboardPage />);
+
+    expect(screen.getByTestId("web-vitals-filter-all").textContent).toContain("3");
+    expect(screen.getByTestId("web-vitals-filter-fail").textContent).toContain("1");
+
+    fireEvent.click(screen.getByTestId("web-vitals-filter-fail"));
+    expect(screen.getByLabelText("/studio 성능 실측")).toBeTruthy();
+    expect(screen.queryByLabelText("/discover 성능 실측")).toBeNull();
+
+    fireEvent.change(screen.getByTestId("web-vitals-path-search"), { target: { value: "/nonexistent" } });
+    expect(screen.getByTestId("web-vitals-filtered-empty")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("필터 초기화"));
+    expect(screen.getByLabelText("/discover 성능 실측")).toBeTruthy();
+    expect(screen.getByLabelText("/lists/indie 성능 실측")).toBeTruthy();
   });
 });
