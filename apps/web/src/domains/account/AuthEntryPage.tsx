@@ -129,10 +129,10 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           <span className="grid size-11 place-items-center rounded-xl bg-good/10 text-good">
             <CheckCircle2 size={22} aria-hidden="true" />
           </span>
-          <h1 className="mt-4 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg">
+          <h1 className="mt-4 font-display text-[1.65rem] font-semibold leading-snug tracking-[-0.025em] text-fg [word-break:keep-all]">
             {bt("이미 로그인되어 있어요", "You're already signed in")}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-fg-2">
+          <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
             {bt("스튜디오에서 작업하던 작품을 다시 열거나 새로 시작할 수 있어요.", "Reopen a work in progress or start something new in Studio.")}
           </p>
           <nav aria-label={bt("로그인 후 이동", "After signing in")} className="mt-6">
@@ -157,7 +157,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           <>
             <AuthForm variant="page" initialMode={mode} />
             <section aria-labelledby={previewTitleId} className="mt-10 border-t border-line pt-7">
-              <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg">
+              <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg [word-break:keep-all]">
                 {bt("로그인 없이 바로 해 볼 수 있어요", "Things you can do right away")}
               </h2>
               <div className="mt-4 grid gap-2.5">
@@ -183,7 +183,7 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
                   />
                 ))}
               </div>
-              <p className="mt-4 flex items-center gap-2 text-xs leading-relaxed text-fg-3">
+              <p className="mt-4 flex items-center gap-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 <FolderOpen size={14} aria-hidden="true" className="shrink-0" />
                 {bt("로그인 전 작업은 이 브라우저에 저장돼요. 기기를 바꾸기 전에는 파일로 내보내 두세요.", "Work before signing in stays in this browser. Export it before switching devices.")}
               </p>

@@ -249,6 +249,7 @@ const GPU_ELIGIBLE_ADJUSTMENT_ENGINES = new Set<StudioAdjustmentEngineId>([
   "color-balance",
   "gaussian-blur",
   "high-pass",
+  "invert",
   "morphology",
   "custom-convolution",
 ]);
@@ -453,6 +454,7 @@ describe("studio filter catalog output quality", () => {
       "gaussian-blur",
       "high-pass",
       "hue-saturation",
+      "invert",
       "levels",
       "morphology",
     ]);
@@ -561,7 +563,7 @@ describe("studio filter catalog output quality", () => {
     }
   });
 
-  it("classifies exactly the nine adjustment engines accepted by the current WebGPU chain", () => {
+  it("classifies exactly the ten adjustment engines accepted by the current WebGPU chain", () => {
     const eligible: StudioAdjustmentEngineId[] = [];
     for (const engine of STUDIO_ADJUSTMENT_ENGINE_IDS) {
       const fields = fieldsFor(engine, "effective");
@@ -578,6 +580,7 @@ describe("studio filter catalog output quality", () => {
       "color-balance",
       "gaussian-blur",
       "high-pass",
+      "invert",
       "morphology",
       "custom-convolution",
     ]);

@@ -390,7 +390,7 @@ export function StudioGen3dEcosystemExtensionPanel({
         {/* Column 3: Meshy 7 Creative Lab + Hyper3D BANG + VRM/Blend-AI Scale */}
         <div className="flex flex-col gap-1.5">
           <span className="font-medium text-fg">
-            3. Meshy 7 (meshy-t2) 크리에이티브 랩 · Rodin BANG · Blend-AI 실측 스케일
+            3. 굿즈 출력 · 파츠 분해 · 실측 인물 스케일
           </span>
           <div className="flex flex-wrap gap-1">
             {MESHY_CREATIVE_PRODUCTS.map((prod) => (
@@ -451,7 +451,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               <code>{meshySlicer}</code> · {activeMeshyProduct.credits}cr)
             </div>
             <div className="mt-0.5 text-fg-3">
-              Blend-AI 실측 스케일:{" "}
+              실측 인물 스케일:{" "}
               {BLEND_AI_SCALE_GUIDES.map((g) => `${g.labelKo} ${g.meters}m`).join(" · ")} · 3점 조명{" "}
               <strong>Key:Fill:Rim = 3:1:1.5</strong>
             </div>

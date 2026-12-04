@@ -381,7 +381,7 @@ export function LearningHome() {
                   <p className="mt-1 text-xs leading-relaxed text-fg-2">{trackItem.description}</p>
                 </div>
                 <div className="mt-3 border-t border-line pt-2.5">
-                  <Link to={trackItem.practiceHref} className="ink-arrow inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline">
+                  <Link to={trackItem.practiceHref} className="ink-arrow inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline">
                     {trackItem.practiceLabel}<ArrowRight size={13} aria-hidden="true" />
                   </Link>
                 </div>

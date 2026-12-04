@@ -93,12 +93,18 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
     <button type="button" className={cn(BUTTON, "w-full")} disabled={!runtime.canUndo || runtime.blockedByPreview} onClick={runtime.undo}>{t("studio.character.poseV3.undo", "실행 취소")}</button>
     <div data-testid="shaper-pose-fix-vector-bar" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-xs text-fg-2">
       <div className="flex items-center justify-between">
-        <span className="font-semibold text-fg">{t("studio.character.poseV3.shaperFixVector", "AI 관절 롤 보정 · 50% Slerp 트위스트")}</span>
+        <span className="font-semibold text-fg">{t("studio.character.poseV3.shaperFixVector", "자연스러운 관절 비틀림 자동 보정")}</span>
         <span className="font-mono text-[11px] text-fg-3">{fixVectorInfo.label}</span>
       </div>
-      <div data-testid="shaper-pose-rig-inspector" className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-fg-3">
-        <span className="font-mono font-semibold text-accent">{groundedHeight.formattedBadge} (Δy {groundedHeight.groundingOffsetY.toFixed(2)}m)</span>
-        <span className="font-mono">바디 {blendAttenuation.bodyMuscleWeight}% · 의상 {blendAttenuation.costumeMuscleWeight}% · 4w₁²={boneHeatmap.amplifiedWeight.toFixed(2)} · 기즈모 {multiBonePivot.activeGizmos.join("+")}</span>
+      <div data-testid="shaper-pose-rig-inspector" className="space-y-1 text-[11px] text-fg-3">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <span className="font-mono font-semibold text-accent">{groundedHeight.formattedBadge} (Δy {groundedHeight.groundingOffsetY.toFixed(2)}m)</span>
+          <span>바디 {blendAttenuation.bodyMuscleWeight}% · 의상 {blendAttenuation.costumeMuscleWeight}%</span>
+        </div>
+        <details className="rounded-lg border border-line/60 px-2 py-1">
+          <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
+          <p className="mt-1 font-mono">4w₁²={boneHeatmap.amplifiedWeight.toFixed(2)} · 기즈모 {multiBonePivot.activeGizmos.join("+")}</p>
+        </details>
       </div>
       <label className="block text-[11px] text-fg-3">
         체형 블렌드쉐입 (100/90 감쇠) · 근육 {Math.round(muscleSlider * 100)}%

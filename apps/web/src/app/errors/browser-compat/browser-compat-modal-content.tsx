@@ -3,7 +3,12 @@ import { AlertCircle, AlertTriangle, Compass, Globe, Monitor, RefreshCw, X } fro
 import React, { useEffect, useRef, useState } from "react";
 
 import { copyText } from "../../../shared/lib/copy-text";
-import { checkBrowserCompatibility, getBrowserInfo } from "../../../platform/browser/browser-check";
+import { allowStudioProgrammaticReload } from "../../../shared/lib/programmatic-reload";
+import {
+  checkBrowserCompatibility,
+  formatMissingFeatureLabel,
+  getBrowserInfo,
+} from "../../../platform/browser/browser-check";
 
 
 import type { BrowserCompatModalProps } from "./browser-compat-modal";
@@ -53,6 +58,7 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
   const actualMissing = missingFeatures.length > 0 ? missingFeatures : compat.missingFeatures;
 
   const handleRefresh = () => {
+    allowStudioProgrammaticReload();
     window.location.reload();
   };
 
@@ -125,10 +131,13 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
           </p>
 
           {reason && (
-            <div className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-xs text-bad font-mono break-all flex items-start gap-2">
-              <AlertTriangle size={14} className="shrink-0 mt-0.5 text-bad" />
-              <span>{reason}</span>
-            </div>
+            <details className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-xs text-bad">
+              <summary className="cursor-pointer font-semibold select-none">기술 세부 정보</summary>
+              <div className="mt-2 flex items-start gap-2 font-mono break-all">
+                <AlertTriangle size={14} className="shrink-0 mt-0.5 text-bad" />
+                <span>{reason}</span>
+              </div>
+            </details>
           )}
 
           {actualMissing.length > 0 && (
@@ -136,7 +145,11 @@ export const BrowserCompatModalContent: React.FC<BrowserCompatModalProps> = ({
               <span className="font-semibold text-fg block mb-1.5">지원하지 않는 기능:</span>
               <ul className="list-disc list-inside space-y-1 text-fg-3">
                 {actualMissing.map((feat, idx) => (
-                  <li key={idx}>{feat}</li>
+                  <li key={idx}>
+                    {typeof formatMissingFeatureLabel === "function"
+                      ? formatMissingFeatureLabel(feat)
+                      : feat}
+                  </li>
                 ))}
               </ul>
             </div>

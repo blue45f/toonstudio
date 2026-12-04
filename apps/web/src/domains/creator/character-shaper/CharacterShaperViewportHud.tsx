@@ -9,6 +9,7 @@
 import { CircleQuestionMark, Eye, EyeOff, LoaderCircle, Maximize2, PenLine, RotateCw, SlidersHorizontal, SunMedium, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { StudioHudPill } from "../studio-chrome-ui";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { r3c04StatusText } from "../studio-r3c04-status-i18n";
@@ -285,14 +286,14 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
       <div className={cn("my-0.5 h-px w-full bg-line/70", compact && "hidden")} aria-hidden />
       <button
         type="button"
-        aria-label="LT 변환"
-        title="LT 변환 · 3D 뷰를 선화 + 톤 레이어로 분리"
+        aria-label={STUDIO_3D_ACTION_LABELS.extractLineTone}
+        title={`${STUDIO_3D_ACTION_LABELS.extractLineTone} · 3D 뷰를 선화와 톤 레이어로 분리해요`}
         disabled={!modelReady}
         onClick={openLtDialog}
         className={HUD_BUTTON}
       >
         <PenLine size={17} aria-hidden />
-        <HudLabel>{bt("LT 변환", "LT")}</HudLabel>
+        <HudLabel>{bt(STUDIO_3D_ACTION_LABELS.extractLineTone, "Line & Tone")}</HudLabel>
       </button>
     </>
   );

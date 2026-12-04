@@ -1,26 +1,13 @@
 import { Check, Copy, Cpu, FileCheck2, FileJson, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { formatMarketByteSize } from "../models/market-kind";
+import { DELIVERY_LABELS, ENGINE_LABELS, formatMarketByteSize } from "../models/market-kind";
 import { MarketWebtoonSpecInspector } from "../models/market-webtoon-spec-inspector";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-
-const DELIVERY_LABELS: Record<string, string> = {
-  "portable-json": "portable JSON",
-  "procedural-recipe": "절차형 레시피",
-  "builtin-ref": "스튜디오 내장 참조",
-};
-
-const ENGINE_LABELS: Record<string, string> = {
-  canvas2d: "Canvas 2D",
-  webgl2: "WebGL 2",
-  webgpu: "WebGPU",
-  three: "Three.js",
-};
 
 const specInspector = new MarketWebtoonSpecInspector();
 

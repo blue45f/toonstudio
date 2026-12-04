@@ -37,6 +37,12 @@ const TURNAROUND_ANGLES: readonly StudioAsset3dTurnaroundAngle[] = Object.freeze
   "right",
 ]);
 
+const MV12_FAMILY_LABELS: Readonly<Record<StudioAsset3d12ViewMapFamily, string>> = Object.freeze({
+  mvImages: "다각도 원화",
+  mvAlbedo: "기본 색상",
+  mvOrm: "질감·금속감",
+});
+
 const MV12_FAMILIES: readonly StudioAsset3d12ViewMapFamily[] = Object.freeze([
   "mvImages",
   "mvAlbedo",
@@ -251,8 +257,8 @@ export function StudioAsset3dCatalogExecutionPanel({
             <span className="rounded-full bg-[#163D2F] px-2 py-0.5 text-[10px] font-semibold text-[#41D18D]">
               66 AI-RIGGED
             </span>
-            <span className="rounded-[4px] bg-[rgba(84,231,250,0.1)] px-[6px] py-[3px] text-[9px] font-semibold leading-none text-[#54e7fa]">
-              4-VIEW · 40 SHEETS
+            <span className="rounded-[4px] bg-accent-soft px-[6px] py-[3px] text-[9px] font-semibold leading-none text-accent">
+              4면 · 40장 시트
             </span>
           </span>
         </summary>
@@ -388,8 +394,8 @@ export function StudioAsset3dCatalogExecutionPanel({
                     key={ang}
                     className={`flex items-center justify-center text-[8px] font-bold uppercase ${
                       selectedTurnaroundAngle === ang
-                        ? "bg-[#338FFF]/35 text-[#54e7fa]"
-                        : "bg-[#222226] text-fg-3"
+                        ? "bg-accent-soft text-accent"
+                        : "bg-raised text-fg-3"
                     }`}
                   >
                     {ang[0]}
@@ -441,17 +447,21 @@ export function StudioAsset3dCatalogExecutionPanel({
                 </button>
               ))}
             </div>
-            <code
-              data-testid="varco3d-turnaround-view-url"
-              className="truncate text-[0.64rem] text-fg-3"
-            >
-              {turnaroundViewUrl}
-            </code>
             <span className="text-[0.65rem] text-fg-3">
-              턴어라운드 태스크 ID:{" "}
-              <code>{characterLabLoadout.primaryTurnaround?.taskId ?? "none"}</code> · 전체 완료
-              시트: <strong>{STUDIO_ASSET3D_COMPLETED_TURNAROUND_SHEETS.length}종</strong>
+              전체 완료 시트: <strong>{STUDIO_ASSET3D_COMPLETED_TURNAROUND_SHEETS.length}종</strong>
             </span>
+            <details className="rounded-lg border border-line/60 px-2 py-1 text-[11px] text-fg-3">
+              <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
+              <code
+                data-testid="varco3d-turnaround-view-url"
+                className="mt-1 block truncate text-[0.64rem] text-fg-3"
+              >
+                {turnaroundViewUrl}
+              </code>
+              <span className="mt-0.5 block text-[0.64rem] text-fg-3">
+                태스크 ID: <code>{characterLabLoadout.primaryTurnaround?.taskId ?? "none"}</code>
+              </span>
+            </details>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -522,17 +532,16 @@ export function StudioAsset3dCatalogExecutionPanel({
       >
         <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 font-semibold text-fg">
           <span>
-            CharacterCanonicalPart 브리지 & 12-View PBR 재구성 링 (mvImages/mvAlbedo/mvOrm) &{" "}
-            {STUDIO_ASSET3D_ANIMATION_LIBRARY_SUMMARY.totalClips}-모션 리타겟팅 (mixamo52) & 0pt 최적화 (
-            {STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS.length}종) &{" "}
-            {STUDIO_ASSET3D_POINT_POLICIES.length}종 포인트/큐 정책
+            표준 캐릭터 연동 · {STUDIO_ASSET3D_12VIEW_CAMERA_RING.length}방향 질감 복원 ·{" "}
+            {STUDIO_ASSET3D_ANIMATION_LIBRARY_SUMMARY.totalClips}종 동작 가져오기 & 최적화 (
+            {STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS.length}종)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="rounded-[4px] bg-[rgba(84,231,250,0.1)] px-[6px] py-[3px] text-[9px] font-semibold leading-none text-[#54e7fa]">
-              0pt FREE · 11 TASKS
+            <span className="rounded-[4px] bg-accent-soft px-[6px] py-[3px] text-[9px] font-semibold leading-none text-accent">
+              무료 · 11개 작업
             </span>
-            <span className="rounded-full bg-[#163D2F] px-2 py-0.5 text-[10px] font-semibold text-[#41D18D]">
-              12-VIEW PBR
+            <span className="rounded-full bg-good/15 px-2 py-0.5 text-[10px] font-semibold text-good">
+              12방향 질감
             </span>
           </span>
         </summary>
@@ -566,7 +575,7 @@ export function StudioAsset3dCatalogExecutionPanel({
             >
               {STUDIO_ASSET3D_ZERO_POINT_OPTIMIZATION_TASKS.map((task) => (
                 <option key={task.taskId} value={task.taskId}>
-                  [{task.operation}] {task.labelKo} ({task.taskId.slice(0, 8)})
+                  {task.labelKo}
                 </option>
               ))}
             </select>
@@ -582,7 +591,7 @@ export function StudioAsset3dCatalogExecutionPanel({
 
           <div className="flex flex-col gap-1">
             <span className="font-medium text-fg">
-              12-View PBR 재구성 링 ({STUDIO_ASSET3D_12VIEW_CAMERA_RING.length}방향 · cd1e75d3)
+              12방향 질감 재구성 ({STUDIO_ASSET3D_12VIEW_CAMERA_RING.length}방향)
             </span>
             <div className="flex flex-wrap gap-1">
               {MV12_FAMILIES.map((family) => (
@@ -598,10 +607,16 @@ export function StudioAsset3dCatalogExecutionPanel({
                       : "border-line bg-panel text-fg-2"
                   }`}
                 >
-                  {family}
+                  {MV12_FAMILY_LABELS[family]}
                 </button>
               ))}
             </div>
+            <details className="rounded-lg border border-line/60 px-2 py-1 text-[11px] text-fg-3">
+              <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
+              <p className="mt-1">
+                다각도 PBR 재질 3패스 구성 · 작업 정책 {STUDIO_ASSET3D_POINT_POLICIES.length}종
+              </p>
+            </details>
             <div className="flex flex-wrap gap-1" role="group" aria-label="12-View 카메라 각도 선택">
               {STUDIO_ASSET3D_12VIEW_CAMERA_RING.map((ang) => (
                 <button

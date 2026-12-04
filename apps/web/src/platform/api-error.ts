@@ -1,6 +1,10 @@
 import { HTTPError, TimeoutError } from "ky";
 import { getLang, FALLBACK_CHAIN, resolveTranslationForDisplay } from "@/shared/lib/i18n-core";
 import { defineStaticSourceText, resolveUiLocale, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  extractUserFacingServerMessage,
+  isUnlocalizedMachineOrJsError,
+} from "@/shared/lib/server-error-message";
 
 export const SERVICE_CAPABILITY_ERROR_EVENT =
   "toonspectrum:service-capability-error";
@@ -202,6 +206,10 @@ function messageFor(
   serverMessage: string | null,
   intent: RequestIntent = "unknown",
 ): string {
+  const safeServerMessage =
+    serverMessage && !(isKoreanUi() && isUnlocalizedMachineOrJsError(serverMessage))
+      ? serverMessage
+      : null;
   if (kind === "offline") return withKeptInput(intent, "인터넷 연결이 끊겼어요. 연결되면 다시 시도해 주세요.", "You're offline. Try again once you're connected.");
   if (kind === "timeout") return withKeptInput(intent, "서버 응답이 늦어지고 있어요. 잠시 후 다시 시도해 주세요.", "The server is taking too long. Please try again shortly.");
   if (kind === "unreachable") return bi("서버에 연결할 수 없어요. 같은 화면에서 다시 시도해 주세요.", "Can't reach the server. Please try again on this screen.");
@@ -215,12 +223,12 @@ function messageFor(
   // 서버가 사유(예: "로그인이 필요해요.")를 직접 주면 그 문구가 해법까지 알려주므로
   // 일반 권한 문구로 뭉개지 않는다. 사유가 없을 때만 일반 문구를 쓴다.
   const noPermission = ["이 작업을 할 권한이 없어요.", "You don't have permission to do this."] as const;
-  if (kind === "forbidden") return serverMessage ? localizeAuthoredMessage(serverMessage, noPermission) : bi(...noPermission);
+  if (kind === "forbidden") return safeServerMessage ? localizeAuthoredMessage(safeServerMessage, noPermission) : bi(...noPermission);
   if (kind === "conflict") return bi("다른 곳에서 내용이 변경됐어요. 최신 상태를 확인해 주세요.", "This was changed somewhere else. Check the latest version.");
   const notFound = ["요청한 항목을 찾을 수 없어요.", "We couldn't find what you asked for."] as const;
-  if (kind === "not_found") return serverMessage ? localizeAuthoredMessage(serverMessage, notFound) : bi(...notFound);
+  if (kind === "not_found") return safeServerMessage ? localizeAuthoredMessage(safeServerMessage, notFound) : bi(...notFound);
   const invalid = ["입력한 내용을 확인해 주세요.", "Please check what you entered."] as const;
-  if (kind === "validation") return localizeAuthoredMessage(serverMessage ?? fallback, invalid);
+  if (kind === "validation") return localizeAuthoredMessage(safeServerMessage ?? fallback, invalid);
   return localizeAuthoredMessage(fallback, GENERIC_FAILURE);
 }
 
@@ -324,7 +332,7 @@ export async function observeApiResponse(
       kind,
       fallback,
       retrySeconds,
-      text(payload.error) ?? text(payload.message),
+      extractUserFacingServerMessage(payload),
       requestIntent(request?.method),
     ),
     {
@@ -377,7 +385,7 @@ export function toAppApiError(
         kind,
         fallback,
         retrySeconds,
-        text(payload.error) ?? text(payload.message),
+        extractUserFacingServerMessage(payload),
         requestIntent(error.request?.method),
       ),
       {
@@ -433,10 +441,12 @@ export function toAppApiError(
       cause: error,
     });
   }
-  return new AppApiError(
-    error instanceof Error && error.message ? error.message : fallback,
-    { kind: "unknown", cause: error },
-  );
+  const rawUnknownMessage = error instanceof Error ? text(error.message) : null;
+  const unknownMessage =
+    rawUnknownMessage && !(isKoreanUi() && isUnlocalizedMachineOrJsError(rawUnknownMessage))
+      ? localizeAuthoredMessage(rawUnknownMessage, GENERIC_FAILURE)
+      : localizeAuthoredMessage(fallback, GENERIC_FAILURE);
+  return new AppApiError(unknownMessage, { kind: "unknown", cause: error });
 }
 
 export function apiErrorMessage(error: unknown, fallback: string): string {

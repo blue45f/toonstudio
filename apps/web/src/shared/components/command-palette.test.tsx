@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CommandPalette } from "./command-palette";
 import { CommandPaletteHost } from "./command-palette-host";
+import * as searchClient from "@/platform/search-client";
 import {
   resetStudioCommandSearchBridgeForTests,
   subscribeStudioCommandExecutionFromPalette,
@@ -47,6 +48,7 @@ describe("CommandPalette", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("open이 false일 때는 DOM에 렌더링되지 않는다", () => {
@@ -66,6 +68,7 @@ describe("CommandPalette", () => {
     expect(screen.getByRole("tab", { name: /명령어/ })).toBeDefined();
     expect(screen.getByRole("tab", { name: /스튜디오/ })).toBeDefined();
     expect(screen.getByRole("tab", { name: /페이지/ })).toBeDefined();
+    expect(screen.getByRole("tab", { name: /단축키/ })).toBeDefined();
 
     // 키보드 가이드 확인
     expect(screen.getByText("분류 전환")).toBeDefined();
@@ -273,6 +276,64 @@ describe("CommandPalette", () => {
     }
   });
 
+  it("단축키 탭 선택 또는 '?' 접두사 입력 시 단축키 항목을 렌더링하고 '단축키' 접두사 배지를 표시한다", async () => {
+    render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
+
+    const shortcutTab = screen.getByRole("tab", { name: /단축키/ });
+    await act(async () => {
+      fireEvent.click(shortcutTab);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/단축키 \(\d+\)/)).toBeDefined();
+      expect(screen.getAllByText("효과음(SFX) 켜고 끄기").length).toBeGreaterThan(0);
+      expect(screen.getByText("G펜 / 잉크 브러시")).toBeDefined();
+      expect(screen.getAllByText("내 작업").length).toBeGreaterThan(0);
+    });
+
+    const input = screen.getByRole("combobox");
+    await act(async () => {
+      fireEvent.input(input, { target: { value: "?효과음" } });
+      fireEvent.change(input, { target: { value: "?효과음" } });
+    });
+
+    await waitFor(() => {
+      const prefixPill = screen.getByText((_text, el) => el?.tagName === "SPAN" && el.textContent === "?단축키");
+      expect(prefixPill).toBeDefined();
+      expect(screen.getAllByText("효과음(SFX) 켜고 끄기").length).toBeGreaterThan(0);
+    });
+    expect(screen.queryByText("통합 검색 결과 열기")).toBeNull();
+  });
+
+  it("'#' 접두사 입력 시에만 '태그' 배지를 표시하고 강좌·도움말 전용 검색어에서는 빈 결과 안내를 숨긴다", async () => {
+    vi.spyOn(searchClient, "fetchSearchResponse").mockResolvedValue({
+      items: [],
+      typeCount: { webtoon: 0, webnovel: 0 },
+      topTags: [],
+    });
+
+    render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
+    const input = screen.getByRole("combobox");
+
+    await act(async () => {
+      fireEvent.input(input, { target: { value: "#로판" } });
+      fireEvent.change(input, { target: { value: "#로판" } });
+    });
+    const tagPill = screen.getByText((_text, el) => el?.tagName === "SPAN" && el.textContent === "#태그");
+    expect(tagPill).toBeDefined();
+
+    await act(async () => {
+      fireEvent.input(input, { target: { value: "아이레벨" } });
+      fireEvent.change(input, { target: { value: "아이레벨" } });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/강좌 \(\d+\)/)).toBeDefined();
+      expect(screen.getByText("아이레벨과 소실점으로 공간 설계하기")).toBeDefined();
+    }, { timeout: 3000 });
+    expect(screen.queryByText("통합 검색 결과 열기")).toBeNull();
+  });
+
   it("한글 IME 조합 중 Enter는 라이브 명령을 실행하지 않고, 중복 Enter는 단일 실행만 허용한다", async () => {
     const onOpenChange = vi.fn();
     const executeSpy = vi.fn(() => true);
@@ -335,6 +396,7 @@ describe("CommandPaletteHost", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("Cmd+K 단축키 입력 시 팔레트 열림 상태가 토글된다", () => {

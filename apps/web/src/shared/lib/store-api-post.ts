@@ -1,4 +1,6 @@
-import { withCsrfProtection } from "./csrf";
+import { apiFetch } from "@/platform/api";
+import { isAbortError } from "@/platform/api-error";
+
 import { getAppStore } from "./store-registry";
 
 const pendingLibraryWrites = new Set<{ userId: string; authGeneration: number; path: string }>();
@@ -17,17 +19,24 @@ export function hasPendingSubscriptionWrites(): boolean {
 }
 
 // 로그인 시 변경을 DB API로 write-through (게스트는 localStorage만)
-export function apiPost(path: string, body: unknown, method = "POST") {
-  if (typeof window === "undefined") return;
+export function apiPost(path: string, body: unknown, method = "POST"): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   const { sessionToken: token, userId, authGeneration } = getAppStore().getState();
   if (token) headers["x-user-id"] = token; // 서명 세션 토큰(서버가 검증해 실제 userId로 치환)
   const pending = ["/api/me/subscription", "/api/me/read", "/api/me/rating", "/api/me/review", "/api/me/review-like"].includes(path) && userId
     ? { userId, authGeneration, path }
     : null;
+  // 동기 구간에 먼저 등록해야 같은 틱에서 hasPendingLibraryWrites()가 true를 반환한다.
   if (pending) pendingLibraryWrites.add(pending);
-  fetch(path, withCsrfProtection({ method, headers, body: JSON.stringify(body) }))
-    .catch(() => {})
+  return apiFetch(path, { method, headers, body: JSON.stringify(body) })
+    .then((response) => response.ok)
+    .catch((error: unknown) => {
+      if (!isAbortError(error)) {
+        console.warn(`[store-api-post] ${method} ${path} failed:`, error);
+      }
+      return false;
+    })
     .finally(() => {
       if (pending) pendingLibraryWrites.delete(pending);
     });

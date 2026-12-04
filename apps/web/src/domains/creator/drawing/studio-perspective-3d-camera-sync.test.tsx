@@ -133,6 +133,8 @@ describe("P1-13 원근 자 (3D 카메라 소실점 연동 · 스냅 상태 한�
       />,
     );
 
+    const auxToggle = screen.getByRole("button", { name: /^옵션/ });
+    fireEvent.click(auxToggle);
     const quickBtn = screen.getByRole("button", { name: /원근 스냅 2점/ });
     expect(quickBtn.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(quickBtn);

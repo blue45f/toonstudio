@@ -461,6 +461,46 @@ describe("StudioMultiDeviceGuidePage UI and static hygiene", () => {
     unsubscribe();
   });
 
+  it("virtual pedal fires once per pointer click, supports keyboard activation, and shows 44px Korean viseme chips", () => {
+    const received: StudioHardwareCommand[] = [];
+    const unsubscribe = subscribeStudioHardwareCommands((cmd) => received.push(cmd));
+
+    const { container } = render(
+      createElement(StudioMultiDeviceGuidePage, {
+        probeEnvOverride: BROWSER_PROBE_PRESETS["chrome-desktop"],
+      }),
+    );
+
+    const middlePedal = container.querySelector('[data-virtual-pedal="pedal-middle"]') as HTMLButtonElement;
+    // Simulates browser pointer sequence (pointerDown -> pointerUp -> click detail=1)
+    fireEvent.pointerDown(middlePedal);
+    fireEvent.pointerUp(middlePedal);
+    fireEvent.click(middlePedal, { detail: 1 });
+    expect(received.filter((cmd) => cmd.kind === "history-undo")).toHaveLength(1);
+
+    // Keyboard activation (detail=0) also triggers a single tap
+    fireEvent.click(middlePedal, { detail: 0 });
+    expect(received.filter((cmd) => cmd.kind === "history-undo")).toHaveLength(2);
+
+    expect(screen.getByRole("button", { name: "창 밖 클릭 시 안전 해제 시험" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "QR 새로 발급" }));
+    expect(screen.getByText(/새 보안 QR 연결 코드 발급 완료/u)).toBeTruthy();
+
+    const visemeChips = screen.getAllByRole("button", { name: /· 아$/u });
+    const visemeChip = visemeChips.find((btn) => btn.getAttribute("aria-pressed") === "false")!;
+    expect(visemeChip).toBeTruthy();
+    expect(visemeChip.className).toContain("min-h-11");
+    expect(visemeChip.className).toContain("min-w-11");
+    expect(visemeChip.className).toContain("focus-visible:ring-2");
+    expect(visemeChip.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(visemeChip);
+    expect(visemeChip.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/입모양 · 아 \(/u)).toBeTruthy();
+
+    unsubscribe();
+  });
+
   it("enforces static hygiene: zero raw colors, zero transition-all, zero Web Storage, and <= 680 lines", () => {
     const dir = path.resolve(
       process.cwd(),

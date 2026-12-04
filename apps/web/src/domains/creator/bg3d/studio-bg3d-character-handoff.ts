@@ -5,6 +5,7 @@
  * - 세부 슬라이더를 BG3D에 중복 노출하지 않고 프리셋·등신대 신장·조명/바닥 접지 메타만 연결한다.
  */
 import type { CharacterArchetype } from "../scene-3d/studio-3d-shaper-toon-maker";
+import { STUDIO_VRM_PROPORTION_PRESETS, resolveStudioVrmProportionMetrics } from "../vrm/studio-vrm-proportion-core";
 import type { StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 
 export const BG3D_CHARACTER_HANDOFF_STORAGE_KEY = "toonstudio:character-handoff:v1";
@@ -39,15 +40,22 @@ function mapBodyBaseIdToArchetype(bodyBaseId: string): CharacterArchetype {
   if (VALID_ARCHETYPES.has(bodyBaseId)) return bodyBaseId as CharacterArchetype;
   switch (bodyBaseId) {
     case "rofan-noble":
+    case "webtoon-7":
       return "rofan-princess-75head";
     case "rofan-duke":
+    case "realistic-8":
+    case "runway-9":
       return "northern-duke-85head";
     case "school-teen":
+    case "shonen-6":
+    case "cartoon-5":
       return "teen-student-6head";
     case "modern-action":
     case "hunter":
       return "shonen-hero-8head";
     case "sd-chibi":
+    case "sd-chibi-3":
+    case "mini-4":
       return "sd-chibi-4head";
     case "cyber-noir":
       return "cyber-assassin-8head";
@@ -155,6 +163,26 @@ export function clearPendingCharacterShaperHandoff(): void {
   }
 }
 
+export function resolveCharacterShaperHandoffMetadata(input: {
+  readonly bodyEntryId: string | null;
+  readonly catalogEntries: readonly {
+    readonly id: string;
+    readonly apply: { readonly kind: string; readonly presetId?: string; readonly bodyPresetId?: string | null };
+    readonly preview: { readonly kind: string; readonly headUnits?: number };
+  }[];
+  readonly snapshotProportionPresetId: string | null;
+  readonly snapshotBodyPresetId: string | null;
+  readonly modelName: string;
+}) {
+  const entry = input.bodyEntryId ? input.catalogEntries.find((e) => e.id === input.bodyEntryId) : undefined;
+  const proportionId = (entry?.apply.kind === "proportion" ? entry.apply.presetId : null) ?? input.snapshotProportionPresetId ?? null;
+  const preset = proportionId ? STUDIO_VRM_PROPORTION_PRESETS.find((p) => p.id === proportionId) ?? null : null;
+  const bodyBaseId = (entry?.apply.kind === "proportion" ? entry.apply.bodyPresetId : null) ?? input.snapshotBodyPresetId ?? preset?.id ?? input.modelName;
+  const headRatio = preset?.targetHeadUnits ?? (entry?.preview.kind === "body" ? entry.preview.headUnits : undefined) ?? 7.5;
+  const metricHeightMeters = preset ? Number(resolveStudioVrmProportionMetrics(preset.proportions).totalHeight.toFixed(2)) : 1.7;
+  return { modelName: input.modelName, bodyBaseId, headRatio, metricHeightMeters };
+}
+
 export async function placeCharacterShaperHandoffOnBg3dHost(input: {
   readonly importMarketplaceModelFiles?: (
     files: readonly File[],
@@ -164,6 +192,8 @@ export async function placeCharacterShaperHandoffOnBg3dHost(input: {
   readonly applyWebtoonAtmospherePreset?: (preset: StudioBg3dWebtoonAtmospherePresetId) => void;
   readonly setLineArtPreview: (enabled: boolean) => void;
   readonly loadPoseFile: () => Promise<File | null>;
+  readonly pendingHandoff?: Bg3dCharacterHandoffSnapshot | null;
+  readonly onApplyHeightMeters?: (heightMeters: number) => void;
 }): Promise<void> {
   let placed = false;
   if (input.importMarketplaceModelFiles) {
@@ -181,6 +211,9 @@ export async function placeCharacterShaperHandoffOnBg3dHost(input: {
     }
   }
   if (!placed) input.addPrimitive("cylinder");
+  if (input.pendingHandoff?.metricHeightMeters) {
+    input.onApplyHeightMeters?.(input.pendingHandoff.metricHeightMeters);
+  }
   input.applyWebtoonAtmospherePreset?.("day");
   input.setLineArtPreview(true);
   clearPendingCharacterShaperHandoff();

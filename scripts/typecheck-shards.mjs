@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir, totalmem } from "node:os";
@@ -22,25 +22,25 @@ import {
   readHostAvailableMemoryBytes,
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
+  resolveWorkerConcurrency,
+  resolveWorkerRecycleThresholds,
 } from "./lib/typecheck-memory-budget.mjs";
+import {
+  createPersistentWorkerPool,
+  createWorkerRunner,
+  spawnPersistentWorkerClient,
+} from "./typecheck-shards-worker.mjs";
 
 export {
-  buildScopedTsconfig,
-  clampHeapToFreeMemory,
-  collectChangedTypecheckTargets,
-  DEFAULT_HEAP_MB,
-  DEFAULT_MAX_SOURCE_BYTES,
-  FREE_MEMORY_HEADROOM_RATIO,
-  isScopedWebTypecheckPath,
-  MIN_SAFE_HEAP_MB,
-  parseDarwinVmStatAvailableBytes,
-  readHostAvailableMemoryBytes,
-  resolveAdaptiveTypecheckLimits,
-  resolveRuntimeExecutionBudget,
+  buildScopedTsconfig, clampHeapToFreeMemory, collectChangedTypecheckTargets,
+  createPersistentWorkerPool, DEFAULT_HEAP_MB, DEFAULT_MAX_SOURCE_BYTES,
+  FREE_MEMORY_HEADROOM_RATIO, isScopedWebTypecheckPath, MIN_SAFE_HEAP_MB,
+  parseDarwinVmStatAvailableBytes, readHostAvailableMemoryBytes,
+  resolveAdaptiveTypecheckLimits, resolveRuntimeExecutionBudget,
+  resolveWorkerConcurrency, resolveWorkerRecycleThresholds, spawnPersistentWorkerClient,
 };
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL("../", import.meta.url));
-const WORKER_PATH = fileURLToPath(new URL("./typecheck-shards-worker.mjs", import.meta.url));
 
 export function diagnosticKey(diagnostic) {
   return JSON.stringify(diagnostic);
@@ -116,6 +116,7 @@ export function parseArguments(args, runtimeOrEnv) {
       : undefined;
   let explicitHeapMb;
   let explicitMaxBytes;
+  let explicitWorkerConcurrency;
   let explicitReport = false;
   const options = {
     project: resolve(REPOSITORY_ROOT, "tsconfig.json"),
@@ -131,6 +132,8 @@ export function parseArguments(args, runtimeOrEnv) {
     base: env.HARNESS_BASE || "origin/main",
     changedFiles: null,
     explicitHeap: false,
+    workerConcurrency: 1,
+    explicitWorkerConcurrency: false,
     tuningTier: "explicit",
   };
   for (let index = 0; index < args.length; index += 1) {
@@ -148,7 +151,9 @@ export function parseArguments(args, runtimeOrEnv) {
     } else if (arg.startsWith("--changed-files=")) {
       const value = arg.slice("--changed-files=".length);
       options.changedFiles = value.split(",").map((item) => item.trim()).filter(Boolean);
-    } else if (["--project", "--report", "--heap-mb", "--max-source-bytes", "--base", "--changed-files"].includes(arg)) {
+    } else if (arg.startsWith("--worker-concurrency=")) {
+      explicitWorkerConcurrency = numericOption(arg.slice("--worker-concurrency=".length), "--worker-concurrency", 1);
+    } else if (["--project", "--report", "--heap-mb", "--max-source-bytes", "--base", "--changed-files", "--worker-concurrency"].includes(arg)) {
       const value = args[++index];
       if (!value || value.startsWith("--")) throw new Error(`${arg} 값을 지정하세요.`);
       if (arg === "--project") options.project = resolve(REPOSITORY_ROOT, value);
@@ -157,12 +162,24 @@ export function parseArguments(args, runtimeOrEnv) {
         explicitReport = true;
       } else if (arg === "--heap-mb") explicitHeapMb = numericOption(value, arg, MIN_SAFE_HEAP_MB);
       else if (arg === "--max-source-bytes") explicitMaxBytes = numericOption(value, arg, 1);
+      else if (arg === "--worker-concurrency") explicitWorkerConcurrency = numericOption(value, arg, 1);
       else if (arg === "--base") options.base = value;
       else options.changedFiles = value.split(",").map((item) => item.trim()).filter(Boolean);
     } else throw new Error(`알 수 없는 인자: ${arg}`);
   }
 
   options.explicitHeap = explicitHeapMb !== undefined;
+  if (explicitWorkerConcurrency !== undefined) {
+    options.explicitWorkerConcurrency = true;
+    options.workerConcurrency = resolveWorkerConcurrency(
+      explicitWorkerConcurrency,
+      true,
+      isCi ? undefined : freeMemoryBytes,
+    );
+    if (options.workerConcurrency < explicitWorkerConcurrency) {
+      options.requestedWorkerConcurrency = explicitWorkerConcurrency;
+    }
+  }
   if (options.changedOnly && isCi) {
     options.changedOnly = false;
     options.changedOnlyBypassedForCi = true;
@@ -171,7 +188,11 @@ export function parseArguments(args, runtimeOrEnv) {
     options.report = resolve(REPOSITORY_ROOT, "node_modules/.cache/typecheck-shards/report.changed-only.json");
   }
 
-  const adaptive = resolveAdaptiveTypecheckLimits({ totalMemoryBytes, freeMemoryBytes, isCi });
+  const adaptive = resolveAdaptiveTypecheckLimits({
+    totalMemoryBytes,
+    freeMemoryBytes: perWorkerFreeForAdaptive(freeMemoryBytes, options.workerConcurrency),
+    isCi,
+  });
   if (options.autoTune) {
     if (isCi) {
       options.heapMb = explicitHeapMb !== undefined ? Math.min(explicitHeapMb, DEFAULT_HEAP_MB) : adaptive.heapMb;
@@ -179,7 +200,7 @@ export function parseArguments(args, runtimeOrEnv) {
     } else if (adaptive.memoryClamped) {
       options.heapMb = adaptive.heapMb;
       options.maxBytes = explicitMaxBytes !== undefined
-        ? (explicitHeapMb !== undefined && adaptive.heapMb >= explicitHeapMb
+        ? (explicitHeapMb !== undefined && adaptive.heapMb >= explicitHeapMb && adaptive.heapMb >= 12288
           ? Math.max(explicitMaxBytes, adaptive.maxBytes)
           : Math.min(explicitMaxBytes, adaptive.maxBytes))
         : adaptive.maxBytes;
@@ -350,42 +371,162 @@ function readExistingCheckpoint(reportPath) {
   }
 }
 
-function withoutHeapOption(value = "") {
-  return value.replace(/(?:^|\s)--max[-_]old[-_]space[-_]size(?:=|\s+)\d+/gu, " ").trim();
-}
-
 function describeWorkerFailure(result) {
   const detail = result.message?.trim();
   return `exit=${result.exit ?? "null"}, signal=${result.signal ?? "none"}${detail ? `: ${detail}` : "; worker stderr가 없습니다."}\n종료 원인을 해결한 뒤 pnpm typecheck를 다시 실행하세요.`;
 }
 
-function createWorkerRunner(options, scratch) {
-  let sequence = 0;
-  return (job) => {
-    const id = sequence++;
-    const input = resolve(scratch, `${id}.input.json`);
-    const output = resolve(scratch, `${id}.output.json`);
-    writeFileSync(input, JSON.stringify({ project: options.project, cwd: REPOSITORY_ROOT, ...job, output }));
-    const processResult = spawnSync(process.execPath, [`--max-old-space-size=${options.heapMb}`, WORKER_PATH, input], {
-      cwd: REPOSITORY_ROOT,
-      env: { ...process.env, NODE_OPTIONS: withoutHeapOption(process.env.NODE_OPTIONS) },
-      encoding: "utf8",
-      maxBuffer: 4 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    if (processResult.error) throw processResult.error;
-    if (processResult.status !== 0) {
-      const memoryFailure = [134, 137].includes(processResult.status)
-        || ["SIGABRT", "SIGKILL"].includes(processResult.signal);
-      return { failed: true, memoryFailure, exit: processResult.status, signal: processResult.signal,
-        message: String(processResult.stderr).slice(-3000) };
-    }
-    return JSON.parse(readFileSync(output, "utf8"));
+function perWorkerFreeForAdaptive(freeMemoryBytes, workerConcurrency) {
+  return freeMemoryBytes !== undefined && workerConcurrency > 1
+    ? freeMemoryBytes / workerConcurrency
+    : freeMemoryBytes;
+}
+
+function buildReusedCompleteReport(reuse, options, identity, fingerprint, onProgress, onCheckpoint) {
+  const reusedReport = {
+    ...reuse.report,
+    limits: {
+      workerConcurrency: options.workerConcurrency ?? 1,
+      heapMb: options.heapMb,
+      maxSourceBytes: options.maxBytes,
+      tuningTier: options.tuningTier ?? "explicit",
+    },
+    cacheReuse: {
+      mode: "complete",
+      reusedFiles: identity.files.length,
+      skippedShards: Array.isArray(reuse.report.workers) ? reuse.report.workers.length : 0,
+    },
+  };
+  onProgress(
+    `동일 fingerprint(${fingerprint.slice(0, 12)}) 완료 체크포인트 재사용: `
+      + `${identity.files.length}/${identity.files.length}개, 진단 ${reusedReport.diagnostics.length}개`,
+  );
+  onCheckpoint(reusedReport);
+  return reusedReport;
+}
+
+function createSemanticSessionState({ options, identity, fingerprint, reuse, preflight, combinedPreflight, onProgress, onCheckpoint }) {
+  const report = {
+    schemaVersion: 1,
+    project: options.project,
+    typescriptVersion: identity.version,
+    limits: {
+      workerConcurrency: options.workerConcurrency ?? 1,
+      heapMb: options.heapMb,
+      maxSourceBytes: options.maxBytes,
+      tuningTier: options.tuningTier ?? "explicit",
+    },
+    fingerprint,
+    identity,
+    phases: {},
+    workers: [],
+    diagnostics: [],
+    complete: false,
+  };
+  const checked = [];
+  const diagnostics = [];
+  let pending;
+
+  if (reuse.mode === "partial") {
+    report.phases.preflight = reuse.preflight;
+    checked.push(...reuse.checkedGroups);
+    diagnostics.push(reuse.preflight.diagnostics, ...reuse.shardDiagnostics);
+    report.workers.push(...reuse.reusedWorkers);
+    report.diagnostics = mergeDiagnostics(diagnostics);
+    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
+    report.cacheReuse = { mode: "partial", reusedFiles: reuse.checkedSet.size, reusedShards: reuse.reusedWorkers.length };
+    onCheckpoint(report);
+    onProgress(
+      `동일 fingerprint(${fingerprint.slice(0, 12)}) 부분 체크포인트 이어달리기: `
+        + `${reuse.checkedSet.size}/${identity.files.length}개(${reuse.reusedWorkers.length}개 샤드) 재사용`,
+    );
+    pending = partitionFiles(
+      { ...identity, files: identity.files.filter((file) => !reuse.checkedSet.has(file.path)) },
+      options.maxBytes,
+    );
+  } else {
+    if (preflight.failed) throw new Error(`전역·구문 검사 실패: ${describeWorkerFailure(preflight)}`);
+    if (preflight.fingerprint !== fingerprint) throw new Error("Preflight 입력 fingerprint가 일치하지 않습니다.");
+    const effectivePreflight = combinedPreflight ?? preflight;
+    report.phases.preflight = effectivePreflight;
+    report.diagnostics = effectivePreflight.diagnostics;
+    onCheckpoint(report);
+    if (!effectivePreflight.semanticAllowed) return { blocked: true, report };
+    diagnostics.push(effectivePreflight.diagnostics);
+    pending = partitionFiles(identity, options.maxBytes);
+  }
+  return {
+    blocked: false,
+    report,
+    identity,
+    fingerprint,
+    checked,
+    checkedCount: checked.flat().length,
+    diagnostics,
+    pending,
   };
 }
 
-/** Worker 실패·중복·미검사·입력 변경을 통과로 취급하지 않는다. */
-export function verifyInShards(options, runWorker, onProgress = () => {}, onCheckpoint = () => {}) {
+function applySemanticResult(state, files, result, onProgress, onCheckpoint) {
+  if (result.failed) {
+    if (result.memoryFailure && files.length > 1) {
+      const middle = Math.ceil(files.length / 2);
+      const adaptedPending = [];
+      for (const queued of state.pending) {
+        if (queued.length <= middle) adaptedPending.push(queued);
+        else {
+          for (let offset = 0; offset < queued.length; offset += middle) {
+            adaptedPending.push(queued.slice(offset, offset + middle));
+          }
+        }
+      }
+      state.pending = [files.slice(0, middle), files.slice(middle), ...adaptedPending];
+      state.report.workers.push({ files, ...result, retry: "bisect" });
+      onCheckpoint(state.report);
+      onProgress(`메모리 한도로 ${files.length}개 그룹을 ${middle}/${files.length - middle}개로 나눠 다시 검사하고 남은 큐 상한도 ${middle}개로 조정합니다.`);
+      return "continue";
+    }
+    state.report.failure = { files, ...result };
+    state.report.diagnostics = mergeDiagnostics(state.diagnostics);
+    state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.identity.files.length };
+    return "abort";
+  }
+  if (result.fingerprint !== state.fingerprint) throw new Error("Worker 입력 fingerprint가 일치하지 않습니다.");
+  assertCompleteCoverage(files, [result.checked]);
+  state.checked.push(result.checked);
+  state.checkedCount += result.checked.length;
+  state.diagnostics.push(result.diagnostics);
+  state.report.workers.push({
+    files,
+    checked: result.checked.length,
+    fingerprint: state.fingerprint,
+    diagnostics: result.diagnostics,
+    elapsedMs: result.elapsedMs,
+    peakRssBytes: result.peakRssBytes,
+  });
+  state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.identity.files.length };
+  state.report.diagnostics = mergeDiagnostics(state.diagnostics);
+  onCheckpoint(state.report);
+  onProgress(`샤드 완료: ${result.checked.length}개, ${(result.elapsedMs / 1000).toFixed(1)}초, peak RSS ${(result.peakRssBytes / 1024 ** 3).toFixed(2)}GiB, 진단 ${result.diagnostics.length}개`);
+  return "continue";
+}
+
+function finalizeVerificationReport(state, finalResult, fastPhases) {
+  if (finalResult.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalResult)}`);
+  if ((fastPhases && !finalResult.matched) || finalResult.fingerprint !== state.fingerprint) {
+    const reasonDetail = finalResult.reason ? ` (${finalResult.reason})` : "";
+    throw new Error(`최종 입력 확인 실패${reasonDetail}: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.`);
+  }
+  state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.identity.files.length };
+  state.report.phases.finalSnapshot = fastPhases
+    ? { fingerprint: finalResult.fingerprint, fastVerified: true }
+    : { fingerprint: finalResult.fingerprint };
+  state.report.diagnostics = mergeDiagnostics(state.diagnostics);
+  state.report.complete = true;
+  return state.report;
+}
+
+function* verifyInShardsPlan(options, onProgress = () => {}, onCheckpoint = () => {}) {
   const fastPhases = options.fastPhases === true;
   let identity;
   let fingerprint;
@@ -398,25 +539,21 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
     && options.resumeCheckpoint?.identity
     && typeof options.resumeCheckpoint.fingerprint === "string"
   ) {
-    const snap = runWorker({
+    const snap = yield {
       phase: "verify-snapshot",
       identity: options.resumeCheckpoint.identity,
       fingerprint: options.resumeCheckpoint.fingerprint,
-    });
+    };
     if (!snap.failed && snap.matched === true && snap.fingerprint === options.resumeCheckpoint.fingerprint) {
       identity = snap.identity;
       fingerprint = snap.fingerprint;
-      reuse = extractReusableCheckpoint(options.resumeCheckpoint, {
-        project: options.project,
-        identity,
-        fingerprint,
-      });
+      reuse = extractReusableCheckpoint(options.resumeCheckpoint, { project: options.project, identity, fingerprint });
     }
   }
 
   if (!identity) {
     if (fastPhases) {
-      const combined = runWorker({ phase: "inventory-preflight" });
+      const combined = yield { phase: "inventory-preflight" };
       if (combined.failed) throw new Error(`전체 프로그램·사전 검사 실패: ${describeWorkerFailure(combined)}`);
       identity = combined.identity;
       fingerprint = combined.fingerprint;
@@ -428,7 +565,7 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
         peakRssBytes: combined.peakRssBytes,
       };
     } else {
-      const inventory = runWorker({ phase: "inventory" });
+      const inventory = yield { phase: "inventory" };
       if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
       identity = inventory.identity;
       fingerprint = inventory.fingerprint;
@@ -439,159 +576,99 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
   }
 
   if (reuse.mode === "complete") {
-    const reusedReport = {
-      ...reuse.report,
-      limits: {
-        workerConcurrency: 1,
-        heapMb: options.heapMb,
-        maxSourceBytes: options.maxBytes,
-        tuningTier: options.tuningTier ?? "explicit",
-      },
-      cacheReuse: {
-        mode: "complete",
-        reusedFiles: identity.files.length,
-        skippedShards: Array.isArray(reuse.report.workers) ? reuse.report.workers.length : 0,
-      },
-    };
-    onProgress(
-      `동일 fingerprint(${fingerprint.slice(0, 12)}) 완료 체크포인트 재사용: `
-        + `${identity.files.length}/${identity.files.length}개, 진단 ${reusedReport.diagnostics.length}개`,
-    );
-    onCheckpoint(reusedReport);
-    return reusedReport;
+    return buildReusedCompleteReport(reuse, options, identity, fingerprint, onProgress, onCheckpoint);
   }
 
-  const report = {
-    schemaVersion: 1,
-    project: options.project,
-    typescriptVersion: identity.version,
-    limits: {
-      workerConcurrency: 1,
-      heapMb: options.heapMb,
-      maxSourceBytes: options.maxBytes,
-      tuningTier: options.tuningTier ?? "explicit",
-    },
-    fingerprint,
-    identity,
-    phases: {},
-    workers: [],
-    diagnostics: [],
-    complete: false,
-  };
-
-  let preflight;
-  const checked = [];
-  const diagnostics = [];
-  let pending;
-
-  if (reuse.mode === "partial") {
-    preflight = reuse.preflight;
-    report.phases.preflight = preflight;
-    checked.push(...reuse.checkedGroups);
-    diagnostics.push(preflight.diagnostics, ...reuse.shardDiagnostics);
-    report.workers.push(...reuse.reusedWorkers);
-    report.diagnostics = mergeDiagnostics(diagnostics);
-    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
-    report.cacheReuse = {
-      mode: "partial",
-      reusedFiles: reuse.checkedSet.size,
-      reusedShards: reuse.reusedWorkers.length,
-    };
-    onCheckpoint(report);
-    onProgress(
-      `동일 fingerprint(${fingerprint.slice(0, 12)}) 부분 체크포인트 이어달리기: `
-        + `${reuse.checkedSet.size}/${identity.files.length}개(${reuse.reusedWorkers.length}개 샤드) 재사용`,
-    );
-    const remainingIdentity = {
-      ...identity,
-      files: identity.files.filter((file) => !reuse.checkedSet.has(file.path)),
-    };
-    pending = partitionFiles(remainingIdentity, options.maxBytes);
-  } else {
-    if (combinedPreflight) {
-      preflight = combinedPreflight;
-    } else {
-      preflight = runWorker({ phase: "preflight", fingerprint });
-      if (preflight.failed) throw new Error(`전역·구문 검사 실패: ${describeWorkerFailure(preflight)}`);
-    }
-    if (preflight.fingerprint !== fingerprint) throw new Error("Preflight 입력 fingerprint가 일치하지 않습니다.");
-    report.phases.preflight = preflight;
-    report.diagnostics = preflight.diagnostics;
-    onCheckpoint(report);
-    if (!preflight.semanticAllowed) return report;
-    diagnostics.push(preflight.diagnostics);
-    pending = partitionFiles(identity, options.maxBytes);
+  let preflight = combinedPreflight;
+  if (reuse.mode !== "partial" && !preflight) {
+    preflight = yield { phase: "preflight", fingerprint };
   }
-
-  while (pending.length > 0) {
-    const files = pending.shift();
-    onProgress(`의미 검사: ${checked.flat().length}/${identity.files.length}개 완료, 다음 ${files.length}개`);
-    const result = runWorker({ phase: "semantic", fingerprint, files });
-    if (result.failed) {
-      if (result.memoryFailure && files.length > 1) {
-        const middle = Math.ceil(files.length / 2);
-        const adaptedPending = [];
-        for (const queued of pending) {
-          if (queued.length <= middle) {
-            adaptedPending.push(queued);
-          } else {
-            for (let offset = 0; offset < queued.length; offset += middle) {
-              adaptedPending.push(queued.slice(offset, offset + middle));
-            }
-          }
-        }
-        pending = [files.slice(0, middle), files.slice(middle), ...adaptedPending];
-        report.workers.push({ files, ...result, retry: "bisect" });
-        onCheckpoint(report);
-        onProgress(`메모리 한도로 ${files.length}개 그룹을 ${middle}/${files.length - middle}개로 나눠 다시 검사하고 남은 큐 상한도 ${middle}개로 조정합니다.`);
-        continue;
-      }
-      report.failure = { files, ...result };
-      report.diagnostics = mergeDiagnostics(diagnostics);
-      report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
-      return report;
-    }
-    if (result.fingerprint !== fingerprint) throw new Error("Worker 입력 fingerprint가 일치하지 않습니다.");
-    assertCompleteCoverage(files, [result.checked]);
-    checked.push(result.checked);
-    diagnostics.push(result.diagnostics);
-    report.workers.push({
-      files,
-      checked: result.checked.length,
-      fingerprint,
-      diagnostics: result.diagnostics,
-      elapsedMs: result.elapsedMs,
-      peakRssBytes: result.peakRssBytes,
-    });
-    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
-    report.diagnostics = mergeDiagnostics(diagnostics);
-    onCheckpoint(report);
-    onProgress(`샤드 완료: ${result.checked.length}개, ${(result.elapsedMs / 1000).toFixed(1)}초, peak RSS ${(result.peakRssBytes / 1024 ** 3).toFixed(2)}GiB, 진단 ${result.diagnostics.length}개`);
-  }
-  assertCompleteCoverage(identity.files.map((file) => file.path), checked);
-  if (fastPhases) {
-    const finalSnapshot = runWorker({ phase: "verify-snapshot", identity, fingerprint });
-    if (finalSnapshot.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalSnapshot)}`);
-    if (!finalSnapshot.matched || finalSnapshot.fingerprint !== fingerprint) {
-      throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
-    }
-    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
-    report.phases.finalSnapshot = { fingerprint: finalSnapshot.fingerprint, fastVerified: true };
-  } else {
-    const finalInventory = runWorker({ phase: "inventory", fingerprint });
-    if (finalInventory.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalInventory)}`);
-    if (finalInventory.fingerprint !== fingerprint) {
-      throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
-    }
-    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
-    report.phases.finalSnapshot = { fingerprint: finalInventory.fingerprint };
-  }
-  report.diagnostics = mergeDiagnostics(diagnostics);
-  report.complete = true;
-  return report;
+  const state = createSemanticSessionState({
+    options, identity, fingerprint, reuse, preflight, combinedPreflight, onProgress, onCheckpoint,
+  });
+  if (state.blocked) return state.report;
+  return { state, fastPhases };
 }
 
-export function main(args = process.argv.slice(2)) {
+/** Worker 실패·중복·미검사·입력 변경을 통과로 취급하지 않는다. */
+export function verifyInShards(options, runWorker, onProgress = () => {}, onCheckpoint = () => {}) {
+  const plan = verifyInShardsPlan(options, onProgress, onCheckpoint);
+  let step = plan.next();
+  while (!step.done) step = plan.next(runWorker(step.value));
+  if (!step.value?.state) return step.value;
+  const { state, fastPhases } = step.value;
+  while (state.pending.length > 0) {
+    const files = state.pending.shift();
+    onProgress(`의미 검사: ${state.checkedCount}/${state.identity.files.length}개 완료, 다음 ${files.length}개`);
+    const result = runWorker({ phase: "semantic", fingerprint: state.fingerprint, files });
+    if (applySemanticResult(state, files, result, onProgress, onCheckpoint) === "abort") return state.report;
+  }
+  assertCompleteCoverage(state.identity.files.map((file) => file.path), state.checked);
+  const finalResult = runWorker(
+    fastPhases
+      ? { phase: "verify-snapshot", identity: state.identity, fingerprint: state.fingerprint }
+      : { phase: "inventory", fingerprint: state.fingerprint },
+  );
+  return finalizeVerificationReport(state, finalResult, fastPhases);
+}
+
+/** 비동기 영속 워커 풀(단일·다중 동시성)과 함께 실행하는 `verifyInShards`. 검증 규칙은 완전히 동일하다. */
+export async function verifyInShardsAsync(options, runWorker, onProgress = () => {}, onCheckpoint = () => {}) {
+  const plan = verifyInShardsPlan(options, onProgress, onCheckpoint);
+  let step = plan.next();
+  while (!step.done) step = plan.next(await runWorker(step.value));
+  if (!step.value?.state) return step.value;
+  const { state, fastPhases } = step.value;
+  const concurrency = Math.max(1, options.workerConcurrency ?? 1);
+  if (concurrency === 1 || state.pending.length <= 1) {
+    while (state.pending.length > 0) {
+      const files = state.pending.shift();
+      onProgress(`의미 검사: ${state.checkedCount}/${state.identity.files.length}개 완료, 다음 ${files.length}개`);
+      const result = await runWorker({ phase: "semantic", fingerprint: state.fingerprint, files });
+      if (applySemanticResult(state, files, result, onProgress, onCheckpoint) === "abort") return state.report;
+    }
+  } else {
+    let inFlight = 0;
+    let aborted = false;
+    let thrown = null;
+    const waiters = [];
+    const notify = () => { while (waiters.length > 0) waiters.shift()(); };
+    const workerLoop = async () => {
+      while (!aborted && !thrown) {
+        const files = state.pending.shift();
+        if (!files) {
+          if (inFlight === 0) break;
+          await new Promise((resolveWake) => waiters.push(resolveWake));
+          continue;
+        }
+        inFlight += 1;
+        try {
+          onProgress(`의미 검사: ${state.checkedCount}/${state.identity.files.length}개 완료, 다음 ${files.length}개`);
+          const result = await runWorker({ phase: "semantic", fingerprint: state.fingerprint, files });
+          if (aborted || thrown) continue;
+          if (applySemanticResult(state, files, result, onProgress, onCheckpoint) === "abort") aborted = true;
+        } catch (error) {
+          thrown = error;
+        } finally {
+          inFlight -= 1;
+          notify();
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, state.pending.length) }, workerLoop));
+    if (thrown) throw thrown;
+    if (aborted) return state.report;
+  }
+  assertCompleteCoverage(state.identity.files.map((file) => file.path), state.checked);
+  const finalResult = await runWorker(
+    fastPhases
+      ? { phase: "verify-snapshot", identity: state.identity, fingerprint: state.fingerprint }
+      : { phase: "inventory", fingerprint: state.fingerprint },
+  );
+  return finalizeVerificationReport(state, finalResult, fastPhases);
+}
+
+export async function main(args = process.argv.slice(2)) {
   const parsedOptions = parseArguments(args);
   if (parsedOptions.printCacheKey) {
     process.stdout.write(`${computeTypecheckShardsCacheKey()}\n`);
@@ -612,6 +689,7 @@ export function main(args = process.argv.slice(2)) {
     process.stderr.write(`[typecheck-shards] 경고: ${options.memoryWarning}\n`);
   }
   const scratch = mkdtempSync(resolve(tmpdir(), "toonstudio-typecheck-shards-"));
+  let pool = null;
   try {
     let effectiveProject = options.project;
     let scope = "full";
@@ -646,23 +724,36 @@ export function main(args = process.argv.slice(2)) {
       project: effectiveProject,
       noCache: scope === "changed-only" ? true : options.noCache,
     };
-    const runWorker = createWorkerRunner(runOptions, scratch);
     if (runOptions.list) {
-      const inventory = runWorker({ phase: "inventory" });
+      const inventory = createWorkerRunner(runOptions, scratch)({ phase: "inventory" });
       if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
       partitionFiles(inventory.identity, runOptions.maxBytes).forEach((files, index) => {
         process.stdout.write(`${index + 1}: ${files.length}개 파일\n`);
       });
       return 0;
     }
+    const freeGuard = process.env.CI || process.env.GITHUB_ACTIONS
+      ? null
+      : clampHeapToFreeMemory(
+        runOptions.heapMb,
+        runOptions.maxBytes,
+        perWorkerFreeForAdaptive(readHostAvailableMemoryBytes(), runOptions.workerConcurrency ?? 1),
+      );
+    const effectiveFreeCapMb = freeGuard?.safeFreeCapMb != null
+      && String(runOptions.tuningTier ?? "").includes("+host-heap")
+      ? Math.max(freeGuard.safeFreeCapMb, Math.floor(runOptions.heapMb * 0.95))
+      : (freeGuard?.safeFreeCapMb ?? null);
+    const recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: runOptions.heapMb, safeFreeCapMb: effectiveFreeCapMb });
+    const onProgress = (message) => process.stdout.write(`${message}\n`);
+    pool = createPersistentWorkerPool(runOptions, scratch, { onProgress, recycleThresholds });
     const existingCheckpoint = runOptions.noCache ? null : readExistingCheckpoint(runOptions.report);
     mkdirSync(dirname(runOptions.report), { recursive: true });
     writeFileSync(runOptions.report, `${JSON.stringify({ schemaVersion: 1, scope, project: runOptions.project, complete: false, status: "running" })}\n`);
-    const report = verifyInShards(
+    const report = await verifyInShardsAsync(
       { ...runOptions, fastPhases: true, resumeCheckpoint: existingCheckpoint },
-      runWorker,
-      (message) => process.stdout.write(`${message}\n`),
-      (checkpoint) => writeFileSync(runOptions.report, `${JSON.stringify({ ...checkpoint, scope }, null, 2)}\n`),
+      (job) => pool.run(job),
+      onProgress,
+      (checkpoint) => writeFileSync(runOptions.report, `${JSON.stringify({ ...checkpoint, scope })}\n`),
     );
     const finalizedReport = { ...report, scope };
     mkdirSync(dirname(runOptions.report), { recursive: true });
@@ -684,15 +775,16 @@ export function main(args = process.argv.slice(2)) {
     }
     throw error;
   } finally {
+    await pool?.closeAll();
     rmSync(scratch, { recursive: true, force: true });
   }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    process.exitCode = main();
-  } catch (error) {
-    process.stderr.write(`전체 타입 검사 실패: ${error instanceof Error ? error.message : String(error)}\n`);
-    process.exitCode = 2;
-  }
+  main()
+    .then((code) => { process.exitCode = code; })
+    .catch((error) => {
+      process.stderr.write(`전체 타입 검사 실패: ${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 2;
+    });
 }

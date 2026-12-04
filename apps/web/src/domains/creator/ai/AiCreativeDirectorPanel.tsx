@@ -609,7 +609,7 @@ function InlineText({ parts }: { readonly parts: readonly DirectorInline[] }) {
 function DirectorAnswerBody({ content }: { readonly content: string }) {
   const blocks = parseDirectorAnswer(content);
   return (
-    <div className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto break-words rounded-xl bg-panel/70 p-4 text-sm leading-7 text-fg-2">
+    <div className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto overscroll-contain break-words rounded-xl bg-panel/70 p-4 text-sm leading-7 text-fg-2">
       {blocks.map((block, index) => {
         if (block.kind === "heading") {
           return <h4 key={index} className="pt-1 text-sm font-black text-fg first:pt-0"><InlineText parts={block.inline} /></h4>;

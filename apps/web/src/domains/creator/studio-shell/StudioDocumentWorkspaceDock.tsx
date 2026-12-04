@@ -277,7 +277,7 @@ export function StudioDocumentWorkspaceDock() {
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5">
             <Suspense fallback={<DockLoading locale={locale} />}>
               <ProjectionContent
                 locale={locale}

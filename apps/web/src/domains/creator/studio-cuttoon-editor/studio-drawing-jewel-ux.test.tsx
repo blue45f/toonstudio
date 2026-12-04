@@ -265,15 +265,18 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
     const shell = document.getElementById("studio-app-shell")!;
     const toolbar = screen.getByRole("toolbar", { name: /그리기 옵션/ });
 
-    // 보조 도구 카운트 & 기본 펼침 유지 (기존 버튼 전수 접근 가능)
+    // 보조 도구는 전 밀도 기본 접힘(옵션 팝오버로 일원화), 열면 내부 옵션 버튼 접근 가능
     const auxToggle = document.querySelector<HTMLButtonElement>('[data-studio-aux-tools-toggle="true"]')!;
+    expect(auxToggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toolbar.getAttribute("data-studio-compact-aux-collapsed")).toBe("true");
+    fireEvent.click(auxToggle);
     expect(auxToggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toolbar.getAttribute("data-studio-compact-aux-collapsed")).toBe("false");
     // 보정·반전·대칭·가이드·도형 스냅 5개 + 팝오버 안에서 눌림으로 보이는 필기음·펜촉 효과·실물 질감.
     const livePressed = ["[data-studio-foley-preset]", "[data-studio-nib-vfx-mode]", "[data-studio-tactile-relief-mode]"]
       .filter((selector) => document.querySelector(selector)?.getAttribute("aria-pressed") === "true").length;
     expect(auxToggle.getAttribute("data-studio-aux-active-count")).toBe(String(5 + livePressed));
     expect(auxToggle.textContent).toContain(`옵션 · ${5 + livePressed}개 켜짐`);
-    expect(toolbar.getAttribute("data-studio-compact-aux-collapsed")).toBe("false");
     fireEvent.click(auxToggle);
     expect(auxToggle.getAttribute("aria-expanded")).toBe("false");
     expect(toolbar.getAttribute("data-studio-compact-aux-collapsed")).toBe("true");
@@ -392,8 +395,15 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
       );
     }
 
+    const openQuickWheelFromOptions = () => {
+      if (!screen.queryByRole("button", { name: /^퀵 휠$/u })) {
+        fireEvent.click(document.querySelector<HTMLButtonElement>('[data-studio-aux-tools-toggle="true"]')!);
+      }
+      fireEvent.click(screen.getByRole("button", { name: /^퀵 휠$/u }));
+    };
+
     const mounted = render(<StrictMode><ControlledHarness /></StrictMode>);
-    fireEvent.click(screen.getByRole("button", { name: /^퀵 휠$/u }));
+    openQuickWheelFromOptions();
     await screen.findByRole("menu", { name: "빠른 도구 방사형 휠" });
     expect(screen.getByRole("menuitem", { name: "1. 다시 실행" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^슬롯 편집$/u }));
@@ -429,14 +439,14 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
 
     fireEvent.click(screen.getByRole("button", { name: /^방사형 휠 닫기$/u }));
     expect(screen.queryByRole("menu", { name: "빠른 도구 방사형 휠" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^퀵 휠$/u }));
+    openQuickWheelFromOptions();
     await screen.findByRole("menu", { name: "빠른 도구 방사형 휠" });
     expect(screen.getByRole("menuitem", { name: "7. 레이어 비우기" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "8. 알파 잠금" })).toBeTruthy();
 
     mounted.unmount();
     render(<StrictMode><ControlledHarness /></StrictMode>);
-    fireEvent.click(screen.getByRole("button", { name: /^퀵 휠$/u }));
+    openQuickWheelFromOptions();
     await screen.findByRole("menu", { name: "빠른 도구 방사형 휠" });
     expect(screen.getByRole("menuitem", { name: "1. 다시 실행" })).toBeTruthy();
     expect(screen.getByRole("menuitem", { name: "2. 스포이드" })).toBeTruthy();

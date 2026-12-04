@@ -29,6 +29,7 @@ import { cn } from "@/shared/lib/utils";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { ProductionProjectLoading } from "./ProductionProjectLoading";
 import { ProductionProjectSignIn } from "./ProductionProjectSignIn";
+import { ProductionSampleBadge } from "./production-ui";
 import type { ProductionSurfaceProps as SurfaceProps } from "./production-surface-props";
 
 export type { ProductionProjectSurface } from "./production-project-surfaces";
@@ -251,56 +252,62 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
           />
           </Suspense>
           <ProductionPlanningGuide projectId={aggregate.projectId} />
-          <details
-            data-testid="studio-division-os-disclosure"
-            className="group/division-os mt-4 rounded-2xl border border-line bg-panel"
-            aria-label={bt("산업형 웹툰 완전 분업 OS 작업대", "Industrial Webtoon Division OS Workbench")}
-            onToggle={(event) => setDivisionOsOpen(event.currentTarget.open)}
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-              <span className="flex min-w-0 items-center gap-2.5">
-                <Network className="size-4 shrink-0 text-accent" aria-hidden="true" />
-                <span className="min-w-0 [word-break:keep-all]">
-                  {bt("산업형 웹툰 완전 분업 OS 작업대 (PD, AD, 작업자, 외주 정산)", "Industrial Webtoon Division OS Workbench (PD · AD · Worker · Outsource)")}
-                </span>
-              </span>
-              <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/division-os:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </summary>
-            {divisionOsOpen ? (
-              <div className="border-t border-line p-3 sm:p-4">
-                <Suspense fallback={<ProductionProjectLoading />}>
-                  <StudioDivisionOsHub aggregate={aggregate} />
-                </Suspense>
-              </div>
-            ) : null}
-          </details>
-          <details
-            data-testid="studio-global-plaza-disclosure"
-            className="group/global-plaza mt-4 rounded-2xl border border-line bg-panel"
-            aria-label={bt("글로벌 MMORPG 외주 광장 (동남아·해외 번역 프리랜서 실시간 모집)", "Global MMORPG Outsourcing Plaza · Live Freelancer Recruiting")}
-            onToggle={(event) => setGlobalPlazaOpen(event.currentTarget.open)}
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
-              <span className="flex min-w-0 items-center gap-2.5">
-                <Globe2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
-                <span className="min-w-0 [word-break:keep-all]">
-                  {bt("글로벌 MMORPG 외주 광장 (동남아·해외 번역 프리랜서 실시간 모집)", "Global MMORPG Outsourcing Plaza · Live Freelancer Recruiting (SEA & Global Translation)")}
-                </span>
-              </span>
-              <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/global-plaza:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            </summary>
-            {globalPlazaOpen ? (
-              <div className="border-t border-line p-3 sm:p-4">
-                <Suspense fallback={<ProductionProjectLoading />}>
-                  <StudioGlobalMmorpgPlazaPanel
-                    entryContext="production-hub"
-                    projectId={aggregate.projectId}
-                    episodeId={aggregate.episodes[0]?.id ?? "episode-12"}
-                  />
-                </Suspense>
-              </div>
-            ) : null}
-          </details>
+          {surface === "production" || surface === "handoff" ? (
+            <>
+              <details
+                data-testid="studio-division-os-disclosure"
+                className="group/division-os mt-4 rounded-2xl border border-line bg-panel"
+                aria-label={bt("분업 역할·외주 정산 작업대", "Division roles & outsource workbench")}
+                onToggle={(event) => setDivisionOsOpen(event.currentTarget.open)}
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Network className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <span className="min-w-0 [word-break:keep-all]">
+                      {bt("분업 역할·외주 정산 작업대", "Division roles & outsource workbench")}
+                    </span>
+                    <ProductionSampleBadge label={bt("예시 데이터", "Sample data")} className="shrink-0" />
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/division-os:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                {divisionOsOpen ? (
+                  <div className="border-t border-line p-3 sm:p-4">
+                    <Suspense fallback={<ProductionProjectLoading />}>
+                      <StudioDivisionOsHub aggregate={aggregate} />
+                    </Suspense>
+                  </div>
+                ) : null}
+              </details>
+              <details
+                data-testid="studio-global-plaza-disclosure"
+                className="group/global-plaza mt-4 rounded-2xl border border-line bg-panel"
+                aria-label={bt("해외 번역·협업 인력 광장 (실험용)", "Global translation & collaboration plaza (Experimental)")}
+                onToggle={(event) => setGlobalPlazaOpen(event.currentTarget.open)}
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Globe2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <span className="min-w-0 [word-break:keep-all]">
+                      {bt("해외 번역·협업 인력 광장 (실험용)", "Global translation & collaboration plaza (Experimental)")}
+                    </span>
+                    <ProductionSampleBadge label={bt("예시 데이터", "Sample data")} className="shrink-0" />
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/global-plaza:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                {globalPlazaOpen ? (
+                  <div className="border-t border-line p-3 sm:p-4">
+                    <Suspense fallback={<ProductionProjectLoading />}>
+                      <StudioGlobalMmorpgPlazaPanel
+                        entryContext="production-hub"
+                        projectId={aggregate.projectId}
+                        episodeId={aggregate.episodes[0]?.id ?? "episode-12"}
+                      />
+                    </Suspense>
+                  </div>
+                ) : null}
+              </details>
+            </>
+          ) : null}
         </div>
       </div>
     </div>

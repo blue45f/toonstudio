@@ -203,7 +203,7 @@ export function ProductionProjectNav({
   return (
     <nav
       aria-label={bt("프로젝트 메뉴", "Project menu")}
-      className="creator-workflow-nav border-b border-line bg-panel lg:sticky lg:top-0 lg:self-start lg:max-h-dvh lg:overflow-y-auto lg:border-b-0 lg:border-r"
+      className="creator-workflow-nav border-b border-line bg-panel lg:sticky lg:top-0 lg:self-start lg:max-h-dvh lg:overflow-y-auto lg:overscroll-contain lg:border-b-0 lg:border-r"
     >
       <div className="p-2 lg:p-3">
         <SurfaceLink projectId={projectId} definition={overview} active={surface === overview.id} compact={false} />

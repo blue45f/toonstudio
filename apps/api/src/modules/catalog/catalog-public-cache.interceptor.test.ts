@@ -34,7 +34,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("public catalog cache boundary", () => {
-  it.each(["/api/home", "/api/calendar", "/api/insights", "/api/ranking", "/api/explore", "/api/tags", "/api/authors"])(
+  it.each([
+    "/api/home",
+    "/api/calendar",
+    "/api/insights",
+    "/api/ranking",
+    "/api/explore",
+    "/api/tags",
+    "/api/authors",
+    "/api/authors/author-one",
+    "/api/titles",
+    "/api/titles/one",
+    "/api/search",
+    "/api/kmas/book-webtoons",
+  ])(
     "caches only a successful anonymous public read with CDN-safe Vary: %s", async (path) => {
       const h = harness(path);
       await h.run();
@@ -55,8 +68,15 @@ describe("public catalog cache boundary", () => {
       expect(h.responseHeaders.get("vary")).toBe("Origin, Cookie, Authorization, X-User-Id");
     },
   );
-  it.each(["/api/config", "/api/titles/one", "/api/search", "/api/recommend", "/api/creator/marketplace/resources/one"])(
-    "does not opt an unaudited endpoint into caching: %s", async (path) => {
+  it.each([
+    "/api/config",
+    "/api/titles/one/reviews",
+    "/api/authors/one/works",
+    "/api/recommend",
+    "/api/random",
+    "/api/creator/marketplace/resources/one",
+  ])(
+    "does not opt an unaudited or nested non-public endpoint into caching: %s", async (path) => {
       const h = harness(path);
       await h.run();
       expect(h.responseHeaders.get("cache-control")).toBe("no-store");

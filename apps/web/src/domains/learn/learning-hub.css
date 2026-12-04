@@ -633,7 +633,10 @@
 .learn-process-connector__ink {
   stroke: var(--color-accent);
   stroke-width: 3;
-  transition: all 280ms var(--ink-ease, ease);
+  transition: stroke 280ms var(--ink-ease, ease), stroke-dashoffset 280ms var(--ink-ease, ease), opacity 280ms var(--ink-ease, ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .learn-process-connector__ink { transition: none; }
 }
 .learn-path-hero {
   background: none;

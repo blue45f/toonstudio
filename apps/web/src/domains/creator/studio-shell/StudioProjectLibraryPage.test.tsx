@@ -24,10 +24,12 @@ import {
   updateStudioProjectThumbnailUrl,
 } from "../studio-project-library-store";
 import {
+  createDefaultStudioSaveProfile,
   ensureStudioSaveProfile,
   readStudioSaveProfiles,
 } from "../save-first/studio-save-profile";
 import { SAMPLE_PROJECT_ID, SAMPLE_PROJECT_TITLE } from "../studio-sample-manuscript-content";
+import { StudioProjectLibraryCompactCard } from "./StudioProjectLibraryCompactCard";
 import { StudioProjectLibraryPage } from "./StudioProjectLibraryPage";
 
 const personalCloudClientMocks = vi.hoisted(() => ({
@@ -779,5 +781,80 @@ describe("StudioProjectLibraryPage", () => {
     expect(searchInput.value).toBe("");
     expect(document.activeElement).toBe(searchInput);
     expect(container.querySelectorAll('[data-studio-project-card="true"]').length).toBe(24);
+  });
+
+  it("일반 저장 카드 메뉴에서는 동일 저장소 경로(storageHref) 링크를 중복 렌더링하지 않는다", () => {
+    const project = createStudioProject(window.localStorage, {
+      id: "dedup-card-project",
+      title: "중복 링크 제거 확인",
+      kind: "webtoon",
+      createdAt: "2026-09-12T00:00:00.000Z",
+    });
+    const profile = createDefaultStudioSaveProfile(project.id, { provider: "google-drive", now: "2026-09-12T00:00:00.000Z" });
+    const storageHref = `/studio?view=storage&project=${project.id}`;
+    const noop = () => {};
+
+    const normal = render(
+      <MemoryRouter>
+        <StudioProjectLibraryCompactCard
+          project={project}
+          profile={profile}
+          locale="ko"
+          authUserId={null}
+          checked={false}
+          temporary={false}
+          localFileSaved={false}
+          busy={false}
+          continueHref={`/studio/p/${project.id}/d/doc-1`}
+          resumeSummary={null}
+          resumeExact={false}
+          overviewHref={`/production/projects/${project.id}/overview`}
+          storageHref={storageHref}
+          onToggle={noop}
+          onTouch={noop}
+          onOpenSave={noop}
+          onSavePackage={noop}
+          onDuplicate={noop}
+          onArchive={noop}
+          onTrash={noop}
+        />
+      </MemoryRouter>,
+    );
+    const cardDetails = normal.container.querySelector("details")!;
+    const storageLinks = [...cardDetails.querySelectorAll("a")].filter((link) => link.getAttribute("href") === storageHref);
+    expect(storageLinks).toHaveLength(1);
+    expect(storageLinks[0]?.textContent).toBe("저장·백업");
+    expect(within(cardDetails).queryByRole("link", { name: "저장 상태 확인" })).toBeNull();
+    normal.unmount();
+
+    const temp = render(
+      <MemoryRouter>
+        <StudioProjectLibraryCompactCard
+          project={project}
+          profile={profile}
+          locale="ko"
+          authUserId={null}
+          checked={false}
+          temporary
+          localFileSaved={false}
+          busy={false}
+          continueHref={`/studio/p/${project.id}/d/doc-1`}
+          resumeSummary={null}
+          resumeExact={false}
+          overviewHref={`/production/projects/${project.id}/overview`}
+          storageHref={storageHref}
+          onToggle={noop}
+          onTouch={noop}
+          onOpenSave={noop}
+          onSavePackage={noop}
+          onDuplicate={noop}
+          onArchive={noop}
+          onTrash={noop}
+        />
+      </MemoryRouter>,
+    );
+    const tempDetails = temp.container.querySelector("details")!;
+    expect(within(tempDetails).getByRole("button", { name: "정식 저장" })).toBeTruthy();
+    expect(within(tempDetails).getByRole("link", { name: "저장 상태 확인" }).getAttribute("href")).toBe(storageHref);
   });
 });

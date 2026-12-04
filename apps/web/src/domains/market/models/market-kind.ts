@@ -174,3 +174,16 @@ export function formatMarketByteSize(bytes: number): string {
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${bytes} B`;
 }
+
+export const DELIVERY_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  "portable-json": "호환 데이터(JSON)",
+  "procedural-recipe": "절차형 레시피",
+  "builtin-ref": "스튜디오 내장 참조",
+});
+
+export const ENGINE_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  canvas2d: "2D 캔버스",
+  webgl2: "표준 GPU (WebGL 2)",
+  webgpu: "차세대 GPU (WebGPU)",
+  three: "3D 뷰어 (Three.js)",
+});

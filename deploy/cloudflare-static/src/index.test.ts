@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { withInlineScriptHashes } from "../../../scripts/cloudflare-static-rules.mjs";
+import { EDGE_FALLBACK_HEADER } from "../edge-api-lane-router.mjs";
 import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
 
 import { createEdgeErrorDiagnostics } from "./edge-error-diagnostics";
@@ -16,6 +17,7 @@ import {
   COMMON_SECURITY_HEADERS,
   createCloudflareStaticGateway,
   createCoreApiRequest,
+  createUpstreamApiRequest,
   type CloudflareStaticEnv,
   type R2ObjectBodyBinding,
 } from "./index";
@@ -2314,5 +2316,132 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     );
     expect(staticLookups).toEqual(["/brand/banner.avif", "/brand/banner.webp", "/brand/banner.jpg"]);
     expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("public-read(7s)·OG(7s)·/api/cover(8s) 라우트에 제한 시간 AbortSignal을 적용해 타임아웃 시 정적 스냅샷·CDN 표지·OG HTML로 폴백한다", async () => {
+    const timeoutCalls: number[] = [];
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms: number) => {
+      timeoutCalls.push(ms);
+      // 7s/8s 호출은 테스트 안에서 즉시 타임아웃을 재현할 수 있게 5ms 후 중단되는 시그널을 돌려주지 않고 실제 타임아웃 값만 기록·검증용 컨트롤러를 분리한다.
+      const controller = new AbortController();
+      if (ms <= 10) controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+      return controller.signal;
+    });
+
+    try {
+      const origin = new URL("https://core.example.test");
+      createUpstreamApiRequest(new Request("https://www.toonstudio.cloud/api/titles"), origin, "public-read", 0);
+      createUpstreamApiRequest(new Request("https://www.toonstudio.cloud/title/hero"), origin, "core", 0);
+      createUpstreamApiRequest(new Request("https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg"), origin, "public-read", 0);
+      createUpstreamApiRequest(new Request("https://www.toonstudio.cloud/api/me"), origin, "core", 0);
+
+      expect(timeoutCalls).toEqual([7_000, 7_000, 8_000]);
+    } finally {
+      timeoutSpy.mockRestore();
+    }
+
+    // public-read(/api/home) 타임아웃 -> Static Assets 스냅샷 폴백, /api/cover 타임아웃 -> CDN 표지 폴백
+    const timedOutTimeoutSpy = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const controller = new AbortController();
+      queueMicrotask(() => controller.abort(new DOMException("Timed out", "TimeoutError")));
+      return controller.signal;
+    });
+    try {
+      const stalledFetch = vi.fn<typeof fetch>((input, init) => new Promise((resolve, reject) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        if (url.startsWith("https://image-comic.pstatic.net/")) {
+          resolve(new Response("cdn-cover-bytes", {
+            status: 200,
+            headers: { "content-type": "image/jpeg" },
+          }));
+          return;
+        }
+        const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+        if (signal?.aborted) {
+          reject(signal.reason);
+          return;
+        }
+        signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+      }));
+      const assetFetch = vi.fn<CloudflareStaticEnv["ASSETS"]["fetch"]>(async (request) => {
+        const pathname = new URL(request.url).pathname;
+        if (pathname === "/data/home.json") {
+          return new Response(JSON.stringify({ source: "static-snapshot", items: [] }), {
+            status: 200,
+            headers: { "content-type": "application/json; charset=utf-8" },
+          });
+        }
+        return new Response("<!doctype html><html><title>ToonStudio</title></html>", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        });
+      });
+      const env = environment({ ASSETS: { fetch: assetFetch } });
+      const gateway = createCloudflareStaticGateway({ fetch: stalledFetch });
+
+      const homeRes = await gateway(new Request("https://www.toonstudio.cloud/api/home"), env);
+      expect(homeRes.status).toBe(200);
+      expect(homeRes.headers.get(EDGE_FALLBACK_HEADER)).toBe("static-snapshot");
+      expect(await homeRes.json()).toEqual({ source: "static-snapshot", items: [] });
+
+      const coverRes = await gateway(
+        new Request("https://www.toonstudio.cloud/api/cover?u=https%3A%2F%2Fimage-comic.pstatic.net%2Fa.jpg"),
+        env,
+      );
+      expect(coverRes.status).toBe(200);
+      expect(await coverRes.text()).toBe("cdn-cover-bytes");
+
+      // 비공유(인증/조건부) public-read 요청도 호출자 signal 취소 시 업스트림에 취소 신호가 합성된다.
+      const clientAbort = new AbortController();
+      const nonSharedReq = createUpstreamApiRequest(
+        new Request("https://www.toonstudio.cloud/api/titles", {
+          headers: { authorization: "Bearer secret" },
+          signal: clientAbort.signal,
+        }),
+        new URL("https://core.example.test"),
+        "public-read",
+        0,
+      );
+      expect(nonSharedReq.signal.aborted).toBe(false);
+      clientAbort.abort(new DOMException("Navigated away", "AbortError"));
+      expect(nonSharedReq.signal.aborted).toBe(true);
+
+      // 크롤러 OG 경로가 원점 오류·타임아웃을 만나면 502 JSON 대신 Static Assets HTML + 보안 헤더로 폴백한다.
+      const ogTimeoutHtml = await gateway(
+        new Request("https://www.toonstudio.cloud/title/hero", {
+          headers: { "user-agent": "Googlebot/2.1" },
+        }),
+        env,
+      );
+      expect(ogTimeoutHtml.status).toBe(200);
+      expect(ogTimeoutHtml.headers.get("content-type")).toContain("text/html");
+      expect(ogTimeoutHtml.headers.get("content-security-policy")).toBe(
+        COMMON_SECURITY_HEADERS["Content-Security-Policy"],
+      );
+    } finally {
+      timedOutTimeoutSpy.mockRestore();
+    }
+
+    // 크롤러 OG 경로 원점 503 응답도 정적 Assets HTML로 폴백한다.
+    const og503Gateway = createCloudflareStaticGateway({
+      fetch: vi.fn<typeof fetch>(async () => new Response("upstream down", { status: 503 })),
+    });
+    const og503Env = environment({
+      ASSETS: {
+        fetch: vi.fn<CloudflareStaticEnv["ASSETS"]["fetch"]>(async () => new Response("<!doctype html><html>og-asset-fallback</html>", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        })),
+      },
+    });
+    const og503Res = await og503Gateway(
+      new Request("https://www.toonstudio.cloud/title/hero", {
+        headers: { "user-agent": "kakaotalk-scrap/1.0" },
+      }),
+      og503Env,
+    );
+    expect(og503Res.status).toBe(200);
+    expect(await og503Res.text()).toBe("<!doctype html><html>og-asset-fallback</html>");
+    expect(og503Res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
   });
 });

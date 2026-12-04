@@ -13,7 +13,17 @@ import {
   snapArkitBlendshapesToEmotion,
   synthesizeKoreanDialogueVisemes,
   type ComicEmotionArchetypeId,
+  type KoreanVisemeShape,
 } from "./vrm-lipsync-and-face-lock";
+
+const VISEME_LABELS_KO: Readonly<Record<KoreanVisemeShape, string>> = Object.freeze({
+  closed: "다묾",
+  aa: "아",
+  ih: "이",
+  ee: "에",
+  oh: "오",
+  ou: "우",
+});
 
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none ${FOCUS_RING}`;
@@ -179,7 +189,7 @@ export function VrmFaceLockPreviewDisclosure({
             <path d={`M ${90 - jawHalfWidth} 112 L ${90 - jawHalfWidth} 126 M ${90 + jawHalfWidth} 112 L ${90 + jawHalfWidth} 126`} className={proportionStrokeClass} strokeWidth="2" strokeLinecap="round" />
           </svg>
           <p className="mt-2 text-xs font-semibold text-fg">{vrmSnapResult.labelKo}</p>
-          <p className="text-xs text-fg-3">입모양 · {activeViseme.toUpperCase()} ({activeFrame?.char ?? "-"})</p>
+          <p className="text-xs text-fg-3">입모양 · {VISEME_LABELS_KO[activeViseme]} ({activeFrame?.char ?? "-"})</p>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-3">
@@ -216,14 +226,15 @@ export function VrmFaceLockPreviewDisclosure({
                 <button
                   key={`${frame.startMs}-${index}`}
                   type="button"
+                  aria-pressed={index === selectedVisemeIdx}
                   onClick={() => setSelectedVisemeIdx(index)}
-                  className={`min-h-9 rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums ${
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border px-2.5 py-1 text-xs font-medium tabular-nums ${FOCUS_RING} ${
                     index === selectedVisemeIdx
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised"
                   }`}
                 >
-                  {frame.char} · {frame.viseme}
+                  {frame.char} · {VISEME_LABELS_KO[frame.viseme]}
                 </button>
               ))}
             </div>

@@ -944,7 +944,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     ? "검색이나 필터 중에는 드래그 정렬이 잠겨요. Shift, ⌘, Ctrl+클릭으로 여러 개를 고를 수 있고, '여러 개 선택'을 켜면 탭으로 다중 선택할 수 있어요."
                     : "드래그해 순서를 바꾸고, Shift로 연속 선택, ⌘/Ctrl+클릭으로 하나씩 선택, 더블클릭으로 이름을 편집해요. 카드 버튼으로 순서 변경·이름 편집도 할 수 있고, '여러 개 선택'을 켜면 탭으로 다중 선택할 수 있어요."}
                   className={cn(
-                    "relative flex w-full flex-col gap-0.5 rounded-lg border p-1.5 transition-all hover:bg-raised/50 [content-visibility:auto] [contain-intrinsic-size:auto_12rem]",
+                    "relative flex w-full flex-col gap-0.5 rounded-lg border p-1.5 transition-[background-color,border-color,opacity] duration-150 hover:bg-raised/50 motion-reduce:transition-none [content-visibility:auto] [contain-intrinsic-size:auto_12rem]",
                     isActive || isMultiSelected
                       ? "border-accent bg-accent-soft/40"
                       : "border-line bg-card",

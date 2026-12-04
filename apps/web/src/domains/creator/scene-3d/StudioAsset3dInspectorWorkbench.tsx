@@ -30,12 +30,12 @@ const WORKBENCH_MODES: ReadonlyArray<{
   readonly id: StudioAsset3dWorkbenchMode;
   readonly labelKo: string;
 }> = Object.freeze([
-  { id: "Normal", labelKo: "일반 (Normal)" },
-  { id: "TextureEdit", labelKo: "PBR 브러시 (TextureEdit)" },
-  { id: "Rigging", labelKo: "리깅 / 웨이트 (Rigging)" },
-  { id: "Part", labelKo: "서브메시 분리 (Part)" },
-  { id: "Animation", labelKo: "모션 / IK (Animation)" },
-  { id: "Comparer", labelKo: "멀티뷰 비교 (Comparer)" },
+  { id: "Normal", labelKo: "일반 보기" },
+  { id: "TextureEdit", labelKo: "재질 브러시" },
+  { id: "Rigging", labelKo: "뼈대·관절" },
+  { id: "Part", labelKo: "부품 분리" },
+  { id: "Animation", labelKo: "동작·포즈" },
+  { id: "Comparer", labelKo: "다각도 비교" },
 ]);
 
 export interface StudioAsset3dInspectorWorkbenchProps {
@@ -429,8 +429,8 @@ export function StudioAsset3dInspectorWorkbench({
             <div>
               <div className="flex items-center justify-between gap-2 font-semibold text-fg">
                 <span>인물 외형과 회전 보기 측정값</span>
-                <span className="rounded bg-[rgba(84,231,250,0.1)] px-1.5 py-0.5 font-mono text-[0.62rem] font-semibold text-[#54e7fa]">
-                  25-AXIS SHAPER
+                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent">
+                  25축 체형 조형
                 </span>
               </div>
               <p className="mt-1">
@@ -482,7 +482,7 @@ export function StudioAsset3dInspectorWorkbench({
               </h3>
               <span
                 data-testid="varco3d-pbr-brush-size-readout"
-                className="rounded bg-[rgba(84,231,250,0.1)] px-1.5 py-0.5 font-mono text-[0.66rem] font-semibold text-[#54e7fa]"
+                className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[0.66rem] font-semibold text-accent tabular-nums"
               >
                 {pbrBrushSizePx}px ([ / ] ±1px)
               </span>

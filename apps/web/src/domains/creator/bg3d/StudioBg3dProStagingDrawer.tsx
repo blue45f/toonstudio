@@ -6,9 +6,10 @@
  * - SketchUp Style Builder × Blender Line Art 3.0 손그림 LT 아틀라스 (`studio-lt-style-builder-edge-atlas`)
  * - 16광원 시맨틱 태그 스위치보드 (`studio-bg3d-light-switchboard-water`)
  */
-import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import Link from "@/shared/navigation/router-link";
 
 import type { StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
@@ -80,7 +81,7 @@ const LazyStudioMultiObjectDeck = lazy(async () => {
           onSnapToFloor={(id) => {
             manager.snapToFloor(id);
             sync();
-            onStatusMessage("3D 소품을 바닥에 접지했어요.");
+            onStatusMessage("3D 소품을 바닥에 맞췄어요.");
           }}
           onApplyRoomPreset={(presetId) => {
             const loaded = manager.loadPreset(presetId);
@@ -351,6 +352,25 @@ export function StudioBg3dProStagingDrawer({
   const [sceneAssemblyOpen, setSceneAssemblyOpen] = useState(false);
   const [nprPipelineOpen, setNprPipelineOpen] = useState(false);
   const [activeShotId, setActiveShotId] = useState<string>("shot-establishing");
+  const drawerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const priorActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    drawerRef.current?.focus();
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose?.();
+      const trigger = document.querySelector<HTMLElement>('[data-testid="studio-bg3d-pro-staging-btn"]');
+      const target = trigger && trigger.isConnected ? trigger : priorActive;
+      if (target && target.isConnected && !target.closest("[inert]")) {
+        target.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDownCapture, true);
+    return () => document.removeEventListener("keydown", onKeyDownCapture, true);
+  }, [onClose]);
   const [characterRecord, setCharacterRecord] = useState<CharacterInstanceRecord>(DEFAULT_USER_CHARACTER);
   const [lastTransferNote, setLastTransferNote] = useState<string | null>(null);
   const [ltConfig, setLtConfig] = useState<LineArtModifierStackConfig>(() => createDefaultLineArtModifierStackConfig());
@@ -426,9 +446,12 @@ export function StudioBg3dProStagingDrawer({
 
   return (
     <section
+      ref={drawerRef}
+      tabIndex={-1}
+      data-studio-escape-scope="true"
       data-testid="studio-bg3d-pro-staging-drawer"
       aria-label="3D 연출, 포즈, 손그림 선화·조명 도구"
-      className="border-b border-line bg-panel px-3 py-2.5 text-xs text-fg [word-break:keep-all]"
+      className="max-h-[42dvh] overflow-y-auto overscroll-contain border-b border-line bg-panel px-3 py-2.5 text-xs text-fg [word-break:keep-all] focus:outline-none"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-fg">
@@ -657,7 +680,7 @@ export function StudioBg3dProStagingDrawer({
                 직접 메쉬 압출·베벨·대칭·불리언 편집은 전용 정밀 3D 모델러에서 한 화면으로 작업한 뒤 이 배경 스테이지로 다시 가져와 배치할 수 있어요.
               </p>
               <DccModelerHandoffLink className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent">
-                정밀 모델러 (/studio/3d/dcc/model) 열기
+                {STUDIO_3D_ACTION_LABELS.openPrecisionModeler}
               </DccModelerHandoffLink>
             </div>
           ) : null}

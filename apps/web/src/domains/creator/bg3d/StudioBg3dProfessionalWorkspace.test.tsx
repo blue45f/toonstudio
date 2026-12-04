@@ -268,7 +268,7 @@ describe("Studio BG3D professional workspace layout", () => {
     fireEvent.click(screen.getByTestId("bg3d-wall-cutaway-summary"));
     const cutawayToggle = await screen.findByTestId("studio-bg3d-wall-cutaway-toggle");
     expect(disclosure.open).toBe(true);
-    expect(within(cutawayToggle).getByRole("switch", { name: /카메라 앞벽 자동 투명화/u })).toBeTruthy();
+    expect(within(cutawayToggle).getByRole("switch", { name: /가림 벽 자동 숨김/u })).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("bg3d-hero-scene-kr_atelier_cafe_interior"));
     expect(onSelectHeroAsset).toHaveBeenCalledWith(
@@ -317,7 +317,7 @@ describe("Studio BG3D professional workspace layout", () => {
     // 1. 단축키 X 지면 접지 실동작 확인
     fireEvent.keyDown(window, { key: "x" });
     expect(onGroundSnap).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("studio-bg3d-bake-status").textContent).toContain("지면 접지");
+    expect(screen.getByTestId("studio-bg3d-bake-status").textContent).toContain("바닥에 맞추기");
 
     // 2. 선화 분할 비교 시 Lazy StudioSplitWipeOverlay 마운트 및 비율 동기화 확인
     fireEvent.click(screen.getByRole("button", { name: "선화 분할 비교" }));
@@ -386,13 +386,17 @@ describe("Studio BG3D professional workspace layout", () => {
     // split-wipe: shaded pass thumbnail positioned away from bottom HUD
     fireEvent.click(screen.getByRole("button", { name: "선화 분할 비교" }));
     const shadedThumb = await screen.findByTestId("studio-bg3d-shaded-pass-image");
-    expect(shadedThumb.className).toContain("top-14");
+    expect(shadedThumb.className).toContain("top-2.5");
+    expect(shadedThumb.className).toContain("left-1/2");
+    expect(shadedThumb.className).not.toContain("top-14");
     expect(shadedThumb.className).not.toContain("bottom-2");
 
     // live-ink-only: return button positioned away from bottom HUD and returns to shaded-3d
     fireEvent.click(screen.getByRole("button", { name: "선화 전용" }));
     const returnBtn = screen.getByTestId("studio-bg3d-return-to-3d-btn");
-    expect(returnBtn.className).toContain("top-14");
+    expect(returnBtn.className).toContain("top-2.5");
+    expect(returnBtn.className).toContain("left-1/2");
+    expect(returnBtn.className).not.toContain("top-14");
     expect(returnBtn.className).not.toContain("bottom-3");
     const orbitViewportWrap = screen.getByTestId("bg3d-orbit-viewport").parentElement!;
     expect(orbitViewportWrap.className).not.toContain("pointer-events-none");

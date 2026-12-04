@@ -206,4 +206,16 @@ describe("간단히 행1 — 메뉴·찾기·화면 넓게", () => {
     await waitFor(() => expect(document.activeElement).toBe(viewport));
     viewport.remove();
   });
+
+  it("전체 모드에서도 단계·미리보기 중복 UI를 제거해 행1을 단일 정본으로 유지한다", async () => {
+    renderBar(claritySession({ uiDensityMode: "full" }));
+    const header = document.querySelector<HTMLElement>('[data-studio-drawing-clarity-header="true"]')!;
+    expect(header.querySelector(".studio-drawing-workflow-switcher")).toBeTruthy();
+    expect(header.querySelector('[data-studio-clarity-preview-btn="true"]')).toBeTruthy();
+    await waitFor(() => {
+      expect(document.querySelector('[data-studio-quick-ergonomics="true"]')).toBeTruthy();
+    });
+    expect(document.querySelector(".studio-drawing-stage-pills")).toBeNull();
+    expect(document.querySelector('[data-studio-preview-hub-toggle="true"]')).toBeNull();
+  });
 });

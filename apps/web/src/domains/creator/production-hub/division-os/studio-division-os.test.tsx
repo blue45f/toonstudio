@@ -457,11 +457,11 @@ describe("Wave 7 Division OS — 6종 핵심 엔진 단위 검증", () => {
 describe("Wave 7 Division OS — ProductionHubPage 지연 마운트 및 4대 역할 작업대 통합 UX", () => {
   it("접힘 기본값으로 기존 ProductionProjectPage를 보존하고, 펼치면 4대 역할 전 워크플로가 인터랙티브하게 동작한다", async () => {
     render(
-      <MemoryRouter initialEntries={["/production/projects/sample-project/overview"]}>
+      <MemoryRouter initialEntries={["/production/projects/sample-project/production"]}>
         <Routes>
           <Route
-            path="/production/projects/:projectId/overview"
-            element={<ProductionProjectPage surface="overview" />}
+            path="/production/projects/:projectId/production"
+            element={<ProductionProjectPage surface="production" />}
           />
         </Routes>
       </MemoryRouter>,
@@ -532,11 +532,11 @@ describe("Wave 7 Division OS — ProductionHubPage 지연 마운트 및 4대 역
     try {
       act(() => useI18n.setState({ lang: "en" }));
       render(
-        <MemoryRouter initialEntries={["/production/projects/sample-project/overview"]}>
+        <MemoryRouter initialEntries={["/production/projects/sample-project/production"]}>
           <Routes>
             <Route
-              path="/production/projects/:projectId/overview"
-              element={<ProductionProjectPage surface="overview" />}
+              path="/production/projects/:projectId/production"
+              element={<ProductionProjectPage surface="production" />}
             />
           </Routes>
         </MemoryRouter>,

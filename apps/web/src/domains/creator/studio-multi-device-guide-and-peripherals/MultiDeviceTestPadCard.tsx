@@ -316,8 +316,8 @@ export function MultiDeviceTestPadCard({
                           onVirtualPedalUp(pedal.id);
                         }
                       }}
-                      onClick={() => {
-                        if (!footPedalState.pressedSwitches.includes(pedal.id)) {
+                      onClick={(event) => {
+                        if (event.detail === 0 && !footPedalState.pressedSwitches.includes(pedal.id)) {
                           onVirtualPedalDown(pedal.id);
                           onVirtualPedalUp(pedal.id);
                         }
@@ -332,7 +332,7 @@ export function MultiDeviceTestPadCard({
                 })}
               </div>
               <button type="button" className={BTN_OUTLINE} onClick={onForceReleaseClutches}>
-                포커스 이탈(blur) 안전 복귀 테스트
+                창 밖 클릭 시 안전 해제 시험
               </button>
             </div>
           ) : null}

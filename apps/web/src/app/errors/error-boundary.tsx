@@ -107,24 +107,25 @@ export class ErrorBoundary extends Component<Props, State> {
                 <p className="mt-2 text-sm text-fg-2 leading-relaxed">{analysis.message}</p>
 
                 {analysis.details && (
-                  <p className="mt-3 rounded-xl border border-line bg-canvas/80 p-3 text-xs font-mono text-fg-2 break-all">
-                    {analysis.details}
-                  </p>
+                  <details className="mt-3 rounded-xl border border-line bg-canvas/80 p-3 text-left text-xs text-fg-2">
+                    <summary className="cursor-pointer font-semibold text-fg select-none">기술 세부 정보</summary>
+                    <p className="mt-2 font-mono break-all">{analysis.details}</p>
+                  </details>
                 )}
 
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                   <button
                     type="button"
                     onClick={() => this.setState({ showModal: true })}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-warn bg-warn px-4 text-xs font-semibold text-[var(--color-canvas)] shadow-lg transition-colors hover:brightness-110"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-warn bg-warn px-4 py-2.5 text-xs font-semibold text-[var(--color-canvas)] shadow-lg transition-colors hover:brightness-110"
                   >
                     <Download size={16} />
                     브라우저 업데이트 안내 보기
                   </button>
                   <button
                     type="button"
-                    onClick={() => window.location.reload()}
-                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-panel px-4 text-xs font-medium text-fg hover:bg-raised transition-colors"
+                    onClick={this.reloadPage}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-panel px-4 py-2.5 text-xs font-medium text-fg hover:bg-raised transition-colors"
                   >
                     <RefreshCw size={14} />
                     새로고침
@@ -154,14 +155,22 @@ export class ErrorBoundary extends Component<Props, State> {
               <WifiOff size={28} className="mx-auto mb-3 text-cool" />
               <h3 className="text-lg font-bold text-fg">{analysis.title}</h3>
               <p className="mt-2 text-sm text-fg-2">{analysis.message}</p>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="mt-5 inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-2 transition-colors"
-              >
-                <RefreshCw size={14} />
-                연결 재시도
-              </button>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={this.reloadPage}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-on-accent hover:bg-accent-2 transition-colors"
+                >
+                  <RefreshCw size={14} />
+                  연결 재시도
+                </button>
+                <a
+                  href="/"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line-strong bg-panel px-4 py-2.5 text-xs font-medium text-fg hover:bg-raised transition-colors"
+                >
+                  홈으로
+                </a>
+              </div>
             </div>
           </div>
         );
@@ -196,14 +205,14 @@ export class ErrorBoundary extends Component<Props, State> {
                 <button
                   type="button"
                   onClick={this.reloadPage}
-                  className="inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[0.7rem] border border-line-strong/90 px-3 text-[0.8125rem] font-medium text-fg transition-[background,color,border-color,transform,box-shadow,filter] duration-150 ease-out-expo hover:border-accent/70 hover:bg-accent-soft/80 hover:text-accent active:scale-[0.985] active:bg-accent active:text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[0.7rem] border border-line-strong/90 px-3 py-2.5 text-[0.8125rem] font-medium text-fg transition-[background,color,border-color,transform,box-shadow,filter] duration-150 ease-out-expo hover:border-accent/70 hover:bg-accent-soft/80 hover:text-accent active:scale-[0.985] active:bg-accent active:text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
                   <RefreshCw size={14} />
                   새로고침
                 </button>
                 <a
                   href="/"
-                  className="inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-[0.7rem] bg-accent px-3 text-[0.8125rem] font-medium text-on-accent shadow-[0_1px_0_0_oklch(1_0_0/0.12)_inset] transition-[background,color,border-color,transform,box-shadow,filter] duration-150 ease-out-expo hover:bg-accent-2 hover:shadow-[0_1px_0_0_oklch(1_0_0/0.12)_inset,0_8px_24px_-8px_oklch(0.72_0.185_42/0.55)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[0.7rem] bg-accent px-3 py-2.5 text-[0.8125rem] font-medium text-on-accent shadow-[0_1px_0_0_oklch(1_0_0/0.12)_inset] transition-[background,color,border-color,transform,box-shadow,filter] duration-150 ease-out-expo hover:bg-accent-2 hover:shadow-[0_1px_0_0_oklch(1_0_0/0.12)_inset,0_8px_24px_-8px_oklch(0.72_0.185_42/0.55)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
                   홈으로
                 </a>
@@ -227,14 +236,14 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 type="button"
                 onClick={() => this.setState({ error: null, analysis: null })}
-                className="inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[0.7rem] border border-line-strong/90 px-3 text-[0.8125rem] font-medium text-fg transition-[background,color,border-color,transform,box-shadow,filter] duration-150 ease-out-expo hover:border-accent/70 hover:bg-accent-soft/80 hover:text-accent active:scale-[0.985] active:bg-accent active:text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[0.7rem] border border-line-strong/90 px-3 py-2.5 text-[0.8125rem] font-medium text-fg transition-[background,color,border-color,transform,box-shadow,filter] duration-150 ease-out-expo hover:border-accent/70 hover:bg-accent-soft/80 hover:text-accent active:scale-[0.985] active:bg-accent active:text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               >
                 <RefreshCw size={14} />
                 {restStatusText("rest.status.common.retry", "다시 시도")}
               </button>
               <a
                 href="/"
-                className="inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-[0.7rem] bg-accent px-3 text-[0.8125rem] font-medium text-on-accent shadow-[0_1px_0_0_oklch(1_0_0/0.12)_inset] transition-[background,color,border-color,transform,box-shadow,filter] duration-150 ease-out-expo hover:bg-accent-2 hover:shadow-[0_1px_0_0_oklch(1_0_0/0.12)_inset,0_8px_24px_-8px_oklch(0.72_0.185_42/0.55)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[0.7rem] bg-accent px-3 py-2.5 text-[0.8125rem] font-medium text-on-accent shadow-[0_1px_0_0_oklch(1_0_0/0.12)_inset] transition-[background,color,border-color,transform,box-shadow,filter] duration-150 ease-out-expo hover:bg-accent-2 hover:shadow-[0_1px_0_0_oklch(1_0_0/0.12)_inset,0_8px_24px_-8px_oklch(0.72_0.185_42/0.55)] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               >
                 홈으로
               </a>

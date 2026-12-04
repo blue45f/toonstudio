@@ -289,10 +289,12 @@ vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 function renderPanel(overrides: {
   onClose?: () => void;
   onInsert?: (result: unknown) => boolean | void | Promise<boolean | void>;
+  presentation?: "modal" | "page";
 } = {}) {
   return render(
     <StudioMannequinPoserPanel
       open
+      presentation={overrides.presentation}
       onClose={overrides.onClose ?? vi.fn()}
       onInsert={overrides.onInsert ?? vi.fn()}
     />,
@@ -630,7 +632,7 @@ describe("StudioMannequinPoserPanel", () => {
       configurable: true,
       get: () => ++fakeTime,
     });
-    const loop = rafCallbacks[0];
+    const loop = rafCallbacks.at(-1);
     if (!loop) throw new Error("expected the webcam frame loop to be scheduled");
     for (let i = 0; i < 20; i += 1) {
       await act(async () => {
@@ -1619,5 +1621,71 @@ describe("StudioMannequinPoserPanel 손 접촉·콘트라포스토·사면도 �
     expect(sceneHandle.setQuadView).toHaveBeenCalledWith(true);
     expect(sceneHandle.setCameraFovDeg).toHaveBeenCalledWith(85);
     expect(runPose).toBeDefined();
+  });
+
+  it("WebGL 컨텍스트 손실 시 작업 중인 포즈를 유지한 채 재연결·2D 복귀 안내를 띄운다", async () => {
+    const callsBefore = createScene.mock.calls.length;
+    renderPanel();
+    await waitForPersistenceReady();
+
+    fireEvent.click(screen.getByRole("button", { name: /^체형/ }));
+    fireEvent.change(screen.getByLabelText(/신장/), { target: { value: "178" } });
+
+    const sceneOpts = createScene.mock.calls.at(-1)?.[0] as {
+      onContextLost?: () => void;
+      onContextRestored?: () => void;
+    };
+    act(() => {
+      sceneOpts.onContextLost?.();
+    });
+
+    const recovery = screen.getByTestId("studio-mannequin-webgl-recovery");
+    expect(recovery.textContent).toContain("포즈와 체형 비율은 그대로 보관");
+    expect(screen.getByRole("button", { name: "2D 원고로 복귀" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "다시 연결 시도" }));
+    await waitFor(() => {
+      expect(createScene.mock.calls.length).toBeGreaterThan(callsBefore + 1);
+    });
+    expect(screen.queryByTestId("studio-mannequin-webgl-recovery")).toBeNull();
+    expect((screen.getByLabelText(/신장/) as HTMLInputElement).value).toBe("178");
+  });
+
+  it("page 모드에서는 중복 닫기 X와 전역 Escape 종료를 끄고 flex-1 높이를 쓰며, modal에서는 포커스 격리와 상단 경고를 유지한다", async () => {
+    const onPageClose = vi.fn();
+    const { unmount: unmountPage } = renderPanel({ presentation: "page", onClose: onPageClose });
+    const dialogEl = document.querySelector<HTMLElement>("[data-studio-mannequin-dialog='true']")!;
+    const stageEl = document.querySelector<HTMLElement>("[data-studio-mannequin-stage='true']")!;
+    expect(dialogEl.getAttribute("role")).toBe("region");
+    expect(dialogEl.className).toContain("md:flex-1");
+    expect(dialogEl.className).toContain("md:min-h-0");
+    expect(stageEl.className).toContain("min-h-[16rem]");
+    expect(dialogEl.className).not.toContain("h-[calc(100dvh-7.5rem)]");
+    expect(screen.queryByRole("button", { name: "3D 데생 인형 닫기" })).toBeNull();
+
+    await waitFor(() => {
+      expect(persistenceRuntimeMocks.load).toHaveBeenCalled();
+    });
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onPageClose).not.toHaveBeenCalled();
+    unmountPage();
+
+    const bgSibling = document.createElement("div");
+    bgSibling.setAttribute("data-testid", "outside-sibling");
+    document.body.append(bgSibling);
+    const onModalClose = vi.fn();
+    const { unmount: unmountModal } = renderPanel({ presentation: "modal", onClose: onModalClose });
+    await waitForPersistenceReady();
+
+    expect(bgSibling.hasAttribute("inert")).toBe(true);
+    const modalRoot = document.querySelector<HTMLElement>("[data-studio-mannequin-dialog='true']")!;
+    expect(modalRoot.querySelector(".overscroll-contain")).toBeTruthy();
+
+    fireEvent.keyDown(modalRoot, { key: "Escape" });
+    await waitFor(() => expect(onModalClose).toHaveBeenCalledOnce());
+    unmountModal();
+    expect(bgSibling.hasAttribute("inert")).toBe(false);
+    bgSibling.remove();
   });
 });

@@ -29,7 +29,7 @@ describe("StudioBg3dWallCutawayToggle", () => {
       />,
     );
 
-    expect(screen.getByRole("switch", { name: /카메라 앞벽 자동 투명화/u })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /가림 벽 자동 숨김/u })).toBeTruthy();
     expect(screen.getByRole("switch", { name: /외부 채광 그림자 유지/u })).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("외부 채광 그림자 유지");
 

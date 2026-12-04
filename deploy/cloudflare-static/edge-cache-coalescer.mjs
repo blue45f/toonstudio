@@ -329,13 +329,22 @@ export function createEdgeApiCacheCoalescer(options = {}) {
   const inFlightMisses = new Map();
   const inFlightRevalidations = new Map();
 
+  function createDetachedOriginRequest(request, method = request.method) {
+    return new Request(request.url, {
+      method,
+      headers: new Headers(request.headers),
+    });
+  }
+
   async function executeOriginFlight(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch) {
     try {
-      const originResponse = await originFetch(request);
+      // 선두 탭이 요청 도중 닫혀 request.signal이 취소되더라도 병합 대기 중인 팔로워와 엣지 캐시 채우기는 중단되지 않도록 분리한다.
+      const sharedRequest = createDetachedOriginRequest(request);
+      const originResponse = await originFetch(sharedRequest);
       if (isUnshareableOriginResponse(originResponse, keyedByAccept, keyedByOrigin)) {
         return { kind: "private-unshareable", leaderResponse: originResponse };
       }
-      const cacheable = isEdgeCacheablePublicRead(request, originResponse);
+      const cacheable = isEdgeCacheablePublicRead(sharedRequest, originResponse);
       const snapshot = await readBoundedSnapshot(originResponse, maxCacheableBytes);
       if (!snapshot) return { kind: "private-unshareable", leaderResponse: originResponse };
       if (!cacheable || snapshot.oversized) return { kind: "shared-uncacheable-safe", snapshot };
@@ -351,9 +360,7 @@ export function createEdgeApiCacheCoalescer(options = {}) {
 
   function triggerBackgroundRevalidate(request, classification, flightKey, cacheKeyRequest, keyedByAccept, keyedByOrigin, cacheStore, originFetch, ctx) {
     if (inFlightRevalidations.has(flightKey)) return;
-    const refreshRequest = request.method.toUpperCase() === "GET"
-      ? request
-      : new Request(request.url, { method: "GET", headers: request.headers });
+    const refreshRequest = createDetachedOriginRequest(request, "GET");
 
     const refreshPromise = (async () => {
       try {

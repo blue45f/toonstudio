@@ -21,7 +21,12 @@ import {
 } from "../edge-image-negotiator.mjs";
 
 import { CORE_CLIENT_IP_HEADER, trustedConnectingIp } from "./core-client-ip";
-import { fetchEdgeCoverFallback, isEdgeCoverRequest } from "./edge-cover-fallback";
+import {
+  composeAbortSignal,
+  EDGE_COVER_TIMEOUT_MS,
+  fetchEdgeCoverFallback,
+  isEdgeCoverRequest,
+} from "./edge-cover-fallback";
 import {
   createEdgeErrorDiagnostics,
   type EdgeErrorDiagnosticsEnv,
@@ -96,6 +101,7 @@ const DEFAULT_RUNTIME: GatewayRuntime = {
 
 const RETRYABLE_READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const RETRYABLE_UPSTREAM_STATUSES = new Set([502, 503, 504]);
+const PUBLIC_READ_UPSTREAM_TIMEOUT_MS = 7_000;
 const MAX_PUBLIC_READ_ORIGINS = 8;
 const CORE_ORIGIN_AUTH_HEADER = "x-toonstudio-origin-secret";
 const MINIMUM_CORE_ORIGIN_SECRET_BYTES = 32;
@@ -440,11 +446,14 @@ export function createUpstreamApiRequest(
     headers.set(CORE_ORIGIN_AUTH_HEADER, coreOriginSecret);
   }
 
+  const timeoutMs = incoming.pathname === "/api/cover"
+    ? EDGE_COVER_TIMEOUT_MS
+    : (route === "public-read" || ogQuery !== null ? PUBLIC_READ_UPSTREAM_TIMEOUT_MS : undefined);
   const upstreamRequest = new Request(upstream, request);
   return new Request(upstreamRequest, {
     headers,
     redirect: "manual",
-    signal: request.signal,
+    signal: composeAbortSignal(request.signal, timeoutMs),
   });
 }
 
@@ -750,11 +759,10 @@ export function createCloudflareStaticGateway(
       throw new UpstreamExhaustedError(attempted);
     }
 
-    const useEdgeApiShield = !isWebSocketUpgrade(request)
-      && !isOgPagePath(requestUrl.pathname)
-      && route !== "large-asset";
+    const ogCrawlerPath = isOgPagePath(requestUrl.pathname);
+    const useEdgeApiShield = !isWebSocketUpgrade(request) && !ogCrawlerPath && route !== "large-asset";
     try {
-      return await runWithStaticPublicReadFallback({
+      const response = await runWithStaticPublicReadFallback({
         request,
         requestUrl,
         isPublicRead: route === "public-read",
@@ -765,14 +773,19 @@ export function createCloudflareStaticGateway(
           : proxyToOrderedOrigins(request)),
         withSecurityHeaders,
       });
-    } catch (cause) {
-      if (cause instanceof UpstreamExhaustedError) {
-        return jsonError(
-          502,
-          cause.attempted > 0 ? "CORE_API_UPSTREAM_FAILED" : "CORE_API_UNAVAILABLE",
-        );
+      if (ogCrawlerPath && RETRYABLE_UPSTREAM_STATUSES.has(response.status) && !request.signal?.aborted) {
+        await cancelRetryResponse(response);
+        return withSecurityHeaders(await env.ASSETS.fetch(request));
       }
-      return jsonError(502, "CORE_API_UPSTREAM_FAILED");
+      return response;
+    } catch (cause) {
+      if (ogCrawlerPath && !request.signal?.aborted) {
+        return withSecurityHeaders(await env.ASSETS.fetch(request));
+      }
+      const code = cause instanceof UpstreamExhaustedError && cause.attempted === 0
+        ? "CORE_API_UNAVAILABLE"
+        : "CORE_API_UPSTREAM_FAILED";
+      return jsonError(502, code);
     }
   };
 }

@@ -274,7 +274,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
   const lineArtPreviewHint: StudioToolHintSpec = lineArtPreview
     ? {
         ...BG3D_VIEWPORT_HINTS.linePreview,
-        title: "선화 미리보기 끄기",
+        title: "선화·톤 추출 끄기",
         description: "다음 클릭으로 외곽선 중심 미리보기를 끄고 재질색과 조명이 적용된 컬러 장면으로 돌아가요.",
         preview: "line-art",
         previewVariant: "disable",

@@ -286,7 +286,7 @@ export function StudioPoserPage(): ReactElement {
         ) : null}
 
         <div className="relative flex min-h-0 flex-1 flex-col gap-2">
-          <div ref={panelWrapRef} className="relative min-h-0 flex-1">
+          <div ref={panelWrapRef} className="relative flex min-h-0 flex-1 flex-col">
             <StudioMannequinPoserPanel
               key={panelNonce}
               open
@@ -310,7 +310,7 @@ export function StudioPoserPage(): ReactElement {
             id="studio-poser-perspective-controls"
             data-testid="studio-poser-rea-foreshortening-bar"
             aria-label={pickLang("3D 포저 만화 투시 및 관절 균형 설정", "3D Poser manga foreshortening and joint balance")}
-            className={`${perspectiveBarOpen ? "flex" : "hidden lg:flex"} sticky bottom-2 z-20 mx-auto w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-[var(--atelier-radius-outer,14px)] border border-line-strong bg-panel/95 px-3 py-1.5 shadow-[var(--atelier-elevation-dock)]`}
+            className={`${perspectiveBarOpen ? "flex" : "hidden lg:flex"} shrink-0 mx-auto w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-[var(--atelier-radius-outer,14px)] border border-line-strong bg-panel/95 px-3 py-1.5 shadow-[var(--atelier-elevation-dock)]`}
           >
             <div className="flex items-center gap-1" role="group" aria-label={pickLang("카메라 렌즈", "Camera lens")}>
               {CAMERA_LENSES.map((item) => (

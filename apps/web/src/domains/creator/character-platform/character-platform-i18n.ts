@@ -23,7 +23,7 @@ registerI18nLocaleEntries("ko", {
   "studio.character.poseV3.offset1": "높이 이동",
   "studio.character.poseV3.offset2": "앞뒤 이동",
   "studio.character.poseV3.mirrorPose": "Alt+클릭 좌우 반전",
-  "studio.character.poseV3.shaperFixVector": "AI 관절 롤 보정 · 50% Slerp 트위스트",
+  "studio.character.poseV3.shaperFixVector": "자연스러운 관절 비틀림 자동 보정",
   "studio.character.poseV3.cycleFixVector": "AI 관절 롤 보정 축 순환 (+90°)",
   // 헤어 (ui/CharacterGroomPanel)
   "studio.character.groom.shaperHybridTitle": "하이브리드 스플라인 · 다이아몬드 단면",
@@ -41,7 +41,7 @@ registerI18nLocaleEntries("en", {
   "studio.character.poseV3.offset1": "Move up/down",
   "studio.character.poseV3.offset2": "Move forward/back",
   "studio.character.poseV3.mirrorPose": "Mirror left and right (Alt+click)",
-  "studio.character.poseV3.shaperFixVector": "AI joint roll correction · 50% Slerp twist",
+  "studio.character.poseV3.shaperFixVector": "Natural joint twist auto-correction",
   "studio.character.poseV3.cycleFixVector": "Cycle the AI joint roll correction axis (+90°)",
   // 헤어 (ui/CharacterGroomPanel)
   "studio.character.groom.shaperHybridTitle": "Hybrid spline · diamond cross-section",

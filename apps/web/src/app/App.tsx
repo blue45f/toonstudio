@@ -341,10 +341,12 @@ export default function App() {
     void import("./routes/register-route-chunk-preloaders");
   }, []);
   return (
-    <BrowserRouter>
-      <StudioRouterDocumentNavigationBoundary>
-        <AppRuntime />
-      </StudioRouterDocumentNavigationBoundary>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <StudioRouterDocumentNavigationBoundary>
+          <AppRuntime />
+        </StudioRouterDocumentNavigationBoundary>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

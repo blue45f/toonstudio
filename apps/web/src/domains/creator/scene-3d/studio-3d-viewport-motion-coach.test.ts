@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { readStudioBg3dEditorSource } from "../bg3d/read-studio-bg3d-editor-source";
 import { readStudioVrmPoserImplementationSource } from "../vrm/studio-vrm-poser-implementation-source";
 
@@ -160,13 +161,14 @@ describe("Studio 3D viewport Motion Coach integration", () => {
     expectPreviewVariant(idleHints, "object-snap", "enable");
     expectPreviewVariant(statefulHints, "object-snap", "disable");
     expect(backgroundSource).toContain("const lineArtPreviewHint: StudioToolHintSpec = lineArtPreview");
-    expect(backgroundSource).toContain('title: "선화 미리보기 끄기"');
+    expect(backgroundSource).toContain('title: "선화·톤 추출 끄기"');
     expectPreviewVariant(idleHints, "line-art", "enable");
     expectPreviewVariant(statefulHints, "line-art", "disable");
     expect(statefulHints).not.toContain('preview: "dismiss"');
     expect(backgroundSource).toContain('aria-label={isQuadView ? "단일 뷰로 복귀" : "4분할 뷰 열기"}');
+    expect(STUDIO_3D_ACTION_LABELS.extractLineToneOn).toBe("선화·톤 추출 켜기");
     expect(backgroundSource).toContain(
-      'aria-label={lineArtPreview ? "선화 미리보기 끄기" : "선화 미리보기 켜기"}'
+      "aria-label={lineArtPreview ? STUDIO_3D_ACTION_LABELS.extractLineToneOff : STUDIO_3D_ACTION_LABELS.extractLineToneOn}"
     );
   });
 

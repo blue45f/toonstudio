@@ -123,6 +123,7 @@ export interface StudioDrawingInputHudStripProps {
   readonly onToggleHandedness: () => void;
   readonly tool: string;
   readonly blocked: boolean;
+  readonly hidePreviewToggle?: boolean;
   readonly previewSession?: StudioCanvasPreviewOverlaySession | null;
 }
 
@@ -144,6 +145,7 @@ export function StudioDrawingInputHudStrip({
   onToggleHandedness,
   tool,
   blocked,
+  hidePreviewToggle = false,
   previewSession,
 }: StudioDrawingInputHudStripProps) {
   const bt = useBilingual("studio.drawingClarity");
@@ -277,7 +279,7 @@ export function StudioDrawingInputHudStrip({
         <span>{bt("화면 넓게", "Canvas only")}</span>
       </button>
 
-      <button
+      {!hidePreviewToggle ? <button
         ref={previewBtnRef}
         type="button"
         className="studio-drawing-ergonomics-chip studio-drawing-preview-hub-chip"
@@ -291,7 +293,7 @@ export function StudioDrawingInputHudStrip({
       >
         <ScanEye size={16} aria-hidden />
         <span>{bt("미리보기·조명", "Preview·Look")}</span>
-      </button>
+      </button> : null}
 
       <button
         type="button"

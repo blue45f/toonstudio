@@ -597,11 +597,11 @@ describe("Wave 15A — UI 렌더링 · 상호작용 · 가상 스튜디오 & 제
 
   it("32. 제작 허브(ProductionProjectPage)의 독립 disclosure에서 지연 로딩 마운트된다", async () => {
     render(
-      <MemoryRouter initialEntries={["/production/projects/sample-project/overview"]}>
+      <MemoryRouter initialEntries={["/production/projects/sample-project/production"]}>
         <Routes>
           <Route
-            path="/production/projects/:projectId/overview"
-            element={<ProductionProjectPage surface="overview" />}
+            path="/production/projects/:projectId/production"
+            element={<ProductionProjectPage surface="production" />}
           />
         </Routes>
       </MemoryRouter>,

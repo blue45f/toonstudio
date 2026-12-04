@@ -638,7 +638,10 @@ describe("Studio live stroke Foley & feel bridge", () => {
     expect(unifiedPressureBtn.getAttribute("data-studio-pressure-curve")).toBe("standard");
     expect(getStudioPressureCurvePreset()).toBe("standard");
 
-    // 필기음 버튼 사이클: 차분함 -> ASMR -> 무음 -> 차분함
+    // 필기음 버튼 사이클(옵션 팝오버 내부): 차분함 -> ASMR -> 무음 -> 차분함
+    const auxToggle = document.querySelector<HTMLButtonElement>('[data-studio-aux-tools-toggle="true"]')!;
+    expect(auxToggle).toBeTruthy();
+    fireEvent.click(auxToggle);
     const foleyBtn = document.querySelector<HTMLButtonElement>("[data-studio-foley-preset]")!;
     expect(foleyBtn).toBeTruthy();
     expect(foleyBtn.getAttribute("data-studio-foley-preset")).toBe("quiet-atelier");

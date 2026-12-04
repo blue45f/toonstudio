@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketQuickPreviewDialog } from "./MarketQuickPreviewDialog";
+import { DELIVERY_LABELS, ENGINE_LABELS } from "../models/market-kind";
 
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
@@ -215,5 +216,24 @@ describe("MarketQuickPreviewDialog", () => {
     expect(document.body.style.overflow).toBe("");
     expect(scrollToSpy).toHaveBeenCalledWith(0, 240);
     expect(document.activeElement).toBe(fallbackControl);
+  });
+
+  it("엔진 및 전달 방식 기술 코드를 일상 한국어 레이블로 표시한다", () => {
+    const sample = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    render(
+      <MemoryRouter>
+        <MarketQuickPreviewDialog record={sample} onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    const dialog = screen.getByTestId("market-quick-preview-dialog");
+    for (const engine of sample.compatibility.engines) {
+      expect(dialog.textContent).toContain(ENGINE_LABELS[engine] ?? engine);
+      expect(dialog.textContent).not.toContain(engine);
+    }
+    for (const entry of sample.entries.slice(0, 3)) {
+      expect(dialog.textContent).toContain(DELIVERY_LABELS[entry.delivery.mode] ?? entry.delivery.mode);
+      expect(dialog.textContent).not.toContain(entry.delivery.mode);
+    }
   });
 });

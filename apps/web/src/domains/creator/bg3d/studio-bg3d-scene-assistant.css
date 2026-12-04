@@ -1600,10 +1600,11 @@
 [data-bg3d-simplified] [aria-label="이동"],
 [data-bg3d-simplified] [aria-label="회전"],
 [data-bg3d-simplified] [aria-label="크기"],
-[data-bg3d-simplified] [aria-label="바닥에 접지"],
-[data-bg3d-simplified] [aria-label="선화 미리보기 켜기"],
-[data-bg3d-simplified] [aria-label="선화 미리보기 끄기"],
-[data-bg3d-simplified] [aria-label^="구도 가이드 전환"] {
+[data-bg3d-simplified] [aria-label="바닥에 맞추기"],
+[data-bg3d-simplified] [aria-label="선화·톤 추출 켜기"],
+[data-bg3d-simplified] [aria-label="선화·톤 추출 끄기"],
+[data-bg3d-simplified] [aria-label^="구도 가이드 전환"],
+[data-bg3d-simplified] [data-testid="bg3d-mobile-viewport-toolbar"] {
   display: none !important;
 }
 

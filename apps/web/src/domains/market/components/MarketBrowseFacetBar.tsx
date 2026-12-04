@@ -66,7 +66,7 @@ const QUICK_WORKFLOW_TAGS = [
 
 function facetPillClass(active: boolean): string {
   return cn(
-    "inline-flex min-h-8 items-center gap-1.5 rounded-[8px] border px-2.5 py-1 text-xs font-medium transition-colors duration-150",
+    "inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border px-2.5 py-1 text-xs font-medium transition-colors duration-150",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
     active
       ? "border-accent/60 bg-accent-soft text-fg"
@@ -202,7 +202,7 @@ export function MarketBrowseFacetBar({
               onChange={(event) =>
                 onChangeDisplaySort(event.target.value as MarketDisplaySortMode)
               }
-              className="h-8 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               <option value="server">{t("서버 기본 순서", "Server order")}</option>
               <option value="updatedDesc">{t("최근 업데이트순", "Recently updated")}</option>
@@ -216,7 +216,7 @@ export function MarketBrowseFacetBar({
             <button
               type="button"
               onClick={handleSaveCurrentPreset}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft/40 px-2.5 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft/40 px-2.5 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
               <BookmarkPlus className="size-3.5" aria-hidden="true" />
               {t("필터 프리셋 저장", "Save filter preset")}
@@ -238,7 +238,7 @@ export function MarketBrowseFacetBar({
               aria-pressed={active}
               onClick={() => onPatchParams({ tag: active ? null : tag })}
               className={cn(
-                "min-h-7 rounded-lg border px-2 py-0.5 text-xs font-medium transition-colors",
+                "min-h-11 min-w-11 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                 active
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
@@ -270,7 +270,7 @@ export function MarketBrowseFacetBar({
                     onPatchParams({ publisher: active ? null : creator.id })
                   }
                   className={cn(
-                    "min-h-7 px-2.5 py-0.5 font-semibold transition-colors",
+                    "min-h-11 px-3 py-1 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                     active ? "bg-accent text-on-accent" : "text-fg-2 hover:text-fg",
                   )}
                 >
@@ -279,7 +279,7 @@ export function MarketBrowseFacetBar({
                 <Link
                   href={`/market/creator/${encodeURIComponent(creator.id)}`}
                   aria-label={`${creator.name} 스토어 이동`}
-                  className="border-l border-line px-2 py-0.5 text-[11px] font-medium text-accent hover:bg-raised"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-line px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
                   {t("스토어", "Store")}
                 </Link>
@@ -306,7 +306,7 @@ export function MarketBrowseFacetBar({
                         buildMarketQuerySearchParams(preset.query).toString(),
                       )
                     }
-                    className="min-h-7 px-2 py-0.5 font-semibold text-accent hover:underline"
+                    className="min-h-11 px-2.5 py-1 font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     {preset.name}
                   </button>
@@ -314,7 +314,7 @@ export function MarketBrowseFacetBar({
                     type="button"
                     aria-label={`${preset.name} 프리셋 삭제`}
                     onClick={() => removeFilterPreset(preset.id)}
-                    className="border-l border-accent/25 px-1.5 py-0.5 text-fg-3 hover:text-bad"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-accent/25 px-2 py-1 text-fg-3 hover:text-bad focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     <X className="size-3" aria-hidden="true" />
                   </button>
@@ -337,7 +337,7 @@ export function MarketBrowseFacetBar({
                   <button
                     type="button"
                     onClick={() => onPatchParams({ q: term })}
-                    className="min-h-7 px-2 py-0.5 text-fg-2 hover:text-fg"
+                    className="min-h-11 min-w-11 px-2.5 py-1 text-fg-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     {term}
                   </button>
@@ -345,7 +345,7 @@ export function MarketBrowseFacetBar({
                     type="button"
                     aria-label={`최근 검색어 ${term} 삭제`}
                     onClick={() => removeRecentSearch(term)}
-                    className="border-l border-line px-1.5 py-0.5 text-fg-3 hover:text-fg"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-line px-2 py-1 text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     <X className="size-3" aria-hidden="true" />
                   </button>
@@ -355,7 +355,7 @@ export function MarketBrowseFacetBar({
                 type="button"
                 onClick={clearRecentSearches}
                 aria-label={t("최근 검색어 전체 지우기", "Clear all recent searches")}
-                className="inline-flex min-h-7 items-center gap-1 rounded-lg px-1.5 text-fg-3 hover:text-fg"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               >
                 <Trash2 className="size-3" aria-hidden="true" />
               </button>

@@ -1,6 +1,7 @@
 "use no memo";
 import { Crosshair, RotateCcw, Upload, UserPlus } from "lucide-react";
 
+import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -452,6 +453,26 @@ export function StudioUnifiedStageCastSection({
             ),
           )}
         </div>
+
+        <nav
+          aria-label={bt("캐릭터 작업실 바로가기", "Character workspace shortcuts")}
+          className="mt-2.5 grid grid-cols-2 gap-1.5"
+        >
+          <StudioSafeRouterLink
+            to="/studio/character"
+            data-testid="unified-stage-link-character"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:bg-raised hover:text-fg [word-break:keep-all]"
+          >
+            {bt("3D 캐릭터 작업실", "Character Workshop")}
+          </StudioSafeRouterLink>
+          <StudioSafeRouterLink
+            to="/studio/poser"
+            data-testid="unified-stage-link-poser"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:bg-raised hover:text-fg [word-break:keep-all]"
+          >
+            {bt("관절 포저", "Joint Poser")}
+          </StudioSafeRouterLink>
+        </nav>
       </section>
     </div>
   );

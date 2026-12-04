@@ -48,7 +48,13 @@ describe("HomeGpuLocalAiOffloadCard live P2P guard & opt-in local bridge check",
     expect(container.querySelector("[data-guard-decision-code]")?.getAttribute("data-guard-decision-code")).toBe(
       "BLOCKED_LARGE_RENDER_OVER_TURN",
     );
-    expect(container.querySelector('[data-viewport-preview-summary="true"]')?.textContent).toContain("local-webgpu");
+    const previewSummary = container.querySelector('[data-viewport-preview-summary="true"]');
+    expect(previewSummary?.getAttribute("data-fallback-target")).toBe("local-webgpu");
+    expect(previewSummary?.textContent).toContain("이 기기 그래픽 엔진(WebGPU)");
+    expect(container.textContent).toContain("이 기기에서 직접 처리");
+    expect(container.textContent).toContain("이 기기에서 처리");
+    expect(container.textContent).toContain("이 기기에서 바로 처리합니다");
+    expect(container.textContent).not.toContain("local-fallback");
   });
 
   it("checks 127.0.0.1:48124/v1/bridge/health only on explicit click with optional pair token header", async () => {

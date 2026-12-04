@@ -5,6 +5,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import { STUDIO_3D_STAGE_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
 import type {
@@ -142,10 +143,10 @@ export const STAGE_NAV_ITEMS: readonly {
   readonly en: string;
   readonly icon: typeof Box;
 }[] = [
-  { id: "build", step: "1", ko: "공간·배치", en: "Stage", icon: Box },
-  { id: "pose", step: "2", ko: "캐릭터·포즈", en: "Cast & Pose", icon: UsersRound },
-  { id: "shot", step: "3", ko: "카메라·조명", en: "Camera & Light", icon: Camera },
-  { id: "ink", step: "4", ko: "선화·굽기", en: "Live Ink", icon: PenTool },
+  { id: "build", step: "1", ko: STUDIO_3D_STAGE_LABELS.build.shortKo, en: "Stage", icon: Box },
+  { id: "pose", step: "2", ko: STUDIO_3D_STAGE_LABELS.pose.shortKo, en: "Cast & Pose", icon: UsersRound },
+  { id: "shot", step: "3", ko: STUDIO_3D_STAGE_LABELS.shot.shortKo, en: "Camera & Light", icon: Camera },
+  { id: "ink", step: "4", ko: STUDIO_3D_STAGE_LABELS.ink.shortKo, en: "Live Ink", icon: PenTool },
 ] as const;
 
 export const QUICK_ROOM_TEMPLATES: readonly {

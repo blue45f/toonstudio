@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { apiFetch } from "@/platform/api";
+import {
+  getServiceCapabilitySnapshot,
+  probeServiceCapabilities,
+  startServiceCapabilityRuntime,
+  subscribeServiceCapabilityState,
+  type ServiceCapabilitySnapshot,
+} from "@/platform/service-capability-state";
 
 export const STUDIO_CONNECTIVITY_EVENT = "toonspectrum:studio-connectivity";
 
@@ -30,10 +36,7 @@ export interface StudioConnectivityInput {
   readonly consecutiveFailures?: number;
 }
 
-const HEALTH_TIMEOUT_MS = 4_000;
-const HEALTH_INTERVAL_MS = 60_000;
-const STALE_AFTER_MS = 45_000;
-
+// 전역 서비스 상태(service-capability-state) 런타임이 /health/capabilities 폴링과 재시도를 단일화해 담당한다.
 function onlineFromNavigator(): boolean {
   try {
     return typeof navigator === "undefined" || navigator.onLine !== false;
@@ -78,10 +81,13 @@ let snapshot = resolveStudioConnectivitySnapshot({
 });
 const listeners = new Set<() => void>();
 let runtimeUsers = 0;
-let intervalId: ReturnType<typeof setInterval> | null = null;
-let probeController: AbortController | null = null;
+let runtimeEpoch = 0;
+let stopCapabilityRuntime: (() => void) | null = null;
+let unsubscribeCapabilities: (() => void) | null = null;
 let removeRuntimeListeners: (() => void) | null = null;
 let removePassiveNetworkListeners: (() => void) | null = null;
+let lastObservedChecking = false;
+let manualReachableOverride: boolean | null = null;
 
 export function getStudioConnectivitySnapshot(): StudioConnectivitySnapshot {
   const browserOnline = onlineFromNavigator();
@@ -189,10 +195,24 @@ export async function isStudioServerCapabilityAvailable(
   }
 }
 
-async function probeStudioServer(): Promise<void> {
-  if (!onlineFromNavigator()) {
-    probeController?.abort();
-    probeController = null;
+function resolveReachableFromCapability(cap: ServiceCapabilitySnapshot): boolean | null {
+  if (cap.report) {
+    return cap.report.capabilities.studioProjectRead !== "unavailable"
+      && cap.report.capabilities.studioCloudSave !== "unavailable";
+  }
+  if (cap.status === "degraded") return false;
+  if (cap.status === "available") return true;
+  return null;
+}
+
+function syncFromCapabilityState(cap: ServiceCapabilitySnapshot): void {
+  const browserOnline = onlineFromNavigator();
+  const startedNewProbe = cap.checking && !lastObservedChecking;
+  lastObservedChecking = cap.checking;
+  if (startedNewProbe) {
+    manualReachableOverride = null;
+  }
+  if (!browserOnline) {
     update({
       browserOnline: false,
       serverReachable: false,
@@ -201,51 +221,28 @@ async function probeStudioServer(): Promise<void> {
     });
     return;
   }
-  probeController?.abort();
-  const controller = new AbortController();
-  probeController = controller;
-  update({ browserOnline: true, checking: true });
-  const timer = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
-  try {
-    const response = await apiFetch("/health/capabilities", {
-      cache: "no-store",
-      credentials: "include",
-      headers: { Accept: "application/json" },
-      signal: controller.signal,
-    });
-    if (probeController !== controller) return;
-    const capabilityAvailable = await isStudioServerCapabilityAvailable(response);
-    // 본문을 읽는 동안 새 검사·실제 요청·화면 종료가 이 검사를 대체할 수 있다.
-    if (probeController !== controller) return;
-    const reachable = !controller.signal.aborted && capabilityAvailable;
-    update({
-      browserOnline: true,
-      serverReachable: reachable,
-      checking: false,
-      lastCheckedAt: Date.now(),
-      consecutiveFailures: reachable ? 0 : snapshot.consecutiveFailures + 1,
-    });
-  } catch {
-    if (probeController !== controller) return;
-    update({
-      browserOnline: onlineFromNavigator(),
-      serverReachable: false,
-      checking: false,
-      lastCheckedAt: Date.now(),
-      consecutiveFailures: snapshot.consecutiveFailures + 1,
-    });
-  } finally {
-    clearTimeout(timer);
-    if (probeController === controller) probeController = null;
+  if (manualReachableOverride !== null) {
+    return;
   }
-}
-
-function probeIfStale(): void {
-  if (!onlineFromNavigator()) return;
-  if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-  const checkedAt = snapshot.lastCheckedAt ?? 0;
-  if (snapshot.checking || Date.now() - checkedAt < STALE_AFTER_MS) return;
-  void probeStudioServer();
+  const nextReachable = resolveReachableFromCapability(cap);
+  const parsedCheckedAt = cap.report ? Date.parse(cap.report.checkedAt) : Number.NaN;
+  const lastCheckedAt = Number.isFinite(parsedCheckedAt)
+    ? parsedCheckedAt
+    : (cap.status === "degraded" && !cap.checking ? Date.now() : snapshot.lastCheckedAt);
+  const consecutiveFailures = nextReachable === true
+    ? 0
+    : nextReachable === false && !cap.checking
+      ? (snapshot.serverReachable === false && snapshot.lastCheckedAt === lastCheckedAt
+          ? snapshot.consecutiveFailures
+          : snapshot.consecutiveFailures + 1)
+      : snapshot.consecutiveFailures;
+  update({
+    browserOnline: true,
+    serverReachable: nextReachable,
+    checking: cap.checking,
+    lastCheckedAt,
+    consecutiveFailures,
+  });
 }
 
 export function isStudioServerUnavailableError(error: unknown): boolean {
@@ -269,8 +266,7 @@ export function isStudioServerUnavailableError(error: unknown): boolean {
 
 export function reportStudioServerRequestSuccess(): void {
   if (!onlineFromNavigator()) return;
-  probeController?.abort();
-  probeController = null;
+  manualReachableOverride = true;
   update({
     browserOnline: true,
     serverReachable: true,
@@ -282,8 +278,7 @@ export function reportStudioServerRequestSuccess(): void {
 
 export function reportStudioServerRequestFailure(error: unknown): boolean {
   if (!isStudioServerUnavailableError(error)) return false;
-  probeController?.abort();
-  probeController = null;
+  manualReachableOverride = false;
   update({
     browserOnline: onlineFromNavigator(),
     serverReachable: false,
@@ -296,10 +291,8 @@ export function reportStudioServerRequestFailure(error: unknown): boolean {
 
 /**
  * Manual recheck for the save/recovery UI ("연결 다시 확인" action).
- * Runs one bounded probe immediately instead of waiting for the stale
- * interval; while the browser is offline it only refreshes the offline
- * snapshot (no network attempt). Safe to call without the runtime —
- * the probe itself is self-bounded (4s timeout, single-flight abort).
+ * Delegates to the shared service-capability-state singleflight probe instead of
+ * issuing duplicate `/health/capabilities` polling from Studio.
  */
 export function requestStudioConnectivityRecheck(): void {
   if (!onlineFromNavigator()) {
@@ -311,17 +304,22 @@ export function requestStudioConnectivityRecheck(): void {
     });
     return;
   }
-  void probeStudioServer();
+  const epoch = runtimeEpoch;
+  manualReachableOverride = null;
+  update({ browserOnline: true, checking: true });
+  void probeServiceCapabilities(true).then((cap) => {
+    if (epoch === runtimeEpoch) syncFromCapabilityState(cap);
+  });
 }
 
-/** Starts bounded server-health monitoring while a Studio document is mounted. */
+/** Starts shared server-health monitoring while a Studio document is mounted. */
 export function startStudioConnectivityRuntime(): () => void {
   runtimeUsers += 1;
   if (runtimeUsers > 1) return stopStudioConnectivityRuntime;
 
+  const epoch = runtimeEpoch;
   const onOffline = (): void => {
-    probeController?.abort();
-    probeController = null;
+    manualReachableOverride = null;
     update({
       browserOnline: false,
       serverReachable: false,
@@ -330,30 +328,29 @@ export function startStudioConnectivityRuntime(): () => void {
     });
   };
   const onOnline = (): void => {
+    manualReachableOverride = null;
     update({ browserOnline: true, checking: true });
-    void probeStudioServer();
-  };
-  const onFocus = (): void => probeIfStale();
-  const onVisibility = (): void => {
-    if (typeof document === "undefined" || document.visibilityState === "visible") probeIfStale();
+    void probeServiceCapabilities(true).then((cap) => {
+      if (epoch === runtimeEpoch && runtimeUsers > 0) syncFromCapabilityState(cap);
+    });
   };
 
   if (typeof window !== "undefined") {
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisibility);
     removeRuntimeListeners = () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisibility);
     };
   }
-  intervalId = setInterval(probeIfStale, HEALTH_INTERVAL_MS);
+  stopCapabilityRuntime = startServiceCapabilityRuntime();
+  unsubscribeCapabilities = subscribeServiceCapabilityState(() => {
+    if (epoch === runtimeEpoch && runtimeUsers > 0) {
+      syncFromCapabilityState(getServiceCapabilitySnapshot());
+    }
+  });
   if (onlineFromNavigator()) {
-    update({ browserOnline: true, checking: true });
-    void probeStudioServer();
+    syncFromCapabilityState(getServiceCapabilitySnapshot());
   } else {
     onOffline();
   }
@@ -363,10 +360,11 @@ export function startStudioConnectivityRuntime(): () => void {
 function stopStudioConnectivityRuntime(): void {
   runtimeUsers = Math.max(0, runtimeUsers - 1);
   if (runtimeUsers > 0) return;
+  runtimeEpoch += 1;
   removeRuntimeListeners?.();
   removeRuntimeListeners = null;
-  if (intervalId !== null) clearInterval(intervalId);
-  intervalId = null;
-  probeController?.abort();
-  probeController = null;
+  unsubscribeCapabilities?.();
+  unsubscribeCapabilities = null;
+  stopCapabilityRuntime?.();
+  stopCapabilityRuntime = null;
 }

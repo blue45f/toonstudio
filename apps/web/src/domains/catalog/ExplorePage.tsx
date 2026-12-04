@@ -1,6 +1,6 @@
 import { useFx } from "@toonstudio/core/fx";
 import { ChevronDown, Compass, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
-import { Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { SortKey } from "@/shared/lib/search";
@@ -32,17 +32,11 @@ import { useSavedTitleIds } from "@/shared/lib/store";
 import { GENRES, TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { applyClientOnlyFilters, countActiveTitleFilters, type TitleFilterState } from "@/shared/lib/title-filters";
 import { cn } from "@/shared/lib/utils";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { useApiResource } from "@/platform/use-api-resource";
 
 import "./explore-page-layout.css";
-
-const LazyExploreResultsControls = lazyRetry(
-  () => import("./ExploreResultsControls").then((m) => ({ default: m.ExploreResultsControls })),
-  "ExploreResultsControls",
-);
 
 type ExploreParams = Record<string, string | undefined>;
 
@@ -468,14 +462,6 @@ export function ExplorePage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Suspense fallback={null}>
-              <LazyExploreResultsControls
-                query={localQuery}
-                onQueryChange={updateLocalQuery}
-                density={density}
-                onDensityChange={setDensity}
-              />
-            </Suspense>
             <details className="explore-page-view" data-testid="explore-page-view">
             <summary onKeyDown={closeDisclosure}>{bt("보기 설정", "View settings")}{density === "compact" && <span>{bt("조밀", "Compact")}</span>}<ChevronDown size={14} aria-hidden="true" /></summary>
             <div className="explore-page-view-body">
@@ -588,10 +574,10 @@ export function ExplorePage() {
             >
               <Compass size={22} strokeWidth={1.5} />
             </span>
-            <p className="relative text-sm font-medium text-fg">
+            <p className="relative text-sm font-medium text-fg [word-break:keep-all]">
               {bt("조건에 맞는 작품이 없어요.", "No titles match these conditions.")}
             </p>
-            <p className="relative mt-1 text-xs text-fg-3">
+            <p className="relative mt-1 text-xs text-fg-3 [word-break:keep-all]">
               {hasFilter
                 ? bt("필터를 조금 넓히거나 초기화해 보세요.", "Try widening or resetting the filters.")
                 : bt("다른 장르나 태그로 탐색해 보세요.", "Try exploring other genres or tags.")}
@@ -630,7 +616,7 @@ export function ExplorePage() {
         <details className="explore-page-disclosure explore-page-guide" data-testid="explore-page-guide">
           <summary>{bt("탐색 가이드 · 빠른 조건", "Explore guide · quick presets")}</summary>
           <div className="explore-page-disclosure-body">
-            <p className="text-sm leading-relaxed text-fg-2">
+            <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
               {bt(
                 "조건으로 좁혀 보는 화면이에요. 장르·태그·유형별로 웹툰과 웹소설을 좁혀봐요. 작품 카드에는 줄거리와 연재 상태가 함께 표시되어 무슨 작품인지 바로 판단할 수 있어요. 어디서부터 볼지 모르겠다면",
                 "Narrow things down by condition here. Filter webtoons and web novels by genre, tag, and type. Each card shows the synopsis and release status, so you can tell what a title is at a glance. Not sure where to start? Try",

@@ -8,12 +8,13 @@ import {
   persistSession,
 } from "@/domains/auth/public/session/auth-session-state";
 
-import { api, apiFetch, isAppApiError } from "../platform/api";
+import { api, apiFetch, isAppApiError, toAppApiError } from "../platform/api";
 import {
   SERVICE_CAPABILITY_ERROR_EVENT,
   isNotFoundError,
   registerUnauthorizedSessionProbe,
 } from "../platform/api-error";
+import { resolveApiError } from "../shared/lib/http-safe";
 
 const originalFetch = globalThis.fetch;
 
@@ -238,5 +239,82 @@ describe("isNotFoundError", () => {
     expect(isNotFoundError(transport)).toBe(false);
     expect(isNotFoundError(new Error("plain"))).toBe(false);
     expect(isNotFoundError(null)).toBe(false);
+  });
+});
+
+describe("NestJS 4xx/5xx message extraction & machine-token filtering", () => {
+  it("prefers Korean payload.message / Zod string[] arrays over generic NestJS status phrases", async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse(
+      { statusCode: 400, error: "Bad Request", message: ["제목을 입력해 주세요."] },
+      400,
+    )) as unknown as typeof fetch;
+
+    await expect(api.post("/works", {}, { retry: 0 })).rejects.toMatchObject({
+      kind: "validation",
+      status: 400,
+      message: "제목을 입력해 주세요.",
+    });
+
+    globalThis.fetch = vi.fn(async () => jsonResponse(
+      { statusCode: 400, error: "Bad Request", message: ["", "not_found", "설명을 10자 이상 입력해 주세요."] },
+      400,
+    )) as unknown as typeof fetch;
+
+    await expect(api.post("/works", {}, { retry: 0 })).rejects.toMatchObject({
+      kind: "validation",
+      status: 400,
+      message: "설명을 10자 이상 입력해 주세요.",
+    });
+
+    expect(resolveApiError(
+      { statusCode: 400, error: "Bad Request", message: ["제목을 입력해 주세요."] },
+      "저장하지 못했어요.",
+    )).toBe("제목을 입력해 주세요.");
+  });
+
+  it("filters out 403 Forbidden, 404 not_found, and CORE_API_UPSTREAM_FAILED machine tokens", async () => {
+    globalThis.fetch = vi.fn(async () => jsonResponse(
+      { statusCode: 403, error: "Forbidden", message: "Forbidden" },
+      403,
+    )) as unknown as typeof fetch;
+    await expect(api.post("/admin/action", {}, { retry: 0 })).rejects.toMatchObject({
+      kind: "forbidden",
+      status: 403,
+      message: "이 작업을 할 권한이 없어요.",
+    });
+
+    globalThis.fetch = vi.fn(async () => jsonResponse(
+      { statusCode: 404, error: "Not Found", message: "not_found" },
+      404,
+    )) as unknown as typeof fetch;
+    await expect(api.get("/works/missing", { retry: 0 })).rejects.toMatchObject({
+      kind: "not_found",
+      status: 404,
+      message: "요청한 항목을 찾을 수 없어요.",
+    });
+
+    globalThis.fetch = vi.fn(async () => jsonResponse(
+      { statusCode: 502, error: "CORE_API_UPSTREAM_FAILED" },
+      502,
+    )) as unknown as typeof fetch;
+    await expect(api.get("/home", { retry: 0 })).rejects.toMatchObject({
+      kind: "capability_unavailable",
+      status: 502,
+      message: "일부 온라인 기능을 일시적으로 사용할 수 없어요.",
+    });
+
+    expect(resolveApiError({ error: "CORE_API_UPSTREAM_FAILED" }, "불러오지 못했어요."))
+      .toBe("불러오지 못했어요.");
+  });
+
+  it("hides raw English JS/machine errors behind Korean fallback in unknown errors", () => {
+    expect(toAppApiError(new Error("CORE_API_UPSTREAM_FAILED"), "불러오지 못했어요.").message)
+      .toBe("불러오지 못했어요.");
+    expect(toAppApiError(new Error("TypeError: Cannot read properties of undefined (reading 'id')"), "작업을 완료하지 못했어요.").message)
+      .toBe("작업을 완료하지 못했어요.");
+    expect(toAppApiError(new TypeError("Failed to fetch"), "작업을 완료하지 못했어요.").kind)
+      .toBe("unreachable");
+    expect(toAppApiError(new Error("작품 이름을 확인해 주세요."), "작업을 완료하지 못했어요.").message)
+      .toBe("작품 이름을 확인해 주세요.");
   });
 });
