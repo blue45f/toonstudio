@@ -31,7 +31,7 @@ import { useStudioVrmPoserController } from "../vrm/useStudioVrmPoserController"
 
 import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
 import { syncCustomAttachmentQuality } from "./character-shaper-custom-quality";
-import { applyShaperMtoonUniformsToVrm } from "./character-shaper-mtoon-uniforms";
+import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
 import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./character-shaper-ui-model";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterShaperSessionSettingsProvider";
@@ -101,7 +101,7 @@ function CharacterShaperMaterialSyncBridge({ h, interactive = true }: { readonly
   useEffect(() => {
     const runSync = () => {
       const hostScene = (captureRef?.current as { readonly scene?: import("three").Object3D } | null | undefined)?.scene;
-      applyShaperMtoonUniformsToVrm(vrm, shaperMaterial);
+      applyToonMaterialUniformsToVrm(vrm, shaperMaterial);
       syncCustomAttachmentQuality([vrm?.scene, hostScene], shaperMaterial);
       invalidateViewport?.();
     };
@@ -118,7 +118,7 @@ function CharacterShaperMaterialSyncBridge({ h, interactive = true }: { readonly
   }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.avatarForgeState,
     h.avatarForgeReferencePreviewActive, h.wardrobeState, h.wardrobeSurfaceReceipts, h.vrmPropItems, h.costumeState]);
 
-  // SHAPER Space 단축키(`MaterialData::ToggleShader`): 웹툰 툰 ↔ 모델링 입체 셰이더 즉시 전환
+  // Space 단축키: 웹툰 툰 ↔ 모델링 입체 셰이더 즉시 전환
   useEffect(() => {
     if (!interactive) return;
     return pushCharacterShaperKeyLayer((event) => {

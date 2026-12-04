@@ -11,10 +11,10 @@ import { creatorSub2StatusText } from "../../status-i18n/studio-creator-sub2-sta
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import {
-  computeShaperVertexKeyHashFnva,
-  interpolateShaperPartMorphTransition,
-  resolveShaperPresetClickModifierMode,
-} from "../assets/character-canonical-part-plan";
+  computeVertexSeamHashFnva,
+  interpolatePartMorphTransition,
+  resolvePresetClickModifierMode,
+} from "../assets/character-part-seam-transition";
 
 import type { CharacterCanonicalPartSlot } from "../assets/character-canonical-manifest";
 import type { CharacterCanonicalPartsWorkbench } from "./use-character-canonical-parts";
@@ -53,8 +53,8 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
 }) {
   const [query, setQuery] = useState("");
   const [slotFilter, setSlotFilter] = useState<SlotFilter>("all");
-  const [modifierLabel, setModifierLabel] = useState(() => resolveShaperPresetClickModifierMode({}).koLabel);
-  const morphSample = interpolateShaperPartMorphTransition({
+  const [modifierLabel, setModifierLabel] = useState(() => resolvePresetClickModifierMode({}).koLabel);
+  const morphSample = interpolatePartMorphTransition({
     elapsedSec: 0.1,
     durationSec: 0.2,
     startPosition: [0, 0, 0],
@@ -62,7 +62,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
     startPower: 0,
     endPower: 0.8,
   });
-  const seamVertexHash = computeShaperVertexKeyHashFnva([0.05, 1.42, 0.01]);
+  const seamVertexHash = computeVertexSeamHashFnva([0.05, 1.42, 0.01]);
 
   const supportedCount = workbench.options.filter((option) => option.status === "supported").length;
   const unavailableCount = workbench.options.length - supportedCount;
@@ -242,7 +242,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
                 disabled={disabled}
                 title={option.reason ?? undefined}
                 onClick={(event) => {
-                  setModifierLabel(resolveShaperPresetClickModifierMode(event).koLabel);
+                  setModifierLabel(resolvePresetClickModifierMode(event).koLabel);
                   void workbench.apply(option.part.id);
                 }}
                 className={cn(
