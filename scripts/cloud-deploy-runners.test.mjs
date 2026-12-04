@@ -202,6 +202,21 @@ describe("클라우드 배포 실행기 및 정본 워크플로 정책 검증", 
       assert.ok(issues.some((i) => i.includes("requires environment 'production-deploy'")));
     });
 
+    // A raw input or an always-true disjunction must not bypass the resolved target.
+    for (const guard of [
+      "inputs.deploy_apex_redirect == true",
+      "github.ref == 'refs/heads/main' && (needs.verify-release-gate.outputs.effective_deploy_apex == 'true' || true)",
+    ]) {
+      withTempRoot((dir) => {
+        mkdirSync(join(dir, ".github/workflows"), { recursive: true });
+        writeFileSync(join(dir, "package.json"), pkgSource);
+        const mutated = parse(canonicalSource);
+        mutated.jobs["deploy-cloudflare-apex"].if = guard;
+        writeFileSync(join(dir, CANONICAL_CLOUD_DEPLOY_WORKFLOW), stringify(mutated));
+        assert.ok(validateReleaseWorkflows(dir).some((i) => i.includes("requires exact resolved deployment guard")));
+      });
+    }
+
     // 3) 다른 워크플로에서 cloud-deploy-cloudflare.mjs / cloud-deploy-onpod.mjs 실행 시 차단
     withTempRoot((dir) => {
       mkdirSync(join(dir, ".github/workflows"), { recursive: true });

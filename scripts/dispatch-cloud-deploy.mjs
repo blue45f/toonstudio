@@ -36,6 +36,7 @@ import {
   buildCloudflareTokenConflictGuidance,
   buildCrossLlmDeployBriefing,
   buildSelfHealingExecPath,
+  resolveWorkflowModePlan,
 } from "./lib/deploy-manifest-briefing.mjs";
 import { inspectReleaseCi } from "./release-required-ci.mjs";
 import { REQUIRED_ONPOD_CONFIRM } from "./cloud-deploy-onpod.mjs";
@@ -60,6 +61,7 @@ export function parseCloudDispatchArgs(argv) {
   const out = {
     help: false,
     status: false,
+    offlinePlan: false,
     json: false,
     localOAuth: false,
     dryRun: false,
@@ -83,6 +85,7 @@ export function parseCloudDispatchArgs(argv) {
     if (arg === "--") continue;
     if (arg === "--help" || arg === "-h") out.help = true;
     else if (arg === "--status") out.status = true;
+    else if (arg === "--plan") out.offlinePlan = true;
     else if (arg === "--json") out.json = true;
     else if (arg === "--check-local-oauth") out.localOAuth = true;
     else if (arg === "--dry-run") out.dryRun = true;
@@ -163,7 +166,20 @@ export function parseCloudDispatchArgs(argv) {
     throw new Error("[deploy:cloud] `--sync-worker-secrets`는 `--web` 배포와 함께 실행하세요.");
   }
 
-  if (!out.help && !out.status && !out.dryRun && !anyMutating && !out.smart && !out.mode) {
+  if (out.dryRun && out.mode && out.mode !== "dry-run") {
+    throw new Error("[deploy:cloud] --dry-run과 다른 --mode를 함께 쓸 수 없습니다.");
+  }
+  if (out.smart && out.mode) {
+    throw new Error("[deploy:cloud] --smart와 --mode는 별도로 사용하세요.");
+  }
+  if (out.offlinePlan && (!out.sha || out.status || out.watch || out.smart || out.mode === "smart-release" || out.baseSha)) {
+    throw new Error("[deploy:cloud] --plan은 명시적인 --sha와 배포 범위가 필요하며 상태 조회·자동 범위·감시를 실행하지 않습니다.");
+  }
+  if (!out.status && (out.offlinePlan || out.mode || out.dryRun || anyMutating) && !out.smart && out.mode !== "smart-release") {
+    resolveExplicitModePlan(out);
+  }
+
+  if (!out.help && !out.status && !out.offlinePlan && !out.dryRun && !anyMutating && !out.smart && !out.mode) {
     out.status = true;
   }
   return out;
@@ -221,10 +237,51 @@ export function buildWorkflowDispatchFields(options, resolvedSha) {
     sync_worker_secrets: String(Boolean(options.syncWorkerSecrets)),
     onpod_confirm: options.confirmOnpod ? REQUIRED_ONPOD_CONFIRM : "NONE",
   };
-  if (options.mode) {
-    fields.mode = options.mode;
+  if (options.mode || options.dryRun) {
+    fields.mode = options.dryRun ? "dry-run" : options.mode;
   }
   return fields;
+}
+
+function resolveExplicitModePlan(options) {
+  return resolveWorkflowModePlan({
+    mode: options.dryRun ? "dry-run" : options.mode,
+    deployWeb: options.web,
+    deployApex: options.apex,
+    buildApiImage: options.apiImage,
+    deployApiOnpod: options.apiOnpod,
+    syncApiEnvOnpod: options.syncApiEnv,
+    syncWorkerSecrets: options.syncWorkerSecrets,
+    onpodConfirm: options.confirmOnpod ? REQUIRED_ONPOD_CONFIRM : "NONE",
+  });
+}
+
+export function buildOfflineDispatchPlan(options) {
+  const plan = resolveExplicitModePlan(options);
+  if (!plan.anyLiveDeploy && plan.mode !== "dry-run") {
+    throw new Error("[deploy:cloud] --plan에 배포 범위(예: --mode web-only) 또는 --dry-run을 지정하세요.");
+  }
+  const variableNames = [];
+  const secretNames = [];
+  if (plan.effectiveDeployWeb || plan.effectiveDeployApex) {
+    variableNames.push("CLOUDFLARE_ACCOUNT_ID");
+    secretNames.push("CLOUDFLARE_API_TOKEN");
+  }
+  const optionalSecretNames = plan.effectiveSyncWorkerSecrets ? ["CORE_ORIGIN_SECRET", "NEIS_API_KEY"] : [];
+  if (plan.effectiveDeployApiOnpod || plan.effectiveSyncApiEnvOnpod) secretNames.push("ONPOD_DEPLOY_TOKEN");
+  if (plan.effectiveSyncApiEnvOnpod) secretNames.push("ONPOD_API_ENV_JSON");
+  return {
+    schemaVersion: "toonstudio.deploy-offline-plan.v1",
+    status: "unverified-offline",
+    repository: GITHUB_REPO_SLUG,
+    workflow: CLOUD_DEPLOY_WORKFLOW_FILE,
+    environment: GITHUB_DEPLOY_ENVIRONMENT,
+    dispatch: { ref: "main", inputs: buildWorkflowDispatchFields(options, options.sha) },
+    effective: plan,
+    configurationSource: "GitHub Actions production-deploy environment (no local dotenv or OAuth)",
+    configurationNames: { variables: variableNames, secrets: secretNames, optionalSecrets: optionalSecretNames },
+    stillRequired: ["origin/main SHA", "exact CI core + verify", "environment access and configured values", "standing approval and release preflight"],
+  };
 }
 
 export function inspectDeployChangeScope({
@@ -348,6 +405,7 @@ function printHelp(log = console.log) {
   log(
     [
       "사용법: pnpm run deploy:cloud -- [옵션]",
+      "  --plan                  로컬에서만 요청 미리 보기 (--sha와 명시 범위 필요, 인증/원격 접근 없음)",
       "  --status                원격 origin/main SHA, 필수 CI(core·verify), GitHub Environment 및 변경 영역 진단(기본)",
       "  --json                  크로스-LLM 기계 판독용 단일 JSON 브리핑 출력 (`pnpm run deploy:doctor -- --json`, 시크릿 0노출)",
       "  --check-local-oauth     로컬 Wrangler 로그인으로 Worker 버전과 R2 객체 조회 (deploy:doctor)",
@@ -584,6 +642,11 @@ async function main() {
   const options = parseCloudDispatchArgs(process.argv.slice(2));
   if (options.help) {
     printHelp();
+    return;
+  }
+
+  if (options.offlinePlan) {
+    console.log(JSON.stringify(buildOfflineDispatchPlan(options), null, 2));
     return;
   }
 

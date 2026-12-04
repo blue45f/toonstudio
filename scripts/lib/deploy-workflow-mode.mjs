@@ -73,8 +73,8 @@ export function resolveWorkflowModePlan({
     }
     notes.push("mode=dry-run: 실제 운영 변경 없이 웹 빌드·드라이런 계약만 검증합니다.");
   } else if (normalizedMode === "web-only") {
-    if (effectiveBuildApiImage || effectiveDeployApiOnpod || effectiveSyncApiEnvOnpod) {
-      throw new Error("[cloud-deploy:mode] mode=web-only는 API/onpod 체크박스와 함께 사용할 수 없습니다.");
+    if (effectiveDeployApex || effectiveBuildApiImage || effectiveDeployApiOnpod || effectiveSyncApiEnvOnpod) {
+      throw new Error("[cloud-deploy:mode] mode=web-only는 Apex/API/onpod 체크박스와 함께 사용할 수 없습니다.");
     }
     effectiveDeployWeb = true;
     effectiveBuildApiImage = false;
