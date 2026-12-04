@@ -90,7 +90,7 @@ describe("MarketBrowsePage", () => {
     );
     const search = screen.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" }) as HTMLInputElement;
     fireEvent.change(search, { target: { value: "pending" } });
-    fireEvent.click(screen.getByRole("button", { name: "검색어 초기화" }));
+    fireEvent.click(screen.getByRole("button", { name: "검색어만 지우기" }));
     act(() => vi.advanceTimersByTime(350));
     expect(search.value).toBe("");
     expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?kind=brush");
@@ -98,6 +98,40 @@ describe("MarketBrowsePage", () => {
     expect(useResources).toHaveBeenLastCalledWith(expect.objectContaining({
       kind: "brush", sort: "newest", search: undefined,
     }));
+  });
+
+  it("빈 결과에서 검색어를 바로 고쳐도 사용권과 소재 조건은 그대로 둔다", () => {
+    render(
+      <MemoryRouter initialEntries={["/market/browse?q=학교+배경&kind=brush&license=cc0-1.0"]}>
+        <MarketBrowsePage />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+    const empty = screen.getByRole("region", { name: "“학교 배경” 검색 결과가 없어요" });
+    const search = screen.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" });
+    fireEvent.click(within(empty).getByRole("button", { name: "검색어 바꾸기" }));
+    expect(document.activeElement).toBe(search);
+    const url = () => Object.fromEntries(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? ""));
+    expect(url()).toEqual({ q: "학교 배경", kind: "brush", license: "cc0-1.0" });
+    fireEvent.click(within(empty).getByRole("button", { name: "검색어만 지우기" }));
+    expect(url()).toEqual({ kind: "brush", license: "cc0-1.0" });
+    expect(document.activeElement).toBe(search);
+  });
+
+  it("필터를 열고 초점을 옮기되 검색 조건을 자동으로 풀지 않는다", () => {
+    render(
+      <MemoryRouter initialEntries={["/market/browse?kind=brush&commercial=true"]}>
+        <MarketBrowsePage />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+    const empty = screen.getByRole("region", { name: "선택한 조건에 맞는 소재가 없어요" });
+    fireEvent.click(within(empty).getByRole("button", { name: "조건 확인하기" }));
+    const trigger = screen.getByRole("button", { name: /^필터(?:\s*\d+)?$/u });
+    expect(document.activeElement).toBe(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?kind=brush&commercial=true");
+    expect(within(empty).getByRole("link", { name: "기본 무료 소재 보기" }).getAttribute("href")).toBe("/studio/assets?view=essentials");
   });
 
   it("atomically clears the draft and URL without a pending debounce restoring filters", () => {
@@ -428,7 +462,7 @@ describe("market discovery experience", () => {
 it("빈 공개 마켓에서 가입 없는 기본 소재로 이동할 수 있다", () => {
   useResources.mockReturnValue(marketPage());
   render(<MemoryRouter><MarketBrowsePage /></MemoryRouter>);
-  expect(screen.getByRole("link", { name: "기본 무료 소재 사용하기" }).getAttribute("href"))
+  expect(screen.getByRole("link", { name: "기본 무료 소재 보기" }).getAttribute("href"))
     .toBe("/studio/assets?view=essentials");
 });
 
