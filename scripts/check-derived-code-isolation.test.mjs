@@ -10,7 +10,7 @@ import {
   BASELINE_SCHEMA, BaselineError, DEFAULT_BASELINE, UsageError, buildBaseline, evaluateRatchet, findBaselineGrowth, tightenBaseline,
   validateBaseline,
 } from "./lib/derived-code-isolation-ratchet.mjs";
-import { scanMarkers, scanRepository } from "./lib/derived-code-isolation-scan.mjs";
+import { createWorkspaceResolver, listWorkspaceFiles, scanMarkers, scanRepository } from "./lib/derived-code-isolation-scan.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const SCRIPT = fileURLToPath(new URL("./check-derived-code-isolation.mjs", import.meta.url));
@@ -137,6 +137,19 @@ test("금지 export 가져오기를 별칭·상대 경로·워크스페이스 �
   ]);
   assert.ok(scan.notices.some((notice) => notice.includes("GONE")), "목록에만 있는 금지 export 는 참고로 알린다");
   assert.ok(!scan.notices.some((notice) => notice.includes("removed.ts")), "지운 모듈이 없으면 알리지 않는다");
+});
+
+test("모듈 지정자의 일치 부분을 파일 경로에 그대로 사용하고 패키지 패턴의 각 별표를 채운다", (t) => {
+  const root = createRepository(t, {
+    "tsconfig.json": JSON.stringify({ compilerOptions: { baseUrl: ".", paths: { "@/*": ["./apps/web/src/*"] } } }),
+    "apps/web/src/calendar$2026.ts": "export const period = 2026;",
+    "packages/kit/package.json": JSON.stringify({ name: "@acme/kit", exports: { "./diagrams/*": "./src/*/preview/*.ts" } }),
+    "packages/kit/src/layout/preview/layout.ts": "export const preview = true;",
+  });
+  const { resolve } = createWorkspaceResolver(root, listWorkspaceFiles(root));
+  assert.equal(resolve("@/calendar$2026", "apps/web/src/main.ts"), "apps/web/src/calendar$2026.ts");
+  assert.equal(resolve("@acme/kit/diagrams/layout", "apps/web/src/main.ts"), "packages/kit/src/layout/preview/layout.ts");
+  assert.equal(resolve("@acme/kit/diagrams/absent", "apps/web/src/main.ts"), null);
 });
 
 function ratchetRepository(t) {
