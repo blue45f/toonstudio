@@ -40,7 +40,20 @@ export const AMBIENT_EFFECT_CHOICES: readonly AmbientEffectChoice[] = [
 export const AMBIENT_DEFAULT_EFFECT: AmbientEffectChoice = "auto";
 
 /** 내 위치 날씨 사용 설정. null은 아직 고르지 않은 상태다. */
-export type AmbientLocationPreference = "on" | "off" | null;
+export const AMBIENT_WEATHER_CITIES = {
+  seoul: { latitude: 37.57, longitude: 126.98, ko: "서울", en: "Seoul" },
+  busan: { latitude: 35.18, longitude: 129.08, ko: "부산", en: "Busan" },
+  daegu: { latitude: 35.87, longitude: 128.60, ko: "대구", en: "Daegu" },
+  daejeon: { latitude: 36.35, longitude: 127.38, ko: "대전", en: "Daejeon" },
+  gwangju: { latitude: 35.16, longitude: 126.85, ko: "광주", en: "Gwangju" },
+  jeju: { latitude: 33.50, longitude: 126.53, ko: "제주", en: "Jeju" },
+} as const;
+export type AmbientWeatherCity = keyof typeof AMBIENT_WEATHER_CITIES;
+export type AmbientLocationPreference = "on" | "off" | AmbientWeatherCity | null;
+
+export function isAmbientWeatherCity(value: unknown): value is AmbientWeatherCity {
+  return typeof value === "string" && Object.hasOwn(AMBIENT_WEATHER_CITIES, value);
+}
 
 export const AMBIENT_STORAGE_KEYS = {
   intensity: "toonstudio.ambient.intensity.v1",
@@ -76,8 +89,8 @@ function parseEffect(raw: string | null): AmbientEffectChoice | null {
   return AMBIENT_EFFECT_CHOICES.find((choice) => choice === raw) ?? null;
 }
 
-function parseLocation(raw: string | null): "on" | "off" | null {
-  return raw === "on" || raw === "off" ? raw : null;
+function parseLocation(raw: string | null): AmbientLocationPreference {
+  return raw === "on" || raw === "off" || isAmbientWeatherCity(raw) ? raw : null;
 }
 
 function readStoredValue(key: string): StoredValue {
@@ -144,7 +157,7 @@ export function writeAmbientEffect(effect: AmbientEffectChoice): void {
   notifyAmbientPreferencesChanged();
 }
 
-export function writeAmbientLocation(location: "on" | "off"): void {
+export function writeAmbientLocation(location: NonNullable<AmbientLocationPreference>): void {
   memory.location = location;
   storeValue(AMBIENT_STORAGE_KEYS.location, location);
   notifyAmbientPreferencesChanged();

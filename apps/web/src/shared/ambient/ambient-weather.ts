@@ -14,9 +14,12 @@
  */
 
 import {
+  AMBIENT_WEATHER_CITIES,
+  isAmbientWeatherCity,
   readAmbientPreferences,
   subscribeAmbientPreferences,
   type AmbientLocationPreference,
+  type AmbientWeatherCity,
 } from "./ambient-preferences";
 
 /** 사이트 날씨 6종 (가상 오피스와 같은 체계). */
@@ -38,7 +41,7 @@ export const AMBIENT_WEATHER_CONDITIONS: readonly AmbientWeatherCondition[] = [
 ];
 
 /** 날씨를 조회한 위치의 출처. */
-export type AmbientLocationSource = "default" | "device";
+export type AmbientLocationSource = "default" | "device" | AmbientWeatherCity;
 
 export interface AmbientWeatherReading {
   readonly temperatureC: number;
@@ -318,6 +321,10 @@ export class AmbientWeatherProvider {
   }
 
   private async resolveLocation(preference: AmbientLocationPreference): Promise<ResolvedLocation> {
+    if (isAmbientWeatherCity(preference)) {
+      const { latitude, longitude } = AMBIENT_WEATHER_CITIES[preference];
+      return { latitude, longitude, source: preference, fallback: false };
+    }
     // An existing site-wide browser permission is not consent to use location for weather.
     if (preference !== "on") return DEFAULT_RESOLVED_LOCATION;
     try {
