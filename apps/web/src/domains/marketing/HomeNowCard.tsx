@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { ArrowRight, BookOpen, CalendarClock } from "lucide-react";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import {
@@ -24,15 +24,16 @@ function episodesHref(project: ProductionProjectSummary): string {
 }
 
 /**
- * 사이트 홈(/)의 "이어서 하기" 한 줄 (BLUEPRINT §3.2 확산, S3-5).
+ * 사이트 홈(/) 첫 화면의 창작 이어하기 (BLUEPRINT §3.2 확산, S3-5).
  *
- * 로그인했고 실제로 이어 할 회차나 3일 안의 마감이 있을 때만 시작 밴드 위에 한 줄로 보인다.
+ * 로그인했고 실제로 이어 할 회차나 3일 안의 마감이 있을 때만 첫 화면의 주 행동으로 보인다.
  * 게스트·작품 없음·모두 끝남·목록 실패에서는 아무것도 그리지 않는다(홈은 누구에게나 같은 무대다).
  * 작품 목록은 연재 센터 현황과 같은 권위(listProductionProjects)로 읽고, 우선순위는 공용
  * 순수 함수(deriveNowCard)가 정한다. 정렬은 연재 센터 현황과 같은 기준(밀린 작품 먼저,
  * 다음 발행이 가까운 순)이라 두 표면이 같은 작품을 "다음"으로 지목한다.
  */
 export function HomeNowCard() {
+  const contextId = useId();
   const bi = useBilingualLocalizer("domains.marketing.ReferenceCreatorDashboard");
   const { data, ready, status } = useSession();
   const userId = useApp((state) => state.userId);
@@ -54,7 +55,7 @@ export function HomeNowCard() {
         if (active) setProjectList({ ownerId, projects: result.projects });
       })
       .catch(() => {
-        // 실패한 목록은 기존 개인 스트립으로 이어진다.
+        // 목록이 실패하면 게스트와 같은 시작 행동으로 남겨 둔다.
         if (active) setProjectList(null);
       });
     return () => {
@@ -105,15 +106,16 @@ export function HomeNowCard() {
 
   if (!ready || status !== "authenticated" || ownerId === null) return null;
   if (!nowCard || (nowCard.ruleId !== "resume" && nowCard.ruleId !== "deadline")) return null;
+  const Icon = nowCard.ruleId === "deadline" ? CalendarClock : BookOpen;
   return (
-    <div className="hb-resume" data-now-card={nowCard.ruleId} data-tone={nowCard.tone}>
-      <p className="hb-resume__copy">
-        <strong>{nowCard.title}</strong>
-        <span>{nowCard.reason}</span>
-      </p>
-      <Link className="hb-resume__action min-h-11" href={nowCard.href}>
-        {nowCard.actionLabel}
-        <ArrowRight size={16} aria-hidden="true" />
+    <div className="home-reel__resume" data-now-card={nowCard.ruleId} data-tone={nowCard.tone}>
+      <Link className="home-reel__resume-link" href={nowCard.href} aria-labelledby={`${contextId}-action`} aria-describedby={contextId}>
+        <span className="home-reel__resume-icon"><Icon size={21} aria-hidden="true" /></span>
+        <span className="home-reel__resume-copy">
+          <strong id={`${contextId}-action`}>{nowCard.actionLabel}</strong>
+          <span id={contextId}>{nowCard.reason}</span>
+        </span>
+        <ArrowRight size={20} aria-hidden="true" />
       </Link>
     </div>
   );

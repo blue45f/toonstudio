@@ -1,6 +1,5 @@
 import { useAtelierMotion } from "@/shared/components/site-experience/use-atelier-motion";
 
-import { HomeNowCard } from "./HomeNowCard";
 import { HomeFinaleBand } from "./home-bands/HomeFinaleBand";
 import { HomeProofBand } from "./home-bands/HomeProofBand";
 import { HomeStartBand } from "./home-bands/HomeStartBand";
@@ -24,7 +23,6 @@ export function ReferenceCreatorDashboard() {
         <HomeSceneReelHero />
       </div>
       <div className="home-vivid-body hb-stage" data-home-motion={motionAllowed ? "on" : "off"}>
-        <HomeNowCard />
         <HomeStartBand motionAllowed={motionAllowed} />
         <HomeTryBand motionAllowed={motionAllowed} />
         <HomeProofBand motionAllowed={motionAllowed} />

@@ -61,7 +61,7 @@ describe("시작 방법 경계의 props 전달", () => {
     expect(chunks.pending).toHaveLength(0);
     await open();
     const props = chunks.props.at(-1)!;
-    expect(Object.keys(props).sort()).toEqual(["scenesOpen", "onToggleScenes", "onLaunch", "onOpenTutorial", "onCloseWithEscape", "loadingLabel", "errorLabel", "retryLabel", "onRestoreFocus"].sort());
+    expect(Object.keys(props).sort()).toEqual(["scenesOpen", "onToggleScenes", "onLaunch", "onCloseWithEscape", "loadingLabel", "errorLabel", "retryLabel", "onRestoreFocus"].sort());
     expect(props.scenesOpen).toBe(false);
     expect(props.loadingLabel).toBe("시작 방법을 불러오는 중…");
     expect(typeof props.onRestoreFocus).toBe("function");
@@ -90,7 +90,9 @@ describe("시작 방법 경계의 props 전달", () => {
     expect(screen.getByRole("list", { name: "예시 장면" }).children).toHaveLength(6);
     fireEvent.click(toggle); expect(chunks.props.at(-1)?.scenesOpen).toBe(false);
     noBoundaryPropsInDom(container);
-    fireEvent.click(screen.getByRole("button", { name: "처음이라면 사용법 따라 하기" }));
+    const guide = screen.getAllByRole("button", { name: /사용법 따라 하기/u });
+    expect(guide).toHaveLength(1);
+    fireEvent.click(guide[0]!);
     expect(tutorial).toHaveBeenCalledOnce(); expect(container.childElementCount).toBe(0);
   });
 

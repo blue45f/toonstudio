@@ -2,7 +2,6 @@ import {
   BookOpenText,
   Brush,
   ChevronDown,
-  GraduationCap,
   Image as ImageIcon,
   Mountain,
   Sparkles,
@@ -63,7 +62,6 @@ export interface StudioCanvasStartMethodsProps {
   readonly scenesOpen: boolean;
   readonly onToggleScenes: () => void;
   readonly onLaunch: (mode: StudioCreationMode) => void;
-  readonly onOpenTutorial?: () => void;
   readonly onCloseWithEscape: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
@@ -72,7 +70,6 @@ export function StudioCanvasStartMethods({
   scenesOpen,
   onToggleScenes,
   onLaunch,
-  onOpenTutorial,
   onCloseWithEscape,
 }: StudioCanvasStartMethodsProps) {
   const bt = useBilingual("StudioCinematicCanvasWelcome");
@@ -182,18 +179,6 @@ export function StudioCanvasStartMethods({
             "You can reopen these anytime from “Create” in the left tool rail.",
           )}
         </p>
-        {onOpenTutorial ? (
-          <button
-            type="button"
-            className="studio-canvas-start__tutorial"
-            data-canvas-start-tutorial="true"
-            onKeyDown={onCloseWithEscape}
-            onClick={onOpenTutorial}
-          >
-            <GraduationCap size={14} aria-hidden="true" />
-            {bt("처음이라면 사용법 따라 하기", "New here? Follow the guided tour")}
-          </button>
-        ) : null}
       </div>
     </>
   );

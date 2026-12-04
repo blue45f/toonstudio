@@ -1,6 +1,8 @@
 import { Camera, Check, Moon, ScanLine, Sparkles, Sun, Sunset } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import {
   STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS,
   type StudioBg3dWebtoonAtmospherePreset,
@@ -59,13 +61,17 @@ export function StudioBg3dAssistantFrameStep({
   onToggleLineArtPreview,
   onApplyAtmosphere,
 }: StudioBg3dAssistantFrameStepProps): ReactElement {
+  const bt = useBilingual("StudioBg3dAssistantFrameStep");
   return (
     <div className="scene-assistant__step-body" data-step="frame">
       <section className="scene-assistant__status-card camera">
         <span className="scene-assistant__status-icon"><Camera size={20} aria-hidden /></span>
         <div>
-          <p>카메라 · 조명 구도</p>
-          <strong>먼저 가까운 구도와 시간대를 고른 뒤 화면에서 조금만 움직이세요.</strong>
+          <p>{bt("카메라 · 조명 구도", "Camera and lighting")}</p>
+          <strong>{bt("추천 구도와 거리 버튼은 카메라만 움직여요.", "Framing and distance controls move only the camera.")}</strong>
+          <small className="mt-1 block text-xs text-fg-2 [word-break:keep-all]">
+            {bt("배경이나 인물을 옮기려면 ‘배치로 돌아가기’를 누르세요.", "To move the background or a character, choose Back to placement.")}
+          </small>
         </div>
       </section>
 

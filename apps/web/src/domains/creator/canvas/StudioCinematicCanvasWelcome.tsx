@@ -218,11 +218,11 @@ export function StudioCinematicCanvasWelcome({
       data-studio-mobile-coach="true"
     >
       <div className="studio-canvas-start__quick-actions">
-        <button type="button" className="studio-canvas-start__tutorial" onKeyDown={closeWithEscape} onClick={drawNow}>
+        <button type="button" className="studio-canvas-start__tutorial studio-canvas-start__draw-now" onKeyDown={closeWithEscape} onClick={drawNow}>
           <StudioToolArtwork tool="pen" />{bt("바로 그리기", "Draw now")}
         </button>
         {onOpenTutorial ? (
-          <button type="button" className="studio-canvas-start__tutorial" onKeyDown={closeWithEscape} onClick={openTutorial}>
+          <button type="button" className="studio-canvas-start__tutorial" data-canvas-start-tutorial="true" onKeyDown={closeWithEscape} onClick={openTutorial}>
             <GraduationCap size={14} aria-hidden="true" />{bt("사용법 따라 하기", "Guided tour")}
           </button>
         ) : null}
@@ -239,7 +239,6 @@ export function StudioCinematicCanvasWelcome({
             scenesOpen={scenesOpen}
             onToggleScenes={() => setScenesOpen((open) => !open)}
             onLaunch={launch}
-            onOpenTutorial={onOpenTutorial ? openTutorial : undefined}
             onCloseWithEscape={closeWithEscape}
             onRestoreFocus={() => waysRef.current?.focus({ preventScroll: true })}
             loadingLabel={bt("시작 방법을 불러오는 중…", "Loading ways to start…")}

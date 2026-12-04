@@ -469,6 +469,16 @@ body:has([data-studio-cinematic-canvas-welcome="true"]) [data-studio-shell-float
 }
 
 
+.studio-canvas-start .studio-canvas-start__draw-now {
+  border-color: color-mix(in oklch, var(--color-accent) 65%, var(--start-line));
+  background: color-mix(in oklch, var(--color-accent) 18%, var(--color-card));
+}
+
+.studio-canvas-start .studio-canvas-start__draw-now:hover {
+  border-color: var(--color-accent);
+  background: color-mix(in oklch, var(--color-accent) 28%, var(--color-card));
+}
+
 /* 초회에는 그림과 안내 진입만 남기고 여섯 시작 경로는 요청할 때 펼친다. */
 .studio-canvas-start__quick-actions {
   display: flex;

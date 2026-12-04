@@ -20,6 +20,41 @@ describe("목적별 메뉴 검색", () => {
     expect(searchSiteMenu("전혀없는메뉴")).toEqual([]);
   });
 
+  it("정확한 경로와 작업 이름을 관련 설명이나 기술 문서보다 먼저 찾는다", () => {
+    expect(searchSiteMenu("/STUDIO/BG3D")[0]?.href).toBe("/studio/bg3d");
+    expect(searchSiteMenu("3D 캐릭터 작업실")[0]?.href).toBe("/studio/assets/characters/new");
+    const broad = searchSiteMenu("3D").map(({ href }) => href);
+    expect(broad.indexOf("/studio/bg3d")).toBeLessThan(broad.indexOf("/about/technology/3d-benchmarks"));
+    expect(broad.indexOf("/studio/bg3d")).toBeGreaterThanOrEqual(0);
+    expect(broad).toContain("/about/technology/3d-benchmarks");
+  });
+
+  it("결과가 많으면 처음 다섯 개를 보여주고 나머지는 초점을 유지하는 버튼으로 펼친다", () => {
+    render(<MemoryRouter initialEntries={["/studio/bg3d"]}><SiteMenuDestinations locale="ko" currentGroupId="create" isActive={(href) => href === "/studio/bg3d"} menuId="ranked-menu" /></MemoryRouter>);
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "3D" } });
+    expect(screen.getByRole("link", { name: /배경 · 3D/u }).getAttribute("aria-current")).toBe("page");
+    fireEvent.change(input, { target: { value: "AI" } });
+    const toggle = screen.getByRole("button", { name: /추가 결과 보기/u });
+    const extraId = toggle.getAttribute("aria-controls");
+    const extra = document.getElementById(extraId ?? "");
+    expect(screen.getAllByRole("link")).toHaveLength(5);
+    expect(extra?.hidden).toBe(true);
+    toggle.focus();
+    fireEvent.click(toggle);
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(extra?.hidden).toBe(false);
+    expect(screen.getAllByRole("link")).toHaveLength(searchSiteMenu("AI").length);
+    fireEvent.click(toggle);
+    expect(document.activeElement).toBe(toggle);
+    expect(extra?.hidden).toBe(true);
+    fireEvent.click(toggle);
+    fireEvent.change(input, { target: { value: "3D" } });
+    fireEvent.change(input, { target: { value: "AI" } });
+    expect(screen.getByRole("button", { name: /추가 결과 보기/u }).getAttribute("aria-expanded")).toBe("false");
+  });
+
   it.each(["ko", "en"] as const)("%s에서도 검색을 지우거나 빈 결과에서 목적 목록으로 돌아온다", (locale) => {
     useI18n.getState().setLang(locale);
     render(<MemoryRouter><SiteMenuDestinations locale={locale} currentGroupId={null} isActive={() => false} menuId="test-menu" /></MemoryRouter>);

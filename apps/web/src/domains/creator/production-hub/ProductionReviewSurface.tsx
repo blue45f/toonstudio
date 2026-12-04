@@ -1,5 +1,5 @@
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
-import { ArrowRight, ClipboardCheck, Columns2, MessageSquareMore } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Columns2, MessageSquareMore, PackageCheck } from "lucide-react";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -10,6 +10,7 @@ import {
   parseProductionReviewDeepLinkParams,
   type BuildProductionReviewDeepLinkInput,
 } from "./production-review-deep-link-model";
+import { currentEpisodeHandoff, episodeHandoffHref } from "./handoff-next-process-model";
 import { buildCompareReviewPath } from "./review-request-model";
 import type { ProductionClientCommand } from "./production-api";
 import { deriveEpisodeApprovalGate, describeDecisionRevisionContext } from "./production-episode-room-model";
@@ -93,16 +94,22 @@ export function ProductionReviewSurface({
     viewerAssignmentIds={viewerAssignmentIds} viewerUserId={aggregate.projectId === "sample-project" ? undefined : viewerUserId} />;
   const [now] = useState(() => Date.now());
   const queue = aggregate.episodes
+    .filter((episode) => episode.state !== "published" && episode.state !== "cancelled")
     .map((episode) => {
       const gate = deriveEpisodeApprovalGate(aggregate, episode.episodeId);
       const plan = aggregate.episodePlans
         .filter((entry) => entry.episodeId === episode.episodeId)
         .sort((left, right) => right.revision - left.revision)[0];
-      const handoffIds = new Set(aggregate.handoffs.filter((handoff) => handoff.episodeId === episode.episodeId).map((handoff) => handoff.id));
-      const openQuestions = aggregate.clarifications.filter((thread) => handoffIds.has(thread.handoffId) && thread.status === "open").length;
-      return { episode, gate, plan, openQuestions };
+      const handoff = currentEpisodeHandoff(aggregate, episode);
+      const openQuestions = handoff
+        ? aggregate.clarifications.filter((thread) => thread.handoffId === handoff.id && thread.status === "open").length
+        : null;
+      const changeRequested = gate.lanes.some((lane) => lane.blocksPublication && !lane.approved && lane.changeRequested);
+      const priority = gate.approved ? 2 : changeRequested ? 0 : 1;
+      return { episode, gate, plan, openQuestions, changeRequested, priority };
     })
-    .filter((entry) => entry.gate.policyId !== null && entry.episode.state !== "published");
+    .filter((entry) => entry.gate.policyId !== null)
+    .sort((left, right) => left.priority - right.priority);
   const decisions = [...aggregate.reviewDecisions].sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
 
   return (
@@ -118,59 +125,64 @@ export function ProductionReviewSurface({
 
       <ProductionSectionCard
         title={bt("검수할 회차", "Episodes to review")}
-        description={bt("역할별 승인이 모두 모여야 게시할 수 있어요. 원고 위 핀 코멘트는 회차 룸에서 남겨요.", "Every role must approve before publishing. Leave pinned comments in the episode room.")}
+        description={bt("수정 요청과 승인 대기부터 보여요. 게시에 필요한 검수 조건과 인계 상태는 따로 확인할 수 있어요.", "Changes requested and pending approval come first. Check required reviews and handoff separately.")}
       >
         {queue.length ? (
           <ul className="grid gap-3 lg:grid-cols-2">
-            {queue.map(({ episode, gate, plan, openQuestions }) => {
+            {queue.map(({ episode, gate, plan, openQuestions, changeRequested }) => {
               const approvedCount = gate.lanes.filter((lane) => lane.approved).length;
+              const roomHref = productionEpisodeRoomPath(aggregate.projectId, episode.episodeId);
+              const comparisonHref = buildCompareReviewPath(aggregate.projectId, episode.episodeId);
+              const handoffHref = episodeHandoffHref(aggregate.projectId, episode.episodeId);
+              const canActOnReview = canReview ?? canEdit;
+              const nextAction = gate.approved
+                ? { href: handoffHref, label: bt("이 회차 인계 확인", "Check this episode’s handoff"), Icon: PackageCheck }
+                : changeRequested || !canActOnReview
+                  ? { href: roomHref, label: changeRequested ? bt("수정 요청 확인", "View requested changes") : bt("회차 검수 현황 보기", "View episode review status"), Icon: ArrowRight }
+                  : { href: comparisonHref, label: bt("비교 검수 열기", "Open comparison review"), Icon: Columns2 };
+              const episodeHeading = plan
+                ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`)
+                : episode.episodeId;
               return (
                 <li key={episode.episodeId}>
-                  <div className="group rounded-2xl border border-line bg-panel p-4 transition-colors hover:border-accent/45 motion-reduce:transition-none">
-                    <Link
-                      to={productionEpisodeRoomPath(aggregate.projectId, episode.episodeId)}
-                      className="block outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-black text-fg group-hover:text-accent">
-                          {plan ? bt(`${plan.episodeNumber}화 · ${plan.title}`, `Ep. ${plan.episodeNumber} · ${plan.title}`) : episode.episodeId}
-                        </p>
-                        <ProductionPill tone={gate.approved ? "success" : "warning"}>
-                          <ClipboardCheck className="size-3" aria-hidden="true" />
-                          {bt(`승인 ${approvedCount}/${gate.lanes.length}`, `${approvedCount}/${gate.lanes.length} approved`)}
-                        </ProductionPill>
-                      </div>
-                      <ul className="mt-3 flex flex-wrap gap-1.5">
-                        {gate.lanes.map((lane) => (
-                          <li key={lane.lane}>
-                            <ProductionPill tone={lane.approved ? "success" : lane.changeRequested ? "danger" : "neutral"}>
-                              {reviewLaneLabel(lane.lane, bt)} · {lane.approved ? bt("승인", "OK") : lane.changeRequested ? bt("수정 요청", "Changes") : bt("대기", "Waiting")}
-                            </ProductionPill>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="mt-3 flex items-center gap-1 text-xs text-fg-2">
-                        <MessageSquareMore className="size-3.5" aria-hidden="true" />
-                        {openQuestions ? bt(`답을 기다리는 질문 ${openQuestions}개`, `${openQuestions} open questions`) : bt("열린 질문 없음", "No open questions")}
-                      </p>
-                    </Link>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs">
-                      <Link
-                        to={productionEpisodeRoomPath(aggregate.projectId, episode.episodeId)}
-                        className="inline-flex min-h-9 items-center gap-1 font-bold text-fg-2 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent"
-                      >
-                        {bt("회차 룸에서 검수", "Review in room")}
-                        <ArrowRight className="size-3.5" aria-hidden="true" />
-                      </Link>
-                      <Link
-                        to={buildCompareReviewPath(aggregate.projectId, episode.episodeId)}
-                        className="inline-flex min-h-9 items-center gap-1 font-bold text-accent outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                      >
-                        <Columns2 className="size-3.5" aria-hidden="true" />
-                        {bt("바로 비교 검수", "Compare review")}
-                      </Link>
+                  <article aria-label={episodeHeading} className="flex h-full min-w-0 flex-col rounded-2xl border border-line bg-panel p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                      <h3 className="min-w-0 break-words text-base font-bold text-fg">{episodeHeading}</h3>
+                      <ProductionPill tone={gate.approved ? "success" : changeRequested ? "danger" : "warning"}>
+                        <ClipboardCheck className="size-3.5" aria-hidden="true" />
+                        {gate.approved ? bt("필수 검수 충족", "Required reviews met")
+                          : changeRequested ? bt("수정 요청 있음", "Changes requested")
+                            : bt("필수 승인 대기", "Required approvals pending")}
+                      </ProductionPill>
                     </div>
-                  </div>
+                    <p className="mt-2 text-xs text-fg-2">{bt(`검수 항목 ${approvedCount}/${gate.lanes.length} 승인`, `${approvedCount}/${gate.lanes.length} review lanes approved`)}</p>
+                    <ul className="mt-3 flex flex-wrap gap-1.5">
+                      {gate.lanes.map((lane) => (
+                        <li key={lane.lane}>
+                          <ProductionPill tone={lane.approved ? "success" : lane.changeRequested ? "danger" : "neutral"}>
+                            {reviewLaneLabel(lane.lane, bt)} · {lane.approved ? bt("승인", "OK") : lane.changeRequested ? bt("수정 요청", "Changes") : bt("대기", "Waiting")}
+                          </ProductionPill>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="my-3 flex items-center gap-1 text-xs text-fg-2">
+                      <MessageSquareMore className="size-3.5 shrink-0" aria-hidden="true" />
+                      {openQuestions === null ? bt("현재 인계 패키지 확인 안 됨", "Current handoff package not confirmed")
+                        : openQuestions ? bt(`현재 인계에 답변할 질문 ${openQuestions}개`, `${openQuestions} open questions on the current handoff`)
+                          : bt("현재 인계에 열린 질문 없음", "No open questions on the current handoff")}
+                    </p>
+                    <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-xs">
+                      <Link to={nextAction.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent/10 px-3 font-bold text-accent outline-none hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent">
+                        <nextAction.Icon className="size-4 shrink-0" aria-hidden="true" />
+                        {nextAction.label}
+                      </Link>
+                      {nextAction.href !== roomHref ? (
+                        <Link to={roomHref} className="inline-flex min-h-11 items-center font-semibold text-fg-2 outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent">
+                          {bt("회차 룸 보기", "View episode room")}
+                        </Link>
+                      ) : null}
+                    </div>
+                  </article>
                 </li>
               );
             })}
