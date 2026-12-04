@@ -158,8 +158,35 @@ describe("AuthEntryPage", () => {
     expect(screen.queryByTestId("auth-form")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "이미 로그인되어 있어요" })).toBeTruthy();
-    expect(screen.getByText(/하린/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "내 공간으로" }).getAttribute("href")).toBe("/my");
-    expect(screen.getByRole("link", { name: /Studio 열기/ }).getAttribute("href")).toBe("/studio");
+    expect(screen.queryByText(/하린|harin@example.com/)).toBeNull();
+    const studio = screen.getByRole("link", { name: "스튜디오 열기" });
+    const next = within(screen.getByRole("navigation", { name: "로그인 후 이동" }));
+    expect(next.getAllByRole("link")[0]).toBe(studio);
+    expect(studio.getAttribute("href")).toBe("/studio");
+    expect(screen.getByRole("link", { name: "새 작품 만들기" }).getAttribute("href")).toBe("/studio/new");
+    const my = next.getByRole("link", { name: "내 공간" });
+    expect(my.getAttribute("href")).toBe("/my");
+    fireEvent.click(my);
+    expect(screen.getByLabelText("location").textContent).toBe("/my");
+    expect(storedProjects()).toHaveLength(0);
+  });
+
+  it("does not infer a new signup from a pre-existing session or expose an email fallback", () => {
+    useI18n.setState({ lang: "en" });
+    mocks.session = {
+      data: { user: { id: "returning", name: null, email: "private@example.test" } },
+      ready: true,
+      status: "authenticated",
+      update: async () => null,
+    } as SessionContextValue;
+    render(entry("signup"));
+    expect(screen.getByRole("heading", { level: 1, name: "You're already signed in" })).toBeTruthy();
+    expect(screen.queryByText(/private@example.test|You're all signed up/u)).toBeNull();
+    expect(screen.queryByTestId("auth-form")).toBeNull();
+    const create = screen.getByRole("link", { name: "Create a new work" });
+    expect(create.getAttribute("href")).toBe("/studio/new");
+    // Links crossing into Studio intentionally use native document navigation.
+    expect(screen.getByLabelText("location").textContent).toBe("/auth/signup");
+    expect(storedProjects()).toHaveLength(0);
   });
 });
