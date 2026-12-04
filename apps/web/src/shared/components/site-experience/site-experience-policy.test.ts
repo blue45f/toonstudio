@@ -57,6 +57,17 @@ describe("site experience policy", () => {
     expect(supportsRoutePurposeScene(pathname)).toBe(false);
   });
 
+  it.each([
+    ["/ai", "legacy-ai"],
+    ["/login", "legacy-login"],
+    ["/signup", "legacy-signup"],
+  ])("이전 주소 %s는 정상 라우트이지만 리다이렉트에 공통 안내를 띄우지 않는다", (pathname, routeId) => {
+    expect(matchRoutes(appRoutes, pathname)?.at(-1)?.route.id).toBe(routeId);
+    expect(isKnownRouteRoot(pathname)).toBe(true);
+    expect(supportsSiteExperience(pathname)).toBe(false);
+    expect(supportsRoutePurposeScene(pathname)).toBe(false);
+  });
+
   it("does not inject a generic route-purpose scene into production operations", () => {
     expect(supportsRoutePurposeScene("/production")).toBe(false);
     expect(supportsRoutePurposeScene("/production/projects/demo/review")).toBe(false);
