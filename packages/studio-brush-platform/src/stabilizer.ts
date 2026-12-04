@@ -5,8 +5,6 @@ import type {
   StabilizerGraphIR,
 } from "@toonstudio/studio-project-model";
 
-import { getStudioBrushWasm64Accelerator } from "./wasm64-brush-kernel-bridge";
-
 /**
  * Custom stabilizer stage (ADR 0005): the first-party lane that ships before
  * the Google Ink PoC gate. Two deterministic modes:
