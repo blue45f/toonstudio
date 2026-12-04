@@ -13,6 +13,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMarketRecentlyViewed } from "../hooks/use-market-recently-viewed";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import {
+  DELIVERY_LABELS,
+  ENGINE_LABELS,
   formatMarketByteSize,
   formatMarketDate,
   marketKindMeta,
@@ -398,9 +400,9 @@ export function MarketQuickPreviewDialog({
                 {record.compatibility.engines.map((engine) => (
                   <span
                     key={engine}
-                    className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[11px] font-semibold text-fg-2"
+                    className="rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]"
                   >
-                    {engine}
+                    {ENGINE_LABELS[engine] ?? engine}
                   </span>
                 ))}
               </div>
@@ -426,8 +428,8 @@ export function MarketQuickPreviewDialog({
                     {record.entries.slice(0, 3).map((entry) => (
                       <li key={entry.id} className="flex items-center justify-between gap-2">
                         <span className="truncate font-medium text-fg">{entry.name}</span>
-                        <span className="shrink-0 font-mono text-[11px] text-fg-3">
-                          {entry.delivery.mode}
+                        <span className="shrink-0 text-[11px] text-fg-3 [word-break:keep-all]">
+                          {DELIVERY_LABELS[entry.delivery.mode] ?? entry.delivery.mode}
                         </span>
                       </li>
                     ))}
