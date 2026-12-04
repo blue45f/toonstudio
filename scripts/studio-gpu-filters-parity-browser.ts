@@ -92,6 +92,8 @@ interface FilterParityCase {
 }
 
 const PARITY_CASES: readonly FilterParityCase[] = [
+  { id: "invert-exact", el: { invert: true } },
+  { id: "levels-then-invert-exact", el: { levelsBlack: 20, levelsWhite: 220, invert: true } },
   {
     id: "gaussian-premultiplied",
     el: { blurFx: { type: "gaussian", strength: 73, radius: 6, angle: 0 } },

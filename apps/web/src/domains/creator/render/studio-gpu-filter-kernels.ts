@@ -252,6 +252,7 @@ export type StudioGpuFilterKernelId =
   | "levels"
   | "curves"
   | "color-balance"
+  | "invert"
   /** 인접 LUT 스텝들을 plan 이 하나로 합성한 결과 — 스펙은 lut3 와 동일하다. */
   | "lut-fused";
 
@@ -306,6 +307,14 @@ export const STUDIO_GPU_FILTER_KERNELS: Record<StudioGpuFilterKernelId, StudioGp
     entryPoint: "main",
     usesLut: false,
     uniformByteLength: STUDIO_GPU_COLOR_BALANCE_UNIFORM_BYTES,
+  },
+  invert: {
+    id: "invert",
+    shaderId: "studio-gpu-filter/lut3",
+    wgsl: WGSL_LUT3,
+    entryPoint: "main",
+    usesLut: true,
+    uniformByteLength: STUDIO_GPU_LUT3_UNIFORM_BYTES,
   },
   "lut-fused": {
     id: "lut-fused",
@@ -400,6 +409,11 @@ function lutsToUint32(luts: {
     packed[512 + i] = luts.b[i]!;
   }
   return packed;
+}
+
+/** Konva Invert maps straight RGB bytes exactly; the shared shader copies alpha. */
+export function packStudioGpuInvertLut(): Uint32Array {
+  return Uint32Array.from({ length: STUDIO_GPU_LUT3_ENTRY_COUNT }, (_, i) => 255 - (i % 256));
 }
 
 /**
