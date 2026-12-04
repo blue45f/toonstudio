@@ -252,7 +252,9 @@ describe("SKP 원본 장면 manifest: 손실과 입력 검증", () => {
     const before = JSON.stringify(manifest), instance = model.root.instances[0];
     if (!instance) throw new Error("missing fixture instance");
     instance.matrix[9] = -999; instance.properties.onclick = "changed";
-    model.layers.push({ name: "나중 태그", color: { r: 0, g: 0, b: 0 }, hidden: false });
+    const tag = vffModel().layers[0];
+    if (!tag) throw new Error("missing fixture tag");
+    model.layers.push({ ...tag, name: "나중 태그", color: { r: 0, g: 0, b: 0 }, hidden: false });
     expect(JSON.stringify(manifest)).toBe(before);
   });
 });
