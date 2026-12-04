@@ -35,13 +35,16 @@ import {
   commentsDocumentToManuscriptPins,
   computeFlyToTransform,
   countOpenManuscriptPins,
+  countUnreadManuscriptPins,
   filterManuscriptPins,
   findThreadIdForPin,
+  formatManuscriptPinSummaryMarkdown,
   isPinOverlapping,
   MANUSCRIPT_PIN_URGENT_PREFIX,
   manuscriptPinToCommentAnchor,
   numberManuscriptPins,
   sortPinsForSidebar,
+  stepManuscriptPinSelection,
   stripManuscriptPinUrgentPrefix,
   type ManuscriptPin,
   type ManuscriptPinAssigneeOption,
@@ -68,7 +71,7 @@ export interface ManuscriptPinFeedbackProps {
   /** 원고 이미지 URL (없으면 빈 상태 안내) */
   readonly imageSrc?: string | null;
   readonly imageAlt?: string;
-  /** 브리지 식별용. 프레젠테이셔널 컴포넌트 자체는 사용하지 않는다. */
+  /** 브리지 식별용. 체크리스트 내보내기 머리말에도 활용한다. */
   readonly pageId: string;
   readonly pins: readonly ManuscriptPinFeedbackPin[];
   readonly currentActorId: string | null;
@@ -107,9 +110,21 @@ const MAX_ZOOM = 3;
 /** 화살표 키 한 번에 이동하는 팬 거리 (px) */
 const KEYBOARD_PAN_STEP = 40;
 
+function isEditableEventTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "INPUT" ||
+    target.tagName === "SELECT" ||
+    target.closest('[role="textbox"]') !== null
+  );
+}
+
 export function ManuscriptPinFeedback({
   imageSrc,
   imageAlt,
+  pageId,
   pins,
   currentActorId,
   currentActorName,
@@ -124,8 +139,13 @@ export function ManuscriptPinFeedback({
   const bt = useBilingual("ManuscriptPinFeedback");
   const viewerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const [placing, setPlacing] = useState(false);
+  const [pinsHidden, setPinsHidden] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [liveStatus, setLiveStatus] = useState("");
   const [draft, setDraft] = useState<DraftPin | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<ManuscriptPinFilter>("all");
@@ -143,16 +163,21 @@ export function ManuscriptPinFeedback({
   );
   const sidebarPins = useMemo(() => sortPinsForSidebar(visiblePins), [visiblePins]);
   const openCount = useMemo(() => countOpenManuscriptPins(numberedPins), [numberedPins]);
+  const unreadCount = useMemo(
+    () => countUnreadManuscriptPins(numberedPins, currentActorId),
+    [numberedPins, currentActorId],
+  );
   const selectedPin = useMemo(
     () => numberedPins.find((pin) => pin.id === selectedId) ?? null,
     [numberedPins, selectedId],
   );
 
+  useEffect(() => () => {
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+  }, []);
+
   /**
    * 작성 중 코멘트를 핀 피드백 패킷(무엇을+어디를+어떻게)으로 평가한다.
-   * 드래프트 핀이 있으면 "어디를"이 채워진 것으로 읽고, 없으면(핀 찍기 전)
-   * 비어 있는 것으로 읽는다 — pin-first 단계에서는 그 상태로 제출할 수 없다.
-   * 이 폼에는 레퍼런스 첨부 칸이 없어 "어떻게"는 항상 권장 안내로만 남는다.
    */
   const packetEvaluation: PinFeedbackEvaluation = useMemo(
     () =>
@@ -181,11 +206,16 @@ export function ManuscriptPinFeedback({
     }
   }, [selectedId, visiblePins]);
 
-  // Escape으로 배치 모드·팝오버 닫기
+  // Escape으로 배치 모드·팝오버 닫기 (@멘션 후보 닫기나 한글 조합 중 Escape는 건드리지 않는다)
   useEffect(() => {
-    if (!placing && !draft && !selectedPin) return;
+    if (!placing && !draft && !selectedPin && !shortcutsOpen) return;
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") {
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+          return;
+        }
         setPlacing(false);
         setDraft(null);
         setSelectedId(null);
@@ -194,7 +224,7 @@ export function ManuscriptPinFeedback({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [placing, draft, selectedPin]);
+  }, [placing, draft, selectedPin, shortcutsOpen]);
 
   const zoomAt = useCallback((nextZoom: number) => {
     setTransform((prev) => ({
@@ -205,6 +235,7 @@ export function ManuscriptPinFeedback({
 
   /** 사이드바 클릭 → 핀 위치로 부드럽게 이동 (줌+패닝) */
   const flyToPin = useCallback((pin: ManuscriptPin) => {
+    setPinsHidden(false);
     const viewer = viewerRef.current;
     const canvas = canvasRef.current;
     if (!viewer || !canvas) {
@@ -227,6 +258,74 @@ export function ManuscriptPinFeedback({
     setSelectedId(pin.id);
   }, []);
 
+  const handleStepPin = useCallback(
+    (direction: 1 | -1) => {
+      const next = stepManuscriptPinSelection(sidebarPins, selectedId, direction);
+      if (!next) return;
+      setReplyBody("");
+      flyToPin(next);
+      setLiveStatus(
+        bt(`핀 ${next.number}번으로 이동했어요.`, `Moved to pin #${next.number}.`),
+      );
+    },
+    [sidebarPins, selectedId, flyToPin, bt],
+  );
+
+  const handleCopySummary = useCallback(() => {
+    const markdown = formatManuscriptPinSummaryMarkdown(numberedPins, { pageLabel: pageId });
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(markdown).catch(() => {
+        /* 클립보드 권한 차단 환경에서도 상태 표시는 안전하게 처리 */
+      });
+    }
+    setCopiedSummary(true);
+    setLiveStatus(bt("핀 피드백 체크리스트를 복사했어요.", "Copied pin feedback checklist."));
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedSummary(false);
+      copyTimerRef.current = null;
+    }, 2000);
+  }, [numberedPins, pageId, bt]);
+
+  /** 뷰어 단축키 (C: 핀 꽂기, H: 핀 숨김/보기, [/K: 이전 핀, ]/J: 다음 핀, ?: 도움말) */
+  const handleContainerKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (
+        event.defaultPrevented ||
+        event.nativeEvent.isComposing ||
+        event.keyCode === 229 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isEditableEventTarget(event.target)
+      ) {
+        return;
+      }
+      if ((event.key === "c" || event.key === "C") && imageSrc) {
+        event.preventDefault();
+        setPinsHidden(false);
+        setPlacing((prev) => !prev);
+        setDraft(null);
+        setSelectedId(null);
+      } else if ((event.key === "h" || event.key === "H") && imageSrc) {
+        event.preventDefault();
+        setPinsHidden((prev) => !prev);
+      } else if (event.key === "[" || event.key === "k" || event.key === "K") {
+        if (sidebarPins.length === 0) return;
+        event.preventDefault();
+        handleStepPin(-1);
+      } else if (event.key === "]" || event.key === "j" || event.key === "J") {
+        if (sidebarPins.length === 0) return;
+        event.preventDefault();
+        handleStepPin(1);
+      } else if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+      }
+    },
+    [imageSrc, sidebarPins.length, handleStepPin],
+  );
+
   /** 배치 모드에서 캔버스 클릭 → 드래프트 핀 생성 (팝오버 안의 클릭은 무시) */
   const handleCanvasClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -237,6 +336,7 @@ export function ManuscriptPinFeedback({
       const x = clampPinCoordinate((event.clientX - rect.left) / rect.width);
       const y = clampPinCoordinate((event.clientY - rect.top) / rect.height);
       setOverlapWarning(isPinOverlapping({ x, y }, numberedPins));
+      setPinsHidden(false);
       setDraft({ x, y, createdAt: new Date().toISOString() });
       setComposerBody("");
       setComposerUrgent(false);
@@ -245,8 +345,17 @@ export function ManuscriptPinFeedback({
     [placing, numberedPins],
   );
 
-  /** 키보드로 캔버스 패닝 (화살표 키) — 마우스 없이도 확대된 원고를 탐색 */
+  /** 키보드로 캔버스 패닝 (화살표 키) — 입력창/팝오버 포커스 중에는 개입하지 않는다 */
   const handleCanvasKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229 ||
+      isEditableEventTarget(event.target) ||
+      (event.target instanceof HTMLElement && event.target.closest(".manuscript-pin-popover") !== null)
+    ) {
+      return;
+    }
     const panDelta: Record<string, readonly [number, number]> = {
       ArrowLeft: [KEYBOARD_PAN_STEP, 0],
       ArrowRight: [-KEYBOARD_PAN_STEP, 0],
@@ -266,13 +375,19 @@ export function ManuscriptPinFeedback({
   const handlePanStart = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (placing || draft) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(".manuscript-pin-popover, .manuscript-pin")) return;
       panState.current = {
         startX: event.clientX,
         startY: event.clientY,
         panX: transform.panX,
         panY: transform.panY,
       };
-      event.currentTarget.setPointerCapture(event.pointerId);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* jsdom 등 포인터 캡처 미지원 환경 안전 폴백 */
+      }
     },
     [placing, draft, transform.panX, transform.panY],
   );
@@ -300,8 +415,6 @@ export function ManuscriptPinFeedback({
 
   const submitDraft = useCallback(() => {
     if (!draft) return;
-    // 패킷 평가가 제출 불가면(본문 없음, pin-first에서 핀 없음) 조용히 막는다.
-    // 무엇이 빠졌는지는 팝오버의 안내 목록이 이미 보여 주고 있다.
     if (!packetEvaluation.submittable) return;
     const body = composerBody.trim();
     onAddPin({ x: draft.x, y: draft.y, body, urgent: composerUrgent });
@@ -328,7 +441,15 @@ export function ManuscriptPinFeedback({
   };
 
   return (
-    <div className="manuscript-pin-feedback" data-testid="manuscript-pin-feedback">
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 내부 컨트롤의 버블링 단축키(C/H/[/]/?) 위임 수신이며 입력창 포커스는 isEditableEventTarget으로 제외함
+    <div
+      className="manuscript-pin-feedback"
+      data-testid="manuscript-pin-feedback"
+      onKeyDown={handleContainerKeyDown}
+    >
+      <span className="sr-only" role="status" aria-live="polite">
+        {liveStatus}
+      </span>
       <div
         ref={viewerRef}
         className="manuscript-pin-viewer"
@@ -350,8 +471,8 @@ export function ManuscriptPinFeedback({
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 위와 동일: 키보드 포커스를 받아 화살표 키로 패닝할 수 있어야 함
             tabIndex={0}
             aria-label={bt(
-              "원고 뷰어. 핀 꽂기 모드에서 클릭하면 핀이 꽂혀요. 화살표 키로 화면을 이동할 수 있어요.",
-              "Manuscript viewer. Click in pin placement mode to drop a pin. Use arrow keys to pan.",
+              "원고 뷰어. 핀 꽂기 모드(C)에서 클릭하면 핀이 꽂혀요. 화살표 키로 화면 이동, [ 와 ] 키로 핀 순회, H 키로 핀 숨김 전환이 가능해요.",
+              "Manuscript viewer. Click in pin placement mode (C) to drop a pin. Arrow keys pan, [ and ] cycle pins, H hides pins.",
             )}
           >
             <img
@@ -360,29 +481,30 @@ export function ManuscriptPinFeedback({
               className="manuscript-pin-image"
               draggable={false}
             />
-            {visiblePins.map((pin) => (
-              <button
-                key={pin.id}
-                type="button"
-                className="manuscript-pin"
-                data-status={pin.status}
-                data-selected={pin.id === selectedId || undefined}
-                style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
-                aria-label={bt(
-                  `핀 ${pin.number}, ${manuscriptPinStatusLabel(bt, pin.status)}, ${pin.authorName}`,
-                  `Pin ${pin.number}, ${manuscriptPinStatusLabel(bt, pin.status)}, ${pin.authorName}`,
-                )}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setSelectedId(pin.id);
-                  setReplyBody("");
-                }}
-              >
-                <span className="manuscript-pin-shape" aria-hidden="true">
-                  <span className="manuscript-pin-number">{pin.number}</span>
-                </span>
-              </button>
-            ))}
+            {!pinsHidden &&
+              visiblePins.map((pin) => (
+                <button
+                  key={pin.id}
+                  type="button"
+                  className="manuscript-pin"
+                  data-status={pin.status}
+                  data-selected={pin.id === selectedId || undefined}
+                  style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
+                  aria-label={bt(
+                    `핀 ${pin.number}, ${manuscriptPinStatusLabel(bt, pin.status)}, ${pin.authorName}`,
+                    `Pin ${pin.number}, ${manuscriptPinStatusLabel(bt, pin.status)}, ${pin.authorName}`,
+                  )}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setSelectedId(pin.id);
+                    setReplyBody("");
+                  }}
+                >
+                  <span className="manuscript-pin-shape" aria-hidden="true">
+                    <span className="manuscript-pin-number">{pin.number}</span>
+                  </span>
+                </button>
+              ))}
             {draft && (
               <button
                 type="button"
@@ -416,7 +538,7 @@ export function ManuscriptPinFeedback({
                 packetEvaluation={packetEvaluation}
               />
             )}
-            {selectedPin && !draft && (
+            {selectedPin && !draft && !pinsHidden && (
               <ManuscriptPinThreadPopover
                 pin={selectedPin}
                 anchorX={selectedPin.x}
@@ -476,15 +598,71 @@ export function ManuscriptPinFeedback({
             data-active={placing || undefined}
             disabled={!imageSrc}
             onClick={() => {
+              setPinsHidden(false);
               setPlacing((prev) => !prev);
               setDraft(null);
               setSelectedId(null);
             }}
             aria-pressed={placing}
+            aria-keyshortcuts="C"
+            title={bt("핀 꽂기 모드 (단축키 C)", "Place pin mode (Shortcut C)")}
           >
             📌 {placing ? bt("취소", "Cancel") : bt("핀 꽂기", "Place pin")}
           </button>
+          <button
+            type="button"
+            className="manuscript-pin-tool-btn"
+            data-testid="manuscript-pin-toggle-visibility"
+            data-active={pinsHidden || undefined}
+            disabled={!imageSrc || numberedPins.length === 0}
+            onClick={() => setPinsHidden((prev) => !prev)}
+            aria-pressed={pinsHidden}
+            aria-keyshortcuts="H"
+            title={bt("핀 일시 숨기고 원본 확인 (단축키 H)", "Temporarily hide pins to inspect artwork (Shortcut H)")}
+          >
+            {pinsHidden ? bt("핀 보기", "Show pins") : bt("핀 숨기기", "Hide pins")}
+          </button>
+          <button
+            type="button"
+            className="manuscript-pin-tool-btn"
+            data-testid="manuscript-pin-shortcuts-btn"
+            data-active={shortcutsOpen || undefined}
+            onClick={() => setShortcutsOpen((prev) => !prev)}
+            aria-expanded={shortcutsOpen}
+            aria-label={bt("단축키 안내", "Keyboard shortcuts")}
+            title={bt("단축키 안내 (?)", "Keyboard shortcuts (?)")}
+          >
+            ?
+          </button>
         </div>
+
+        {shortcutsOpen && (
+          <div
+            role="dialog"
+            aria-label={bt("원고 검수 단축키 안내", "Manuscript review keyboard shortcuts")}
+            data-testid="manuscript-pin-shortcuts-popover"
+            className="absolute left-3 top-16 z-30 max-w-xs rounded-xl border border-line bg-panel/95 p-3 text-xs text-fg shadow-lg backdrop-blur-md"
+          >
+            <div className="flex items-center justify-between gap-2 font-bold">
+              <span>{bt("검수 단축키", "Review shortcuts")}</span>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(false)}
+                aria-label={bt("단축키 안내 닫기", "Close shortcuts")}
+                className="px-1.5 py-0.5 text-fg-3 hover:text-fg"
+              >
+                ×
+              </button>
+            </div>
+            <ul className="mt-2 space-y-1 text-fg-2">
+              <li><kbd className="font-mono font-bold text-fg">C</kbd> · {bt("핀 꽂기 모드 전환", "Toggle pin placement")}</li>
+              <li><kbd className="font-mono font-bold text-fg">[ / ]</kbd> ({bt("또는", "or")} <kbd className="font-mono font-bold text-fg">K / J</kbd>) · {bt("이전/다음 핀으로 이동", "Previous / next pin")}</li>
+              <li><kbd className="font-mono font-bold text-fg">H</kbd> · {bt("핀 숨기고 원본 작화 확인", "Hide pins to inspect clean art")}</li>
+              <li><kbd className="font-mono font-bold text-fg">⌘/Ctrl+Enter</kbd> · {bt("코멘트·답글 바로 등록", "Submit comment or reply")}</li>
+              <li><kbd className="font-mono font-bold text-fg">Esc</kbd> · {bt("멘션 후보 또는 팝오버 닫기", "Close mentions or popover")}</li>
+            </ul>
+          </div>
+        )}
 
         <div className="manuscript-pin-zoom" role="group" aria-label={bt("줌", "Zoom")}>
           <button type="button" onClick={() => zoomAt(transform.zoom - 0.4)} aria-label={bt("축소", "Zoom out")} disabled={transform.zoom <= MIN_ZOOM}>−</button>
@@ -496,10 +674,15 @@ export function ManuscriptPinFeedback({
       <ManuscriptPinSidebar
         pins={sidebarPins}
         openCount={openCount}
+        unreadCount={unreadCount}
+        currentActorId={currentActorId}
         selectedId={selectedId}
         filter={filter}
         onFilterChange={setFilter}
         onSelectPin={flyToPin}
+        onStepPin={handleStepPin}
+        onCopySummary={handleCopySummary}
+        copiedSummary={copiedSummary}
       />
     </div>
   );

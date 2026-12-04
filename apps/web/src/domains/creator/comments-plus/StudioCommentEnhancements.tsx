@@ -12,7 +12,7 @@
  * ko/en, 다크/라이트, 390px 모바일, reduced-motion, 키보드 접근성 대응.
  */
 import { useState, type ReactElement, type ReactNode } from "react";
-import { Check, CheckCheck, CircleDashed, Eye, EyeOff, History, RotateCcw } from "lucide-react";
+import { Check, CheckCheck, CircleDashed, ClipboardCopy, Eye, EyeOff, History, RotateCcw, Undo2 } from "lucide-react";
 
 import {
   getCurrentUiLocale,
@@ -27,6 +27,7 @@ import {
 } from "./studio-comment-enhance";
 import {
   cutNormalizedAnchorToCanvasPoint,
+  formatRedpenOverlayAuditMarkdown,
   getVisibleRedpenStrokes,
   projectRedpenStrokeToCanvasPath,
   type CommentResolutionAction,
@@ -122,7 +123,7 @@ export function ReactionBar({
           className={
             reactedByMe
               ? "inline-flex min-h-8 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-contrast shadow-md transition-transform hover:scale-105 active:scale-95"
-              : "inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-all hover:scale-105 hover:border-accent active:scale-95"
+              : "inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors transition-transform hover:scale-105 hover:border-accent active:scale-95"
           }
         >
           <span aria-hidden="true">{emoji}</span>
@@ -422,6 +423,8 @@ export function RedpenOverlayControlBar({
   onToggleVisibility,
   onAcceptAndResolve,
   onReopen,
+  onUndoLastStroke,
+  threadSummary,
   defaultAuditOpen = false,
 }: {
   overlay: RedpenOverlayThreadState;
@@ -430,11 +433,26 @@ export function RedpenOverlayControlBar({
   onAcceptAndResolve?: () => void;
   /** 해결된 코멘트를 다시 열 때 호출. */
   onReopen?: () => void;
+  /** 가장 최근 빨간펜 획 1개를 실행 취소할 때 호출. */
+  onUndoLastStroke?: () => void;
+  /** 감사 요약 복사 시 포함할 스레드 한 줄 요약. */
+  threadSummary?: string;
   defaultAuditOpen?: boolean;
 }): ReactElement {
   const tx = useTx();
   const [auditOpen, setAuditOpen] = useState(defaultAuditOpen);
+  const [copiedAudit, setCopiedAudit] = useState(false);
   const strokeCount = overlay.strokes.length;
+
+  const handleCopyAudit = async (): Promise<void> => {
+    const md = formatRedpenOverlayAuditMarkdown(overlay, threadSummary);
+    try {
+      await navigator.clipboard?.writeText(md);
+      setCopiedAudit(true);
+    } catch {
+      setCopiedAudit(false);
+    }
+  };
 
   return (
     <div className="space-y-2">
@@ -446,6 +464,7 @@ export function RedpenOverlayControlBar({
         <button
           type="button"
           onClick={onToggleVisibility}
+          aria-keyshortcuts="R"
           aria-pressed={overlay.visible}
           aria-label={overlay.visible ? tx("빨간펜 숨기기") : tx("빨간펜 보기")}
           className={
@@ -462,6 +481,19 @@ export function RedpenOverlayControlBar({
           <span>{overlay.visible ? tx("빨간펜 숨기기") : tx("빨간펜 보기")}</span>
           <span className="tabular-nums opacity-75">({strokeCount})</span>
         </button>
+
+        {!overlay.resolved && onUndoLastStroke && strokeCount > 0 && (
+          <button
+            type="button"
+            data-testid="redpen-undo-stroke-btn"
+            onClick={onUndoLastStroke}
+            aria-label={tx("마지막 빨간펜 획 취소")}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-fg-3"
+          >
+            <Undo2 className="size-3.5" aria-hidden="true" />
+            <span>{tx("획 취소")}</span>
+          </button>
+        )}
 
         {!overlay.resolved && onAcceptAndResolve && (
           <button
@@ -497,6 +529,16 @@ export function RedpenOverlayControlBar({
           <span>
             {tx("이력 {n}건").replace("{n}", String(overlay.auditLog.length))}
           </span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="redpen-copy-audit-btn"
+          onClick={() => { void handleCopyAudit(); }}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-fg-3"
+        >
+          <ClipboardCopy className="size-3.5" aria-hidden="true" />
+          <span>{copiedAudit ? tx("복사됨") : tx("요약 복사")}</span>
         </button>
       </div>
 

@@ -7,15 +7,17 @@
 
 import type { HTMLAttributes } from "react";
 import { useMemo, useState } from "react";
-import { ArrowRightLeft, Lock, ShieldAlert, Sparkles, UserCheck, Users } from "lucide-react";
+import { ArrowRightLeft, Clock, Lock, ShieldAlert, Sparkles, UserCheck, Users } from "lucide-react";
 
 import {
   claimStudioLayerSeat,
   createStudioLayerSeatState,
+  handoffNextQueuedStudioLayerSeat,
   handoffStudioLayerSeat,
   leaveStudioLayerSeat,
   requestStudioLayerSeat,
   studioLayerSeatModeAllowsIntent,
+  sweepStudioLayerSeatExpiredLeases,
   takeoverStudioLayerSeat,
   type StudioLayerAssignment,
   type StudioLayerAssignmentMode,
@@ -399,6 +401,58 @@ export function StudioLiveLayerSeatDivisionBench() {
     });
   }
 
+  function handleSweepExpiredLeases() {
+    const now = 1_760_000_000_000 + leaseCounter * 1000 + 301_000;
+    const swept = sweepStudioLayerSeatExpiredLeases(activeSeatState, now);
+    setLeaseCounter((prev) => prev + 302);
+    setSeatStates((prev) => ({
+      ...prev,
+      [activePreset.layerId]: swept.state,
+    }));
+    setBanner({
+      tone: swept.expiredCount > 0 ? "good" : "warn",
+      code: swept.expiredCount > 0 ? "sweep-ok" : "sweep-noop",
+      message:
+        swept.expiredCount > 0
+          ? bt(
+              `만료된 유령 임대 ${swept.expiredCount}건을 정리했어요.${swept.nextQueuedRequest ? ` 대기 1순위: ${swept.nextQueuedRequest.userId}` : ""}`,
+              `Cleared ${swept.expiredCount} expired seat lease(s).${swept.nextQueuedRequest ? ` Next in queue: ${swept.nextQueuedRequest.userId}` : ""}`
+            )
+          : bt("정리할 만료 임대가 없어요.", "No expired leases to clear."),
+    });
+  }
+
+  function handleHandoffNextQueued() {
+    const now = 1_760_000_000_000 + leaseCounter * 1000;
+    const nextTarget = activeSeatState.pendingRequests[0]?.userId ?? "";
+    const result = handoffNextQueuedStudioLayerSeat({
+      state: activeSeatState,
+      fromUserId: activeActor.userId,
+      now,
+    });
+    setLeaseCounter((prev) => prev + 1);
+    if (!result.ok) {
+      setBanner({
+        tone: "bad",
+        code: result.code,
+        message: `${bt("대기열 즉시 인계 거부", "Queue handoff denied")} [${result.code}]: ${result.reason}`,
+      });
+      return;
+    }
+    setSeatStates((prev) => ({
+      ...prev,
+      [activePreset.layerId]: result.state,
+    }));
+    setBanner({
+      tone: "good",
+      code: "queue-handoff-ok",
+      message: bt(
+        `${activeActor.userId} → 대기 1순위(${nextTarget})에게 '${activePreset.labelKo}' 좌석을 즉시 인계했어요.`,
+        `Handed off '${activePreset.labelEn}' seat directly to queued requester ${nextTarget}.`
+      ),
+    });
+  }
+
   function handleModeChange(mode: StudioLayerAssignmentMode) {
     setSeatStates((prev) => {
       const current = prev[activePreset.layerId];
@@ -660,6 +714,17 @@ export function StudioLiveLayerSeatDivisionBench() {
               <ShieldAlert className="mr-1.5 size-3.5 text-warn" aria-hidden="true" />
               {bt("총괄 강제 인수 (Takeover)", "Moderator Takeover")}
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={activeSeatState.leases.length === 0}
+              data-testid="layer-seat-sweep-expired-btn"
+              onClick={handleSweepExpiredLeases}
+            >
+              <Clock className="mr-1.5 size-3.5" aria-hidden="true" />
+              {bt("만료 임대 정리", "Sweep Expired")}
+            </Button>
           </div>
 
           {/* 활성 임대 및 대기열 목록 */}
@@ -697,9 +762,21 @@ export function StudioLiveLayerSeatDivisionBench() {
             </div>
 
             <div className="rounded-lg border border-line bg-panel p-2.5">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
-                {bt("좌석 대기 요청 큐", "Pending Seat Petitions")} ({activeSeatState.pendingRequests.length})
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
+                  {bt("좌석 대기 요청 큐", "Pending Seat Petitions")} ({activeSeatState.pendingRequests.length})
+                </p>
+                {activeSeatState.pendingRequests.length > 0 ? (
+                  <button
+                    type="button"
+                    data-testid="layer-seat-handoff-queued-btn"
+                    onClick={handleHandoffNextQueued}
+                    className="rounded border border-accent/40 bg-accent/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-accent hover:bg-accent/20"
+                  >
+                    {bt("1순위 즉시 인계", "Handoff #1")}
+                  </button>
+                ) : null}
+              </div>
               {activeSeatState.pendingRequests.length === 0 ? (
                 <p className="mt-1.5 text-xs text-fg-3">
                   {bt("대기 중인 좌석 요청이 없어요.", "No pending petitions.")}

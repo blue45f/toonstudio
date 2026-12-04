@@ -187,17 +187,21 @@ export function useMentionAutocomplete(input: {
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
       if (!open) return;
       if (event.key === "ArrowDown") {
         event.preventDefault();
+        event.stopPropagation();
         setActiveIndex((index) => (index + 1) % suggestions.length);
       } else if (event.key === "ArrowUp") {
         event.preventDefault();
+        event.stopPropagation();
         setActiveIndex((index) => (index - 1 + suggestions.length) % suggestions.length);
       } else if (event.key === "Enter" || event.key === "Tab") {
         const candidate = suggestions[safeActiveIndex];
         if (candidate === undefined) return;
         event.preventDefault();
+        event.stopPropagation();
         select(candidate);
       } else if (event.key === "Escape") {
         // 후보만 닫는다. 팝오버까지 닫는 상위 Escape와 겹치지 않게 전파를 막는다.
