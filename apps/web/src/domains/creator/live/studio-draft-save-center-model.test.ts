@@ -217,10 +217,12 @@ describe("resolveStudioDraftSaveCenter", () => {
     }));
 
     expect(model.phase).toBe("local-only");
-    expect(model.compactLabel).toBe("서버에 아직 미저장");
+    expect(model.compactLabel).toBe("서버 저장 전");
+    expect(model.headline).toBe("기기 자동 저장과 계정 저장은 별개예요");
     expect(model.server.title).toBe("아직 서버에 저장하지 않았어요");
     expect(model.detail).toContain("지금 서버에 저장");
-    expect(model.detail).toContain("기기 저장만으로는 다른 기기에서 열 수 없어요");
+    expect(model.detail).toContain("기기 저장 여부는 기기 저장 상태에서 확인하세요");
+    expect(model.detail).toContain("다른 기기에서도 원고를 열려면");
     expect(model.saveActionLabel).toBe("지금 서버에 저장");
     expect(model.canOpenVersions).toBe(true);
   });
