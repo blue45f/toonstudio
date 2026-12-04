@@ -1,3 +1,4 @@
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 
 import {
@@ -74,6 +75,56 @@ function secret(): string {
     throw new Error("AUTH_SESSION_SECRET (or AUTH_STATE_SECRET) must be set in production");
   }
   return FALLBACK_SECRET;
+}
+
+const COOKIE_VERSION = "enc1";
+const COOKIE_TAG_BYTES = 16;
+type SessionCookiePurpose = "auth" | "apple-link";
+
+function sessionCookieKey(purpose: SessionCookiePurpose): Buffer {
+  return createHmac("sha256", secret())
+    .update(`toonstudio:session-cookie:${COOKIE_VERSION}:${purpose}`)
+    .digest();
+}
+
+export function encryptSessionCookieToken(
+  token: string,
+  purpose: SessionCookiePurpose = "auth",
+): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", sessionCookieKey(purpose), iv, {
+    authTagLength: COOKIE_TAG_BYTES,
+  });
+  const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
+  return [COOKIE_VERSION, b64url(iv), b64url(cipher.getAuthTag()), b64url(encrypted)].join(".");
+}
+
+function decodeCookieField(field: string): Buffer | null {
+  const bytes = Buffer.from(field, "base64url");
+  return bytes.length > 0 && b64url(bytes) === field ? bytes : null;
+}
+
+export function decryptSessionCookieToken(
+  token: string | null,
+  purpose: SessionCookiePurpose = "auth",
+): string | null {
+  if (token === null || token.length > 4_096) return null;
+  // Previously issued JWT/v2 cookies still pass the existing signature and expiry verifier.
+  if (!token.startsWith(`${COOKIE_VERSION}.`)) return token;
+  const [, ivText, tagText, ciphertextText, ...extra] = token.split(".");
+  if (!ivText || !tagText || !ciphertextText || extra.length) return null;
+  const iv = decodeCookieField(ivText);
+  const tag = decodeCookieField(tagText);
+  const ciphertext = decodeCookieField(ciphertextText);
+  if (iv?.length !== 12 || tag?.length !== COOKIE_TAG_BYTES || !ciphertext) return null;
+  const key = sessionCookieKey(purpose);
+  try {
+    const decipher = createDecipheriv("aes-256-gcm", key, iv, { authTagLength: COOKIE_TAG_BYTES });
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
 }
 
 function normalizeSessionVersion(value: unknown): number {

@@ -24,7 +24,7 @@ import {
   verifyBrowserBoundState,
 } from "../../server/oauth";
 import { signSession, verifySessionToken } from "../../server/session";
-import { resolveSessionCookieName } from "../../session-cookie";
+import { resolveSessionCookieName, resolveSessionCookieValue } from "../../session-cookie";
 
 import { AuthController } from "./auth.controller";
 
@@ -659,7 +659,8 @@ describe("AuthController Google GIS/code-flow boundary", () => {
       }),
     );
     const sessionToken = vi.mocked(res.cookie).mock.calls[0]?.[1];
-    expect(verifySessionToken(String(sessionToken))).toMatchObject({
+    expect(String(sessionToken)).toMatch(/^enc1\./u);
+    expect(verifySessionToken(resolveSessionCookieValue(`${resolveSessionCookieName()}=${String(sessionToken)}`))).toMatchObject({
       userId: "google-user-1",
       sessionVersion: 7,
     });

@@ -8,7 +8,7 @@ import { signSession } from "../../server/session";
 import { normalizeSessionVersion } from "../../server/user-lifecycle";
 import { webAppBaseUrl } from "../../server/oauth";
 import {
-  resolveSessionCookieName, resolveSessionCookieOptions,
+  applyAuthSessionCookie,
 } from "../../session-cookie";
 import {
   CreateOrganizationSsoProviderDto, DiscoverOrganizationSsoDto, OrganizationSsoOrganizationParamsDto,
@@ -224,7 +224,7 @@ export class OrganizationSsoController {
         redirectUri: ssoCallbackUrl(providerId),
       });
       const token = signSession(user.userId, normalizeSessionVersion(user.sessionVersion));
-      response.cookie(resolveSessionCookieName(), token, resolveSessionCookieOptions());
+      applyAuthSessionCookie(response, token);
       return response.redirect(`${web}/auth/callback#session=1`);
     } catch (caught: unknown) {
       if (caught instanceof OrganizationSsoLoginError) {
@@ -284,7 +284,7 @@ export class OrganizationSsoController {
         redirectUri: ssoCallbackUrl(providerId),
       });
       const token = signSession(user.userId, normalizeSessionVersion(user.sessionVersion));
-      response.cookie(resolveSessionCookieName(), token, resolveSessionCookieOptions());
+      applyAuthSessionCookie(response, token);
       return response.redirect(`${web}/auth/callback#session=1`);
     } catch (caught: unknown) {
       if (caught instanceof OrganizationSsoLoginError) {

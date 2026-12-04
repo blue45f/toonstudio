@@ -100,6 +100,8 @@ import {
   type OAuthProviderId,
 } from "../../server/oauth";
 import {
+  decryptSessionCookieToken,
+  encryptSessionCookieToken,
   invalidateSessionUser,
   signSession,
   verifySessionToken,
@@ -445,7 +447,7 @@ export class AuthController {
       const principal = verifySessionToken(
         resolveSessionCookieValue(request.headers.cookie)
           ?? (provider === "apple"
-            ? resolveOAuthLinkSessionCookieValue(request.headers.cookie, provider)
+            ? decryptSessionCookieToken(resolveOAuthLinkSessionCookieValue(request.headers.cookie, provider), "apple-link")
             : null),
       );
       if (!principal || principal.userId !== stateContext.userId) {
@@ -1468,7 +1470,7 @@ function applyOAuthLinkSessionCookie(
 ): void {
   response.cookie(
     oauthLinkSessionCookieName(provider),
-    token,
+    encryptSessionCookieToken(token, "apple-link"),
     {
       ...resolveOAuthLinkSessionCookieOptions(provider),
       httpOnly: true,
