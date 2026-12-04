@@ -568,20 +568,16 @@ export function createExtendedSuiteArenaManager(
       },
     };
 
-    let hasPrimaryError = false;
+    let freeError: unknown = undefined;
+    let out!: T;
     try {
-      const out = fn(arena);
+      out = fn(arena);
       if (out !== null && (typeof out === "object" || typeof out === "function") && "then" in out) {
         throw new TypeError(
           "동기 withArena에 비동기(Promise) 콜백은 허용되지 않아요 (조기 해제로 인한 Use-After-Free 방지)",
         );
       }
-      return out;
-    } catch (err) {
-      hasPrimaryError = true;
-      throw err;
     } finally {
-      let freeError: unknown = undefined;
       while (allocs.length > 0) {
         const entry = allocs.pop();
         if (!entry) continue;
@@ -594,10 +590,11 @@ export function createExtendedSuiteArenaManager(
           if (freeError === undefined) freeError = err;
         }
       }
-      if (!hasPrimaryError && freeError !== undefined) {
-        throw freeError;
-      }
     }
+    if (freeError !== undefined) {
+      throw freeError;
+    }
+    return out;
   };
 
   return {

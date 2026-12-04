@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
+
 import { createDualAddressWidthWasmAdapter } from "../../../apps/web/src/domains/creator/wasm64-runtime-bridge/wasm64-memory64-abi-adapter";
+
 import {
   PROMOTED_DAB_STRIDE_F32,
   PROMOTED_STROKE_TILE_F32_LEN,
