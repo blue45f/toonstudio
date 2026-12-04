@@ -53,7 +53,7 @@ export function StudioMannequinViewportNotices({
             <button
               type="button"
               onClick={onRetryWebgl}
-              className={cn(buttonClass({ variant: "primary", size: "sm" }), "min-h-11 gap-1.5 px-3 text-xs", STUDIO_FOCUS_RING)}
+              className={cn(buttonClass({ variant: "solid", size: "sm" }), "min-h-11 gap-1.5 px-3 text-xs", STUDIO_FOCUS_RING)}
             >
               <RotateCcw size={14} aria-hidden />
               <span>다시 연결 시도</span>

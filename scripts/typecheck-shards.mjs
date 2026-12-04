@@ -514,7 +514,8 @@ function applySemanticResult(state, files, result, onProgress, onCheckpoint) {
 function finalizeVerificationReport(state, finalResult, fastPhases) {
   if (finalResult.failed) throw new Error(`최종 입력 확인 실패: ${describeWorkerFailure(finalResult)}`);
   if ((fastPhases && !finalResult.matched) || finalResult.fingerprint !== state.fingerprint) {
-    throw new Error("최종 입력 확인 실패: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.");
+    const reasonDetail = finalResult.reason ? ` (${finalResult.reason})` : "";
+    throw new Error(`최종 입력 확인 실패${reasonDetail}: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.`);
   }
   state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.identity.files.length };
   state.report.phases.finalSnapshot = fastPhases
