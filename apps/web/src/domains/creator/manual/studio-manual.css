@@ -157,6 +157,138 @@
 .manual-step-icon { color: var(--manual-accent); }
 .manual-step-arrow { position: absolute; top: 18px; right: 18px; color: var(--color-fg-3); }
 
+/* 5단계 전체 공정 나침반 및 문서 상단 공정 브리지 */
+.manual-pipeline { margin-bottom: 40px; }
+.manual-pipeline-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.manual-pipeline-head .manual-section-heading { margin-bottom: 0; }
+.manual-pipeline-progress {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px;
+  border: 1px solid var(--manual-line); border-radius: 999px; background: var(--manual-soft);
+  font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--manual-accent);
+}
+.manual-pipeline-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.manual-pipeline-tab {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; padding: 8px 12px;
+  border: 1px solid var(--manual-line); border-radius: 16px; background: var(--manual-surface);
+  font-size: 13px; font-weight: 700; color: var(--color-fg-2); text-align: left;
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+.manual-pipeline-tab:hover { border-color: var(--manual-accent); background: var(--manual-soft); color: var(--color-fg); }
+.manual-pipeline-tab[aria-selected="true"] {
+  border-color: var(--manual-accent); background: var(--manual-accent); color: var(--color-on-accent);
+}
+.manual-pipeline-tab-step { font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; opacity: 0.85; }
+.manual-pipeline-tab-label { flex: 1; min-width: 0; font-weight: 800; }
+.manual-pipeline-tab-count {
+  padding: 2px 6px; border-radius: 999px; background: color-mix(in oklch, currentColor 14%, transparent);
+  font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.manual-pipeline-panel {
+  display: grid; gap: 16px; padding: 20px; border: 1px solid var(--manual-line);
+  border-radius: 22px; background: var(--manual-surface);
+}
+.manual-pipeline-panel-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.manual-pipeline-copy { flex: 1; min-width: min(100%, 20rem); }
+.manual-pipeline-stage-pill {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+  background: var(--manual-soft); font-size: 11px; font-weight: 800; color: var(--manual-accent);
+}
+.manual-pipeline-copy h3 { margin: 8px 0 6px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.manual-pipeline-copy p { margin: 0; font-size: 14px; line-height: 1.65; color: var(--color-fg-2); }
+.manual-pipeline-goal { margin-top: 8px !important; font-size: 13px !important; color: var(--color-fg) !important; }
+.manual-pipeline-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.manual-pipeline-ctas .manual-secondary { gap: 6px; }
+.manual-pipeline-3d-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.manual-pipeline-3d-card {
+  display: grid; gap: 4px; align-content: start; min-height: 96px; padding: 12px;
+  border: 1px solid var(--manual-line); border-radius: 14px; background: var(--color-card);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.manual-pipeline-3d-card:hover { border-color: var(--manual-accent); background: var(--manual-soft); }
+.manual-pipeline-3d-badge {
+  justify-self: start; padding: 2px 8px; border-radius: 999px; background: var(--manual-soft);
+  font-size: 10px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--manual-accent);
+}
+.manual-pipeline-3d-card strong { font-size: 13px; font-weight: 800; color: var(--color-fg); }
+.manual-pipeline-3d-card span { font-size: 12px; line-height: 1.45; color: var(--color-fg-2); }
+.manual-pipeline-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+.manual-pipeline-checklist {
+  display: grid; gap: 10px; align-content: start; padding: 14px 16px;
+  border: 1px solid var(--manual-line); border-radius: 16px; background: var(--color-card);
+}
+.manual-pipeline-checklist-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.manual-pipeline-checklist-head h4 { margin: 0; font-size: 14px; font-weight: 800; color: var(--color-fg); }
+.manual-pipeline-reset {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--manual-line); border-radius: 10px; background: transparent; font-size: 12px; font-weight: 700; color: var(--color-fg-2);
+}
+.manual-pipeline-reset:hover { border-color: var(--manual-accent); color: var(--color-fg); }
+.manual-pipeline-checklist ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.manual-pipeline-check-btn {
+  display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px;
+  border: 1px solid var(--manual-line); border-radius: 12px; background: var(--manual-surface);
+  font-size: 13px; line-height: 1.5; text-align: left; color: var(--color-fg);
+}
+.manual-pipeline-check-btn:hover { border-color: var(--manual-accent); }
+.manual-pipeline-check-btn[aria-pressed="true"] { border-color: var(--manual-accent); background: var(--manual-soft); }
+.manual-pipeline-check-box {
+  display: grid; flex: none; place-items: center; width: 20px; height: 20px; margin-top: 1px;
+  border: 1.5px solid var(--color-line-strong); border-radius: 6px; background: var(--color-panel);
+}
+.manual-pipeline-check-box[data-checked="true"] { border-color: var(--manual-accent); background: var(--manual-accent); color: var(--color-on-accent); }
+.manual-pipeline-side { display: grid; gap: 10px; align-content: start; }
+.manual-pipeline-tip {
+  padding: 14px 16px; border: 1px solid color-mix(in oklch, var(--manual-accent) 40%, var(--manual-line));
+  border-radius: 16px; background: var(--manual-soft);
+}
+.manual-pipeline-tip-head { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-fg); }
+.manual-pipeline-tip-head svg { color: var(--manual-accent); flex: none; }
+.manual-pipeline-tip p { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--color-fg-2); }
+.manual-pipeline-links {
+  display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--manual-line);
+  border-radius: 16px; background: var(--color-card);
+}
+.manual-pipeline-links-label { font-size: 12px; font-weight: 800; color: var(--color-fg-3); }
+.manual-pipeline-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.manual-pipeline-doc-chip {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--manual-line); border-radius: 999px; background: var(--manual-surface);
+  font-size: 12px; font-weight: 700; color: var(--color-fg);
+}
+.manual-pipeline-doc-chip:hover { border-color: var(--manual-accent); background: var(--manual-soft); }
+.manual-pipeline-eco-chip { color: var(--manual-accent); }
+.manual-pipeline-footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 12px; border-top: 1px solid var(--manual-line); font-size: 13px; color: var(--color-fg-2);
+}
+.manual-pipeline-footer .manual-secondary { gap: 6px; }
+
+.manual-stage-bridge {
+  display: grid; gap: 10px; margin: 0 0 24px; padding: 14px 16px;
+  border: 1px solid var(--manual-line); border-radius: 18px; background: var(--manual-surface);
+}
+.manual-stage-bridge-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.manual-stage-bridge-label {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: var(--manual-accent);
+}
+.manual-stage-bridge-Neighbor { display: flex; flex-wrap: wrap; gap: 8px; }
+.manual-stage-bridge-jump {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--manual-line); border-radius: 999px; background: var(--color-card); font-size: 12px; font-weight: 700; color: var(--color-fg-2);
+}
+.manual-stage-bridge-jump:hover { border-color: var(--manual-accent); color: var(--color-fg); }
+.manual-stage-bridge-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.manual-stage-bridge-track a {
+  display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px;
+  border: 1px solid var(--manual-line); border-radius: 12px; background: var(--color-card);
+  font-size: 12px; font-weight: 700; color: var(--color-fg-2);
+}
+.manual-stage-bridge-track a:hover { border-color: var(--manual-accent); color: var(--color-fg); }
+.manual-stage-bridge-track li[data-current="true"] a {
+  border-color: var(--manual-accent); background: var(--manual-soft); color: var(--color-fg); font-weight: 800;
+}
+.manual-stage-bridge-track a > span:first-child { font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--manual-accent); }
+
 /* 분류 카드 */
 .manual-roles,
 .manual-xray { margin-bottom: 40px; }
@@ -477,6 +609,10 @@
   .manual-sidebar { display: none; }
   .manual-mobile-contents { display: block; margin-bottom: 18px; padding: 4px 14px; border: 1px solid var(--manual-line); border-radius: 14px; font-size: 13px; }
   .manual-mobile-contents summary { display: flex; align-items: center; min-height: 44px; font-weight: 800; }
+  .manual-pipeline-tabs,
+  .manual-stage-bridge-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manual-pipeline-3d-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manual-pipeline-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .manual-header { padding: 8px 14px; }
@@ -489,7 +625,10 @@
   .manual-steps,
   .manual-role-steps,
   .manual-xray-toggles,
-  .manual-companion-strip { grid-template-columns: minmax(0, 1fr); }
+  .manual-companion-strip,
+  .manual-pipeline-tabs,
+  .manual-pipeline-3d-strip,
+  .manual-stage-bridge-track { grid-template-columns: minmax(0, 1fr); }
   .manual-steps a,
   .manual-role-steps a { min-height: 0; }
   .manual-screen-legend { grid-template-columns: minmax(0, 1fr); }

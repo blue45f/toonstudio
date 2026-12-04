@@ -28,6 +28,16 @@ export interface StudioWorkModeBarProps {
   readonly lang?: "ko" | "en";
 }
 
+const WORK_MODE_MANUAL_HREFS: Readonly<Record<StudioWorkMode, string>> = {
+  all: "/studio/manual/episode-flow",
+  storyboard: "/studio/manual/episode-flow#plan-storyboard",
+  draw: "/studio/manual/brushes",
+  color: "/studio/manual/selection-fill",
+  post: "/studio/manual/filters",
+  lettering: "/studio/manual/lettering",
+  finish: "/studio/manual/export",
+};
+
 export function StudioWorkModeBar({
   mode,
   onModeChange,
@@ -42,6 +52,7 @@ export function StudioWorkModeBar({
   const next = mode === "all" ? null : nextStudioWorkMode(mode);
   const showSuggestion = suggestedMode != null && suggestedMode !== mode;
   const suggestionMeta = showSuggestion ? STUDIO_WORK_MODE_META[suggestedMode] : null;
+  const manualHref = WORK_MODE_MANUAL_HREFS[mode];
 
   return (
     <div className="border-b border-line bg-panel/60 px-3 py-2" data-work-mode-bar={mode}>
@@ -130,9 +141,19 @@ export function StudioWorkModeBar({
               </span>
             ))}
           </div>
-          <p className="text-xs text-fg-2">
-            {lang === "ko" ? meta.beginnerTip : meta.beginnerTipEn}
-          </p>
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-fg-2">
+              {lang === "ko" ? meta.beginnerTip : meta.beginnerTipEn}
+            </p>
+            <a
+              href={manualHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent/10 px-3 text-xs font-bold text-accent transition-colors hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {lang === "ko" ? "이 단계 매뉴얼 열기 ↗" : "Open stage manual ↗"}
+            </a>
+          </div>
         </div>
       )}
       {showSuggestion && suggestionMeta && (

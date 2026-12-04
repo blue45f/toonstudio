@@ -9,6 +9,7 @@ import { manualArticleScreen, manualSectionTool, manualStepRegions, type ManualA
 import { manualSectionToolHref, manualWorkspaceHref } from "./manual-deep-link";
 import { manualRegionCopy, manualRegionNumber } from "./manual-screen-map";
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
+import { ManualArticleStageBridge } from "./ManualPipelineCompassSection";
 import { ManualScreenMap } from "./ManualScreenMap";
 import { MANUAL_SHORTCUTS, MANUAL_UPDATED, MANUAL_WORKSPACE_LABELS, type ManualArticle } from "./studio-manual-data";
 import {
@@ -146,6 +147,8 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
           <button type="button" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{bt("인쇄", "Print")}</button>
         </div>
       </header>
+
+      <ManualArticleStageBridge article={article} />
 
       {category && !screen ? (
         <figure className="manual-figure">

@@ -1,5 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 
+import { buildReturnContextHref } from "@/shared/navigation/return-context";
+
 import { installStudioDialogFocusReturn } from "./studio-dialog-focus-return";
 import { installStudioErrorJournal } from "./studio-error-journal";
 import {
@@ -11,6 +13,25 @@ import { resolveStudioHelpSurface } from "./studio-help-surface-routing";
 
 import type { StudioHelpCenterSection } from "./studio-help-center-channel";
 import type { StudioHelpHubActions, StudioHelpHubTab } from "./studio-help-hub-channel";
+
+function resolveEagerContextualManualHref(
+  toolCommandId: string | null | undefined,
+  returnToPath: string | null | undefined,
+): string {
+  const cmd = (toolCommandId ?? "").toLowerCase();
+  let articleId: string | null = null;
+  if (cmd.includes("pen") || cmd.includes("brush") || cmd.includes("eraser") || cmd.includes("ink")) articleId = "brushes";
+  else if (cmd.includes("fill") || cmd.includes("select") || cmd.includes("lasso") || cmd.includes("wand")) articleId = "selection-fill";
+  else if (cmd.includes("layer") || cmd.includes("mask") || cmd.includes("blend")) articleId = "layers";
+  else if (cmd.includes("text") || cmd.includes("bubble") || cmd.includes("lettering")) articleId = "lettering";
+  else if (cmd.includes("filter") || cmd.includes("tone") || cmd.includes("adjust")) articleId = "filters";
+  else if (cmd.includes("3d") || cmd.includes("bg3d") || cmd.includes("camera")) articleId = "background-3d";
+  else if (cmd.includes("character") || cmd.includes("vrm") || cmd.includes("pose")) articleId = "character-workshop";
+  else if (cmd.includes("export") || cmd.includes("publish") || cmd.includes("slice")) articleId = "export";
+  else if (cmd.includes("save") || cmd.includes("recover")) articleId = "save-recovery";
+  const baseHref = articleId ? `/studio/manual/${articleId}` : "/studio/manual";
+  return returnToPath ? buildReturnContextHref(baseHref, { returnTo: returnToPath, intent: "manual-deep-link" }) : baseHref;
+}
 
 const StudioHelpCenterDialog = lazy(() =>
   import("./StudioHelpCenterDialog").then((module) => ({
@@ -153,8 +174,10 @@ export function StudioHelpCenterHost() {
 
   const openManual = useCallback(() => {
     if (typeof window === "undefined") return;
-    window.open("/studio/manual", "_blank", "noopener,noreferrer");
-  }, []);
+    const returnPath = `${window.location.pathname}${window.location.search}`;
+    const targetHref = resolveEagerContextualManualHref(state.toolCommandId, returnPath);
+    window.open(targetHref, "_blank", "noopener,noreferrer");
+  }, [state.toolCommandId]);
 
   if (!state.open) return null;
 

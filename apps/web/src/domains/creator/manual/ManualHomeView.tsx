@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
+import { ManualPipelineCompassSection } from "./ManualPipelineCompassSection";
 import { ManualRolePlaybookAndXray } from "./ManualRolePlaybookAndXray";
 import { MANUAL_CATEGORIES, type ManualArticle } from "./studio-manual-data";
 import {
@@ -122,6 +123,8 @@ export function ManualHomeView({ onNavigate }: { readonly onNavigate: () => void
           })}
         </ol>
       </section>
+
+      <ManualPipelineCompassSection onNavigate={onNavigate} />
 
       <ManualRolePlaybookAndXray onNavigate={onNavigate} />
 

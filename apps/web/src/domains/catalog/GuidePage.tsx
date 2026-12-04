@@ -411,13 +411,19 @@ export function GuidePage() {
       <div className="mt-10 flex flex-wrap gap-3">
         <Link
           href="/ranking"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
         >
           {t("guide.cta.ranking")} <ArrowRight size={15} />
         </Link>
         <Link
+          href="/studio/manual"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-semibold text-fg transition-colors hover:border-accent/50 hover:bg-raised"
+        >
+          창작 스튜디오 제작 매뉴얼 <ArrowRight size={15} />
+        </Link>
+        <Link
           href="/about"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised"
         >
           {t("guide.cta.about")}
         </Link>

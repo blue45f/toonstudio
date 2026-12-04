@@ -281,5 +281,17 @@ describe("HelpCenterPage", () => {
     expect(navigation.textContent).not.toContain("legacyUi.");
   });
 
+  it("기본 화면에서 5단계 웹툰 완성 공정 로드맵을 표시하고 검색 중에는 숨긴다", () => {
+    renderHelp();
+    const roadmap = screen.getByTestId("help-center-pipeline-roadmap");
+    const links = within(roadmap).getAllByRole("link", { name: /공정 가이드 보기/u });
+    expect(links).toHaveLength(5);
+    expect(links[0]?.getAttribute("href")).toBe("/studio/manual/episode-flow");
+    expect(links[4]?.getAttribute("href")).toBe("/studio/manual/export");
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "말풍선" } });
+    expect(screen.queryByTestId("help-center-pipeline-roadmap")).toBeNull();
+  });
+
 });
 
