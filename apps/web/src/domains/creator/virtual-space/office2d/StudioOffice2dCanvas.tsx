@@ -657,6 +657,14 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
       ) : null}
       {hq && status === "ready" ? (
         <StudioOffice2dPipelineRail
+          roomPeerCounts={(() => {
+            const counts: Record<string, number> = {};
+            for (const peer of props.snapshot.peers) {
+              const rId = studioWorldRoomAt(manifest, peer.state) ?? peer.state.zoneId;
+              if (rId) counts[rId] = (counts[rId] ?? 0) + 1;
+            }
+            return counts;
+          })()}
           currentRoomId={roomId}
           bridge={bridge}
           schematicMode={schematicMode}

@@ -1,3 +1,4 @@
+import { tryWasmMeshLiquifyPoints } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Mesh Warp & Interactive Liquify Deformer — 웹툰 작화 및 인체 보정을 위한
  * 자유 격자 변형(Mesh Warp), 케이지 디폼 및 픽셀/벡터 리퀴파이(밀기/팽창/수축/회오리) 코어.
@@ -168,6 +169,28 @@ export function applyLiquifyBrush(
 ): readonly LiquifyPoint2D[] {
   const [bx, by] = brushCenter;
   const [dirX, dirY] = directionVector ?? [0, 0];
+  if (
+    points.length > 0 &&
+    (mode === "push-forward" || mode === "expand-bloat" || mode === "pinch-pucker" || mode === "twirl-cw")
+  ) {
+    const modeCode: 0 | 1 | 2 | 3 =
+      mode === "push-forward" ? 0 : mode === "expand-bloat" ? 1 : mode === "pinch-pucker" ? 2 : 3;
+    const flat = new Float64Array(points.length * 2);
+    for (let i = 0; i < points.length; i += 1) {
+      flat[i * 2] = points[i]!.x;
+      flat[i * 2 + 1] = points[i]!.y;
+    }
+    const wasmPts = tryWasmMeshLiquifyPoints(flat, bx, by, bx - dirX, by - dirY, radiusPx, strength, modeCode);
+    if (wasmPts && wasmPts.length === flat.length) {
+      const next: LiquifyPoint2D[] = [];
+      for (let i = 0; i < points.length; i += 1) {
+        const nx = wasmPts[i * 2]!;
+        const ny = wasmPts[i * 2 + 1]!;
+        next.push(nx === points[i]!.x && ny === points[i]!.y ? points[i]! : Object.freeze({ x: nx, y: ny }));
+      }
+      return Object.freeze(next);
+    }
+  }
 
   return Object.freeze(
     points.map((pt) => {

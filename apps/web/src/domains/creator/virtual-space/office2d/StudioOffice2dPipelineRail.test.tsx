@@ -85,3 +85,30 @@ describe("StudioOffice2dPipelineRail", () => {
     expect(requestMove).not.toHaveBeenCalled();
   });
 });
+
+describe("StudioOffice2dPipelineRail peer counts and quick studio entry", () => {
+  it("shows collapsed active peer badge, triggers 1-click studio modal, and renders per-room peer counts when expanded", () => {
+    let opened = 0;
+    const onOpenWorkstation = () => {
+      opened += 1;
+    };
+    const bridgeStub = {
+      requestMove: () => undefined,
+      focusWorld: () => undefined,
+    } as unknown as Parameters<typeof StudioOffice2dPipelineRail>[0]["bridge"];
+    render(
+      <StudioOffice2dPipelineRail
+        currentRoomId="hq-ink-bay"
+        bridge={bridgeStub}
+        roomPeerCounts={{ "hq-ink-bay": 2, "hq-color-lab": 1 }}
+        onOpenWorkstation={onOpenWorkstation}
+      />,
+    );
+    expect(screen.getByTestId("pipeline-collapsed-peer-total").textContent).toContain("3");
+    fireEvent.click(screen.getByTestId("office2d-open-workstation-modal-btn"));
+    expect(opened).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: /공정 보기|Show pipeline/i }));
+    expect(screen.getByTestId("pipeline-peer-count-hq-ink-bay").textContent).toBe("2");
+    expect(screen.getByTestId("pipeline-peer-count-hq-color-lab").textContent).toBe("1");
+  });
+});

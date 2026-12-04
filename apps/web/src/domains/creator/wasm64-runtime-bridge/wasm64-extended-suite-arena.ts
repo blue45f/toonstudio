@@ -23,6 +23,8 @@ export interface RawExtendedSuiteExports {
   readonly wasm_extended_3d_capabilities: () => number;
   readonly wasm_atelier_stage_3d_capabilities: () => number;
   readonly wasm_extended_capabilities: () => number;
+  readonly wasm_drawing_tools_pro_capabilities: () => number;
+  readonly wasm_production_wave5_capabilities: () => number;
   readonly wasm_alloc: (byteLen: number) => number;
   readonly wasm_free: (ptr: number, byteLen: number) => void;
   readonly wasm_flood_fill_rgba: (
@@ -190,6 +192,86 @@ export interface RawExtendedSuiteExports {
     filterMode: number,
     paramsPtr: number,
   ) => number;
+  readonly wasm_smudge_stroke_rgba: (
+    rgbaPtr: number,
+    width: number,
+    height: number,
+    pointsXyPtr: number,
+    pointCount: number,
+    fingerRgbaPacked: number,
+    paramsPtr: number,
+  ) => number;
+  readonly wasm_dodge_burn_stroke_rgba: (
+    rgbaPtr: number,
+    width: number,
+    height: number,
+    pointsXyPtr: number,
+    pointCount: number,
+    mode: number,
+    tonalRange: number,
+    protectTones: number,
+    paramsPtr: number,
+  ) => number;
+  readonly wasm_heal_clone_dabs_rgba: (
+    srcRgbaPtr: number,
+    srcWidth: number,
+    srcHeight: number,
+    dstRgbaPtr: number,
+    dstWidth: number,
+    dstHeight: number,
+    dabsPtr: number,
+    dabCount: number,
+    radiusPx: number,
+    hardness: number,
+    opacity: number,
+    flags: number,
+  ) => number;
+  readonly wasm_liquify_field_rgba: (
+    srcRgbaPtr: number,
+    dstRgbaPtr: number,
+    bufWidth: number,
+    bufHeight: number,
+    dxPtr: number,
+    dyPtr: number,
+    specI32Ptr: number,
+  ) => number;
+  readonly wasm_scan_flood_region_mask: (
+    rgbaPtr: number,
+    outMaskPtr: number,
+    width: number,
+    height: number,
+    startX: number,
+    startY: number,
+    tolerance: number,
+  ) => number;
+  readonly wasm_apply_raster_adjustment_rgba: (
+    rgbaPtr: number,
+    width: number,
+    height: number,
+    kind: number,
+    paramsPtr: number,
+  ) => number;
+  readonly wasm_apply_cube_lut_3d_rgba: (
+    rgbaPtr: number,
+    width: number,
+    height: number,
+    lutPtr: number,
+    lutSize: number,
+    bgrOrder: number,
+  ) => number;
+  readonly wasm_stabilize_stroke_samples: (
+    samplesXytF64Ptr: number,
+    sampleCount: number,
+    mode: number,
+    strength: number,
+    outXyF64Ptr: number,
+  ) => number;
+  readonly wasm_delaunay_triangulate_2d: (
+    pointsXyF64Ptr: number,
+    pointCount: number,
+    outTrianglesU32Ptr: number,
+    maxTriangles: number,
+  ) => number;
 }
 
 const REQUIRED_EXTENDED_FUNCTIONS: readonly (keyof RawExtendedSuiteExports)[] = Object.freeze([
@@ -198,6 +280,8 @@ const REQUIRED_EXTENDED_FUNCTIONS: readonly (keyof RawExtendedSuiteExports)[] = 
   "wasm_extended_3d_capabilities",
   "wasm_atelier_stage_3d_capabilities",
   "wasm_extended_capabilities",
+  "wasm_drawing_tools_pro_capabilities",
+  "wasm_production_wave5_capabilities",
   "wasm_alloc",
   "wasm_free",
   "wasm_flood_fill_rgba",
@@ -221,6 +305,15 @@ const REQUIRED_EXTENDED_FUNCTIONS: readonly (keyof RawExtendedSuiteExports)[] = 
   "wasm_step_verlet_spring_chains_soa",
   "wasm_solve_finger_fabrik_chain",
   "wasm_render_foley_biquad_block",
+  "wasm_smudge_stroke_rgba",
+  "wasm_dodge_burn_stroke_rgba",
+  "wasm_heal_clone_dabs_rgba",
+  "wasm_liquify_field_rgba",
+  "wasm_scan_flood_region_mask",
+  "wasm_apply_raster_adjustment_rgba",
+  "wasm_apply_cube_lut_3d_rgba",
+  "wasm_stabilize_stroke_samples",
+  "wasm_delaunay_triangulate_2d",
 ]);
 
 export function isExtendedSuiteExports(
@@ -319,14 +412,18 @@ export interface ScopedWasmArena {
   readonly copyU8: (src: Uint8Array | Uint8ClampedArray) => number;
   readonly zeroU8: (len: number) => number;
   readonly copyU16: (src: Uint16Array) => number;
+  readonly copyI32: (src: Int32Array | readonly number[]) => number;
   readonly zeroU32: (count: number) => number;
   readonly zeroU64: (count: number) => number;
   readonly copyF32: (src: Float32Array | readonly number[]) => number;
   readonly zeroF32: (count: number) => number;
+  readonly copyF64: (src: Float64Array | readonly number[]) => number;
+  readonly zeroF64: (count: number) => number;
   readonly readU8: (ptr: number, len: number) => Uint8Array;
   readonly readU32: (ptr: number, count: number) => Uint32Array;
   readonly readU64: (ptr: number, count: number) => BigUint64Array;
   readonly readF32: (ptr: number, count: number) => Float32Array;
+  readonly readF64: (ptr: number, count: number) => Float64Array;
   readonly readDirtyRect: (ptr: number) => WasmDirtyRect;
 }
 
@@ -360,10 +457,14 @@ export function createExtendedSuiteArenaManager(
 
     const allocBytes = (byteLen: number): number => {
       if (byteLen <= 0) return 0;
-      const ptr = e.wasm_alloc(byteLen);
-      if (ptr === 0) {
+      if (!Number.isSafeInteger(byteLen) || byteLen > 0x4000_0000) {
+        throw new RangeError(`유효하지 않은 Wasm 선형 메모리 할당 크기예요 (${byteLen} B)`);
+      }
+      const rawPtr = e.wasm_alloc(byteLen);
+      if (rawPtr === 0) {
         throw new Error(`Wasm 확장 스위트 선형 메모리 할당 실패 (${byteLen} B)`);
       }
+      const ptr = Number.isInteger(rawPtr) && rawPtr < 0 ? rawPtr >>> 0 : rawPtr;
       allocs.push([ptr, byteLen]);
       activeAllocations += 1;
       totalAllocations += 1;
@@ -394,6 +495,12 @@ export function createExtendedSuiteArenaManager(
         new Uint16Array(e.memory.buffer, ptr, src.length).set(src);
         return ptr;
       },
+      copyI32: (src) => {
+        if (src.length === 0) return 0;
+        const ptr = allocBytes(src.length * 4);
+        new Int32Array(e.memory.buffer, ptr, src.length).set(src);
+        return ptr;
+      },
       zeroU32: (count) => {
         if (count <= 0) return 0;
         const ptr = allocBytes(count * 4);
@@ -418,6 +525,18 @@ export function createExtendedSuiteArenaManager(
         new Float32Array(e.memory.buffer, ptr, count).fill(0);
         return ptr;
       },
+      copyF64: (src) => {
+        if (src.length === 0) return 0;
+        const ptr = allocBytes(src.length * 8);
+        new Float64Array(e.memory.buffer, ptr, src.length).set(src);
+        return ptr;
+      },
+      zeroF64: (count) => {
+        if (count <= 0) return 0;
+        const ptr = allocBytes(count * 8);
+        new Float64Array(e.memory.buffer, ptr, count).fill(0);
+        return ptr;
+      },
       readU8: (ptr, len) =>
         len <= 0 || ptr === 0
           ? new Uint8Array(0)
@@ -434,6 +553,10 @@ export function createExtendedSuiteArenaManager(
         count <= 0 || ptr === 0
           ? new Float32Array(0)
           : new Float32Array(new Float32Array(e.memory.buffer, ptr, count)),
+      readF64: (ptr, count) =>
+        count <= 0 || ptr === 0
+          ? new Float64Array(0)
+          : new Float64Array(new Float64Array(e.memory.buffer, ptr, count)),
       readDirtyRect: (ptr) => {
         const view = new Uint32Array(e.memory.buffer, ptr, 4);
         return {
@@ -445,16 +568,34 @@ export function createExtendedSuiteArenaManager(
       },
     };
 
+    let hasPrimaryError = false;
     try {
-      return fn(arena);
+      const out = fn(arena);
+      if (out !== null && (typeof out === "object" || typeof out === "function") && "then" in out) {
+        throw new TypeError(
+          "동기 withArena에 비동기(Promise) 콜백은 허용되지 않아요 (조기 해제로 인한 Use-After-Free 방지)",
+        );
+      }
+      return out;
+    } catch (err) {
+      hasPrimaryError = true;
+      throw err;
     } finally {
-      for (let i = allocs.length - 1; i >= 0; i -= 1) {
-        const entry = allocs[i];
+      let freeError: unknown = undefined;
+      while (allocs.length > 0) {
+        const entry = allocs.pop();
         if (!entry) continue;
-        e.wasm_free(entry[0], entry[1]);
         activeAllocations -= 1;
         totalFrees += 1;
         liveAllocatedBytes -= entry[1];
+        try {
+          e.wasm_free(entry[0], entry[1]);
+        } catch (err) {
+          if (freeError === undefined) freeError = err;
+        }
+      }
+      if (!hasPrimaryError && freeError !== undefined) {
+        throw freeError;
       }
     }
   };

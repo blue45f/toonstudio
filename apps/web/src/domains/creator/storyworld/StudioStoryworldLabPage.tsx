@@ -93,8 +93,8 @@ const StudioStoryPlausibilityHub = lazyRetry(
 export interface StudioStoryworldLabPageProps {
   readonly workId: string | null;
   readonly remixSourceWorkId: string | null;
-  /** 주소의 ?view=plausibility 로 들어왔을 때 개연성 점검 탭에서 시작한다. */
-  readonly initialView?: "plausibility" | null;
+  /** 주소의 ?view=(plausibility|settings) 로 들어왔을 때 해당 탭에서 시작한다. */
+  readonly initialView?: "plausibility" | "settings" | null;
 }
 
 type StoryworldTab =
@@ -377,7 +377,9 @@ function StudioStoryworldLabEditor({
 }: StudioStoryworldLabPageProps & { readonly initialProject: StoryworldProject; readonly reaBar: ReactNode }) {
   const storageKey = useMemo(() => projectStorageKey(workId, remixSourceWorkId), [workId, remixSourceWorkId]);
   const [project, setProject] = useState<StoryworldProject>(initialProject);
-  const [activeTab, setActiveTab] = useState<StoryworldTab>(initialView === "plausibility" ? "plausibility" : "overview");
+  const [activeTab, setActiveTab] = useState<StoryworldTab>(
+    initialView === "plausibility" || initialView === "settings" ? initialView : "overview",
+  );
   const [settingsFocus, setSettingsFocus] = useState<StoryworldSettingsFocus | null>(null);
   const [issueDispositions, setIssueDispositions] = useState<StoryworldIssueDispositionDocument | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");

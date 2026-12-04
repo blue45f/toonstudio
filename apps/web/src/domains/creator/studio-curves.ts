@@ -1,3 +1,4 @@
+import { tryWasmRgbLut256InPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Tone Curve Engine
  * 포토샵 "곡선(Curves)" 보정 — 입력 0..255 → 출력 0..255 제어점을 구간 선형보간해
@@ -151,6 +152,11 @@ export function buildCurveLut(points: CurvePoint[]): Uint8ClampedArray {
 export function applyCurve(img: StudioImageDataLike, points: CurvePoint[]): void {
   if (isIdentityCurve(points)) return;
   const lut = buildCurveLut(points);
+  const lut768 = new Uint8Array(768);
+  lut768.set(lut, 0);
+  lut768.set(lut, 256);
+  lut768.set(lut, 512);
+  if (tryWasmRgbLut256InPlace(img.data, lut768, false)) return;
   const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     data[i] = lut[data[i]!]!;
@@ -241,6 +247,11 @@ export function applyCurveChannels(
 ): void {
   if (isIdentityCurve(master) && isIdentityCurveChannels(channels)) return;
   const luts = buildCurveChannelLuts(master, channels);
+  const lut768 = new Uint8Array(768);
+  lut768.set(luts.r, 0);
+  lut768.set(luts.g, 256);
+  lut768.set(luts.b, 512);
+  if (tryWasmRgbLut256InPlace(img.data, lut768, false)) return;
   const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     data[i] = luts.r[data[i]!]!;

@@ -46,6 +46,7 @@ import {
   type StudioLiquifyBrushDynamics,
   type StudioLiquifyMode,
 } from "./studio-liquify-contract";
+import { tryWasmLiquifyFieldInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 import type { StudioImageDataLike } from "./studio-filters";
 
@@ -720,6 +721,28 @@ export function applyLiquifyDisplacement(
     expectedCells > LIQUIFY_MAX_FIELD_CELLS ||
     field.dx.length < expectedCells ||
     field.dy.length < expectedCells
+  ) {
+    return;
+  }
+  if (
+    (!resampler || resampler === "bilinear") &&
+    src.data !== dst.data &&
+    src.width === dst.width &&
+    src.height === dst.height &&
+    src.width > 0 &&
+    src.height > 0 &&
+    src.data.length === src.width * src.height * 4 &&
+    dst.data.length === dst.width * dst.height * 4 &&
+    tryWasmLiquifyFieldInPlace(src.data, dst.data, dst.width, dst.height, field.dx, field.dy, {
+      fieldOriginX: field.originX,
+      fieldOriginY: field.originY,
+      fieldWidth,
+      fieldHeight,
+      regionOriginX: originX,
+      regionOriginY: originY,
+      canvasWidth: w,
+      canvasHeight: h,
+    })
   ) {
     return;
   }

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createNativeRustCoreBridge,
+  createNativeRustMemory64Bridge,
   EXPECTED_RUST_CORE_ABI,
   EXPECTED_RUST_CORE_CAPABILITIES,
   EXPECTED_WAVE3_CAPABILITIES,
@@ -391,5 +392,32 @@ describe("desktop-sync native Rust core / WASM64 bridge", () => {
     expect(jsBridge.wave3Backend).toBe("js-fallback");
     expect(jsBridge.colorRgbaToCmykTac(new Uint8Array([0, 0, 0, 255])).backend).toBe("js-fallback");
     jsBridge.dispose();
+  });
+
+  it("executes native wasm64-memory64 (64-bit i64 pointers) across Core and Wave-3 with 0-diff parity", async () => {
+    const m64Bridge = await createNativeRustMemory64Bridge({ repoRoot: REPO_ROOT });
+    try {
+      expect(m64Bridge.backend).toBe("wasm64-memory64");
+      expect(m64Bridge.wave3Backend).toBe("wasm64-memory64");
+      const tel = m64Bridge.getTelemetry();
+      expect(tel.addressBits).toBe(64);
+      expect(tel.memory64Active).toBe(true);
+      expect(tel.resolvedPath).toContain("studio-wasm64-drawing-core-memory64.wasm");
+      expect(tel.wave3ResolvedPath).toContain("studio-wasm64-extended-suite-memory64.wasm");
+
+      const tile = makeDeterministicTile(64, 64, 0x20261204);
+      const jsBlur = jsGaussianBlurRgba(tile, 64, 64, 1.5);
+      const blur = m64Bridge.computeTileThumbnailHash(tile, 64, 64, 1.5);
+      expect(blur.backend).toBe("wasm64-memory64");
+      expect(blur.checksum).toBe(jsFnv1aChecksum32(jsBlur.output));
+      expect(Buffer.compare(blur.blurredRgba, jsBlur.output)).toBe(0);
+
+      const cmyk = m64Bridge.colorRgbaToCmykTac(tile, { gcrStrength: 0.5, tacLimitPct: 260 });
+      const jsCmyk = jsWave3RgbaToCmykTac(tile, { gcrStrength: 0.5, tacLimitPct: 260 });
+      expect(cmyk.backend).toBe("wasm64-memory64");
+      expect(Buffer.compare(cmyk.cmyk, jsCmyk.cmyk)).toBe(0);
+    } finally {
+      m64Bridge.dispose();
+    }
   });
 });

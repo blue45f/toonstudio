@@ -2703,3 +2703,15 @@ button.space-location__pulse:hover {
   from { --office-start-fade: 28px; }
   to { --office-start-fade: 0px; }
 }
+
+/* virtual-space-hud-keep-all-ergonomics */
+.space-location,
+.space-top-tools-row button {
+  word-break: keep-all;
+}
+@media (max-width: 1200px) {
+  .space-top-tools-row {
+    flex-wrap: wrap;
+    max-width: min(100%, calc(100vw - 24px));
+  }
+}

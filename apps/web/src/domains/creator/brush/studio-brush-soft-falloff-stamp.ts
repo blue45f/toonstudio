@@ -1,34 +1,9 @@
-/**
- * High-resolution analytic soft-tip mask cache and exact-colour tint scratch.
- *
- * Soft/airbrush marks share a radial alpha equation but may resolve a distinct colour for every
- * dab. Caching coloured stamps would therefore thrash under colour dynamics, while quantizing to
- * whichever colours entered a global cache first would make replay history-dependent.
- *
- * Instead this module caches one immutable colourless alpha mask per exponent/quality profile.
- * A bounded set of repeated exact colours is promoted to immutable tinted stamps; high-cardinality
- * colour jitter uses one reusable mutable scratch per factory/quality. Both tint paths apply the
- * exact canonical colour with `source-in`, then the renderer performs one transformed destination
- * `drawImage`. No ImageData or surface is allocated per dab, and cache history cannot change
- * output pixels.
- */
+import { tryWasmSoftFalloffStampRgba } from "../wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 
-/**
- * A 256-class odd grid has a real centre texel. An even 256 grid's closest sample sits at
- * r=√2/256 and makes a 3.6 exponent airbrush about 2% too faint at its peak.
- */
+/** Odd-grid analytic soft-tip mask cache (`257`px centre texel) and exact-colour tint scratch. */
 export const STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION = 257;
 export const STUDIO_BRUSH_SOFT_FALLOFF_STAMP_GUTTER_PIXELS = 1;
-/**
- * Versioned linear-accumulation tone for analytic soft-falloff masks.
- *
- * Canvas `source-over` multiplies gamma-encoded transmittance per dab, so the historical
- * `(1 - r) ^ exponent` coverage ramp reads as a dark fringe where soft skirts overlap. Marks
- * carrying this tone rasterize their mask through
- * `linearizeStudioBrushSoftFalloffCoverageAlpha`, whose encoded transmittances multiply the way
- * linear light does. An absent tone keeps the historical ramp byte-identically; anything else
- * fails closed — a mask is never silently substituted.
- */
+/** Versioned linear-accumulation tone (`alpha' = 1 - srgbEncode(1 - alpha)`). */
 export const STUDIO_BRUSH_SOFT_FALLOFF_LINEAR_ACCUMULATION_TONE =
   "linear-accumulation-v1" as const;
 export type StudioBrushSoftFalloffStampTone =
@@ -255,6 +230,10 @@ export function rasterizeStudioBrushSoftFalloffMaskRgba(
     tone === STUDIO_BRUSH_SOFT_FALLOFF_LINEAR_ACCUMULATION_TONE;
   const gutterPixels = STUDIO_BRUSH_SOFT_FALLOFF_STAMP_GUTTER_PIXELS;
   const surfaceSize = surfaceSizeForResolution(resolution);
+  const wasmPixels = tryWasmSoftFalloffStampRgba(exponent, resolution, gutterPixels, linearAccumulation, null);
+  if (wasmPixels) {
+    return { pixels: wasmPixels, resolution, gutterPixels, surfaceSize };
+  }
   const centre = surfaceSize / 2;
   const unitRadius = resolution / 2;
   const pixels = new Uint8ClampedArray(surfaceSize * surfaceSize * 4);

@@ -504,3 +504,24 @@
     border: 2px solid CanvasText;
   }
 }
+
+.studio-office2d-pipeline__peer-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-good);
+  color: var(--color-panel);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.studio-office2d-pipeline__quick-studio {
+  flex: none;
+}

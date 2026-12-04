@@ -20,11 +20,14 @@ import {
   isExtendedSuiteExports,
   type RawExtendedSuiteExports,
 } from "./wasm64-extended-suite-arena";
+import { createExtendedDrawingProOps } from "./wasm64-extended-suite-drawing-pro";
 import { createExtendedRasterOps } from "./wasm64-extended-suite-raster";
+import { createExtendedWave5Ops } from "./wasm64-extended-suite-production-drawing";
 import {
   WASM64_EXTENDED_SUITE_EXPECTED_3D_CAPS,
   WASM64_EXTENDED_SUITE_EXPECTED_ABI,
   WASM64_EXTENDED_SUITE_EXPECTED_CAPS,
+  WASM64_EXTENDED_SUITE_EXPECTED_DRAWING_PRO_CAPS,
   WASM64_EXTENDED_SUITE_EXPECTED_HOTPATH_CAPS,
   WASM64_EXTENDED_SUITE_EXPECTED_STAGE_CAPS,
   type LoadStudioWasm64ExtendedSuiteOptions,
@@ -50,12 +53,14 @@ function assertSuiteCapabilities(e: RawExtendedSuiteExports): {
   readonly extended3dCapabilitiesMask: number;
   readonly atelierStageCapabilitiesMask: number;
   readonly extendedCapabilitiesMask: number;
+  readonly drawingToolsProCapabilitiesMask: number;
 } {
   const abiVersion = e.wasm_drawing_core_abi_version() >>> 0;
   const hotpathCapabilitiesMask = e.wasm_hotpath_capabilities() >>> 0;
   const extended3dCapabilitiesMask = e.wasm_extended_3d_capabilities() >>> 0;
   const atelierStageCapabilitiesMask = e.wasm_atelier_stage_3d_capabilities() >>> 0;
   const extendedCapabilitiesMask = e.wasm_extended_capabilities() >>> 0;
+  const drawingToolsProCapabilitiesMask = e.wasm_drawing_tools_pro_capabilities() >>> 0;
 
   if (abiVersion !== WASM64_EXTENDED_SUITE_EXPECTED_ABI) {
     throw new Error(`확장 Wasm 스위트 ABI 버전 불일치: actual=${abiVersion}`);
@@ -64,10 +69,11 @@ function assertSuiteCapabilities(e: RawExtendedSuiteExports): {
     hotpathCapabilitiesMask !== WASM64_EXTENDED_SUITE_EXPECTED_HOTPATH_CAPS ||
     extended3dCapabilitiesMask !== WASM64_EXTENDED_SUITE_EXPECTED_3D_CAPS ||
     atelierStageCapabilitiesMask !== WASM64_EXTENDED_SUITE_EXPECTED_STAGE_CAPS ||
-    extendedCapabilitiesMask !== WASM64_EXTENDED_SUITE_EXPECTED_CAPS
+    extendedCapabilitiesMask !== WASM64_EXTENDED_SUITE_EXPECTED_CAPS ||
+    drawingToolsProCapabilitiesMask !== WASM64_EXTENDED_SUITE_EXPECTED_DRAWING_PRO_CAPS
   ) {
     throw new Error(
-      `확장 Wasm 스위트 기능 비트마스크 불일치: hotpath=0x${hotpathCapabilitiesMask.toString(16)}, 3d=0x${extended3dCapabilitiesMask.toString(16)}, stage=0x${atelierStageCapabilitiesMask.toString(16)}, ext=0x${extendedCapabilitiesMask.toString(16)}`,
+      `확장 Wasm 스위트 기능 비트마스크 불일치: hotpath=0x${hotpathCapabilitiesMask.toString(16)}, 3d=0x${extended3dCapabilitiesMask.toString(16)}, stage=0x${atelierStageCapabilitiesMask.toString(16)}, ext=0x${extendedCapabilitiesMask.toString(16)}, drawPro=0x${drawingToolsProCapabilitiesMask.toString(16)}`,
     );
   }
   return {
@@ -76,6 +82,7 @@ function assertSuiteCapabilities(e: RawExtendedSuiteExports): {
     extended3dCapabilitiesMask,
     atelierStageCapabilitiesMask,
     extendedCapabilitiesMask,
+    drawingToolsProCapabilitiesMask,
   };
 }
 
@@ -85,7 +92,9 @@ function buildExtendedSuiteRuntime(
 ): StudioWasm64ExtendedSuiteRuntime {
   const manager = createExtendedSuiteArenaManager(e);
   const rasterOps = createExtendedRasterOps(e, manager);
+  const drawingProOps = createExtendedDrawingProOps(e, manager);
   const ops3d = createExtended3dOps(e, manager);
+  const wave5 = createExtendedWave5Ops(e, manager);
 
   return {
     getMetadata: () => ({
@@ -94,7 +103,9 @@ function buildExtendedSuiteRuntime(
     }),
     getArenaStats: manager.getStats,
     ...rasterOps,
+    ...drawingProOps,
     ...ops3d,
+    wave5,
     dispose: manager.dispose,
   };
 }

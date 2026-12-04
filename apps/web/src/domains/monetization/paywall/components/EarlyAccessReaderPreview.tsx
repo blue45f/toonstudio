@@ -2,13 +2,8 @@
  * EarlyAccessReaderPreview.tsx
  *
  * 독자 뷰 미리보기 — 얼리 액세스 정책이 독자 화면에 어떻게 보이는지 보여준다.
- * 작품 페이지에 실제로 삽입되는 안내(TitleEarlyAccessNotice)를 그대로 재사용하고,
- * 회차 행은 실제 회차 목록이 아니라 정책 기준 시나리오다: 공개 시점을
- * 오늘·기간 중간·기간 경과로 잡아 실제 판정 함수(resolveEpisodeAccess)로
- * 일반 독자와 서포터 각각의 접근 상태를 계산해 보여준다.
- * 회차 제목·표지 같은 실재하지 않는 데이터는 만들지 않는다.
  */
-import { Eye, Lock, Unlock, Zap } from "lucide-react";
+import { Eye, Lock, Scissors, Unlock, Zap } from "lucide-react";
 
 import { getLang, useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -16,6 +11,7 @@ import { cn } from "@/shared/lib/utils";
 import {
   NO_SUPPORTER_EVIDENCE,
   resolveEpisodeAccess,
+  resolvePreviewCutCount,
   type EarlyAccessPolicy,
   type EpisodeAccessState,
 } from "../models/paywall-model";
@@ -103,7 +99,9 @@ export function EarlyAccessReaderPreview({
 }) {
   const t = useT();
   const lang = getLang();
+  const isKo = lang.startsWith("ko");
   const scenarios = buildScenarios(policy, now);
+  const previewCutCount = resolvePreviewCutCount(policy);
 
   return (
     <section
@@ -120,10 +118,28 @@ export function EarlyAccessReaderPreview({
       <div className="mt-3">
         <TitleEarlyAccessNotice titleId={policy.titleId} />
       </div>
-      {!policy.enabled && (
+      {!policy.enabled ? (
         <p className="mt-3 rounded-xl border border-line bg-bg px-3 py-2 text-xs text-fg-3">
           {t("paywall.preview.disabledNote")}
         </p>
+      ) : (
+        <div
+          data-testid="early-access-cut-divider-preview"
+          className="mt-3 rounded-xl border border-dashed border-accent/45 bg-bg p-3 text-xs"
+        >
+          <div className="flex items-center justify-between gap-2 font-semibold text-accent">
+            <span className="inline-flex items-center gap-1.5 [word-break:keep-all]">
+              <Scissors className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {previewCutCount > 0
+                ? isKo
+                  ? `상단 1~${previewCutCount}컷 무료 미리보기 후 서포터 구분선`
+                  : `Free preview cuts 1–${previewCutCount}, then supporter divider`
+                : isKo
+                  ? "무료 미리보기 컷 없음 (첫 컷부터 서포터 전용)"
+                  : "No free preview cuts (supporter-only from cut 1)"}
+            </span>
+          </div>
+        </div>
       )}
 
       <ul className="mt-4 space-y-3">
