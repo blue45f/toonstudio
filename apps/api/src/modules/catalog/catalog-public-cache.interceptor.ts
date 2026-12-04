@@ -6,12 +6,33 @@ import { getCatalogState } from "@toonstudio/core/catalog";
 import type { CallHandler, ExecutionContext, NestInterceptor } from "@nestjs/common";
 import type { Request, Response } from "express";
 
-// These endpoints only expose public catalog read models. Deliberately exclude
-// config, reviews, title details, marketplace visibility, random and POST routes.
+// Public catalog read endpoints that safely bypass user/session personalization when anonymous.
 const PUBLIC_CATALOG_PATHS = new Set([
-  "/api/home", "/api/calendar", "/api/insights", "/api/ranking",
-  "/api/explore", "/api/tags", "/api/authors",
+  "/api/home",
+  "/api/calendar",
+  "/api/insights",
+  "/api/ranking",
+  "/api/explore",
+  "/api/tags",
+  "/api/authors",
+  "/api/titles",
+  "/api/search",
+  "/api/kmas/book-webtoons",
 ]);
+
+export function isPublicCatalogReadPath(rawPath: string): boolean {
+  const normalized = rawPath.replace(/\/+$/, "").toLowerCase();
+  if (PUBLIC_CATALOG_PATHS.has(normalized)) return true;
+  if (normalized.startsWith("/api/titles/")) {
+    const rest = normalized.slice("/api/titles/".length);
+    return rest.length > 0 && !rest.includes("/");
+  }
+  if (normalized.startsWith("/api/authors/")) {
+    const rest = normalized.slice("/api/authors/".length);
+    return rest.length > 0 && !rest.includes("/");
+  }
+  return false;
+}
 const NO_STORE = "no-store, max-age=0";
 const PRIVATE_NO_STORE = "private, no-store, max-age=0";
 const PUBLIC_STALE_IF_ERROR_SECONDS = 86_400;
@@ -89,7 +110,7 @@ export class CatalogPublicCacheInterceptor implements NestInterceptor {
     const http = context.switchToHttp();
     const req = http.getRequest<Request | undefined>();
     const res = http.getResponse<Response>();
-    if (typeof req?.path !== "string" || !PUBLIC_CATALOG_PATHS.has(req.path.replace(/\/+$/, "").toLowerCase())) {
+    if (typeof req?.path !== "string" || !isPublicCatalogReadPath(req.path)) {
       return next.handle();
     }
 
