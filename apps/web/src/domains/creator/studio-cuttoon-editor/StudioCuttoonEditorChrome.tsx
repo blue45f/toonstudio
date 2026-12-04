@@ -545,7 +545,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
               type="button"
               data-studio-status-notice-dismiss
               aria-label="알림 닫기"
-              className="-mr-1 shrink-0 rounded p-0.5 transition hover:bg-accent-soft/60"
+              className="-mr-1 grid size-8 shrink-0 place-items-center rounded transition hover:bg-accent-soft/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:size-11"
               onClick={() => setStudioStatusNotice(null)}
             >
               <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
@@ -971,7 +971,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           <button
             type="button"
             onClick={() => setPageReviewOpen(true)}
-            className="rounded-lg border border-warning/35 bg-panel/70 px-2.5 py-1 font-bold hover:bg-panel"
+            className="min-h-8 rounded-lg border border-warning/35 bg-panel/70 px-2.5 py-1 font-bold hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:min-h-11"
           >
             검토 설정 열기
           </button>

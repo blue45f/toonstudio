@@ -263,6 +263,7 @@ describe("StudioDrawingAppBar", () => {
     const header = container.querySelector('[data-studio-drawing-app-bar="true"]');
     expect(header?.getAttribute("data-studio-form-factor")).toBe("compact");
 
+    fireEvent.click(screen.getByTestId("drawing-appbar-mobile-strip-toggle"));
     const brushBtn = screen.getByRole("button", { name: "모바일 브러시 시트 열기" });
     expect(brushBtn.className).toContain("min-h-11");
     fireEvent.click(brushBtn);
@@ -337,6 +338,10 @@ describe("StudioDrawingAppBar", () => {
 
     const strip = container.querySelector('[data-studio-mobile-quick-strip="true"]') as HTMLElement;
     const stripToggle = screen.getByTestId("drawing-appbar-mobile-strip-toggle");
+    expect(strip.hidden).toBe(true);
+    expect(stripToggle.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(stripToggle);
     expect(strip.hidden).toBe(false);
     expect(stripToggle.getAttribute("aria-expanded")).toBe("true");
 
