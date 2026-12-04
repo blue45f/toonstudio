@@ -5,10 +5,21 @@ import { parse } from "yaml";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const workflow = parse(readFileSync(new URL("../.github/workflows/codeql.yml", import.meta.url), "utf8"));
 
-test("Swift 빌드에서 앱과 로컬 패키지가 같은 중간 산출물과 제품 경로를 사용한다", () => {
-  const build = workflow.jobs["analyze-swift"].steps.find(({ name }) => name === "Build iOS app");
-  assert.match(build.run, /\bOBJROOT="\$RUNNER_TEMP\//u);
-  assert.match(build.run, /\bSYMROOT="\$RUNNER_TEMP\//u);
+test("Swift 빌드는 공유 scheme으로 SPM 패키지 그래프 전체를 한 번의 일관된 빌드로 처리한다", () => {
+  const steps = workflow.jobs["analyze-swift"].steps;
+  const resolve = steps.find(({ name }) => name === "Resolve Swift packages");
+  const build = steps.find(({ name }) => name === "Build iOS app");
+  // -target 빌드는 CodeQL #3206에서 KeyboardPlugin.modulemap을 찾지 못해
+  // 실패했고, OBJROOT/SYMROOT 통일로는 고칠 수 없었다(참조 경로가 로컬
+  // 패키지 자체의 build/ 디렉터리라 빌드 설정과 무관하다). 스킴 빌드로
+  // 바꾸고 산출물은 -derivedDataPath 하나로 통일한다.
+  assert.ok(steps.indexOf(resolve) !== -1 && steps.indexOf(resolve) < steps.indexOf(build));
+  assert.match(resolve.run, /xcodebuild -resolvePackageDependencies -project apps\/mobile\/ios\/App\/App\.xcodeproj/u);
+  assert.match(build.run, /-scheme App/u);
+  assert.match(build.run, /-derivedDataPath "\$RUNNER_TEMP\//u);
+  assert.doesNotMatch(build.run, /-target App/u);
+  assert.doesNotMatch(build.run, /\bOBJROOT=/u);
+  assert.doesNotMatch(build.run, /\bSYMROOT=/u);
 });
 
 test("CodeQL은 더미 커밋 없이 main 기준 분석을 다시 실행할 수 있다", () => {
