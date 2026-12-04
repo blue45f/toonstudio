@@ -74,6 +74,7 @@ describe("toonstudio companion — All-in-One Local Companion CLI", () => {
       platform: "linux",
       arch: "x64",
       bridgeBinaryPath: null,
+      ollamaBaseUrl: "http://127.0.0.1:11434/",
       offline: false,
       localHardware: {
         os: "linux",

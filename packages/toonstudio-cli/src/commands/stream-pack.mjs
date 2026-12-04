@@ -59,12 +59,14 @@ function roundMiB(bytes) {
 }
 
 function sanitizeBaseSlug(fileName) {
-  const stem = fileName.replace(/\.[^.]+$/u, "");
-  const cleaned = stem
-    .trim()
-    .replace(/[^A-Za-z0-9가-힣._-]+/gu, "-")
-    .replace(/^-+|-+$/gu, "");
-  return cleaned || "asset";
+  const dotIndex = fileName.lastIndexOf(".");
+  const stem = dotIndex >= 0 && dotIndex < fileName.length - 1 ? fileName.slice(0, dotIndex) : fileName;
+  const cleaned = stem.trim().replace(/[^A-Za-z0-9가-힣._-]+/gu, "-");
+  let start = 0;
+  let end = cleaned.length;
+  while (start < end && cleaned.charAt(start) === "-") start += 1;
+  while (end > start && cleaned.charAt(end - 1) === "-") end -= 1;
+  return cleaned.slice(start, end) || "asset";
 }
 
 function extractSkpVersion(text) {
@@ -207,10 +209,14 @@ export function parseGlbHeader(buffer, fileSizeBytes = buffer.length) {
     return result;
   }
 
-  const rawJson = buffer
-    .subarray(20, 20 + chunkLength)
-    .toString("utf8")
-    .replace(/[\0\s]+$/u, "");
+  const jsonText = buffer.toString("utf8", 20, 20 + chunkLength);
+  let jsonEnd = jsonText.length;
+  while (jsonEnd > 0) {
+    const last = jsonText.charAt(jsonEnd - 1);
+    if (last !== "\0" && last.trim() !== "") break;
+    jsonEnd -= 1;
+  }
+  const rawJson = jsonText.slice(0, jsonEnd);
 
   try {
     const parsed = JSON.parse(rawJson);
