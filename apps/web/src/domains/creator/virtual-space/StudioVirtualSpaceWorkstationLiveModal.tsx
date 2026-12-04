@@ -138,7 +138,6 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
     const stage = WORKSTATION_STAGES[(WORKSTATION_STAGES.indexOf(cut.stage) + advances) % WORKSTATION_STAGES.length] ?? cut.stage;
     return { ...cut, stage };
   });
-  void onSyncStroke;
   const [activeTab, setActiveTab] = useState<WorkstationSuiteTab>("redline");
   const [layers, setLayers] = useState({
     storyboard: true,
@@ -206,6 +205,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
     if (e.type === "pointerup") handleCanvasPointerMove(e);
     drawingRef.current = null;
     append(active.stroke);
+    onSyncStroke?.(active.stroke);
   };
 
   const applyVerdictStamp = (stamp: typeof WORKSTATION_STAMPS[number]) => {
