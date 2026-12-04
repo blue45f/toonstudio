@@ -9,18 +9,19 @@ type LateSceneId = Exclude<StageSceneId, "draw">;
 type LateSceneMarkup = Readonly<Record<LateSceneId, string>>;
 
 /**
- * 2~4장면은 히어로가 뜬 뒤에 따로 받는다(홈 첫 화면 청크에는 책상과 1장면만 싣는다).
+ * 2~4장면은 방문자가 장면을 고르거나 재생을 누를 때 따로 받는다(홈 첫 화면 청크에는 책상과 1장면만 싣는다).
  * 받지 못하면 무대는 1장면 끝 그림에 머문다. 장식이라 페이지를 다시 불러오지는 않는다.
  */
-function useLateSceneMarkup(): LateSceneMarkup | null {
+function useLateSceneMarkup(needed: boolean): LateSceneMarkup | null {
   const [markup, setMarkup] = useState<LateSceneMarkup | null>(null);
   useEffect(() => {
+    if (!needed) return;
     let alive = true;
     import("./stage/home-scene-stage-late.generated")
       .then((module) => { if (alive) setMarkup(module.HOME_STAGE_LATE_INNER); })
       .catch(() => undefined);
     return () => { alive = false; };
-  }, []);
+  }, [needed]);
   return markup;
 }
 
@@ -45,8 +46,8 @@ function StageSvg({ id, state, markup }: { readonly id: StageSceneId; readonly s
  * 움직임·멈춤·끝 프레임은 섹션의 data 속성을 CSS가 읽어 정하므로 여기서는 다시 렌더할 일이 없다.
  * 장면이 바뀌면 key로 SVG를 새로 마운트해 그리기가 처음부터 돈다.
  */
-export function HomeSceneStage({ sceneId }: { readonly sceneId: StageSceneId }) {
-  const late = useLateSceneMarkup();
+export function HomeSceneStage({ sceneId, preload }: { readonly sceneId: StageSceneId; readonly preload: boolean }) {
+  const late = useLateSceneMarkup(preload || sceneId !== "draw");
   const lateMarkup = sceneId === "draw" ? null : late?.[sceneId] ?? null;
 
   return (

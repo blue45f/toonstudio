@@ -110,19 +110,38 @@
 }
 
 .home-reel__label {
-  display: block;
-  padding-block: 0.875rem 0.375rem;
-  overflow: hidden;
-  color: color-mix(in oklch, var(--home-reel-on) 72%, transparent);
-  font-size: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-block-size: 3.125rem;
+  padding: 0.5rem 0.125rem 0.25rem;
+  color: color-mix(in oklch, var(--home-reel-on) 82%, var(--home-reel-shade));
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition: color var(--motion-base, 200ms) ease;
+  text-align: center;
+}
+.home-reel__label > svg { flex: none; }
+.home-reel__label > span { overflow-wrap: anywhere; word-break: keep-all; }
+
+.home-reel__scene[data-state="active"] .home-reel__label {
+  color: var(--home-reel-on);
+  background: color-mix(in oklch, var(--home-reel-on) 10%, var(--home-reel-shade));
+  border-radius: 0 0 0.375rem 0.375rem;
 }
 
-.home-reel__scene[data-state="active"] .home-reel__label { color: var(--home-reel-on); }
+@media (min-width: 768px) {
+  .home-reel__label {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    text-align: start;
+  }
+}
 
 @media (hover: hover) and (pointer: fine) {
   .home-reel__scene:hover .home-reel__label { color: var(--home-reel-on); }
@@ -158,18 +177,6 @@
 
 .home-reel__line--accent > span { color: var(--color-accent); }
 
-/* 움직임을 허용한 방문자에게만 등장시킨다. 차분한 화면을 직접 고른 방문자에게는 바로 보인다. */
-.home-reel[data-reel-auto="true"] .home-reel__line > span {
-  animation: home-reel-line-rise 620ms var(--ease-out-expo) both;
-}
-
-.home-reel[data-reel-auto="true"] .home-reel__line--accent > span { animation-delay: 60ms; }
-
-@keyframes home-reel-line-rise {
-  from { transform: translate3d(0, 108%, 0); }
-  to { transform: none; }
-}
-
 .home-reel__promise {
   margin: 1rem 0 0;
   max-inline-size: 34rem;
@@ -177,12 +184,6 @@
   font-size: clamp(1rem, 2.4vw + 0.4rem, 1.25rem);
   line-height: 1.55;
   word-break: keep-all;
-  animation: home-reel-fade 420ms var(--ease-out-expo) both;
-}
-
-@keyframes home-reel-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .home-reel__actions {

@@ -12,8 +12,7 @@
  * 상태(모두 .home-reel 섹션의 data 속성, 기존 HomeSceneReelHero가 이미 붙이는 것 + 하나 추가):
  *   data-reel-running="false"  → 무대 애니메이션 그 자리에서 멈춤(사용자 멈춤·화면 밖·숨은 탭)
  *   data-reel-auto="false"     → 모션 감소·사이트 '차분히': 애니메이션 없음 = 끝 프레임
- *   data-reel-first="true"     → (추가) 첫 진입 1장면만: 60% 그려진 상태에서 시작, 번쩍임 없음
- * 장면 SVG 상태: data-state="active" | "backdrop"(4장면 뒤에 깔린 2장면, 끝 프레임 고정)
+ * * 장면 SVG 상태: data-state="active" | "backdrop"(4장면 뒤에 깔린 2장면, 끝 프레임 고정)
  *
  * 규칙: SVG 마크업이 곧 끝 프레임. keyframes는 시작 상태만 적는다.
  * 움직이는 속성은 transform·opacity·stroke-dashoffset뿐. transition은 쓰지 않는다.
@@ -23,7 +22,9 @@
 .home-reel__stage {
   --home-stage-guide: color-mix(in oklch, var(--home-stage-paper) 80%, var(--home-stage-ink));
   --home-stage-pencil: color-mix(in oklch, var(--home-stage-paper) 85%, var(--home-stage-ink));
-  background: var(--home-stage-desk);
+  background:
+    radial-gradient(ellipse at 78% 46%, color-mix(in oklch, var(--home-stage-paper) 12%, var(--home-stage-desk)), transparent 65%),
+    var(--home-stage-desk);
   overflow: clip;
   /* 레일(진행 막대·멈춤) 아래부터 무대. 종이는 레일 밑으로 잘려 들어간다. */
   clip-path: inset(7.25rem 0 0 0);
@@ -138,9 +139,8 @@
 }
 
 /* ------------------------------------------------------------ 움직임
- * 지연 = 장면 기준 시각(--d) − 시각 회귀 시험용 시점(--home-reel-seek) − 첫 진입 선행분(--home-reel-lead).
+ * 지연 = 장면 기준 시각(--d) − 시각 회귀 시험용 시점(--home-reel-seek).
  * --d·--t·--e·--from·--to·--cx·--tm은 생성된 SVG가 요소마다 인라인으로 준다. */
-.home-reel[data-reel-first="true"] { --home-reel-lead: 1900ms; }
 .home-reel-scene[data-state="active"] .home-reel-a-draw { stroke-dasharray: 1 1.02; animation: home-reel-k-draw var(--t) var(--e, linear) both; }
 .home-reel-scene[data-state="active"] .home-reel-a-nib { animation: home-reel-k-nib var(--t) var(--e, linear) none; }
 .home-reel-scene[data-state="active"] .home-reel-a-out { animation: home-reel-k-out var(--t) var(--ease-out-expo) both; }
@@ -154,15 +154,13 @@
 .home-reel-scene[data-state="active"] .home-reel-a-wipey { transform-box: fill-box; transform-origin: center top; animation: home-reel-k-wipey var(--t) var(--e, linear) both; }
 .home-reel-scene[data-state="active"] .home-reel-a-burst { animation: home-reel-k-burst var(--t) linear none; }
 .home-reel-scene[data-state="active"] :is(.home-reel-a-draw, .home-reel-a-nib, .home-reel-a-out, .home-reel-a-from, .home-reel-a-rise, .home-reel-a-pop, .home-reel-a-rush, .home-reel-a-stamp, .home-reel-a-in, .home-reel-a-wipex, .home-reel-a-wipey, .home-reel-a-burst) {
-  animation-delay: calc(var(--d) - var(--home-reel-seek, 0ms) - var(--home-reel-lead, 0ms));
+  animation-delay: calc(var(--d) - var(--home-reel-seek, 0ms));
 }
 .home-reel-scene[data-state="active"] .home-reel-a-caret {
   animation: home-reel-k-caret var(--tm) var(--e, linear) both, home-reel-k-on var(--t) linear none;
-  animation-delay: calc(var(--d) - var(--home-reel-seek, 0ms) - var(--home-reel-lead, 0ms));
+  animation-delay: calc(var(--d) - var(--home-reel-seek, 0ms));
 }
 /* 첫 진입: 진행 막대도 같은 만큼 앞당겨 장면 길이를 맞춘다. 번쩍임은 없다. */
-.home-reel[data-reel-first="true"][data-reel-auto="true"] .home-reel__scene[data-state="active"] .home-reel__fill { animation-delay: calc(0ms - var(--home-reel-lead)); }
-.home-reel[data-reel-first="true"] .home-reel-a-burst { animation: none !important; }
 
 @keyframes home-reel-k-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes home-reel-k-nib { from { stroke-dashoffset: 0; opacity: 1; } to { stroke-dashoffset: -1; opacity: 1; } }

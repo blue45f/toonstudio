@@ -76,6 +76,7 @@ const settleQuickDraw = async () => {
   });
 };
 const motionState = () => document.querySelector("[data-hero-motion]")?.getAttribute("data-motion");
+const playbackButton = () => screen.getByRole("button", { name: "장면 자동 재생" });
 const sceneButton = (label: string) => screen.getByRole("button", { name: label });
 /**
  * 진행 막대의 애니메이션이 끝난 것으로 만든다. jsdom에서는 React가 표준 이름 대신 접두사 이름
@@ -84,7 +85,7 @@ const sceneButton = (label: string) => screen.getByRole("button", { name: label 
 const reel = () => document.querySelector(".home-reel");
 const stage = () => document.querySelector(".home-reel__stage");
 const activeScenes = () => [...document.querySelectorAll(".home-reel-scene[data-state='active']")];
-/** 2~4장면 마크업은 히어로가 뜬 뒤 동적 import로 받는다. 그 import가 끝날 때까지 기다린다. */
+/** 2~4장면 마크업은 장면 선택이나 재생 뒤 동적 import로 받는다. 그 import가 끝날 때까지 기다린다. */
 const settleLateScenes = async () => {
   await act(async () => {
     await vi.dynamicImportSettled();
@@ -128,6 +129,7 @@ describe("홈 장면 릴 히어로", () => {
     expect(sceneButton("이야기").getAttribute("aria-current")).toBe("true");
     expect(sceneButton("그리기").getAttribute("aria-current")).toBeNull();
     expect(screen.getByText("글 한 줄로 콘티 초안을 잡아요.")).toBeTruthy();
+    fireEvent.click(playbackButton());
     finishActiveSceneProgress();
     expect(sceneButton("완성").getAttribute("aria-current")).toBe("true");
     finishActiveSceneProgress();
@@ -175,9 +177,11 @@ describe("홈 장면 릴 히어로", () => {
     expect(activeScenes()[0]?.getAttribute("data-scene")).toBe("draw");
     const drawNode = activeScenes()[0];
     fireEvent.click(sceneButton("컷·말풍선"));
+    await settleLateScenes();
     expect(activeScenes()).toHaveLength(1);
     expect(activeScenes()[0]?.getAttribute("data-scene")).toBe("panel");
     expect(drawNode?.isConnected).toBe(false);
+    fireEvent.click(playbackButton());
     finishActiveSceneProgress();
     expect(activeScenes().map((node) => node.getAttribute("data-scene"))).toEqual(["story"]);
     expect(document.querySelectorAll(".home-reel-scene[data-state='backdrop']")).toHaveLength(0);
@@ -194,13 +198,17 @@ describe("홈 장면 릴 히어로", () => {
     expect(document.querySelectorAll(".home-reel-scene[data-state='backdrop']")).toHaveLength(0);
   });
 
-  it("첫 마운트의 첫 장면만 반쯤 그려진 채 시작하고, 한 번 넘기면 다시 그렇게 시작하지 않는다", () => {
+  it("첫 장면은 정지 그림이며 재생은 명시적으로 선택해야 시작한다", () => {
     mount();
-    expect(reel()?.getAttribute("data-reel-first")).toBe("true");
-    fireEvent.click(sceneButton("컷·말풍선"));
-    expect(reel()?.getAttribute("data-reel-first")).toBe("false");
-    fireEvent.click(sceneButton("그리기"));
-    expect(reel()?.getAttribute("data-reel-first")).toBe("false");
+    expect(reel()?.getAttribute("data-reel-auto")).toBe("false");
+    expect(motionState()).toBe("paused");
+    expect(playbackButton().getAttribute("aria-pressed")).toBe("false");
+    finishActiveSceneProgress();
+    expect(sceneButton("그리기").getAttribute("aria-current")).toBe("true");
+    fireEvent.click(playbackButton());
+    expect(reel()?.getAttribute("data-reel-auto")).toBe("true");
+    expect(motionState()).toBe("playing");
+    expect(playbackButton().getAttribute("aria-pressed")).toBe("true");
   });
 
   it("2~4장면을 아직 받지 못했으면 1장면 끝 그림에 머문다", () => {
@@ -216,13 +224,14 @@ describe("홈 장면 릴 히어로", () => {
     mount();
     expect(document.querySelectorAll("video")).toHaveLength(0);
     expect(reel()?.getAttribute("data-reel-auto")).toBe("false");
-    expect(screen.queryByRole("button", { name: /움직임/u })).toBeNull();
+    expect(screen.queryByRole("button", { name: "장면 자동 재생" })).toBeNull();
     fireEvent.click(sceneButton("컷·말풍선"));
     expect(sceneButton("컷·말풍선").getAttribute("aria-current")).toBe("true");
   });
 
   it("운영체제 모션 감소 변경을 바로 따르고, 사이트의 차분한 화면 선택도 존중한다", () => {
     const result = mount();
+    fireEvent.click(playbackButton());
     expect(motionState()).toBe("playing");
     reduced = true;
     act(() => changeReducedPreference());
@@ -241,7 +250,7 @@ describe("홈 장면 릴 히어로", () => {
     expect(reel()?.getAttribute("data-reel-auto")).toBe("false");
   });
 
-  it("고른 적 없는 기본 calm에서는 재생하고, 방문자가 직접 고른 calm에서는 멈춘다", () => {
+  it("고른 적 없는 기본 calm에서는 재생할 수 있고, 방문자가 직접 고른 calm에서는 정지한다", () => {
     const untouched = render(
       <MemoryRouter>
         <SiteExperienceContext.Provider value={{ mode: "calm", setMode: vi.fn(), modeChosen: false }}>
@@ -249,6 +258,8 @@ describe("홈 장면 릴 히어로", () => {
         </SiteExperienceContext.Provider>
       </MemoryRouter>,
     );
+    expect(motionState()).toBe("paused");
+    fireEvent.click(playbackButton());
     expect(motionState()).toBe("playing");
     expect(reel()?.getAttribute("data-reel-auto")).toBe("true");
     expect(reel()?.getAttribute("data-reel-running")).toBe("true");
@@ -266,17 +277,18 @@ describe("홈 장면 릴 히어로", () => {
 
   it("멈춤 버튼으로 세우면 화면 밖에 다녀와도 멈춘 채로 있고, 무대도 그 자리에 선다", () => {
     mount();
+    fireEvent.click(playbackButton());
     expect(reel()?.getAttribute("data-reel-running")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "움직임 멈추기" }));
+    fireEvent.click(playbackButton());
     expect(motionState()).toBe("paused");
     expect(reel()?.getAttribute("data-reel-running")).toBe("false");
     act(() => changeVisibility(false));
     act(() => changeVisibility(true));
     expect(motionState()).toBe("paused");
     // 전환 버튼의 이름은 바뀌지 않고 눌림 상태만 바뀐다.
-    fireEvent.click(screen.getByRole("button", { name: "움직임 멈추기", pressed: true }));
+    fireEvent.click(screen.getByRole("button", { name: "장면 자동 재생", pressed: false }));
     expect(motionState()).toBe("playing");
-    expect(screen.getByRole("button", { name: "움직임 멈추기", pressed: false })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "장면 자동 재생", pressed: true })).toBeTruthy();
   });
 
   it("장면 막대는 Tab 정지점 하나이고 방향키로 옮긴 뒤 Enter로 고른다", () => {

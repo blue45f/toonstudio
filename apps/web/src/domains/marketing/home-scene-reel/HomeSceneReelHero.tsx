@@ -1,4 +1,4 @@
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight, FileOutput, MessageSquare, NotebookPen, Pause, PenLine, Play } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
@@ -18,22 +18,19 @@ const REEL_STYLE: CSSProperties & Record<`--${string}`, string> = {
 
 /** 스크립트가 늦게 뜨거나 새 탭으로 열 때 주 행동이 가는 곳. */
 const START_FALLBACK_HREF = "/create";
+const SCENE_ICONS = { draw: PenLine, panel: MessageSquare, story: NotebookPen, finish: FileOutput } as const;
 
-/**
- * 홈 첫 화면. 배경에는 직접 설계한 만화 원고 무대(잉크 획·컷·말풍선·집중선)가 장면 넷을 차례로
- * 그리고, 그 위에는 헤드라인 하나와 주 행동 하나만 둔다. 모션 감소·직접 고른 '차분히'에서는
- * 무대가 끝 그림으로 서 있고, 장면은 진행 막대를 눌러 직접 넘긴다.
- */
+/** 홈 첫 화면은 원고의 끝 그림으로 시작한다. 재생을 선택한 경우에만 장면이 이어진다. */
 export function HomeSceneReelHero() {
   const bi = useBilingualLocalizer("domains.marketing.ReferenceCreatorDashboard");
   // 주 행동은 탭 한 번에 새 웹툰 원고를 만들어 캔버스로 간다(마법사를 거치지 않는다).
   const quickDraw = useStudioQuickStartLink("webtoon");
   const quickDrawNoticeId = useId();
-  // 첫 화면의 주 내용이라, 방문자가 고른 적 없는 기본 calm에서는 재생한다. 직접 고른 calm은 따른다.
-  const { hostRef, running, motionAllowed, paused, setPaused } = useAtelierMotion({ honorDefaultCalm: false });
+  const { hostRef, running, motionAllowed } = useAtelierMotion({ honorDefaultCalm: false });
+  const [playback, setPlayback] = useState<"still" | "playing" | "paused">("still");
+  const reelAuto = motionAllowed && playback !== "still";
+  const reelRunning = running && playback === "playing";
   const [index, setIndex] = useState(0);
-  // 첫 마운트의 첫 장면만 반쯤 그려진 상태에서 시작한다(첫 화면이 비어 보이지 않게). 한 번 넘기면 끝.
-  const [first, setFirst] = useState(true);
   const scenesRef = useRef<HTMLDivElement | null>(null);
   // 장면 막대 네 칸은 Tab 한 번에 지나가고 안에서는 방향키로 옮긴다. 초점이 밖에 있을 때는 지금 장면이 정지점이다.
   const [sceneFocusIndex, setSceneFocusIndex] = useState<number | null>(null);
@@ -42,7 +39,6 @@ export function HomeSceneReelHero() {
 
   const goToScene = (nextIndex: number) => {
     if (nextIndex === index) return;
-    setFirst(false);
     setIndex(nextIndex);
   };
 
@@ -60,18 +56,17 @@ export function HomeSceneReelHero() {
   };
 
   return (
-    <div ref={hostRef} data-hero-motion="true" data-motion={running ? "playing" : "paused"}>
+    <div ref={hostRef} data-hero-motion="true" data-motion={reelRunning ? "playing" : "paused"}>
       <section
         className="home-reel"
         aria-labelledby="creator-hero-title"
-        data-reel-running={running ? "true" : "false"}
-        data-reel-auto={motionAllowed ? "true" : "false"}
+        data-reel-running={reelRunning ? "true" : "false"}
+        data-reel-auto={reelAuto ? "true" : "false"}
         data-reel-scene={scene.id}
-        data-reel-first={first && index === 0 ? "true" : "false"}
         style={REEL_STYLE}
       >
         <div className="home-reel__stage" aria-hidden="true">
-          <HomeSceneStage sceneId={scene.id} />
+          <HomeSceneStage sceneId={scene.id} preload={reelAuto} />
         </div>
 
         <div className="home-reel__rail">
@@ -87,6 +82,7 @@ export function HomeSceneReelHero() {
             }}
           >
             {HOME_SCENE_REEL_SCENES.map((item, itemIndex) => {
+              const Icon = SCENE_ICONS[item.id];
               const state = itemIndex < index ? "done" : itemIndex === index ? "active" : "todo";
               return (
                 <button
@@ -102,10 +98,13 @@ export function HomeSceneReelHero() {
                   <span className="home-reel__bar" aria-hidden="true">
                     <span
                       className="home-reel__fill"
-                      onAnimationEnd={state === "active" ? () => goToScene((index + 1) % sceneCount) : undefined}
+                      onAnimationEnd={state === "active" && reelRunning ? () => goToScene((index + 1) % sceneCount) : undefined}
                     />
                   </span>
-                  <span className="home-reel__label">{bi(item.label.ko, item.label.en)}</span>
+                  <span className="home-reel__label">
+                    <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
+                    <span>{bi(item.label.ko, item.label.en)}</span>
+                  </span>
                 </button>
               );
             })}
@@ -114,11 +113,11 @@ export function HomeSceneReelHero() {
             <button
               type="button"
               className="home-reel__pause min-h-11 min-w-11"
-              aria-pressed={paused}
-              aria-label={bi("움직임 멈추기", "Pause motion")}
-              onClick={() => setPaused((value) => !value)}
+              aria-pressed={playback === "playing"}
+              aria-label={bi("장면 자동 재생", "Autoplay scenes")}
+              onClick={() => setPlayback((value) => value === "playing" ? "paused" : "playing")}
             >
-              {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
+              {playback === "playing" ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
             </button>
           )}
         </div>
