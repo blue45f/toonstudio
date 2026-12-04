@@ -472,4 +472,32 @@ describe("webtoon production collaboration UI", () => {
     await waitFor(() => expect(within(screen.getByRole("article", { name: "13화 연재 운영" })).queryByText("표준 공정 8개 미등록")).toBeNull());
   });
 
+  it("hides experimental division and plaza disclosures on overview and scopes them with sample badges to production/handoff", async () => {
+    await renderProduction(
+      <MemoryRouter initialEntries={["/production/projects/sample-project/overview"]}>
+        <Routes>
+          <Route path="/production/projects/:projectId/overview" element={<ProductionProjectPage surface="overview" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { name: "전체 진행률" });
+    expect(screen.queryByTestId("studio-division-os-disclosure")).toBeNull();
+    expect(screen.queryByTestId("studio-global-plaza-disclosure")).toBeNull();
+    cleanup();
+
+    await renderProduction(
+      <MemoryRouter initialEntries={["/production/projects/sample-project/handoff"]}>
+        <Routes>
+          <Route path="/production/projects/:projectId/handoff" element={<ProductionProjectPage surface="handoff" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const division = await screen.findByTestId("studio-division-os-disclosure");
+    const plaza = await screen.findByTestId("studio-global-plaza-disclosure");
+    expect(division.textContent).toContain("분업 역할·외주 정산 작업대");
+    expect(division.textContent).toContain("예시 데이터");
+    expect(plaza.textContent).toContain("해외 번역·협업 인력 광장 (실험용)");
+    expect(plaza.textContent).toContain("예시 데이터");
+  });
+
 });

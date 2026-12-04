@@ -1,9 +1,11 @@
-import { AlertTriangle, BarChart3, Bot, CalendarDays, Coins, CheckCircle2, ClipboardList, Clock3, Copy, GitBranch, LayoutDashboard, Link2, LoaderCircle, Play, Rocket, Save, Scissors, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
+import { AlertTriangle, BarChart3, Bot, CalendarDays, ChevronDown, Coins, CheckCircle2, ClipboardList, Clock3, Copy, GitBranch, LayoutDashboard, Link2, LoaderCircle, Play, Rocket, Save, Scissors, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 import "./production-hub-i18n";
 import { deriveCriticalPathSchedule, derivePersonalProductionInbox, deriveProductionFinancialForecast, deriveProductionFlowAnalytics, deriveScheduleRecoveryScenarios, evaluateReleaseReadiness, type EpisodeReleasePlan, type ExternalReviewAccess, type ExternalReviewPermission, type ProductionAutomationRule, type ProductionNotification, type ProductionProjectAggregate, type ProductionSavedView, type ProductionTask, type ResourceCalendar, type ScheduleBaseline, type ScheduleRecoveryScenario } from "@toonstudio/core/production";
 
 import type { ProductionClientCommand } from "./production-api";
+import { PRODUCTION_PROCESS_LABELS } from "./production-labels";
 import { ProductionNotificationDigest } from "./ProductionNotificationDigest";
 import { ProductionNotificationPolicyEditor } from "./ProductionNotificationPolicyEditor";
 import { ProductionAutomationExecutionControl } from "./ProductionAutomationExecutionControl";
@@ -15,16 +17,7 @@ import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 import { hostErrorText } from "../status-i18n/studio-host-reason-i18n";
 
-type ControlView =
-  | "schedule"
-  | "inbox"
-  | "calendar"
-  | "cuts"
-  | "release"
-  | "review"
-  | "automation"
-  | "analytics"
-  | "views";
+type ControlView = "schedule" | "inbox" | "calendar" | "cuts" | "release" | "review" | "automation" | "analytics" | "views";
 type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
 
 interface ProductionOperationsControlWorkspaceProps {
@@ -215,7 +208,7 @@ function ExternalReviewAccessCard({ access, nowMs, canManage, disabled, onUpdate
     <div className="rounded-xl border border-line bg-panel p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-fg">{access.label}</p>
-        <Pill tone={expired ? "danger" : "success"}>{expired ? "만료됨" : access.status}</Pill>
+        <Pill tone={expired ? "danger" : access.status === "active" ? "success" : "neutral"}>{expired ? "만료됨" : access.status === "active" ? "활성" : access.status === "revoked" ? "회수됨" : "만료됨"}</Pill>
       </div>
       <p className="mt-1 text-[0.6875rem] text-fg-3">
         만료 {formatDate(access.expiresAt)} · 제출본 {access.submissionIds.length}개 · 권한 {reviewPresetLabel(initialPermission)} · 원본 링크 {access.permissions.includes("download") ? "허용" : "차단"}
@@ -668,6 +661,13 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
   const unreadNotifications = (aggregate.notifications ?? []).filter((entry) => entry.status === "unread");
   const activeExternalReviews = (aggregate.externalReviewAccesses ?? []).filter((entry) => entry.status === "active");
+  const activeAdvancedView = VIEWS.slice(5).find((item) => item.id === view);
+  const renderTab = ({ id: itemId, label, description, icon: Icon }: (typeof VIEWS)[number]) => (
+    <button key={itemId} type="button" aria-pressed={view === itemId} className={cn("flex min-h-12 items-center gap-2 rounded-xl px-3 text-left transition-colors", view === itemId ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")} onClick={() => setView(itemId)}>
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      <span><span className="block text-xs font-semibold">{label}</span><span className={cn("mt-0.5 block text-[0.625rem]", view === itemId ? "text-on-accent/75" : "text-fg-3")}>{description}</span></span>
+    </button>
+  );
 
   return (
     <div className="space-y-4" data-production-operations-control>
@@ -681,7 +681,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-center">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Pill tone="accent">Production OS</Pill>
+              <Pill tone="accent">제작 운영</Pill>
               <Pill tone={schedule.cycleTaskIds.length > 0 ? "danger" : schedule.marginHours !== null && schedule.marginHours < 0 ? "warning" : "success"}>
                 {schedule.cycleTaskIds.length > 0
                   ? `의존 순환 ${schedule.cycleTaskIds.length}건`
@@ -718,27 +718,18 @@ export function ProductionOperationsControlWorkspace({  aggregate,
         </div>
       </section>
 
-      <nav aria-label="제작 운영 도구" className="overflow-x-auto rounded-2xl border border-line bg-card p-2">
-        <div className="flex min-w-max gap-1">
-          {VIEWS.map(({ id: itemId, label, description, icon: Icon }) => (
-            <button
-              key={itemId}
-              type="button"
-              aria-pressed={view === itemId}
-              className={cn(
-                "flex min-h-12 items-center gap-2 rounded-xl px-3 text-left transition-colors",
-                view === itemId ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
-              )}
-              onClick={() => setView(itemId)}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              <span>
-                <span className="block text-xs font-semibold">{label}</span>
-                <span className={cn("mt-0.5 block text-[0.625rem]", view === itemId ? "text-on-accent/75" : "text-fg-3")}>{description}</span>
-              </span>
-            </button>
-          ))}
-        </div>
+      <nav aria-label="제작 운영 도구" className="space-y-2 overflow-x-auto overscroll-x-contain rounded-2xl border border-line bg-card p-2">
+        <div className="flex min-w-max gap-1">{VIEWS.slice(0, 5).map(renderTab)}</div>
+        <details data-testid="production-ops-advanced-tabs" className="group border-t border-line pt-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center gap-2">
+              <span>고급 운영 · 4개</span>
+              {activeAdvancedView ? <Pill tone="accent">{activeAdvancedView.label}</Pill> : null}
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          <div className="mt-1 flex min-w-max gap-1">{VIEWS.slice(5).map(renderTab)}</div>
+        </details>
       </nav>
 
       {notice ? <div role="status" className="rounded-xl border border-good/35 bg-good/10 px-4 py-3 text-xs font-semibold text-fg">{notice}</div> : null}
@@ -840,7 +831,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                             <span className="font-semibold text-fg">{node.task.title}</span>
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-fg-2">{node.task.processKey}</td>
+                        <td className="px-3 py-3 text-fg-2">{PRODUCTION_PROCESS_LABELS[canonicalProductionProcessKey(node.task.processKey)]?.ko ?? node.task.processKey}</td>
                         <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{Math.round(node.expectedHours * 10) / 10}h</td>
                         <td className="px-3 py-3 text-right font-semibold tabular-nums text-fg">{Math.round(node.totalFloatHours * 10) / 10}h</td>
                         <td className="px-3 py-3 tabular-nums text-fg-2">{formatDate(node.forecastStartAt)}</td>
@@ -1050,7 +1041,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
           </Section>
 
           <Section title="선택 범위 미리보기" description={`${cuts.length}개 컷 중 실제 배정될 범위와 예상 공수를 확인해요.`}>
-            <div className="space-y-2 max-h-[34rem] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[34rem] overflow-y-auto overscroll-contain pr-1">
               {cuts.map((cut, index) => {
                 const selected = index + 1 >= Math.min(cutFrom, cutTo) && index + 1 <= Math.max(cutFrom, cutTo);
                 return (

@@ -24,26 +24,36 @@ function renderWorkspace() {
   return execute;
 }
 
+function openAdvancedOpsTabs(): HTMLDetailsElement {
+  const details = document.querySelector<HTMLDetailsElement>('[data-testid="production-ops-advanced-tabs"]')!;
+  if (!details.open) {
+    fireEvent.click(details.querySelector("summary")!);
+  }
+  return details;
+}
+
 describe("ProductionOperationsControlWorkspace", () => {
-  it("exposes the complete production operations toolset", () => {
+  it("exposes 5 core tabs directly and folds 4 advanced tabs into disclosure with active badge and Korean labels", () => {
     renderWorkspace();
     expect(screen.getByRole("heading", { name: "운영 센터" })).toBeTruthy();
-    for (const label of [
-      "일정 회복",
-      "개인 작업함",
-      "근무 캘린더",
-      "컷 분배",
-      "연재 계획",
-      "외부 검수",
-      "자동화·알림",
-      "분석·예산",
-      "저장된 보기",
-    ]) {
+    expect(screen.getByText("제작 운영")).toBeTruthy();
+    expect(screen.queryByText("Production OS")).toBeNull();
+
+    for (const label of ["일정 회복", "개인 작업함", "근무 캘린더", "컷 분배", "연재 계획"]) {
+      expect(screen.getByRole("button", { name: new RegExp(label, "u") })).toBeTruthy();
+    }
+    const advancedDetails = document.querySelector<HTMLDetailsElement>('[data-testid="production-ops-advanced-tabs"]')!;
+    expect(advancedDetails.open).toBe(false);
+    expect(screen.getByText("고급 운영 · 4개")).toBeTruthy();
+
+    openAdvancedOpsTabs();
+    for (const label of ["외부 검수", "자동화·알림", "분석·예산", "저장된 보기"]) {
       expect(screen.getByRole("button", { name: new RegExp(label, "u") })).toBeTruthy();
     }
     expect(screen.getByRole("heading", { name: "일정 회복 계획" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "핵심 일정과 여유 시간" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /분석·예산/u }));
+    expect(advancedDetails.querySelector("summary")?.textContent).toContain("분석·예산");
     expect(screen.getByRole("heading", { name: "공정 병목 분석" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "예산·정산 전망" })).toBeTruthy();
   });
@@ -62,6 +72,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       expect.any(String),
     ));
 
+    openAdvancedOpsTabs();
     fireEvent.click(screen.getByRole("button", { name: /자동화·알림/u }));
     fireEvent.click(screen.getByRole("button", { name: "규칙 저장" }));
     await waitFor(() => expect(execute).toHaveBeenCalledWith(
@@ -94,6 +105,7 @@ describe("ProductionOperationsControlWorkspace", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /근무 캘린더/u }));
     expect((screen.getByRole("button", { name: "근무 캘린더 저장" }) as HTMLButtonElement).disabled).toBe(true);
+    openAdvancedOpsTabs();
     fireEvent.click(screen.getByRole("button", { name: /자동화·알림/u }));
     expect((screen.getByRole("button", { name: "규칙 저장" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -133,6 +145,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       />,
     );
 
+    openAdvancedOpsTabs();
     fireEvent.click(screen.getByRole("button", { name: /자동화·알림/u }));
     fireEvent.click(screen.getByRole("button", { name: "활성 규칙 실행" }));
     expect(execute).not.toHaveBeenCalled();
@@ -156,6 +169,7 @@ describe("ProductionOperationsControlWorkspace", () => {
   it("requires an explicit opt-in before exposing original review evidence links", async () => {
     const execute = renderWorkspace();
 
+    openAdvancedOpsTabs();
     fireEvent.click(screen.getByRole("button", { name: /외부 검수/u }));
     const allowDownload = screen.getByLabelText(/원본 자료 링크 허용/u);
     expect((allowDownload as HTMLInputElement).checked).toBe(false);
@@ -179,6 +193,7 @@ describe("ProductionOperationsControlWorkspace", () => {
   it("creates a link with the chosen permission preset and expiry preset", async () => {
     const execute = renderWorkspace();
 
+    openAdvancedOpsTabs();
     fireEvent.click(screen.getByRole("button", { name: /외부 검수/u }));
     const permissionSelects = screen.getAllByLabelText("권한");
     fireEvent.change(permissionSelects[0] as HTMLSelectElement, { target: { value: "viewer" } });
@@ -217,7 +232,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       submissionIds: ["submission-1"],
       permissions: ["view", "comment", "approve"],
       watermark: true,
-      expiresAt: "2026-10-06T00:00:00.000Z",
+      expiresAt: "2099-01-01T00:00:00.000Z",
       status: "active",
       createdByAssignmentId: "assignment-producer",
       createdAt: "2026-09-29T00:00:00.000Z",
@@ -233,8 +248,10 @@ describe("ProductionOperationsControlWorkspace", () => {
       />,
     );
 
+    openAdvancedOpsTabs();
     fireEvent.click(screen.getByRole("button", { name: /외부 검수/u }));
     expect(screen.getByText("편집부 최종 검수")).toBeTruthy();
+    expect(screen.getByText("활성")).toBeTruthy();
     const permissionSelects = screen.getAllByLabelText("권한");
     expect(permissionSelects).toHaveLength(2);
     fireEvent.change(permissionSelects[1]!, { target: { value: "viewer" } });
@@ -284,6 +301,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       />,
     );
 
+    openAdvancedOpsTabs();
     fireEvent.click(screen.getByRole("button", { name: /외부 검수/u }));
     fireEvent.click(screen.getByRole("button", { name: "접근 즉시 회수" }));
 
@@ -297,6 +315,33 @@ describe("ProductionOperationsControlWorkspace", () => {
       }),
       expect.any(String),
     ));
+  });
+
+  it("localizes schedule process keys in Korean when schedule inputs are complete", () => {
+    const demo = createProductionDemoProject();
+    const resourceCalendars = demo.assignments.map((assignment) => ({
+      id: `cal-${assignment.id}`,
+      projectId: demo.projectId,
+      assignmentId: assignment.id,
+      timezone: "Asia/Seoul",
+      weeklyHours: 40,
+      dailyHours: 8,
+      workingWeekdays: [1, 2, 3, 4, 5],
+      exceptions: [],
+      revision: 1,
+      updatedAt: "2026-09-29T00:00:00.000Z",
+    }));
+    render(
+      <ProductionOperationsControlWorkspace
+        aggregate={{ ...demo, resourceCalendars }}
+        execute={vi.fn(async () => undefined)}
+        canEdit
+        canManage
+      />,
+    );
+    const table = screen.getByRole("table");
+    expect(table.textContent).toMatch(/콘티|선화|채색|배경/u);
+    expect(table.textContent).not.toMatch(/line-art|storyboard|color|background/u);
   });
 
 });
