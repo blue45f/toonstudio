@@ -23,6 +23,7 @@ import { StudioDialogueSampleStart } from "../workspace/StudioDialogueSampleStar
 import { StudioExampleProjectBanner } from "../workspace/StudioExampleProjectBanner";
 import { StudioSampleManuscriptCard } from "../workspace/StudioSampleManuscriptCard";
 import { StudioTeamTrashPanel } from "../studio-team-trash/StudioTeamTrashPanel";
+import { StudioLargeFileUploadDialog } from "../studio-chunked-upload/StudioLargeFileUploadDialog";
 import type { StudioProjectLibraryManagementController } from "./useStudioProjectLibraryManagementController";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -49,6 +50,7 @@ export function StudioProjectLibraryManagementContent({
   const [visibleActiveCount, setVisibleActiveCount] = useState(INITIAL_SECTION_PROJECT_COUNT);
   const [visibleRecoveryCount, setVisibleRecoveryCount] = useState(INITIAL_SECTION_PROJECT_COUNT);
   const [selectionMode, setSelectionMode] = useState(false);
+  const [largeFileUploadOpen, setLargeFileUploadOpen] = useState(false);
   const quickDraw = useStudioQuickStartLink("webtoon");
   const recentRename = useStudioProjectCardRename();
   const selectionVisible = selectionMode || selectedIds.size > 0;
@@ -430,6 +432,13 @@ export function StudioProjectLibraryManagementContent({
               <p><strong>{bi("프로젝트", "Projects")}</strong> — <span>{bi("저장 설정이 있는 프로젝트예요. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.", "These projects have save settings. Check the manuscript for the actual destination and completed save time.")}</span></p>
             </div> : null}
             <nav className="flex flex-wrap items-center gap-1" aria-label={bi("저장과 배포", "Storage and distribution")}>
+              <button
+                type="button"
+                onClick={() => setLargeFileUploadOpen(true)}
+                className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg"
+              >
+                {bi("대용량 파일 올리기", "Upload large file")}
+              </button>
               <Link href="/studio/recovery" className="inline-flex min-h-11 items-center rounded-lg px-3 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg">
                 {bi("작업 복구", "Recover work")}
               </Link>
@@ -463,6 +472,10 @@ export function StudioProjectLibraryManagementContent({
           <StudioExampleProjectBanner compact presentation={firstWork ? "seed-only" : "panel"} />
           <StudioSampleManuscriptCard compact presentation={firstWork ? "seed-only" : "panel"} />
         </div>
+      ) : null}
+
+      {largeFileUploadOpen ? (
+        <StudioLargeFileUploadDialog onClose={() => setLargeFileUploadOpen(false)} />
       ) : null}
     </>
   );
