@@ -1,18 +1,16 @@
 import {
   AlertTriangle,
   ChevronDown,
-  PackageSearch,
   RefreshCw,
   RotateCcw,
   Search,
-  SearchX,
   SlidersHorizontal,
-  Upload,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigationType, useSearchParams } from "react-router-dom";
 
+import { MarketBrowseEmptyState } from "../components/MarketBrowseEmptyState";
 import { MarketBrowseFacetBar } from "../components/MarketBrowseFacetBar";
 import { MarketCompareShelf } from "../components/MarketCompareShelf";
 import { MarketFamilyPicker } from "../components/MarketFamilyPicker";
@@ -95,6 +93,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const t = useBilingual("MarketBrowsePage");
   const mobile = useMediaQuery("(max-width: 639px)");
   const searchInputId = useId();
+  const searchInput = useRef<HTMLInputElement>(null);
   const supplementaryMenus = useRef<HTMLDivElement>(null);
   const filterTrigger = useRef<HTMLButtonElement>(null);
   const filterPanel = useRef<HTMLElement>(null);
@@ -352,6 +351,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                     aria-hidden="true"
                   />
                   <input
+                    ref={searchInput}
                     id={searchInputId}
                     type="search"
                     value={draftSearch}
@@ -736,15 +736,19 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             </ul>
 
             {!page.loading && page.items.length === 0 ? (
-              <div className="mt-8 rounded-[16px] border border-dashed border-line bg-panel p-8 text-center sm:p-12">
-                {activeSearch ? (
-                  <><div className="mx-auto flex size-11 items-center justify-center rounded-[10px] bg-raised text-fg-3"><SearchX className="size-5" aria-hidden="true" /></div><h2 className="mt-4 text-base font-semibold text-fg [word-break:keep-all]">{t(`“${activeSearch}” 검색 결과가 없어요`, `No results for “${activeSearch}”`)}</h2><p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{t("더 짧은 단어로 검색하거나 선택한 카테고리를 하나씩 해제해 보세요.", "Try shorter keywords or clear the selected categories one by one.")}</p><div className="mt-6 flex flex-wrap justify-center gap-2.5"><button type="button" onClick={clearSearch} className={buttonClass({ variant: "solid", size: "sm", className: "rounded-[8px]" })}>{t("검색어 초기화", "Clear search")}</button>{hasActiveFilters ? <button type="button" onClick={resetFilters} className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}><RotateCcw className="mr-1.5 size-3.5" aria-hidden="true" />{t("모든 조건 초기화", "Reset all filters")}</button> : null}</div></>
-                ) : activeKind ? (
-                  <><div className="mx-auto flex size-11 items-center justify-center rounded-[10px] bg-accent-soft text-accent">{(() => { const Icon = marketKindMeta(activeKind).icon; return <Icon className="size-5" aria-hidden="true" />; })()}</div><h2 className="mt-4 text-base font-semibold text-fg [word-break:keep-all]">{t(`아직 이 조건에 맞는 ${marketKindMeta(activeKind).label}이 없어요`, `No ${marketKindMeta(activeKind).label} matches these conditions yet`)}</h2><p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{t("세부 카테고리를 바꾸거나 Studio에서 만든 리소스를 첫 번째로 공유해 보세요.", "Try a different subcategory, or be the first to share a resource you made in Studio.")}</p><div className="mt-6 flex flex-wrap justify-center gap-2.5"><Link href="/studio?assetMarket=community&communityView=share" className={buttonClass({ variant: "solid", size: "sm", className: "rounded-[8px]" })}><Upload className="mr-1.5 size-3.5" aria-hidden="true" />{t("Studio에서 공유하기", "Share from Studio")}</Link><button type="button" onClick={() => patchParams({ kind: null, tag: null })} className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}>{t("전체 리소스 보기", "View all resources")}</button></div></>
-                ) : (
-                  <><div className="mx-auto flex size-11 items-center justify-center rounded-[10px] bg-raised text-fg-3"><PackageSearch className="size-5" aria-hidden="true" /></div><h2 className="mt-4 text-base font-semibold text-fg [word-break:keep-all]">{t("조건에 맞는 공유 리소스가 없어요", "No shared resources match these conditions")}</h2><p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{t("공개 마켓에 없는 소재는 기본 무료 제작 소재에서 찾아보세요. 회원가입 없이 원본 파일과 사용 조건을 확인할 수 있어요.", "For materials not on the public market, try the built-in free production materials. You can check source files and terms without signing up.")}</p><div className="mt-6 flex flex-wrap justify-center gap-2.5"><Link href="/studio/assets?view=essentials" className={buttonClass({ variant: "solid", size: "sm", className: "rounded-[8px]" })}>{t("기본 무료 소재 사용하기", "Use built-in free materials")}</Link><Link href="/studio?assetMarket=community&communityView=share" className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}><Upload className="mr-1.5 size-3.5" aria-hidden="true" />{t("Studio에서 첫 리소스 공유하기", "Share your first resource from Studio")}</Link>{hasActiveFilters ? <button type="button" onClick={resetFilters} className={buttonClass({ variant: "outline", size: "sm", className: "rounded-[8px]" })}><RotateCcw className="mr-1.5 size-3.5" aria-hidden="true" />{t("모든 조건 초기화", "Reset all filters")}</button> : null}</div></>
-                )}
-              </div>
+              <MarketBrowseEmptyState
+                keyword={activeSearch}
+                filterCount={activeFilterCount}
+                onEditKeyword={() => {
+                  searchInput.current?.focus();
+                  searchInput.current?.select();
+                }}
+                onClearKeyword={() => { clearSearch(); searchInput.current?.focus(); }}
+                onShowFilters={() => {
+                  setFiltersOpen(true);
+                  filterTrigger.current?.focus();
+                }}
+              />
             ) : null}
 
             {!page.loading && !page.error ? (
