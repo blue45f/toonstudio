@@ -38,6 +38,13 @@ export function PublishSurfaceGuide({ surface }: { surface: PublishSurfaceId }) 
           : bt("회차 게시 설정 열기", "Open episode publishing settings")}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>
+      <Link
+        href="/studio/manual/export#platform-slicer-rights-bom"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold text-fg-2 hover:text-accent hover:underline"
+      >
+        {bt("규격 분할·권리 점검 매뉴얼", "Slicing & rights check guide")}
+        <ArrowRight size={13} aria-hidden="true" />
+      </Link>
     </div>
   );
 }

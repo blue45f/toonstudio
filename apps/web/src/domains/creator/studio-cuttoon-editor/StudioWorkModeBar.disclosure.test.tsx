@@ -44,10 +44,13 @@ describe("작업 단계 안내의 선택적 노출", () => {
     expect(change).toHaveBeenCalledWith("color");
   });
 
-  it("영문에서도 안내를 선택적으로 열고 닫을 수 있다", () => {
+  it("영문에서도 안내를 선택적으로 열고 닫을 수 있으며 단계별 매뉴얼 링크를 제공한다", () => {
     render(<StudioWorkModeBar mode="draw" lang="en" onModeChange={() => undefined} />);
     fireEvent.click(screen.getByRole("button", {name:"Show guide"}));
-    expect(screen.getByRole("region", {name:"Work stage guide"})).toBeTruthy();
+    const region = screen.getByRole("region", {name:"Work stage guide"});
+    expect(region).toBeTruthy();
+    const manualLink = screen.getByRole("link", {name:"Open stage manual ↗"});
+    expect(manualLink.getAttribute("href")).toBe("/studio/manual/brushes");
     fireEvent.click(screen.getByRole("button", {name:"Hide guide"}));
     expect(screen.queryByRole("region", {name:"Work stage guide"})).toBeNull();
   });

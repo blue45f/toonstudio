@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 
 import { STUDIO_SHORTCUT_ACTIONS, formatStudioShortcutChord } from "./studio-app-settings";
 import { buildStudioToolHelp } from "./studio-current-tool-help";
+import { HelpHubPipelineQuickGuide } from "./manual/ManualPipelineCompassSection";
+import { resolveContextualManualHref } from "./manual/manual-pipeline-compass";
 import { requestStudioCommandSearch } from "./studio-help-center-channel";
 import { STUDIO_HELP_ARTICLES, STUDIO_HELP_CATEGORY_LABELS, STUDIO_HELP_GUIDES, STUDIO_HELP_UPDATES, findStudioHelpArticle, recommendStudioHelpArticles, searchStudioHelpArticles, studioHelpText, type StudioHelpArticle, type StudioHelpLocale } from "./studio-help-knowledge";
 import { studioSearchTextMatches } from "./studio-search-text";
@@ -20,15 +22,7 @@ const LazyShortcutCustomizer = lazy(() => import("./workspace-layout/ShortcutCus
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioHelpHubDialog", ko, en);
 
-export interface StudioHelpHubDialogProps {
-  readonly open: boolean;
-  readonly initialTab: StudioHelpHubTab;
-  readonly initialQuery: string;
-  readonly toolCommandId: string | null;
-  readonly actions: StudioHelpHubActions;
-  readonly onOpenLegacySection: (section: StudioHelpCenterSection) => void;
-  readonly onClose: () => void;
-}
+export interface StudioHelpHubDialogProps { readonly open: boolean; readonly initialTab: StudioHelpHubTab; readonly initialQuery: string; readonly toolCommandId: string | null; readonly actions: StudioHelpHubActions; readonly onOpenLegacySection: (section: StudioHelpCenterSection) => void; readonly onClose: () => void; }
 
 const STORAGE_KEYS = {
   bookmarks: "toonstudio-studio-help:bookmarks:v1",
@@ -427,7 +421,10 @@ export function StudioHelpHubDialog({
     exitThen(() => requestStudioCommandSearch());
   }, [exitThen, query, rememberSearch]);
 
-  const openManual = useCallback(() => { window.open("/studio/manual", "_blank", "noopener,noreferrer"); }, []);
+  const openManual = useCallback(() => {
+    const returnPath = typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : null;
+    window.open(resolveContextualManualHref(toolCommandId, returnPath), "_blank", "noopener,noreferrer");
+  }, [toolCommandId]);
 
   const savedArticles = bookmarks
     .map((id) => findStudioHelpArticle(id))
@@ -652,6 +649,8 @@ export function StudioHelpHubDialog({
           </button>
         </div>
       </section>
+
+      <HelpHubPipelineQuickGuide />
 
       <section>
         <SectionTitle>{copy.recommended}</SectionTitle>

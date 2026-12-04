@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-import { PALETTE_PAGES, PALETTE_STUDIO_TOOLS, palettePagesForLocale } from "./command-palette-data";
+import { PALETTE_COMMANDS, PALETTE_PAGES, PALETTE_STUDIO_TOOLS, palettePagesForLocale } from "./command-palette-data";
 import { matchesCommandSearch, rankPaletteStudioTools } from "./command-palette-search";
 import { SITE_NAVIGATION_ITEMS } from "./site-navigation";
 
@@ -154,5 +154,17 @@ describe("4대 경쟁 앱 용어 → ToonStudio 기능 최상단 매칭 (AC-008)
     expect(ranked.length).toBeGreaterThan(0);
     expect(ranked[0]?.item.id).toBe(expectedToolId);
     expect(ranked[0]?.matchedAlias?.vendor).toBe(expectedVendor);
+  });
+
+  it.each([
+    ["5단계", "cmd-open-studio-manual"],
+    ["공정", "cmd-open-studio-manual"],
+    ["rights bom", "cmd-open-preflight-manual"],
+    ["슬라이서", "cmd-open-preflight-manual"],
+  ])("명령 팔레트에서 '%s' 검색 시 %s 공정 가이드 명령이 매칭된다", (query, commandId) => {
+    const matched = PALETTE_COMMANDS.filter((cmd) =>
+      matchesCommandSearch(cmd.title, query, cmd.keywords, cmd.subtitle),
+    );
+    expect(matched.map((cmd) => cmd.id)).toContain(commandId);
   });
 });

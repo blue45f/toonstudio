@@ -413,6 +413,19 @@ export const STUDIO_HELP_GUIDES: readonly StudioHelpGuide[] = Object.freeze([
     ],
   },
   {
+    id: "three-stage-bridge",
+    title: text("3D 스테이지 4단계 (배치→포즈→카메라→선화)", "4-stage 3D workflow (Build → Pose → Shot → Live Ink)"),
+    summary: text("Build → Pose → Shot → Live Ink 4단계 순서로 까다로운 원근과 인물 구도를 빠르게 고정해요.", "Lock perspective and character framing via Build → Pose → Shot → Live Ink."),
+    outcome: text("인물 눈높이와 맞춘 비파괴 3D 배경 선화 레이어", "Non-destructive 3D line-art guide aligned to character eye level"),
+    minutes: 20,
+    steps: [
+      { id: "build", articleId: "assets-reference-3d", label: text("1. Build — 3D 공간 배치·라이선스 확인", "1. Build — Assemble 3D set & verify rights") },
+      { id: "pose", articleId: "select-transform-safely", label: text("2. Pose — 캐릭터 마네킹 비례·관절 포즈 조정", "2. Pose — Adjust character proportions & pose") },
+      { id: "shot", articleId: "panels-story-flow", label: text("3. Shot — 컷 구도와 카메라 눈높이·화각 고정", "3. Shot — Lock panel framing, eye level & FOV") },
+      { id: "live-ink", articleId: "layer-workflow", label: text("4. Live Ink — 추출 선화와 인물 레이어 분리·잠금", "4. Live Ink — Separate & lock extracted 3D lines") },
+    ],
+  },
+  {
     id: "publish-safely",
     title: text("안전하게 게시하기", "Publish safely"),
     summary: text("원본 보존, 모바일 검수, 라이선스, 출력 파일을 한 체크리스트로 묶어요.", "Combine source preservation, mobile review, licensing and output checks."),

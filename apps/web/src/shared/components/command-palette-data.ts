@@ -1,39 +1,5 @@
-import {
-  getAudioState,
-  setBgmEnabled,
-  setSfxEnabled,
-} from "@toonstudio/core/fx";
-import {
-  SlidersHorizontal,
-  Volume2,
-  Music,
-  Copy,
-  Shuffle,
-  Trash2,
-  Paintbrush,
-  Palette,
-  Layers,
-  Type,
-  Eraser,
-  MousePointer,
-  ZoomIn,
-  Hand,
-  TrendingUp,
-  Library,
-  CalendarDays,
-  Swords,
-  Compass,
-  BarChart3,
-  Moon,
-  Film,
-  Store,
-  HelpCircle,
-  MessageSquare,
-  Star,
-  FileCode,
-  Sliders,
-  Pipette,
-} from "lucide-react";
+import { getAudioState, setBgmEnabled, setSfxEnabled } from "@toonstudio/core/fx";
+import { SlidersHorizontal, Volume2, Music, Copy, Shuffle, Trash2, Paintbrush, Palette, Layers, Type, Eraser, MousePointer, ZoomIn, Hand, TrendingUp, Library, CalendarDays, Swords, Compass, BarChart3, Moon, Film, Store, HelpCircle, MessageSquare, Star, FileCode, Sliders, Pipette } from "lucide-react";
 
 import type { PaletteCommand, PalettePage, PaletteStudioTool, PaletteMode } from "./command-palette-types";
 import { COMPETITOR_PALETTE_STUDIO_TOOLS, EXISTING_TOOL_COMPETITOR_ALIASES, EXISTING_TOOL_STUDIO_COMMAND_IDS } from "./command-palette-competitor-aliases";
@@ -253,6 +219,8 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
       ctx.router.push("/market/fit");
     },
   },
+  { id: "cmd-open-studio-manual", title: "5단계 제작 공정 매뉴얼 열기", subtitle: "콘티·3D·작화·식자·출고 단계별 체크리스트와 조작 설명서", category: "studio", icon: HelpCircle, keywords: ["매뉴얼", "공정", "작업 순서", "사용법", "설명서", "가이드", "5단계", "manual", "workflow", "guide"], description: "처음 한 컷부터 3D 배경 선화 추출, 말풍선 식자, 상업 출고 권리 점검까지 5단계 공정 매뉴얼을 열어요.", action: (ctx) => { ctx.playSfx("pop"); ctx.closePalette(); ctx.router.push("/studio/manual"); } },
+  { id: "cmd-open-preflight-manual", title: "출고 전 규격 분할·권리(Rights BOM) 가이드", subtitle: "연재처별 가로 폭·분할 안전선·상업 라이선스 점검 기준", category: "studio", icon: Layers, keywords: ["프리플라이트", "권리 원장", "rights bom", "슬라이서", "출고 가이드", "상업 이용", "preflight", "export guide"], description: "출고 직전 모바일 가독성, 말풍선 잘림 방지 분할, 상업 출고 권리 확인표 점검 순서를 바로 열어요.", action: (ctx) => { ctx.playSfx("pop"); ctx.closePalette(); ctx.router.push("/studio/manual/export#platform-slicer-rights-bom"); } },
   {
     id: "cmd-clear-history",
     title: "최근 검색 기록 전체 삭제",

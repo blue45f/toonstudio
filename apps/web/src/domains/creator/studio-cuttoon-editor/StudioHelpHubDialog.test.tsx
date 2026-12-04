@@ -58,6 +58,27 @@ describe("StudioHelpHubDialog", () => {
     );
   });
 
+  it("exposes the 5-stage production manual strip on home, contextual manual deep-link, and 3D 4-stage learning path", () => {
+    const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+    try {
+      renderHub({ toolCommandId: "tool.fill" });
+      const stageSection = screen.getByLabelText("5단계 제작 공정 빠른 안내");
+      const stageLinks = stageSection.querySelectorAll("a");
+      expect(stageLinks).toHaveLength(5);
+      expect(stageLinks[0]?.getAttribute("href")).toBe("/studio/manual/episode-flow");
+      expect(stageLinks[4]?.getAttribute("href")).toBe("/studio/manual/export");
+
+      fireEvent.click(screen.getByRole("button", { name: "전체 매뉴얼" }));
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(String(openSpy.mock.calls[0]?.[0])).toContain("/studio/manual/selection-fill");
+
+      fireEvent.click(screen.getByRole("button", { name: "따라 배우기" }));
+      expect(screen.getByText("3D 스테이지 4단계 (배치→포즈→카메라→선화)")).toBeTruthy();
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
+
   it("closes with Escape", () => {
     const { onClose } = renderHub();
     fireEvent.keyDown(document, { key: "Escape" });

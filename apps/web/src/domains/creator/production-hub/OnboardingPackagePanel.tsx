@@ -18,6 +18,20 @@ import {
  * 초대 링크 프래그먼트가 실어 온 프리셋으로 같은 패키지를 수락 전에 열람한다.
  * 패키지 끝의 브리프 링크가 첫 작업으로 이어진다.
  */
+const ROLE_MANUAL_HREFS: Readonly<Record<ProductionRolePreset["id"], string>> = {
+  "invite-producer": "/studio/manual/export",
+  "invite-story-writer": "/studio/manual/episode-flow",
+  "invite-storyboard": "/studio/manual/episode-flow#plan-storyboard",
+  "invite-line-art": "/studio/manual/brushes",
+  "invite-color": "/studio/manual/selection-fill",
+  "invite-lettering": "/studio/manual/lettering",
+  "invite-external-reviewer": "/studio/manual/collaboration",
+};
+
+function roleManualHrefForPreset(preset: ProductionRolePreset): string {
+  return ROLE_MANUAL_HREFS[preset.id] ?? "/studio/manual/episode-flow";
+}
+
 export function OnboardingPackagePanel({
   preset,
   projectTitle,
@@ -147,6 +161,12 @@ export function OnboardingPackagePanel({
         >
           {bt("패키지 복사", "Copy package")}
         </button>
+        <Link
+          className={buttonClass({ variant: "outline", size: "sm" })}
+          to={roleManualHrefForPreset(preset)}
+        >
+          {bt("담당 공정 매뉴얼 보기", "Open stage manual")}
+        </Link>
         {copied && (
           <span role="status" className="text-xs font-bold text-accent">
             {bt("패키지를 복사했어요. 초대 링크와 함께 전달하세요.", "Package copied. Send it together with the invite link.")}

@@ -30,6 +30,7 @@ import { createStudioDrawingOptionCommandBindings, type StudioDrawingOptionActio
 import { StudioDrawingDocumentPopover, type StudioDrawingDocumentStageAction } from "./StudioDrawingDocumentPopover";
 import { studioUiDensityAllows } from "../studio-ui-density";
 import { StudioDrawingClarityMenuPopover } from "./StudioDrawingClarityMenuPopover";
+import { StudioWorkflowStageCompassPopover, type StudioHeaderWorkflowStageKey } from "./StudioWorkflowStageCompassPopover";
 import { useStudioCanvasOnlyKey } from "./use-studio-canvas-only-key";
 import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
 import {
@@ -355,6 +356,29 @@ function StudioDrawingClarityDesktopBar({
         }}>
           <span>{bt("5 검수/출고", "5 Export")}</span>
         </button>
+        <StudioWorkflowStageCompassPopover
+          activeStageKey={
+            s.exportMenuOpen
+              ? "export"
+              : s.menu === "bubble"
+                ? "lettering"
+                : s.bg3dOpen
+                  ? "bg3d"
+                  : clarity.panel === "pages"
+                    ? "story"
+                    : "draw"
+          }
+          activeToolCommandId={s.tool === "draw" ? "tool.pen" : s.menu === "bubble" ? "workflow.lettering" : undefined}
+          onActivateStage={(stageKey: StudioHeaderWorkflowStageKey, trigger: HTMLElement) => {
+            runStageViewTransition(() => {
+              if (stageKey === "story") clarity.open("pages", trigger);
+              else if (stageKey === "bg3d") s.studioLeftToolRailHandlers?.toggleBg3dEditor?.();
+              else if (stageKey === "draw" && !drawingBlocked) s.activatePrimaryCanvasTool?.("draw", "pen");
+              else if (stageKey === "lettering") { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); }
+              else if (stageKey === "export") { onExportTrigger(trigger); s.setExportMenuOpen(true); }
+            });
+          }}
+        />
       </div> : null}
       <div className="studio-drawing-header-utility-cluster" role="group" data-studio-header-zone="utilities" aria-label={bt("빠른 검색과 미리보기", "Quick search and preview")}>
         {working ? <button type="button" data-studio-clarity-omnibox="true" data-studio-clarity-find-tools="true" className="studio-drawing-omnibox"

@@ -26,6 +26,8 @@ import { SiteLinkCard } from "./public/site-link-card";
 import { SitePageHeader } from "./public/site-page-header";
 import { SITEMAP_DIRECTORY_ENTRIES } from "./site-directory-data";
 
+import { MANUAL_PIPELINE_STAGES } from "@/domains/creator/manual/manual-pipeline-compass";
+import { manualArticleHref } from "@/domains/creator/manual/studio-manual-search";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { searchUnifiedHelpSections } from "@/shared/components/unified-search-providers";
 import { Container, Section } from "@/shared/components/section";
@@ -458,6 +460,44 @@ export function HelpCenterPage() {
           </div>
         ) : null}
       </Section>
+
+      {!searching ? (
+        <Section
+          className="mt-12 sm:mt-14"
+          title={bt("한눈에 따라가는 5단계 웹툰 완성 공정", "5-stage webtoon production roadmap")}
+          desc={bt("지금 맡은 공정 단계를 누르면 꼭 확인해야 할 체크리스트와 인앱 매뉴얼로 바로 이어져요.", "Open any stage to check its readiness steps and jump into the matching guide.")}
+        >
+          <ol
+            data-testid="help-center-pipeline-roadmap"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          >
+            {MANUAL_PIPELINE_STAGES.map((stage) => (
+              <li key={stage.id} className="flex">
+                <Link
+                  href={manualArticleHref(stage.primaryArticleId)}
+                  className="group flex min-h-11 w-full flex-col justify-between rounded-2xl border border-line bg-card/80 p-4 transition-colors motion-reduce:transition-none hover:border-accent/55 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]"
+                >
+                  <div>
+                    <span className="inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[0.6875rem] font-bold tabular-nums text-accent">
+                      {stage.stepNumber}
+                    </span>
+                    <strong className="mt-2 block text-sm font-bold text-fg group-hover:text-accent">
+                      {bt(stage.shortLabel.ko, stage.shortLabel.en)}
+                    </strong>
+                    <p className="mt-1.5 text-xs leading-relaxed text-fg-2">
+                      {bt(stage.goal.ko, stage.goal.en)}
+                    </p>
+                  </div>
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-accent">
+                    {bt("공정 가이드 보기", "Read stage guide")}
+                    <ArrowRight size={13} aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      ) : null}
 
       <Section
         className="mt-12 sm:mt-14"

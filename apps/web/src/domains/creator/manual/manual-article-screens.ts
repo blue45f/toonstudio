@@ -145,6 +145,9 @@ export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<strin
   "production-tools": {
     "cli-mcp-plugins": { href: "/integrations", label: { ko: "MCP·CLI·플러그인 연동 열기", en: "Open MCP, CLI & plugins" } },
   },
+  lettering: {
+    "ocr-localize": { href: "/studio/comic", label: { ko: "웹툰 식자·말풍선 공간 열기", en: "Open webtoon lettering workspace" } },
+  },
   export: {
     "platform-slicer-rights-bom": { href: "/studio/publish", label: { ko: "규격·권리 검수 열기", en: "Open preflight & rights check" } },
     review: { href: "/studio/publish", label: { ko: "발행 준비 열기", en: "Open publishing" } },
