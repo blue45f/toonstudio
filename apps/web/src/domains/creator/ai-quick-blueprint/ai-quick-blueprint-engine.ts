@@ -41,6 +41,25 @@ export {
   type PolishBlueprintOutcome,
 } from "./ai-quick-blueprint-handoff";
 
+export {
+  AI_BLUEPRINT_BEAT_TEMPLATES,
+  analyzeBlueprintScrollConti,
+  applyBeatTemplateToBlueprint,
+  convertCutToShowDontTell,
+  extractBlueprintElements,
+  inferShotSilhouette,
+  moveBlueprintCut,
+  removeBlueprintCut,
+  splitBlueprintCut,
+  splitOverlongBlueprintDialogues,
+  type AiBlueprintBeatTemplateId,
+  type AiBlueprintBeatTemplateSpec,
+  type BlueprintCutScrollDiagnostic,
+  type BlueprintScrollContiAudit,
+  type ContinuityElementTag,
+  type ShotSilhouetteKind,
+} from "./ai-quick-blueprint-diagnostics";
+
 export interface AiIdeaSparkPreset {
   readonly id: string;
   readonly chipKo: string;

@@ -1,11 +1,14 @@
 import {
+  BookOpen,
   Check,
   ChevronDown,
   Copy,
   Feather,
   Layers,
   Loader2,
+  PlusCircle,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -19,7 +22,6 @@ import {
   runFreeAiZeroBillAssist,
   type FreeAiModeCategoryKo,
   type FreeAiQuotaStatusSnapshot,
-  type FreeAiZeroBillAssistInput,
   type FreeAiZeroBillAssistResponse,
   type FreeAiZeroBillModeId,
 } from "@/shared/ai/free-ai-zero-bill-cascade";
@@ -27,6 +29,14 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import {
+  applyWorkbenchResultToProject,
+  canApplyFreeAiModeToProject,
+  composePromptWithStoryBible,
+  resolveProjectStoryBibleContext,
+  undoWorkbenchProjectApply,
+  type WorkbenchProjectApplyUndoToken,
+} from "./studio-ai-story-bible-bridge";
 import { StudioExportImageFacts } from "./StudioExportImageFacts";
 
 const WORKBENCH_INPUT_MAX_LENGTH = 6_000;
@@ -36,7 +46,8 @@ const LazyStudioDesignStoryAi4SuitesPanel = lazy(
 );
 
 interface SubmittedAssistResult {
-  readonly input: FreeAiZeroBillAssistInput;
+  readonly draftText: string;
+  readonly projectTitle?: string;
   readonly response: FreeAiZeroBillAssistResponse;
 }
 
@@ -55,12 +66,14 @@ const MODE_CATEGORIES: readonly FreeAiModeCategoryKo[] = [
 ];
 
 export interface StudioFreeAiAssistWorkbenchProps {
+  readonly projectId?: string;
   readonly projectTitle?: string;
   readonly initialMode?: FreeAiZeroBillModeId;
   readonly fetchImpl?: typeof fetch;
 }
 
 export function StudioFreeAiAssistWorkbench({
+  projectId,
   projectTitle,
   initialMode = "character-bible-forge",
   fetchImpl,
@@ -74,6 +87,9 @@ export function StudioFreeAiAssistWorkbench({
   const [workspaces, setWorkspaces] = useState<Partial<Record<FreeAiZeroBillModeId, ModeWorkspace>>>({});
   const [copiedResult, setCopiedResult] = useState<FreeAiZeroBillAssistResponse | null>(null);
   const [designStorySuitesOpen, setDesignStorySuitesOpen] = useState(false);
+  const [autoContextEnabled, setAutoContextEnabled] = useState(true);
+  const [undoToken, setUndoToken] = useState<WorkbenchProjectApplyUndoToken | null>(null);
+  const [projectApplyNotice, setProjectApplyNotice] = useState<string | null>(null);
   const jobsRef = useRef(new Map<FreeAiZeroBillModeId, AbortController>());
   const quotaRequest = useRef<AbortController | null>(null);
   const copyRequest = useRef<symbol | null>(null);
@@ -126,12 +142,19 @@ export function StudioFreeAiAssistWorkbench({
     .filter(([mode, state]) => mode !== selectedMode && state?.running).length;
   const previousResult = workspace?.result;
   const staleResult = previousResult !== undefined
-    && (previousResult.input.inputText !== inputText || previousResult.input.projectTitle !== projectTitle);
+    && (previousResult.draftText !== inputText || previousResult.projectTitle !== projectTitle);
   const result = !running && previousResult && !staleResult && previousResult.response.mode === selectedMode
     ? previousResult.response
     : null;
   const statusMessage = workspace?.statusMessage;
   const copied = result !== null && result === copiedResult;
+
+  const storyBibleContext = useMemo(() => {
+    if (!projectId || typeof window === "undefined") {
+      return { availableCount: 0, matchedItems: [] };
+    }
+    return resolveProjectStoryBibleContext(window.localStorage, projectId, inputText);
+  }, [projectId, inputText]);
 
   const updateMode = (mode: FreeAiZeroBillModeId, changes: Partial<ModeWorkspace>) => {
     setWorkspaces((previous) => ({ ...previous, [mode]: { ...previous[mode], ...changes } }));
@@ -143,15 +166,20 @@ export function StudioFreeAiAssistWorkbench({
     if (jobs.has(mode)) return;
     const controller = new AbortController();
     jobs.set(mode, controller);
-    const submittedInput: FreeAiZeroBillAssistInput = { mode, inputText, projectTitle };
+    const promptToSend = projectId && autoContextEnabled && storyBibleContext.matchedItems.length > 0
+      ? composePromptWithStoryBible(inputText, storyBibleContext.matchedItems, WORKBENCH_INPUT_MAX_LENGTH)
+      : inputText;
     updateMode(mode, { running: true, statusMessage: null });
+    setProjectApplyNotice(null);
     try {
       const response = await runFreeAiZeroBillAssist(
-        submittedInput,
+        { mode, inputText: promptToSend, projectTitle },
         { fetchImpl, signal: controller.signal },
       );
       if (jobs.get(mode) === controller) {
-        updateMode(mode, { result: { input: submittedInput, response } });
+        updateMode(mode, {
+          result: { draftText: inputText, projectTitle, response },
+        });
         void refreshQuota();
       }
     } catch {
@@ -191,6 +219,36 @@ export function StudioFreeAiAssistWorkbench({
     }
   };
 
+  const handleApplyToProject = () => {
+    if (!projectId || !result) return;
+    try {
+      const token = applyWorkbenchResultToProject({
+        storage: window.localStorage,
+        projectId,
+        inputText,
+        result,
+        eventTarget: window,
+      });
+      if (token) {
+        setUndoToken(token);
+        setProjectApplyNotice(token.summaryKo);
+      }
+    } catch {
+      setProjectApplyNotice("작품 기획에 반영하지 못했어요. 브라우저 저장 공간을 확인해 주세요.");
+    }
+  };
+
+  const handleUndoProjectApply = () => {
+    if (!undoToken) return;
+    try {
+      const msg = undoWorkbenchProjectApply(window.localStorage, undoToken, window);
+      setUndoToken(null);
+      setProjectApplyNotice(msg);
+    } catch {
+      setProjectApplyNotice("되돌리기를 완료하지 못했어요.");
+    }
+  };
+
   const gaugeBarClass =
     gauge.status === "cutoff-local"
       ? "bg-danger"
@@ -205,10 +263,10 @@ export function StudioFreeAiAssistWorkbench({
       className="mt-4 rounded-2xl border border-line bg-panel/80 p-4"
     >
       <div className="border-b border-line pb-3">
-        <h3 id="studio-free-ai-workbench-heading" className="text-base font-black text-fg">
+        <h3 id="studio-free-ai-workbench-heading" className="text-base font-bold text-fg">
           {bt("웹툰 창작 보조", "Webtoon creator assistant")}
         </h3>
-        <p className="mt-1 flex items-center gap-1.5 text-[0.7rem] font-extrabold text-accent">
+        <p className="mt-1 flex items-center gap-1.5 text-xs font-extrabold text-accent">
           <ShieldCheck size={14} className="shrink-0" aria-hidden="true" />
           {bt("창작자 이용료 ₩0 · 무료 경로만 사용", "Creator fee ₩0 · Free processing only")}
         </p>
@@ -244,7 +302,7 @@ export function StudioFreeAiAssistWorkbench({
             />
             할당량 새로고침
           </button>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
             <span className="font-bold text-fg">서버 일일 할당량 (안전 한도 {Math.round(quota.safetyCutoffRatio * 100)}%)</span>
             <span className="font-semibold text-fg-2">
               사용률 {gauge.utilizationPct}% · 활성 클라우드 {gauge.activeCloudCount}/{gauge.configuredCloudCount}
@@ -268,7 +326,7 @@ export function StudioFreeAiAssistWorkbench({
               <span
                 key={provider.id}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold",
+                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums",
                   provider.tier === "local-fallback"
                     ? "border-accent/35 bg-accent-soft/40 text-accent"
                     : provider.blocked
@@ -295,6 +353,59 @@ export function StudioFreeAiAssistWorkbench({
           </div>
         </div>
       </details>
+
+      {projectId ? (
+        <div
+          data-testid="free-ai-story-bible-context-bar"
+          className="mt-3 rounded-xl border border-line bg-card p-3 text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-bold text-fg [word-break:keep-all]">
+              <BookOpen size={13} className="text-accent" aria-hidden="true" />
+              스토리 바이블 · 세계관 자동 문맥 연결
+            </span>
+            <button
+              type="button"
+              aria-pressed={autoContextEnabled}
+              data-testid="free-ai-story-bible-toggle-btn"
+              onClick={() => setAutoContextEnabled((prev) => !prev)}
+              className={cn(
+                "min-h-9 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors",
+                autoContextEnabled
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line bg-panel text-fg-3",
+              )}
+            >
+              {autoContextEnabled ? "문맥 자동 주입 켜짐" : "문맥 자동 주입 꺼짐"}
+            </button>
+          </div>
+          {storyBibleContext.matchedItems.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {storyBibleContext.matchedItems.map((item) => (
+                <span
+                  key={item.id}
+                  title={item.summary}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium",
+                    item.matchedByKeyword
+                      ? "border-accent/45 bg-accent-soft/50 text-fg"
+                      : "border-line bg-panel text-fg-2",
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {item.matchedByKeyword ? (
+                    <span className="text-accent">· 키워드 감지</span>
+                  ) : null}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-1.5 text-fg-3">
+              캐릭터 시트나 세계관 설정을 등록하면 입력 문장의 인물·장소 키워드를 자동 감지해 반영해요.
+            </p>
+          )}
+        </div>
+      ) : null}
 
       <div className="mt-4 space-y-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -421,19 +532,60 @@ export function StudioFreeAiAssistWorkbench({
                 ? bt("무료 클라우드", "Free cloud processing")
                 : bt("로컬 코치", "Local coach")}
             </span>
-            <button
-              type="button"
-              onClick={() => void handleCopyResult()}
-              className={buttonClass({
-                variant: "outline",
-                size: "sm",
-                className: "min-h-11 gap-1.5",
-              })}
-            >
-              {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-              {copied ? "복사됨" : "결과 복사"}
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {projectId && canApplyFreeAiModeToProject(result.mode) ? (
+                <button
+                  type="button"
+                  data-testid="free-ai-apply-to-project-btn"
+                  onClick={handleApplyToProject}
+                  className={buttonClass({
+                    variant: "solid",
+                    size: "sm",
+                    className: "min-h-11 gap-1.5",
+                  })}
+                >
+                  <PlusCircle size={13} aria-hidden="true" />
+                  작품 기획에 사본 반영
+                </button>
+              ) : null}
+              {undoToken && undoToken.projectId === projectId ? (
+                <button
+                  type="button"
+                  data-testid="free-ai-undo-project-btn"
+                  onClick={handleUndoProjectApply}
+                  className={buttonClass({
+                    variant: "outline",
+                    size: "sm",
+                    className: "min-h-11 gap-1.5",
+                  })}
+                >
+                  <RotateCcw size={13} aria-hidden="true" />
+                  반영 되돌리기
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void handleCopyResult()}
+                className={buttonClass({
+                  variant: "outline",
+                  size: "sm",
+                  className: "min-h-11 gap-1.5",
+                })}
+              >
+                {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                {copied ? "복사됨" : "결과 복사"}
+              </button>
+            </div>
           </div>
+          {projectApplyNotice ? (
+            <p
+              role="status"
+              data-testid="free-ai-project-apply-notice"
+              className="mt-2 rounded-lg border border-accent/35 bg-accent-soft/35 px-2.5 py-1.5 font-semibold text-fg"
+            >
+              {projectApplyNotice}
+            </p>
+          ) : null}
           {result.fallbackNoticeKo ? (
             <p role="status" className="mt-2 rounded-lg bg-panel px-2.5 py-1.5 text-fg-2">
               {result.fallbackNoticeKo}
@@ -470,9 +622,9 @@ export function StudioFreeAiAssistWorkbench({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-xs font-extrabold text-fg [word-break:keep-all]">
-              디자인·스토리 AI 4대 스튜디오 랩 (Canva · Figma · Tooning · Plotr)
+              디자인·스토리 AI 4대 스튜디오 랩 (썸네일 · 다중 규격 · 오토레이아웃 · 컷툰 콘티)
             </p>
-            <p className="mt-0.5 text-[0.7rem] text-fg-3 [word-break:keep-all]">
+            <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
               썸네일·6종 규격 리플로우·오토레이아웃·4/8컷 컷툰·대본 콘티를 유료 과금 없이 바로 열어 쓸 수 있어요.
             </p>
           </div>

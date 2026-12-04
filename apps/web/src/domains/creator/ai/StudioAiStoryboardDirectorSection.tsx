@@ -3,8 +3,7 @@
  *
  * AI 슈퍼 스위트 탭 4(콘티 자동 디렉터) — 작가 그림체별 모델 바인딩·DNA 분석·화풍 블렌딩,
  * 간단한 스케치(프리셋 + 자유 드로잉 스트로크 기하 분석) 의도 결합,
- * 웹툰 스토리라인(단계별 패키지 + 1화 기승전결 4막 아크) 및 대사 추천·다국어 식자 프리뷰를
- * BYOK 수동 키 없이도 기본 동작하도록 통합 제공하는 섹션 컴포넌트.
+ * 375px 모바일 세로 스크롤 콘티 시뮬레이터, 웹툰 스토리라인 및 대사 추천·다국어 식자 프리뷰 통합 섹션.
  */
 import { Clapperboard, Compass, Globe, MessageSquareQuote, Palette, Sparkles } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
@@ -41,6 +40,7 @@ import { auditStoryboardStyleConsistency, blendArtistStyleModels, buildArtistSty
 import { browserStudioLoraJobStorage, listCompletedStudioStyleModels, loadStudioLoraJobs } from "./studio-lora-training";
 import { analyzeFreehandRoughSketchStrokes, ROUGH_SKETCH_STROKE_TEMPLATES } from "./studio-rough-sketch-analyzer";
 import { StudioAiSuiteInputNeeded, StudioCopyTextButton } from "./StudioAiSuperSuiteControls";
+import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
 import { StudioWebtoonMasterPipelineCard } from "./StudioWebtoonMasterPipelineCard";
 
 import { cn } from "@/shared/lib/utils";
@@ -223,13 +223,13 @@ export function StudioAiStoryboardDirectorSection({
       <div className={PANEL_CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1.5 text-[0.75rem] font-bold text-fg">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Palette size={14} className="text-accent" aria-hidden />
               작가 그림체별 모델 연결 & 창작 지원 모드
             </span>
             <span
               data-testid="storyboard-ai-engine-mode-badge"
-              className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[0.58rem] font-bold text-accent"
+              className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
             >
               {engineModeBadgeText}
             </span>
@@ -247,7 +247,7 @@ export function StudioAiStoryboardDirectorSection({
                 aria-pressed={creatorLevel === mode.id}
                 onClick={() => setCreatorLevel(mode.id)}
                 className={cn(
-                  "rounded-lg border px-2 py-1 text-[0.62rem] font-bold",
+                  "rounded-lg border px-2.5 py-1 text-xs font-bold",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   creatorLevel === mode.id
@@ -262,7 +262,7 @@ export function StudioAiStoryboardDirectorSection({
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-[0.68rem] font-semibold text-fg-2">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
             주 그림체 모델 (LoRA / K-웹툰 화풍)
             <select
               aria-label="그림체 모델 선택"
@@ -278,7 +278,7 @@ export function StudioAiStoryboardDirectorSection({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[0.68rem] font-semibold text-fg-2">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
             보조 화풍 블렌딩 (선택 · 7:3 믹스)
             <select
               aria-label="보조 화풍 블렌딩 선택"
@@ -294,7 +294,7 @@ export function StudioAiStoryboardDirectorSection({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[0.68rem] font-semibold text-fg-2">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
             글로벌 K-콘텐츠 연재 타깃 언어 (말풍선 여백 자동 보정)
             <select
               aria-label="글로벌 K-콘텐츠 연재 타깃 언어"
@@ -313,7 +313,7 @@ export function StudioAiStoryboardDirectorSection({
         {styleDnaProfile ? (
           <div
             data-testid="artist-style-dna-summary"
-            className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-[0.62rem] text-fg-2"
+            className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs tabular-nums text-fg-2"
           >
             <span className="font-bold text-accent">화풍 DNA 분석:</span>{" "}
             {styleDnaProfile.strokePressureCurve} · {styleDnaProfile.shadowLayering} · 권장 LoRA{" "}
@@ -326,7 +326,7 @@ export function StudioAiStoryboardDirectorSection({
       {/* 2. 웹툰 스토리라인 및 대사 생성·추천 + 1화 기승전결 4막 자동 설계 */}
       <div className={PANEL_CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 text-[0.75rem] font-bold text-fg">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <Sparkles size={14} className="text-accent" aria-hidden />
             웹툰 스토리라인 & 대사 생성·추천
           </span>
@@ -338,7 +338,7 @@ export function StudioAiStoryboardDirectorSection({
                 aria-pressed={storyGenre === g}
                 onClick={() => setStoryGenre(g)}
                 className={cn(
-                  "rounded border px-2 py-0.5 text-[0.62rem] font-bold",
+                  "rounded border px-2 py-0.5 text-xs font-bold",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   storyGenre === g
@@ -353,7 +353,7 @@ export function StudioAiStoryboardDirectorSection({
         </div>
 
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex min-w-60 flex-1 flex-col gap-1 text-[0.68rem] font-semibold text-fg-2">
+          <label className="flex min-w-60 flex-1 flex-col gap-1 text-xs font-semibold text-fg-2">
             현재 화 핵심 갈등 / 소재 키워드
             <input
               type="text"
@@ -369,7 +369,7 @@ export function StudioAiStoryboardDirectorSection({
             data-testid="generate-episode-arc-btn"
             onClick={applyFullEpisodeArc}
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-[0.65rem] font-bold text-accent hover:bg-raised",
+              "inline-flex items-center gap-1 rounded-lg border border-accent bg-accent-soft px-3 py-2 text-xs font-bold text-accent hover:bg-raised",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -378,7 +378,7 @@ export function StudioAiStoryboardDirectorSection({
           </button>
         </div>
 
-        <p className="text-[0.6rem] text-fg-3" data-testid="episode-arc-pacing-summary">
+        <p className="text-xs text-fg-3 [word-break:keep-all]" data-testid="episode-arc-pacing-summary">
           {episodeArc.pacingSummary} · 다음 화 훅: {episodeArc.nextEpisodeHook}
         </p>
 
@@ -386,20 +386,20 @@ export function StudioAiStoryboardDirectorSection({
           {storylinePackages.map((pkg) => (
             <div
               key={pkg.id}
-              className="flex flex-col justify-between gap-1.5 rounded-lg border border-line bg-card p-2.5 text-[0.65rem]"
+              className="flex flex-col justify-between gap-1.5 rounded-lg border border-line bg-card p-2.5 text-xs"
             >
               <div className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-1">
                   <span className="rounded bg-accent-soft px-1.5 py-0.5 font-bold text-accent">
                     {pkg.stageLabel} · {pkg.title}
                   </span>
-                  <span className="text-[0.6rem] text-fg-3">
+                  <span className="text-xs text-fg-3">
                     추천 스케치: {pkg.recommendedSketchPresetId}
                   </span>
                 </div>
-                <p className="font-semibold text-fg">{pkg.storylineBeat}</p>
-                <p className="text-[0.62rem] text-fg-3">지문: {pkg.stageDirection}</p>
-                <ul className="mt-0.5 flex list-none flex-col gap-0.5 border-l-2 border-accent/50 pl-2 text-[0.62rem] text-fg-2">
+                <p className="font-semibold text-fg [word-break:keep-all]">{pkg.storylineBeat}</p>
+                <p className="text-xs text-fg-3 [word-break:keep-all]">지문: {pkg.stageDirection}</p>
+                <ul className="mt-0.5 flex list-none flex-col gap-0.5 border-l-2 border-accent/50 pl-2 text-xs text-fg-2">
                   {pkg.dialogues.map((d, idx) => (
                     <li key={idx}>
                       {d.kind === "narration" ? `(나레이션) ${d.text}` : `${d.speaker}: "${d.text}"`}
@@ -411,7 +411,7 @@ export function StudioAiStoryboardDirectorSection({
                 type="button"
                 onClick={() => applyStorylinePackage(pkg)}
                 className={cn(
-                  "mt-1 inline-flex items-center justify-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 py-1 text-[0.64rem] font-bold text-accent hover:bg-raised",
+                  "mt-1 inline-flex items-center justify-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 py-1.5 text-xs font-bold text-accent hover:bg-raised",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                 )}
@@ -426,7 +426,7 @@ export function StudioAiStoryboardDirectorSection({
       {/* 3. 간단한 스케치(Rough Sketch) 구도 의도 & 자유 스트로크 기하 분석 */}
       <div className={PANEL_CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 text-[0.75rem] font-bold text-fg">
+          <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <Compass size={14} className="text-accent" aria-hidden />
             간단한 스케치 구도 의도 결합 (지문 + 스케치 하이브리드 연출)
           </span>
@@ -438,7 +438,7 @@ export function StudioAiStoryboardDirectorSection({
                 setSelectedStrokeTemplateId("");
               }}
               className={cn(
-                "rounded border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-3 hover:bg-raised",
+                "rounded border border-line bg-card px-2 py-0.5 text-xs text-fg-3 hover:bg-raised",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -472,10 +472,10 @@ export function StudioAiStoryboardDirectorSection({
                     : "border-line bg-card text-fg-2 hover:bg-raised",
                 )}
               >
-                <span className={cn("text-[0.66rem] font-bold", isSelected && "text-accent")}>
+                <span className={cn("text-xs font-bold", isSelected && "text-accent")}>
                   {preset.label}
                 </span>
-                <span className="mt-0.5 line-clamp-1 text-[0.58rem] text-fg-3">{preset.summary}</span>
+                <span className="mt-0.5 line-clamp-1 text-xs text-fg-3">{preset.summary}</span>
               </button>
             );
           })}
@@ -486,7 +486,7 @@ export function StudioAiStoryboardDirectorSection({
           role="group"
           aria-label="자유 드로잉 스케치 스트로크 템플릿"
         >
-          <span className="text-[0.62rem] font-semibold text-fg-3">드로잉 스트로크 분석:</span>
+          <span className="text-xs font-semibold text-fg-3">드로잉 스트로크 분석:</span>
           {ROUGH_SKETCH_STROKE_TEMPLATES.map((tpl) => {
             const active = selectedStrokeTemplateId === tpl.id;
             return (
@@ -499,7 +499,7 @@ export function StudioAiStoryboardDirectorSection({
                   setSelectedSketchPresetId(tpl.linkedPresetId);
                 }}
                 className={cn(
-                  "rounded border px-2 py-0.5 text-[0.6rem] font-bold",
+                  "rounded border px-2 py-0.5 text-xs font-bold",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   active
@@ -516,7 +516,7 @@ export function StudioAiStoryboardDirectorSection({
         {freehandAnalysis ? (
           <p
             data-testid="freehand-sketch-geometry-note"
-            className="rounded border border-accent/40 bg-accent-soft px-2 py-1 text-[0.6rem] font-semibold text-accent"
+            className="rounded border border-accent/40 bg-accent-soft px-2 py-1 text-xs font-semibold tabular-nums text-accent"
           >
             스트로크 기하 분석 ({freehandAnalysis.confidenceScore}% 신뢰도):{" "}
             {freehandAnalysis.geometryNote}
@@ -536,7 +536,7 @@ export function StudioAiStoryboardDirectorSection({
             type="button"
             onClick={generateFromSketchOnly}
             className={cn(
-              "shrink-0 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.64rem] font-bold text-fg hover:bg-raised",
+              "shrink-0 rounded-lg border border-line bg-card px-2.5 py-2 text-xs font-bold text-fg hover:bg-raised",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -558,7 +558,7 @@ export function StudioAiStoryboardDirectorSection({
 
       {/* 4. 대본 / 지문 입력 */}
       <div className={PANEL_CARD_CLASS}>
-        <label htmlFor={`${idPrefix}-script`} className="text-[0.75rem] font-bold text-fg">
+        <label htmlFor={`${idPrefix}-script`} className="text-xs font-bold text-fg">
           대본 / 시나리오 줄글 입력
         </label>
         <textarea
@@ -574,28 +574,36 @@ export function StudioAiStoryboardDirectorSection({
         {!scriptReady && (
           <p
             id={`${idPrefix}-script-error`}
-            className="rounded-md border border-bad/35 bg-bad/10 px-2 py-1 text-[0.65rem] font-semibold text-bad"
+            className="rounded-md border border-bad/35 bg-bad/10 px-2 py-1 text-xs font-semibold text-bad"
           >
             대본이 비어 있어요. 컷으로 나눌 문장을 한 줄 이상 적어 주세요.
           </p>
         )}
       </div>
 
+      {scriptReady ? (
+        <StudioContiScrollSimulatorStrip
+          storyboardResult={storyboardResult}
+          scriptInput={scriptInput}
+          onApplyRefinedScript={onScriptInputChange}
+        />
+      ) : null}
+
       {/* 5. 자동 생성된 컷별 콘티 */}
       {scriptReady ? (
         <div className={PANEL_CARD_CLASS}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[0.75rem] font-bold">
+            <span className="text-xs font-bold">
               자동 생성된 컷별 콘티 ({storyboardResult.totalCuts}개 컷)
             </span>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[0.65rem] text-fg-3">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-fg-3">
               <span>예상 모바일 완독: 약 {storyboardResult.estimatedEpisodeReadingSec}초</span>
               {plannedStoryboard ? (
                 <span>· 예상 캔버스 높이: {plannedStoryboard.estimatedCanvasHeightPx}px</span>
               ) : null}
               <span
                 data-testid="storyboard-style-consistency-badge"
-                className="rounded bg-accent-soft px-1.5 py-0.5 font-sans text-[0.6rem] font-bold text-accent"
+                className="rounded bg-accent-soft px-1.5 py-0.5 font-sans text-xs font-bold text-accent"
               >
                 화풍 일관성 {styleConsistencyAudit.consistencyScore}점
               </span>
@@ -635,7 +643,7 @@ export function StudioAiStoryboardDirectorSection({
               return (
                 <li
                   key={cut.cutNumber}
-                  className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5 text-[0.68rem]"
+                  className="flex flex-col gap-1.5 rounded-lg border border-line bg-card p-2.5 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <div className="flex flex-wrap items-center gap-1.5 font-bold">
@@ -645,14 +653,14 @@ export function StudioAiStoryboardDirectorSection({
                       </span>
                       <span className="rounded bg-good/10 px-1.5 py-0.5 text-good">감정: {cut.emotion}</span>
                       {cut.sketchIntentApplied ? (
-                        <span className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-[0.6rem] text-accent">
+                        <span className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs text-accent">
                           스케치 구도 반영
                         </span>
                       ) : null}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {cut.suggestedSfx && (
-                        <span className="rounded bg-accent-soft px-2 py-0.5 font-black text-accent">
+                        <span className="rounded bg-accent-soft px-2 py-0.5 font-extrabold text-accent">
                           효과음: {cut.suggestedSfx}
                         </span>
                       )}
@@ -669,7 +677,7 @@ export function StudioAiStoryboardDirectorSection({
                           type="button"
                           onClick={() => onApplyPrompt(promptToUse)}
                           className={cn(
-                            "rounded-lg border border-accent bg-accent-soft px-2 py-1 text-[0.6rem] font-bold text-accent hover:bg-raised",
+                            "rounded-lg border border-accent bg-accent-soft px-2 py-1 text-xs font-bold text-accent hover:bg-raised",
                             STUDIO_EASE,
                             STUDIO_FOCUS_RING,
                           )}
@@ -680,12 +688,12 @@ export function StudioAiStoryboardDirectorSection({
                     </div>
                   </div>
 
-                  <p className="text-fg">{cut.summary}</p>
+                  <p className="text-fg [word-break:keep-all]">{cut.summary}</p>
                   {cut.dialogue && (
                     <div className="flex flex-wrap items-center justify-between gap-1 border-l-2 border-accent pl-2">
                       <p className="font-semibold text-accent">대사: &ldquo;{cut.dialogue}&rdquo;</p>
                       {readability ? (
-                        <span className="text-[0.58rem] text-fg-3">
+                        <span className="text-xs tabular-nums text-fg-3">
                           모바일 가독성 {readability.mobileReadabilityScore}점 · 권장 말풍선{" "}
                           {readability.recommendedBubbleCount}개
                           {splitBubbles.length > 1 ? ` (${splitBubbles.join(" / ")})` : ""}
@@ -694,18 +702,18 @@ export function StudioAiStoryboardDirectorSection({
                     </div>
                   )}
                   {cut.narration && (
-                    <p className="border-l-2 border-line pl-2 text-[0.64rem] text-fg-2">
+                    <p className="border-l-2 border-line pl-2 text-xs text-fg-2">
                       나레이션: ({cut.narration})
                     </p>
                   )}
-                  <p className="text-[0.62rem] text-fg-3">배경 프롬프트: {cut.backgroundPrompt}</p>
+                  <p className="text-xs text-fg-3">배경 프롬프트: {cut.backgroundPrompt}</p>
                   {activeArtistStyle && cut.artistStylePrompt ? (
-                    <p className="font-mono text-[0.6rem] text-fg-2">
+                    <p className="font-mono text-xs text-fg-2">
                       작가 그림체 모델 프롬프트 ({activeArtistStyle.artistLabel}): {cut.artistStylePrompt}
                     </p>
                   ) : null}
                   {cut.creatorCoachingTip ? (
-                    <p className="rounded bg-raised px-2 py-1 text-[0.61rem] text-fg-2">
+                    <p className="rounded bg-raised px-2 py-1 text-xs tabular-nums text-fg-2">
                       {cut.creatorCoachingTip} (말풍선 여백{" "}
                       {Math.round((cut.reserveDialogueAreaRatio ?? 0.15) * 100)}% · 스크롤 간격{" "}
                       {cut.scrollGapAfterPx ?? 100}px)
@@ -720,18 +728,18 @@ export function StudioAiStoryboardDirectorSection({
                         setExpandedCutDialogueNum((prev) => (prev === cut.cutNumber ? null : cut.cutNumber))
                       }
                       className={cn(
-                        "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised",
+                        "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2 hover:bg-raised",
                         STUDIO_EASE,
                         STUDIO_FOCUS_RING,
                       )}
                     >
-                      <MessageSquareQuote size={11} aria-hidden />
+                      <MessageSquareQuote size={12} aria-hidden />
                       {isDialogueOpen ? "추천 대사 접기" : "이 컷 추천 대사·나레이션 보기"}
                     </button>
                   </div>
 
                   {isDialogueOpen && localDialogues.length > 0 ? (
-                    <div className="mt-1 flex flex-col gap-1.5 rounded-lg border border-line bg-raised p-2 text-[0.62rem]">
+                    <div className="mt-1 flex flex-col gap-1.5 rounded-lg border border-line bg-raised p-2 text-xs">
                       <ul className="flex list-none flex-col gap-1 p-0">
                         {localDialogues.map((cand, idx) => (
                           <li key={idx} className="flex flex-wrap items-center justify-between gap-1.5">
@@ -740,7 +748,7 @@ export function StudioAiStoryboardDirectorSection({
                               type="button"
                               onClick={() => applyDialogueCandidateToCut(cut.cutNumber, cand)}
                               className={cn(
-                                "rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.58rem] font-bold text-accent hover:bg-card",
+                                "rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent hover:bg-card",
                                 STUDIO_EASE,
                                 STUDIO_FOCUS_RING,
                               )}
@@ -753,10 +761,10 @@ export function StudioAiStoryboardDirectorSection({
                       {localizedPreviews.length > 0 ? (
                         <div
                           data-testid={`cut-global-locale-preview-${cut.cutNumber}`}
-                          className="border-t border-line pt-1.5 text-[0.58rem] text-fg-3"
+                          className="border-t border-line pt-1.5 text-xs tabular-nums text-fg-3"
                         >
                           <span className="inline-flex items-center gap-1 font-bold text-fg-2">
-                            <Globe size={10} aria-hidden /> 글로벌 K-웹툰 번역·식자 프리뷰:
+                            <Globe size={11} aria-hidden /> 글로벌 K-웹툰 번역·식자 프리뷰:
                           </span>
                           <ul className="mt-0.5 grid grid-cols-1 gap-0.5 sm:grid-cols-3">
                             {localizedPreviews

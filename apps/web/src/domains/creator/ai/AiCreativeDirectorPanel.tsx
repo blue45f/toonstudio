@@ -4,10 +4,10 @@ import {
   CircleAlert,
   Clapperboard,
   Copy,
+  FileText,
   Frame,
   Languages,
   LoaderCircle,
-  LogIn,
   RotateCcw,
   SendHorizontal,
   Sparkles,
@@ -17,9 +17,10 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
-import { userAiAutomaticExternalConnectionsForCapability, useUserAi, type UserAiTextKeyOrder } from "@/shared/ai/user-ai-store";
+import { userAiAutomaticExternalConnectionsForCapability, useUserAi } from "@/shared/ai/user-ai-store";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -43,6 +44,18 @@ import {
   type AiDirectorSuggestion,
   type AiDirectorSuggestionId,
 } from "./ai-creative-director";
+import {
+  handoffDirectorDraftToContiStudio,
+  handoffDirectorDraftToStoryLab,
+  runLunaLocalSmartCoach,
+  type LocalSmartCoachBrief,
+} from "./ai-creative-director-local-coach";
+import {
+  DirectorAnswerBody,
+  DirectorLocalCoachResultCard,
+  DirectorStatusBadge,
+  DirectorUnavailableNotice,
+} from "./AiCreativeDirectorSupportCards";
 import { AI_DIRECTOR_ANCHOR, LUNA_ART_BASE } from "./ai-studio-hub";
 import {
   applyAnswerTuningToSystemPrompt,
@@ -57,7 +70,6 @@ import {
   type StudioAiSkillId,
 } from "../studio-ai-job";
 import { AnswerTuningControls } from "./AnswerTuningControls";
-import { parseDirectorAnswer, type DirectorInline } from "./director-answer-format";
 import { StudioAiJobQueuePanel } from "./StudioAiJobQueuePanel";
 
 const SUGGESTION_ICONS: Readonly<Record<AiDirectorIcon, LucideIcon>> = {
@@ -114,23 +126,25 @@ function useStudioAiStatus() {
 
 /**
  * AI 크리에이티브 디렉터 Luna. 제안 종류를 고르고 아이디어를 적으면 실제 AI 경로(등록한 내 키 → ToonStudio AI)로 요청한다.
- * ToonStudio AI와 내 키를 모두 쓸 수 없으면 요청 버튼을 막고, 같은 일을 AI 없이 이어갈 도구로 안내한다.
+ * ToonStudio AI와 내 키를 모두 쓸 수 없으면 요청 버튼을 막고, 로컬 스마트 코치 및 직접 이어갈 도구로 안내한다.
  */
 export function AiCreativeDirectorPanel({ className }: { readonly className?: string }) {
   const bt = useBilingual("AiCreativeDirectorPanel");
   const language = useI18n((state) => state.lang);
+  const navigate = useNavigate();
   const session = useSession();
   const userAi = useUserAi();
   const aiRevision = userAi.revision;
-  // 상태 표시도 실제 요청과 같은 규칙을 따른다: 내 키가 먼저면 "내 키 먼저 사용", 하나만 고정이면 "고정: 내 키"로 적는다.
   const keyOrder = studioTextKeyOrder(userAi.configuration);
   const { probe, retry } = useStudioAiStatus();
   const [selectedId, setSelectedId] = useState<AiDirectorSuggestionId>("story-expand");
-  // 답변 조절 공통 부품 — 제출 시 시스템 프롬프트 끝에 지시문으로 붙는다(아래 submit 참고).
   const [answerTuning, setAnswerTuning] = useState<AnswerTuning>(DEFAULT_ANSWER_TUNING);
   const [idea, setIdea] = useState("");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<DirectorAnswer | null>(null);
+  const [localCoachBrief, setLocalCoachBrief] = useState<LocalSmartCoachBrief | null>(null);
+  const [localCoachBusy, setLocalCoachBusy] = useState(false);
+  const [handoffError, setHandoffError] = useState("");
   const [jobs, setJobs] = useState<readonly StudioAiJob[]>([]);
   const [error, setError] = useState("");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -156,11 +170,56 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
   const chooseSuggestion = (suggestion: AiDirectorSuggestion) => {
     setSelectedId(suggestion.id);
     setError("");
+    setHandoffError("");
     inputRef.current?.focus();
   };
 
   const cancel = () => {
     pending.current?.abort();
+  };
+
+  const runLocalCoach = async () => {
+    if (localCoachBusy) return;
+    const sourceIdea = trimmedIdea || bt(selected.example.ko, selected.example.en);
+    if (!trimmedIdea) {
+      setIdea(sourceIdea);
+    }
+    setLocalCoachBusy(true);
+    setHandoffError("");
+    try {
+      const brief = await runLunaLocalSmartCoach(selected.id, sourceIdea);
+      setLocalCoachBrief(brief);
+    } finally {
+      setLocalCoachBusy(false);
+    }
+  };
+
+  const handleHandoffStoryLab = (content: string) => {
+    setHandoffError("");
+    const href = handoffDirectorDraftToStoryLab({
+      idea: trimmedIdea,
+      answerContent: content,
+      language,
+    });
+    navigate(href);
+  };
+
+  const handleHandoffContiStudio = (content: string) => {
+    setHandoffError("");
+    try {
+      const href = handoffDirectorDraftToContiStudio({
+        idea: trimmedIdea,
+        answerContent: content,
+        language,
+      });
+      navigate(href);
+    } catch (cause) {
+      setHandoffError(
+        cause instanceof Error
+          ? cause.message
+          : bt("콘티 프로젝트를 열지 못했어요.", "Could not open the storyboard project."),
+      );
+    }
   };
 
   const submit = async (event?: FormEvent) => {
@@ -206,7 +265,6 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
       const result = await completeStudioServerText({
         task: request.task,
         promptVersion: 1,
-        // 조절 지시문을 마지막에 붙여 기존 분량 지시("stay under 250 words")보다 우선하게 한다.
         system: applyAnswerTuningToSystemPrompt(request.system, answerTuning),
         user: request.user,
         operationId: jobId,
@@ -265,6 +323,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
       void submit();
@@ -274,11 +333,11 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
     }
   };
 
-  const copyAnswer = async () => {
-    if (!answer) return;
+  const copyAnswer = async (text = answer?.content) => {
+    if (!text) return;
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
-      await navigator.clipboard.writeText(answer.content);
+      await navigator.clipboard.writeText(text);
       setCopyState("copied");
     } catch {
       setCopyState("failed");
@@ -324,6 +383,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
       : bt("지금은 AI 연결이 준비되지 않았어요. 할 일을 고르면 바로 쓸 수 있는 도구로 안내할게요.", "AI isn't connected right now. Pick a task and I'll point you to a tool you can use today.");
 
   const answerSuggestion = answer ? findAiDirectorSuggestion(answer.suggestionId) : undefined;
+  const localCoachSuggestion = localCoachBrief ? findAiDirectorSuggestion(localCoachBrief.suggestionId) : undefined;
 
   return (
     <section
@@ -350,7 +410,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
             />
           </div>
           <div className="min-w-0 rounded-2xl border border-accent/35 bg-card/90 p-3.5 shadow-lg">
-            <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-black text-fg">
+            <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-fg">
               <Sparkles size={14} className="self-center text-accent" aria-hidden="true" />
               Luna
               <span className="text-xs font-semibold text-fg-3 [word-break:keep-all]">{bt("AI 창작 디렉터", "AI Creative Director")}</span>
@@ -363,14 +423,13 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-bold tracking-wide text-accent">{bt("AI 창작 디렉터 루나", "AI Creative Director")}</p>
-              <h2 id={`${formId}-title`} className="mt-1 text-2xl font-black tracking-[-0.03em] text-fg [text-wrap:balance] [word-break:keep-all] sm:text-[1.75rem]">
+              <h2 id={`${formId}-title`} className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-fg [text-wrap:balance] [word-break:keep-all] sm:text-[1.75rem]">
                 {bt("무엇을 함께 만들까요?", "What shall we make together?")}
               </h2>
             </div>
             <DirectorStatusBadge
               availability={availability.state}
               keyOrder={keyOrder}
-              // 내 키가 먼저 답하거나(먼저 사용) 내 키만 쓰면(고정) 서버 모델을 내세우지 않는다.
               model={availability.state === "server" && (keyOrder === "after" || keyOrder === "none") ? availability.model : ""}
             />
           </div>
@@ -443,7 +502,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                     <WandSparkles size={14} aria-hidden="true" />
                     {bt("예시 넣기", "Use example")}
                   </button>
-                  <span id={`${formId}-hint`} className="text-xs text-fg-3">
+                  <span id={`${formId}-hint`} className="text-xs tabular-nums text-fg-3">
                     {bt("Ctrl/⌘ + Enter로 보내기", "Ctrl/⌘ + Enter to send")} · {idea.length}/{AI_DIRECTOR_INPUT_LIMIT}
                   </span>
                 </div>
@@ -460,7 +519,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                   <button
                     type="submit"
                     disabled={!availability.canSubmit || !trimmedIdea}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-black text-on-accent shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-extrabold text-on-accent shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <SendHorizontal size={16} aria-hidden="true" />
                     {bt("루나에게 요청", "Ask Luna")}
@@ -474,6 +533,8 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
             <DirectorUnavailableNotice
               state={availability.state}
               suggestion={selected}
+              localCoachBusy={localCoachBusy}
+              onRunLocalCoach={() => void runLocalCoach()}
               onRetry={retry}
             />
           ) : null}
@@ -508,11 +569,17 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
             </div>
           ) : null}
 
+          {handoffError ? (
+            <p role="alert" className="mt-3 text-xs font-semibold text-bad">
+              {handoffError}
+            </p>
+          ) : null}
+
           {answer && answerSuggestion ? (
             <article aria-labelledby={`${formId}-answer`} className="mt-4 rounded-2xl border border-accent/40 bg-card p-4 shadow-sm">
               <header className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h3 id={`${formId}-answer`} className="text-base font-black text-fg">
+                  <h3 id={`${formId}-answer`} className="text-base font-extrabold text-fg">
                     {bt(`루나의 제안 · ${answerSuggestion.title.ko}`, `Luna's suggestions · ${answerSuggestion.title.en}`)}
                   </h3>
                   <p className="mt-1 text-xs text-fg-3">
@@ -524,7 +591,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => void copyAnswer()}
+                  onClick={() => void copyAnswer(answer.content)}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <Copy size={14} aria-hidden="true" />
@@ -538,6 +605,24 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                 >
                   <RotateCcw size={14} aria-hidden="true" />
                   {bt("다시 요청", "Ask again")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="luna-handoff-storylab-btn"
+                  onClick={() => handleHandoffStoryLab(answer.content)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg hover:border-accent/50"
+                >
+                  <FileText size={14} aria-hidden="true" />
+                  {bt("스토리 연구실에 채우기", "Send to Story Lab")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="luna-handoff-conti-studio-btn"
+                  onClick={() => handleHandoffContiStudio(answer.content)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent hover:opacity-90"
+                >
+                  <Clapperboard size={14} aria-hidden="true" />
+                  {bt("6컷 콘티 프로젝트로 열기", "Open as 6-Panel Conti")}
                 </button>
                 <Link
                   href={answerSuggestion.tool.href}
@@ -555,6 +640,15 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                 </span>
               </div>
             </article>
+          ) : null}
+
+          {localCoachBrief && localCoachSuggestion ? (
+            <DirectorLocalCoachResultCard
+              brief={localCoachBrief}
+              onCopy={(markdown) => void copyAnswer(markdown)}
+              onHandoffStoryLab={handleHandoffStoryLab}
+              onHandoffContiStudio={handleHandoffContiStudio}
+            />
           ) : null}
 
           {applyCopyFailed ? (
@@ -598,115 +692,5 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
         </div>
       </div>
     </section>
-  );
-}
-
-function InlineText({ parts }: { readonly parts: readonly DirectorInline[] }) {
-  return <>{parts.map((part, index) => part.strong ? <strong key={index} className="font-bold text-fg">{part.text}</strong> : <span key={index}>{part.text}</span>)}</>;
-}
-
-/** 답변의 제목·목록·굵게만 화면 요소로 바꾼다. HTML은 해석하지 않는다. */
-function DirectorAnswerBody({ content }: { readonly content: string }) {
-  const blocks = parseDirectorAnswer(content);
-  return (
-    <div className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto overscroll-contain break-words rounded-xl bg-panel/70 p-4 text-sm leading-7 text-fg-2">
-      {blocks.map((block, index) => {
-        if (block.kind === "heading") {
-          return <h4 key={index} className="pt-1 text-sm font-black text-fg first:pt-0"><InlineText parts={block.inline} /></h4>;
-        }
-        if (block.kind === "list") {
-          const ListTag = block.ordered ? "ol" : "ul";
-          return (
-            <ListTag key={index} className={cn("space-y-1 pl-5", block.ordered ? "list-decimal" : "list-disc marker:text-accent")}>
-              {block.items.map((item, itemIndex) => <li key={itemIndex}><InlineText parts={item} /></li>)}
-            </ListTag>
-          );
-        }
-        return <p key={index}><InlineText parts={block.inline} /></p>;
-      })}
-    </div>
-  );
-}
-
-function DirectorStatusBadge({ availability, keyOrder, model }: {
-  readonly availability: string;
-  readonly keyOrder: UserAiTextKeyOrder;
-  readonly model: string;
-}) {
-  const bt = useBilingual("AiCreativeDirectorPanel.status");
-  const label = availability === "server"
-    ? keyOrder === "fixed"
-      ? bt("고정: 내 키", "Fixed: your key")
-      : keyOrder === "first"
-        ? bt("내 키 먼저 사용", "Your key first")
-        : bt("ToonStudio AI 연결됨", "ToonStudio AI connected")
-    : availability === "personal"
-      ? bt("내 키로 요청", "Using your key")
-      : availability === "login"
-        ? bt("로그인하면 사용 가능", "Sign in to use")
-        : availability === "checking"
-          ? bt("연결 확인 중", "Checking connection")
-          : bt("AI 연결 필요", "AI not connected");
-  const ready = availability === "server" || availability === "personal";
-  return (
-    <span
-      title={model || undefined}
-      className={cn(
-        "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold",
-        ready ? "border-good/45 bg-good/12 text-fg" : availability === "checking" ? "border-line bg-raised text-fg-2" : "border-warn/45 bg-warn/12 text-fg",
-      )}
-    >
-      <span aria-hidden="true" className={cn("size-2 rounded-full", ready ? "bg-good" : availability === "checking" ? "bg-fg-3" : "bg-warn")} />
-      {label}
-    </span>
-  );
-}
-
-function DirectorUnavailableNotice({
-  state,
-  suggestion,
-  onRetry,
-}: {
-  readonly state: "login" | "unavailable";
-  readonly suggestion: AiDirectorSuggestion;
-  readonly onRetry: () => void;
-}) {
-  const bt = useBilingual("AiCreativeDirectorPanel.unavailable");
-  return (
-    <div role="status" className="mt-4 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm leading-6">
-      <p className="font-black text-fg">
-        {state === "login"
-          ? bt("로그인하면 자동 무료 AI로 바로 요청할 수 있어요.", "Sign in to ask with the free AI pool.")
-          : bt("지금은 AI 연결이 준비되지 않아 요청을 보낼 수 없어요.", "AI isn't connected, so requests can't be sent right now.")}
-      </p>
-      <p className="mt-1 text-xs leading-5 text-fg-2">
-        {state === "login"
-          ? bt("로그인하지 않으려면 AI 설정에서 개인 무료 API 키를 연결하세요. 입력한 내용은 그대로 남아 있어요.", "Prefer not to sign in? Connect a personal free API key in AI settings. Your text stays here.")
-          : bt("자동 무료 AI 서버에 연결하지 못했고 연결된 개인 무료 키도 없어요. 예시 답변을 지어내지 않고, 같은 일을 직접 할 수 있는 도구를 안내해요.", "We couldn't reach the free AI server and no personal free key is connected. Instead of inventing an answer, here is a tool for the same job.")}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {state === "login" ? (
-          <Link href="/auth/login" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-black text-on-accent">
-            <LogIn size={14} aria-hidden="true" />
-            {bt("로그인", "Sign in")}
-          </Link>
-        ) : null}
-        <Link href="/settings/ai" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:text-fg">
-          {bt("내 무료 키 연결", "Connect a free key")}
-        </Link>
-        <Link href={suggestion.tool.href} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-accent/40 bg-card px-3 text-xs font-bold text-accent hover:bg-accent-soft">
-          {bt(suggestion.tool.label.ko, suggestion.tool.label.en)}
-          <ChevronRight size={14} aria-hidden="true" />
-        </Link>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <RotateCcw size={14} aria-hidden="true" />
-          {bt("연결 다시 확인", "Check again")}
-        </button>
-      </div>
-    </div>
   );
 }
