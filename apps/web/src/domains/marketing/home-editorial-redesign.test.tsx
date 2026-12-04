@@ -109,3 +109,13 @@ describe("공개 홈 네 밴드 재구성 회귀 계약", () => {
     expect(extractOklchHues(withoutFrozenArtOn).filter((hue) => hue >= 270 && hue <= 320)).toEqual([]);
   });
 });
+
+it("제품 미리보기는 실제 제품 투어 캡처만, 설치·동작 없이 지연 표시한다", () => {
+  const source = readFileSync(BAND_TSX[2], "utf8");
+  const paths = [...source.matchAll(/image: "([^"]+\.png)"/gu)].map((match) => match[1]);
+  expect(paths).toEqual(["03-draw.png", "07-production.png", "09-publish.png"]);
+  for (const path of paths) expect(existsSync(`apps/web/public/brand/product-tour/${path}`)).toBe(true);
+  expect(source).toContain("툰스튜디오 실제 작업 화면");
+  expect(source).toContain('width={1440} height={1000} loading="lazy" decoding="async"');
+  expect(source).not.toMatch(/<video|<canvas|<iframe|useEffect|IntersectionObserver/u);
+});
