@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import type { PlazaAssistantAvatar, PlazaRecruitmentParty } from "./mmorpg-plaza-matching";
+import { PlazaBoardBridgeStrip } from "./plaza/PlazaBoardBridgeStrip";
 import { PlazaClassBoardSheet } from "./plaza/PlazaClassBoardSheet";
 import { PlazaContextPane } from "./plaza/PlazaContextPane";
 import { PlazaPeopleTab } from "./plaza/PlazaPeopleTab";
@@ -10,6 +11,8 @@ import { PlazaPostsTab } from "./plaza/PlazaPostsTab";
 import { PlazaPresenceSheet } from "./plaza/PlazaPresenceSheet";
 import { PlazaStatusLine } from "./plaza/PlazaStatusLine";
 import { PlazaTalkTab } from "./plaza/PlazaTalkTab";
+import { PlazaStageHud } from "./plaza/avatar/PlazaStageHud";
+import { usePlazaLiveStage } from "./plaza/avatar/use-plaza-live-stage";
 import { PlazaFloorStage } from "./plaza/floor/PlazaFloorStage";
 import { availabilityCopyKey, usePlazaCopy } from "./plaza/plaza-copy";
 import { evaluatePlazaFit, matchingPersonIds, plazaAssignGate, visibleAxes } from "./plaza/plaza-fit";
@@ -17,6 +20,7 @@ import { pickPlazaPrimary } from "./plaza/plaza-primary-action";
 import { buildPlazaTalkDraft, injectedPeople, injectedPosts, readPlazaZoneFromLocation } from "./plaza/plaza-shell-helpers";
 import { resetPlazaStore, usePlazaStore } from "./plaza/plaza-store";
 import type { InviteGate, PlazaFit, ProgressStep } from "./plaza/plaza-types";
+import { usePlazaBoardBridge } from "./plaza/use-plaza-board-bridge";
 import { usePlazaData } from "./plaza/use-plaza-data";
 
 export interface MmorpgRecruitmentPlazaPanelProps {
@@ -33,9 +37,9 @@ const NO_IDS: ReadonlySet<string> = new Set();
 const NARROW = "(max-width: 1023px)";
 
 const LAYOUT_VARS = {
-  "--plaza-wb-h": "clamp(560px, calc(100dvh - var(--site-header-height, 60px) - 28px), 760px)",
-  "--plaza-stage-h": "clamp(300px, 44svh, 380px)",
-  "--plaza-stage-h-md": "clamp(300px, 46svh, 520px)",
+  "--plaza-wb-h": "clamp(620px, calc(100dvh - var(--site-header-height, 60px) - 28px), 840px)",
+  "--plaza-stage-h": "clamp(300px, 44svh, 390px)",
+  "--plaza-stage-h-md": "clamp(320px, 46svh, 520px)",
 } as CSSProperties;
 
 interface AssignResult { readonly text: string; readonly draft: string; readonly personId: string; readonly room?: string }
@@ -46,6 +50,7 @@ function matches(query: string): boolean {
 
 export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initialAvatars = NO_AVATARS, onInviteMatchedAvatar }: MmorpgRecruitmentPlazaPanelProps) {
   const data = usePlazaData();
+  const StreamBridge = (data as { readonly StreamBridge?: () => null }).StreamBridge;
   const copy = usePlazaCopy();
   const { pc, roleShort, zoneLabel } = copy;
   const ui = usePlazaStore(useShallow((s) => ({ paneTab: s.paneTab, postView: s.postView, selectedPostId: s.selectedPostId, selectedSlotId: s.selectedSlotId, assignConfirmOpen: s.assignConfirmFor !== null, sheet: s.sheet, composeZone: s.composeZone, talkHasText: s.talkHasText, exampleMode: s.exampleMode, announcement: s.announcement, walkNonce: s.walkRequest?.nonce ?? 0 })));
@@ -107,7 +112,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
       if (seenAssigned.current.has(key)) continue;
       seenAssigned.current.add(key);
       const post = posts.find((entry) => entry.postId === item.postId);
-      const slot = post?.slots.find((entry) => entry.slotId === item.slotId);
+      const slot = post?.slots.find((entry) => entry.slotId === slot.slotId);
       if (post && slot) act.announce(pc("sr.assigned", { title: post.title, role: roleShort(slot.roleCode) }));
     }
   }, [data.assignedToMe, posts, act, pc, roleShort]);
@@ -156,6 +161,25 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
     [posts, data.self, copy, startDraft],
   );
 
+  const openInterviewConservatory = useCallback(() => {
+    if (typeof window !== "undefined") {
+      window.location.assign("/team/recruiting?panel=rooms");
+    }
+  }, []);
+
+  const liveStage = usePlazaLiveStage({
+    actor: data.actor,
+    self: data.self,
+    liveness: data.liveness,
+    activeZone: startZone,
+    streamEvents: data.streamEvents,
+    onOpenInterviewRoom: openInterviewConservatory,
+    onShareFortuneToChat: (text) => startDraft(text, null, null),
+  });
+
+  // 실제 브라우저 런타임에서 SSE 다리가 마운트된 경우에만 정식 구인 게시판 공개 목록을 함께 조회한다.
+  const boardBridge = usePlazaBoardBridge(Boolean(StreamBridge) && online && data.liveness !== "down");
+
   const onAssign = useCallback(
     async (personId: string) => {
       const target = usePlazaStore.getState().assignConfirmFor;
@@ -193,11 +217,12 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
   ) : null;
 
   return (
-    <section ref={sectionRef} aria-label={pc("panel.name")} data-plaza-workbench="true" style={LAYOUT_VARS} className="flex min-w-0 scroll-mt-[var(--site-header-height,60px)] flex-col gap-2 text-fg [overflow-wrap:break-word] lg:h-[var(--plaza-wb-h)]">
+    <section ref={sectionRef} aria-label={pc("panel.name")} data-plaza-workbench="true" style={LAYOUT_VARS} className="flex min-w-0 scroll-mt-[var(--site-header-height,60px)] flex-col gap-2.5 text-fg [overflow-wrap:break-word]">
+      {typeof StreamBridge === "function" ? <StreamBridge /> : null}
       <PlazaStatusLine liveness={data.liveness} peopleCount={serverPeople} postsCount={serverPosts} asOfMs={data.asOfMs} onReload={data.reload} showExampleButton={!ui.exampleMode && !emptyStage} onExampleOn={() => act.setExampleMode(true)} onOpenClass={() => act.openSheet("class")} />
-      <div className="flex min-w-0 flex-col gap-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="flex min-w-0 flex-col gap-3 lg:grid lg:min-h-[var(--plaza-wb-h)] lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col lg:min-h-0">
-          <div data-plaza-stage-slot className="relative h-[var(--plaza-stage-h)] min-h-0 scroll-mt-[var(--site-header-height,60px)] overflow-hidden rounded-xl border border-line bg-canvas md:h-[var(--plaza-stage-h-md)] lg:h-auto lg:flex-1">
+          <div data-plaza-stage-slot className="relative h-[var(--plaza-stage-h)] min-h-[300px] scroll-mt-[var(--site-header-height,60px)] overflow-hidden rounded-xl border border-line bg-canvas md:h-[var(--plaza-stage-h-md)] lg:h-auto lg:min-h-[380px] lg:flex-1">
             <PlazaFloorStage
               people={people} posts={posts} self={data.self} liveness={data.liveness}
               selectedPostId={ui.selectedPostId} selectedSlotId={ui.selectedSlotId} matchIds={matchIds} primaryId={primaryId}
@@ -208,6 +233,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
               onComposeInZone={(zone) => { act.openComposer(zone); reveal("tabs", false); }}
               onPresenceInZone={(zone) => act.openSheet("presence", zone)}
               onExampleOn={() => act.setExampleMode(true)} streamEvents={data.streamEvents}
+              liveStage={liveStage}
             />
           </div>
           <div className="flex min-h-10 items-center justify-between gap-2 pt-1 text-sm text-fg-2 [word-break:keep-all]">
@@ -216,6 +242,23 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
               {selfStatus}
             </button>
           </div>
+          <PlazaStageHud
+            visualMode={liveStage.visualMode}
+            themeId={liveStage.themeId}
+            archetypeId={liveStage.archetypeId}
+            headline={liveStage.headline}
+            soundEnabled={liveStage.soundEnabled}
+            peerCount={liveStage.peers.length}
+            fountainBuffSecLeft={liveStage.fountainBuffSecLeft}
+            stageToast={liveStage.stageToast}
+            onChangeVisualMode={liveStage.setVisualMode}
+            onChangeTheme={liveStage.setThemeId}
+            onChangeArchetype={liveStage.setArchetypeId}
+            onApplyHeadline={liveStage.setHeadline}
+            onToggleSound={liveStage.toggleSound}
+            onTriggerEmote={liveStage.triggerEmote}
+            onSendQuickBubble={liveStage.sendQuickBubble}
+          />
         </div>
         <PlazaContextPane paneTab={ui.paneTab} onTabChange={act.setPaneTab} counts={countsKnown ? { people: serverPeople, posts: serverPosts } : null} exampleMode={ui.exampleMode} onExampleOff={() => act.setExampleMode(false)} notice={notice}>
           {ui.paneTab === "posts" ? (
@@ -227,6 +270,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
           )}
         </PlazaContextPane>
       </div>
+      <PlazaBoardBridgeStrip posts={boardBridge.posts} loaded={boardBridge.loaded} />
       <PlazaPresenceSheet open={ui.sheet === "presence"} onClose={act.closeSheet} actor={data.actor} self={data.self} liveness={data.liveness} primaryId={primaryId} initialZone={ui.composeZone} onSubmit={data.setSelf} onLeave={data.leavePlaza} />
       <PlazaClassBoardSheet open={ui.sheet === "class"} onClose={act.closeSheet} actor={data.actor} />
       <div className="sr-only" aria-live="polite" data-plaza-announcer>{ui.announcement?.text ?? ""}</div>

@@ -13,7 +13,10 @@ import { zoneOfRole } from "./plaza-guild-icons";
 import { isExamplePersonId, isExampleTrustRecord, isSeedPartyId, studioNameOrNull } from "./plaza-provenance";
 import type {
   ExtendedWebtoonRoleCode,
+  PlazaAvatarArchetypeId,
   PlazaAvailability,
+  PlazaEmoteId,
+  PlazaFacing,
   PlazaMyPostRecord,
   PlazaPerson,
   PlazaPost,
@@ -27,6 +30,25 @@ export const STALE_MS = 30 * 60_000;
 
 const ROLE_CODES: ReadonlySet<string> = new Set(DETAILED_WEBTOON_ROLES.map((role) => role.code));
 const TOOLS: ReadonlySet<string> = new Set(TOOL_ORDER);
+const ARCHETYPES: ReadonlySet<string> = new Set([
+  "line-artist",
+  "cgi-director",
+  "colorist",
+  "chief-pd",
+  "story-writer",
+  "action-mocap",
+  "sound-letterer",
+  "cat-mascot",
+]);
+const EMOTES: ReadonlySet<string> = new Set([
+  "sparkle-focus",
+  "ink-slash",
+  "coffee-cheers",
+  "heart-synergy",
+  "victory-jump",
+  "pd-stamp",
+]);
+const FACINGS: ReadonlySet<string> = new Set(["down", "left", "right", "up"]);
 
 export function isRoleCode(value: unknown): value is ExtendedWebtoonRoleCode {
   return typeof value === "string" && ROLE_CODES.has(value);
@@ -79,6 +101,14 @@ export function adaptPresence(
     }
     const tools = Array.isArray(item.tools) ? item.tools.filter(isProductionTool) : [];
     const rate = typeof item.cutRateKrw === "number" && Number.isFinite(item.cutRateKrw) && item.cutRateKrw > 0 ? item.cutRateKrw : undefined;
+    const avatarArchetype = typeof item.avatarArchetype === "string" && ARCHETYPES.has(item.avatarArchetype)
+      ? (item.avatarArchetype as PlazaAvatarArchetypeId)
+      : undefined;
+    const headline = typeof item.headline === "string" && item.headline.trim().length > 0 ? item.headline.trim() : undefined;
+    const emoteId = typeof item.emoteId === "string" && EMOTES.has(item.emoteId) ? (item.emoteId as PlazaEmoteId) : undefined;
+    const floorX = typeof item.floorX === "number" && Number.isFinite(item.floorX) ? item.floorX : undefined;
+    const floorY = typeof item.floorY === "number" && Number.isFinite(item.floorY) ? item.floorY : undefined;
+    const facing = typeof item.facing === "string" && FACINGS.has(item.facing) ? (item.facing as PlazaFacing) : undefined;
     people.push({
       id: item.userId,
       provenance: "server",
@@ -94,6 +124,12 @@ export function adaptPresence(
       secondaryRoleCodes: [],
       utcOffsetHours: undefined,
       trust: undefined,
+      ...(avatarArchetype ? { avatarArchetype } : {}),
+      ...(headline ? { headline } : {}),
+      ...(emoteId ? { emoteId } : {}),
+      ...(floorX !== undefined ? { floorX } : {}),
+      ...(floorY !== undefined ? { floorY } : {}),
+      ...(facing ? { facing } : {}),
     });
   }
   return { people, hiddenStaleCount };
@@ -150,6 +186,10 @@ export function adaptParties(raw: readonly unknown[], myPosts: readonly PlazaMyP
     if (record?.hidden) continue;
     const slots = Array.isArray(party.slots) ? party.slots.map(adaptSlot).filter((s): s is PlazaSlot => s !== null) : [];
     if (slots.length === 0) continue;
+    const collabId =
+      typeof party.collaborationPostId === "string" && party.collaborationPostId.trim().length > 0
+        ? party.collaborationPostId.trim()
+        : record?.collaborationPostId;
     posts.push({
       postId: party.partyId,
       provenance: "server",
@@ -159,6 +199,7 @@ export function adaptParties(raw: readonly unknown[], myPosts: readonly PlazaMyP
       studioName: studioNameOrNull(typeof party.studioName === "string" ? party.studioName : null),
       genre: record?.genre ?? null,
       slots,
+      ...(collabId ? { collaborationPostId: collabId } : {}),
     });
   }
   return posts;

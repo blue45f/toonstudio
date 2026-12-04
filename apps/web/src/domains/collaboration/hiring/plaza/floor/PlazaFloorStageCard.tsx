@@ -2,6 +2,8 @@
  * 무대 위 근접 카드 배치기: 엔진 스냅숏의 `cardFor`(사람 또는 칸)를 가로형 떠 있는 카드 또는 세로형 하단 띠로 그린다.
  */
 
+import { normalizeSpeakerKey } from "../avatar/plaza-avatar-catalog";
+import type { PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
 import { usePlazaStore } from "../plaza-store";
 import type { FitAxis, InviteGate, PlazaFit, PlazaPerson, PlazaPrimaryId, PlazaZoneId } from "../plaza-types";
 
@@ -11,7 +13,7 @@ import { placeCard } from "./plaza-floor-card-place";
 import type { SeatLayout } from "./plaza-floor-seats";
 import { FLOOR_SIGN_BAND, floorWorld } from "./plaza-floor-world";
 
-const EST_PERSON_CARD_H = 148;
+const EST_PERSON_CARD_H = 160;
 const EST_ZONE_CARD_H = 104;
 const TOKEN_RADIUS_PX = 24;
 
@@ -25,6 +27,7 @@ export interface PlazaFloorStageCardProps {
   readonly primaryId: PlazaPrimaryId | null;
   readonly selectedPostId: string | null;
   readonly selectedSlotId: string | null;
+  readonly liveStage?: PlazaLiveStageState;
   readonly fitFor: (personId: string) => PlazaFit | undefined;
   readonly inviteGate: (personId: string) => InviteGate;
   readonly onTalk: (personId: string) => void;
@@ -35,7 +38,7 @@ export interface PlazaFloorStageCardProps {
 }
 
 export function PlazaFloorStageCard(props: PlazaFloorStageCardProps) {
-  const { engine, snapshot, people, seats, axes, reducedMotion, primaryId, selectedPostId, selectedSlotId } = props;
+  const { engine, snapshot, people, seats, axes, reducedMotion, primaryId, selectedPostId, selectedSlotId, liveStage } = props;
   const assignConfirmFor = usePlazaStore((s) => s.assignConfirmFor);
 
   const target = snapshot.cardFor;
@@ -66,6 +69,9 @@ export function PlazaFloorStageCard(props: PlazaFloorStageCardProps) {
         assignConfirmFor.postId === selectedPostId &&
         assignConfirmFor.slotId === selectedSlotId,
     );
+    const speakerKey = normalizeSpeakerKey(person.name);
+    const bubbleText = liveStage?.speechBySpeaker.get(person.id)?.text ?? liveStage?.speechBySpeaker.get(speakerKey)?.text ?? null;
+    const emoteId = liveStage?.emotesBySpeaker.get(person.id)?.emoteId ?? liveStage?.emotesBySpeaker.get(speakerKey)?.emoteId ?? null;
 
     return (
       <PlazaPersonCard
@@ -79,6 +85,9 @@ export function PlazaFloorStageCard(props: PlazaFloorStageCardProps) {
         gate={props.inviteGate(person.id)}
         confirmOpen={confirmOpen}
         primaryId={primaryId}
+        visualMode={liveStage?.visualMode ?? "blueprint"}
+        bubbleText={bubbleText}
+        emoteId={emoteId}
         onTalk={() => props.onTalk(person.id)}
         onAssignIntent={() => {
           if (selectedPostId && selectedSlotId) {

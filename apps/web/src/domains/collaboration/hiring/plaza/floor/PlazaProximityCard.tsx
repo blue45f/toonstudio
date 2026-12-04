@@ -1,5 +1,5 @@
 /**
- * 바닥 카드: 사람 카드(말 걸기 · 자리에 넣기 → 확인 줄)와 칸 카드(빈 칸이면 두 단추, 사람이 있으면 사람 보기).
+ * 바닥 카드: 사람 카드(전신 크리에이터 아바타 · 한줄 간판 · 실시간 말풍선 · 말 걸기 · 자리에 넣기 → 확인 줄)와 칸 카드.
  * 비모달 group이라 초점을 가져가지 않는다. 카드에는 채움이 없고 확인 줄의 [넣기]만 그 순간의 주 단추다.
  * 가로형은 토큰에 붙는 떠 있는 카드(그림자 하나), 세로형은 무대 아랫단 띠(그림자 없음).
  */
@@ -9,10 +9,22 @@ import type { ReactNode } from "react";
 
 import { PlazaFitMeter } from "../PlazaFitMeter";
 import { PlazaPersonGlyph } from "../PlazaPersonGlyph";
+import { PlazaAvatarFigure } from "../avatar/PlazaAvatarFigure";
+import { resolveArchetypeForRole } from "../avatar/plaza-avatar-catalog";
 import { availabilityCopyKey, gateReasonCopyKey, usePlazaCopy, writeErrorCopyKey } from "../plaza-copy";
-import type { FitAxis, InviteGate, PlazaFit, PlazaPerson, PlazaPrimaryId, PlazaWriteError, PlazaZoneId } from "../plaza-types";
+import type {
+  FitAxis,
+  InviteGate,
+  PlazaEmoteId,
+  PlazaFit,
+  PlazaPerson,
+  PlazaPrimaryId,
+  PlazaVisualMode,
+  PlazaWriteError,
+  PlazaZoneId,
+} from "../plaza-types";
 
-export const CARD_WIDTH_PX = 240;
+export const CARD_WIDTH_PX = 252;
 const SLOW_MS = 12_000;
 const WRITE_ERRORS: readonly PlazaWriteError[] = ["slot-full", "not-found", "rejected", "server", "offline", "timeout"];
 
@@ -93,6 +105,9 @@ export interface PersonCardProps {
   readonly gate: InviteGate;
   readonly confirmOpen: boolean;
   readonly primaryId: PlazaPrimaryId | null;
+  readonly visualMode?: PlazaVisualMode;
+  readonly bubbleText?: string | null;
+  readonly emoteId?: PlazaEmoteId | null;
   readonly onTalk: () => void;
   readonly onAssignIntent: () => void;
   readonly onConfirm: () => Promise<void>;
@@ -102,7 +117,7 @@ export interface PersonCardProps {
 
 export function PlazaPersonCard(props: PersonCardProps) {
   const { pc, krw, roleShort } = usePlazaCopy();
-  const { person, gate, confirmOpen } = props;
+  const { person, gate, confirmOpen, visualMode = "blueprint", bubbleText = null, emoteId = null } = props;
   const [phase, setPhase] = useState<"idle" | "sending" | "slow" | "failed">("idle");
   const [error, setError] = useState<PlazaWriteError | null>(null);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
@@ -133,20 +148,45 @@ export function PlazaPersonCard(props: PersonCardProps) {
   const example = person.provenance === "example";
   const busy = phase === "sending" || phase === "slow";
   const primary = props.primaryId === "assign-confirm";
+  const isStudio = visualMode === "studio";
+  const archetypeId = resolveArchetypeForRole(person.roleCode, person.avatarArchetype);
+
   return (
     <CardFrame variant={props.variant} x={props.x} y={props.y} animate={props.animate} label={person.name} onEscape={confirmOpen ? props.onCancelConfirm : props.onClose}>
       {example ? <p className="w-full text-[12px] leading-4 text-fg-3">{pc("card.exampleNote")}</p> : null}
-      <div className="flex min-w-0 items-center gap-2">
-        <PlazaPersonGlyph roleCode={person.roleCode} availability={person.availability} freshness={person.freshness} kind={example ? "example" : "person"} size={28} />
-        <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-2.5">
+        {isStudio ? (
+          <PlazaAvatarFigure
+            archetypeId={archetypeId}
+            availability={person.availability}
+            freshness={person.freshness}
+            facing={person.facing ?? "down"}
+            emoteId={emoteId ?? person.emoteId ?? null}
+            kind={example ? "example" : "person"}
+            size={40}
+          />
+        ) : (
+          <PlazaPersonGlyph roleCode={person.roleCode} availability={person.availability} freshness={person.freshness} kind={example ? "example" : "person"} size={28} />
+        )}
+        <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-semibold leading-5 text-fg" data-user-content={example ? undefined : "true"}>
             {person.name}
           </p>
           <p className="text-[12px] leading-4 text-fg-2">
             {roleShort(person.roleCode)} · {pc(availabilityCopyKey(person.availability))}
           </p>
+          {person.headline ? (
+            <p className="mt-0.5 truncate text-[11px] leading-4 text-fg-3" data-user-content={example ? undefined : "true"}>
+              {person.headline}
+            </p>
+          ) : null}
         </div>
       </div>
+      {bubbleText ? (
+        <p className="w-full truncate rounded-lg border border-accent/50 bg-accent-soft px-2 py-1 text-[11px] font-medium text-fg" data-user-content="true">
+          {bubbleText}
+        </p>
+      ) : null}
       {props.fit && props.axes.length > 0 ? <PlazaFitMeter fit={props.fit} axes={props.axes} /> : null}
       {person.cutRateKrw !== undefined && person.cutRateKrw > 0 ? (
         <p className="text-[12px] leading-4 text-fg-2 tabular-nums">{pc("card.rate", { amount: krw(person.cutRateKrw) })}</p>

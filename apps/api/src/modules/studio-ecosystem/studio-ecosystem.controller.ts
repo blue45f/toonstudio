@@ -10,6 +10,7 @@ import { StudioEcosystemEventsService } from "./studio-ecosystem-events.service"
 import {
   StudioEcosystemService,
   type EcosystemCafePostAttachmentInput,
+  type PlazaAvatarFacing,
   type PlazaPresenceAvailability,
 } from "./studio-ecosystem.service";
 
@@ -91,6 +92,7 @@ export class StudioEcosystemController {
       roleCode: string;
       budgetPerCutKrw: number;
       urgent?: boolean;
+      collaborationPostId?: string;
     },
   ) {
     return this.service.createPlazaParty(body);
@@ -138,9 +140,34 @@ export class StudioEcosystemController {
       availability: PlazaPresenceAvailability;
       tools?: string[];
       cutRateKrw?: number;
+      avatarArchetype?: string;
+      headline?: string;
+      emoteId?: string;
+      floorX?: number;
+      floorY?: number;
+      facing?: PlazaAvatarFacing;
     },
   ) {
     return this.service.upsertPlazaPresence(body);
+  }
+
+  @Get("plaza/emotes")
+  listPlazaEmotes() {
+    return this.service.listPlazaEmotes();
+  }
+
+  @Post("plaza/emotes")
+  triggerPlazaEmote(
+    @Body()
+    body: {
+      senderId: string;
+      senderName: string;
+      emoteId: string;
+      zoneId?: string | null;
+      shoutoutText?: string | null;
+    },
+  ) {
+    return this.service.triggerPlazaEmote(body ?? { senderId: "guest", senderName: "", emoteId: "" });
   }
 
   @Get("cafes/posts")

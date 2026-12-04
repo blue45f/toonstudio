@@ -1,16 +1,18 @@
 /**
- * 광장 바닥 세계 레이어: 원고 칸 무늬(SVG) · 칸 간판 · 모집 쪽지 · 사람/무리 도장 · 클릭 목표 고리 · 걷는 '나'.
+ * 광장 바닥 세계 레이어: 가상 스튜디오 일러스트 배경·명소·동시 보행 피어(스튜디오 모드) · 원고 칸 무늬(SVG) · 칸 간판 · 모집 쪽지 · 사람/무리 아바타 · 클릭 목표 고리 · 걷는 '나'.
  * 바깥 상자(worldEl)의 카메라 이동과 '나'(meEl)·목표 고리(markerEl) 좌표는 엔진이 transform으로 직접 쓴다.
  */
 
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
+import { PlazaVirtualWorldLayer } from "../avatar/PlazaVirtualWorldLayer";
+import { normalizeSpeakerKey } from "../avatar/plaza-avatar-catalog";
+import { SELF_SPEAKER_KEY, type PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
 import { availabilityCopyKey, usePlazaCopy } from "../plaza-copy";
 import { PLAZA_GUILD_ICONS } from "../plaza-guild-icons";
-import type { PlazaPerson, PlazaPost, PlazaSelf, PlazaZoneId } from "../plaza-types";
+import type { PlazaFacing, PlazaPerson, PlazaPost, PlazaSelf, PlazaZoneId } from "../plaza-types";
 
 import type { PlazaFloorEngine } from "./PlazaFloorEngine";
-import { PlazaFloorPatterns } from "./PlazaFloorPatterns";
 import { CrowdToken, MeToken, NoteToken, PersonToken } from "./PlazaFloorToken";
 import { NOTE_SIGN_RESERVE_PX } from "./plaza-floor-tokens";
 import type { FloorNoteItem } from "./plaza-floor-tokens";
@@ -23,6 +25,8 @@ export interface PlazaFloorLayerProps {
   readonly world: FloorWorld;
   readonly scale: number;
   readonly zoneId: PlazaZoneId | null;
+  readonly moving?: boolean;
+  readonly facing?: PlazaFacing;
   readonly seats: SeatLayout;
   readonly notes: readonly FloorNoteItem[];
   readonly people: readonly PlazaPerson[];
@@ -32,21 +36,54 @@ export interface PlazaFloorLayerProps {
   readonly selectedPostId: string | null;
   readonly selectedSlotId: string | null;
   readonly matchIds: ReadonlySet<string>;
+  readonly liveStage?: PlazaLiveStageState;
   readonly onSelectPost: (postId: string) => void;
   readonly onFilterPeopleByZone: (zone: PlazaZoneId) => void;
   readonly onComposeInZone: (zone: PlazaZoneId) => void;
 }
 
+const EMPTY_SPEECH = new Map<string, { readonly text: string; readonly expiresAtMs: number }>();
+
 export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
-  const { engine, world, scale, zoneId, seats, notes, people, self, showLabels, selectedPostId, selectedSlotId, matchIds } = props;
-  const { pc, roleShort, zoneLabel } = usePlazaCopy();
+  const {
+    engine,
+    world,
+    scale,
+    zoneId,
+    moving = false,
+    facing = "down",
+    seats,
+    notes,
+    people,
+    posts,
+    self,
+    showLabels,
+    selectedPostId,
+    selectedSlotId,
+    matchIds,
+    liveStage,
+  } = props;
+  const copy = usePlazaCopy();
+  const { pc, zoneLabel } = copy;
 
   const worldRef = useCallback((el: HTMLDivElement | null) => engine.attachWorld(el), [engine]);
   const markerRef = useCallback((el: HTMLSpanElement | null) => engine.attachMarker(el), [engine]);
   const meRef = useCallback((el: HTMLDivElement | null) => engine.attachMe(el), [engine]);
   const tokenRef = useCallback((id: string, el: HTMLElement | null) => engine.registerToken(id, el), [engine]);
   const onPickPerson = useCallback((id: string) => engine.openPersonCard(id, "pointer", true), [engine]);
+  const noopLandmark = useCallback(() => undefined, []);
 
+  const linkedPostIds = useMemo(
+    () => new Set(posts.filter((p) => Boolean(p.collaborationPostId)).map((p) => p.postId)),
+    [posts],
+  );
+
+  const visualMode = liveStage?.visualMode ?? "blueprint";
+  const themeId = liveStage?.themeId ?? "creator-plaza";
+  const speechBySpeaker = liveStage?.speechBySpeaker ?? EMPTY_SPEECH;
+  const emotesBySpeaker = liveStage?.emotesBySpeaker;
+  const selfBubble = speechBySpeaker.get(SELF_SPEAKER_KEY)?.text ?? null;
+  const selfEmote = emotesBySpeaker?.get(SELF_SPEAKER_KEY)?.emoteId ?? null;
   const exampleTag = pc("band.example");
 
   return (
@@ -56,7 +93,16 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
       className="absolute left-0 top-0 origin-top-left will-change-transform"
       style={{ width: world.width * scale, height: world.height * scale }}
     >
-      <PlazaFloorPatterns world={world} scale={scale} activeZone={zoneId} />
+      <PlazaVirtualWorldLayer
+        world={world}
+        scale={scale}
+        activeZone={zoneId}
+        visualMode={visualMode}
+        themeId={themeId}
+        peers={liveStage?.peers ?? []}
+        speechBySpeaker={speechBySpeaker}
+        onInteractLandmark={liveStage ? liveStage.interactLandmark : noopLandmark}
+      />
 
       {world.zones.map((zone) => {
         const Icon = PLAZA_GUILD_ICONS[zone.id];
@@ -106,6 +152,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
               sync={item.sync}
               provenance={item.provenance}
               selected={selected}
+              linkedFormal={linkedPostIds.has(item.postId)}
               ariaLabel={pc("token.post", { title: item.title, open: item.open, total: item.total })}
               onPick={() => props.onSelectPost(item.postId)}
             />
@@ -149,13 +196,17 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
 
       {seats.seated.map((entry) => {
         const { person } = entry;
-        const role = roleShort(person.roleCode);
+        const role = copy.roleShort ? copy.roleShort(person.roleCode) : person.roleCode;
         const status = pc(availabilityCopyKey(person.availability));
         const ariaLabel = pc(
           person.provenance === "example" ? "token.personExample" : "token.person",
           { name: person.name, role, status },
         );
         const match = selectedSlotId ? (matchIds.has(person.id) ? "match" : "dim") : null;
+        const speakerKey = normalizeSpeakerKey(person.name);
+        const personBubble = speechBySpeaker.get(person.id)?.text ?? speechBySpeaker.get(speakerKey)?.text ?? null;
+        const personEmote = emotesBySpeaker?.get(person.id)?.emoteId ?? emotesBySpeaker?.get(speakerKey)?.emoteId ?? null;
+
         return (
           <PersonToken
             key={person.id}
@@ -167,6 +218,9 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
             exampleTag={exampleTag}
             showLabel={showLabels}
             match={match}
+            visualMode={visualMode}
+            bubbleText={personBubble}
+            emoteId={personEmote}
             onPick={onPickPerson}
             tokenRef={tokenRef}
           />
@@ -192,7 +246,19 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
         className="pointer-events-none absolute left-0 top-0 size-3.5 rounded-full border border-fg-3 opacity-0 data-[visible=true]:opacity-100"
       />
 
-      <MeToken meRef={meRef} label={pc("token.me")} roleCode={self.roleCode} />
+      <MeToken
+        meRef={meRef}
+        label={pc("token.me")}
+        roleCode={self.roleCode}
+        visualMode={visualMode}
+        archetypeId={liveStage?.archetypeId}
+        facing={facing}
+        moving={moving}
+        headline={liveStage?.headline ?? ""}
+        bubbleText={selfBubble}
+        emoteId={selfEmote}
+        auraActive={(liveStage?.fountainBuffSecLeft ?? 0) > 0}
+      />
     </div>
   );
 }
