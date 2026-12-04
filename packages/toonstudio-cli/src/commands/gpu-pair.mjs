@@ -3,7 +3,7 @@
  * `127.0.0.1` 루프백 전용 로컬 GPU·Ollama 브리지 데몬(`--serve`).
  */
 
-import { randomBytes } from "node:crypto";
+import { randomInt } from "node:crypto";
 import os from "node:os";
 import { parseArgs } from "node:util";
 
@@ -65,10 +65,9 @@ export const GPU_PAIR_HELP = `사용법:
  * 혼동 문자를 제외한 단기 페어링 코드(TS-XXXX-XXXX)를 생성한다.
  */
 export function generatePairingCode() {
-  const bytes = randomBytes(8);
   let raw = "";
   for (let i = 0; i < 8; i += 1) {
-    raw += PAIRING_ALPHABET[bytes[i] % PAIRING_ALPHABET.length];
+    raw += PAIRING_ALPHABET.charAt(randomInt(PAIRING_ALPHABET.length));
   }
   return `TS-${raw.slice(0, 4)}-${raw.slice(4, 8)}`;
 }

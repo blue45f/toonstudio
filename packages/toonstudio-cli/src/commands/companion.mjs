@@ -267,7 +267,9 @@ async function probeLocalOllama({ offline, ollamaBaseUrl, execCommand, fetchLoca
     };
   }
 
-  const tagsUrl = `${ollamaBaseUrl.replace(/\/+$/, "")}/api/tags`;
+  let baseEnd = ollamaBaseUrl.length;
+  while (baseEnd > 0 && ollamaBaseUrl.charAt(baseEnd - 1) === "/") baseEnd -= 1;
+  const tagsUrl = `${ollamaBaseUrl.slice(0, baseEnd)}/api/tags`;
   const tagsRes = await fetchLocalJson(tagsUrl, 1_200);
   if (!tagsRes.ok || !tagsRes.data || !Array.isArray(tagsRes.data.models)) {
     return {
