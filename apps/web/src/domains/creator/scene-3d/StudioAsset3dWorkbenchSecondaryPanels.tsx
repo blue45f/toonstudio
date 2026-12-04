@@ -574,7 +574,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
           className="rounded-lg border border-line/60 bg-card px-3 py-2"
         >
           <summary className="cursor-pointer font-semibold text-fg">
-            로컬호스트 DCC 브리지 (5324~5328) & 3D 프린팅 슬라이서 딥링크
+            정밀 모델러 외부 연동 & 3D 프린팅 슬라이서
           </summary>
           <div className="mt-2 grid grid-cols-1 gap-2.5 text-[0.72rem] text-fg-2 md:grid-cols-2">
             <div className="flex flex-col gap-1">

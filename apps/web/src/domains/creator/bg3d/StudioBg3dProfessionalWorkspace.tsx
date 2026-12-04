@@ -7,6 +7,7 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
 
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
@@ -234,7 +235,7 @@ export function StudioBg3dProfessionalWorkspace({
     onGroundSnap?.(snap);
     setBakeStatusMessage(
       bi(
-        `지면 접지(X)를 마쳤어요. Y를 ${snap.deltaY}m 보정해 바닥에 딱 맞췄어요`,
+        `${STUDIO_3D_ACTION_LABELS.groundToFloor}를 마쳤어요. Y를 ${snap.deltaY}m 보정해 바닥에 딱 맞췄어요`,
         `Ground snap (X) applied — deltaY ${snap.deltaY}m`,
       ),
     );
@@ -545,7 +546,7 @@ export function StudioBg3dProfessionalWorkspace({
         <button type="button" aria-expanded={toolsDrawerOpen} data-testid="studio-bg3d-mobile-more-tools-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-expanded:border-accent aria-expanded:bg-accent-soft aria-expanded:text-accent [word-break:keep-all]" onClick={() => setToolsDrawerOpen((prev) => !prev)}>{toolsDrawerOpen ? bi("단계·조명 접기", "Hide stage tools") : bi("단계·조명·배치", "Stage & lights")}</button>
         <button type="button" aria-pressed={proStagingOpen} data-testid="studio-bg3d-pro-staging-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none" onClick={() => setProStagingOpen((prev) => !prev)}>{bi("연출·조명 도구", "Staging & lights")}</button>
         <button type="button" aria-pressed={radialPieOpen} data-testid="studio-bg3d-radial-pie-btn" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none" onClick={toggleRadialPie}>{bi("3D 파이 메뉴 (Q)", "3D pie menu (Q)")}</button>
-        <div role="group" aria-label={bi("라이브 선화 미리보기 모드", "Live ink preview mode")} className="inline-flex shrink-0 items-center gap-1">
+        <div role="group" aria-label={bi(`${STUDIO_3D_ACTION_LABELS.extractLineTone} 모드`, "Live ink preview mode")} className="inline-flex shrink-0 items-center gap-1">
           {BG3D_LIVE_INK_MODE_ENTRIES.map((entry) => (
             <button
               key={entry.id}
@@ -599,7 +600,7 @@ export function StudioBg3dProfessionalWorkspace({
           <button type="button" aria-pressed={layout.inspectorVisible} className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft/50 aria-pressed:text-accent xl:inline-flex" onClick={() => togglePanel("inspector")}>{bi("속성", "Inspector")}</button>
           <button type="button" className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-accent xl:inline-flex" onClick={() => setLayout((current) => swapStudioBg3dWorkspaceDockOrder(current))}>{bi("좌우 바꾸기", "Swap sides")}</button>
           <button type="button" aria-pressed={axis180Locked} data-testid="studio-bg3d-axis180-lock-btn" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent" onClick={() => { const next = !axis180Locked; setAxis180Locked(next); setBakeStatusMessage(next ? bi("180° 리버스샷 축 잠금을 켰어요.", "180° reverse-shot axis locked.") : bi("180° 리버스샷 축 잠금을 풀었어요.", "180° reverse-shot axis unlocked.")); }}>{bi("180° 잠금", "180° lock")}</button>
-          <button type="button" data-testid="studio-bg3d-ground-snap-btn" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-fg" onClick={handleTriggerGroundSnap}>{bi("지면 접지 (X)", "Ground snap (X)")}</button>
+          <button type="button" data-testid="studio-bg3d-ground-snap-btn" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-fg" onClick={handleTriggerGroundSnap}>{bi(STUDIO_3D_ACTION_LABELS.groundToFloor, "Ground snap (X)")}</button>
           <button type="button" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-accent" onClick={() => setLayout(DEFAULT_STUDIO_BG3D_PROFESSIONAL_WORKSPACE_LAYOUT)}>{bi("기본 배치", "Reset layout")}</button>
           <Link href="/studio/new?template=webtoon&from=bg3d-cut" className="ml-auto inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none">{bi("새 웹툰 시작하기", "Start a new webtoon")}</Link>
         </div>
@@ -693,7 +694,7 @@ export function StudioBg3dProfessionalWorkspace({
                         src={captureSnapshot.shadedPassRef}
                         alt={bi("캡처된 3D 음영 프레임 미리보기", "Captured 3D shaded frame thumbnail")}
                         data-testid="studio-bg3d-shaded-pass-image"
-                        className="pointer-events-none absolute top-14 left-3 z-10 h-11 w-16 rounded-lg border border-line-strong bg-panel/90 object-cover opacity-90 shadow-md select-none"
+                        className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-10 h-11 w-16 rounded-lg border border-line-strong bg-panel/90 object-cover opacity-90 shadow-md select-none"
                         draggable={false}
                       />
                     </div>
@@ -725,7 +726,7 @@ export function StudioBg3dProfessionalWorkspace({
                 type="button"
                 data-testid="studio-bg3d-return-to-3d-btn"
                 onClick={() => handleSelectLiveInkMode("shaded-3d")}
-                className="pointer-events-auto absolute top-14 left-3 z-20 inline-flex min-h-11 items-center rounded-xl border border-accent bg-panel/95 px-3.5 text-xs font-semibold text-accent shadow-lg transition-colors hover:bg-accent hover:text-on-accent"
+                className="pointer-events-auto absolute top-2.5 left-1/2 -translate-x-1/2 z-20 inline-flex min-h-11 items-center rounded-xl border border-accent bg-panel/95 px-3.5 text-xs font-semibold text-accent shadow-lg transition-colors hover:bg-accent hover:text-on-accent"
               >
                 {bi("3D 카메라 다시 움직이기", "Move 3D camera again")}
               </button>

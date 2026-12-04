@@ -62,7 +62,7 @@ const STUDIO_ASSET3D_STUDIO_MODES: readonly { readonly id: StudioAsset3dStudioMo
   { id: "pbr", labelKo: "PBR" },
   { id: "animate", labelKo: "애니메이션" },
   { id: "export", labelKo: "내보내기" },
-  { id: "bridge", labelKo: "DCC 브리지" },
+  { id: "bridge", labelKo: "정밀 모델러 연동" },
 ];
 const STUDIO_ASSET3D_AXIS_GIZMO_DIRS: readonly { readonly axis: StudioAsset3dAxisOrientation; readonly labelKo: string }[] = [
   { axis: "+x", labelKo: "우측면" },
@@ -694,7 +694,7 @@ export function StudioAsset3dViewportHud({
                     />
                     <span className="truncate">{preset.labelKo}</span>
                   </span>
-                  <span className="shrink-0 rounded bg-[rgba(84,231,250,0.1)] px-1 py-0.5 font-mono text-[0.58rem] text-[#54e7fa]">
+                  <span className="shrink-0 rounded bg-accent-soft px-1 py-0.5 font-mono text-[0.58rem] text-accent tabular-nums">
                     {preset.defaultIntensity}x
                   </span>
                 </button>

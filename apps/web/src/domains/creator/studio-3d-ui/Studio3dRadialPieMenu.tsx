@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Compass, Layers, Magnet, Star, X } from "lucide-react";
 
 import {
@@ -51,8 +51,38 @@ export function Studio3dRadialPieMenu({
   onClose,
 }: Studio3dRadialPieMenuProps) {
   const [hoveredDirection, setHoveredDirection] = useState<PieDirection8 | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const priorFocusRef = useRef<HTMLElement | null>(null);
   const spec = useMemo(() => getRadialPieMenuSpec(menuId, favoriteIds), [menuId, favoriteIds]);
   const favoriteSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+
+  useEffect(() => {
+    if (!open) return;
+    priorFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    menuRef.current?.focus();
+    const onKeyDownCapture = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    };
+    const onPointerDownCapture = (event: globalThis.PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && menuRef.current?.contains(target)) return;
+      onClose();
+    };
+    document.addEventListener("keydown", onKeyDownCapture, true);
+    document.addEventListener("pointerdown", onPointerDownCapture, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDownCapture, true);
+      document.removeEventListener("pointerdown", onPointerDownCapture, true);
+      const returnTarget = priorFocusRef.current;
+      priorFocusRef.current = null;
+      if (returnTarget && returnTarget.isConnected && !returnTarget.closest("[inert]")) {
+        returnTarget.focus();
+      }
+    };
+  }, [open, onClose]);
 
   const itemByDirection = useMemo(() => {
     const map = new Map<PieDirection8, RadialPieActionItem>();
@@ -68,7 +98,7 @@ export function Studio3dRadialPieMenu({
   const diameter = radiusPx * 2 + 120;
   const center = diameter / 2;
 
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const localX = event.clientX - rect.left;
     const localY = event.clientY - rect.top;
@@ -84,11 +114,6 @@ export function Studio3dRadialPieMenu({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
     const digit = Number.parseInt(event.key, 10);
     if (Number.isInteger(digit) && digit >= 1 && digit <= spec.items.length) {
       event.preventDefault();
@@ -101,8 +126,10 @@ export function Studio3dRadialPieMenu({
 
   return (
     <div
+      ref={menuRef}
       role="menu"
       tabIndex={0}
+      data-studio-escape-scope="true"
       aria-label={`${spec.titleKo} 파이 메뉴 (${spec.triggerShortcutLabel})`}
       data-testid="studio-3d-radial-pie-menu"
       data-pie-menu-id={menuId}

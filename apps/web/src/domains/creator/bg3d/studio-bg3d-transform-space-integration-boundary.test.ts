@@ -1,6 +1,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { readStudioBg3dEditorSource } from "./read-studio-bg3d-editor-source";
 
 const source = readStudioBg3dEditorSource();
@@ -31,8 +32,10 @@ describe("Studio BG3D transform-space integration boundary", () => {
     expect(source).toContain(
       'aria-pressed={transformSpace === "local"}',
     );
+    expect(STUDIO_3D_ACTION_LABELS.objectAxis).toBe("객체 축");
+    expect(STUDIO_3D_ACTION_LABELS.worldAxis).toBe("공간 축");
     expect(source).toContain(
-      '{transformSpace === "local" ? "로컬 축" : "글로벌 축"}',
+      '{transformSpace === "local" ? STUDIO_3D_ACTION_LABELS.objectAxis : STUDIO_3D_ACTION_LABELS.worldAxis}',
     );
 
     const toggleStart = source.indexOf('data-testid="bg3d-transform-space-toggle"');

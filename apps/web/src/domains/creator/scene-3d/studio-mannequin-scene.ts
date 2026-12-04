@@ -13,6 +13,7 @@ import { captureStudioVrmRgba, encodeStudioVrmCapturePngDataUrl } from "../vrm/s
 import { fitStudioMannequinCameraToBounds } from "./studio-mannequin-camera-framing";
 import { resolveStudioMannequinSurfaceMode, type StudioMannequinHandState, type StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
 import { StudioMannequinWebglUnavailableError, probeStudioMannequinWebgl2Support } from "./studio-mannequin-webgl-probe";
+import { attachStudioMannequinCanvasInputListeners } from "./studio-mannequin-webgl-context";
 import { solveStudioMannequinTwoBoneIk } from "./studio-mannequin-ik";
 import {
   buildStudioMannequinSpec, clampStudioMannequinJointRotation, getStudioMannequinJointLimit,
@@ -99,6 +100,8 @@ export interface StudioMannequinSceneOptions {
   readonly onSelectJoint?: (jointId: StudioMannequinJointId | null) => void;
   readonly onCaptureCameraChange?: (camera: CompositionCameraSnapshot) => void;
   readonly onPoseEdited?: (pose: StudioMannequinPose) => void;
+  readonly onContextLost?: () => void;
+  readonly onContextRestored?: () => void;
 }
 
 /** 2인 구도의 상대 인형 — 스펙·포즈와 주인공 로컬 프레임 기준 배치(위치·요). */
@@ -361,6 +364,7 @@ export function createStudioMannequinScene(
   }
   let spec = options.initialSpec ?? buildStudioMannequinSpec(undefined);
   let disposed = false;
+  let contextLost = false;
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -632,7 +636,7 @@ export function createStudioMannequinScene(
 
   let previousCameraKey = "";
   function renderNow(): void {
-    if (disposed) return;
+    if (disposed || contextLost) return;
     if (options.onCaptureCameraChange) {
       const snapshot = readStudioMannequinCaptureCamera(activeCamera, fullBodyFramed);
       const key = JSON.stringify(snapshot);
@@ -663,7 +667,7 @@ export function createStudioMannequinScene(
   }
 
   function invalidate(): void {
-    if (disposed || pendingFrame !== 0) return;
+    if (disposed || contextLost || pendingFrame !== 0) return;
     pendingFrame = requestAnimationFrame(() => {
       pendingFrame = 0;
       renderNow();
@@ -1121,12 +1125,13 @@ export function createStudioMannequinScene(
   }
 
   renderer.domElement.style.cursor = "grab";
-  renderer.domElement.addEventListener("pointerdown", handlePointerDown);
-  renderer.domElement.addEventListener("pointermove", handlePointerMove, { passive: false });
-  renderer.domElement.addEventListener("pointerup", handlePointerUp, { passive: true });
-  renderer.domElement.addEventListener("pointercancel", handlePointerCancel, { passive: true });
-  renderer.domElement.addEventListener("lostpointercapture", handleLostPointerCapture, { passive: true });
-  renderer.domElement.addEventListener("dblclick", handleDoubleClick);
+  const disposeCanvasListeners = attachStudioMannequinCanvasInputListeners(renderer.domElement, {
+    pointerdown: handlePointerDown, pointermove: handlePointerMove, pointerup: handlePointerUp,
+    pointercancel: handlePointerCancel, lostpointercapture: handleLostPointerCapture, dblclick: handleDoubleClick,
+    onContextLostStateChange: (lost) => { contextLost = lost; },
+    cancelPendingFrame: () => { if (pendingFrame !== 0) { cancelAnimationFrame(pendingFrame); pendingFrame = 0; } },
+    invalidate, onContextLost: options.onContextLost, onContextRestored: options.onContextRestored,
+  });
 
   function clampCaptureDimensions(scale: number): { width: number; height: number } {
     const safeScale = Math.min(MAX_CAPTURE_SCALE, Math.max(MIN_CAPTURE_SCALE, scale));
@@ -1460,12 +1465,7 @@ export function createStudioMannequinScene(
         cancelAnimationFrame(pendingFrame);
         pendingFrame = 0;
       }
-      renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
-      renderer.domElement.removeEventListener("pointermove", handlePointerMove);
-      renderer.domElement.removeEventListener("pointerup", handlePointerUp);
-      renderer.domElement.removeEventListener("pointercancel", handlePointerCancel);
-      renderer.domElement.removeEventListener("lostpointercapture", handleLostPointerCapture);
-      renderer.domElement.removeEventListener("dblclick", handleDoubleClick);
+      disposeCanvasListeners();
       controls?.dispose();
       controls = null;
       partnerListener = null;

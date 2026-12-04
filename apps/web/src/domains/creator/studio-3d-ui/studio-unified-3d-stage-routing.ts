@@ -2,6 +2,8 @@
  * 통합 3D 스테이지 4단계 규약 및 기존 3D 딥링크 무손실 라우팅 계약.
  */
 
+import { STUDIO_3D_STAGE_LABELS } from "./studio-3d-terminology";
+
 /** PRODUCT.md 정본 4단계 통합 3D 스테이지 식별자. */
 export const UNIFIED_3D_STAGE_IDS = ["build", "pose", "shot", "live-ink"] as const;
 export type Unified3dStageId = (typeof UNIFIED_3D_STAGE_IDS)[number];
@@ -20,9 +22,9 @@ export const UNIFIED_3D_STAGE_SPECS: readonly Unified3dStageSpec[] = Object.free
   Object.freeze({
     id: "build",
     stepNumber: 1,
-    labelKo: "1 공간 조립",
-    shortLabelKo: "공간 조립",
-    summaryKo: "배경 세트, 가구, 벽면 컷어웨이를 배치해요.",
+    labelKo: STUDIO_3D_STAGE_LABELS.build.fullKo,
+    shortLabelKo: STUDIO_3D_STAGE_LABELS.build.shortKo,
+    summaryKo: STUDIO_3D_STAGE_LABELS.build.summaryKo,
     canonicalPath: "/studio/3d/stage?stage=build",
     legacyPathAliases: Object.freeze([
       "/studio/bg3d",
@@ -34,9 +36,9 @@ export const UNIFIED_3D_STAGE_SPECS: readonly Unified3dStageSpec[] = Object.free
   Object.freeze({
     id: "pose",
     stepNumber: 2,
-    labelKo: "2 캐릭터 포즈",
-    shortLabelKo: "캐릭터 포즈",
-    summaryKo: "캐릭터 체형, 표정, 관절 포즈와 턴테이블을 맞춰요.",
+    labelKo: STUDIO_3D_STAGE_LABELS.pose.fullKo,
+    shortLabelKo: STUDIO_3D_STAGE_LABELS.pose.shortKo,
+    summaryKo: STUDIO_3D_STAGE_LABELS.pose.summaryKo,
     canonicalPath: "/studio/3d/stage?stage=pose",
     legacyPathAliases: Object.freeze([
       "/studio/poser",
@@ -49,9 +51,9 @@ export const UNIFIED_3D_STAGE_SPECS: readonly Unified3dStageSpec[] = Object.free
   Object.freeze({
     id: "shot",
     stepNumber: 3,
-    labelKo: "3 카메라 컷",
-    shortLabelKo: "카메라 컷",
-    summaryKo: "렌즈·180도 행동선·컷 구도를 확정해요.",
+    labelKo: STUDIO_3D_STAGE_LABELS.shot.fullKo,
+    shortLabelKo: STUDIO_3D_STAGE_LABELS.shot.shortKo,
+    summaryKo: STUDIO_3D_STAGE_LABELS.shot.summaryKo,
     canonicalPath: "/studio/3d/stage?stage=shot",
     legacyPathAliases: Object.freeze([
       "/studio/3d/dcc/shot",
@@ -62,9 +64,9 @@ export const UNIFIED_3D_STAGE_SPECS: readonly Unified3dStageSpec[] = Object.free
   Object.freeze({
     id: "live-ink",
     stepNumber: 4,
-    labelKo: "4 선화 브리지",
-    shortLabelKo: "선화 브리지",
-    summaryKo: "실시간 선화·톤 분할을 확인하고 2D 원고 컷에 구워요.",
+    labelKo: STUDIO_3D_STAGE_LABELS.ink.fullKo,
+    shortLabelKo: STUDIO_3D_STAGE_LABELS.ink.shortKo,
+    summaryKo: STUDIO_3D_STAGE_LABELS.ink.summaryKo,
     canonicalPath: "/studio/3d/stage?stage=live-ink",
     legacyPathAliases: Object.freeze([
       "/studio/3d/dcc/material",

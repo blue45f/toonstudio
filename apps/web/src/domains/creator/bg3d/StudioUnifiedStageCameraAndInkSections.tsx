@@ -1,6 +1,7 @@
 "use no memo";
 import { EyeOff, PenTool, Sparkles, SunMedium } from "lucide-react";
 
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -105,7 +106,7 @@ export function StudioUnifiedStageShotSection({
               )}
             >
               <EyeOff size={13} aria-hidden />
-              {bt("앞벽 자동 투명화", "Auto Wall Cutaway")}
+              {bt(STUDIO_3D_ACTION_LABELS.autoHideWalls, "Auto Wall Cutaway")}
             </button>
           ) : null}
         </div>

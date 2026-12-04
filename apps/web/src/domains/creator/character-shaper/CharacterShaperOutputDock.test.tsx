@@ -2,12 +2,14 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode, useState } from "react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Bone, Group, Object3D, PerspectiveCamera } from "three";
 import { VRM, VRMHumanoid, VRMLookAt } from "@pixiv/three-vrm";
 import { characterFramedExportSize } from "./character-shaper-framing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmGripSettlement } from "../vrm/studio-vrm-grip-settlement";
+import { clearPendingCharacterShaperHandoff, readPendingCharacterShaperHandoff } from "../bg3d/studio-bg3d-character-handoff";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { CharacterShaperOutputDock } from "./CharacterShaperOutputDock";
 import { CharacterShaperSessionSettingsProvider } from "./CharacterShaperSessionSettingsProvider";
@@ -612,4 +614,74 @@ it("출력 설정 시트가 Escape·바깥 클릭으로 닫히면 열기 검토�
   fireEvent.pointerDown(document.body);
   expect(document.querySelector("[data-character-export-sheet]")).toBeNull();
   expect(cancelReview).toHaveBeenCalledTimes(2);
+});
+
+it("전용 3D 배경 배치 시 현재 체형 프리셋의 등신·신장을 보존해 /studio/bg3d?stage=pose로 이동한다", () => {
+  clearPendingCharacterShaperHandoff();
+  const baseBinding = makeBinding();
+  const binding = makeBinding({
+    recipe: {
+      ...baseBinding.recipe,
+      slots: { ...baseBinding.recipe.slots, body: "body-shonen-6" },
+    },
+    catalog: {
+      version: 1,
+      slots: [],
+      entries: [
+        {
+          id: "body-shonen-6",
+          slot: "body",
+          name: "shonen-6",
+          label: "6두신",
+          labelEn: "6 heads",
+          hint: "소년만화",
+          tags: ["action"],
+          keywords: ["6두신"],
+          preview: { kind: "body", headUnits: 6, shoulderWidth: 1.03, legLength: 0.99, torsoLength: 1 },
+          apply: { kind: "proportion", presetId: "shonen-6", bodyPresetId: "teen" as never },
+          requires: [],
+          exportLayer: "none",
+        },
+      ],
+    },
+  });
+
+  function LocationObserver() {
+    const location = useLocation();
+    return <output data-testid="shaper-dock-route">{`${location.pathname}${location.search}`}</output>;
+  }
+
+  render(
+    <MemoryRouter initialEntries={["/studio/character"]}>
+      <Routes>
+        <Route
+          path="*"
+          element={
+            <>
+              <LocationObserver />
+              <CharacterShaperOutputDock
+                h={makeHost()}
+                binding={binding}
+                drawer={null}
+                onOpenDrawer={vi.fn()}
+                paintActive={false}
+                onTogglePaint={vi.fn()}
+                compact={false}
+              />
+            </>
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "3D 배경에 배치" }));
+  expect(screen.getByTestId("shaper-dock-route").textContent).toBe("/studio/bg3d?stage=pose");
+  const handoff = readPendingCharacterShaperHandoff();
+  expect(handoff).toMatchObject({
+    bodyBaseId: "teen",
+    headRatio: 6,
+    metricHeightMeters: 1.67,
+  });
+  clearPendingCharacterShaperHandoff();
 });

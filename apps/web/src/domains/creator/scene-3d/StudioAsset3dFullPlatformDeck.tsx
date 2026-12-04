@@ -162,10 +162,10 @@ export function StudioAsset3dFullPlatformDeck({
           tRPC ({STUDIO_ASSET3D_TRPC_ROUTER_SUMMARY.totalProcedures}종)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="rounded-[4px] bg-[rgba(84,231,250,0.1)] px-[6px] py-[3px] text-[9px] font-semibold leading-none text-[#54e7fa]">
+          <span className="rounded-[4px] bg-accent-soft px-[6px] py-[3px] text-[9px] font-semibold leading-none text-accent">
             25 MODULES · 812K AST
           </span>
-          <span className="rounded-full bg-[#163D2F] px-2 py-0.5 text-[10px] font-semibold text-[#41D18D]">
+          <span className="rounded-full bg-good/15 px-2 py-0.5 text-[10px] font-semibold text-good">
             141 tRPC · 30 AGENT TOOLS
           </span>
         </span>

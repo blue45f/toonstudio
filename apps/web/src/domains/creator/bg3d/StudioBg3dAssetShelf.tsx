@@ -1,6 +1,7 @@
 import { Box, Camera, Check, ChevronDown, Layers, PenTool, UserRound } from "lucide-react";
 import { useState } from "react";
 
+import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import Link from "@/shared/navigation/router-link";
 import {
   translateBilingualValueForActiveLocale,
@@ -32,10 +33,10 @@ const STAGE_FLOW_STEPS: readonly {
   readonly ko: string;
   readonly en: string;
 }[] = [
-  { id: "build", icon: Box, category: "rooms", ko: "1. 공간 조립", en: "1. Build Stage" },
-  { id: "pose", icon: UserRound, category: "characters", ko: "2. 캐릭터 포즈", en: "2. Character Pose" },
-  { id: "shot", icon: Camera, category: "props", ko: "3. 카메라 컷", en: "3. Camera Shot" },
-  { id: "ink", icon: PenTool, category: "lighting", ko: "4. 선화 브리지", en: "4. Live Ink Bridge" },
+  { id: "build", icon: Box, category: "rooms", ko: STUDIO_3D_STAGE_LABELS.build.fullKo, en: "1. Build Stage" },
+  { id: "pose", icon: UserRound, category: "characters", ko: STUDIO_3D_STAGE_LABELS.pose.fullKo, en: "2. Character Pose" },
+  { id: "shot", icon: Camera, category: "props", ko: STUDIO_3D_STAGE_LABELS.shot.fullKo, en: "3. Camera Shot" },
+  { id: "ink", icon: PenTool, category: "lighting", ko: STUDIO_3D_STAGE_LABELS.ink.fullKo, en: "4. Ink & Bake" },
 ] as const;
 
 const SHELF_CATEGORIES: readonly {
@@ -55,12 +56,12 @@ const DCC_MODE_LINKS: readonly {
   readonly en: string;
   readonly href: string;
 }[] = [
-  { id: "build", ko: "DCC 빌드", en: "DCC Build", href: "/studio/3d/dcc/build" },
-  { id: "model", ko: "모델링", en: "Modeling", href: "/studio/3d/dcc/model" },
+  { id: "build", ko: "정밀 조립", en: "Precision Build", href: "/studio/3d/dcc/build" },
+  { id: "model", ko: STUDIO_3D_ACTION_LABELS.precisionModeler, en: "Precision Modeler", href: "/studio/3d/dcc/model" },
   { id: "sculpt", ko: "스컬프트", en: "Sculpt", href: "/studio/3d/dcc/sculpt" },
-  { id: "material", ko: "머티리얼", en: "Material", href: "/studio/3d/dcc/material" },
-  { id: "cad", ko: "정밀 CAD", en: "Precision CAD", href: "/studio/3d/dcc/cad" },
-  { id: "shot", ko: "카메라 샷", en: "Camera Shot", href: "/studio/3d/dcc/shot" },
+  { id: "material", ko: "재질 편집", en: "Material", href: "/studio/3d/dcc/material" },
+  { id: "cad", ko: "치수 도면", en: "Precision CAD", href: "/studio/3d/dcc/cad" },
+  { id: "shot", ko: "카메라 연출", en: "Camera Shot", href: "/studio/3d/dcc/shot" },
   { id: "companion", ko: "보조기기 컴패니언", en: "Companion Pad", href: "/studio/companion/workspace" },
   { id: "storyworld", ko: "세계관·컬러", en: "Storyworld & Color", href: "/studio/storyworld" },
 ] as const;
@@ -337,12 +338,12 @@ export function StudioBg3dAssetShelf({
       </div>
 
       <nav
-        aria-label={bi("3D 하이브리드 DCC 6대 전문 모드 및 컴패니언", "3D hybrid DCC 6 pro modes and companion")}
+        aria-label={bi("정밀 3D 모델러 및 보조 작업실", "Precision 3D modeler and companion modes")}
         data-testid="studio-bg3d-dcc-mode-bar"
         className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5"
       >
         <span className="mr-1 text-xs font-medium text-fg-3">
-          {bi("전문 DCC · 보조기기:", "Pro DCC & Companion:")}
+          {bi("정밀 편집 · 보조기기:", "Precision & Companion:")}
         </span>
         {DCC_MODE_LINKS.map((mode) => (
           <Link

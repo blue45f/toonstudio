@@ -114,6 +114,7 @@ export function StudioMannequinPoserHeaderActions({
               align="start"
               sideOffset={6}
               collisionPadding={8}
+              data-studio-escape-scope="true"
               aria-label="데생 인형 파일·공유"
               className="z-30 min-w-[13rem] rounded-xl border border-line-strong bg-panel p-1 shadow-2xl"
             >

@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { Link, useInRouterContext } from "react-router-dom";
 
 import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { useStudio3dVisualViewport } from "../studio-3d-ui/useStudio3dVisualViewport";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import "./studio-bg3d-mobile-workspace.css";
@@ -25,6 +26,7 @@ import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
+import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 import { executeShelfEntryOnHost } from "./studio-stage-actor-spawner";
 import type { StudioBg3dReadinessSnapshot } from "./studio-bg3d-readiness-state";
@@ -397,24 +399,24 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
               <Link
                 to="/studio/3d/dcc/model"
                 data-testid="bg3d-open-hybrid-dcc-link"
-                aria-label="정밀 모델러 (DCC)"
+                aria-label={STUDIO_3D_ACTION_LABELS.precisionModeler}
                 onClick={requestUserClose}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
               >
                 <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
-                <span className="hidden md:inline">정밀 모델러 (DCC)</span>
-                <span className="md:hidden">DCC</span>
+                <span className="hidden md:inline">{STUDIO_3D_ACTION_LABELS.precisionModeler}</span>
+                <span className="md:hidden">{STUDIO_3D_ACTION_LABELS.precisionModelerCompact}</span>
               </Link>
             ) : (
               <a
                 href="/studio/3d/dcc/model"
                 data-testid="bg3d-open-hybrid-dcc-link"
-                aria-label="정밀 모델러 (DCC)"
+                aria-label={STUDIO_3D_ACTION_LABELS.precisionModeler}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:px-3"
               >
                 <StudioToolArtwork tool="model" className="[--studio-tool-art-size:22px]" />
-                <span className="hidden md:inline">정밀 모델러 (DCC)</span>
-                <span className="md:hidden">DCC</span>
+                <span className="hidden md:inline">{STUDIO_3D_ACTION_LABELS.precisionModeler}</span>
+                <span className="md:hidden">{STUDIO_3D_ACTION_LABELS.precisionModelerCompact}</span>
               </a>
             )}
             <div
@@ -555,7 +557,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                     previewTimeSec: 2.8,
                   },
                 ]}
-                cta={{ label: "정밀 모델러 (DCC) 열기", href: "/studio/3d/dcc/model" }}
+                cta={{ label: STUDIO_3D_ACTION_LABELS.openPrecisionModeler, href: "/studio/3d/dcc/model" }}
                 videoSrc="/brand/page-guides/bg3d-staging.mp4"
                 posterSrc="/brand/atelier-editorial/pipeline-three-stage-transform.webp"
                 posterAlt="3D 배경 배치에서 카메라 구도 고정, 2D 컷 선화 추출로 이어지는 안내 장면"
@@ -563,6 +565,15 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
             </div>
           ) : null}
         </details>
+        {open ? (
+          <div className="shrink-0 px-3 pt-2 sm:px-5 empty:hidden">
+            <StudioBg3dWebglRecoveryNotice
+              lowQualityActive={Boolean(h.resourceRecovery?.lowQualityActive)}
+              onReopenLowQuality={h.resourceRecovery?.reopenLowQuality}
+              onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose}
+            />
+          </div>
+        ) : null}
         <div
           aria-busy={isCapturing || undefined}
           inert={isCapturing}

@@ -10,8 +10,9 @@ import {
   SlidersHorizontal,
   UserRound,
 } from "lucide-react";
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 
+import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { BakedManuscriptCutLayer, Stage3DMode } from "./studio-bg3d-live-ink-bake-bridge";
@@ -43,7 +44,7 @@ const STAGE_STEPS: readonly StageStepSpec[] = [
   {
     id: "build",
     stepNumber: 1,
-    ko: "구축",
+    ko: STUDIO_3D_STAGE_LABELS.build.shortKo,
     en: "Build",
     helperKo: "방, 배경, 소품 배치",
     helperEn: "Place rooms & props",
@@ -53,7 +54,7 @@ const STAGE_STEPS: readonly StageStepSpec[] = [
   {
     id: "pose",
     stepNumber: 2,
-    ko: "포즈",
+    ko: STUDIO_3D_STAGE_LABELS.pose.shortKo,
     en: "Pose",
     helperKo: "캐릭터 자세·배치",
     helperEn: "Pose characters",
@@ -63,7 +64,7 @@ const STAGE_STEPS: readonly StageStepSpec[] = [
   {
     id: "shot",
     stepNumber: 3,
-    ko: "촬영",
+    ko: STUDIO_3D_STAGE_LABELS.shot.shortKo,
     en: "Shot",
     helperKo: "구도, 조명, 벽 숨김",
     helperEn: "Frame, light & cutaway",
@@ -73,7 +74,7 @@ const STAGE_STEPS: readonly StageStepSpec[] = [
   {
     id: "live-ink",
     stepNumber: 4,
-    ko: "선화",
+    ko: STUDIO_3D_STAGE_LABELS.ink.shortKo,
     en: "Live Ink",
     helperKo: "실시간 선화·컷 굽기",
     helperEn: "Live Ink & bake cut",
@@ -131,6 +132,32 @@ export function StudioBg3dStageStepperBar({
 }: StudioBg3dStageStepperBarProps) {
   const copy = useBilingual("StudioBg3dStageStepperBar");
   const [cutawayPopoverOpen, setCutawayPopoverOpen] = useState(false);
+  const cutawayAnchorRef = useRef<HTMLDivElement | null>(null);
+  const cutawayTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const cutawayPopoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!cutawayPopoverOpen) return;
+    cutawayPopoverRef.current?.focus();
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setCutawayPopoverOpen(false);
+      cutawayTriggerRef.current?.focus();
+    };
+    const onPointerDownCapture = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && cutawayAnchorRef.current?.contains(target)) return;
+      setCutawayPopoverOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDownCapture, true);
+    document.addEventListener("pointerdown", onPointerDownCapture, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDownCapture, true);
+      document.removeEventListener("pointerdown", onPointerDownCapture, true);
+    };
+  }, [cutawayPopoverOpen]);
 
   const previewEvaluation = evaluateCameraWallCutaway({
     camera: heroCamera ?? { position: [0, 1.6, 5.2], target: [0, 1.2, 0] },
@@ -188,7 +215,7 @@ export function StudioBg3dStageStepperBar({
 
       {/* 우측 촬영·선화 즉시 제어: 1클릭 가림 벽 자동 숨김 + 단면 캡 상태 + 컷 굽기 완료/3D 재촬영 복원 */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <div className="relative inline-flex items-center gap-1">
+        <div ref={cutawayAnchorRef} className="relative inline-flex items-center gap-1">
           <button
             type="button"
             aria-pressed={wallCutawayConfig.enabled}
@@ -214,7 +241,7 @@ export function StudioBg3dStageStepperBar({
             ) : (
               <EyeOff size={14} className="shrink-0 text-fg-3" aria-hidden />
             )}
-            <span>{copy("가림 벽 자동 숨김", "Auto-hide walls")}</span>
+            <span>{copy(STUDIO_3D_ACTION_LABELS.autoHideWalls, "Auto-hide walls")}</span>
             <span className="rounded-full border border-line/70 bg-panel px-1.5 py-0.5 font-mono text-[0.625rem] tabular-nums text-fg-2">
               {wallCutawayConfig.enabled
                 ? copy(`${previewEvaluation.hiddenWalls.length}면`, `${previewEvaluation.hiddenWalls.length}`)
@@ -222,6 +249,7 @@ export function StudioBg3dStageStepperBar({
             </span>
           </button>
           <button
+            ref={cutawayTriggerRef}
             type="button"
             aria-expanded={cutawayPopoverOpen}
             aria-label={copy("가림 벽 숨김 세부 설정", "Wall cutaway settings")}
@@ -236,8 +264,11 @@ export function StudioBg3dStageStepperBar({
 
           {cutawayPopoverOpen ? (
             <div
+              ref={cutawayPopoverRef}
+              tabIndex={-1}
+              data-studio-escape-scope="true"
               data-testid="studio-bg3d-toolbar-wall-cutaway-popover"
-              className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(92vw,340px)] rounded-2xl border border-line bg-panel p-2 shadow-xl"
+              className="absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(92vw,340px)] rounded-2xl border border-line bg-panel p-2 shadow-xl focus:outline-none"
             >
               <Suspense fallback={null}>
                 <LazyStudioBg3dWallCutawayToggle

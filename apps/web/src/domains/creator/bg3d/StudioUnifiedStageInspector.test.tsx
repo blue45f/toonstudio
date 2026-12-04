@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
+import { writeCharacterShaperDockHandoff } from "./studio-bg3d-character-handoff";
 
 vi.mock("./StudioBg3dEditorSidebar", () => ({
   StudioBg3dEditorSidebar: () => <div data-testid="mock-pro-full-sidebar">전체 전문가 탭</div>,
@@ -122,5 +123,49 @@ describe("StudioUnifiedStageInspector", () => {
 
     fireEvent.click(screen.getByTestId("unified-stage-return-streamlined-btn"));
     expect(screen.getByTestId("studio-unified-stage-inspector")).toBeTruthy();
+  });
+
+  it("uses canonical Korean 4-stage & action labels, renders Stage 2 handoff with height scaling, and links character/poser", async () => {
+    sessionStorage.clear();
+    writeCharacterShaperDockHandoff({
+      modelName: "유나",
+      bodyBaseId: "shonen-6",
+      headRatio: 6,
+      metricHeightMeters: 1.67,
+    });
+    const h = createMockHost({
+      importMarketplaceModelFiles: vi.fn().mockResolvedValue(true),
+      applyWebtoonAtmospherePreset: vi.fn(),
+      setLineArtPreview: vi.fn(),
+      updateCustomModelTransform: vi.fn(),
+      groundSelectedEntity: vi.fn(),
+    });
+    render(
+      <StudioUnifiedStageInspector
+        h={h}
+        activeStage="pose"
+        onSelectStage={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("unified-inspector-stage-build").textContent).toContain("공간 조립");
+    expect(screen.getByTestId("unified-inspector-stage-pose").textContent).toContain("캐릭터 포즈");
+    expect(screen.getByTestId("unified-inspector-stage-shot").textContent).toContain("카메라 컷");
+    expect(screen.getByTestId("unified-inspector-stage-ink").textContent).toContain("선화 굽기");
+    expect(screen.getByRole("button", { name: "바닥에 맞추기 (X)" })).toBeTruthy();
+    expect(screen.getByTestId("unified-stage-link-character").getAttribute("href")).toBe("/studio/character");
+    expect(screen.getByTestId("unified-stage-link-poser").getAttribute("href")).toBe("/studio/poser");
+
+    expect(screen.getByText(/셰이퍼 캐릭터 도착:/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "3D 배경 바닥 배치 · 조명 맞춤" }));
+    await vi.waitFor(() => {
+      expect(h.updateCustomModelTransform).toHaveBeenCalledWith(
+        "char-1",
+        "scale",
+        0,
+        Number((1.67 / 1.7).toFixed(3)),
+      );
+    });
+    sessionStorage.clear();
   });
 });

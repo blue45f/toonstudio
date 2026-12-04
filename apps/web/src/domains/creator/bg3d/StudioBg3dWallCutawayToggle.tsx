@@ -1,5 +1,6 @@
 import { Eye, EyeOff, RotateCcw } from "lucide-react";
 
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
 
 import {
@@ -86,13 +87,13 @@ export function StudioBg3dWallCutawayToggle({
   const roles = availableRoles.filter((role) => role !== "floor");
   const statusText = evaluation?.summaryKo ?? (
     config.enabled
-      ? "카메라 방향 앞벽 자동 숨김 준비"
+      ? `${STUDIO_3D_ACTION_LABELS.autoHideWalls} 준비`
       : "모든 벽·천장 고정 표시"
   );
 
   return (
     <section
-      aria-label="카메라 앞벽 자동 투명화"
+      aria-label={STUDIO_3D_ACTION_LABELS.autoHideWalls}
       data-testid="studio-bg3d-wall-cutaway-toggle"
       className={cn(
         "rounded-lg border border-line bg-card p-3 text-fg",
@@ -102,7 +103,7 @@ export function StudioBg3dWallCutawayToggle({
       <StudioThreeDToggleControl
         checked={config.enabled}
         disabled={disabled}
-        label="카메라 앞벽 자동 투명화"
+        label={STUDIO_3D_ACTION_LABELS.autoHideWalls}
         description="시야를 가리는 앞벽과 천장만 자동으로 숨겨요."
         labelClassName="text-xs font-semibold text-fg"
         descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"

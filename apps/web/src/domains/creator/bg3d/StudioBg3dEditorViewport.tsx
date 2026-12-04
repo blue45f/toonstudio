@@ -4,6 +4,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { TriangleAlert } from "lucide-react";
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE } from "./studio-bg3d-editor-ui";
 import { StudioBg3dEnvironmentCameraButton } from "./StudioBg3dEnvironmentCameraButton";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
@@ -13,6 +14,7 @@ import { StudioBg3dCompositionOverlay } from "./StudioBg3dCompositionOverlay";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { StudioBg3dEngineRecoveryActions } from "./StudioBg3dEngineRecoveryActions";
 import { StudioBg3dInferenceHud } from "./StudioBg3dInferenceHud";
+import { StudioBg3dMobileViewportToolbar } from "./StudioBg3dMobileViewportToolbar";
 import { StudioBg3dPlacementPreviewBar } from "./StudioBg3dPlacementAndAxisHud";
 import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
@@ -532,6 +534,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   data-bg3d-viewport-control="true"
                   inert={placementActive || undefined}
                   className={cx(
+                    "max-sm:hidden",
                     "absolute left-2 top-2 z-10 grid grid-cols-3 gap-1.5 sm:left-2.5 sm:top-2.5 sm:flex sm:flex-col",
                     immersiveSceneActive && "hidden",
                   )}
@@ -568,7 +571,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     className="col-span-2 sm:col-span-1"
                     hint={{
                       id: "bg3d:transform:space",
-                      title: transformSpace === "local" ? "로컬 축" : "글로벌 축",
+                      title: transformSpace === "local" ? STUDIO_3D_ACTION_LABELS.objectAxis : STUDIO_3D_ACTION_LABELS.worldAxis,
                       description:
                         transformSpace === "local"
                           ? "선택 객체가 회전한 방향을 기준으로 기즈모 축을 표시해요."
@@ -587,8 +590,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   >
                     <button
                       type="button"
-                      aria-label={`${transformSpace === "local" ? "로컬 축" : "글로벌 축"} · ${
-                        transformSpace === "local" ? "글로벌 축으로 전환" : "로컬 축으로 전환"
+                      aria-label={`${transformSpace === "local" ? STUDIO_3D_ACTION_LABELS.objectAxis : STUDIO_3D_ACTION_LABELS.worldAxis} · ${
+                        transformSpace === "local" ? STUDIO_3D_ACTION_LABELS.switchToWorldAxis : STUDIO_3D_ACTION_LABELS.switchToObjectAxis
                       }`}
                       aria-pressed={transformSpace === "local"}
                       data-testid="bg3d-transform-space-toggle"
@@ -614,11 +617,11 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                         })
                       }
                     >
-                      {transformSpace === "local" ? "로컬 축" : "글로벌 축"}
+                      {transformSpace === "local" ? STUDIO_3D_ACTION_LABELS.objectAxis : STUDIO_3D_ACTION_LABELS.worldAxis}
                     </button>
                   </StudioToolHintTarget>
                   <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.ground} disabled={Boolean(groundSelectionDisabledReason)} unavailableReason={groundSelectionDisabledReason} preferredSide="right">
-                    <button type="button" aria-label="바닥에 접지" disabled={Boolean(groundSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={groundSelectedEntity}>
+                    <button type="button" aria-label={STUDIO_3D_ACTION_LABELS.groundToFloorShort} disabled={Boolean(groundSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={groundSelectedEntity}>
                       <MoveDown size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
@@ -696,6 +699,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   data-bg3d-viewport-control="true"
                   inert={placementActive || undefined}
                   className={cx(
+                    "max-sm:hidden",
                     "absolute right-2 top-2 z-10 grid grid-cols-2 gap-1.5 sm:right-2.5 sm:top-2.5 sm:flex sm:flex-col",
                     immersiveSceneActive && "hidden",
                   )}
@@ -733,7 +737,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   <StudioToolHintTarget hint={lineArtPreviewHint} preferredSide="left">
                     <button
                       type="button"
-                      aria-label={lineArtPreview ? "선화 미리보기 끄기" : "선화 미리보기 켜기"}
+                      aria-label={lineArtPreview ? STUDIO_3D_ACTION_LABELS.extractLineToneOff : STUDIO_3D_ACTION_LABELS.extractLineToneOn}
                       aria-pressed={lineArtPreview}
                       className={cx(VIEWPORT_BTN, lineArtPreview && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")}
                       onClick={() => setLineArtPreview((v: boolean) => !v)}
@@ -782,6 +786,33 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 </output>
               </div>
             </div>
+            {!immersiveSceneActive && !placementActive ? (
+              <StudioBg3dMobileViewportToolbar
+                transformMode={transformMode}
+                transformSpace={transformSpace}
+                lineArtPreview={Boolean(lineArtPreview)}
+                snapEnabled={Boolean(snapSettings.enabled)}
+                compositionGuideActive={compositionGuideMode !== "none"}
+                isQuadView={Boolean(effectiveIsQuadView)}
+                controlsDisabled={Boolean(physicsInteractionLocked || placementActive || isCapturing || isRestoringScene || isBatchRenderingShots)}
+                groundDisabledReason={groundSelectionDisabledReason ?? null}
+                focusDisabledReason={focusSelectionDisabledReason ?? null}
+                onSelectTransformMode={setTransformMode}
+                onToggleTransformSpace={() =>
+                  setTransformSpaceOverride((current: any) => {
+                    const effective = current ?? (transformMode === "rotate" ? "local" : "world");
+                    return effective === "local" ? "world" : "local";
+                  })
+                }
+                onResetCamera={() => applyCameraPreset("default")}
+                onToggleLineArtPreview={() => setLineArtPreview((v: boolean) => !v)}
+                onGroundSelected={groundSelectedEntity}
+                onFocusSelected={focusSelectedEntity}
+                onToggleSnap={() => setSnapSettings((s: any) => ({ ...s, enabled: !s.enabled }))}
+                onCycleCompositionGuide={cycleCompositionGuide}
+                onToggleQuadView={() => setIsQuadView((v: boolean) => !v)}
+              />
+            ) : null}
             {/* Notices need their own space: small viewports already fit five rows of controls. */}
             <div data-bg3d-viewport-notices="true" className="mx-auto flex w-full max-w-[min(92vw,960px)] shrink-0 flex-col gap-2 px-2 pb-2 sm:px-5 sm:pb-5">
                 {sharedCharacters.length > 0 && !isCapturing && !immersiveSceneActive ? (

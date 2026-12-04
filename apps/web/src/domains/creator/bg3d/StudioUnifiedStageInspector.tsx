@@ -22,14 +22,26 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 
+import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } from "../contracts/studio-bg3d-six-pass-settings";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioBg3dActionFooter } from "./StudioBg3dActionFooter";
+import { useStudioBg3dWebglContextState } from "./useStudioBg3dWebglContextState";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
+import {
+  placeCharacterShaperHandoffOnBg3dHost,
+  readPendingCharacterShaperHandoff,
+  type Bg3dCharacterHandoffSnapshot,
+} from "./studio-bg3d-character-handoff";
+import {
+  fetchStudioBg3dEssentialGlbAsFile,
+  findStudioBg3dEssentialAsset,
+} from "./studio-bg3d-essential-pose-prop-catalog";
 import { StudioUnifiedStageInkSection, StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkSections";
 import { StudioUnifiedStageCastSection } from "./StudioUnifiedStageCastSection";
 import {
@@ -71,6 +83,7 @@ export function StudioUnifiedStageInspector({
   onBakeToManuscriptCut,
 }: StudioUnifiedStageInspectorProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
+  const webglContextState = useStudioBg3dWebglContextState();
   const controlIdPrefix = useId();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -83,6 +96,13 @@ export function StudioUnifiedStageInspector({
   const [heightDraftCm, setHeightDraftCm] = useState<number>(170);
   const [stageNotice, setStageNotice] = useState<string | null>(null);
   const [proFullTabsOpen, setProFullTabsOpen] = useState(false);
+  const [pendingHandoff, setPendingHandoff] = useState<Bg3dCharacterHandoffSnapshot | null>(() => readPendingCharacterShaperHandoff());
+
+  useEffect(() => {
+    if (activeStage === "pose") {
+      setPendingHandoff(readPendingCharacterShaperHandoff());
+    }
+  }, [activeStage]);
 
   const primitives = h.primitives ?? [];
   const rawCustomModels = h.customModels;
@@ -245,6 +265,38 @@ export function StudioUnifiedStageInspector({
     h.updateCustomModelPose(selectedCustomModel.id, () => ({ joints: [] }));
     setActivePosePresetId(null);
     setStageNotice(bt("캐릭터 관절 포즈를 기본 상태로 되돌렸어요.", "Reset character pose to rest state."));
+  };
+
+  const handlePlaceHandedOffCharacter = async () => {
+    if (busy || !pendingHandoff) return;
+    setSpawningActorId("shaper-handoff");
+    setStageNotice(null);
+    try {
+      const neutralPose = findStudioBg3dEssentialAsset("pose-neutral-3d");
+      await placeCharacterShaperHandoffOnBg3dHost({
+        importMarketplaceModelFiles: h.importMarketplaceModelFiles,
+        addPrimitive: (kind) => {
+          h.addPrimitive?.(kind);
+        },
+        applyWebtoonAtmospherePreset: h.applyWebtoonAtmospherePreset,
+        setLineArtPreview: (enabled) => h.setLineArtPreview?.(enabled),
+        loadPoseFile: () => (neutralPose ? fetchStudioBg3dEssentialGlbAsFile(neutralPose) : Promise.resolve(null)),
+        pendingHandoff,
+        onApplyHeightMeters: (meters) => {
+          applySelectedCharacterHeightMeters(h, meters);
+        },
+      });
+      setHeightDraftCm(Math.round(pendingHandoff.metricHeightMeters * 100));
+      setStageNotice(
+        bt(
+          `“${pendingHandoff.labelKo}” 캐릭터를 3D 무대 바닥에 배치했어요 (${pendingHandoff.metricHeightMeters.toFixed(2)}m · ${pendingHandoff.headRatio.toFixed(1)}등신).`,
+          `Placed "${pendingHandoff.labelKo}" on stage (${pendingHandoff.metricHeightMeters.toFixed(2)}m).`,
+        ),
+      );
+      setPendingHandoff(null);
+    } finally {
+      setSpawningActorId(null);
+    }
   };
 
   const handleSelectBoneSlot = (slot: StageHumanoidBoneSlot) => {
@@ -424,7 +476,7 @@ export function StudioUnifiedStageInspector({
               className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
             >
               <MoveDown size={12} aria-hidden />
-              {bt("바닥 착지 (X)", "Ground (X)")}
+              {bt(STUDIO_3D_ACTION_LABELS.groundToFloor, "Ground (X)")}
             </button>
             <button
               type="button"
@@ -580,7 +632,19 @@ export function StudioUnifiedStageInspector({
 
         {/* ==================== STAGE 2: 캐릭터·포즈 ==================== */}
         {activeStage === "pose" ? (
-          <StudioUnifiedStageCastSection
+          <>
+            {pendingHandoff ? (
+              <div className="px-3.5 pt-3.5">
+                <Bg3dCharacterHandoffNotice
+                  pendingHandoff={pendingHandoff}
+                  busy={busy}
+                  onPlace={() => {
+                    void handlePlaceHandedOffCharacter();
+                  }}
+                />
+              </div>
+            ) : null}
+            <StudioUnifiedStageCastSection
             h={h}
             busy={busy}
             controlIdPrefix={controlIdPrefix}
@@ -613,6 +677,7 @@ export function StudioUnifiedStageInspector({
             onOpenFilePicker={() => fileInputRef.current?.click()}
             onSpawnCatalogEntry={(entry) => void handleSpawnCatalogEntry(entry)}
           />
+          </>
         ) : null}
 
         {/* ==================== STAGE 3: 카메라·조명 ==================== */}
@@ -665,6 +730,7 @@ export function StudioUnifiedStageInspector({
 
       {/* 하단 고정 액션 푸터 (투명 배경 토글 + 원고 컷 삽입/업데이트 + WebGL 복구 배너) */}
       <StudioBg3dActionFooter
+        webglContextState={webglContextState}
         onChooseSixPass={(enabled) => h.updateSixPassLt?.(enabled ? DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS : null)}
         outputFormatLocked={h.operation === "update" && Boolean(h.initialScene?.output?.sixPassLt)}
         sixPassUnavailableReason={h.sixPassLtUnavailableReason}

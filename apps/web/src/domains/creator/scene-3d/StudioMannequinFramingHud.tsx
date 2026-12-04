@@ -43,9 +43,9 @@ export function StudioMannequinFramingHud({
         className="space-y-1.5 rounded-lg border border-line/70 bg-card/80 p-2 text-[0.72rem]"
       >
         <div className="font-semibold text-fg">
-          VRM 4-View 카메라 프레이밍 & Blend-AI 실측 스케일 · 3점 조명(3:1:1.5)
+          4방향 인물 구도 · 실측 비율 · 3점 조명
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="VRM 4-View 프레이밍">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="4방향 카메라 구도">
           {VRM_FRAMING_PRESETS.map((preset) => (
             <button
               key={preset.id}
@@ -61,9 +61,12 @@ export function StudioMannequinFramingHud({
         </div>
         <div className="text-[0.7rem] text-fg-3">
           배경 스케일 기준:{" "}
-          {BLEND_AI_SCALE_GUIDES.map((g) => `${g.labelKo} ${g.meters}m`).join(" · ")} · 조명 비율{" "}
-          <strong>Key:Fill:Rim = 3:1:1.5</strong>
+          {BLEND_AI_SCALE_GUIDES.map((g) => `${g.labelKo} ${g.meters}m`).join(" · ")}
         </div>
+        <details className="rounded-md border border-line/60 px-2 py-1 text-[0.68rem] text-fg-3">
+          <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
+          <p className="mt-1">4방향 사면도 규격 · 주광:보조광:역광 조명 비율 = 3:1:1.5</p>
+        </details>
       </div>
 
       {onToggleQuadView ? (

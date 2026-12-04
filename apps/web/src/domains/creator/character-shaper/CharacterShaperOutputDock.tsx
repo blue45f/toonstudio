@@ -13,7 +13,7 @@ import { Box, Camera, Ellipsis, FileImage, ImageDown, Images, Layers, Paintbrush
 import { useEffect, useId, useRef, useState } from "react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 
-import { writeCharacterShaperDockHandoff } from "../bg3d/studio-bg3d-character-handoff";
+import { resolveCharacterShaperHandoffMetadata, writeCharacterShaperDockHandoff } from "../bg3d/studio-bg3d-character-handoff";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import "../studio-r3c04-status-i18n";
@@ -125,7 +125,7 @@ function RouterBg3dNavigateButton({
       title="지금 조형한 캐릭터를 3D 배경 세트(/studio/bg3d) 바닥에 바로 배치해요"
       onClick={() => {
         onPrepareHandoff();
-        navigate("/studio/bg3d");
+        navigate("/studio/bg3d?stage=pose");
       }}
       className={className}
     >
@@ -262,6 +262,13 @@ export function CharacterShaperOutputDock({
   const paintBlocked = paintDisabledReason.length > 0;
   const entries: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
   const modelName = entries.find((entry) => entry.id === h.activeModelId)?.name ?? "character";
+  const handoffPayload = resolveCharacterShaperHandoffMetadata({
+    bodyEntryId: binding.recipe.slots.body,
+    catalogEntries: binding.catalog.entries,
+    snapshotProportionPresetId: binding.snapshot.proportionPresetId,
+    snapshotBodyPresetId: binding.snapshot.bodyPresetId,
+    modelName,
+  });
   const exportBusy = running !== null;
   const turnaroundBusy = running === "sheet4" || running === "sheet8";
   const auditionActive = binding.previewEntryId != null;
@@ -436,7 +443,7 @@ export function CharacterShaperOutputDock({
   const savePng = () => runExport("png");
   const exportPsd = () => runExport("psd");
   const prepareBg3dHandoff = () => {
-    const handoff = writeCharacterShaperDockHandoff({ modelName });
+    const handoff = writeCharacterShaperDockHandoff(handoffPayload);
     setNotice({ tone: "good", text: `"${handoff.labelKo}" 캐릭터를 3D 배경 스테이지로 보낼 준비가 끝났어요.` });
   };
 
@@ -465,7 +472,7 @@ export function CharacterShaperOutputDock({
   const insert = () => {
     if (exportBlocked) return;
     if (isStandaloneCharacterRoute) {
-      const handoff = writeCharacterShaperDockHandoff({ modelName });
+      const handoff = writeCharacterShaperDockHandoff(handoffPayload);
       setStandaloneHandoffReady(true);
       setNotice({
         tone: "info",

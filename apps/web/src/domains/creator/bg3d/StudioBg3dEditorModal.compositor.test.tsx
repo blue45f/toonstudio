@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioBg3dAssistantReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
 import { deriveStudioBg3dReadinessState } from "./studio-bg3d-readiness-state";
+import { STUDIO_BG3D_WEBGL_RECOVERY_EVENT } from "./studio-bg3d-webgl-context-recovery";
 
 import type { StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
 import type { StudioBg3dSceneOutlinerController } from "./studio-bg3d-scene-outliner-controller";
@@ -230,5 +231,27 @@ describe("BG3D modal compositor boundary", () => {
     );
     expect(mobileCss).toContain('.scene-assistant:not([data-sheet-state="full"]):has([data-testid="studio-bg3d-engine-unavailable"])');
     expect(mobileCss).toContain('[data-testid="studio-bg3d-assistant-error"][data-bg3d-assistant-viewport-dedupe="true"]');
+  });
+
+  it("간편·정밀 모든 모드에서 WebGL 손실 복구 배너를 모달 본문 상단에 띄우고 2D 복귀 폴백을 연결한다", () => {
+    const h = host();
+    renderModal(h);
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent(STUDIO_BG3D_WEBGL_RECOVERY_EVENT, {
+        detail: {
+          owner: document.createElement("canvas"),
+          snapshot: { phase: "failed", attempt: 2 },
+          retry: vi.fn(),
+        },
+      }));
+    });
+    expect(screen.getByTestId("bg3d-webgl-recovery-notice")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /정밀/ }));
+    expect(screen.getByTestId("bg3d-webgl-recovery-notice")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("bg3d-return-2d"));
+    expect(h.requestUserClose).toHaveBeenCalledOnce();
   });
 });
