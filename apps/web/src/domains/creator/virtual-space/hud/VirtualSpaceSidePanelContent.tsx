@@ -29,6 +29,7 @@ import { StudioVirtualSpaceManualDisclosure } from "../StudioVirtualSpaceManualD
 import { StudioVirtualSpaceGuide } from "../StudioVirtualSpaceGuide";
 import { StudioVirtualSpaceLightingPanel } from "../StudioVirtualSpaceLightingPanel";
 import { StudioVirtualSpaceMegaphonePanel } from "../StudioVirtualSpaceMegaphonePanel";
+import { StudioVirtualSpaceCutHandoffBoard } from "../StudioVirtualSpaceCutHandoffBoard";
 import { StudioVirtualSpacePanelGate } from "../StudioVirtualSpacePanelGate";
 import { StudioVirtualSpaceUserList } from "../StudioVirtualSpaceUserList";
 import { StudioVirtualThemeCharacterPicker } from "../StudioVirtualThemeCharacterPicker";
@@ -175,6 +176,7 @@ export interface VirtualSpaceSidePanelContentProps {
   readonly setHelpOpen: (open: boolean) => void;
   readonly openWorldEditor: () => void;
   readonly closeWorldEditor: () => void;
+  readonly onBroadcastChat?: ((message: string) => void) | undefined;
   readonly notify: (msg: string, tone?: "info" | "success" | "warn" | "error") => void;
   readonly onOpenSoloBoard?: (tab: "whiteboard" | "stickies" | "annotation") => void;
 }
@@ -202,7 +204,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
     cancelGuideTour, replayMiniTour, boothSpaces, boothConfig, boothBookings, setBoothBookings,
     boothWaitlist, setBoothWaitlist, galleryFrames, galleryStats, setGalleryStats,
     requestSaveLogin, handleBoothProjectAsset, inviteRecord, inviteLink, spaceUrlBase,
-    initialSessionId, setPanel, setHelpOpen, openWorldEditor, closeWorldEditor, notify, onOpenSoloBoard,
+    initialSessionId, setPanel, setHelpOpen, openWorldEditor, closeWorldEditor, onBroadcastChat, notify, onOpenSoloBoard,
   } = props;
 
   const conversationMemberIds = socialAndMedia.activeConversation?.memberIds ?? socialAndMedia.pairConversation?.memberIds ?? [];
@@ -391,6 +393,19 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
             <button type="button" className="space-link-row" onClick={() => setPanel("work")}><ClipboardList size={17} aria-hidden />{bt("검수·작업함", "Reviews & inbox")}</button>
             <button type="button" className="space-link-row" onClick={() => setPanel("sessions")}><BookOpen size={17} aria-hidden />{bt("공동 작업 세션", "Work sessions")}</button>
           </div>
+          <StudioVirtualSpaceCutHandoffBoard
+            cutHandoffs={yjsSpace.state.cutHandoffs ?? []}
+            reviewPins={yjsSpace.state.reviewPins}
+            canEdit={permissions.canUseBoard}
+            selfDisplayName={localName}
+            onCreateHandoff={yjsSpace.createCutHandoff}
+            onAcceptHandoff={yjsSpace.acceptCutHandoff}
+            onAdvanceHandoff={yjsSpace.advanceCutHandoff}
+            onRemoveHandoff={yjsSpace.removeCutHandoff}
+            onToggleReviewPin={yjsSpace.toggleReviewPinResolved}
+            onMoveToRoom={(roomId) => moveToRoomOrPlace(roomId)}
+            onShareToChat={!personal && onBroadcastChat ? (msg) => { onBroadcastChat(msg); notify("전체 채팅에 컷 인계 알림을 보냈어요."); } : undefined}
+          />
         </StudioVirtualSpacePanelGate>
       );
 

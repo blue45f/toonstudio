@@ -7,16 +7,10 @@ import { spaceKoParticle } from "../hud/space-korean";
 import type { StudioVirtualSpaceEngineBridge } from "../studio-virtual-space-engine-bridge";
 import { toonHqPipelineRooms, type ToonHqRoom } from "./hq/toon-hq-blueprint";
 
-/**
- * 웹툰 제작 공정 바(화면 위 가운데). 콘티 → 작화 → 채색 → 배경 → 식자 → 검수 → 연재 순서로 방을 잇고,
- * 누르면 그 방으로 걸어가거나(가까우면) 바로 이동한다(멀면). 지금 있는 방은 aria-current로 알리고, 앞선 공정은 완료 톤으로 보인다.
- * 우측에는 현재 구역의 라이브 워크스테이션 협업창(레드라인·컷 칸반·3D 턴테이블/SFX), 내 지정석(SoWork SetMyWorkSpotModal),
- * 평면도(Schematic) 토글, 공간음(Gather LeakyDesks / WA Ducking) 토글을 둔다.
- * 휴대폰 세로 화면에서는 가로로 밀어 넘기는 칩 줄이 되고, 지금 공정 칩이 줄 가운데로 오도록 스크롤한다.
- */
 export function StudioOffice2dPipelineRail({
   currentRoomId,
   bridge,
+  roomPeerCounts,
   schematicMode = false,
   soundMuted = false,
   proHudOpen = false,
@@ -28,6 +22,7 @@ export function StudioOffice2dPipelineRail({
 }: {
   readonly currentRoomId: string | null;
   readonly bridge: StudioVirtualSpaceEngineBridge;
+  readonly roomPeerCounts?: Readonly<Record<string, number>> | undefined;
   readonly schematicMode?: boolean;
   readonly soundMuted?: boolean;
   readonly proHudOpen?: boolean;
@@ -39,18 +34,24 @@ export function StudioOffice2dPipelineRail({
 }) {
   const bt = useBilingual("StudioOffice2dPipelineRail");
   const listRef = useRef<HTMLOListElement | null>(null);
-  // 첫 화면은 접힌 공정 바로만 보인다. 일곱 단계와 도구(협업창·평면도·공간음·실무 2D)는 펼쳤을 때만 나온다.
   const [expanded, setExpanded] = useState(false);
   const railId = useId();
   const pipeline = toonHqPipelineRooms();
   const currentStep = pipeline.find((room) => room.id === currentRoomId)?.pipelineStep ?? null;
   const currentRoom = pipeline.find((room) => room.id === currentRoomId) ?? null;
+  const isEnglish =
+    typeof document !== "undefined" &&
+    document.documentElement.lang?.toLowerCase().startsWith("en") === true;
+  const totalPipelinePeers = pipeline.reduce((sum, room) => {
+    const rawCount = roomPeerCounts?.[room.id] ?? 0;
+    const count = Number.isFinite(rawCount) && rawCount > 0 ? Math.floor(rawCount) : 0;
+    return sum + count;
+  }, 0);
   const go = (room: ToonHqRoom) => {
     bridge.requestMove(room.spawn);
     bridge.focusWorld();
   };
 
-  // 칩 줄이 넘칠 때만(휴대폰 세로) 지금 공정 칩을 가운데로 가져온다. 문서 스크롤은 건드리지 않도록 목록 안에서만 움직인다.
   useEffect(() => {
     if (!expanded) return;
     const list = listRef.current;
@@ -62,7 +63,6 @@ export function StudioOffice2dPipelineRail({
     if (typeof list.scrollTo === "function") list.scrollTo({ left: Math.max(0, target), behavior: reduced ? "auto" : "smooth" });
   }, [currentStep, expanded]);
 
-  // "내 자리"는 핵심 이동이라 접힌 상태에서도 보인다.
   const myDeskButton = onMyDeskAction ? (
     <button
       type="button"
@@ -78,6 +78,25 @@ export function StudioOffice2dPipelineRail({
     </button>
   ) : null;
 
+  const renderWorkstationButton = (extraClassName?: string) =>
+    onOpenWorkstation ? (
+      <button
+        type="button"
+        data-testid="office2d-open-workstation-modal-btn"
+        className={
+          extraClassName
+            ? `studio-office2d-pipeline__step studio-office2d-pipeline__step--action ${extraClassName}`
+            : "studio-office2d-pipeline__step studio-office2d-pipeline__step--action"
+        }
+        aria-label={bt("협업창 · 현재 구역 워크스테이션 라이브 열기", "Studio · Open live workstation collaboration")}
+        title={bt("워크스테이션 라이브 협업창 (레드라인 · 컷 칸반 · 3D 턴테이블/SFX)", "Workstation Live Studio (Redline · Cut Kanban · 3D Turntable/SFX)")}
+        onClick={onOpenWorkstation}
+      >
+        <Layers size={14} aria-hidden="true" />
+        <span className="studio-office2d-pipeline__label">{bt("협업창", "Studio")}</span>
+      </button>
+    ) : null;
+
   if (!expanded) {
     return (
       <nav className="studio-office2d-pipeline" aria-label={bt("웹툰 제작 공정 바로 가기", "Webtoon production pipeline shortcuts")} data-space-interactive="true" data-app-tooltip-exclude="true">
@@ -87,7 +106,16 @@ export function StudioOffice2dPipelineRail({
               ? bt(`지금 ${currentStep + 1} ${currentRoom.pipelineShortKo ?? currentRoom.labelKo}`, `Now step ${currentStep + 1} · ${currentRoom.pipelineShortEn ?? currentRoom.labelEn}`)
               : bt("제작 공정", "Production pipeline")}
           </span>
+          {totalPipelinePeers > 0 ? (
+            <span
+              className="studio-office2d-pipeline__peer-badge"
+              data-testid="pipeline-collapsed-peer-total"
+            >
+              {isEnglish ? `${totalPipelinePeers} active` : `${totalPipelinePeers}명 작업 중`}
+            </span>
+          ) : null}
           {myDeskButton}
+          {renderWorkstationButton("studio-office2d-pipeline__quick-studio")}
           <button
             type="button"
             className="studio-office2d-pipeline__step"
@@ -111,6 +139,8 @@ export function StudioOffice2dPipelineRail({
           const state = currentStep === null ? "idle" : step < currentStep ? "done" : step === currentStep ? "current" : "next";
           const shortKo = room.pipelineShortKo ?? room.labelKo;
           const shortEn = room.pipelineShortEn ?? room.labelEn;
+          const rawPeerCount = roomPeerCounts?.[room.id] ?? 0;
+          const peerCount = Number.isFinite(rawPeerCount) && rawPeerCount > 0 ? Math.floor(rawPeerCount) : 0;
           return (
             <li key={room.id} className="studio-office2d-pipeline__item" data-state={state}>
               <button
@@ -126,23 +156,27 @@ export function StudioOffice2dPipelineRail({
               >
                 <span className="studio-office2d-pipeline__index" aria-hidden="true">{step + 1}</span>{" "}
                 <span className="studio-office2d-pipeline__label" aria-hidden="true">{bt(shortKo, shortEn)}</span>
+                {peerCount > 0 ? (
+                  <>
+                    <span
+                      className="studio-office2d-pipeline__peer-badge"
+                      data-testid={`pipeline-peer-count-${room.id}`}
+                      aria-hidden="true"
+                    >
+                      {peerCount}
+                    </span>
+                    <span className="sr-only">
+                      {isEnglish ? `${peerCount} active` : `동료 ${peerCount}명 작업 중`}
+                    </span>
+                  </>
+                ) : null}
               </button>
             </li>
           );
         })}
         {onOpenWorkstation ? (
           <li className="studio-office2d-pipeline__item studio-office2d-pipeline__item--tool">
-            <button
-              type="button"
-              data-testid="office2d-open-workstation-modal-btn"
-              className="studio-office2d-pipeline__step studio-office2d-pipeline__step--action"
-              aria-label={bt("협업창 · 현재 구역 워크스테이션 라이브 열기", "Studio · Open live workstation collaboration")}
-              title={bt("워크스테이션 라이브 협업창 (레드라인 · 컷 칸반 · 3D 턴테이블/SFX)", "Workstation Live Studio (Redline · Cut Kanban · 3D Turntable/SFX)")}
-              onClick={onOpenWorkstation}
-            >
-              <Layers size={14} aria-hidden="true" />
-              <span className="studio-office2d-pipeline__label">{bt("협업창", "Studio")}</span>
-            </button>
+            {renderWorkstationButton()}
           </li>
         ) : null}
         {onMyDeskAction ? (
