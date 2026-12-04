@@ -1,3 +1,4 @@
+import { tryWasmAlphaLockRgba } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Alpha Lock — 레이어(요소) 투명도 잠금.
  * 켜면 그 레이어에 대한 이후 "칠하기" 계열 편집(현재는 페인트 통)이 레이어가 지금 갖고 있는
@@ -67,6 +68,10 @@ export function applyAlphaLockToRasterPixels(
     throw new RangeError("Alpha Lock pixel buffers must be equal RGBA arrays.");
   }
 
+  const wasmLocked = tryWasmAlphaLockRgba(lockSource, before, edited);
+  if (wasmLocked) {
+    return { data: wasmLocked.pixels, changedPixelCount: wasmLocked.changedPixelCount };
+  }
   const data = new Uint8ClampedArray(edited.length);
   let changedPixelCount = 0;
   for (let offset = 0; offset < data.length; offset += 4) {

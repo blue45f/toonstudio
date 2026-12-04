@@ -1,3 +1,4 @@
+import { tryWasmSpatialPixelFilterRgba } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Bounded, deterministic pixel filters shared by Konva and the module Worker.
  *
@@ -9,6 +10,7 @@ import {
   withStudioFilterScratchBuffer,
   type StudioImageDataLike,
 } from "./studio-filters";
+import { tryWasmRasterAdjustmentInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 export type StudioExposureAdjustment = {
   /** Exposure value in stops. */
@@ -249,9 +251,24 @@ export function applyStudioExposureAdjustment(
 ): void {
   const normalized = normalizeStudioExposureAdjustment(value);
   if (isIdentityStudioExposureAdjustment(normalized)) return;
+  const data = image.data;
+  const pixelCount = data.length >>> 2;
+  if (
+    pixelCount > 0 &&
+    pixelCount * 4 === data.length &&
+    Math.fround(normalized.exposure) === normalized.exposure &&
+    Math.fround(normalized.gamma) === normalized.gamma &&
+    Math.fround(normalized.offset) === normalized.offset &&
+    tryWasmRasterAdjustmentInPlace(data, pixelCount, 1, "exposure", [
+      normalized.exposure,
+      normalized.gamma,
+      normalized.offset,
+    ])
+  ) {
+    return;
+  }
   const multiplier = 2 ** normalized.exposure;
   const inverseGamma = 1 / normalized.gamma;
-  const data = image.data;
   for (let index = 0; index < data.length; index += 4) {
     for (let channel = 0; channel < 3; channel += 1) {
       const linear = clamp((data[index + channel]! / 255) * multiplier + normalized.offset, 0, 1);
@@ -345,6 +362,8 @@ export function applyStudioMorphology(image: StudioImageDataLike, value: StudioM
   const normalized = normalizeStudioMorphology(value);
   if (normalized.radius === 0 || image.width === 0 || image.height === 0) return;
   const { data, width, height } = image;
+  const wasmMorph = tryWasmSpatialPixelFilterRgba(data, width, height, 0, [normalized.mode === "dilate" ? 1 : 0, normalized.radius]);
+  if (wasmMorph) { data.set(wasmMorph); return; }
   withStudioFilterScratchBuffer(data.length, (horizontal) => {
     // Morphology changes the full RGBA support, not only colour. Expanding a semi-transparent
     // mask while preserving the old centre alpha leaves invisible RGB fringes; applying the same
@@ -394,6 +413,9 @@ export function applyStudioPixelOffset(image: StudioImageDataLike, value: Studio
   const normalized = normalizeStudioPixelOffset(value);
   if (isIdentityStudioPixelOffset(normalized)) return;
   const { data, width, height } = image;
+  const edgeCode = normalized.edge === "wrap" ? 1 : normalized.edge === "clamp" ? 2 : 0;
+  const wasmOff = tryWasmSpatialPixelFilterRgba(data, width, height, 1, [normalized.x, normalized.y, edgeCode]);
+  if (wasmOff) { data.set(wasmOff); return; }
   withStudioFilterScratchBuffer(data.length, (source) => {
     source.set(data);
     for (let y = 0; y < height; y += 1) {
@@ -428,6 +450,11 @@ export function applyStudioConvolution(image: StudioImageDataLike, value: Studio
   const normalized = normalizeStudioConvolution(value);
   if (isIdentityStudioConvolution(normalized)) return;
   const { data, width, height } = image;
+  const convParams = [...normalized.kernel, normalized.divisor, normalized.bias];
+  if (convParams.every((v) => Math.fround(v) === v)) {
+    const wasmConv = tryWasmSpatialPixelFilterRgba(data, width, height, 2, convParams);
+    if (wasmConv) { data.set(wasmConv); return; }
+  }
   withStudioFilterScratchBuffer(data.length, (source) => {
     source.set(data);
     for (let y = 0; y < height; y += 1) {
@@ -498,6 +525,11 @@ export function applyStudioClouds(image: StudioImageDataLike, value: StudioCloud
   const normalized = normalizeStudioClouds(value);
   if (normalized.amount === 0) return;
   const { data, width, height } = image;
+  const modeCode = normalized.mode === "multiply" ? 1 : normalized.mode === "screen" ? 2 : 0;
+  if (Math.fround(normalized.scale) === normalized.scale && Math.fround(normalized.amount) === normalized.amount && normalized.seed <= 16_777_216) {
+    const wasmClouds = tryWasmSpatialPixelFilterRgba(data, width, height, 5, [normalized.scale, normalized.seed, normalized.amount, modeCode]);
+    if (wasmClouds) { data.set(wasmClouds); return; }
+  }
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const noise = fractalNoise(x / normalized.scale, y / normalized.scale, normalized.seed);
@@ -583,6 +615,10 @@ export function applyStudioPosterize(image: StudioImageDataLike, value: StudioPo
 export function applyStudioEdgeDetect(image: StudioImageDataLike, value: StudioEdgeDetect): void {
   const normalized = normalizeStudioEdgeDetect(value);
   const { data, width, height } = image;
+  if (Math.fround(normalized.threshold) === normalized.threshold) {
+    const wasmEdge = tryWasmSpatialPixelFilterRgba(data, width, height, 3, [normalized.mode === "prewitt" ? 1 : 0, normalized.threshold, normalized.invert ? 1 : 0]);
+    if (wasmEdge) { data.set(wasmEdge); return; }
+  }
   const isSobel = normalized.mode === "sobel";
   
   const kx = isSobel ? [-1, 0, 1, -2, 0, 2, -1, 0, 1] : [-1, 0, 1, -1, 0, 1, -1, 0, 1];
@@ -625,6 +661,10 @@ export function applyStudioHistogramEqualize(image: StudioImageDataLike, value: 
   const normalized = normalizeStudioHistogramEqualize(value);
   if (isIdentityStudioHistogramEqualize(normalized)) return;
   const { data, width, height } = image;
+  if (Math.fround(normalized.strength) === normalized.strength) {
+    const wasmEq = tryWasmSpatialPixelFilterRgba(data, width, height, 4, [normalized.strength]);
+    if (wasmEq) { data.set(wasmEq); return; }
+  }
   const pixelCount = width * height;
   
   const histogram = new Int32Array(256);

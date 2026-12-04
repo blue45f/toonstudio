@@ -70,7 +70,37 @@ export type {
   LoadStudioWasm64ExtendedSuiteOptions,
   StudioWasm64ExtendedSuiteMetadata,
   StudioWasm64ExtendedSuiteRuntime,
+  WasmCubeLut3dOptions,
+  WasmDelaunayResult,
+  WasmDodgeBurnKernelMode,
+  WasmDodgeBurnOptions,
+  WasmDodgeBurnTonalRange,
+  WasmHealCloneOptions,
+  WasmLiquifyFieldOptions,
+  WasmRasterAdjustmentKind,
+  WasmSmudgeStrokeOptions,
+  WasmStabilizerMode,
 } from "./wasm64-extended-suite-types";
+
+export {
+  attachStudioWasmDrawingToolsFromBytes,
+  getStudioWasmDrawingToolsTelemetry,
+  isStudioWasmDrawingToolsAccelerationEnabled,
+  resetStudioWasmDrawingToolsBridge,
+  setStudioWasmDrawingToolsAccelerationEnabled,
+  tryWasmCubeLut3dInPlace,
+  tryWasmDelaunayTriangulate2d,
+  tryWasmDodgeBurnStrokeInPlace,
+  tryWasmHealCloneDabsInPlace,
+  tryWasmLiquifyFieldInPlace,
+  tryWasmRasterAdjustmentInPlace,
+  tryWasmScanFloodRegionMask,
+  tryWasmSmudgeStrokeInPlace,
+  tryWasmStabilizeStrokeSamples,
+  warmStudioWasmDrawingToolsRuntime,
+  type StudioWasmDrawingToolsTelemetry,
+} from "./studio-wasm64-drawing-tools-bridge";
+export * from "./studio-wasm64-production-drawing-bridge";
 
 /** 확장 스위트 런타임을 동적 청크로 지연 로드한다 (`preferMemory64: true` 옵션 지원). */
 export async function loadStudioWasm64ExtendedSuite(
