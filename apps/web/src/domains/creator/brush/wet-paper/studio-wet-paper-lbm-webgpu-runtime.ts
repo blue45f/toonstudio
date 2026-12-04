@@ -232,6 +232,7 @@ export class StudioWetPaperLbmWebGpuRuntime {
     try {
       device.pushErrorScope("validation");
       let staging: GPUBuffer;
+      let scopeError: GPUError | null = null;
       try {
         const storageOut = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC;
         const params = allocate(this.uniformData.byteLength, GPUBufferUsage.UNIFORM, new Uint8Array(this.uniformData));
@@ -264,9 +265,9 @@ export class StudioWetPaperLbmWebGpuRuntime {
         encoder.copyBufferToBuffer(velocity, 0, staging, flowBytes + densityBytes, velocityBytes);
         device.queue.submit([encoder.finish()]);
       } finally {
-        const error = await device.popErrorScope();
-        if (error) throw new Error(`WebGPU 흐름층 검증 실패: ${error.message}`);
+        scopeError = await device.popErrorScope();
       }
+      if (scopeError) throw new Error(`WebGPU 흐름층 검증 실패: ${scopeError.message}`);
       await staging.mapAsync(GPUMapMode.READ);
       const copy = staging.getMappedRange().slice(0);
       staging.unmap();

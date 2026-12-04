@@ -2,10 +2,15 @@
  * 날씨·계절 배경 UI 문구 (한/영).
  */
 
+import {
+  AMBIENT_WEATHER_CITIES,
+  isAmbientWeatherCity,
+  type AmbientEffectChoice,
+  type AmbientIntensity,
+  type AmbientWeatherCity,
+} from "./ambient-preferences";
 import type { AmbientSceneKind, AmbientSceneSource } from "./ambient-engine";
-import type { AmbientEffectChoice, AmbientIntensity } from "./ambient-preferences";
 import type { AmbientSeason, AmbientTimePhase } from "./ambient-time";
-import { AMBIENT_WEATHER_CITIES, isAmbientWeatherCity, type AmbientWeatherCity } from "./ambient-preferences";
 import type { AmbientLocationSource, AmbientWeatherCondition } from "./ambient-weather";
 
 /** 상태 한 줄에 필요한 값. weather가 null이면 loading 여부로 문구를 고른다. */

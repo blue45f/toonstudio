@@ -276,7 +276,7 @@ export function bindStudioCuttoonStagePointersCursors(
     if (!layer) return;
     layer.drawScene();
     // Keep the native crosshair until the replacement outline was actually painted.
-    layer.getCanvas()._canvas.toggleAttribute("data-studio-brush-cursor-visible", cursor?.isVisible() === true);
+    layer.getCanvas?.()._canvas?.toggleAttribute?.("data-studio-brush-cursor-visible", cursor?.isVisible?.() === true);
   }
   function drawBrushCursorLayer(deferToFrame: boolean) {
     if (!deferToFrame) {

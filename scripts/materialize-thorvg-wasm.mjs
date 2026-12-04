@@ -47,7 +47,7 @@ export function materializeThorvgWasm({ root = ROOT, checkOnly = false } = {}) {
   if (!lstatSync(wasmDir).isDirectory()) throw new Error("ThorVG WASM 경로가 일반 디렉터리가 아닙니다");
   const destination = join(wasmDir, WASM_NAME);
   const sha256Line = readRegularFile(join(wasmDir, "INTEGRITY.sha256")).toString("utf8").trim();
-  const expectedSha256 = sha256Line.match(/^([a-f0-9]{64})  thorvg\.wasm$/u)?.[1];
+  const expectedSha256 = sha256Line.match(/^([a-f0-9]{64}) {2}thorvg\.wasm$/u)?.[1];
   if (!expectedSha256) throw new Error("ThorVG INTEGRITY.sha256에 고정된 바이트 해시가 없습니다");
 
   const localPackage = join(packageDir, "package.json");

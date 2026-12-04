@@ -2,6 +2,7 @@
 // pnpm exec tsx crates/studio-glb-envelope/parity.ts <path-to-inspect>
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+
 import { cases, validateFixture } from "./parity-fixtures";
 
 async function main() {
