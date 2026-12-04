@@ -21,6 +21,10 @@
 렌더러·엔진의 현재 역할은 직접 편집하는 산문 문서가 아니라
 [`../engines/renderer-roles.md`](../engines/renderer-roles.md)와 그 생성 원장이 권위다.
 
+## 목표 설계
+
+- [웹과 네이티브를 위한 Studio 엔진 전환](studio-native-runtime-target.md): 공통 원고 계약, GPU 경로와 플랫폼별 승격 기준.
+
 ## 역사적 설계·벤치마크 원천
 
 이 디렉터리의 `ToonStudio_*_V5/V11/V11.1/V12` 문서와 CSV는 2026년 8월의 설계·후보 조사·
