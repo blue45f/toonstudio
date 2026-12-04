@@ -322,7 +322,7 @@ function ChooseStep({
                     onClick={() => onStageCatalogSpawn(item)}
                     className="flex min-h-12 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
                   >
-                    <span className="text-[10px] font-semibold text-accent">{item.badgeKo}</span>
+                    <span className="text-xs font-semibold text-accent">{item.badgeKo}</span>
                     <span className="text-xs font-bold text-fg">{item.labelKo}</span>
                   </button>
                 ))}
