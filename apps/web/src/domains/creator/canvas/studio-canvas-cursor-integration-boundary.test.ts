@@ -138,11 +138,11 @@ describe("Studio canvas cursor integration boundary", () => {
     );
     expect(cursorRenderer).toContain("if (brushCursorDrawRafRef.current !== null) return;");
     expect(cursorRenderer).toContain("globalThis.requestAnimationFrame(() => {");
-    expect(
-      cursorRenderer.match(
-        /\(brushCursorRef\.current\?\.getLayer\(\) \?\? strokeGuideRef\.current\?\.getLayer\(\)\)\?\.drawScene\(\)/gu,
-      ),
-    ).toHaveLength(2);
+    expect(cursorRenderer.match(/paintBrushCursorLayer\(\);/gu)).toHaveLength(2);
+    expect(studioPageSource).toMatch(/layer\.drawScene\(\);[\s\S]*?toggleAttribute\("data-studio-brush-cursor-visible", cursor\?\.isVisible\(\) === true\)/u);
+    expect(studioRouteCssSource).toContain(
+      '[data-studio-canvas-cursor="crosshair"] .konvajs-content:has(> canvas[data-studio-brush-cursor-visible])',
+    );
     expect(studioPageSource).toContain("drawBrushCursorLayer(deferToFrame);");
     expect(studioPageSource).toContain("if (nativeFreehandMoveOwnsStage) return;");
     expect(studioPageSource).not.toContain("nativeFreehandMoveOwnsCursor");

@@ -270,19 +270,27 @@ export function bindStudioCuttoonStagePointersCursors(
     effScale,
   } = h;
 
+  function paintBrushCursorLayer() {
+    const cursor = brushCursorRef.current;
+    const layer = cursor?.getLayer() ?? strokeGuideRef.current?.getLayer();
+    if (!layer) return;
+    layer.drawScene();
+    // Keep the native crosshair until the replacement outline was actually painted.
+    layer.getCanvas()._canvas.toggleAttribute("data-studio-brush-cursor-visible", cursor?.isVisible() === true);
+  }
   function drawBrushCursorLayer(deferToFrame: boolean) {
     if (!deferToFrame) {
       if (brushCursorDrawRafRef.current !== null) {
         globalThis.cancelAnimationFrame(brushCursorDrawRafRef.current);
         brushCursorDrawRafRef.current = null;
       }
-      (brushCursorRef.current?.getLayer() ?? strokeGuideRef.current?.getLayer())?.drawScene();
+      paintBrushCursorLayer();
       return;
     }
     if (brushCursorDrawRafRef.current !== null) return;
     brushCursorDrawRafRef.current = globalThis.requestAnimationFrame(() => {
       brushCursorDrawRafRef.current = null;
-      (brushCursorRef.current?.getLayer() ?? strokeGuideRef.current?.getLayer())?.drawScene();
+      paintBrushCursorLayer();
     });
   }
   function hideStrokeGuide(deferToFrame = false) {
