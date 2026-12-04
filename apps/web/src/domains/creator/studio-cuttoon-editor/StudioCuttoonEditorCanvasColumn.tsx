@@ -286,6 +286,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     stageRef,
     strokeGuideRef,
     strokeWidth,
+    studioBlendPreview,
     studioBrushR8GrainRenderElements,
     studioCanvasCommentPins,
     studioCanvasViewportHandlers,
@@ -502,6 +503,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
               ? studioFilterSession.image
               : null
           }
+          studioBlendPreview={studioBlendPreview}
           studioFilterPreview={studioFilterPreview}
           followingStudioSessionId={followingStudioSessionId}
           frameAnimEl={frameAnimEl}

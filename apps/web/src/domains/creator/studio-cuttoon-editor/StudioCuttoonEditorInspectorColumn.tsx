@@ -371,6 +371,8 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     stabilizerMode,
     stampTuning,
     strokeWidth,
+    studioBlendPreview,
+    setStudioBlendPreview,
     studioBrushCatalogHandlers,
     studioFilterPreparationBusy,
     studioFilterTargetLabel,
@@ -803,6 +805,8 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           extendedBlendBusy={layerMergeBusy}
           extendedBlendMode={extendedBlendMode}
           extendedBlendOpacity={extendedBlendOpacity}
+          studioBlendPreview={studioBlendPreview}
+          setStudioBlendPreview={setStudioBlendPreview}
           extendedBlendUnavailableReason={(() => {
             if (selected?.type !== "image") return "이미지 요소를 선택하세요.";
             const index = elements.findIndex((element: El) => element.id === selected.id);

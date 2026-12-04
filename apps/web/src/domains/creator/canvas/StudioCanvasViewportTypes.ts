@@ -2,6 +2,7 @@ import type { StudioDrawingShortcutNoticeStore } from "../brush/studio-drawing-s
 import type { StudioInkMeshLivePreviewRuntime } from "../brush/studio-ink-mesh-live-preview-loader";
 import type { FilterMaskPaintMode } from "../filter/studio-filter-mask";
 import type { StudioFilterPreview } from "../filter/studio-filter-menu";
+import type { StudioBlendPreview } from "../studio-blend-preview";
 import type { LayerMaskPaintMode } from "../layer/studio-layer-mask";
 import type { DialogueReplacePlan } from "../lettering/studio-dialogue-batch";
 import type {
@@ -365,6 +366,7 @@ export interface StudioCanvasViewportProps {
   elementById: Map<string, El>;
   elements: El[];
   studioFilterPageComposite: (ImageEl & El) | null;
+  studioBlendPreview: StudioBlendPreview | null;
   studioFilterPreview: StudioFilterPreview | null;
   followingStudioSessionId: string | null;
   frameAnimEl: ImageEl | null;
@@ -677,6 +679,7 @@ export interface StudioCanvasViewportDocumentLayerProps {
   snapBoundFunc: StudioCanvasViewportHandlers["snapBoundFunc"];
   startEditText: StudioCanvasViewportHandlers["startEditText"];
   studioFilterPageComposite: StudioCanvasViewportProps["studioFilterPageComposite"];
+  studioBlendPreview: StudioCanvasViewportProps["studioBlendPreview"];
   studioFilterPreview: StudioCanvasViewportProps["studioFilterPreview"];
   studioLiveGesturePreviewRenderPlan: StudioLiveGesturePreviewRenderPlan;
   studioRasterHiddenOperationIds: StudioCanvasViewportProps["studioRasterHiddenOperationIds"];

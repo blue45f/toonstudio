@@ -1146,6 +1146,7 @@ import type { StudioDrawingPaletteLayout } from "./brush/studio-drawing-palettes
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
 import type { SvgExportResult } from "./export/studio-svg-export";
 import type { StudioFilterDraft, StudioFilterKind, StudioFilterPreview } from "./filter/studio-filter-menu";
+import type { StudioBlendPreview } from "./studio-blend-preview";
 import type { StudioFilterTargetLabel } from "./filter/studio-filter-target-presentation";
 import type { StudioLayerLiftReviewOptions } from "./layer/StudioLayerLiftDialog";
 import type {
@@ -3840,6 +3841,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     | null
   >(null);
   const [studioFilterPreview, setStudioFilterPreview] = useState<StudioFilterPreview | null>(null);
+  const [studioBlendPreview, setStudioBlendPreview] = useState<StudioBlendPreview | null>(null);
   const [studioFilterPreparationBusy, setStudioFilterPreparationBusy] = useState(false);
   const [studioFilterApplying, setStudioFilterApplying] = useState(false);
   const studioFilterPreparationRunIdRef = useRef(0);
@@ -22301,6 +22303,7 @@ function clearSelectionForEdit() {
       setStampTuning={setStampTuning}
       setStoryboardGridOpen={setStoryboardGridOpen}
       setStrokeWidth={setStrokeWidth}
+      setStudioBlendPreview={setStudioBlendPreview}
       setStudioCommentFocusRequest={setStudioCommentFocusRequest}
       setStudioCommentPinsHidden={setStudioCommentPinsHidden}
       setStudioFilterApplying={setStudioFilterApplying}
@@ -22386,6 +22389,7 @@ function clearSelectionForEdit() {
       studioBgSceneAssetsError={studioBgSceneAssetsError}
       studioBgSceneAssetsLoaded={studioBgSceneAssetsLoaded}
       studioBgSceneAssetsLoading={studioBgSceneAssetsLoading}
+      studioBlendPreview={studioBlendPreview}
       studioBrushCatalogHandlers={studioBrushCatalogHandlers}
       studioBrushR8GrainRenderElements={studioBrushR8GrainRenderElements}
       studioCanvasCommentPins={studioCanvasCommentPins}

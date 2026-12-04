@@ -1,4 +1,7 @@
-import { Suspense, useMemo } from "react";
+import { Suspense, useId, useMemo } from "react";
+
+import { StudioBlendModeListbox } from "./StudioBlendModeListbox";
+import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "./studio-blend-preview";
 
 import {
   planCutOutsideDrawRestrictionPatches,
@@ -121,6 +124,7 @@ export function StudioInspectorSelectionSection({
     setBubbleShapeEditActive,
     setExtendedBlendMode,
     setExtendedBlendOpacity,
+    setStudioBlendPreview,
     setNodeEditTool,
     setNodeSmoothStrength,
     setPanelGutter,
@@ -134,6 +138,13 @@ export function StudioInspectorSelectionSection({
     t,
     toggleBubbleAnchorPick,
   } = model;
+  const blendModeLabelId = useId();
+  // "lighter"만 i18n 키로 읽고 나머지는 카탈로그 라벨 그대로 쓴다(기존 select와 동일 문구).
+  const blendModeOptions = STUDIO_LAYER_BLEND_MODE_OPTIONS.map((option) =>
+    option.id === "lighter"
+      ? { ...option, label: tPanelLoading("studio.layerBlend.addGlow", STUDIO_LAYER_BLEND_I18N_KO["studio.layerBlend.addGlow"]) }
+      : option,
+  );
   const inspectorDocumentColors = useMemo(
     () => collectStudioDocumentColors(elements),
     [elements],
@@ -541,34 +552,21 @@ export function StudioInspectorSelectionSection({
               </label>
 
               {selected.type !== "frame" && (
-                <label className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2">
-                  혼합 모드 (Blend)
-                  <select
+                <div className="mt-2 flex items-center justify-between gap-2 text-sm text-fg-2">
+                  <span id={blendModeLabelId}>혼합 모드 (Blend)</span>
+                  <StudioBlendModeListbox
+                    key={selected.id}
+                    labelId={blendModeLabelId}
                     value={selected.blendMode || "source-over"}
-                    onChange={(e) => patchEl(selected.id, { blendMode: e.target.value } as Partial<El>)}
-                    className="rounded border border-line bg-card px-2 py-1 text-xs text-fg focus-visible:outline focus-visible:outline-accent cursor-pointer"
-                  >
-                    <option value="source-over">보통 (Normal)</option>
-                    <option value="multiply">곱하기 (Multiply)</option>
-                    <option value="screen">스크린 (Screen)</option>
-                    <option value="overlay">오버레이 (Overlay)</option>
-                    <option value="darken">어둡게 (Darken)</option>
-                    <option value="lighten">밝게 (Lighten)</option>
-                    <option value="color-dodge">색상 닷지 (Color Dodge)</option>
-                    <option value="lighter">
-                      {tPanelLoading("studio.layerBlend.addGlow", STUDIO_LAYER_BLEND_I18N_KO["studio.layerBlend.addGlow"])}
-                    </option>
-                    <option value="color-burn">색상 번 (Color Burn)</option>
-                    <option value="hard-light">하드 라이트 (Hard Light)</option>
-                    <option value="soft-light">소프트 라이트 (Soft Light)</option>
-                    <option value="difference">차이 (Difference)</option>
-                    <option value="exclusion">제외 (Exclusion)</option>
-                    <option value="hue">색조 (Hue)</option>
-                    <option value="saturation">채도 (Saturation)</option>
-                    <option value="color">색상 (Color)</option>
-                    <option value="luminosity">광도 (Luminosity)</option>
-                  </select>
-                </label>
+                    options={blendModeOptions}
+                    onCommit={(mode) => patchEl(selected.id, { blendMode: mode } as Partial<El>)}
+                    onPreview={(mode) =>
+                      setStudioBlendPreview(
+                        mode === null ? null : { elementId: selected.id, mode },
+                      )
+                    }
+                  />
+                </div>
               )}
 
               {selected.type === "image" && (
