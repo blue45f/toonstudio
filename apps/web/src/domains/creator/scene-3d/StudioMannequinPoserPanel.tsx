@@ -1497,14 +1497,14 @@ export function StudioMannequinPoserPanel({
       data-studio-mannequin-presentation={presentation}
       data-studio-3d-reference="tooncraft"
       className={presentation === "page"
-        ? "relative isolate flex flex-1 min-h-0 w-full flex-col overflow-hidden text-fg"
+        ? "relative isolate flex w-full flex-col text-fg md:min-h-0 md:flex-1 md:overflow-hidden"
         : "fixed inset-0 z-[80] isolate flex flex-col overflow-hidden overscroll-none bg-canvas/85 p-2 text-fg backdrop-blur-sm sm:p-4"}
       style={presentation === "page" ? undefined : { paddingTop: "max(0.5rem, env(safe-area-inset-top))", paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       <input ref={fileInputRef} type="file" accept=".mannequin,.json" className="hidden" onChange={handleImportJson} />
       <input ref={cspPepInputRef} type="file" accept=".pep,.xml" className="hidden" onChange={handleImportCspPep} />
       <input ref={csp3dpInputRef} type="file" accept=".3dp,.xml" className="hidden" onChange={handleImportCsp3dp} />
-      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex h-full w-full flex-col overflow-hidden rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)]" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"}>
+      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-full md:min-h-[34rem] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"}>
         <header data-studio-mannequin-header="true" className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line/70 px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <h2 id={dialogTitleId} className="flex shrink-0 items-center gap-1.5 text-sm font-bold tracking-tight"><StudioToolArtwork tool="mannequin" className="[--studio-tool-art-size:20px]" />3D 데생 인형</h2>
@@ -1539,7 +1539,7 @@ export function StudioMannequinPoserPanel({
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <div data-studio-mannequin-stage="true" className="relative min-h-0 flex-1 basis-1/2">
+          <div data-studio-mannequin-stage="true" className={presentation === "page" ? "relative min-h-[16rem] w-full md:min-h-[30rem] md:flex-1" : "relative min-h-0 flex-1 basis-1/2"}>
             {sceneError ? (
               <StudioMannequinSceneErrorStage message={sceneError} presentation={presentation} onRetry={() => { setSceneError(null); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnToStudio={closePanel} />
             ) : (
@@ -1562,7 +1562,7 @@ export function StudioMannequinPoserPanel({
             />
           </div>
 
-          <aside className="flex min-h-0 w-full flex-1 basis-1/2 flex-col border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0">
+          <aside className={presentation === "page" ? "flex w-full flex-col border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
             <nav className="grid grid-cols-3 gap-1 border-b border-line/60 p-2" aria-label="데생 인형 설정 탭">
               {TABS.map((entry) => (
                 <button
