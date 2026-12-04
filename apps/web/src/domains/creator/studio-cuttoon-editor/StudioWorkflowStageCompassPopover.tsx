@@ -168,7 +168,7 @@ export function StudioWorkflowStageCompassPopover({
               aria-labelledby={titleId}
               data-testid="studio-workflow-compass-popover"
               style={{ top: `${anchorRect.top}px`, left: `${anchorRect.left}px` }}
-              className={`fixed ${STUDIO_Z_CLASS.popover} w-[min(24.5rem,calc(100vw-1rem))] rounded-2xl border border-line-strong bg-panel p-3.5 text-fg shadow-2xl [word-break:keep-all]`}
+              className={`fixed ${STUDIO_Z_CLASS.toolPopover} w-[min(24.5rem,calc(100vw-1rem))] rounded-2xl border border-line-strong bg-panel p-3.5 text-fg shadow-2xl [word-break:keep-all]`}
             >
               <div className="flex items-start justify-between gap-2 border-b border-line pb-2.5">
                 <div className="min-w-0">

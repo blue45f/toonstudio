@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -90,7 +90,8 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     );
 
     // 다른 탭/컴포넌트에서 체크 상태를 저장하면 실시간 이벤트로 동기화된다.
-    saveManualPipelineChecklist({ "draw-layers": true });
+    act(() => saveManualPipelineChecklist({ "draw-layer-split": true }));
+    expect(window.localStorage.getItem(MANUAL_PIPELINE_STORAGE_KEY)).toContain('"draw-layer-split":true');
     expect(within(compass).getByText("전체 점검 1/15")).toBeTruthy();
 
     // 2단계(3D/배경) 탭 클릭 시 Build -> Pose -> Shot -> Live Ink 4단계 보조 스트립이 표시된다.
@@ -121,6 +122,9 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
       "/studio/manual/lettering",
     );
 
+    const articleKey = "toonstudio-manual-article-steps:brushes";
+    const otherKey = "toonstudio-manual-article-steps:selection-fill";
+    window.localStorage.setItem(otherKey, '{"fill-0":true}');
     const stepProgress = screen.getByTestId("manual-article-step-progress");
     expect(stepProgress.textContent).toContain("따라하기 체크 0/4단계");
 
@@ -130,8 +134,11 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     expect(stepBtn.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("manual-article-step-progress").textContent).toContain("따라하기 체크 1/4단계");
 
+    expect(window.localStorage.getItem(articleKey)).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /체크 초기화/u }));
     expect(screen.getByTestId("manual-article-step-progress").textContent).toContain("따라하기 체크 0/4단계");
+    expect(window.localStorage.getItem(articleKey)).toBeNull();
+    expect(window.localStorage.getItem(otherKey)).toBe('{"fill-0":true}');
   });
 
   it("opens the non-blocking editor stage compass popover, shows shortcuts and 3D substages, and advances to the next stage", () => {
