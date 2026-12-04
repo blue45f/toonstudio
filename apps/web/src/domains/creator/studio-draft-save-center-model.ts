@@ -423,13 +423,13 @@ export function resolveStudioDraftSaveCenter(
     tone = "neutral";
     compactLabel = input.hasServerDocument
       ? input.serverRevisionLoading ? "서버 저장 기록 확인 중" : "서버 저장 기록 확인 필요"
-      : "서버에 아직 미저장";
+      : "서버 저장 전";
     headline = input.hasServerDocument
       ? "서버 저장 기록을 아직 확인하지 못했어요"
-      : "다른 기기에서도 이어 하려면 서버에 저장해 주세요";
+      : "기기 자동 저장과 계정 저장은 별개예요";
     detail = input.hasServerDocument
       ? "이 기기의 복구 상태와 서버의 저장 기록은 따로 확인할 수 있어요."
-      : "‘지금 서버에 저장’을 누르면 계정에 첫 저장 기록이 만들어져요. 기기 저장만으로는 다른 기기에서 열 수 없어요.";
+      : "기기 저장 여부는 기기 저장 상태에서 확인하세요. 다른 기기에서도 원고를 열려면 ‘지금 서버에 저장’을 선택해 주세요.";
   } else {
     phase = "preparing";
     tone = "neutral";
