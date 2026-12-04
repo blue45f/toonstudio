@@ -1655,8 +1655,11 @@ describe("StudioMannequinPoserPanel 손 접촉·콘트라포스토·사면도 �
     const onPageClose = vi.fn();
     const { unmount: unmountPage } = renderPanel({ presentation: "page", onClose: onPageClose });
     const dialogEl = document.querySelector<HTMLElement>("[data-studio-mannequin-dialog='true']")!;
+    const stageEl = document.querySelector<HTMLElement>("[data-studio-mannequin-stage='true']")!;
     expect(dialogEl.getAttribute("role")).toBe("region");
-    expect(dialogEl.className).toContain("flex-1 min-h-0");
+    expect(dialogEl.className).toContain("md:flex-1");
+    expect(dialogEl.className).toContain("md:min-h-0");
+    expect(stageEl.className).toContain("min-h-[16rem]");
     expect(dialogEl.className).not.toContain("h-[calc(100dvh-7.5rem)]");
     expect(screen.queryByRole("button", { name: "3D 데생 인형 닫기" })).toBeNull();
 
