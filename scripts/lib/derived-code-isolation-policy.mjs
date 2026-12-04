@@ -60,8 +60,8 @@ export const DERIVED_MODULES = Object.freeze([
       "SHAPER_EYEBALL_HIGHLIGHT_MODE_OPTIONS", "applyEyeballHighlightSettingsToVrm",
     ]),
   },
-  { path: `${CREATOR}/character-shaper/character-shaper-mtoon-uniforms.ts`, state: "live" },
-  { path: `${CREATOR}/character-shaper/character-shaper-gen3d-bridge.ts`, state: "live" },
+  { path: `${CREATOR}/character-shaper/character-shaper-mtoon-uniforms.ts`, state: "deleted" },
+  { path: `${CREATOR}/character-shaper/character-shaper-gen3d-bridge.ts`, state: "deleted" },
   {
     path: `${CREATOR}/character-platform/assets/character-canonical-part-plan.ts`,
     state: "live",
@@ -70,8 +70,8 @@ export const DERIVED_MODULES = Object.freeze([
       "resolveShaperPresetClickModifierMode",
     ]),
   },
-  { path: `${CREATOR}/character-platform/groom/character-shaper-hair-hybrid-spline.ts`, state: "live" },
-  { path: `${CREATOR}/character-shaper/shaper-pro-ik-pose-engine.ts`, state: "live" },
+  { path: `${CREATOR}/character-platform/groom/character-shaper-hair-hybrid-spline.ts`, state: "deleted" },
+  { path: `${CREATOR}/character-shaper/shaper-pro-ik-pose-engine.ts`, state: "deleted" },
   {
     path: `${CREATOR}/character-platform/export/character-export-preflight.ts`,
     state: "live",
@@ -82,7 +82,7 @@ export const DERIVED_MODULES = Object.freeze([
       "rewriteShaperReleaseNoticeHtml", "evaluateShaperLauncherRuntimeDiagnostics",
     ]),
   },
-  { path: `${CREATOR}/character-platform/surface-ink/character-shaper-barycentric-pen-line.ts`, state: "live" },
+  { path: `${CREATOR}/character-platform/surface-ink/character-shaper-barycentric-pen-line.ts`, state: "deleted" },
   {
     path: "packages/studio-project-model/src/character-kit/quality-gate/outline-policy.ts",
     state: "live",

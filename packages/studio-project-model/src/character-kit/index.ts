@@ -5,4 +5,5 @@ export { stableStringify } from "./shared/stable-json";
 export { HEAD_LANDMARKS } from "./humanoid/proportions";
 export { FACE_PARAM_FIELDS, FACS_FIELDS, jawMaskLocal } from "./humanoid/face-fields";
 export * from "./quality-gate/outline-policy";
+export * from "./quality-gate/outline-stroke-policy";
 export * from "./quality-gate/character-verify-ai-fresh-ideas";

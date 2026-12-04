@@ -7,14 +7,14 @@ import {
 } from "../groom/character-groom-edit";
 import { validateCharacterGroomDocument } from "../groom/character-groom-document";
 import {
-  applyShaperHairScrollWheelShortcut,
-  calibrateShaperHairBaseZoneUv,
-  createShaperDiamondHairBaseMesh,
-  evaluateShaperHybridHairSpline,
-  SHAPER_HAIR_BASE_ZONE_CALIBRATIONS,
-  stepShaperDynamicBoneVerletParticle,
-  type ShaperHairBaseZoneIndex,
-} from "../groom/character-shaper-hair-hybrid-spline";
+  applyHairWheelProfileStep,
+  calibrateHairScalpZoneUv,
+  createDiamondHairRibbonMesh,
+  evaluateHybridHairGuideSpline,
+  HAIR_SCALP_ZONE_CALIBRATIONS,
+  stepHairVerletSpringParticle,
+  type HairScalpZoneIndex,
+} from "../groom/character-groom-ribbon-physics";
 
 import type { CharacterGroomDocument, CharacterGroomProfile } from "../groom/character-groom-document";
 import type { CharacterGroomRuntimeState } from "../groom/use-character-groom-runtime";
@@ -61,19 +61,19 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
   const [pointIndex, setPointIndex] = useState(0);
-  const [shaperZoneIndex, setShaperZoneIndex] = useState<ShaperHairBaseZoneIndex>(0);
+  const [shaperZoneIndex, setShaperZoneIndex] = useState<HairScalpZoneIndex>(0);
   const [error, setError] = useState<string | null>(null);
   const snapshot = authoring.snapshot;
   const activeDraft = draft?.base === snapshot.document ? draft : null;
   const groom = activeDraft?.groom ?? snapshot.document.groom;
   const group = groom.groups.find((candidate) => candidate.groupId === selectedGroupId) ?? groom.groups[0];
   const guide = group?.guides.find((candidate) => candidate.guideId === selectedGuideId) ?? group?.guides[0];
-  const shaperHybridSpline = guide ? evaluateShaperHybridHairSpline(guide.points.map((entry) => entry.position), 4) : [];
-  const shaperDiamondMesh = guide && group ? createShaperDiamondHairBaseMesh({
+  const shaperHybridSpline = guide ? evaluateHybridHairGuideSpline(guide.points.map((entry) => entry.position), 4) : [];
+  const shaperDiamondMesh = guide && group ? createDiamondHairRibbonMesh({
     centerline: shaperHybridSpline,
     baseWidth: group.profile.baseWidth,
   }) : null;
-  const shaperCalibratedUv = calibrateShaperHairBaseZoneUv([0.5, 0.5], shaperZoneIndex);
+  const shaperCalibratedUv = calibrateHairScalpZoneUv([0.5, 0.5], shaperZoneIndex);
   const selectedPointIndex = guide ? Math.min(pointIndex, guide.points.length - 1) : 0;
   const point = guide?.points[selectedPointIndex];
   const ownPreview = snapshot.previewCommandId?.startsWith(ownerPrefix) === true;
@@ -201,26 +201,26 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
         </div>
         <label className="block space-y-1">
           <span>{t("studio.character.groom.shaperZoneLabel", "두피 4구역 UV 보정")}</span>
-          <select aria-label={t("studio.character.groom.shaperZoneSelect", "두피 UV 구역")} className={INPUT} value={shaperZoneIndex} disabled={groupDisabled} onChange={(event) => setShaperZoneIndex(Number(event.currentTarget.value) as ShaperHairBaseZoneIndex)}>
-            {([0, 1, 2, 3] as const).map((zoneIdx) => <option key={zoneIdx} value={zoneIdx}>{SHAPER_HAIR_BASE_ZONE_CALIBRATIONS[zoneIdx].label}</option>)}
+          <select aria-label={t("studio.character.groom.shaperZoneSelect", "두피 UV 구역")} className={INPUT} value={shaperZoneIndex} disabled={groupDisabled} onChange={(event) => setShaperZoneIndex(Number(event.currentTarget.value) as HairScalpZoneIndex)}>
+            {([0, 1, 2, 3] as const).map((zoneIdx) => <option key={zoneIdx} value={zoneIdx}>{HAIR_SCALP_ZONE_CALIBRATIONS[zoneIdx].label}</option>)}
           </select>
         </label>
         <p className="text-[11px] text-fg-2">머리카락 흐름과 충돌을 실시간으로 부드럽게 보정하고 있어요.</p>
         <details className="rounded-lg border border-line/60 px-2 py-1 text-[11px] text-fg-3">
           <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
-          <p className="mt-1 font-mono text-[11px] text-fg-3">UV ({shaperCalibratedUv[0].toFixed(3)}, {shaperCalibratedUv[1].toFixed(3)}) · 정점 {shaperDiamondMesh.positions.length / 3}개 · DynamicBone v={stepShaperDynamicBoneVerletParticle({ position: [0.02, -0.1, 0], prevPosition: [0, -0.1, 0], restPosition: [0, -0.1, 0], segmentLength: 0.1, damping: 0.1, elasticity: 0.05, stiffness: 0.2, inert: 0 }).velocityMagnitude.toFixed(3)}</p>
+          <p className="mt-1 font-mono text-[11px] text-fg-3">UV ({shaperCalibratedUv[0].toFixed(3)}, {shaperCalibratedUv[1].toFixed(3)}) · 정점 {shaperDiamondMesh.positions.length / 3}개 · DynamicBone v={stepHairVerletSpringParticle({ position: [0.02, -0.1, 0], prevPosition: [0, -0.1, 0], restPosition: [0, -0.1, 0], segmentLength: 0.1, damping: 0.1, elasticity: 0.05, stiffness: 0.2, inert: 0 }).velocityMagnitude.toFixed(3)}</p>
         </details>
         <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="머리카락 휠 단축키">
           <button type="button" data-testid="shaper-groom-shortcut-length" className={BUTTON} disabled={groupDisabled} onClick={() => {
-            const next = applyShaperHairScrollWheelShortcut(group.profile, "shift-scroll-up");
+            const next = applyHairWheelProfileStep(group.profile, "shift-scroll-up");
             profileChange("lengthScale", next.lengthScale);
           }}>Shift+휠 길이 +0.2</button>
           <button type="button" data-testid="shaper-groom-shortcut-curl" className={BUTTON} disabled={groupDisabled} onClick={() => {
-            const next = applyShaperHairScrollWheelShortcut(group.profile, "alt-scroll-up");
+            const next = applyHairWheelProfileStep(group.profile, "alt-scroll-up");
             profileChange("curl", next.curl);
           }}>Alt+휠 굽힘 +0.05</button>
           <button type="button" data-testid="shaper-groom-shortcut-width" className={BUTTON} disabled={groupDisabled} onClick={() => {
-            const next = applyShaperHairScrollWheelShortcut(group.profile, "width-inc");
+            const next = applyHairWheelProfileStep(group.profile, "width-inc");
             profileChange("baseWidth", next.baseWidth);
           }}>= 두께 +0.01m</button>
         </div>

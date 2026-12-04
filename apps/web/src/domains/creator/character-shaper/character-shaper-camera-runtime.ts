@@ -2,10 +2,10 @@ import { MOUSE } from "three";
 
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
 
-import { resolveShaperThreeStyleCameraAction } from "./character-shaper-ui-model";
+import { resolveViewportCameraDragAction } from "./character-viewport-input-guide";
 
 import type { PoseGazeIntent } from "../studio-pose-presets";
-import type { ShaperCameraControlStyle, ShaperCameraDragAction } from "./character-shaper-ui-model";
+import type { CameraControlStyle, CameraDragAction } from "./character-viewport-input-guide";
 import type { CharacterShaperGazeMode, CharacterShaperGazeOffset } from "./character-shaper-session-settings";
 import type { VRMLookAt } from "@pixiv/three-vrm";
 import type { Object3D } from "three";
@@ -115,7 +115,7 @@ export function resolveCharacterShaperGazeForPosePreset(
   return resolveCharacterShaperGazeFromPoseIntent(preset?.gazeIntent);
 }
 
-function actionButton(action: ShaperCameraDragAction, nativeModifierSwap: boolean): MOUSE | undefined {
+function actionButton(action: CameraDragAction, nativeModifierSwap: boolean): MOUSE | undefined {
   // OrbitControls도 Ctrl/Shift/Meta에서 ROTATE와 PAN을 바꾸므로 원하는 최종 동작의 반대 값을 전달한다.
   return action === "orbit" ? (nativeModifierSwap ? MOUSE.PAN : MOUSE.ROTATE)
     : action === "pan" ? (nativeModifierSwap ? MOUSE.ROTATE : MOUSE.PAN)
@@ -123,15 +123,15 @@ function actionButton(action: ShaperCameraDragAction, nativeModifierSwap: boolea
 }
 
 /** DOM pointerdown의 capture 단계에서 실제 OrbitControls 버튼을 바꾼다. */
-export function characterShaperOrbitMouseButtons(style: ShaperCameraControlStyle, modifiers: {
+export function characterShaperOrbitMouseButtons(style: CameraControlStyle, modifiers: {
   readonly altKey?: boolean; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean;
 } = {}) {
   const keys = { altKey: modifiers.altKey, shiftKey: modifiers.shiftKey, ctrlKey: modifiers.ctrlKey };
   const nativeModifierSwap = Boolean(modifiers.ctrlKey || modifiers.shiftKey || modifiers.metaKey);
   return {
-    LEFT: actionButton(resolveShaperThreeStyleCameraAction({ style, button: "left", ...keys }), nativeModifierSwap),
-    MIDDLE: actionButton(resolveShaperThreeStyleCameraAction({ style, button: "middle", ...keys }), nativeModifierSwap),
-    RIGHT: actionButton(resolveShaperThreeStyleCameraAction({ style, button: "right", ...keys }), nativeModifierSwap),
+    LEFT: actionButton(resolveViewportCameraDragAction({ style, button: "left", ...keys }), nativeModifierSwap),
+    MIDDLE: actionButton(resolveViewportCameraDragAction({ style, button: "middle", ...keys }), nativeModifierSwap),
+    RIGHT: actionButton(resolveViewportCameraDragAction({ style, button: "right", ...keys }), nativeModifierSwap),
   };
 }
 

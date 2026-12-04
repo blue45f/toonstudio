@@ -40,12 +40,12 @@ import {
   SHAPER_HAND_SOCKET_PROPS,
   SHAPER_MANGA_PERSPECTIVE_PRESETS,
   type ShaperDuoInteractionPoseId,
-  type ShaperDuoInteractionResolved,
-  type ShaperFootGroundAndLookAtResult,
-  type ShaperHandSocketGripResult,
+  type StageDuoInteractionResolved,
+  type StageFootGroundAndLookAtResult,
+  type StageHandSocketGripResult,
   type ShaperHandSocketPropKind,
   type WebtoonPerspectiveAndLineWeightResult,
-} from "./shaper-pro-ik-pose-engine";
+} from "./character-stage-ik-duo-solver";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -563,10 +563,10 @@ export function VroidProPoseIkSection({
 }: {
   readonly propKind: ShaperHandSocketPropKind;
   readonly twoHanded: boolean;
-  readonly handGripResult: ShaperHandSocketGripResult;
-  readonly footLookAtResult: ShaperFootGroundAndLookAtResult;
+  readonly handGripResult: StageHandSocketGripResult;
+  readonly footLookAtResult: StageFootGroundAndLookAtResult;
   readonly duoPoseId: ShaperDuoInteractionPoseId;
-  readonly duoResolved: ShaperDuoInteractionResolved;
+  readonly duoResolved: StageDuoInteractionResolved;
   readonly focalMm: number;
   readonly perspectiveResult: WebtoonPerspectiveAndLineWeightResult;
   readonly handoffPayload: VroidToBg3dHandoffPayload | null;

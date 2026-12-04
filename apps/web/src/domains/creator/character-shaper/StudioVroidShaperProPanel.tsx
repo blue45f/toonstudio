@@ -42,18 +42,18 @@ import {
 } from "../vrm/studio-vroid-atelier-engine";
 
 import {
-  applyCameraFocalLengthToCamera,
   resolveHairCommitPatch,
   syncHostCostumeVisibilityForWardrobe,
 } from "./character-shaper-custom-quality";
+import { applyCameraFocalLengthToCamera } from "./character-camera-optics-metrics";
 import {
-  computeShaperHandSocketGrip,
+  computeStageHandSocketGrip,
   computeWebtoonPerspectiveAndLineWeight,
-  resolveShaperDuoInteractionPose,
-  solveShaperFootGroundAndLookAtIk,
+  resolveStageDuoInteractionPose,
+  solveStageFootGroundAndLookAtIk,
   type ShaperDuoInteractionPoseId,
   type ShaperHandSocketPropKind,
-} from "./shaper-pro-ik-pose-engine";
+} from "./character-stage-ik-duo-solver";
 import {
   VroidProBodySection,
   VroidProExpressionSection,
@@ -234,12 +234,12 @@ export function StudioVroidShaperProPanel({
     [activeEmotion, activeViseme, lookAtPresetId],
   );
   const handGripResult = useMemo(
-    () => computeShaperHandSocketGrip({ propKind, dominantHand: "right", twoHanded }),
+    () => computeStageHandSocketGrip({ propKind, dominantHand: "right", twoHanded }),
     [propKind, twoHanded],
   );
   const footLookAtResult = useMemo(
     () =>
-      solveShaperFootGroundAndLookAtIk({
+      solveStageFootGroundAndLookAtIk({
         floorY: 0,
         lookAt: {
           headWorld: [0, (bodyPlan.heightCm * 0.91) / 100, 0],
@@ -254,7 +254,7 @@ export function StudioVroidShaperProPanel({
   );
   const duoResolved = useMemo(
     () =>
-      resolveShaperDuoInteractionPose({
+      resolveStageDuoInteractionPose({
         presetId: duoPoseId,
         actorAHeightCm: bodyPlan.heightCm,
         actorBHeightCm: partnerHeightCm,
@@ -461,7 +461,7 @@ export function StudioVroidShaperProPanel({
 
   const handleSelectProp = (kind: ShaperHandSocketPropKind) => {
     setPropKind(kind);
-    const grip = computeShaperHandSocketGrip({ propKind: kind, dominantHand: "right", twoHanded });
+    const grip = computeStageHandSocketGrip({ propKind: kind, dominantHand: "right", twoHanded });
     if (typeof h.updateFingerCurl === "function") {
       h.updateFingerCurl("right", grip.primaryHand.fingerCurlDeg.index);
       if (grip.secondaryHand) h.updateFingerCurl("left", grip.secondaryHand.fingerCurlDeg.index);
@@ -488,7 +488,7 @@ export function StudioVroidShaperProPanel({
 
   const handleSelectDuoPose = (id: ShaperDuoInteractionPoseId) => {
     setDuoPoseId(id);
-    const resolved = resolveShaperDuoInteractionPose({
+    const resolved = resolveStageDuoInteractionPose({
       presetId: id,
       actorAHeightCm: bodyPlan.heightCm,
       actorBHeightCm: partnerHeightCm,

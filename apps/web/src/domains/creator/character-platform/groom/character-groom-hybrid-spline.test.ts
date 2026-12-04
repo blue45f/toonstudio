@@ -3,15 +3,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  calibrateShaperHairBaseZoneUv,
-  createShaperDiamondHairBaseMesh,
-  evaluateShaperHybridHairSpline,
-  resolveShaperDynamicBoneCapsuleCollision,
-} from "./character-shaper-hair-hybrid-spline";
+  calibrateHairScalpZoneUv,
+  createDiamondHairRibbonMesh,
+  evaluateHybridHairGuideSpline,
+  resolveHairCapsuleCollision,
+} from "./character-groom-ribbon-physics";
 
 describe("character-shaper-hair-hybrid-spline", () => {
   it("evaluates 50/50 hybrid hair spline, builds 4-vertex diamond base mesh with 0.8 ridge sharpness, calibrates 4-zone UV, and resolves DynamicBone capsule collisions", () => {
-    const spline = evaluateShaperHybridHairSpline(
+    const spline = evaluateHybridHairGuideSpline(
       [
         [0, 1.6, 0.1],
         [0, 1.45, 0.14],
@@ -24,7 +24,7 @@ describe("character-shaper-hair-hybrid-spline", () => {
     expect(spline[0]).toEqual([0, 1.6, 0.1]);
     expect(spline[12]).toEqual([0, 1.05, 0.08]);
 
-    const diamond = createShaperDiamondHairBaseMesh({
+    const diamond = createDiamondHairRibbonMesh({
       centerline: spline,
       baseWidth: 0.04,
       thicknessRatio: 0.5,
@@ -34,10 +34,10 @@ describe("character-shaper-hair-hybrid-spline", () => {
     expect(diamond.rings[6]!.vertexSharpness).toEqual([0, 0.8, 0, 0.8]);
     expect(diamond.rings[6]!.sinTaper).toBeGreaterThan(diamond.rings[0]!.sinTaper);
 
-    expect(calibrateShaperHairBaseZoneUv([0.5, 0.5], 0)).toEqual([0.5, 0.5]);
-    expect(calibrateShaperHairBaseZoneUv([0.5, 0.5], 1)).toEqual([0.5, 0.5]);
+    expect(calibrateHairScalpZoneUv([0.5, 0.5], 0)).toEqual([0.5, 0.5]);
+    expect(calibrateHairScalpZoneUv([0.5, 0.5], 1)).toEqual([0.5, 0.5]);
 
-    const pushedOut = resolveShaperDynamicBoneCapsuleCollision(
+    const pushedOut = resolveHairCapsuleCollision(
       [0.02, 1.3, 0],
       0.01,
       {

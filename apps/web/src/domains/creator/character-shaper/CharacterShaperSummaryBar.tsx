@@ -497,6 +497,14 @@ export function CharacterShaperSummaryBar({
               고급 편집
             </button>
             {/* 캐릭터 저작 도구(워크벤치) 실행 버튼 자리. 떠 있는 버튼이 편집 패널을 가리지 않게 한다. */}
+            <a
+              href="/studio/bg3d"
+              data-testid="character-shaper-open-unified-stage"
+              className={TEXT_BUTTON}
+              title="캐릭터·소품·배경을 한 공간에서 배치하는 통합 3D 스테이지로 이동해요"
+            >
+              통합 3D 스테이지
+            </a>
             <div data-character-quality-launcher="true" className="shrink-0" />
           </>
         )}

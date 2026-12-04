@@ -3,7 +3,7 @@ import { MToonNodeMaterial } from "@pixiv/three-vrm/nodes";
 import { BufferGeometry, Mesh, Scene } from "three";
 import { describe, expect, it } from "vitest";
 
-import { applyShaperMtoonUniformsToVrm, DEFAULT_SHAPER_MTOON_SETTINGS, resetShaperMtoonUniformsOnVrm } from "./character-shaper-mtoon-uniforms";
+import { applyToonMaterialUniformsToVrm, DEFAULT_TOON_MATERIAL_SETTINGS, resetToonMaterialUniformsOnVrm } from "./character-toon-material-uniforms";
 
 describe.each([
   ["WebGL", () => new MToonMaterial()],
@@ -14,8 +14,8 @@ describe.each([
     current.shadeColorFactor.set("#204060");
     const scene = new Scene();
     scene.add(new Mesh(new BufferGeometry(), current));
-    const settings = { ...DEFAULT_SHAPER_MTOON_SETTINGS, shadeColorHex: "#806040" };
-    const sync = () => applyShaperMtoonUniformsToVrm({ scene }, settings);
+    const settings = { ...DEFAULT_TOON_MATERIAL_SETTINGS, shadeColorHex: "#806040" };
+    const sync = () => applyToonMaterialUniformsToVrm({ scene }, settings);
     const start = current.version;
     expect(sync().updatedMaterials).toBe(1);
     const first = current.version;
@@ -45,10 +45,10 @@ describe.each([
     expect(added.version).toBe(addedVersion + 1);
     expect(current.version).toBe(first + 4);
 
-    applyShaperMtoonUniformsToVrm({ scene }, { ...settings, shaderMode: "modeling" });
+    applyToonMaterialUniformsToVrm({ scene }, { ...settings, shaderMode: "modeling" });
     expect(current.version).toBe(first + 5);
     expect(current.shadeColorFactor.getHexString()).toBe("204060");
-    expect(resetShaperMtoonUniformsOnVrm({ scene })).toBe(2);
+    expect(resetToonMaterialUniformsOnVrm({ scene })).toBe(2);
     expect(current.shadeColorFactor.getHexString()).toBe("204060");
     const reset = current.version;
     sync();

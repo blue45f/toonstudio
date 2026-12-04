@@ -1,0 +1,1720 @@
+{
+  "schema": "toonstudio.rea-evidence-ledger/1",
+  "generatedAt": "2026-12-04T09:47:00Z",
+  "tool": {
+    "name": "rea-agents",
+    "version": "6.9.0",
+    "provider": "ghidra",
+    "hopperUsed": false,
+    "skillRef": "https://github.com/morluto/rea/blob/main/.agents/skills/reverse-engineer-anything/SKILL.md"
+  },
+  "domains": {
+    "bg3d": {
+      "evidenceId": "ev_82bc17735c19e68df82f3dd9ea02bc6fadff2b0862f945cb187f2419b43cf813",
+      "parentEvidenceId": "ev_d3e32421cbbc89e416a9f555ed92f5fa82f99f70d923dd74bb356cee55f97efe",
+      "artifactSha256": "86d7670de29bdba012d963affaf6481d4159018ee4a2a2b53709549f45ea7732",
+      "targetPath": "apps/web/src/domains/creator/bg3d",
+      "counts": {
+        "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/bg3d",
+        "format": "directory",
+        "root_artifact_sha256": "86d7670de29bdba012d963affaf6481d4159018ee4a2a2b53709549f45ea7732",
+        "statistics": {
+          "relevant_files": 1549,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 17740641,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 1546,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 2270798,
+          "findings": 33571,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "electron": {
+          "browser_windows": 0,
+          "explicit_web_preferences": 0,
+          "preload_entrypoints": 0,
+          "context_bridge_apis": 0,
+          "exposed_api_members": 0,
+          "ipc": {
+            "operations": 0,
+            "literal_channels": 0,
+            "dynamic_channel_operations": 0,
+            "renderer_transmissions": 0,
+            "renderer_listeners": 0,
+            "main_handlers": 0,
+            "paired_renderer_transmissions": 0,
+            "ambiguous_renderer_transmissions": 0,
+            "unpaired_literal_renderer_transmissions": 0
+          },
+          "sender_validation_observations": 0,
+          "utility_processes": 0,
+          "resolved_utility_entrypoints": 0,
+          "native_addon_bindings": 0,
+          "resolved_native_addon_bindings": 0,
+          "protocol_registrations": 0,
+          "v8_cached_data_compilations": 0
+        },
+        "coverage": {
+          "static_sources": {
+            "sources": 1546,
+            "unmeasured_sources": 0,
+            "syntax": {
+              "complete": 1546,
+              "recovered": 0,
+              "failed": 0,
+              "not-examined": 0
+            },
+            "semantics": {
+              "unknown_sources": 297,
+              "unexamined_sources": 0
+            },
+            "examination": {
+              "complete": 1527,
+              "limited": 19,
+              "not-examined": 0
+            },
+            "electron_applicability": {
+              "observed": 0,
+              "unknown": 1546
+            }
+          },
+          "application": {
+            "status": "partial",
+            "truncated": false,
+            "omitted_count": null,
+            "limits": [
+              {
+                "name": "javascript_semantic_alias_selections",
+                "value": 512,
+                "unit": "items"
+              }
+            ]
+          },
+          "semantic": {
+            "status": "partial",
+            "truncated": true,
+            "omitted_nodes": null,
+            "omitted_relations": null,
+            "limits": [
+              {
+                "name": "max_semantic_nodes",
+                "value": 100000,
+                "unit": "items"
+              },
+              {
+                "name": "max_semantic_nodes_per_file",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_file_node_ceiling",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_node_ceiling",
+                "value": 100000,
+                "unit": "items"
+              }
+            ],
+            "families": [
+              {
+                "family": "boundary",
+                "status": "partial",
+                "retained_relations": 106,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "call-flow",
+                "status": "partial",
+                "retained_relations": 2543,
+                "omitted_relations": null,
+                "unknown_count": 11447
+              },
+              {
+                "family": "child-process",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "closure",
+                "status": "partial",
+                "retained_relations": 10832,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "configuration",
+                "status": "partial",
+                "retained_relations": 3,
+                "omitted_relations": null,
+                "unknown_count": 2
+              },
+              {
+                "family": "data-flow",
+                "status": "partial",
+                "retained_relations": 60950,
+                "omitted_relations": null,
+                "unknown_count": 28705
+              },
+              {
+                "family": "event",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "object-flow",
+                "status": "partial",
+                "retained_relations": 8596,
+                "omitted_relations": null,
+                "unknown_count": 15618
+              },
+              {
+                "family": "promise-ownership",
+                "status": "partial",
+                "retained_relations": 277,
+                "omitted_relations": null,
+                "unknown_count": 189
+              },
+              {
+                "family": "request",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "resource-lifecycle",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "timer",
+                "status": "partial",
+                "retained_relations": 2,
+                "omitted_relations": null,
+                "unknown_count": 1
+              }
+            ]
+          },
+          "application_unknowns": 0,
+          "semantic_unknowns": 55962
+        },
+        "limitation_count": 19
+      },
+      "limitations": [
+        "Alias selection expansion was conservatively bounded (maximum 512 additional selector states); selected paths remain unknown. Semantic alias-selections budget reached: semantic_precision.alias_selections=512 additional selector states (default 512). Increase semantic_precision.alias_selections on the next analysis call (analyze_javascript_application or analyze_web_bundle), or pass --semantic-precision JSON on the CLI; no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.",
+        "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+        "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+        "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+        "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+        "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+        "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+        "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+        "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+        "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+        "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+        "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+        "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+        "Semantic node retention reached max_semantic_nodes is 100000 (default 100000; an integer from 1 to 1000000). Set max_semantic_nodes on the next analyze_javascript_application call (CLI: --max-semantic-nodes). The change applies to that next analysis and does not restart the worker or the REA server. Raising it does not raise max_semantic_unknowns, max_heap_mb, transfer ceilings, or the parent result budget. Coverage reports the same effective values as semantic_graph_node_ceiling and semantic_graph_file_node_ceiling.",
+        "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+        "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+        "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+        "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+        "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+      ]
+    },
+    "character-platform": {
+      "evidenceId": "ev_5dfd724523f7a556cd689fda8d9145f2c238e4a024bf7b283f5df82ad049b775",
+      "parentEvidenceId": "ev_4e5e558ff600ec1dbfa3330b5b059b7b1ecd5fce2b033737beaf32e1ffdd4bf2",
+      "artifactSha256": "ae41787d0184f0561962246154d27327d4fc8c8a09023bfdb1678e2998dbc0f4",
+      "targetPath": "apps/web/src/domains/creator/character-platform",
+      "counts": {
+        "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/character-platform",
+        "format": "directory",
+        "root_artifact_sha256": "ae41787d0184f0561962246154d27327d4fc8c8a09023bfdb1678e2998dbc0f4",
+        "statistics": {
+          "relevant_files": 213,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 1922735,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 213,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 281764,
+          "findings": 4704,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "electron": {
+          "browser_windows": 0,
+          "explicit_web_preferences": 0,
+          "preload_entrypoints": 0,
+          "context_bridge_apis": 0,
+          "exposed_api_members": 0,
+          "ipc": {
+            "operations": 0,
+            "literal_channels": 0,
+            "dynamic_channel_operations": 0,
+            "renderer_transmissions": 0,
+            "renderer_listeners": 0,
+            "main_handlers": 0,
+            "paired_renderer_transmissions": 0,
+            "ambiguous_renderer_transmissions": 0,
+            "unpaired_literal_renderer_transmissions": 0
+          },
+          "sender_validation_observations": 0,
+          "utility_processes": 0,
+          "resolved_utility_entrypoints": 0,
+          "native_addon_bindings": 0,
+          "resolved_native_addon_bindings": 0,
+          "protocol_registrations": 0,
+          "v8_cached_data_compilations": 0
+        },
+        "coverage": {
+          "static_sources": {
+            "sources": 213,
+            "unmeasured_sources": 0,
+            "syntax": {
+              "complete": 213,
+              "recovered": 0,
+              "failed": 0,
+              "not-examined": 0
+            },
+            "semantics": {
+              "unknown_sources": 45,
+              "unexamined_sources": 0
+            },
+            "examination": {
+              "complete": 206,
+              "limited": 7,
+              "not-examined": 0
+            },
+            "electron_applicability": {
+              "observed": 0,
+              "unknown": 213
+            }
+          },
+          "application": {
+            "status": "partial",
+            "truncated": false,
+            "omitted_count": null,
+            "limits": []
+          },
+          "semantic": {
+            "status": "partial",
+            "truncated": true,
+            "omitted_nodes": null,
+            "omitted_relations": null,
+            "limits": [
+              {
+                "name": "max_semantic_nodes",
+                "value": 100000,
+                "unit": "items"
+              },
+              {
+                "name": "max_semantic_nodes_per_file",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_file_node_ceiling",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_node_ceiling",
+                "value": 100000,
+                "unit": "items"
+              }
+            ],
+            "families": [
+              {
+                "family": "boundary",
+                "status": "partial",
+                "retained_relations": 138,
+                "omitted_relations": null,
+                "unknown_count": 9
+              },
+              {
+                "family": "call-flow",
+                "status": "partial",
+                "retained_relations": 6536,
+                "omitted_relations": null,
+                "unknown_count": 9810
+              },
+              {
+                "family": "child-process",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "closure",
+                "status": "partial",
+                "retained_relations": 7096,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "configuration",
+                "status": "partial",
+                "retained_relations": 4,
+                "omitted_relations": null,
+                "unknown_count": 4
+              },
+              {
+                "family": "data-flow",
+                "status": "partial",
+                "retained_relations": 65915,
+                "omitted_relations": null,
+                "unknown_count": 31331
+              },
+              {
+                "family": "event",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "object-flow",
+                "status": "partial",
+                "retained_relations": 9474,
+                "omitted_relations": null,
+                "unknown_count": 14017
+              },
+              {
+                "family": "promise-ownership",
+                "status": "partial",
+                "retained_relations": 402,
+                "omitted_relations": null,
+                "unknown_count": 339
+              },
+              {
+                "family": "request",
+                "status": "partial",
+                "retained_relations": 14,
+                "omitted_relations": null,
+                "unknown_count": 3
+              },
+              {
+                "family": "resource-lifecycle",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "timer",
+                "status": "partial",
+                "retained_relations": 6,
+                "omitted_relations": null,
+                "unknown_count": 4
+              }
+            ]
+          },
+          "application_unknowns": 0,
+          "semantic_unknowns": 55517
+        },
+        "limitation_count": 18
+      },
+      "limitations": [
+        "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+        "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+        "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+        "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+        "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+        "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+        "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+        "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+        "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+        "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+        "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+        "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+        "Semantic node retention reached max_semantic_nodes is 100000 (default 100000; an integer from 1 to 1000000). Set max_semantic_nodes on the next analyze_javascript_application call (CLI: --max-semantic-nodes). The change applies to that next analysis and does not restart the worker or the REA server. Raising it does not raise max_semantic_unknowns, max_heap_mb, transfer ceilings, or the parent result budget. Coverage reports the same effective values as semantic_graph_node_ceiling and semantic_graph_file_node_ceiling.",
+        "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+        "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+        "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+        "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+        "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+      ]
+    },
+    "character-shaper": {
+      "evidenceId": "ev_77a9ec27a1ec44e95c3d152bb78cc0846cc8efdbdf0b256a059d480e89263d6a",
+      "parentEvidenceId": "ev_06bb3baf8cbc5cf50876e097085f74e69e7ae92a83c5a69777b7bfe9c3910c74",
+      "artifactSha256": "fc7d5dc607919781cdd292edf4395a004b89c3f5f7ab71e18214b09cb9cf21b4",
+      "targetPath": "apps/web/src/domains/creator/character-shaper",
+      "counts": {
+        "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/character-shaper",
+        "format": "directory",
+        "root_artifact_sha256": "fc7d5dc607919781cdd292edf4395a004b89c3f5f7ab71e18214b09cb9cf21b4",
+        "statistics": {
+          "relevant_files": 283,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 3019894,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 282,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 416394,
+          "findings": 7022,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "electron": {
+          "browser_windows": 0,
+          "explicit_web_preferences": 0,
+          "preload_entrypoints": 0,
+          "context_bridge_apis": 0,
+          "exposed_api_members": 0,
+          "ipc": {
+            "operations": 0,
+            "literal_channels": 0,
+            "dynamic_channel_operations": 0,
+            "renderer_transmissions": 0,
+            "renderer_listeners": 0,
+            "main_handlers": 0,
+            "paired_renderer_transmissions": 0,
+            "ambiguous_renderer_transmissions": 0,
+            "unpaired_literal_renderer_transmissions": 0
+          },
+          "sender_validation_observations": 0,
+          "utility_processes": 0,
+          "resolved_utility_entrypoints": 0,
+          "native_addon_bindings": 0,
+          "resolved_native_addon_bindings": 0,
+          "protocol_registrations": 0,
+          "v8_cached_data_compilations": 0
+        },
+        "coverage": {
+          "static_sources": {
+            "sources": 282,
+            "unmeasured_sources": 0,
+            "syntax": {
+              "complete": 282,
+              "recovered": 0,
+              "failed": 0,
+              "not-examined": 0
+            },
+            "semantics": {
+              "unknown_sources": 81,
+              "unexamined_sources": 0
+            },
+            "examination": {
+              "complete": 281,
+              "limited": 1,
+              "not-examined": 0
+            },
+            "electron_applicability": {
+              "observed": 0,
+              "unknown": 282
+            }
+          },
+          "application": {
+            "status": "partial",
+            "truncated": false,
+            "omitted_count": null,
+            "limits": []
+          },
+          "semantic": {
+            "status": "partial",
+            "truncated": true,
+            "omitted_nodes": null,
+            "omitted_relations": null,
+            "limits": [
+              {
+                "name": "max_semantic_nodes",
+                "value": 100000,
+                "unit": "items"
+              },
+              {
+                "name": "max_semantic_nodes_per_file",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_file_node_ceiling",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_node_ceiling",
+                "value": 100000,
+                "unit": "items"
+              }
+            ],
+            "families": [
+              {
+                "family": "boundary",
+                "status": "partial",
+                "retained_relations": 115,
+                "omitted_relations": null,
+                "unknown_count": 1
+              },
+              {
+                "family": "call-flow",
+                "status": "partial",
+                "retained_relations": 4583,
+                "omitted_relations": null,
+                "unknown_count": 12216
+              },
+              {
+                "family": "child-process",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "closure",
+                "status": "partial",
+                "retained_relations": 11882,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "configuration",
+                "status": "partial",
+                "retained_relations": 2,
+                "omitted_relations": null,
+                "unknown_count": 2
+              },
+              {
+                "family": "data-flow",
+                "status": "partial",
+                "retained_relations": 63748,
+                "omitted_relations": null,
+                "unknown_count": 29828
+              },
+              {
+                "family": "event",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "object-flow",
+                "status": "partial",
+                "retained_relations": 9347,
+                "omitted_relations": null,
+                "unknown_count": 12986
+              },
+              {
+                "family": "promise-ownership",
+                "status": "partial",
+                "retained_relations": 312,
+                "omitted_relations": null,
+                "unknown_count": 260
+              },
+              {
+                "family": "request",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "resource-lifecycle",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "timer",
+                "status": "partial",
+                "retained_relations": 3,
+                "omitted_relations": null,
+                "unknown_count": 0
+              }
+            ]
+          },
+          "application_unknowns": 0,
+          "semantic_unknowns": 55293
+        },
+        "limitation_count": 18
+      },
+      "limitations": [
+        "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+        "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+        "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+        "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+        "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+        "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+        "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+        "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+        "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+        "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+        "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+        "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+        "Semantic node retention reached max_semantic_nodes is 100000 (default 100000; an integer from 1 to 1000000). Set max_semantic_nodes on the next analyze_javascript_application call (CLI: --max-semantic-nodes). The change applies to that next analysis and does not restart the worker or the REA server. Raising it does not raise max_semantic_unknowns, max_heap_mb, transfer ceilings, or the parent result budget. Coverage reports the same effective values as semantic_graph_node_ceiling and semantic_graph_file_node_ceiling.",
+        "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+        "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+        "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+        "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+        "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+      ]
+    },
+    "comipo": {
+      "evidenceId": "ev_20a356a690f6389de08d9fb7afbf1f1f8491553a428c3b1968fe2b15ffbf47c8",
+      "parentEvidenceId": "ev_ccb30299dc06f2516923438bb69ab594826473e0559929cd2e27696f8a0457f5",
+      "artifactSha256": "0e9fe5067ab6f185e4d03a3358ead76045213dea736f2d39a3b224e00a4d4aac",
+      "targetPath": "apps/web/src/domains/creator/comipo",
+      "counts": {
+        "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/comipo",
+        "format": "directory",
+        "root_artifact_sha256": "0e9fe5067ab6f185e4d03a3358ead76045213dea736f2d39a3b224e00a4d4aac",
+        "statistics": {
+          "relevant_files": 1,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 8963,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 1,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 1070,
+          "findings": 27,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "electron": {
+          "browser_windows": 0,
+          "explicit_web_preferences": 0,
+          "preload_entrypoints": 0,
+          "context_bridge_apis": 0,
+          "exposed_api_members": 0,
+          "ipc": {
+            "operations": 0,
+            "literal_channels": 0,
+            "dynamic_channel_operations": 0,
+            "renderer_transmissions": 0,
+            "renderer_listeners": 0,
+            "main_handlers": 0,
+            "paired_renderer_transmissions": 0,
+            "ambiguous_renderer_transmissions": 0,
+            "unpaired_literal_renderer_transmissions": 0
+          },
+          "sender_validation_observations": 0,
+          "utility_processes": 0,
+          "resolved_utility_entrypoints": 0,
+          "native_addon_bindings": 0,
+          "resolved_native_addon_bindings": 0,
+          "protocol_registrations": 0,
+          "v8_cached_data_compilations": 0
+        },
+        "coverage": {
+          "static_sources": {
+            "sources": 1,
+            "unmeasured_sources": 0,
+            "syntax": {
+              "complete": 1,
+              "recovered": 0,
+              "failed": 0,
+              "not-examined": 0
+            },
+            "semantics": {
+              "unknown_sources": 0,
+              "unexamined_sources": 0
+            },
+            "examination": {
+              "complete": 1,
+              "limited": 0,
+              "not-examined": 0
+            },
+            "electron_applicability": {
+              "observed": 0,
+              "unknown": 1
+            }
+          },
+          "application": {
+            "status": "complete",
+            "truncated": false,
+            "omitted_count": 0,
+            "limits": []
+          },
+          "semantic": {
+            "status": "unknown",
+            "truncated": false,
+            "omitted_nodes": 0,
+            "omitted_relations": 0,
+            "limits": [],
+            "families": [
+              {
+                "family": "boundary",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "call-flow",
+                "status": "partial",
+                "retained_relations": 24,
+                "omitted_relations": 0,
+                "unknown_count": 71
+              },
+              {
+                "family": "child-process",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "closure",
+                "status": "partial",
+                "retained_relations": 101,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "configuration",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "data-flow",
+                "status": "partial",
+                "retained_relations": 337,
+                "omitted_relations": 0,
+                "unknown_count": 179
+              },
+              {
+                "family": "event",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "object-flow",
+                "status": "partial",
+                "retained_relations": 65,
+                "omitted_relations": 0,
+                "unknown_count": 69
+              },
+              {
+                "family": "promise-ownership",
+                "status": "partial",
+                "retained_relations": 5,
+                "omitted_relations": 0,
+                "unknown_count": 5
+              },
+              {
+                "family": "request",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "resource-lifecycle",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "timer",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              }
+            ]
+          },
+          "application_unknowns": 0,
+          "semantic_unknowns": 324
+        },
+        "limitation_count": 16
+      },
+      "limitations": [
+        "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+        "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+        "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+        "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+        "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+        "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+        "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+        "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+        "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+        "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+        "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+        "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+        "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+        "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+        "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+        "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+      ]
+    },
+    "hybrid-dcc": {
+      "evidenceId": "ev_1ce00b91b1d0ef818d3daf5c757166745c57df72a39aeef322f2eeb9ef02647a",
+      "parentEvidenceId": "ev_a7e3602954adafcfa141410de9fb2e6d0feb2d0e8c9b320450d2bc4f3fa40edf",
+      "artifactSha256": "5128617e6c45f5ad59550c0890000c3b0d607d209ac8c0af0f9f504f16ed10c1",
+      "targetPath": "apps/web/src/domains/creator/hybrid-dcc",
+      "counts": {
+        "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/hybrid-dcc",
+        "format": "directory",
+        "root_artifact_sha256": "5128617e6c45f5ad59550c0890000c3b0d607d209ac8c0af0f9f504f16ed10c1",
+        "statistics": {
+          "relevant_files": 395,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 4600019,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 395,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 664225,
+          "findings": 9945,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "electron": {
+          "browser_windows": 0,
+          "explicit_web_preferences": 0,
+          "preload_entrypoints": 0,
+          "context_bridge_apis": 0,
+          "exposed_api_members": 0,
+          "ipc": {
+            "operations": 0,
+            "literal_channels": 0,
+            "dynamic_channel_operations": 0,
+            "renderer_transmissions": 0,
+            "renderer_listeners": 0,
+            "main_handlers": 0,
+            "paired_renderer_transmissions": 0,
+            "ambiguous_renderer_transmissions": 0,
+            "unpaired_literal_renderer_transmissions": 0
+          },
+          "sender_validation_observations": 0,
+          "utility_processes": 0,
+          "resolved_utility_entrypoints": 0,
+          "native_addon_bindings": 0,
+          "resolved_native_addon_bindings": 0,
+          "protocol_registrations": 0,
+          "v8_cached_data_compilations": 0
+        },
+        "coverage": {
+          "static_sources": {
+            "sources": 395,
+            "unmeasured_sources": 0,
+            "syntax": {
+              "complete": 395,
+              "recovered": 0,
+              "failed": 0,
+              "not-examined": 0
+            },
+            "semantics": {
+              "unknown_sources": 69,
+              "unexamined_sources": 0
+            },
+            "examination": {
+              "complete": 391,
+              "limited": 4,
+              "not-examined": 0
+            },
+            "electron_applicability": {
+              "observed": 0,
+              "unknown": 395
+            }
+          },
+          "application": {
+            "status": "partial",
+            "truncated": false,
+            "omitted_count": null,
+            "limits": [
+              {
+                "name": "javascript_semantic_alias_selections",
+                "value": 512,
+                "unit": "items"
+              }
+            ]
+          },
+          "semantic": {
+            "status": "partial",
+            "truncated": true,
+            "omitted_nodes": null,
+            "omitted_relations": null,
+            "limits": [
+              {
+                "name": "max_semantic_nodes",
+                "value": 100000,
+                "unit": "items"
+              },
+              {
+                "name": "max_semantic_nodes_per_file",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_file_node_ceiling",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_node_ceiling",
+                "value": 100000,
+                "unit": "items"
+              }
+            ],
+            "families": [
+              {
+                "family": "boundary",
+                "status": "partial",
+                "retained_relations": 176,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "call-flow",
+                "status": "partial",
+                "retained_relations": 5625,
+                "omitted_relations": null,
+                "unknown_count": 13323
+              },
+              {
+                "family": "child-process",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "closure",
+                "status": "partial",
+                "retained_relations": 10858,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "configuration",
+                "status": "partial",
+                "retained_relations": 4,
+                "omitted_relations": null,
+                "unknown_count": 2
+              },
+              {
+                "family": "data-flow",
+                "status": "partial",
+                "retained_relations": 63144,
+                "omitted_relations": null,
+                "unknown_count": 28137
+              },
+              {
+                "family": "event",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "object-flow",
+                "status": "partial",
+                "retained_relations": 8403,
+                "omitted_relations": null,
+                "unknown_count": 13492
+              },
+              {
+                "family": "promise-ownership",
+                "status": "partial",
+                "retained_relations": 390,
+                "omitted_relations": null,
+                "unknown_count": 335
+              },
+              {
+                "family": "request",
+                "status": "partial",
+                "retained_relations": 3,
+                "omitted_relations": null,
+                "unknown_count": 1
+              },
+              {
+                "family": "resource-lifecycle",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "timer",
+                "status": "partial",
+                "retained_relations": 2,
+                "omitted_relations": null,
+                "unknown_count": 0
+              }
+            ]
+          },
+          "application_unknowns": 0,
+          "semantic_unknowns": 55290
+        },
+        "limitation_count": 19
+      },
+      "limitations": [
+        "Alias selection expansion was conservatively bounded (maximum 512 additional selector states); selected paths remain unknown. Semantic alias-selections budget reached: semantic_precision.alias_selections=512 additional selector states (default 512). Increase semantic_precision.alias_selections on the next analysis call (analyze_javascript_application or analyze_web_bundle), or pass --semantic-precision JSON on the CLI; no REA restart is required. Worker memory, transfer and graph-retention limits remain independent. Cyclic or unsupported evaluations remain unknown regardless of budget.",
+        "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+        "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+        "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+        "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+        "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+        "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+        "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+        "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+        "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+        "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+        "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+        "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+        "Semantic node retention reached max_semantic_nodes is 100000 (default 100000; an integer from 1 to 1000000). Set max_semantic_nodes on the next analyze_javascript_application call (CLI: --max-semantic-nodes). The change applies to that next analysis and does not restart the worker or the REA server. Raising it does not raise max_semantic_unknowns, max_heap_mb, transfer ceilings, or the parent result budget. Coverage reports the same effective values as semantic_graph_node_ceiling and semantic_graph_file_node_ceiling.",
+        "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+        "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+        "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+        "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+        "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+      ]
+    },
+    "lift3d": {
+      "evidenceId": "ev_b73d4ca43013398bd8ddd9373e87f9ec62e1ba31cda754ae905be8ef6f0a9fb5",
+      "parentEvidenceId": "ev_79a66c2987027ce0e1c76c69b8926743ac7984fa4f272b4f09c62de64fa9f422",
+      "artifactSha256": "026917bef7c0ec4dc28dafe07d038f0bbac9f2e2a6f95eebb93828fdefb86c6c",
+      "targetPath": "apps/web/src/domains/creator/lift3d",
+      "counts": {
+        "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/lift3d",
+        "format": "directory",
+        "root_artifact_sha256": "026917bef7c0ec4dc28dafe07d038f0bbac9f2e2a6f95eebb93828fdefb86c6c",
+        "statistics": {
+          "relevant_files": 28,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 333151,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 28,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 40116,
+          "findings": 615,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "electron": {
+          "browser_windows": 0,
+          "explicit_web_preferences": 0,
+          "preload_entrypoints": 0,
+          "context_bridge_apis": 0,
+          "exposed_api_members": 0,
+          "ipc": {
+            "operations": 0,
+            "literal_channels": 0,
+            "dynamic_channel_operations": 0,
+            "renderer_transmissions": 0,
+            "renderer_listeners": 0,
+            "main_handlers": 0,
+            "paired_renderer_transmissions": 0,
+            "ambiguous_renderer_transmissions": 0,
+            "unpaired_literal_renderer_transmissions": 0
+          },
+          "sender_validation_observations": 0,
+          "utility_processes": 0,
+          "resolved_utility_entrypoints": 0,
+          "native_addon_bindings": 0,
+          "resolved_native_addon_bindings": 0,
+          "protocol_registrations": 0,
+          "v8_cached_data_compilations": 0
+        },
+        "coverage": {
+          "static_sources": {
+            "sources": 28,
+            "unmeasured_sources": 0,
+            "syntax": {
+              "complete": 28,
+              "recovered": 0,
+              "failed": 0,
+              "not-examined": 0
+            },
+            "semantics": {
+              "unknown_sources": 4,
+              "unexamined_sources": 0
+            },
+            "examination": {
+              "complete": 28,
+              "limited": 0,
+              "not-examined": 0
+            },
+            "electron_applicability": {
+              "observed": 0,
+              "unknown": 28
+            }
+          },
+          "application": {
+            "status": "partial",
+            "truncated": false,
+            "omitted_count": null,
+            "limits": []
+          },
+          "semantic": {
+            "status": "unknown",
+            "truncated": false,
+            "omitted_nodes": 0,
+            "omitted_relations": 0,
+            "limits": [],
+            "families": [
+              {
+                "family": "boundary",
+                "status": "partial",
+                "retained_relations": 2,
+                "omitted_relations": 0,
+                "unknown_count": 1
+              },
+              {
+                "family": "call-flow",
+                "status": "partial",
+                "retained_relations": 1552,
+                "omitted_relations": 0,
+                "unknown_count": 2459
+              },
+              {
+                "family": "child-process",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "closure",
+                "status": "partial",
+                "retained_relations": 2058,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "configuration",
+                "status": "partial",
+                "retained_relations": 1,
+                "omitted_relations": 0,
+                "unknown_count": 1
+              },
+              {
+                "family": "data-flow",
+                "status": "partial",
+                "retained_relations": 21138,
+                "omitted_relations": 0,
+                "unknown_count": 8245
+              },
+              {
+                "family": "event",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "object-flow",
+                "status": "partial",
+                "retained_relations": 1602,
+                "omitted_relations": 0,
+                "unknown_count": 3155
+              },
+              {
+                "family": "promise-ownership",
+                "status": "partial",
+                "retained_relations": 68,
+                "omitted_relations": 0,
+                "unknown_count": 56
+              },
+              {
+                "family": "request",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "resource-lifecycle",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              },
+              {
+                "family": "timer",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": 0,
+                "unknown_count": 0
+              }
+            ]
+          },
+          "application_unknowns": 0,
+          "semantic_unknowns": 13917
+        },
+        "limitation_count": 17
+      },
+      "limitations": [
+        "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+        "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+        "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+        "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+        "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+        "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+        "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+        "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+        "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+        "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+        "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+        "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+        "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+        "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+        "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+        "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+        "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+      ]
+    },
+    "scene-3d": {
+      "evidenceId": "ev_6333dd3e150f6b4b0c9f5544c2772fd57cf35b6f6024dfd7c445f3ec100198e7",
+      "parentEvidenceId": "ev_607eb9a4b71eb87e4352222d3b459b59f33700ffd2ba49464a984f367e6d5c9d",
+      "artifactSha256": "ec4319336cae7927133506ba2438341780b09625b0988fd959df153a873f2e87",
+      "targetPath": "apps/web/src/domains/creator/scene-3d",
+      "counts": {
+        "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/scene-3d",
+        "format": "directory",
+        "root_artifact_sha256": "ec4319336cae7927133506ba2438341780b09625b0988fd959df153a873f2e87",
+        "statistics": {
+          "relevant_files": 362,
+          "nested_asar_containers": 0,
+          "text_bytes_read": 3919654,
+          "invalid_utf8_files": 0,
+          "parsed_javascript_files": 362,
+          "skipped_javascript_files": 0,
+          "visited_ast_nodes": 495442,
+          "findings": 7071,
+          "modules": 0,
+          "parse_failures": 0
+        },
+        "electron": {
+          "browser_windows": 0,
+          "explicit_web_preferences": 0,
+          "preload_entrypoints": 0,
+          "context_bridge_apis": 0,
+          "exposed_api_members": 0,
+          "ipc": {
+            "operations": 0,
+            "literal_channels": 0,
+            "dynamic_channel_operations": 0,
+            "renderer_transmissions": 0,
+            "renderer_listeners": 0,
+            "main_handlers": 0,
+            "paired_renderer_transmissions": 0,
+            "ambiguous_renderer_transmissions": 0,
+            "unpaired_literal_renderer_transmissions": 0
+          },
+          "sender_validation_observations": 0,
+          "utility_processes": 0,
+          "resolved_utility_entrypoints": 0,
+          "native_addon_bindings": 0,
+          "resolved_native_addon_bindings": 0,
+          "protocol_registrations": 0,
+          "v8_cached_data_compilations": 0
+        },
+        "coverage": {
+          "static_sources": {
+            "sources": 362,
+            "unmeasured_sources": 0,
+            "syntax": {
+              "complete": 362,
+              "recovered": 0,
+              "failed": 0,
+              "not-examined": 0
+            },
+            "semantics": {
+              "unknown_sources": 45,
+              "unexamined_sources": 0
+            },
+            "examination": {
+              "complete": 360,
+              "limited": 2,
+              "not-examined": 0
+            },
+            "electron_applicability": {
+              "observed": 0,
+              "unknown": 362
+            }
+          },
+          "application": {
+            "status": "partial",
+            "truncated": false,
+            "omitted_count": null,
+            "limits": []
+          },
+          "semantic": {
+            "status": "partial",
+            "truncated": true,
+            "omitted_nodes": null,
+            "omitted_relations": null,
+            "limits": [
+              {
+                "name": "max_semantic_nodes",
+                "value": 100000,
+                "unit": "items"
+              },
+              {
+                "name": "max_semantic_nodes_per_file",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_file_node_ceiling",
+                "value": 20000,
+                "unit": "items"
+              },
+              {
+                "name": "semantic_graph_node_ceiling",
+                "value": 100000,
+                "unit": "items"
+              }
+            ],
+            "families": [
+              {
+                "family": "boundary",
+                "status": "partial",
+                "retained_relations": 177,
+                "omitted_relations": null,
+                "unknown_count": 11
+              },
+              {
+                "family": "call-flow",
+                "status": "partial",
+                "retained_relations": 4168,
+                "omitted_relations": null,
+                "unknown_count": 11118
+              },
+              {
+                "family": "child-process",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "closure",
+                "status": "partial",
+                "retained_relations": 9432,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "configuration",
+                "status": "partial",
+                "retained_relations": 4,
+                "omitted_relations": null,
+                "unknown_count": 2
+              },
+              {
+                "family": "data-flow",
+                "status": "partial",
+                "retained_relations": 66370,
+                "omitted_relations": null,
+                "unknown_count": 31284
+              },
+              {
+                "family": "event",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "object-flow",
+                "status": "partial",
+                "retained_relations": 9282,
+                "omitted_relations": null,
+                "unknown_count": 13250
+              },
+              {
+                "family": "promise-ownership",
+                "status": "partial",
+                "retained_relations": 232,
+                "omitted_relations": null,
+                "unknown_count": 214
+              },
+              {
+                "family": "request",
+                "status": "partial",
+                "retained_relations": 4,
+                "omitted_relations": null,
+                "unknown_count": 1
+              },
+              {
+                "family": "resource-lifecycle",
+                "status": "partial",
+                "retained_relations": 0,
+                "omitted_relations": null,
+                "unknown_count": 0
+              },
+              {
+                "family": "timer",
+                "status": "partial",
+                "retained_relations": 2,
+                "omitted_relations": null,
+                "unknown_count": 0
+              }
+            ]
+          },
+          "application_unknowns": 0,
+          "semantic_unknowns": 55880
+        },
+        "limitation_count": 18
+      },
+      "limitations": [
+        "Boundary extraction covers unshadowed JSON/global coercions plus parse and validation method candidates.",
+        "Child-process extraction covers asynchronous node:child_process creation, literal argv/env/stdio options, exit/error listeners, and kill signals.",
+        "CommonJS and ESM binding relationships were recovered from inert syntax and resolved only within the inventoried artifact container.",
+        "Configuration extraction covers process.env, process.argv, node:fs reads, and direct logical defaults.",
+        "Event extraction covers EventEmitter-style literal registrations, removals, and dispatch candidates; dynamic names remain unknown.",
+        "Function fingerprints are static candidates; equal digests can remain ambiguous and do not prove behavioral equivalence.",
+        "Graph coverage is incomplete; unavailable facts remain explicit and must not be read as absence.",
+        "JavaScript and HTML were parsed as inert text; bundle bootstrap code was never executed.",
+        "Local data flow does not claim control-flow-sensitive reaching definitions or arbitrary dynamic property resolution.",
+        "Promise ownership covers explicit unshadowed Promise construction, static factories, aggregation, chaining, and await syntax only.",
+        "Request extraction covers fetch, WebSocket, node:http/node:https construction, direct option fields, and exact local response consumers.",
+        "Resource extraction covers built-in filesystem/network acquisition and exact local close/destroy/end handles.",
+        "Semantic node retention reached max_semantic_nodes is 100000 (default 100000; an integer from 1 to 1000000). Set max_semantic_nodes on the next analyze_javascript_application call (CLI: --max-semantic-nodes). The change applies to that next analysis and does not restart the worker or the REA server. Raising it does not raise max_semantic_unknowns, max_heap_mb, transfer ceilings, or the parent result budget. Coverage reports the same effective values as semantic_graph_node_ceiling and semantic_graph_file_node_ceiling.",
+        "Static imports, entrypoints, workers, endpoints, and storage relationships do not prove runtime execution.",
+        "Static paths and relationships may remain unresolved when expressions are dynamic or obfuscated.",
+        "The semantic graph contains static syntax observations and conservative relationship candidates; it does not claim runtime execution.",
+        "Timer extraction covers global or node:timers scheduling and exact local-handle cancellation.",
+        "Webpack/Rspack factories were recovered from AST literals; REA did not invoke push handlers or bundle bootstrap code."
+      ]
+    }
+  },
+  "artifacts": {
+    "vrm-victoria-entropy": {
+      "evidenceId": "ev_81dde1d53cd8a4c0a0522ed9d8fab95fcd3defc38a2d5be8c0753bd50dedce0c",
+      "artifactPath": "apps/web/public/vrm/Victoria_Rubin.vrm",
+      "bytes": 15479480,
+      "sha256": "a6cdd81f10fa710303903851b7cf94aea6694fc0f2d63bc695e9df9673b22fed",
+      "fileEntropyBitsPerByte": 7.2956,
+      "blockCount": 3780,
+      "highEntropyBlockCount": 2870,
+      "limitations": [
+        "Entropy does not prove encryption; compressed and encrypted bytes cannot be distinguished by this measure.",
+        "Entropy is rounded to four decimal places; thresholds classify those reported values. Small blocks can underestimate entropy.",
+        "The file-wide hash and entropy cover the entire file; blocks and runs cover only the selected window. Empty input has entropy 0 by convention."
+      ]
+    },
+    "wasm-release-exposure": {
+      "evidenceId": "ev_fa837a7f918be6f48032b43b4afd5589f77e6f290ec5b71364edd0d8212f1da0",
+      "targetPath": "apps/web/public/wasm",
+      "summary": {
+        "by_status": {
+          "exposed": 0,
+          "not_observed": 4,
+          "not_applicable": 4,
+          "unknown": 4,
+          "not_assessed": 3
+        },
+        "by_severity": {
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "info": 0
+        },
+        "highest_exposed_severity": null,
+        "no_exposure_observed_in_assessed_checks": true
+      },
+      "checksCount": 15,
+      "checks": [
+        {
+          "id": "javascript.source_map_sources",
+          "status": "not_observed",
+          "hitCount": 0
+        },
+        {
+          "id": "javascript.source_maps",
+          "status": "not_observed",
+          "hitCount": 0
+        },
+        {
+          "id": "electron.run_as_node",
+          "status": "unknown",
+          "hitCount": 0
+        },
+        {
+          "id": "electron.asar_integrity",
+          "status": "unknown",
+          "hitCount": 0
+        },
+        {
+          "id": "electron.only_load_from_asar",
+          "status": "unknown",
+          "hitCount": 0
+        },
+        {
+          "id": "electron.node_cli_inspect",
+          "status": "unknown",
+          "hitCount": 0
+        },
+        {
+          "id": "packaging.extractable_payload",
+          "status": "not_observed",
+          "hitCount": 0
+        },
+        {
+          "id": "native.debug_companions",
+          "status": "not_observed",
+          "hitCount": 0
+        },
+        {
+          "id": "native.pdb_path",
+          "status": "not_applicable",
+          "hitCount": 0
+        },
+        {
+          "id": "go.build_paths",
+          "status": "not_applicable",
+          "hitCount": 0
+        },
+        {
+          "id": "rust.dependency_metadata",
+          "status": "not_applicable",
+          "hitCount": 0
+        },
+        {
+          "id": "text.credential_markers",
+          "status": "not_applicable",
+          "hitCount": 0
+        },
+        {
+          "id": "native.hardening",
+          "status": "not_assessed",
+          "hitCount": 0
+        },
+        {
+          "id": "macho.hardened_runtime",
+          "status": "not_assessed",
+          "hitCount": 0
+        },
+        {
+          "id": "android.manifest",
+          "status": "not_assessed",
+          "hitCount": 0
+        }
+      ],
+      "limitations": [
+        "This report states what static analysis of the selected artifact recovered. It does not establish that the application is secure."
+      ]
+    },
+    "wasm64-extended-entropy": {
+      "evidenceId": "ev_67edb5d4c9b3905ac3751d1b495e69af4aaa1a705ee54d5305507e0aa6b4e050",
+      "artifactPath": "apps/web/public/wasm/studio-wasm64-extended-suite.wasm",
+      "bytes": 265741,
+      "sha256": "923416281e4e8608b9f00057ab9e3863bea8782d9fe0b2931eccdbd28124450c",
+      "fileEntropyBitsPerByte": 5.8103,
+      "blockCount": 65,
+      "highEntropyBlockCount": 0,
+      "limitations": [
+        "Entropy does not prove encryption; compressed and encrypted bytes cannot be distinguished by this measure.",
+        "Entropy is rounded to four decimal places; thresholds classify those reported values. Small blocks can underestimate entropy.",
+        "The file-wide hash and entropy cover the entire file; blocks and runs cover only the selected window. Empty input has entropy 0 by convention."
+      ]
+    }
+  },
+  "mcpVerification": {
+    "tripoMcp": {
+      "server": "tripo-cli",
+      "docsUrls": [
+        "https://github.com/VAST-AI-Research/tripo-mcp",
+        "https://github.com/Tripo-Developer/Tripo-Studio-MCP/blob/main/INSTALL.md",
+        "https://www.tripo3d.ai/help/mcp/getting-started-with-tripo-studio-mcp",
+        "https://www.tripo3d.ai/terms"
+      ],
+      "openApiBalance": 0,
+      "openApiFrozen": 0,
+      "bundledVerifiedAssets": 44
+    },
+    "meshyMcp": {
+      "server": "meshy",
+      "docsUrl": "https://github.com/meshy-dev/meshy-mcp-server",
+      "creditBalance": 2611,
+      "optimizedBundledProps": [
+        {
+          "file": "apps/web/public/models/meshy-mcp/meshy_webtoon_adventurer_goggles.glb",
+          "taskId": "01a23a99-de2c-74aa-9eb8-2a4c1c879ebb",
+          "byteLength": 306740,
+          "triangles": 6310,
+          "sha256": "a48d8c896ef6eda859496e9199b7acc1b739e938c17be05d847a8012ec5cf9ff"
+        },
+        {
+          "file": "apps/web/public/models/meshy-mcp/meshy_webtoon_cat_ear_headband.glb",
+          "taskId": "01a23a99-6381-7079-a274-76c0bf8c848a",
+          "byteLength": 130860,
+          "triangles": 4206,
+          "sha256": "09a68010232a670afc0033be6e3c40107a6f5e3c9d2c11fa0f22713390330af6"
+        },
+        {
+          "file": "apps/web/public/models/meshy-mcp/meshy_webtoon_fantasy_longsword.glb",
+          "taskId": "01a23a98-7435-7023-9fec-1690d0d88eac",
+          "byteLength": 545104,
+          "triangles": 7793,
+          "sha256": "60c90ad04b4ee55779d92e9e5c456518bc1ace0dfbf953650047dd2f2c1a924f"
+        },
+        {
+          "file": "apps/web/public/models/meshy-mcp/meshy_webtoon_heater_shield.glb",
+          "taskId": "01a23a98-f599-75a0-9dda-44007fcfc2db",
+          "byteLength": 819184,
+          "triangles": 6983,
+          "sha256": "b536abdf83dc6faf790fbbcb8d98829f3769095332ee07248d118d6ba12a6e79"
+        },
+        {
+          "file": "apps/web/public/models/meshy-mcp/meshy_webtoon_open_laptop.glb",
+          "taskId": "01a23a98-b998-76e1-9f2b-2d31b769be85",
+          "byteLength": 234912,
+          "triangles": 5066,
+          "sha256": "3430fcc4cb2394655406f91450b35ec08a45c2d5dfb62ec3f1e8a44cedefb2e4"
+        },
+        {
+          "file": "apps/web/public/models/meshy-mcp/meshy_webtoon_star_wand.glb",
+          "taskId": "01a23a98-b4c8-77c1-bcf2-55d3c7cf4f44",
+          "byteLength": 509432,
+          "triangles": 4188,
+          "sha256": "18ee8971af9c63e072d7f03bfcb5f462fea120ebb2654593e521ea6cf570229b"
+        }
+      ]
+    },
+    "glbforgeAudit": {
+      "meshyMcpDirectory": {
+        "mobileHero": {
+          "total": 6,
+          "passing": 6,
+          "failing": 0,
+          "score": 100
+        },
+        "desktopHero": {
+          "total": 6,
+          "passing": 6,
+          "failing": 0,
+          "score": 100
+        },
+        "compressionRatio": "-83.6% (15.5 MB -> 2.54 MB, Meshopt + WebP)"
+      },
+      "tripoMcpDirectory": {
+        "desktopHero": {
+          "total": 44,
+          "passing": 44,
+          "failing": 0
+        }
+      }
+    },
+    "vrmToolkitValidation": {
+      "target": "apps/web/public/vrm/presets/academy-female.vrm",
+      "specVersion": "1.0",
+      "ok": true,
+      "errorCount": 0,
+      "warningCount": 0
+    }
+  }
+}

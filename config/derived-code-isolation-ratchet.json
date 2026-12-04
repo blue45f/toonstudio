@@ -3,100 +3,22 @@
   "note": "scripts/check-derived-code-isolation.mjs 의 기준선이다. 금지 목록은 scripts/lib/derived-code-isolation-policy.mjs 에 있다. derivedImports 는 바이너리 유래 export 를 가져오는 제품 파일, markers 는 파일별 표기 수다. 이 값은 늘릴 수 없고 정리한 뒤 `node scripts/check-derived-code-isolation.mjs --tighten` 으로만 낮춘다.",
   "policyRef": "docs/reports/shaper-cleanroom-gap-analysis-2026-11-30.md (G07)",
   "totals": {
-    "derivedImports": 28,
-    "binaryTokens": 58,
-    "analysisMarkers": 41,
-    "brandTexts": 24
+    "derivedImports": 0,
+    "binaryTokens": 0,
+    "analysisMarkers": 0,
+    "brandTexts": 12
   },
-  "derivedImports": {
-    "apps/web/src/domains/creator/character-platform/assets/character-canonical-part-plan.ts": [
-      "apps/web/src/domains/creator/character-platform/ui/CharacterCanonicalPartsPanel.tsx"
-    ],
-    "apps/web/src/domains/creator/character-platform/groom/character-shaper-hair-hybrid-spline.ts": [
-      "apps/web/src/domains/creator/character-platform/ui/CharacterGroomPanel.tsx"
-    ],
-    "apps/web/src/domains/creator/character-platform/surface-ink/character-shaper-barycentric-pen-line.ts": [
-      "apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.tsx"
-    ],
-    "apps/web/src/domains/creator/character-shaper/character-shaper-custom-quality.ts": [
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperCameraControls.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperPoseSection.tsx",
-      "apps/web/src/domains/creator/character-shaper/StudioVroidShaperProPanel.tsx"
-    ],
-    "apps/web/src/domains/creator/character-shaper/character-shaper-gen3d-bridge.ts": [
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperShelf.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperSkinSection.tsx",
-      "apps/web/src/domains/creator/character-shaper/character-shaper-mtoon-uniforms.ts"
-    ],
-    "apps/web/src/domains/creator/character-shaper/character-shaper-mtoon-uniforms.ts": [
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperHairAdvancedControls.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperSessionSettingsProvider.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperSkinSection.tsx",
-      "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.tsx",
-      "apps/web/src/domains/creator/character-shaper/character-shaper-art-style-bridge.ts",
-      "apps/web/src/domains/creator/character-shaper/character-shaper-custom-quality.ts",
-      "apps/web/src/domains/creator/character-shaper/character-shaper-session-settings.ts"
-    ],
-    "apps/web/src/domains/creator/character-shaper/character-shaper-ui-model.ts": [
-      "apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperCameraControls.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperSessionSettingsProvider.tsx",
-      "apps/web/src/domains/creator/character-shaper/CharacterShaperViewportHud.tsx",
-      "apps/web/src/domains/creator/character-shaper/character-shaper-camera-runtime.ts",
-      "apps/web/src/domains/creator/character-shaper/character-shaper-session-settings.ts"
-    ],
-    "apps/web/src/domains/creator/character-shaper/shaper-pro-ik-pose-engine.ts": [
-      "apps/web/src/domains/creator/character-shaper/StudioVroidShaperProPanel.tsx",
-      "apps/web/src/domains/creator/character-shaper/StudioVroidShaperProSections.tsx"
-    ],
-    "apps/web/src/domains/creator/contracts/character-document-v3/character-pose-v3.ts": [
-      "apps/web/src/domains/creator/character-platform/pose-v3/CharacterPoseV3Panel.tsx",
-      "apps/web/src/domains/creator/character-platform/pose-v3/character-pose-v3.ts"
-    ],
-    "packages/studio-project-model/src/character-kit/quality-gate/outline-policy.ts": [
-      "packages/studio-project-model/src/character-kit/index.ts"
-    ]
-  },
+  "derivedImports": {},
   "markers": {
-    "binary-token": {
-      "apps/web/src/domains/creator/character-platform/assets/character-canonical-part-plan.ts": 4,
-      "apps/web/src/domains/creator/character-platform/export/character-export-preflight.ts": 1,
-      "apps/web/src/domains/creator/character-platform/groom/character-shaper-hair-hybrid-spline.ts": 11,
-      "apps/web/src/domains/creator/character-platform/surface-ink/character-shaper-barycentric-pen-line.ts": 10,
-      "apps/web/src/domains/creator/character-shaper/character-shaper-gen3d-bridge.ts": 4,
-      "apps/web/src/domains/creator/character-shaper/character-shaper-ui-model.ts": 11,
-      "apps/web/src/domains/creator/character-shaper/shaper-pro-ik-pose-engine.ts": 1,
-      "apps/web/src/domains/creator/contracts/character-document-v3/character-pose-v3.ts": 10,
-      "packages/studio-project-model/src/character-kit/quality-gate/outline-policy.ts": 6
-    },
-    "analysis-marker": {
-      "apps/web/src/domains/creator/character-platform/export/character-export-preflight.ts": 14,
-      "apps/web/src/domains/creator/character-platform/groom/character-shaper-hair-hybrid-spline.ts": 5,
-      "apps/web/src/domains/creator/character-platform/surface-ink/character-shaper-barycentric-pen-line.ts": 1,
-      "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.tsx": 1,
-      "apps/web/src/domains/creator/character-shaper/character-shaper-custom-quality.ts": 2,
-      "apps/web/src/domains/creator/character-shaper/character-shaper-gen3d-bridge.ts": 7,
-      "apps/web/src/domains/creator/character-shaper/character-shaper-mtoon-uniforms.ts": 1,
-      "apps/web/src/domains/creator/character-shaper/character-shaper-ui-model.ts": 4,
-      "apps/web/src/domains/creator/character-shaper/shaper-pro-ik-pose-engine.ts": 1,
-      "apps/web/src/domains/creator/character-shaper/shaper-pro-ik-pose-presets.ts": 1,
-      "packages/studio-project-model/src/character-kit/quality-gate/character-verify-ai-fresh-ideas.ts": 1,
-      "packages/studio-project-model/src/character-kit/quality-gate/outline-policy.ts": 3
-    },
+    "binary-token": {},
+    "analysis-marker": {},
     "brand-text": {
       "apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx": 3,
       "apps/web/src/domains/creator/ai/assist/assist-creator-model-router.ts": 2,
       "apps/web/src/domains/creator/ai/assist/assist-rea15-platform-ui-theme-catalog.ts": 1,
       "apps/web/src/domains/creator/ai/assist/assist-rea15-webtoon-ecosystem-suite.ts": 3,
       "apps/web/src/domains/creator/ai/assist/assist-rea39-extended-engines.ts": 2,
-      "apps/web/src/domains/creator/bg3d/studio-cross-labs-5-lens-drafts.ts": 1,
-      "apps/web/src/domains/creator/character-platform/export/character-export-preflight.ts": 5,
-      "apps/web/src/domains/creator/character-shaper/shaper-pro-ik-pose-engine.ts": 2,
-      "apps/web/src/domains/creator/scene-3d/StudioAsset3dInspectorWorkbench.tsx": 1,
-      "apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tools-catalog.ts": 1,
-      "apps/web/src/domains/legal/technology/engineering-map-competitors-rows.ts": 1,
-      "packages/studio-project-model/src/character-kit/quality-gate/character-verify-ai-fresh-ideas.ts": 2
+      "apps/web/src/domains/legal/technology/engineering-map-competitors-rows.ts": 1
     }
   }
 }

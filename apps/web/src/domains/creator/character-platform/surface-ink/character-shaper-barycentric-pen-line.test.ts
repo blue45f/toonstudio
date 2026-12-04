@@ -2,23 +2,23 @@ import { describe, expect, it } from "vitest";
 
 import {
   alignPenLinesByPartMesh,
-  buildShaperPrismLineMesh,
+  buildPrismLineMesh,
   computePenLinePointThickness,
-  computeShaperRealTabletWidthMultiplier,
-  evaluateShaperDynLevinGregoryMidpoint,
+  computeTabletStrokeWidthMultiplier,
+  evaluateDynLevinGregoryMidpoint,
   filterCostumeOccludedBodyStrokes,
   interpolateStepPointPenLine,
   mirrorPenLineStroke,
   resolvePenLineColor,
-  scheduleShaperPenLineFrameBudget,
-  ShaperBarycentricPenLineError,
-  shaperRgbaToHex,
-  type ShaperPartMeshGeometry,
-  type ShaperPenLineStroke,
-  type ShaperThemeColorPalette,
-} from "./character-shaper-barycentric-pen-line";
+  schedulePenLineFrameBudget,
+  SurfaceBarycentricPenLineError,
+  rgbaTupleToHex,
+  type SurfacePartMeshGeometry,
+  type SurfacePenLineStroke,
+  type SurfaceThemeColorPalette,
+} from "./character-tablet-stroke-width";
 
-const HEAD_MESH_INITIAL: ShaperPartMeshGeometry = {
+const HEAD_MESH_INITIAL: SurfacePartMeshGeometry = {
   partMeshId: "head_mesh",
   baseMeshType: "head",
   vertices: [
@@ -39,7 +39,7 @@ const HEAD_MESH_INITIAL: ShaperPartMeshGeometry = {
   },
 };
 
-function createSampleStroke(): ShaperPenLineStroke {
+function createSampleStroke(): SurfacePenLineStroke {
   return {
     lineId: "cheek_blush_L",
     baseMeshType: "head",
@@ -109,7 +109,7 @@ describe("character-shaper-barycentric-pen-line", () => {
   it("re-projects 3D pen lines onto morphed/subdivided part meshes via alignPenLinesByPartMesh", () => {
     const stroke = createSampleStroke();
     // 헤드 모프/변형으로 Z가 +0.05 전진하고 Y가 +0.02 상승한 메쉬
-    const morphedHeadMesh: ShaperPartMeshGeometry = {
+    const morphedHeadMesh: SurfacePartMeshGeometry = {
       ...HEAD_MESH_INITIAL,
       vertices: HEAD_MESH_INITIAL.vertices.map(([x, y, z]) => [x, y + 0.02, z + 0.05]),
     };
@@ -191,11 +191,11 @@ describe("character-shaper-barycentric-pen-line", () => {
         totalPoints: 1,
         rawPressure: 1,
       }),
-    ).toThrow(ShaperBarycentricPenLineError);
+    ).toThrow(SurfaceBarycentricPenLineError);
   });
 
   it("resolves dynamic LineColorMode (baseLineColor, baseHairColor, baseSkinColor, unique)", () => {
-    const palette: ShaperThemeColorPalette = {
+    const palette: SurfaceThemeColorPalette = {
       baseLineColor: [0.1, 0.1, 0.1, 1],
       baseHairColor: [0.3, 0.2, 0.8, 1],
       baseSkinColor: [0.7, 0.5, 0.4, 1],
@@ -214,7 +214,7 @@ describe("character-shaper-barycentric-pen-line", () => {
     expect(resolvePenLineColor({ colorMode: "unique", uniqueColor: unique }, palette)).toEqual(
       unique,
     );
-    expect(shaperRgbaToHex([1, 0, 0.5, 1])).toBe("#ff0080ff");
+    expect(rgbaTupleToHex([1, 0, 0.5, 1])).toBe("#ff0080ff");
   });
 
   it("interpolates Step Points with linear and catmullRom curves and mirrors strokes across X=0", () => {
@@ -243,12 +243,12 @@ describe("character-shaper-barycentric-pen-line", () => {
   });
 
   it("computes 2x real tablet pressure multiplier, builds 3-vertex triangular prism mesh, and masks costume-occluded body strokes", () => {
-    expect(computeShaperRealTabletWidthMultiplier(1.0, 0.2, true)).toBeCloseTo(2.0, 6);
-    expect(computeShaperRealTabletWidthMultiplier(0.5, 0.2, true)).toBeCloseTo(1.1, 6);
-    expect(computeShaperRealTabletWidthMultiplier(1.0, 0.2, false)).toBeCloseTo(1.0, 6);
+    expect(computeTabletStrokeWidthMultiplier(1.0, 0.2, true)).toBeCloseTo(2.0, 6);
+    expect(computeTabletStrokeWidthMultiplier(0.5, 0.2, true)).toBeCloseTo(1.1, 6);
+    expect(computeTabletStrokeWidthMultiplier(1.0, 0.2, false)).toBeCloseTo(1.0, 6);
 
     const stroke = createSampleStroke();
-    const prism = buildShaperPrismLineMesh(stroke);
+    const prism = buildPrismLineMesh(stroke);
     expect(prism.rings).toHaveLength(3);
     // 3 rings * 3 vertices * 3 floats = 27
     expect(prism.positions).toHaveLength(27);
@@ -260,12 +260,12 @@ describe("character-shaper-barycentric-pen-line", () => {
       6,
     );
 
-    const bodyStrokeOccluded: ShaperPenLineStroke = {
+    const bodyStrokeOccluded: SurfacePenLineStroke = {
       ...stroke,
       lineId: "collarbone_ink",
       baseMeshType: "body",
     };
-    const bodyStrokeExposed: ShaperPenLineStroke = {
+    const bodyStrokeExposed: SurfacePenLineStroke = {
       ...stroke,
       lineId: "wrist_ink",
       baseMeshType: "body",
@@ -288,11 +288,11 @@ describe("character-shaper-barycentric-pen-line", () => {
   });
 
   it("evaluates Dyn-Levin-Gregory 4-point subdivision midpoint and 8ms frame budget scheduler", () => {
-    const mid = evaluateShaperDynLevinGregoryMidpoint([0, 0, 0], [1, 1, 0], [2, 1, 0], [3, 0, 0]);
+    const mid = evaluateDynLevinGregoryMidpoint([0, 0, 0], [1, 1, 0], [2, 1, 0], [3, 0, 0]);
     expect(mid[0]).toBeCloseTo(1.5, 6);
     expect(mid[1]).toBeGreaterThan(1.0);
 
-    const budget = scheduleShaperPenLineFrameBudget([3, 4, 5], 0, 8);
+    const budget = schedulePenLineFrameBudget([3, 4, 5], 0, 8);
     expect(budget.processedCount).toBe(2);
     expect(budget.nextIndex).toBe(2);
     expect(budget.elapsedMs).toBe(7);

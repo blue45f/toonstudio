@@ -10,13 +10,13 @@ import { useEffect, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
-import { SHAPER_GEN3D_VISUAL_PROFILES } from "./character-shaper-gen3d-bridge";
+import { STUDIO_GEN3D_VISUAL_PROFILES } from "./character-gen3d-mcp-bridge";
 import {
-  applyShaperMtoonUniformsToVrm,
-  DEFAULT_SHAPER_MTOON_SETTINGS,
-  resetShaperMtoonUniformsOnVrm,
-  type ShaperShaderDisplayMode,
-} from "./character-shaper-mtoon-uniforms";
+  applyToonMaterialUniformsToVrm,
+  DEFAULT_TOON_MATERIAL_SETTINGS,
+  resetToonMaterialUniformsOnVrm,
+  type ToonShaderDisplayMode,
+} from "./character-toon-material-uniforms";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
 import { CharacterShaperArtStyleSection } from "./CharacterShaperArtStyleSection";
 import { CharacterColorControl } from "./CharacterShaperControls";
@@ -89,11 +89,11 @@ export function CharacterShaperSkinSection({
     outlineColorHex = null,
   } = shaperMaterial;
 
-  const applied = applyShaperMtoonUniformsToVrm(null, shaperMaterial);
+  const applied = applyToonMaterialUniformsToVrm(null, shaperMaterial);
   const uniforms = applied.uniforms;
 
   useEffect(() => {
-    const result = applyShaperMtoonUniformsToVrm(h?.vrm, shaperMaterial);
+    const result = applyToonMaterialUniformsToVrm(h?.vrm, shaperMaterial);
     setAppliedCount(result.updatedMaterials);
     if (typeof h?.invalidateViewport === "function") h.invalidateViewport();
   }, [h, h?.vrm, shaperMaterial]);
@@ -102,7 +102,7 @@ export function CharacterShaperSkinSection({
     setShaperMaterial((prev) => ({ ...prev, ...patch }));
   };
 
-  const switchShaderMode = (mode: ShaperShaderDisplayMode) => {
+  const switchShaderMode = (mode: ToonShaderDisplayMode) => {
     patchMaterial({ shaderMode: mode });
   };
 
@@ -171,7 +171,7 @@ export function CharacterShaperSkinSection({
           </div>
 
           <div role="group" aria-label="원클릭 웹툰 음영 프리셋" className="grid grid-cols-2 gap-1.5">
-            {SHAPER_GEN3D_VISUAL_PROFILES.map((profile) => (
+            {STUDIO_GEN3D_VISUAL_PROFILES.map((profile) => (
               <button
                 key={profile.id}
                 type="button"
@@ -316,8 +316,8 @@ export function CharacterShaperSkinSection({
               disabled={locked}
               aria-label="MatCap 재질 초기화"
               onClick={() => {
-                setShaperMaterial(DEFAULT_SHAPER_MTOON_SETTINGS);
-                resetShaperMtoonUniformsOnVrm(h?.vrm);
+                setShaperMaterial(DEFAULT_TOON_MATERIAL_SETTINGS);
+                resetToonMaterialUniformsOnVrm(h?.vrm);
               }}
               className={cn(
                 "inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 hover:bg-raised disabled:opacity-45",

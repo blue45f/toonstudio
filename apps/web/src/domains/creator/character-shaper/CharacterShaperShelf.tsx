@@ -8,13 +8,13 @@ import "../studio-r3c04-status-i18n";
 import { CHARACTER_GENRE_TAG_LABELS } from "./character-shaper-catalog";
 import { countCharacterAvailability, discoverCharacterEntries } from "./character-shaper-discovery";
 import {
-  buildShaperGen3dSlotGenerationPlan,
+  buildStudioGen3dSlotGenerationPlan,
   diagnoseGen3dCreditWalletStatus,
-  SHAPER_GEN3D_GENERATED_GLB_CATALOG,
-  SHAPER_GEN3D_VISUAL_PROFILES,
-  type ShaperGen3dGeneratedGlbId,
-  type ShaperGen3dVisualStyleId,
-} from "./character-shaper-gen3d-bridge";
+  STUDIO_GEN3D_GENERATED_GLB_CATALOG,
+  STUDIO_GEN3D_VISUAL_PROFILES,
+  type StudioGen3dGeneratedGlbId,
+  type StudioGen3dVisualStyleId,
+} from "./character-gen3d-mcp-bridge";
 import { CharacterSlotPreview } from "./character-shaper-preview";
 import { useCharacterShaperMaterialSettings } from "./character-shaper-session-settings";
 import {
@@ -70,10 +70,10 @@ function CharacterShaperShelfContent({
   const [collection, setCollection] = useState<CharacterShelfCollection>("all");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [showExperimentalGarments, setShowExperimentalGarments] = useState(false);
-  const [visualStyleId, setVisualStyleId] = useState<ShaperGen3dVisualStyleId>("shaper-cel");
+  const [visualStyleId, setVisualStyleId] = useState<StudioGen3dVisualStyleId>("shaper-cel");
   const { setShaperMaterial } = useCharacterShaperMaterialSettings();
   const [showTripoPlan, setShowTripoPlan] = useState(false);
-  const [selectedGlbId, setSelectedGlbId] = useState<ShaperGen3dGeneratedGlbId | null>(null);
+  const [selectedGlbId, setSelectedGlbId] = useState<StudioGen3dGeneratedGlbId | null>(null);
   const [draft, setDraft] = useState(query);
   const [syncedQuery, setSyncedQuery] = useState(query);
   const [composing, setComposing] = useState(false);
@@ -288,7 +288,7 @@ function CharacterShaperShelfContent({
             </button>
           </div>
           <div role="group" aria-label="툰 셰이더 스타일" className="mt-1.5 grid grid-cols-2 gap-1">
-            {SHAPER_GEN3D_VISUAL_PROFILES.map((profile) => (
+            {STUDIO_GEN3D_VISUAL_PROFILES.map((profile) => (
               <button
                 key={profile.id}
                 type="button"
@@ -318,14 +318,14 @@ function CharacterShaperShelfContent({
             ))}
           </div>
           {(() => {
-            const plan = buildShaperGen3dSlotGenerationPlan({
+            const plan = buildStudioGen3dSlotGenerationPlan({
               slot,
               prompt: draft || `${slotLabel} webtoon asset`,
               visualStyleId,
             });
             const walletReport = diagnoseGen3dCreditWalletStatus({ slot });
             const activeGlb =
-              SHAPER_GEN3D_GENERATED_GLB_CATALOG.find((item) => item.id === selectedGlbId)
+              STUDIO_GEN3D_GENERATED_GLB_CATALOG.find((item) => item.id === selectedGlbId)
               ?? walletReport.fallbackAsset;
             return (
               <>
@@ -341,7 +341,7 @@ function CharacterShaperShelfContent({
                 >
                   <div className="flex items-center justify-between gap-1 text-xs">
                     <span className="font-semibold text-fg-2">
-                      스튜디오 3D 제작 소재 (실제 GLB {SHAPER_GEN3D_GENERATED_GLB_CATALOG.length}종)
+                      스튜디오 3D 제작 소재 (실제 GLB {STUDIO_GEN3D_GENERATED_GLB_CATALOG.length}종)
                     </span>
                     <span
                       data-testid="shaper-tripo-wallet-notice"
@@ -352,7 +352,7 @@ function CharacterShaperShelfContent({
                     </span>
                   </div>
                   <div className="grid grid-cols-3 gap-1">
-                    {SHAPER_GEN3D_GENERATED_GLB_CATALOG.map((asset) => {
+                    {STUDIO_GEN3D_GENERATED_GLB_CATALOG.map((asset) => {
                       const active = asset.id === activeGlb.id;
                       return (
                         <button

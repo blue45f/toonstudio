@@ -13,7 +13,7 @@ import {
   rgbTupleToHex,
   summarizeArtStylePackKo,
 } from "./character-shaper-art-style-bridge";
-import { applyShaperMtoonUniformsToVrm } from "./character-shaper-mtoon-uniforms";
+import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
 
 import type { CharacterRecipeColors } from "./character-shaper-contract";
 
@@ -65,7 +65,7 @@ describe("character-shaper-art-style-bridge", () => {
       }
 
       const vrm = makeFakeVrm();
-      const result = applyShaperMtoonUniformsToVrm({ scene: vrm.scene }, settings);
+      const result = applyToonMaterialUniformsToVrm({ scene: vrm.scene }, settings);
       expect(result.updatedMaterials).toBe(1);
       expect(Number.isFinite(vrm.mat.shadingToonyFactor)).toBe(true);
       expect(Number.isFinite(vrm.mat.outlineWidthFactor)).toBe(true);

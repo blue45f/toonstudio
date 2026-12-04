@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  computeShaperVertexKeyHashFnva,
   createCharacterCanonicalPartPlan,
   deriveCharacterCanonicalPartFitScale,
   inspectCharacterCanonicalPartAvailability,
-  interpolateShaperPartMorphTransition,
-  recalculateShaperCreaseNormalsFnva,
-  resolveShaperPresetClickModifierMode,
   selectCharacterCanonicalPartLod,
 } from "./character-canonical-part-plan";
+import {
+  computeVertexSeamHashFnva,
+  interpolatePartMorphTransition,
+  recalculateCreaseNormalsFnva,
+  resolvePresetClickModifierMode,
+} from "./character-part-seam-transition";
 import {
   canonicalManifestCapabilityIds,
   parseCharacterCanonicalManifestV2,
@@ -205,8 +207,8 @@ describe("canonical production parts", () => {
   });
 
   it("computes SHAPER 1e-5 FNV-1a crease normals, 0.2s part morph interpolation, and modifier click modes", () => {
-    const keyA = computeShaperVertexKeyHashFnva([0.123454, -0.5, 1.0]);
-    const keyB = computeShaperVertexKeyHashFnva([0.123451, -0.5, 1.0]);
+    const keyA = computeVertexSeamHashFnva([0.123454, -0.5, 1.0]);
+    const keyB = computeVertexSeamHashFnva([0.123451, -0.5, 1.0]);
     expect(keyA).toEqual(keyB);
 
     // Two triangles sharing vertices (0,0,0)-(1,0,0) at 90 degrees
@@ -215,11 +217,11 @@ describe("canonical production parts", () => {
       [0, 0, 0], [0, 0, 1], [1, 0, 0],
     ] as const;
     const triangles = [[0, 1, 2], [3, 4, 5]] as const;
-    const hardNormals = recalculateShaperCreaseNormalsFnva(vertices, triangles, 45);
-    const smoothNormals = recalculateShaperCreaseNormalsFnva(vertices, triangles, 120);
+    const hardNormals = recalculateCreaseNormalsFnva(vertices, triangles, 45);
+    const smoothNormals = recalculateCreaseNormalsFnva(vertices, triangles, 120);
     expect(hardNormals[0]).not.toEqual(smoothNormals[0]);
 
-    const morph = interpolateShaperPartMorphTransition({
+    const morph = interpolatePartMorphTransition({
       elapsedSec: 0.1,
       durationSec: 0.2,
       startPosition: [0, 0, 0],
@@ -234,8 +236,8 @@ describe("canonical production parts", () => {
       power: 0.4,
     });
 
-    expect(resolveShaperPresetClickModifierMode({ shiftKey: true }).mode).toBe("color-only");
-    expect(resolveShaperPresetClickModifierMode({ ctrlKey: true }).mode).toBe("shape-only");
-    expect(resolveShaperPresetClickModifierMode({}).mode).toBe("full");
+    expect(resolvePresetClickModifierMode({ shiftKey: true }).mode).toBe("color-only");
+    expect(resolvePresetClickModifierMode({ ctrlKey: true }).mode).toBe("shape-only");
+    expect(resolvePresetClickModifierMode({}).mode).toBe("full");
   });
 });

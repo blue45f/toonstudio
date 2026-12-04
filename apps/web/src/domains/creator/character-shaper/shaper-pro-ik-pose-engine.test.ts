@@ -4,20 +4,20 @@ import {
   SHAPER_DUO_INTERACTION_PRESETS,
   SHAPER_HAND_SOCKET_PROPS,
   SHAPER_MANGA_PERSPECTIVE_PRESETS,
-  SHAPER_PRO_REA_EVIDENCE,
-  computeShaperHandSocketGrip,
+  STUDIO_STAGE_IK_SOLVER_METADATA,
+  computeStageHandSocketGrip,
   computeWebtoonPerspectiveAndLineWeight,
-  resolveShaperDuoInteractionPose,
-  solveShaperFootGroundAndLookAtIk,
-} from "./shaper-pro-ik-pose-engine";
+  resolveStageDuoInteractionPose,
+  solveStageFootGroundAndLookAtIk,
+} from "./character-stage-ik-duo-solver";
 
 describe("shaper-pro-ik-pose-engine (HORANG SHAPER v1.05 REA Pro)", () => {
   it("FinalIK 325개 타입 기반 REA 메타데이터와 6종 소품 소켓 자동 그립 IK를 정확히 계산한다", () => {
-    expect(SHAPER_PRO_REA_EVIDENCE.finalIkTypeCount).toBe(325);
+    expect(STUDIO_STAGE_IK_SOLVER_METADATA.finalIkTypeCount).toBe(325);
     expect(SHAPER_HAND_SOCKET_PROPS).toHaveLength(6);
 
     for (const spec of SHAPER_HAND_SOCKET_PROPS) {
-      const result = computeShaperHandSocketGrip({
+      const result = computeStageHandSocketGrip({
         propKind: spec.kind,
         dominantHand: "right",
         twoHanded: spec.supportsTwoHanded,
@@ -37,7 +37,7 @@ describe("shaper-pro-ik-pose-engine (HORANG SHAPER v1.05 REA Pro)", () => {
     }
 
     // 왼손 주 손 전환 시 미러링과 양손 검 그립 검증
-    const leftSword = computeShaperHandSocketGrip({
+    const leftSword = computeStageHandSocketGrip({
       propKind: "sword",
       dominantHand: "left",
       twoHanded: true,
@@ -49,7 +49,7 @@ describe("shaper-pro-ik-pose-engine (HORANG SHAPER v1.05 REA Pro)", () => {
 
   it("바닥 발 접지 FootIK가 공중 부양·경사면 발목을 보정하고 LookAt IK가 척추·목·머리·안구 시선을 분배한다", () => {
     // 발이 바닥(y=0)에서 18cm 떠 있는 상태에서 골반 하강 및 발 접지 검증
-    const grounded = solveShaperFootGroundAndLookAtIk({
+    const grounded = solveStageFootGroundAndLookAtIk({
       floorY: 0,
       soleHeightMeters: 0.08,
       pelvisWorld: [0, 1.12, 0],
@@ -97,12 +97,12 @@ describe("shaper-pro-ik-pose-engine (HORANG SHAPER v1.05 REA Pro)", () => {
     expect(labels).toContain("등맞대기");
 
     // 벽치기: 상대역이 작아질수록 접촉 손 높이가 내려가고 주연의 숙임이 커진다
-    const kabedonTallB = resolveShaperDuoInteractionPose({
+    const kabedonTallB = resolveStageDuoInteractionPose({
       presetId: "kabedon",
       actorAHeightCm: 185,
       actorBHeightCm: 175,
     });
-    const kabedonShortB = resolveShaperDuoInteractionPose({
+    const kabedonShortB = resolveStageDuoInteractionPose({
       presetId: "kabedon",
       actorAHeightCm: 185,
       actorBHeightCm: 155,
@@ -113,7 +113,7 @@ describe("shaper-pro-ik-pose-engine (HORANG SHAPER v1.05 REA Pro)", () => {
     expect(kabedonShortB.actorB.gazePitchDeg).toBeGreaterThan(0);
 
     // 이마 맞대기: 키 큰 쪽이 숙이고 작은 쪽은 덜 숙이거나 올려다본다
-    const forehead = resolveShaperDuoInteractionPose({
+    const forehead = resolveStageDuoInteractionPose({
       presetId: "forehead-touch",
       actorAHeightCm: 188,
       actorBHeightCm: 160,
@@ -122,7 +122,7 @@ describe("shaper-pro-ik-pose-engine (HORANG SHAPER v1.05 REA Pro)", () => {
     expect(forehead.actorB.spinePitchDeg).toBeLessThan(0);
 
     // 공주님 안기: 상대역 골반이 바닥 위로 들어올려진다
-    const carry = resolveShaperDuoInteractionPose({
+    const carry = resolveStageDuoInteractionPose({
       presetId: "princess-carry",
       actorAHeightCm: 186,
       actorBHeightCm: 162,

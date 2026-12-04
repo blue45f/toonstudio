@@ -27,7 +27,7 @@ import {
 import { evaluateGenreLockGuardrail } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-shot-continuity-linked-ink";
 import { evaluateCrossLabsUnifiedProductionBridge } from "../apps/web/src/domains/creator/bg3d/studio-cross-labs-production-bridge";
 import { buildShaperMtoonSettingsFromArtStylePack } from "../apps/web/src/domains/creator/character-shaper/character-shaper-art-style-bridge";
-import { DEFAULT_SHAPER_MTOON_SETTINGS } from "../apps/web/src/domains/creator/character-shaper/character-shaper-mtoon-uniforms";
+import { DEFAULT_TOON_MATERIAL_SETTINGS } from "../apps/web/src/domains/creator/character-shaper/character-toon-material-uniforms";
 import {
   BLENDER_FANTASY_LIGHTING_RIG_PRESETS,
   evaluateBlenderFantasyLightingRig,
@@ -155,7 +155,7 @@ function inspectKitBaseFaceShadowUv(): boolean {
 }
 
 const shaperMtoonSource = readFileSync(
-  resolve("apps/web/src/domains/creator/character-shaper/character-shaper-mtoon-uniforms.ts"),
+  resolve("apps/web/src/domains/creator/character-shaper/character-toon-material-uniforms.ts"),
   "utf8",
 );
 const webtoonCelMtoon = buildShaperMtoonSettingsFromArtStylePack(ART_STYLE_PACKS[0]!);
@@ -182,7 +182,7 @@ const characterRenderTelemetry: CharacterLabRenderTelemetry = {
     Boolean(webtoonCelMtoon.outlineColorHex),
   vertexTaperMaskActive:
     shaperMtoonSource.includes("outlinePressure") &&
-    DEFAULT_SHAPER_MTOON_SETTINGS.outlinePressure,
+    DEFAULT_TOON_MATERIAL_SETTINGS.outlinePressure,
   hairInlineStencilActive:
     shouldSuppressHairInline("hair", true) &&
     shaperMtoonSource.includes("shaperHairInlineSuppressed"),

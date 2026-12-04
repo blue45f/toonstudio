@@ -7,41 +7,41 @@ import { describe, expect, it } from "vitest";
 import { buildCharacterSemanticPsd } from "./character-shaper-psd-assembly";
 import { isCharacterPsdWorkerRequest } from "./character-shaper-psd-worker-protocol";
 import {
-  buildShaperGen3dPoseControlSuffix,
-  buildShaperGen3dSlotGenerationPlan,
-  computeShaperMaterialDataUniforms,
+  buildStudioGen3dPoseControlSuffix,
+  buildStudioGen3dSlotGenerationPlan,
+  computeToonMaterialUniforms,
   diagnoseGen3dCreditWalletStatus,
-  evaluateVrmGen3dShaperPreflight,
-  getShaperGen3dVisualProfile,
-  resolveShaperPresetClickModifiers,
-  resolveShaperGen3dGeneratedGlbForSlot,
-  SHAPER_GEN3D_GENERATED_GLB_CATALOG,
-  SHAPER_GEN3D_VISUAL_PROFILES,
-} from "./character-shaper-gen3d-bridge";
+  evaluateVrmStudioGen3dPreflight,
+  getStudioGen3dVisualProfile,
+  resolvePresetClickModifiers,
+  resolveStudioGen3dGeneratedGlbForSlot,
+  STUDIO_GEN3D_GENERATED_GLB_CATALOG,
+  STUDIO_GEN3D_VISUAL_PROFILES,
+} from "./character-gen3d-mcp-bridge";
 
 describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼 툰 & 파이프라인 브리지", () => {
   it("4종 SHAPER × Tripo 비주얼 프로파일이 MToon·MatCap·주선·Delight 파라미터를 제공한다", () => {
-    expect(SHAPER_GEN3D_VISUAL_PROFILES).toHaveLength(4);
-    const cel = getShaperGen3dVisualProfile("shaper-cel");
+    expect(STUDIO_GEN3D_VISUAL_PROFILES).toHaveLength(4);
+    const cel = getStudioGen3dVisualProfile("shaper-cel");
     expect(cel.shadeToonyFactor).toBeGreaterThan(0.9);
     expect(cel.tripoDelight).toBe(true);
 
-    const semiReal = getShaperGen3dVisualProfile("shaper-semi-real");
+    const semiReal = getStudioGen3dVisualProfile("shaper-semi-real");
     expect(semiReal.matcapIntensity).toBeGreaterThan(cel.matcapIntensity);
 
-    const noir = getShaperGen3dVisualProfile("shaper-noir-ink");
+    const noir = getStudioGen3dVisualProfile("shaper-noir-ink");
     expect(noir.outlineWidthWorld).toBeGreaterThan(cel.outlineWidthWorld);
     expect(noir.rimLightingMix).toBeGreaterThan(0.8);
   });
 
   it("SHAPER 등신비(5~8등신)를 Tripo V3 5-Ratio T-Pose/A-Pose 제어 접미어로 변환한다", () => {
-    const standard7Heads = buildShaperGen3dPoseControlSuffix({
+    const standard7Heads = buildStudioGen3dPoseControlSuffix({
       poseType: "T-Pose",
       headHeads: 7.0,
     });
     expect(standard7Heads.promptSuffix).toBe(", t-pose:1.0:1.0:1.0:1.0:9.0");
 
-    const chibi5Heads = buildShaperGen3dPoseControlSuffix({
+    const chibi5Heads = buildStudioGen3dPoseControlSuffix({
       poseType: "A-Pose",
       headHeads: 5.0,
     });
@@ -51,7 +51,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
   });
 
   it("슬롯 성격(전신·의상·소품)에 따라 Tripo V3 모델·SmartSegment·Auto-Rig·Delight 파이프라인을 분기한다", () => {
-    const bodyPlan = buildShaperGen3dSlotGenerationPlan({
+    const bodyPlan = buildStudioGen3dSlotGenerationPlan({
       slot: "body",
       prompt: "academy protagonist",
       visualStyleId: "shaper-cel",
@@ -64,7 +64,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
     expect(bodyPlan.rigSpec).toBe("vrm");
     expect(bodyPlan.mcpToolName).toBe("tripo_generate_character_vrm");
 
-    const outfitPlan = buildShaperGen3dSlotGenerationPlan({
+    const outfitPlan = buildStudioGen3dSlotGenerationPlan({
       slot: "outfit",
       prompt: "pleated school blazer",
       visualStyleId: "shaper-romance-soft",
@@ -74,7 +74,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
     expect(outfitPlan.quadTopology).toBe(true);
     expect(outfitPlan.mcpToolName).toBe("tripo_segment_wearable_parts");
 
-    const propPlan = buildShaperGen3dSlotGenerationPlan({
+    const propPlan = buildStudioGen3dSlotGenerationPlan({
       slot: "prop",
       prompt: "ornate rapier sword",
       visualStyleId: "shaper-noir-ink",
@@ -88,17 +88,17 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
   });
 
   it("SHAPER UIItemSlot 수정자 클릭(Ctrl+클릭 색상 유지 / Alt+클릭 포즈 좌우 반전)을 판별한다", () => {
-    expect(resolveShaperPresetClickModifiers({})).toEqual({
+    expect(resolvePresetClickModifiers({})).toEqual({
       preserveColor: false,
       mirrorPose: false,
       badgeLabel: null,
     });
-    expect(resolveShaperPresetClickModifiers({ ctrlKey: true })).toEqual({
+    expect(resolvePresetClickModifiers({ ctrlKey: true })).toEqual({
       preserveColor: true,
       mirrorPose: false,
       badgeLabel: "Ctrl+클릭: 현재 색상 유지",
     });
-    expect(resolveShaperPresetClickModifiers({ altKey: true })).toEqual({
+    expect(resolvePresetClickModifiers({ altKey: true })).toEqual({
       preserveColor: false,
       mirrorPose: true,
       badgeLabel: "Alt+클릭: 포즈 좌우 반전",
@@ -155,7 +155,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
   });
 
   it("SHAPER MaterialData::ApplyShadeLine (0x06000236) 3차 MatCap 램프·반사광·비등방 외곽선(1.5×0.3)·hID*1 헤어 내선 억제를 계산한다", () => {
-    const crisp = computeShaperMaterialDataUniforms({
+    const crisp = computeToonMaterialUniforms({
       shadePos: 0.5,
       shadeWidth: 0,
       rLightPos: 0.8,
@@ -170,9 +170,9 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
     expect(crisp.outlineHeightScale).toBe(0.3);
     expect(crisp.outlineAspectRatio).toBe(5);
     expect(crisp.hairShaderVariant).toBe("simpleDisableInlineMatCapShader");
-    expect(crisp.summaryLabel).toContain("hID*1 무내선");
+    expect(crisp.summaryLabel).toContain("헤어 무내선");
 
-    const soft = computeShaperMaterialDataUniforms({
+    const soft = computeToonMaterialUniforms({
       shadePos: 0.3,
       shadeWidth: 0.6,
       outlinePressure: false,
@@ -186,7 +186,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
   });
 
   it("vrm-toolkit (vrm_validate) 예산(70k tris · 16 mats · 4096px · 53 humanoid bones)과 Tripo v3.5 Delight 프리플라이트를 진단한다", () => {
-    const sReport = evaluateVrmGen3dShaperPreflight({
+    const sReport = evaluateVrmStudioGen3dPreflight({
       humanoidReady: true,
       mappedBoneCount: 53,
       hasEyeGazeBones: true,
@@ -199,7 +199,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
     expect(sReport.grade).toBe("S");
     expect(sReport.checks).toHaveLength(6);
 
-    const overBudget = evaluateVrmGen3dShaperPreflight({
+    const overBudget = evaluateVrmStudioGen3dPreflight({
       humanoidReady: false,
       mappedBoneCount: 0,
       triangleCount: 95_000,
@@ -210,9 +210,9 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
   });
 
   it("Tripo Studio H3.1/P2.0 (브라우저 CDP 제어 · 무료 체험 전량 소진) + tripo3d MCP (Blender 5.2) + glbforge MCP로 생성·최적화·검증된 실물 3D GLB 에셋 8종이 디스크에 존재하고 glTF 2.0 헤더·SHA256·watertight 예산을 만족한다", () => {
-    expect(SHAPER_GEN3D_GENERATED_GLB_CATALOG).toHaveLength(8);
+    expect(STUDIO_GEN3D_GENERATED_GLB_CATALOG).toHaveLength(8);
     const repoRoot = resolve(__dirname, "../../../../../..");
-    for (const asset of SHAPER_GEN3D_GENERATED_GLB_CATALOG) {
+    for (const asset of STUDIO_GEN3D_GENERATED_GLB_CATALOG) {
       const fullPath = resolve(repoRoot, asset.relativeDiskPath);
       const buf = readFileSync(fullPath);
       expect(buf.byteLength).toBe(asset.byteLength);
@@ -225,13 +225,13 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
       expect(asset.triangles).toBeGreaterThan(1000);
     }
 
-    expect(resolveShaperGen3dGeneratedGlbForSlot("body").id).toBe("tripo-studio-h31-webtoon-character");
-    expect(resolveShaperGen3dGeneratedGlbForSlot("pose").id).toBe("tripo-studio-h31-rigged-character");
-    expect(resolveShaperGen3dGeneratedGlbForSlot("outfit").id).toBe("tripo-studio-h31-segmented-outfit");
-    expect(resolveShaperGen3dGeneratedGlbForSlot("face").id).toBe("tripo-studio-p2-quad-head-bust");
-    expect(resolveShaperGen3dGeneratedGlbForSlot("hair").id).toBe("shaper-cel-head-bust");
-    expect(resolveShaperGen3dGeneratedGlbForSlot("prop").id).toBe("tripo-studio-h31-knight-crest");
-    expect(resolveShaperGen3dGeneratedGlbForSlot("accessory").id).toBe("shaper-academy-crest-shield");
+    expect(resolveStudioGen3dGeneratedGlbForSlot("body").id).toBe("tripo-studio-h31-webtoon-character");
+    expect(resolveStudioGen3dGeneratedGlbForSlot("pose").id).toBe("tripo-studio-h31-rigged-character");
+    expect(resolveStudioGen3dGeneratedGlbForSlot("outfit").id).toBe("tripo-studio-h31-segmented-outfit");
+    expect(resolveStudioGen3dGeneratedGlbForSlot("face").id).toBe("tripo-studio-p2-quad-head-bust");
+    expect(resolveStudioGen3dGeneratedGlbForSlot("hair").id).toBe("studio-paintable-head-bust");
+    expect(resolveStudioGen3dGeneratedGlbForSlot("prop").id).toBe("tripo-studio-h31-knight-crest");
+    expect(resolveStudioGen3dGeneratedGlbForSlot("accessory").id).toBe("meshy-webtoon-heater-shield");
   });
 
   it("Tripo OpenAPI 지갑(platform.tripo3d.ai/billing) 잔액 0(code 2010)과 웹 스튜디오(studio.tripo3d.ai) 무료 체험 전량 소진(remaining: 0 · 25,200 → 24,375 cr) 상태를 진단하고 실물 GLB 에셋을 반환한다", () => {

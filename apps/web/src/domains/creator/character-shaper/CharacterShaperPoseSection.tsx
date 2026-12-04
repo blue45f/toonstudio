@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
-import { computeShaperBodyMetrics } from "./character-shaper-custom-quality";
+import { computeCharacterBodyMetrics } from "./character-camera-optics-metrics";
 import {
   applyDuoPosePackToPrimaryHost,
   CHARACTER_SHAPER_DUO_POSE_PACKS,
@@ -59,8 +59,8 @@ export function CharacterShaperPoseSection({
   const degrees = Math.round((bodyRotation * 180) / Math.PI);
   const activePack = getDuoPosePackById(duoState.activePackId);
   const resolvedActors = resolveDuoSceneActors(duoState);
-  const bodyMetrics = computeShaperBodyMetrics(
-    (h.avatarForgeState as { readonly proportions?: Parameters<typeof computeShaperBodyMetrics>[0] } | null | undefined)?.proportions,
+  const bodyMetrics = computeCharacterBodyMetrics(
+    (h.avatarForgeState as { readonly proportions?: Parameters<typeof computeCharacterBodyMetrics>[0] } | null | undefined)?.proportions,
   );
 
   const applyBindPose = (mode: "t-pose" | "a-pose") => {

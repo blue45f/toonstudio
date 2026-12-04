@@ -1,12 +1,12 @@
 import { createContext, useContext, useState } from "react";
 
 import { DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
-import { DEFAULT_SHAPER_MTOON_SETTINGS } from "./character-shaper-mtoon-uniforms";
+import { DEFAULT_TOON_MATERIAL_SETTINGS } from "./character-toon-material-uniforms";
 
 import type { CharacterExportEdge } from "./character-shaper-export";
 import type { CharacterOutputFraming } from "./character-shaper-framing";
-import type { ShaperMtoonMaterialSettings } from "./character-shaper-mtoon-uniforms";
-import type { ShaperCameraControlStyle } from "./character-shaper-ui-model";
+import type { ToonMaterialSettings } from "./character-toon-material-uniforms";
+import type { CameraControlStyle } from "./character-viewport-input-guide";
 import type { Dispatch, SetStateAction } from "react";
 
 export interface CharacterShaperPsdOptions {
@@ -33,14 +33,14 @@ interface CharacterShaperSessionSettings {
   readonly setFraming: Dispatch<SetStateAction<CharacterOutputFraming>>;
   readonly psdOptions: CharacterShaperPsdOptions;
   readonly setPsdOptions: Dispatch<SetStateAction<CharacterShaperPsdOptions>>;
-  readonly cameraStyle: ShaperCameraControlStyle;
-  readonly setCameraStyle: Dispatch<SetStateAction<ShaperCameraControlStyle>>;
+  readonly cameraStyle: CameraControlStyle;
+  readonly setCameraStyle: Dispatch<SetStateAction<CameraControlStyle>>;
   readonly gazeMode: CharacterShaperGazeMode;
   readonly setGazeMode: Dispatch<SetStateAction<CharacterShaperGazeMode>>;
   readonly gazeOffset: CharacterShaperGazeOffset;
   readonly setGazeOffset: Dispatch<SetStateAction<CharacterShaperGazeOffset>>;
-  readonly shaperMaterial: ShaperMtoonMaterialSettings;
-  readonly setShaperMaterial: Dispatch<SetStateAction<ShaperMtoonMaterialSettings>>;
+  readonly shaperMaterial: ToonMaterialSettings;
+  readonly setShaperMaterial: Dispatch<SetStateAction<ToonMaterialSettings>>;
 }
 
 export const CharacterShaperSettingsContext = createContext<CharacterShaperSessionSettings | null>(null);
@@ -60,7 +60,7 @@ export function useCharacterShaperOutputSettings() {
 
 export function useCharacterShaperMaterialSettings() {
   const shared = useCharacterShaperSessionSettings();
-  const [local, setLocal] = useState<ShaperMtoonMaterialSettings>(DEFAULT_SHAPER_MTOON_SETTINGS);
+  const [local, setLocal] = useState<ToonMaterialSettings>(DEFAULT_TOON_MATERIAL_SETTINGS);
   return {
     shaperMaterial: shared?.shaperMaterial ?? local,
     setShaperMaterial: shared?.setShaperMaterial ?? setLocal,
