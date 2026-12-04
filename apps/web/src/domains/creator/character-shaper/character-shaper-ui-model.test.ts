@@ -26,12 +26,14 @@ import {
   pushCharacterShaperKeyLayer,
   reduceCharacterShaperUiState,
   resolveCharacterShaperLayout,
-  clampShaperColorPalettePicker2d,
-  composeShaperKoreanJamoInput,
-  resolveShaperContextKeycapStatusGuide,
-  resolveShaperThreeStyleCameraAction,
-  SHAPER_STUDIO_UI_DESIGN_TOKENS,
 } from "./character-shaper-ui-model";
+import {
+  CHARACTER_VIEWPORT_UI_TOKENS,
+  clampColorPicker2dCoordinates,
+  composeHangulSyllableFromJamo,
+  resolveViewportCameraDragAction,
+  resolveViewportKeycapStatusGuide,
+} from "./character-viewport-input-guide";
 
 import type { CharacterRecipe, CharacterSlotEntry, CharacterSlotMeta } from "./character-shaper-contract";
 
@@ -251,26 +253,26 @@ describe("character-shaper-ui-model key layers", () => {
   });
 
   it("exposes SHAPER studio UI tokens, 3-style camera mapping, 2D palette clamping, Hangul IME, and context keycap guide", () => {
-    expect(SHAPER_STUDIO_UI_DESIGN_TOKENS.colors.canvasDarkHex).toBe("#121212");
-    expect(SHAPER_STUDIO_UI_DESIGN_TOKENS.colors.studioYellowAccentHex).toBe("#ffff00");
-    expect(SHAPER_STUDIO_UI_DESIGN_TOKENS.layout.bottomStatusBarHeightPx).toBe(24);
+    expect(CHARACTER_VIEWPORT_UI_TOKENS.colors.canvasDarkHex).toBe("#121212");
+    expect(CHARACTER_VIEWPORT_UI_TOKENS.colors.studioYellowAccentHex).toBe("#ffff00");
+    expect(CHARACTER_VIEWPORT_UI_TOKENS.layout.bottomStatusBarHeightPx).toBe(24);
 
-    expect(resolveShaperThreeStyleCameraAction({ style: "unity", button: "left", altKey: true })).toBe("orbit");
-    expect(resolveShaperThreeStyleCameraAction({ style: "blender", button: "middle", shiftKey: true })).toBe("pan");
-    expect(resolveShaperThreeStyleCameraAction({ style: "max", button: "middle", altKey: true })).toBe("orbit");
+    expect(resolveViewportCameraDragAction({ style: "unity", button: "left", altKey: true })).toBe("orbit");
+    expect(resolveViewportCameraDragAction({ style: "blender", button: "middle", shiftKey: true })).toBe("pan");
+    expect(resolveViewportCameraDragAction({ style: "max", button: "middle", altKey: true })).toBe("orbit");
 
-    const clamped = clampShaperColorPalettePicker2d({ pointerX: -10, pointerY: 200, boxSizePx: 108 });
+    const clamped = clampColorPicker2dCoordinates({ pointerX: -10, pointerY: 200, boxSizePx: 108 });
     expect(clamped.clampedX).toBe(4);
     expect(clamped.clampedY).toBe(104);
     expect(clamped.saturation).toBe(0);
     expect(clamped.value).toBe(0);
 
-    expect(composeShaperKoreanJamoInput("ㅎ", "ㅏ", "ㄴ")).toBe("한");
-    expect(composeShaperKoreanJamoInput("ㅅ", "ㅔ")).toBe("세");
+    expect(composeHangulSyllableFromJamo("ㅎ", "ㅏ", "ㄴ")).toBe("한");
+    expect(composeHangulSyllableFromJamo("ㅅ", "ㅔ")).toBe("세");
 
-    expect(resolveShaperContextKeycapStatusGuide({ tab: "pose" })[0]?.keycap).toBe("Alt");
-    expect(resolveShaperContextKeycapStatusGuide({ tab: "groom" })[0]?.keycap).toBe("Shift");
-    expect(resolveShaperContextKeycapStatusGuide({ tab: "parts", drawingActive: true })[0]?.keycap).toBe("LMB");
+    expect(resolveViewportKeycapStatusGuide({ tab: "pose" })[0]?.keycap).toBe("Alt");
+    expect(resolveViewportKeycapStatusGuide({ tab: "groom" })[0]?.keycap).toBe("Shift");
+    expect(resolveViewportKeycapStatusGuide({ tab: "parts", drawingActive: true })[0]?.keycap).toBe("LMB");
 
     const pixels = new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255]);
     const hairGroup = buildCharacterHairGroup({ width: 2, height: 1, base: pixels, shadow: pixels, line: pixels });

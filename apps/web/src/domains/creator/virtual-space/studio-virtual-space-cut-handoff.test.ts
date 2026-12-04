@@ -1,0 +1,180 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  SPACE_CUT_BOTTLENECK_THRESHOLD,
+  SPACE_CUT_HANDOFF_PRESETS,
+  SPACE_CUT_HANDOFF_STAGES,
+  acceptSpaceCutHandoffItem,
+  advanceSpaceCutHandoffItem,
+  createSpaceCutHandoffItem,
+  findBottleneckCutStage,
+  formatSpaceCutHandoffSummary,
+  isSpaceCutAssignedToMember,
+  nextSpaceCutHandoffStage,
+  sortSpaceCutHandoffItems,
+  spaceCutHandoffRoomId,
+  spaceCutHandoffStageLabel,
+  summarizeSpaceCutStageCounts,
+} from "./studio-virtual-space-cut-handoff";
+import type {
+  CreateSpaceCutHandoffInput,
+  SpaceCutHandoffItem,
+  SpaceCutHandoffRoomId,
+  SpaceCutHandoffStage,
+  SpaceCutHandoffStatus,
+} from "./studio-virtual-space-cut-handoff";
+
+function buildBaseInput(
+  overrides: Partial<CreateSpaceCutHandoffInput> = {},
+): CreateSpaceCutHandoffInput {
+  return {
+    id: "handoff-101",
+    episodeLabel: "EP.12",
+    cutLabel: "18",
+    fromStage: "line",
+    authorSessionId: "session-alpha",
+    authorName: "박선화",
+    now: 10_000,
+    ...overrides,
+  };
+}
+
+function mustCreateItem(
+  overrides: Partial<CreateSpaceCutHandoffInput> = {},
+): SpaceCutHandoffItem {
+  const created = createSpaceCutHandoffItem(buildBaseInput(overrides));
+  if (created === null) {
+    throw new Error("Expected non-null SpaceCutHandoffItem");
+  }
+  return created;
+}
+
+describe("studio-virtual-space-cut-handoff", () => {
+  it("maps every stage to localized labels, studio room ids, presets, and sequential next stages", () => {
+    expect(SPACE_CUT_HANDOFF_STAGES).toEqual([
+      "storyboard",
+      "line",
+      "color",
+      "bg3d",
+      "lettering",
+      "review",
+      "done",
+    ]);
+    expect(SPACE_CUT_HANDOFF_PRESETS.length).toBeGreaterThanOrEqual(4);
+    expect(SPACE_CUT_BOTTLENECK_THRESHOLD).toBe(3);
+
+    const expectedKoLabels: Readonly<Record<SpaceCutHandoffStage, string>> = {
+      storyboard: "콘티",
+      line: "선화",
+      color: "채색",
+      bg3d: "배경3D",
+      lettering: "식자",
+      review: "검수",
+      done: "완료",
+    };
+
+    const expectedRooms: Readonly<
+      Record<SpaceCutHandoffStage, SpaceCutHandoffRoomId>
+    > = {
+      storyboard: "hq-story-room",
+      line: "hq-ink-bay",
+      color: "hq-color-lab",
+      bg3d: "hq-bg3d-lab",
+      lettering: "hq-lettering-desk",
+      review: "hq-review-room",
+      done: "hq-publish-desk",
+    };
+
+    for (const stage of SPACE_CUT_HANDOFF_STAGES) {
+      expect(spaceCutHandoffStageLabel(stage)).toBe(expectedKoLabels[stage]);
+      expect(spaceCutHandoffRoomId(stage)).toBe(expectedRooms[stage]);
+    }
+
+    expect(nextSpaceCutHandoffStage("storyboard")).toBe("line");
+    expect(nextSpaceCutHandoffStage("line")).toBe("color");
+    expect(nextSpaceCutHandoffStage("color")).toBe("bg3d");
+    expect(nextSpaceCutHandoffStage("bg3d")).toBe("lettering");
+    expect(nextSpaceCutHandoffStage("lettering")).toBe("review");
+    expect(nextSpaceCutHandoffStage("review")).toBe("done");
+    expect(nextSpaceCutHandoffStage("done")).toBe("done");
+  });
+
+  it("returns null when cutLabel is empty or bare hash", () => {
+    expect(createSpaceCutHandoffItem(buildBaseInput({ cutLabel: "" }))).toBeNull();
+    expect(createSpaceCutHandoffItem(buildBaseInput({ cutLabel: "   " }))).toBeNull();
+    expect(createSpaceCutHandoffItem(buildBaseInput({ cutLabel: "#  " }))).toBeNull();
+  });
+
+  it("normalizes numeric and hash-prefixed cut labels while clamping long fields", () => {
+    expect(mustCreateItem({ cutLabel: "  18  " }).cutLabel).toBe("#18컷");
+    expect(mustCreateItem({ cutLabel: "18컷" }).cutLabel).toBe("#18컷");
+    expect(mustCreateItem({ cutLabel: "18-20" }).cutLabel).toBe("#18-20컷");
+    expect(mustCreateItem({ cutLabel: "#18-B컷" }).cutLabel).toBe("#18-B컷");
+  });
+
+  it("derives default toStage and marks items targeting done as done immediately", () => {
+    const waitingItem = mustCreateItem({ fromStage: "color" });
+    const completedItem = mustCreateItem({ fromStage: "review", toStage: "done" });
+    const expectedWaiting: SpaceCutHandoffStatus = "waiting";
+    const expectedDone: SpaceCutHandoffStatus = "done";
+    expect(waitingItem.toStage).toBe("bg3d");
+    expect(waitingItem.status).toBe(expectedWaiting);
+    expect(completedItem.status).toBe(expectedDone);
+  });
+
+  it("accepts waiting items into in-progress and matches member assignments", () => {
+    const unassigned = mustCreateItem({ assigneeName: "   ", authorName: "박선화", now: 1_000 });
+    expect(isSpaceCutAssignedToMember(unassigned, "박선화")).toBe(true);
+    const accepted = acceptSpaceCutHandoffItem(unassigned, "  최채색  ", 2_000);
+    expect(accepted.status).toBe("in-progress");
+    expect(accepted.assigneeName).toBe("최채색");
+    expect(isSpaceCutAssignedToMember(accepted, "최채색")).toBe(true);
+    expect(isSpaceCutAssignedToMember(accepted, "박선화")).toBe(false);
+  });
+
+  it("advances handoff stages sequentially and marks review completion as done", () => {
+    const initial = mustCreateItem({ fromStage: "lettering", toStage: "review", now: 1_000 });
+    const completed = advanceSpaceCutHandoffItem(initial, 1_800);
+    expect(completed.fromStage).toBe("review");
+    expect(completed.toStage).toBe("done");
+    expect(completed.status).toBe("done");
+  });
+
+  it("sorts active before done, urgent before normal, waiting before in-progress", () => {
+    const doneUrgent = mustCreateItem({ id: "done-u", toStage: "done", urgent: true, now: 9_000 });
+    const normalWait = mustCreateItem({ id: "norm-w", urgent: false, now: 6_000 });
+    const urgentWait = mustCreateItem({ id: "urg-w", urgent: true, now: 2_000 });
+    const sorted = sortSpaceCutHandoffItems([doneUrgent, normalWait, urgentWait]);
+    expect(sorted.map((entry) => entry.id)).toEqual(["urg-w", "norm-w", "done-u"]);
+  });
+
+  it("summarizes active stage counts and identifies bottleneck stage at threshold >= 3", () => {
+    const items: readonly SpaceCutHandoffItem[] = [
+      mustCreateItem({ id: "c-1", fromStage: "line", toStage: "color" }),
+      mustCreateItem({ id: "c-2", fromStage: "line", toStage: "color" }),
+      mustCreateItem({ id: "c-3", fromStage: "line", toStage: "color" }),
+      mustCreateItem({ id: "c-4", fromStage: "storyboard", toStage: "line" }),
+      mustCreateItem({ id: "c-5", fromStage: "review", toStage: "done" }),
+    ];
+    const counts = summarizeSpaceCutStageCounts(items);
+    expect(counts.color).toBe(3);
+    expect(counts.line).toBe(1);
+    expect(counts.done).toBe(0);
+    expect(findBottleneckCutStage(counts)).toBe("color");
+  });
+
+  it("formats single-line Korean handoff summaries", () => {
+    const urgentWithDetails = mustCreateItem({
+      episodeLabel: "EP.12",
+      cutLabel: "18",
+      fromStage: "line",
+      toStage: "color",
+      assigneeName: "채색팀",
+      note: "역광 레이어 분리 완료",
+      urgent: true,
+    });
+    expect(formatSpaceCutHandoffSummary(urgentWithDetails)).toBe(
+      "[긴급 인계] EP.12 #18컷 · 선화 → 채색 (담당: 채색팀) — 역광 레이어 분리 완료",
+    );
+  });
+});

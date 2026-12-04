@@ -1,7 +1,7 @@
-.studio-vspace-office-start{width:100%;min-width:0;padding:16px;border:1px solid var(--color-line);border-radius:16px;background:var(--color-panel);color:var(--color-fg);box-shadow:0 10px 32px color-mix(in srgb,var(--color-canvas) 22%,transparent);line-height:1.5}
+.studio-vspace-office-start{width:100%;max-width:min(420px,100%);max-height:min(68dvh,540px);min-width:0;padding:16px;border:1px solid var(--color-line);border-radius:16px;background:color-mix(in srgb,var(--color-panel) 92%,transparent);backdrop-filter:blur(14px);color:var(--color-fg);box-shadow:0 10px 32px color-mix(in srgb,var(--color-canvas) 22%,transparent);line-height:1.5;overflow-y:auto;overscroll-behavior:contain;word-break:keep-all}
 .studio-vspace-office-start header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.studio-vspace-office-start h2{margin:0;font-size:1.125rem;font-weight:800}
-.studio-vspace-office-start p{margin:6px 0 12px;font-size:.875rem;color:var(--color-fg-2);overflow-wrap:anywhere}
+.studio-vspace-office-start h2{margin:0;font-size:1.125rem;font-weight:800;word-break:keep-all}
+.studio-vspace-office-start p{margin:6px 0 12px;font-size:.875rem;color:var(--color-fg-2);overflow-wrap:anywhere;word-break:keep-all}
 .studio-vspace-office-start :is(button,a){min-height:44px;min-width:44px;border:1px solid var(--color-line);border-radius:8px;padding:9px 12px;background:var(--color-raised);color:var(--color-fg);font:inherit;text-decoration:none;cursor:pointer}
 .studio-vspace-office-start :is(button,a):focus-visible{outline:2px solid var(--color-accent);outline-offset:3px}
 .studio-vspace-office-start :is(button,a):hover:not(:disabled){border-color:var(--color-line-strong)}
@@ -17,9 +17,9 @@
 .studio-vspace-office-task-actions>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:.8125rem}
 .studio-vspace-office-manual-copy{display:grid;gap:4px;font-size:.8125rem}
 .studio-vspace-office-manual-copy textarea{width:100%;min-width:0;padding:8px;border:1px solid var(--color-line);border-radius:6px;background:var(--color-panel);color:var(--color-fg);font:inherit}
-/* 첫 행동 셋은 같은 무게의 카드 격자가 아니라 위에서 아래로 읽는 목록이다: 아이콘 · 이름 · 짧은 설명. */
 .studio-vspace-office-actions{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--color-line);border-radius:12px;overflow:hidden}
 .studio-vspace-office-start .studio-vspace-office-actions>:is(button,a){display:grid;grid-template-columns:20px minmax(0,auto) minmax(0,1fr);align-items:center;gap:4px 10px;min-height:48px;padding:10px 12px;border:0;border-radius:0;background:transparent;text-align:left;overflow-wrap:anywhere}
+.studio-vspace-office-start .studio-vspace-office-actions>:is(button,a):first-child{background:color-mix(in srgb,var(--color-accent) 10%,transparent)}
 .studio-vspace-office-start .studio-vspace-office-actions>:is(button,a)+:is(button,a){border-top:1px solid var(--color-line)}
 .studio-vspace-office-start .studio-vspace-office-actions>:is(button,a):hover:not(:disabled){background:var(--color-raised)}
 .studio-vspace-office-actions strong{font-size:.875rem;font-weight:700;word-break:keep-all}.studio-vspace-office-actions span{justify-self:end;font-size:.75rem;color:var(--color-fg-2);line-height:1.45;text-align:right}
@@ -46,5 +46,5 @@
 .studio-vspace-office-start>.hyper-auto-os__disclosure>summary{display:flex;align-items:center;min-height:44px;font-size:.8125rem;font-weight:600;color:var(--color-fg-2);cursor:pointer}
 .studio-vspace-office-start>.hyper-auto-os__disclosure>summary:hover{color:var(--color-fg)}
 .studio-vspace-office-start>.hyper-auto-os__disclosure>summary:focus-visible{outline:2px solid var(--color-accent);outline-offset:3px;border-radius:8px}
-@media(max-width:480px){.studio-vspace-office-start{padding:12px;border-radius:12px}.studio-vspace-office-start p{margin:4px 0 10px}.studio-vspace-office-start footer{justify-content:stretch}.studio-vspace-office-start footer a{justify-content:center;width:100%}}
+@media(max-width:480px){.studio-vspace-office-start{max-width:100%;max-height:min(74dvh,520px);padding:12px;border-radius:12px}.studio-vspace-office-start p{margin:4px 0 10px}.studio-vspace-office-start footer{justify-content:stretch}.studio-vspace-office-start footer a{justify-content:center;width:100%}}
 @media(forced-colors:active){.studio-vspace-office-start,.studio-vspace-office-next{border:1px solid CanvasText}.studio-vspace-office-start :is(button,a){border:1px solid ButtonText}}

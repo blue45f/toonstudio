@@ -1,0 +1,72 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function mockGuestApi(page: Page) {
+  await page.route("**/api/**", async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname.endsWith("/auth/session")) {
+      await route.fulfill({ json: { authenticated: false, user: null } });
+      return;
+    }
+    if (pathname.endsWith("/me")) {
+      await route.fulfill({ status: 401, json: { message: "로그인이 필요해요." } });
+      return;
+    }
+    await route.fulfill({ status: 503, json: { message: "오프라인 테스트 모드" } });
+  });
+}
+
+test.describe("AI 기획·아이디어·콘티 고도화 워크플로우 (Desktop & Mobile)", () => {
+  for (const viewport of [
+    { label: "desktop-1440x900", width: 1440, height: 900 },
+    { label: "mobile-375x812", width: 375, height: 812 },
+  ]) {
+    test(`${viewport.label}: 빠른 콘티 설계 → 스튜디오 프로젝트 영속성 → 스토리 랩 → 루나 로컬 코치`, async ({
+      page,
+    }) => {
+      const pageErrors: string[] = [];
+      page.on("pageerror", (err) => pageErrors.push(err.message));
+
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await mockGuestApi(page);
+
+      // 1) /create#ai-composer: 비트 템플릿 전환, 시각 콘티 바, 스튜디오 즉시 핸드오프 및 새로고침 영속성
+      await page.goto("/create#ai-composer");
+      const composer = page.getByTestId("ai-quick-blueprint-composer");
+      await expect(composer).toBeVisible();
+      await composer.getByRole("button", { name: "비 오는 헌책방의 미래 일기" }).click();
+
+      const visualBar = page.getByTestId("ai-blueprint-visual-conti-bar");
+      await expect(visualBar).toBeVisible();
+      await expect(visualBar).toContainText("일기장");
+      await visualBar.getByRole("button", { name: "첫 컷 훅·절단신공" }).click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+
+      await page.getByTestId("ai-blueprint-open-studio-btn").click();
+      await expect(page).toHaveURL(/\/studio\/p\/[^/]+\/story/u);
+      const createdPath = new URL(page.url()).pathname;
+
+      await page.reload();
+      expect(new URL(page.url()).pathname).toBe(createdPath);
+
+      // 2) /story-lab: 서사 긴장도 진단 및 6컷 콘티 프로젝트 전환 카드
+      await page.goto(`/story-lab?idea=${encodeURIComponent("심야 던전 카페")}`);
+      await expect(page.getByRole("form", { name: "기획 워크시트" })).toBeVisible();
+      if (viewport.width < 1024) {
+        await page.locator("summary", { hasText: "입력 내용 미리보기" }).click();
+      }
+      await expect(page.getByTestId("story-lab-plot-coach-card")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+
+      // 3) /studio/ai-lab: 오프라인 게스트 환경 ₩0 로컬 스마트 코치 즉시 브리프 생성
+      await page.goto("/studio/ai-lab");
+      await expect(page.getByRole("heading", { name: "무엇을 함께 만들까요?" })).toBeVisible();
+      const localCoachBtn = page.getByTestId("luna-local-smart-coach-btn");
+      await expect(localCoachBtn).toBeVisible();
+      await localCoachBtn.click();
+      await expect(page.getByTestId("luna-local-coach-result")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+
+      expect(pageErrors).toEqual([]);
+    });
+  }
+});

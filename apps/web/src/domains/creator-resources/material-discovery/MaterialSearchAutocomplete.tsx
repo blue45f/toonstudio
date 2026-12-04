@@ -51,6 +51,7 @@ export function MaterialSearchAutocomplete({ value, assets, onChange, onSubmitSe
     onSubmitSearch(term);
   };
   const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
     if (event.key === "ArrowDown" && flatOptions.length) { event.preventDefault(); setActive((i) => (i + 1) % flatOptions.length); }
     else if (event.key === "ArrowUp" && flatOptions.length) { event.preventDefault(); setActive((i) => (i - 1 + flatOptions.length) % flatOptions.length); }
     else if (event.key === "Enter" && active >= 0 && flatOptions[active]) { event.preventDefault(); choose(flatOptions[active]); }
@@ -63,7 +64,7 @@ export function MaterialSearchAutocomplete({ value, assets, onChange, onSubmitSe
       <input id={inputId} type="search" autoComplete="off" role="combobox" aria-expanded={showDropdown} aria-controls={listId}
         aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
         className={`${RESOURCE_INPUT} pl-9 pr-9`} value={value} maxLength={80}
-        placeholder="예: 벚꽃 배경, 한복 캐릭터, 나무 질감…"
+        placeholder="예: 대리석 바닥, 나무 -의자, ㅂㄷ, kind:hdri…"
         onChange={(event) => { onChange(event.target.value); setOpen(true); }}
         onFocus={() => { setRecent(getRecentMaterialSearches()); setOpen(true); }}
         onKeyDown={onKeyDown} />
@@ -82,7 +83,7 @@ export function MaterialSearchAutocomplete({ value, assets, onChange, onSubmitSe
         {suggestions.map((suggestion, index) => <button type="button" key={`${suggestion.kind}:${suggestion.value}`} role="option" id={`${listId}-${index}`}
           aria-selected={active === index} data-active={active === index} onClick={() => choose(suggestion.value)}>
           <Search size={14} aria-hidden="true" className="text-fg-3" />{suggestion.value}
-          <span className="md-suggest-kind">{suggestion.kind === "tag" ? `소재 ${suggestion.count}개` : suggestion.kind === "keyword" ? "인기" : "제목"}</span></button>)}
+          <span className="md-suggest-kind">{suggestion.kind === "tag" ? `소재 ${suggestion.count}개` : suggestion.kind === "keyword" ? (suggestion.count > 0 ? `한글 · ${suggestion.count}개` : "인기") : "제목"}</span></button>)}
       </>}
       {recent.length > 0 && <>
         <p className="md-suggest-section"><Clock3 size={12} aria-hidden="true" className="mr-1 inline" />최근 검색어

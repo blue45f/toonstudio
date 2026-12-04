@@ -17,8 +17,8 @@ function mount(initialEntry = "/research/open-data") {
 }
 
 describe("OpenDataLabPage", () => {
-  it("exposes all domestic and international creation workflows", () => {
-    mount();
+  it("exposes all domestic and international creation workflows with explicit rights tier badges", () => {
+    const { container } = mount();
     expect(screen.getByRole("heading", { name: "공개 데이터 창작실" })).toBeTruthy();
     expect(screen.getByText("8")).toBeTruthy();
     expect(screen.getByText("6")).toBeTruthy();
@@ -27,6 +27,11 @@ describe("OpenDataLabPage", () => {
     expect(screen.getAllByText(/NEIS/u).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/TourAPI/u).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/표준국어대사전/u).length).toBeGreaterThan(0);
+
+    expect(container.querySelectorAll("article[data-rights-tier='studio-cc0']")).toHaveLength(1);
+    expect(container.querySelectorAll("article[data-rights-tier='open-public-check']")).toHaveLength(5);
+    expect(container.querySelectorAll("article[data-rights-tier='reference-metadata']")).toHaveLength(8);
+    expect(screen.getByText("CC0 직접 반입 허용")).toBeTruthy();
   });
 
   it("gives every provider card its source identity (scope · mark · tagline)", () => {
@@ -50,8 +55,18 @@ describe("OpenDataLabPage", () => {
     expect(screen.getByText(/NASA·V&A는 안전한 미리보기를 레퍼런스 전용/u)).toBeTruthy();
   });
 
-  it("filters providers by creative purpose and keyword with one-click reset", () => {
+  it("filters providers by creative purpose, CC0/open rights toggle, and keyword with one-click reset", () => {
     const { container } = mount();
+
+    const rightsToggle = screen.getByTestId("open-data-rights-safe-toggle");
+    expect(rightsToggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(rightsToggle);
+    expect(rightsToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelectorAll("article.research-source")).toHaveLength(6);
+
+    fireEvent.click(rightsToggle);
+    expect(container.querySelectorAll("article.research-source")).toHaveLength(14);
+
     fireEvent.click(screen.getByRole("button", { name: "가입·키 없음 즉시" }));
     expect(container.querySelectorAll("article.research-source")).toHaveLength(8);
 

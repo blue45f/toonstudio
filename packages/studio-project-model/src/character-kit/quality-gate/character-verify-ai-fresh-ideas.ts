@@ -283,7 +283,7 @@ export function evaluateCharacterLabVerifyAiGate(
   );
 
   const passed = overallScore100 >= 85;
-  const remixHeaderKo = `💡 Remix: Character Labs (${lookId} · ${headUnits.toFixed(1)}등신) × Verify AI · Sources used: SHAPER REA & Tripo V3 Pipeline`;
+  const remixHeaderKo = `💡 Remix: Character Labs (${lookId} · ${headUnits.toFixed(1)}등신) × Verify AI · Sources used: ToonStudio Clean-Room & Tripo V3 Pipeline`;
 
   const remixes: readonly CharacterLabFreshLensRemix[] = Object.freeze([
     {
@@ -315,7 +315,7 @@ export function evaluateCharacterLabVerifyAiGate(
       angleKo: "1) 툰 모드 + 3단 셀 음영 및 림라이트 활성화 → 2) 외곽 셸(hull) + 비등방 필압 외곽선 체크 → 3) Verify AI 캐릭터 툰 최적 보정 원클릭 확정",
       actionableStepsKo: Object.freeze([
         `비주얼 룩 고정: [${lookId}] 프리셋 및 ${headUnits.toFixed(1)}등신 T-Pose 비율 선택`,
-        `알베도·헤어 정리: Tripo v3.5 Delight(${delight ? "ON" : "OFF"}) 및 SHAPER hID*1 헤어 내선 억제(${disableHairInline ? "ON" : "OFF"}) 활성화`,
+        `알베도·헤어 정리: Tripo v3.5 Delight(${delight ? "ON" : "OFF"}) 및 헤어 내선 억제(${disableHairInline ? "ON" : "OFF"}) 활성화`,
         `외곽선 필압 동기화: hull 외곽선 + 1.5×0.3 비등방 필압 토글(${outlineAnisotropyScore100}점) 적용`,
         `Verify AI 게이트 확정: 종합 ${overallScore100}점(${passed ? "PASS" : "HOLD"}) 확인 후 4방향 턴어라운드 시트 반출`,
       ]),

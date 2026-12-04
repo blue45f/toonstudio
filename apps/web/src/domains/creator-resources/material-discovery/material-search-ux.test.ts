@@ -28,12 +28,14 @@ const asset = (over: Partial<MaterialAsset> = {}): MaterialAsset => ({
 beforeEach(() => { window.localStorage.clear(); window.sessionStorage.clear(); });
 
 describe("material search ux", () => {
-  it("최근 검색어를 최대 5개까지 중복 없이 저장한다", () => {
-    for (const term of ["나무", "벽돌", "나무", "숲", "야경", "의자", "돌", "금속"]) saveRecentMaterialSearch(term);
+  it("최근 검색어를 최대 8개까지 중복 없이 저장한다", () => {
+    for (const term of ["나무", "벽돌", "나무", "숲", "야경", "의자", "돌", "금속", "하늘", "도시", "대리석"]) {
+      saveRecentMaterialSearch(term);
+    }
     const recent = getRecentMaterialSearches();
-    expect(recent).toHaveLength(5);
-    expect(recent[0]).toBe("금속");
-    expect(new Set(recent).size).toBe(5);
+    expect(recent).toHaveLength(8);
+    expect(recent[0]).toBe("대리석");
+    expect(new Set(recent).size).toBe(8);
     clearRecentMaterialSearches();
     expect(getRecentMaterialSearches()).toEqual([]);
   });

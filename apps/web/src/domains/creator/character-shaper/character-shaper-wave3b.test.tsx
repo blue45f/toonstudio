@@ -17,9 +17,9 @@ import {
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import { projectCharacterShaperDocument } from "./character-shaper-document-projection";
 import {
-  applyShaperMtoonUniformsToVrm,
-  resetShaperMtoonUniformsOnVrm,
-} from "./character-shaper-mtoon-uniforms";
+  applyToonMaterialUniformsToVrm,
+  resetToonMaterialUniformsOnVrm,
+} from "./character-toon-material-uniforms";
 import {
   collectCharacterSceneAttachmentRoots,
   resolveCharacterSemanticSceneInputs,
@@ -152,7 +152,7 @@ describe("Wave V2-W3B Character Shaper 실연동 검증", () => {
     hairMesh.name = "HairMesh";
     scene.add(bodyMesh, hairMesh);
 
-    const applied = applyShaperMtoonUniformsToVrm({ scene }, {
+    const applied = applyToonMaterialUniformsToVrm({ scene }, {
       shadePos: 0.7,
       shadeWidth: 0.2,
       rLightWidth: 0.6,
@@ -165,7 +165,7 @@ describe("Wave V2-W3B Character Shaper 실연동 검증", () => {
     expect(hairMat.outlineWidthFactor).toBeLessThan(skinMat.outlineWidthFactor);
     expect(hairMat.userData.shaperHairInlineSuppressed).toBe(true);
 
-    const restored = resetShaperMtoonUniformsOnVrm({ scene });
+    const restored = resetToonMaterialUniformsOnVrm({ scene });
     expect(restored).toBe(2);
     expect(skinMat.shadingToonyFactor).toBe(0.9);
     expect(hairMat.outlineWidthFactor).toBe(0.002);

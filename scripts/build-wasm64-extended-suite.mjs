@@ -209,7 +209,7 @@ export const ARTIFACT_SPECS = Object.freeze([
     id: "extended-suite",
     fileName: "studio-wasm64-extended-suite.wasm",
     features: ["full-suite"],
-    optLevel: 3,
+    optLevel: "z",
     targetFeatures: "+simd128,+relaxed-simd,+bulk-memory",
     wasmOptExtraFlags: ["--enable-simd", "--enable-relaxed-simd"],
     maxBytes: 440 * 1024,
@@ -243,7 +243,11 @@ function buildCargoEnv(targetFeatures) {
   const cargoBinCandidates = [join(home, ".cargo", "bin"), "/Users/hjunkim/.cargo/bin"];
   const pathParts = (process.env.PATH ?? "").split(":").filter(Boolean);
   for (const dir of cargoBinCandidates) {
-    if (existsSync(dir) && !pathParts.includes(dir)) {
+    if (existsSync(dir)) {
+      const existingIdx = pathParts.indexOf(dir);
+      if (existingIdx !== -1) {
+        pathParts.splice(existingIdx, 1);
+      }
       pathParts.unshift(dir);
     }
   }
@@ -277,7 +281,7 @@ function runCargoBuild(spec) {
     targetDir,
     "--release",
     "--config",
-    `profile.release.opt-level=${spec.optLevel}`,
+    `profile.release.opt-level=${typeof spec.optLevel === "string" ? JSON.stringify(spec.optLevel) : spec.optLevel}`,
   ];
   if (spec.features.length > 0) {
     args.push("--features", spec.features.join(","));

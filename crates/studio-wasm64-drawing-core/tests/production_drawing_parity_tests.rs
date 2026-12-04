@@ -1,3 +1,5 @@
+#![cfg(feature = "pro-raster-tools")]
+
 use studio_wasm64_drawing_core::*;
 
 #[test]

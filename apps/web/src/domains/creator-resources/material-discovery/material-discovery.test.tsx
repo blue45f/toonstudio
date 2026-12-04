@@ -163,7 +163,7 @@ describe("material discovery components", () => {
     const onSubmit = vi.fn();
     render(<MaterialSearchAutocomplete value="" assets={assets} onChange={onChange} onSubmitSearch={onSubmit} />);
     const input = screen.getByLabelText("검색어") as HTMLInputElement;
-    expect(input.placeholder).toContain("벚꽃 배경");
+    expect(input.placeholder).toContain("대리석 바닥");
     fireEvent.focus(input);
     expect(screen.getByRole("listbox", { name: /검색어 제안/ })).toBeTruthy();
     expect(screen.getByText("인기 검색어")).toBeTruthy();

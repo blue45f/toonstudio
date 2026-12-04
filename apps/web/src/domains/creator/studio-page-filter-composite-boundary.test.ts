@@ -295,13 +295,15 @@ describe("StudioPage page-composite filter integration boundary", () => {
   });
 
   it("projects the composite as a locked virtual ImageEl without mutating authored arrays", () => {
+    const blendPreviewSource = readFileSync(new URL("./studio-blend-preview.ts", import.meta.url), "utf8");
     const projection = viewportSourceBetween(
-      "const canvasRenderElements: El[] = studioFilterPreview",
+      "const canvasRenderElements: El[] = resolveStudioCanvasRenderElements(",
       "const virtualFillPreviewTarget =",
     );
 
-    expect(projection).toContain("const canvasRenderElements: El[] = studioFilterPreview");
-    expect(projection).toContain(": [...studioLiveGesturePreviewRenderPlan.elements]");
+    expect(projection).toContain("resolveStudioCanvasRenderElements(");
+    expect(projection).toContain("studioLiveGesturePreviewRenderPlan.elements");
+    expect(blendPreviewSource).toContain(": [...elements]");
     expect(projection).toContain("if (studioFilterPageComposite &&");
     expect(projection).toContain("studioFilterPreview?.elementId === studioFilterPageComposite.id");
     expect(projection).toContain("canvasRenderElements.push(overlay)");

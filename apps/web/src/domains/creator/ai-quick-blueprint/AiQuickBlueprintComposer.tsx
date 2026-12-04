@@ -1,13 +1,17 @@
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   Check,
   Clapperboard,
   FileText,
   Plus,
   RefreshCw,
+  Scissors,
+  Trash2,
   Users,
 } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type SetStateAction } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type SetStateAction } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
@@ -28,18 +32,30 @@ import {
   AI_BLUEPRINT_FORMATS,
   AI_BLUEPRINT_TONES,
   AI_IDEA_SPARK_PRESETS,
+  analyzeBlueprintScrollConti,
   appendBlueprintCut,
+  applyBeatTemplateToBlueprint,
   buildAiQuickBlueprint,
+  convertCutToShowDontTell,
   cycleBlueprintTitle,
+  moveBlueprintCut,
   openAiQuickBlueprintInStudio,
   polishBlueprintWithCloudAi,
   remixBlueprintCut,
+  removeBlueprintCut,
+  splitBlueprintCut,
+  splitOverlongBlueprintDialogues,
+  type AiBlueprintBeatTemplateId,
   type AiBlueprintFormatId,
   type AiBlueprintLocale,
   type AiBlueprintRemixStyle,
   type AiBlueprintToneId,
   type AiQuickBlueprint,
 } from "./ai-quick-blueprint-engine";
+import {
+  AiQuickBlueprintVisualContiBar,
+  ShotSilhouettePreview,
+} from "./AiQuickBlueprintVisualContiBar";
 
 /** 판형·분위기 고르기 칩: 각진 모양, 선택은 채움 없이 진한 테두리 + 체크(채움 강조는 주 단추 하나). */
 const CHOICE_CHIP_CLASS =
@@ -67,6 +83,7 @@ export function AiQuickBlueprintComposer({
   const [idea, setIdea] = useState(initialIdea);
   const [formatId, setFormatId] = useState<AiBlueprintFormatId>("instatoon-4");
   const [toneId, setToneId] = useState<AiBlueprintToneId>("romance");
+  const [beatTemplateId, setBeatTemplateId] = useState<AiBlueprintBeatTemplateId>("standard-arc");
   const [blueprint, setBlueprint] = useState<AiQuickBlueprint | null>(() =>
     initialIdea.trim().length > 0
       ? buildAiQuickBlueprint({
@@ -83,10 +100,16 @@ export function AiQuickBlueprintComposer({
   const [errorNotice, setErrorNotice] = useState<string>("");
   const abortRef = useRef<AbortController | null>(null);
   const draftRevision = useRef(0);
+
   function updateLocalBlueprint(update: SetStateAction<AiQuickBlueprint | null>) {
     draftRevision.current += 1;
     setBlueprint(update);
   }
+
+  const scrollAudit = useMemo(
+    () => (blueprint ? analyzeBlueprintScrollConti(blueprint) : null),
+    [blueprint],
+  );
 
   // 화면 언어를 바꿔도 작성 중인 원고와 원고의 언어는 보존한다.
   useEffect(() => {
@@ -103,14 +126,18 @@ export function AiQuickBlueprintComposer({
     nextIdea: string,
     nextFormat: AiBlueprintFormatId = formatId,
     nextTone: AiBlueprintToneId = toneId,
+    nextTemplate: AiBlueprintBeatTemplateId = beatTemplateId,
   ) {
     setErrorNotice("");
-    const created = buildAiQuickBlueprint({
+    const raw = buildAiQuickBlueprint({
       idea: nextIdea,
       formatId: nextFormat,
       toneId: nextTone,
       locale,
     });
+    const created = nextTemplate === "standard-arc"
+      ? raw
+      : applyBeatTemplateToBlueprint(raw, nextTemplate);
     updateLocalBlueprint(created);
     setStatusNotice(
       bt(
@@ -122,7 +149,7 @@ export function AiQuickBlueprintComposer({
 
   function handleFormSubmit(event: FormEvent) {
     event.preventDefault();
-    generateInstant(idea, formatId, toneId);
+    generateInstant(idea, formatId, toneId, beatTemplateId);
   }
 
   function handleSelectSpark(presetId: string) {
@@ -132,21 +159,38 @@ export function AiQuickBlueprintComposer({
     setIdea(sparkText);
     setFormatId(preset.recommendedFormat);
     setToneId(preset.recommendedTone);
-    generateInstant(sparkText, preset.recommendedFormat, preset.recommendedTone);
+    generateInstant(sparkText, preset.recommendedFormat, preset.recommendedTone, beatTemplateId);
   }
 
   function handleFormatChange(nextFormat: AiBlueprintFormatId) {
     setFormatId(nextFormat);
     if (blueprint) {
-      generateInstant(idea || blueprint.idea, nextFormat, toneId);
+      generateInstant(idea || blueprint.idea, nextFormat, toneId, beatTemplateId);
     }
   }
 
   function handleToneChange(nextTone: AiBlueprintToneId) {
     setToneId(nextTone);
     if (blueprint) {
-      generateInstant(idea || blueprint.idea, formatId, nextTone);
+      generateInstant(idea || blueprint.idea, formatId, nextTone, beatTemplateId);
     }
+  }
+
+  function handleSelectBeatTemplate(nextTemplate: AiBlueprintBeatTemplateId) {
+    setBeatTemplateId(nextTemplate);
+    updateLocalBlueprint((prev) => {
+      if (!prev) return prev;
+      if (nextTemplate === "standard-arc") {
+        const rebuilt = buildAiQuickBlueprint({
+          idea: prev.idea,
+          formatId: prev.formatId,
+          toneId: prev.toneId,
+          locale: prev.locale,
+        });
+        return { ...rebuilt, title: prev.title, storyWorksheet: prev.storyWorksheet };
+      }
+      return applyBeatTemplateToBlueprint(prev, nextTemplate);
+    });
   }
 
   async function handleCloudPolish() {
@@ -266,7 +310,6 @@ export function AiQuickBlueprintComposer({
         className,
       )}
     >
-      {/* 제목·설명은 감싼 펼침 줄("글 한 줄로 콘티 초안 만들기")이 맡는다 — 같은 문장을 두 번 쓰지 않는다. */}
       {blueprint ? (
         <p className="mb-3 text-xs font-medium text-fg-2">
           {blueprint.source === "cloud-ai"
@@ -299,7 +342,6 @@ export function AiQuickBlueprintComposer({
             type="submit"
             data-testid="ai-blueprint-generate-btn"
             className={buttonClass({
-              // 펼침 안 단추는 테두리형 — 화면의 채움 강조는 시작 화면의 '바로 그리기' 하나다.
               variant: "outline",
               size: "lg",
               className: "min-h-12 shrink-0 gap-2 rounded-lg px-5 font-bold",
@@ -346,7 +388,7 @@ export function AiQuickBlueprintComposer({
                 >
                   {selected ? <Check size={14} aria-hidden="true" className="shrink-0" /> : null}
                   <span>{bt(fmt.labelKo, fmt.labelEn)}</span>
-                  <span className="hidden text-[11px] font-medium opacity-80 sm:inline">
+                  <span className="hidden text-xs font-medium opacity-80 sm:inline">
                     · {bt(fmt.badgeKo, fmt.badgeEn)}
                   </span>
                 </button>
@@ -378,7 +420,7 @@ export function AiQuickBlueprintComposer({
         </div>
       </form>
 
-      {blueprint ? (
+      {blueprint && scrollAudit ? (
         <div
           data-testid="ai-blueprint-result-panel"
           className="mt-5 space-y-4 border-t border-line/80 pt-4"
@@ -391,6 +433,16 @@ export function AiQuickBlueprintComposer({
               {statusNotice}
             </p>
           ) : null}
+
+          <AiQuickBlueprintVisualContiBar
+            blueprint={{ ...blueprint, locale }}
+            audit={scrollAudit}
+            activeTemplateId={beatTemplateId}
+            onSelectTemplate={handleSelectBeatTemplate}
+            onSplitOverlongDialogues={() =>
+              updateLocalBlueprint((prev) => (prev ? splitOverlongBlueprintDialogues(prev) : prev))
+            }
+          />
 
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <div className="rounded-xl border border-line bg-canvas/90 p-3.5">
@@ -454,14 +506,14 @@ export function AiQuickBlueprintComposer({
                   className="flex flex-col justify-between rounded-xl border border-line bg-canvas/90 p-3"
                 >
                   <div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-fg-3">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-fg-3">
                       <Users size={12} aria-hidden="true" />
                       {bt(ch.roleKo, ch.roleEn)}
                     </span>
                     <p className="mt-1 text-xs font-bold text-fg">{ch.name}</p>
-                    <p className="mt-1 text-[11px] leading-4 text-fg-2">{ch.traitSummary}</p>
+                    <p className="mt-1 text-xs leading-5 text-fg-2">{ch.traitSummary}</p>
                   </div>
-                  <p className="mt-2 rounded-lg bg-panel px-2 py-1 text-[11px] font-medium text-fg-3">
+                  <p className="mt-2 rounded-lg bg-panel px-2 py-1 text-xs font-medium text-fg-3">
                     {ch.poseHint}
                   </p>
                 </div>
@@ -493,75 +545,185 @@ export function AiQuickBlueprintComposer({
               aria-label={bt("생성된 컷 콘티 목록", "Generated storyboard panels")}
               className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3"
             >
-              {blueprint.cuts.map((cut) => (
-                <li
-                  key={cut.id}
-                  className="flex min-w-0 w-full flex-col justify-between rounded-xl border border-line bg-canvas/95 p-3.5"
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="inline-block rounded-md border border-line px-2 py-0.5 text-xs font-bold text-fg-2">
-                        {cut.beatLabel}
-                      </span>
-                      <span className="text-[11px] font-semibold text-fg-3">{cut.sfx}</span>
-                    </div>
-                    <p className="text-[11px] font-semibold text-fg-2">{cut.shotAngle}</p>
-
-                    <label className="block text-[11px] font-bold text-fg-2">
-                      {bt("장면 연출", "Scene staging")}
-                      <textarea
-                        rows={2}
-                        value={cut.scene}
-                        maxLength={240}
-                        onChange={(event) =>
-                          handleUpdateCutField(cut.id, "scene", event.target.value)
-                        }
-                        className="mt-1 w-full resize-y rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-normal leading-5 text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                      />
-                    </label>
-
-                    <label className="block text-[11px] font-bold text-fg-2">
-                      {bt("말풍선 대사", "Speech balloon")}
-                      <input
-                        type="text"
-                        value={cut.dialogue}
-                        maxLength={160}
-                        onChange={(event) =>
-                          handleUpdateCutField(cut.id, "dialogue", event.target.value)
-                        }
-                        className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                      />
-                    </label>
-
-                    <p className="rounded-lg bg-panel/75 px-2.5 py-1.5 text-[11px] leading-4 text-fg-3">
-                      {bt("3D 무대 힌트", "3D stage")}: {cut.stage3dHint}
-                    </p>
-                  </div>
-
-                  <div
-                    role="group"
-                    aria-label={bt(`${cut.beatLabel} 대사 톤 바꾸기`, `Remix ${cut.beatLabel}`)}
-                    className="mt-3 flex flex-wrap gap-1.5 border-t border-line/60 pt-2.5"
+              {blueprint.cuts.map((cut, cutIdx) => {
+                const diag = scrollAudit.cuts[cutIdx];
+                return (
+                  <li
+                    key={cut.id}
+                    className="flex min-w-0 w-full flex-col justify-between rounded-xl border border-line bg-canvas/95 p-3.5"
                   >
-                    {(
-                      [
-                        ["natural", "자연스럽게", "Softer"],
-                        ["dramatic", "극적으로", "Dramatic"],
-                        ["witty", "유머 한 스푼", "Witty"],
-                      ] as const
-                    ).map(([style, koLabel, enLabel]) => (
-                      <button
-                        key={style}
-                        type="button"
-                        onClick={() => handleRemixCut(cut.id, style)}
-                        className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-line bg-panel px-2 py-1.5 text-[11px] font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-accent"
+                    <div className="space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="inline-block rounded-md border border-line px-2 py-0.5 text-xs font-bold text-fg-2">
+                          {cut.beatLabel}
+                        </span>
+                        <span className="text-xs font-semibold text-fg-3">{cut.sfx}</span>
+                      </div>
+
+                      {diag ? (
+                        <ShotSilhouettePreview
+                          silhouette={diag.silhouette}
+                          scrollGapAfterPx={diag.scrollGapAfterPx}
+                          locale={locale}
+                        />
+                      ) : null}
+
+                      <p className="text-xs font-semibold text-fg-2">{cut.shotAngle}</p>
+
+                      <label className="block text-xs font-bold text-fg-2">
+                        {bt("장면 연출", "Scene staging")}
+                        <textarea
+                          rows={2}
+                          value={cut.scene}
+                          maxLength={240}
+                          onChange={(event) =>
+                            handleUpdateCutField(cut.id, "scene", event.target.value)
+                          }
+                          className="mt-1 w-full resize-y rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-normal leading-5 text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        />
+                      </label>
+
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor={`${baseId}-${cut.id}-dialogue`}
+                            className="text-xs font-bold text-fg-2"
+                          >
+                            {bt("말풍선 대사", "Speech balloon")}
+                          </label>
+                          {diag ? (
+                            <span
+                              className={cn(
+                                "font-mono text-xs font-medium tabular-nums",
+                                diag.balloonOverflow ? "text-warn" : "text-fg-3",
+                              )}
+                            >
+                              {diag.dialogueCharCount}/{diag.balloonBudgetLimit}
+                            </span>
+                          ) : null}
+                        </div>
+                        <input
+                          id={`${baseId}-${cut.id}-dialogue`}
+                          type="text"
+                          value={cut.dialogue}
+                          maxLength={160}
+                          onChange={(event) =>
+                            handleUpdateCutField(cut.id, "dialogue", event.target.value)
+                          }
+                          className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        />
+                      </div>
+
+                      <p className="rounded-lg bg-panel/75 px-2.5 py-1.5 text-xs leading-5 text-fg-3">
+                        {bt("3D 무대 힌트", "3D stage")}: {cut.stage3dHint}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 space-y-2 border-t border-line/60 pt-2.5">
+                      <div
+                        role="group"
+                        aria-label={bt(`${cut.beatLabel} 대사 톤 바꾸기`, `Remix ${cut.beatLabel}`)}
+                        className="grid grid-cols-2 gap-1.5"
                       >
-                        {bt(koLabel, enLabel)}
-                      </button>
-                    ))}
-                  </div>
-                </li>
-              ))}
+                        {(
+                          [
+                            ["natural", "자연스럽게", "Softer"],
+                            ["dramatic", "극적으로", "Dramatic"],
+                            ["witty", "유머 한 스푼", "Witty"],
+                          ] as const
+                        ).map(([style, koLabel, enLabel]) => (
+                          <button
+                            key={style}
+                            type="button"
+                            onClick={() => handleRemixCut(cut.id, style)}
+                            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-accent"
+                          >
+                            {bt(koLabel, enLabel)}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateLocalBlueprint((prev) =>
+                              prev ? convertCutToShowDontTell(prev, cut.id) : prev,
+                            )
+                          }
+                          className="inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-accent"
+                        >
+                          {bt("행동 묘사로", "Show Action")}
+                        </button>
+                      </div>
+
+                      <div
+                        role="group"
+                        aria-label={bt(`${cut.beatLabel} 컷 구조 편집`, `Restructure ${cut.beatLabel}`)}
+                        className="flex items-center justify-between gap-1"
+                      >
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={cutIdx === 0}
+                            aria-label={bt(`${cut.index}컷 위로 이동`, `Move panel ${cut.index} up`)}
+                            onClick={() =>
+                              updateLocalBlueprint((prev) =>
+                                prev ? moveBlueprintCut(prev, cut.id, "up") : prev,
+                              )
+                            }
+                            className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors hover:text-fg disabled:opacity-40"
+                          >
+                            <ArrowUp size={13} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={cutIdx === blueprint.cuts.length - 1}
+                            aria-label={bt(`${cut.index}컷 아래로 이동`, `Move panel ${cut.index} down`)}
+                            onClick={() =>
+                              updateLocalBlueprint((prev) =>
+                                prev ? moveBlueprintCut(prev, cut.id, "down") : prev,
+                              )
+                            }
+                            className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors hover:text-fg disabled:opacity-40"
+                          >
+                            <ArrowDown size={13} aria-hidden="true" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {blueprint.cuts.length < 10 ? (
+                            <button
+                              type="button"
+                              aria-label={bt(`${cut.index}컷 둘로 나누기`, `Split panel ${cut.index}`)}
+                              onClick={() =>
+                                updateLocalBlueprint((prev) =>
+                                  prev ? splitBlueprintCut(prev, cut.id) : prev,
+                                )
+                              }
+                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+                            >
+                              <Scissors size={12} aria-hidden="true" />
+                              {bt("2컷 분할", "Split")}
+                            </button>
+                          ) : null}
+                          {blueprint.cuts.length > 2 ? (
+                            <button
+                              type="button"
+                              aria-label={bt(`${cut.index}컷 삭제`, `Remove panel ${cut.index}`)}
+                              onClick={() =>
+                                updateLocalBlueprint((prev) =>
+                                  prev ? removeBlueprintCut(prev, cut.id) : prev,
+                                )
+                              }
+                              className="inline-flex size-9 items-center justify-center rounded-lg border border-line bg-panel text-fg-3 transition-colors hover:border-bad/50 hover:text-bad"
+                            >
+                              <Trash2 size={13} aria-hidden="true" />
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ol>
           </div>
 

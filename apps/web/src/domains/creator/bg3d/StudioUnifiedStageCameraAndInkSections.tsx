@@ -392,7 +392,7 @@ export function StudioUnifiedStageInkSection({
     }));
     const sharedActors = (h.sharedCharacters ?? []).map((sc) => ({
       id: sc.elementId,
-      basePositionMeters: sc.stageTransform.position,
+      basePositionMeters: sc.stageTransform?.position ?? ([0, 0, 0] as const),
     }));
     const actors = [...customActors, ...sharedActors];
     if (actors.length === 0) return [];
