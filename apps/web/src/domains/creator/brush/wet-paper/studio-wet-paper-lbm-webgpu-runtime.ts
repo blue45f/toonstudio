@@ -5,8 +5,8 @@
  * - `prepare()` 가 이 장치에서 셰이더 모듈과 계산 파이프라인(명시적 바인드 그룹 레이아웃)을 실제로 만들어 본 뒤에만
  *   `"ready"` 가 된다. 장치가 없거나, 파이프라인을 만들지 못하거나, `device.lost` 면 fail-closed로 `"cpu-fallback"` 이고
  *   기존 CPU `studio-wet-paper-host.ts` 8ms 타임슬라이스 경로가 계속 일한다.
- * - 아직 버퍼 업로드·디스패치·되읽기는 하지 않는다. `step()` 은 한 스텝에 필요한 작업 그룹 수만 알려 준다(CPU 물 패스가
- *   실제 계산을 맡는다). 균일 버퍼 바이트는 제품 CPU 물 패스와 같은 커널 상수로 채운다.
+ * - 제품의 `step()` 은 준비 상태와 작업 그룹 수만 보고한다. 작은 실험 격자는 명시적으로 `dispatchPilot()` 를
+ *   호출해야 업로드·디스패치·되읽기를 한다. 제품의 물 계산과 CPU 경로는 바꾸지 않는다.
  */
 
 import { createWetPaperKernel } from "./studio-wet-paper-kernel";
@@ -14,6 +14,8 @@ import {
   STUDIO_WET_PAPER_LBM_WGSL,
   STUDIO_WET_PAPER_LBM_WGSL_BINDINGS,
   STUDIO_WET_PAPER_LBM_WGSL_ENTRY_POINT,
+  STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS,
+  STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS,
   STUDIO_WET_PAPER_LBM_WGSL_WORKGROUP_SIZE,
   packStudioWetPaperLbmParams,
 } from "./studio-wet-paper-lbm-wgsl";
@@ -33,11 +35,30 @@ export type StudioWetPaperLbmGpuStatus = "pending" | "ready" | "cpu-fallback" | 
 
 export interface StudioWetPaperLbmStepReport {
   readonly status: StudioWetPaperLbmGpuStatus;
-  /** 이 격자 한 스텝에 필요한 작업 그룹 수(준비되지 않았으면 0). 이 런타임은 아직 디스패치하지 않는다. */
+  /** 이 격자 한 스텝에 필요한 작업 그룹 수(준비되지 않았으면 0). 이 보고용 메서드는 디스패치하지 않는다. */
   readonly workgroups: number;
   readonly stepIndex: number;
   readonly cells: number;
 }
+
+export interface StudioWetPaperLbmPilotInput {
+  readonly fIn: Float32Array;
+  readonly rhoIn: Float32Array;
+  /** `packStudioWetPaperLbmFields()` 로 만든 필드 평면. */
+  readonly fields: Float32Array;
+  /** GPU 표준 스칼라 형식으로 올리는 벽 마스크. */
+  readonly wall: Uint32Array;
+}
+
+export interface StudioWetPaperLbmPilotOutput {
+  readonly fOut: Float32Array;
+  readonly rhoOut: Float32Array;
+  /** 셀 순서의 교차 배치 (x, y). */
+  readonly velocity: Float32Array;
+}
+
+const PILOT_MAX_CELLS = 16_384;
+const LBM_DIRECTIONS = 9;
 
 /** GPUShaderStage.COMPUTE(전역 상수가 없는 환경에서도 쓰려고 값으로 둔다). */
 const COMPUTE_STAGE = 0x4;
@@ -79,6 +100,7 @@ export class StudioWetPaperLbmWebGpuRuntime {
   private pipeline: GPUComputePipeline | null = null;
   private preparing: Promise<StudioWetPaperLbmGpuStatus> | null = null;
   private stepCount = 0;
+  private pilotInFlight = false;
 
   constructor(device: GPUDevice | null, config: StudioWetPaperLbmWebGpuConfig) {
     this.device = device;
@@ -165,6 +187,99 @@ export class StudioWetPaperLbmWebGpuRuntime {
       stepIndex: this.stepCount,
       cells: this.cells,
     };
+  }
+
+  /** 격리가 확인된 소형 테스트 격자에서 흐름층 셰이더 한 스텝만 실행한다. */
+  async dispatchPilot(input: StudioWetPaperLbmPilotInput): Promise<StudioWetPaperLbmPilotOutput> {
+    if (this.pilotInFlight) throw new Error("습식 흐름층 검증을 이미 실행 중입니다.");
+    const { device, cells } = this;
+    const pipeline = this.pipeline;
+    if (!device || this.status !== "ready" || !pipeline || typeof GPUBufferUsage === "undefined"
+      || typeof GPUMapMode === "undefined") {
+      throw new Error("준비된 WebGPU 계산 장치가 필요합니다.");
+    }
+    if (!Number.isSafeInteger(cells) || cells > PILOT_MAX_CELLS
+      || input.fIn.length !== LBM_DIRECTIONS * cells || input.rhoIn.length !== cells
+      || input.fields.length !== STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS.total * cells
+      || input.wall.length !== cells) {
+      throw new RangeError("습식 흐름층 검증 격자 크기 또는 입력 평면이 맞지 않습니다.");
+    }
+    const workgroups = Math.ceil(cells / STUDIO_WET_PAPER_LBM_WGSL_WORKGROUP_SIZE);
+    const flowBytes = input.fIn.byteLength;
+    const densityBytes = input.rhoIn.byteLength;
+    const velocityBytes = 2 * densityBytes;
+    const readbackBytes = flowBytes + densityBytes + velocityBytes;
+    if (device.limits.maxStorageBuffersPerShaderStage < STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS
+      || flowBytes > device.limits.maxStorageBufferBindingSize
+      || readbackBytes > device.limits.maxBufferSize
+      || workgroups > device.limits.maxComputeWorkgroupsPerDimension) {
+      throw new RangeError("장치의 WebGPU 계산 버퍼 또는 작업 그룹 한도를 초과했습니다.");
+    }
+
+    this.pilotInFlight = true;
+    const buffers: GPUBuffer[] = [];
+    const allocate = (size: number, usage: GPUBufferUsageFlags, bytes?: Uint8Array): GPUBuffer => {
+      const buffer = device.createBuffer({ size, usage, mappedAtCreation: bytes !== undefined });
+      buffers.push(buffer);
+      if (bytes) {
+        new Uint8Array(buffer.getMappedRange()).set(bytes);
+        buffer.unmap();
+      }
+      return buffer;
+    };
+    const upload = (value: Float32Array | Uint32Array): GPUBuffer =>
+      allocate(value.byteLength, GPUBufferUsage.STORAGE, new Uint8Array(value.buffer, value.byteOffset, value.byteLength));
+    try {
+      device.pushErrorScope("validation");
+      let staging: GPUBuffer;
+      try {
+        const storageOut = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC;
+        const params = allocate(this.uniformData.byteLength, GPUBufferUsage.UNIFORM, new Uint8Array(this.uniformData));
+        const fOut = allocate(flowBytes, storageOut);
+        const rhoOut = allocate(densityBytes, storageOut);
+        const velocity = allocate(velocityBytes, storageOut);
+        staging = allocate(readbackBytes, GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ);
+        const binding = STUDIO_WET_PAPER_LBM_WGSL_BINDINGS;
+        const group = device.createBindGroup({
+          layout: pipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: binding.params, resource: { buffer: params } },
+            { binding: binding.fIn, resource: { buffer: upload(input.fIn) } },
+            { binding: binding.fOut, resource: { buffer: fOut } },
+            { binding: binding.rhoIn, resource: { buffer: upload(input.rhoIn) } },
+            { binding: binding.rhoOut, resource: { buffer: rhoOut } },
+            { binding: binding.fields, resource: { buffer: upload(input.fields) } },
+            { binding: binding.wall, resource: { buffer: upload(input.wall) } },
+            { binding: binding.velocity, resource: { buffer: velocity } },
+          ],
+        });
+        const encoder = device.createCommandEncoder();
+        const pass = encoder.beginComputePass();
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, group);
+        pass.dispatchWorkgroups(workgroups);
+        pass.end();
+        encoder.copyBufferToBuffer(fOut, 0, staging, 0, flowBytes);
+        encoder.copyBufferToBuffer(rhoOut, 0, staging, flowBytes, densityBytes);
+        encoder.copyBufferToBuffer(velocity, 0, staging, flowBytes + densityBytes, velocityBytes);
+        device.queue.submit([encoder.finish()]);
+      } finally {
+        const error = await device.popErrorScope();
+        if (error) throw new Error(`WebGPU 흐름층 검증 실패: ${error.message}`);
+      }
+      await staging.mapAsync(GPUMapMode.READ);
+      const copy = staging.getMappedRange().slice(0);
+      staging.unmap();
+      if (this.getStatus() !== "ready") throw new Error("흐름층 검증 중 장치가 종료됐습니다.");
+      return {
+        fOut: new Float32Array(copy, 0, LBM_DIRECTIONS * cells),
+        rhoOut: new Float32Array(copy, flowBytes, cells),
+        velocity: new Float32Array(copy, flowBytes + densityBytes, 2 * cells),
+      };
+    } finally {
+      for (const buffer of buffers) buffer.destroy();
+      this.pilotInFlight = false;
+    }
   }
 
   dispose(): void {
