@@ -631,7 +631,6 @@ it("전용 3D 배경 배치 시 현재 체형 프리셋의 등신·신장을 보
         {
           id: "body-shonen-6",
           slot: "body",
-          name: "shonen-6",
           label: "6두신",
           labelEn: "6 heads",
           hint: "소년만화",
@@ -641,6 +640,8 @@ it("전용 3D 배경 배치 시 현재 체형 프리셋의 등신·신장을 보
           apply: { kind: "proportion", presetId: "shonen-6", bodyPresetId: "teen" as never },
           requires: [],
           exportLayer: "none",
+          license: "toonstudio-original",
+          order: 0,
         },
       ],
     },

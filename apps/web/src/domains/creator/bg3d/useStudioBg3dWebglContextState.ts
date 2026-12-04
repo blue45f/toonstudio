@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import type { StudioBg3dWebglContextState } from "./StudioBg3dActionFooter";
+import type { StudioBg3dWebglContextState } from "./studio-bg3d-webgl-context-guard";
 import {
   STUDIO_BG3D_WEBGL_RECOVERY_EVENT,
   type StudioBg3dWebglRecoveryNoticeDetail,

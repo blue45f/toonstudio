@@ -36,7 +36,7 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
           </button>
           <Studio3dRadialPieMenu
             open={open}
-            menuId="quick-favorites"
+            menuId="favorites"
             onSelectAction={vi.fn()}
             onClose={() => setOpen(false)}
           />
@@ -102,7 +102,7 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
           {open ? (
             <StudioBg3dProStagingDrawer
               axis180Locked={false}
-              axisSide="front"
+              axisSide={1}
               onToggleAxis180Lock={vi.fn()}
               onChangeAxisSide={vi.fn()}
               onStatusMessage={vi.fn()}
@@ -244,32 +244,21 @@ describe("3D workspaces ergonomics, Escape scoping, WebGL context, and unified p
     const { container } = render(
       <div>
         <StudioMannequinFramingHud
-          fovDeg={35}
+          cameraFovDeg={35}
           quadView={false}
-          onChangeFovDeg={vi.fn()}
+          onCameraFovChange={vi.fn()}
           onCameraPreset={vi.fn()}
         />
         <StudioAsset3dInspectorWorkbench
-          bodyValues={{
-            heightScale: 1, headRatio: 7.5, shoulderWidth: 1, chestVolume: 1, waistWidth: 1,
-            hipWidth: 1, armLength: 1, legLength: 1, muscleTone: 0.2,
-          }}
-          onChangeBodyValues={vi.fn()}
-          onApplyPose={vi.fn()}
-          onApplyToCanvas={vi.fn()}
+          onApplyMannequinBodySliders={vi.fn()}
         />
         <StudioAsset3dViewportHud
           state={createStudioAsset3dViewportHudState({})}
-          onUpdateState={vi.fn()}
-          onQuickAction={vi.fn()}
+          onChange={vi.fn()}
         />
         <StudioAsset3dCatalogExecutionPanel
-          bodyValues={{
-            heightScale: 1, headRatio: 7.5, shoulderWidth: 1, chestVolume: 1, waistWidth: 1,
-            hipWidth: 1, armLength: 1, legLength: 1, muscleTone: 0.2,
-          }}
-          onApplyBodyValues={vi.fn()}
-          onApplyPresetPose={vi.fn()}
+          accordionGroupName="test-catalog-exec"
+          onApplyMannequinBodySliders={vi.fn()}
         />
       </div>,
     );
