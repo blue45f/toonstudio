@@ -449,6 +449,22 @@
     overflow-x: clip;
   }
 
+  /* 스크롤 잠금(Radix data-scroll-locked·모달 overflow:hidden)과 position:sticky 헤더 공존 가드:
+     html 에 overflow-x: clip 이 있을 때 body 에만 overflow: hidden 이 걸리면 body 자체가
+     독립 스크롤 컨테이너가 되어 .site-header(position:sticky)가 top:-scrollY 로 이탈한다.
+     html 이 직접 잠기지 않았을 때는 html 쪽 overflow-x 를 열어 뷰포트로 전파시키고,
+     html 이 잠겼을 때는 body 를 visible 로 두어 정확히 한 루트만 스크롤을 잠근다. */
+  html:not([style*="overflow: hidden"]):not([style*="overflow:hidden"]):has(> body[data-scroll-locked]),
+  html:not([style*="overflow: hidden"]):not([style*="overflow:hidden"]):has(> body[style*="overflow: hidden"]),
+  html:not([style*="overflow: hidden"]):not([style*="overflow:hidden"]):has(> body[style*="overflow:hidden"]) {
+    overflow-x: visible;
+  }
+
+  html[style*="overflow: hidden"] > body,
+  html[style*="overflow:hidden"] > body {
+    overflow: visible !important;
+  }
+
   ::selection {
     background-color: oklch(0.72 0.185 42 / 0.3);
     color: var(--color-fg);

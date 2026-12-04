@@ -1,0 +1,458 @@
+"use no memo";
+import { Crosshair, RotateCcw, Upload, UserPlus } from "lucide-react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+import { StudioBg3dSharedCharacterPlacementPanel } from "./StudioBg3dSharedCharacterPlacementPanel";
+import {
+  STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
+  STUDIO_STAGE_VRM_CHARACTER_CATALOG,
+  type StudioStageActorCatalogEntry,
+} from "./studio-stage-actor-catalog";
+import {
+  STUDIO_STAGE_ACTING_POSE_PRESETS,
+  STUDIO_STAGE_BODY_PART_CONTROLS,
+  STUDIO_STAGE_EXPRESSION_PRESETS,
+  type StageHumanoidBoneSlot,
+  type StageJointDescriptorLike,
+  type StudioStageActingPosePreset,
+  type StudioStageExpressionPreset,
+} from "./studio-stage-pose-presets";
+import {
+  HEIGHT_PRESET_CM,
+  type StageMorphTargetLike,
+  type StudioUnifiedStageHostLike,
+} from "./studio-unified-stage-inspector-types";
+
+interface StudioUnifiedStageCastSectionProps {
+  readonly h: StudioUnifiedStageHostLike;
+  readonly busy: boolean;
+  readonly controlIdPrefix: string;
+  readonly totalCastCount: number;
+  readonly sceneCastModels: StudioUnifiedStageHostLike["customModels"];
+  readonly sharedCharacters: NonNullable<StudioUnifiedStageHostLike["sharedCharacters"]>;
+  readonly selectedIds: ReadonlySet<string>;
+  readonly selectedSharedCharacter: StudioUnifiedStageHostLike["effectiveSelectedSharedCharacter"];
+  readonly selectedCustomModel: StudioUnifiedStageHostLike["selectedCustomModel"];
+  readonly selectedModelJoints: readonly StageJointDescriptorLike[];
+  readonly selectedModelMorphTargets: readonly StageMorphTargetLike[];
+  readonly humanoidSlotMap: ReadonlyMap<StageHumanoidBoneSlot, StageJointDescriptorLike>;
+  readonly activeJointEuler: readonly [number, number, number];
+  readonly characterSubMode: "arrange" | "pose";
+  readonly onCharacterSubModeChange: (mode: "arrange" | "pose") => void;
+  readonly heightDraftCm: number;
+  readonly onApplyHeightCm: (cm: number) => void;
+  readonly activePosePresetId: string | null;
+  readonly onApplyActingPose: (preset: StudioStageActingPosePreset) => void;
+  readonly onResetPose: () => void;
+  readonly selectedBoneSlot: StageHumanoidBoneSlot;
+  readonly onSelectBoneSlot: (slot: StageHumanoidBoneSlot) => void;
+  readonly onChangeJointAngle: (axis: 0 | 1 | 2, nextDeg: number) => void;
+  readonly activeExpressionId: string;
+  readonly onApplyExpression: (preset: StudioStageExpressionPreset) => void;
+  readonly castTab: "vrm" | "mannequin";
+  readonly onCastTabChange: (tab: "vrm" | "mannequin") => void;
+  readonly onSpawnDuo: () => void;
+  readonly onFaceEachOther: () => void;
+  readonly onOpenFilePicker: () => void;
+  readonly onSpawnCatalogEntry: (entry: StudioStageActorCatalogEntry) => void;
+}
+
+/** 통합 3D 스테이지 2단계: 출연진 목록·2인 투샷 정렬·포즈/표정/신장·캐릭터 소환 섹션. */
+export function StudioUnifiedStageCastSection({
+  h,
+  busy,
+  controlIdPrefix,
+  totalCastCount,
+  sceneCastModels = [],
+  sharedCharacters,
+  selectedIds,
+  selectedSharedCharacter,
+  selectedCustomModel,
+  selectedModelJoints,
+  selectedModelMorphTargets,
+  humanoidSlotMap,
+  activeJointEuler,
+  characterSubMode,
+  onCharacterSubModeChange,
+  heightDraftCm,
+  onApplyHeightCm,
+  activePosePresetId,
+  onApplyActingPose,
+  onResetPose,
+  selectedBoneSlot,
+  onSelectBoneSlot,
+  onChangeJointAngle,
+  activeExpressionId,
+  onApplyExpression,
+  castTab,
+  onCastTabChange,
+  onSpawnDuo,
+  onFaceEachOther,
+  onOpenFilePicker,
+  onSpawnCatalogEntry,
+}: StudioUnifiedStageCastSectionProps) {
+  const bt = useBilingual("StudioUnifiedStageInspector");
+
+  return (
+    <div className="divide-y divide-line">
+      <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-cast-heading">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 id="unified-stage-cast-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
+            {bt("현재 공간 출연진", "Characters in Current Stage")}
+          </h3>
+          <span className="text-[11px] font-semibold tabular-nums text-accent">
+            {bt(`${totalCastCount}명 배치됨`, `${totalCastCount} in stage`)}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="unified-stage-spawn-duo-btn"
+            onClick={onSpawnDuo}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft/45 px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent disabled:opacity-45 [word-break:keep-all]"
+          >
+            <UserPlus size={13} aria-hidden />
+            {bt("2인 대화 투샷 추가", "Add 2-Shot Duo")}
+          </button>
+          <button
+            type="button"
+            disabled={busy || totalCastCount < 2}
+            title={
+              totalCastCount < 2
+                ? bt("공간에 캐릭터가 2명 이상 있을 때 마주 보게 정렬할 수 있어요.", "Add at least 2 characters to align face-to-face.")
+                : bt("최근 두 캐릭터를 1.3m 대화 거리로 마주 보게 정렬", "Align two characters face-to-face")
+            }
+            data-testid="unified-stage-face-each-other-btn"
+            onClick={onFaceEachOther}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all]"
+          >
+            <Crosshair size={13} aria-hidden />
+            {bt("마주 보게 정렬", "Face Each Other")}
+          </button>
+        </div>
+
+        {totalCastCount > 0 ? (
+          <div className="mt-2.5 flex flex-wrap gap-1.5" role="list" aria-label={bt("배치된 캐릭터 선택", "Select placed character")}>
+            {sceneCastModels.map((actor) => {
+              const active = selectedIds.has(actor.id);
+              return (
+                <button
+                  key={actor.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    h.setSelectedSharedCharacterElementId?.(null);
+                    h.setSelectedIds?.(new Set([actor.id]));
+                  }}
+                  className={cn(
+                    "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+                    active
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                  )}
+                >
+                  <span>{actor.name || bt("캐릭터", "Actor")}</span>
+                </button>
+              );
+            })}
+            {sharedCharacters.map((sc) => {
+              const active = h.effectiveSelectedSharedCharacterElementId === sc.elementId && selectedIds.size === 0;
+              return (
+                <button
+                  key={sc.elementId}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    h.setSelectedIds?.(new Set());
+                    h.setSelectedSharedCharacterElementId?.(sc.elementId);
+                  }}
+                  className={cn(
+                    "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+                    active
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                  )}
+                >
+                  <span>{sc.label}</span>
+                  <span className="text-[10px] text-fg-3">{bt("컷 연결", "Linked")}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </section>
+
+      {selectedSharedCharacter && selectedIds.size === 0 && h.commitSharedCharacterTransform ? (
+        <div className="px-3.5 pt-3.5">
+          <StudioBg3dSharedCharacterPlacementPanel
+            characters={sharedCharacters}
+            statuses={h.sharedCharacterStatuses ?? {}}
+            selectedElementId={h.effectiveSelectedSharedCharacterElementId ?? null}
+            disabled={busy}
+            grounding={h.sharedCharacterGroundings?.[selectedSharedCharacter.runtimeKey]}
+            onSelect={(elementId) => {
+              h.setSelectedIds?.(new Set());
+              h.setSelectedSharedCharacterElementId?.(elementId);
+            }}
+            onCommit={h.commitSharedCharacterTransform}
+          />
+        </div>
+      ) : null}
+
+      {selectedCustomModel ? (
+        <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-pose-editor-heading">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <h3 id="unified-stage-pose-editor-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
+              {bt("선택 인물 연출", "Selected Character Controls")}
+            </h3>
+            <div className="inline-flex rounded-lg border border-line bg-card p-0.5" role="group">
+              <button
+                type="button"
+                aria-pressed={characterSubMode === "pose"}
+                onClick={() => onCharacterSubModeChange("pose")}
+                className="min-h-8 rounded-md px-2.5 text-[11px] font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              >
+                {bt("포즈·표정", "Pose & Face")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={characterSubMode === "arrange"}
+                onClick={() => onCharacterSubModeChange("arrange")}
+                className="min-h-8 rounded-md px-2.5 text-[11px] font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+              >
+                {bt("신장·배치", "Height & Place")}
+              </button>
+            </div>
+          </div>
+
+          {characterSubMode === "arrange" ? (
+            <div className="space-y-3">
+              <div>
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <span className="font-medium text-fg-2">{bt("등신대 신장(키) 비율", "Character Height")}</span>
+                  <span className="font-semibold tabular-nums text-fg">{heightDraftCm}cm</span>
+                </div>
+                <input
+                  type="range"
+                  min={140}
+                  max={205}
+                  step={1}
+                  value={heightDraftCm}
+                  aria-label={bt("캐릭터 신장(cm)", "Character height in cm")}
+                  onChange={(event) => onApplyHeightCm(Number(event.currentTarget.value))}
+                  className="w-full accent-accent"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {HEIGHT_PRESET_CM.map((cm) => (
+                    <button
+                      key={cm}
+                      type="button"
+                      onClick={() => onApplyHeightCm(cm)}
+                      className={cn(
+                        "min-h-8 rounded-md border px-2 text-[11px] font-semibold tabular-nums transition-colors",
+                        heightDraftCm === cm
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                      )}
+                    >
+                      {cm}cm
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : selectedModelJoints.length > 0 ? (
+            <div className="space-y-3.5">
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-fg-2">
+                    {bt("원클릭 웹툰 연기 포즈", "1-Click Acting Poses")}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onResetPose}
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-fg-3 hover:bg-raised hover:text-fg"
+                  >
+                    <RotateCcw size={11} aria-hidden />
+                    {bt("포즈 초기화", "Reset")}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {STUDIO_STAGE_ACTING_POSE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={activePosePresetId === preset.id}
+                      data-testid={`unified-pose-preset-${preset.id}`}
+                      onClick={() => onApplyActingPose(preset)}
+                      className={cn(
+                        "min-h-10 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors [word-break:keep-all]",
+                        activePosePresetId === preset.id
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-line bg-card text-fg-2 hover:border-accent/50 hover:bg-raised hover:text-fg",
+                      )}
+                    >
+                      {bt(preset.labelKo, preset.labelEn)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-line pt-3">
+                <span className="mb-1.5 block text-[11px] font-semibold text-fg-2">
+                  {bt("부위별 관절 미세 조절", "Fine-Tune Body Part")}
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {STUDIO_STAGE_BODY_PART_CONTROLS.filter((part) => humanoidSlotMap.has(part.slot)).map((part) => (
+                    <button
+                      key={part.slot}
+                      type="button"
+                      aria-pressed={selectedBoneSlot === part.slot}
+                      onClick={() => onSelectBoneSlot(part.slot)}
+                      className={cn(
+                        "min-h-8 rounded-md border px-2 text-[11px] font-medium transition-colors [word-break:keep-all]",
+                        selectedBoneSlot === part.slot
+                          ? "border-accent bg-accent-soft text-accent font-semibold"
+                          : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                      )}
+                    >
+                      {bt(part.labelKo, part.labelEn)}
+                    </button>
+                  ))}
+                </div>
+
+                {humanoidSlotMap.has(selectedBoneSlot) ? (
+                  <div className="mt-2.5 space-y-2">
+                    {([
+                      { axis: 0 as const, ko: "앞뒤 굽힘 (X)", en: "Bend (X)" },
+                      { axis: 1 as const, ko: "좌우 회전 (Y)", en: "Turn (Y)" },
+                      { axis: 2 as const, ko: "좌우 기울임 (Z)", en: "Tilt (Z)" },
+                    ]).map((slider) => {
+                      const val = Math.round(activeJointEuler[slider.axis] ?? 0);
+                      const sliderId = `${controlIdPrefix}-joint-${slider.axis}`;
+                      return (
+                        <div key={slider.axis}>
+                          <label htmlFor={sliderId} className="flex items-center justify-between text-[11px] text-fg-2">
+                            <span>{bt(slider.ko, slider.en)}</span>
+                            <span className="font-semibold tabular-nums text-fg">{val}°</span>
+                          </label>
+                          <input
+                            id={sliderId}
+                            type="range"
+                            min={-110}
+                            max={110}
+                            step={1}
+                            value={Math.max(-110, Math.min(110, val))}
+                            onChange={(event) =>
+                              onChangeJointAngle(slider.axis, Number(event.currentTarget.value))
+                            }
+                            className="w-full accent-accent"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+
+              {selectedModelMorphTargets.length > 0 ? (
+                <div className="border-t border-line pt-3">
+                  <span className="mb-1.5 block text-[11px] font-semibold text-fg-2">
+                    {bt("얼굴 감정 표정", "Facial Expressions")}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {STUDIO_STAGE_EXPRESSION_PRESETS.map((exp) => (
+                      <button
+                        key={exp.id}
+                        type="button"
+                        aria-pressed={activeExpressionId === exp.id}
+                        onClick={() => onApplyExpression(exp)}
+                        className={cn(
+                          "min-h-9 rounded-lg border px-2.5 text-xs font-semibold transition-colors [word-break:keep-all]",
+                          activeExpressionId === exp.id
+                            ? "border-accent bg-accent-soft text-accent"
+                            : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                        )}
+                      >
+                        {bt(exp.labelKo, exp.labelEn)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+              {bt(
+                "현재 선택된 항목은 고정형 마네킹·소품이에요. 상단 이동·회전·크기 기즈모와 신장 조절로 책상이나 배경에 맞춰 배치하세요. 관절을 직접 꺾으려면 아래에서 ‘전신 VRM 캐릭터’를 추가하세요.",
+                "This item is a static pose reference or prop. Use Move/Rotate/Scale gizmos or spawn a Full-Rig VRM Character below to pose individual joints.",
+              )}
+            </p>
+          )}
+        </section>
+      ) : null}
+
+      <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-spawn-cast-heading">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 id="unified-stage-spawn-cast-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
+            {bt("현재 배경 위에 캐릭터 추가", "Add Character into Current Room")}
+          </h3>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onOpenFilePicker}
+            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-[11px] font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+          >
+            <Upload size={11} aria-hidden />
+            .VRM/.GLB
+          </button>
+        </div>
+
+        <div className="mb-2.5 grid grid-cols-2 gap-1 rounded-lg border border-line bg-card p-0.5" role="group">
+          <button
+            type="button"
+            aria-pressed={castTab === "vrm"}
+            onClick={() => onCastTabChange("vrm")}
+            className="min-h-9 rounded-md px-2 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
+          >
+            {bt("전신 관절 캐릭터 (VRM)", "Rigged VRM Cast")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={castTab === "mannequin"}
+            onClick={() => onCastTabChange("mannequin")}
+            className="min-h-9 rounded-md px-2 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent [word-break:keep-all]"
+          >
+            {bt("빠른 데생 포즈 인형", "Pose Mannequins")}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
+          {(castTab === "vrm" ? STUDIO_STAGE_VRM_CHARACTER_CATALOG : STUDIO_STAGE_POSE_MANNEQUIN_CATALOG).map(
+            (actor) => (
+              <button
+                key={actor.id}
+                type="button"
+                disabled={busy}
+                data-testid={`unified-cast-item-${actor.id}`}
+                onClick={() => onSpawnCatalogEntry(actor)}
+                className="flex min-h-14 flex-col items-start justify-between rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/60 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
+              >
+                <span className="text-[10px] font-semibold text-accent">
+                  {bt(actor.badgeKo, actor.badgeEn)}
+                </span>
+                <span className="mt-0.5 text-xs font-bold text-fg">
+                  {bt(actor.labelKo, actor.labelEn)}
+                </span>
+              </button>
+            ),
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

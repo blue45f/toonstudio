@@ -171,6 +171,14 @@ export function StudioPoserPage(): ReactElement {
               <ArrowLeft size={14} aria-hidden />
               <span>{pickLang("2D 원고 스튜디오로 복귀", "Return to 2D Studio")}</span>
             </button>
+            <button
+              type="button"
+              data-testid="studio-poser-open-unified-stage"
+              onClick={() => navigate("/studio/3d/stage?stage=pose")}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/50 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent [word-break:keep-all]"
+            >
+              <span>{pickLang("배경과 함께 통합 3D 스테이지 열기", "Open in Unified 3D Stage")}</span>
+            </button>
             <StudioPageIntro motif="pose" />
           </div>
           <div className="flex flex-wrap items-center gap-2">

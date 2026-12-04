@@ -1,5 +1,6 @@
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
+import { useEffect, useId, useLayoutEffect, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 import { AuthForm } from "./auth-form";
@@ -39,60 +40,16 @@ export function AuthModal({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  // Lock document scrolling and hide background branches from assistive tech while open.
-  useEffect(() => {
-    const panel = panelRef.current;
-    const overlay = panel?.parentElement;
-    if (!panel || !overlay) return;
-    const ownerDocument = panel.ownerDocument;
+  // inert를 설정하기 전 원래 포커스 요소를 먼저 기록한 뒤, 배경 가지를 inert 처리하고 스크롤을 잠근다.
+  useLayoutEffect(() => {
+    const ownerDocument = panelRef.current?.ownerDocument ?? document;
     const active = ownerDocument.activeElement;
-    // inert를 설정하면 배경 버튼이 초점을 잃을 수 있어 먼저 기록한다.
     openerRef.current = active instanceof HTMLElement && active !== ownerDocument.body && active !== ownerDocument.documentElement
-      ? active : null;
-    const previousBodyOverflow = ownerDocument.body.style.overflow;
-    const previousRootOverflow = ownerDocument.documentElement.style.overflow;
-    const backgroundBranches = new Set<HTMLElement>();
-    let activeBranch: HTMLElement = overlay;
-    while (
-      activeBranch.parentElement &&
-      activeBranch.parentElement !== ownerDocument.body
-    ) {
-      const parent = activeBranch.parentElement;
-      for (const sibling of parent.children) {
-        if (sibling instanceof HTMLElement && sibling !== activeBranch) {
-          backgroundBranches.add(sibling);
-        }
-      }
-      activeBranch = parent;
-    }
-    for (const bodyChild of ownerDocument.body.children) {
-      if (bodyChild instanceof HTMLElement && bodyChild !== activeBranch) {
-        backgroundBranches.add(bodyChild);
-      }
-    }
-    const snapshots = [...backgroundBranches].map((element) => ({
-      element,
-      ariaHidden: element.getAttribute("aria-hidden"),
-      inert: element.getAttribute("inert"),
-    }));
-    ownerDocument.body.style.overflow = "hidden";
-    ownerDocument.documentElement.style.overflow = "hidden";
-    for (const snapshot of snapshots) {
-      snapshot.element.setAttribute("aria-hidden", "true");
-      snapshot.element.setAttribute("inert", "");
-    }
-    return () => {
-      ownerDocument.body.style.overflow = previousBodyOverflow;
-      ownerDocument.documentElement.style.overflow = previousRootOverflow;
-      for (const snapshot of snapshots) {
-        if (snapshot.ariaHidden === null)
-          snapshot.element.removeAttribute("aria-hidden");
-        else snapshot.element.setAttribute("aria-hidden", snapshot.ariaHidden);
-        if (snapshot.inert === null) snapshot.element.removeAttribute("inert");
-        else snapshot.element.setAttribute("inert", snapshot.inert);
-      }
-    };
+      ? active
+      : null;
   }, []);
+
+  useModalBackgroundInert(panelRef, true, { lockScroll: true });
 
   // 포커스 트랩(Tab 순환을 다이얼로그 내부로 가둠) + 닫힐 때 호출 트리거로 포커스 복원.
   // prevActive 캡처는 포커스 이동보다 먼저여야 트리거(예: '로그인' 버튼)가 잡힌다.
@@ -101,10 +58,10 @@ export function AuthModal({
     const prevActive = openerRef.current;
     const explicitReturnTarget = returnFocusRef?.current;
     const fallback = fallbackFocusRef?.current;
-    // 열릴 때 폼의 이메일 입력으로 포커스 이동
+    // 열릴 때 폼의 이메일 입력으로 포커스 이동 (스크롤 위치 보존)
     panelRef.current
       ?.querySelector<HTMLElement>('input[name="email"], input[type="email"]')
-      ?.focus();
+      ?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Tab" || !panelRef.current) return;
       const f = panelRef.current.querySelectorAll<HTMLElement>(
@@ -116,26 +73,26 @@ export function AuthModal({
       // 포커스가 패널 밖이면 무조건 첫 요소로 회수 (배경으로 탭 이탈 방지)
       if (!panelRef.current.contains(document.activeElement)) {
         e.preventDefault();
-        first.focus();
+        first.focus({ preventScroll: true });
         return;
       }
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
-        last.focus();
+        last.focus({ preventScroll: true });
       } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
-        first.focus();
+        first.focus({ preventScroll: true });
       }
     };
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
       if (explicitReturnTarget?.isConnected) {
-        explicitReturnTarget.focus();
+        explicitReturnTarget.focus({ preventScroll: true });
         return;
       }
-      if (prevActive?.isConnected) prevActive.focus();
-      else if (fallback?.isConnected) fallback.focus();
+      if (prevActive?.isConnected) prevActive.focus({ preventScroll: true });
+      else if (fallback?.isConnected) fallback.focus({ preventScroll: true });
     };
   }, [returnFocusRef, fallbackFocusRef]);
 

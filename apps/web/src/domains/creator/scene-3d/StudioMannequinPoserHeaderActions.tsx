@@ -97,7 +97,7 @@ export function StudioMannequinPoserHeaderActions({
         ))}
       </div>
       <div className="sm:hidden" data-studio-mannequin-header-actions="menu">
-        <DropdownMenu.Root>
+        <DropdownMenu.Root modal={false}>
           <DropdownMenu.Trigger asChild>
             <button
               ref={triggerRef}

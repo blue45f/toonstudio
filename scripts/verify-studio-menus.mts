@@ -28,6 +28,10 @@ import {
 } from "../apps/web/src/domains/creator/studio-main-menu-presentation";
 
 import { studioOwnedPreviewSessionEndpoint } from "./lib/studio-collaboration-preview-session";
+import {
+  assertClaritySaveAndReliabilityPopover,
+  ensureClarityHuddleOpenForFloatingTest,
+} from "./lib/studio-menu-verifier-floating-layout";
 import { assertRailTools } from "./lib/studio-menu-verifier-rail";
 import { closeStudioMenuVerifierDropdown, closeStudioMenuVerifierProject, prepareStudioMenuVerifierSurface, studioMenuVerifierRail } from "./lib/studio-menu-verifier-surface";
 import { openStudioExportPanel, runStudioClarityAction, showStudioProjectWindowTools, visibleStudioControl, waitForStudioShellHydration } from "./lib/studio-shell-interactions";
@@ -1236,9 +1240,10 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     const dialogSpec = drawing ? CLARITY_FLOATING_LAYOUT_DIALOG : DESKTOP_FLOATING_LAYOUT_DIALOG;
     const workbench = page.locator(drawing ? '[data-studio-quick-ergonomics="true"]' : '[data-studio-workbench-options="true"]');
     const floatingTool = page.locator(`[data-studio-shell-floating-target="${surfaceId}"]`);
-    const saveStatus = page.locator(drawing ? 'button[data-studio-drawing-save-summary="true"]' : '[data-studio-draft-save-center]');
+    const saveStatus = page.locator(drawing ? '[data-studio-document-popover-trigger="true"]' : '[data-studio-draft-save-center]');
     const launcher = page.locator(drawing ? '[data-studio-clarity-more-trigger="true"]' : '[data-studio-shell-view-options="true"] > button');
     await workbench.waitFor({ state: "visible", timeout: 5000 });
+    await ensureClarityHuddleOpenForFloatingTest(page, drawing, floatingTool);
     await floatingTool.waitFor({ state: "visible", timeout: 5000 });
     if (drawing) await runStudioClarityAction(page, "view", 8_000);
     else await launcher.click();
@@ -1292,13 +1297,7 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await dialog.waitFor({ state: "hidden", timeout: 3000 });
 
     if (drawing) {
-      await saveStatus.click();
-      const recovery = page.getByRole("dialog", { name: "저장과 복구", exact: true });
-      const connection = recovery.locator("details").filter({ has: page.getByText("연결·복구 기록 보기", { exact: true }) });
-      await connection.locator("summary").click();
-      await connection.getByText(/서버 저장(은| 여부를) .*확인/).waitFor({ state: "visible", timeout: 5000 });
-      await recovery.getByRole("button", { name: "저장 상태 닫기", exact: true }).click();
-      await recovery.waitFor({ state: "hidden", timeout: 5000 });
+      await assertClaritySaveAndReliabilityPopover(page, saveStatus);
     }
 
     const canvas = page.locator('[data-studio-canvas-viewport] canvas').first();
@@ -1334,7 +1333,7 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await page.waitForFunction(() => document.documentElement.dataset.studioStrokeFocusPhase === "settling");
     await page.waitForFunction(() => !document.documentElement.hasAttribute("data-studio-stroke-focus-phase"));
     await launcher.waitFor({ state: "visible", timeout: 3000 });
-    await floatingTool.waitFor({ state: "visible", timeout: 3000 });
+    if (!drawing) await floatingTool.waitFor({ state: "visible", timeout: 3000 });
     await page.waitForFunction(() => {
       const root = document.querySelector<HTMLElement>('[data-studio-shell-view-options="true"]');
       if (!root) return false;

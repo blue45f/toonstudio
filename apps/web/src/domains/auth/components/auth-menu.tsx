@@ -210,7 +210,7 @@ export function AuthMenu({
     : t("auth.menu.signOut");
 
   return (
-    <DropdownMenu.Root open={menuOpen} onOpenChange={setMenuOpen}>
+    <DropdownMenu.Root modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenu.Trigger asChild>
         <AuthMenuTrigger
           variant="signed-in"

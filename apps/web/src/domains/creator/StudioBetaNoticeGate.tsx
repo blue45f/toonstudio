@@ -143,7 +143,7 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
     <div
       data-studio-beta-notice-host="true"
       data-studio-beta-notice-surface={isHomeRoute ? "home" : "studio"}
-      className="pointer-events-none fixed inset-x-0 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-40 flex justify-center data-[studio-beta-notice-surface=home]:bottom-[max(env(safe-area-inset-bottom),var(--service-status-overlay-clearance,0px))] sm:inset-x-auto sm:right-4 sm:justify-end sm:data-[studio-beta-notice-surface=home]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] min-[1180px]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
+      className="pointer-events-none fixed inset-x-0 bottom-[max(calc(5.75rem+env(safe-area-inset-bottom)),var(--service-status-overlay-clearance,0px))] z-40 flex justify-center data-[studio-beta-notice-surface=home]:bottom-[max(env(safe-area-inset-bottom),var(--service-status-overlay-clearance,0px))] md:inset-x-4 md:justify-start md:data-[studio-beta-notice-surface=home]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] md:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))] min-[1180px]:bottom-[max(1rem,var(--service-status-overlay-clearance,0px))]"
     >
       <aside
         ref={noticeRef}
@@ -154,13 +154,13 @@ export function StudioBetaNoticeGate({ pathname }: StudioBetaNoticeGateProps) {
         data-stable-contrast="true"
         data-studio-beta-notice-mode="compact"
         data-studio-beta-notice-expanded={detailsOpen ? "true" : "false"}
-        className="pointer-events-auto mx-3 mb-2 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 text-fg shadow-lg backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] sm:mx-0 sm:mb-0 sm:w-[min(23rem,calc(100vw-2rem))] sm:max-w-[23rem] sm:rounded-xl"
+        className="pointer-events-auto mx-3 mb-2 flex w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 text-fg shadow-lg backdrop-blur-md [-webkit-backdrop-filter:blur(12px)] md:mx-0 md:mb-0 md:w-[min(25rem,calc(100%-17.5rem))] md:max-w-[25rem] sm:rounded-xl"
       >
         <div
           data-studio-beta-notice-bar="true"
           className="flex min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:gap-2.5"
         >
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-col sm:items-start sm:justify-center sm:gap-0.5">
+          <div className="flex min-w-0 flex-1 flex-col items-start justify-center gap-0.5">
             <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium leading-none text-fg-2">
               <AlertTriangle size={12} strokeWidth={1.6} aria-hidden />
               <span className="whitespace-nowrap">{copy.badge}</span>

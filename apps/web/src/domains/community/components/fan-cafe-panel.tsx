@@ -28,6 +28,7 @@ import {
   type FanCafeComposeLock,
   type FanCafeKindFilter,
 } from "./fan-cafe-constants";
+import { FanCafeFilterToggle } from "./fan-cafe-filter-toggle";
 import FanPostCard from "./fan-cafe-post-card";
 import { FanPostCardSkeleton } from "./fan-cafe-post-card-skeleton";
 import { FAN_CAFE_SEARCH_LIMIT, useFanCafeSearch, type FanCafeRouteSearch } from "./use-fan-cafe-search";
@@ -650,20 +651,17 @@ export function FanCafePanel({
           </div>
 
           {userId ? (
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2">
-              <input
-                type="checkbox"
-                checked={showOnlyMine}
-                onChange={(event) => {
-                  setLoading(true);
-                  setLoadError(null);
-                  setError(null);
-                  setShowMyPostsOnly(event.target.checked);
-                }}
-                className="size-4 shrink-0 rounded accent-accent"
-              />
-              <span>{bi("내 글만 보기", "Only my posts")}</span>
-            </label>
+            <FanCafeFilterToggle
+              checked={showOnlyMine}
+              onChange={(checked) => {
+                setLoading(true);
+                setLoadError(null);
+                setError(null);
+                setShowMyPostsOnly(checked);
+              }}
+              label={bi("내 글만 보기", "Only my posts")}
+              className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2"
+            />
           ) : null}
 
           <div className="ml-auto flex items-center gap-1.5">
@@ -675,15 +673,12 @@ export function FanCafePanel({
                 {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "개 반영")}
               </span>
             ) : null}
-            <label className="hidden min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-transparent px-2.5 text-xs text-fg-3 hover:text-fg-2 sm:inline-flex">
-              <input
-                type="checkbox"
-                checked={autoRefreshEnabled}
-                onChange={(event) => setAutoRefreshEnabled(event.target.checked)}
-                className="size-3.5 shrink-0 rounded accent-accent"
-              />
-              <span>{bi("자동 갱신", "Auto sync")}</span>
-            </label>
+            <FanCafeFilterToggle
+              checked={autoRefreshEnabled}
+              onChange={setAutoRefreshEnabled}
+              label={bi("자동 갱신", "Auto sync")}
+              className="relative hidden min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-transparent px-2.5 text-xs text-fg-3 hover:text-fg-2 sm:inline-flex"
+            />
             <button
               type="button"
               onClick={refreshNow}

@@ -1,6 +1,6 @@
 import { studioMenuVerifierRail } from "./studio-menu-verifier-surface";
-import { studioPinnedToolButton } from "./studio-verifier-entry-points";
 import { visibleStudioControl } from "./studio-shell-interactions";
+import { studioPinnedToolButton } from "./studio-verifier-entry-points";
 
 import type { StudioRailToolId } from "../../apps/web/src/domains/creator/studio-app-settings";
 import type { Page } from "playwright";
@@ -15,7 +15,7 @@ export const FIRST_RUN_RAIL_TOOL_IDS = [
 /** 현재 원고 셸은 고정한 도구와 별도로 이 여덟 명령 및 색상·레이어 진입을 표시한다. */
 export const CLARITY_RAIL_TOOL_IDS = ["select", "pen", "eraser", "fill", "cut-split", "bubble", "bg3d", "pin-comment"] as const;
 
-export const IMAGE_RAIL_ENTRY = { id: "image", label: "이미지·소재", railLabel: "이미지 추가" } as const;
+export const IMAGE_RAIL_ENTRY = { id: "image", label: "이미지·소재", railLabel: "이미지·소재" } as const;
 
 /** Every first-run tool and the specialized tools added below must remain reachable. */
 const PERSISTENT_RAIL_TOOLS = [

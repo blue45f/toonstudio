@@ -66,6 +66,7 @@ import { placeStudioBg3dCatalogFurniture, resolveStudioBg3dMetricPlacementScale,
 import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";
 import { beginCurrentStudioBg3dSkpImportRun } from "./studio-bg3d-skp-import-run-loader";
 import { deleteStudioBg3dModelCacheVariants, deleteStudioBg3dOwnedModelCacheEntry, isStudioBg3dOwnedModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
+import { prepareStageModelFilesWithVrmSupport } from "./studio-stage-actor-spawner";
 
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
@@ -231,12 +232,13 @@ export function createStudioBg3dModelImportActions(
   }
 
   async function importModelFiles(
-    files: readonly File[],
+    rawFiles: readonly File[],
     rights: NonNullable<Bg3dModelImportItem["rights"]>,
     signal?: AbortSignal,
     catalogMount?: StudioBg3dCatalogMount,
   ): Promise<boolean> {
-    if (files.length === 0 || signal?.aborted || isMaterialBackendCurrent?.() === false) return false;
+    if (rawFiles.length === 0 || signal?.aborted || isMaterialBackendCurrent?.() === false) return false;
+    const { files, hadVrm } = await prepareStageModelFilesWithVrmSupport(rawFiles);
     if (placementSessionRef.current.phase === "preview") cancelCustomModelPlacement();
     const session = modalAssetSessionRef.current;
     if (!session || !isModalAssetSessionCurrent(session)) return false;
@@ -545,6 +547,13 @@ export function createStudioBg3dModelImportActions(
           setGenericModelSourceFormats((previous) =>
             mergeStudioGeneric3dWorkflowMaps(previous, importedFormats),
           );
+          if (hadVrm) {
+            const characterMap = new Map<string, StudioGeneric3dClassification>();
+            for (const record of saved) characterMap.set(record.id, "character");
+            setGenericModelClassifications((previous) =>
+              mergeStudioGeneric3dWorkflowMaps(previous, characterMap),
+            );
+          }
           if (placements.length > 0) {
             const nextCustomModels = [...current.customModels, ...placements];
             ctx.commitImmediateHistoryTransition(current.primitives, nextCustomModels, current.document, current, {

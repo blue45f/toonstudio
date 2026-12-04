@@ -6,6 +6,13 @@
   z-index: 20;
   left: 24px;
   top: 8px;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
   transform: translateY(-180%);
   background: var(--learn-fg);
   color: var(--learn-bg) !important;
@@ -13,7 +20,16 @@
   border-radius: 8px;
   font-weight: 700;
 }
-.learn-skip-link:focus { transform: translateY(0); }
+.learn-skip-link:focus,
+.learn-skip-link:focus-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  pointer-events: auto;
+  transform: translateY(0);
+}
 .learn-hub-hero {
   position: relative;
   display: grid;

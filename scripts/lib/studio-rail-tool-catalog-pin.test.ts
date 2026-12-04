@@ -170,4 +170,31 @@ describe("전체 도구의 ID 검색과 같은 행의 고정", () => {
     expect(error.message).toContain('"catalogPinConfirmed":true');
     expect(error.message).toContain('"states":[]');
   });
+  it("Clarity 모드에서도 data-studio-rail-all-tools 트리거('모든 도구')로 카탈로그를 연다", async () => {
+    const calls: string[] = [];
+    const pin = { click: vi.fn(async () => { calls.push("pin"); }) };
+    const close = { click: vi.fn(async () => { calls.push("close"); }) };
+    const searchbox = { fill: vi.fn(async (q: string) => { calls.push(`search:${q}`); }) };
+    const catalog = {
+      getByRole: (role: string, options: { name: string }) => {
+        if (role === "searchbox") return searchbox;
+        return options.name === "전체 도구 닫기" ? close : pin;
+      },
+      waitFor: vi.fn(async () => { calls.push("hidden"); }),
+    };
+    const triggerClick = vi.fn(async () => { calls.push("open:모든 도구"); });
+    const chain = {
+      or: () => chain,
+      first: () => ({ click: triggerClick }),
+    };
+    const page = {
+      locator: vi.fn((selector: string) => {
+        expect(selector).toBe('[data-studio-rail-all-tools="true"]:visible');
+        return chain;
+      }),
+      getByRole: vi.fn((role: string) => (role === "dialog" ? catalog : chain)),
+    } as unknown as Page;
+    await pinStudioRailToolFromCatalog(page, "참고 이미지");
+    expect(calls).toEqual(["open:모든 도구", "search:참고 이미지", "pin", "close", "hidden"]);
+  });
 });

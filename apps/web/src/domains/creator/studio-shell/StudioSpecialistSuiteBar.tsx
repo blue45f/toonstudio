@@ -37,9 +37,9 @@ const SUITE_ITEMS: readonly SuiteItem[] = [
     href: "/studio/bg3d",
     art: "environment",
     ko: "배경 3D 스테이지",
-    en: "3D Background Stage",
-    purposeKo: "공간·카메라·조명·선화",
-    purposeEn: "Space, camera & line art",
+    en: "Unified 3D Stage",
+    purposeKo: "배경·캐릭터·포즈·선화 통합",
+    purposeEn: "Stage, cast, pose & line art",
   },
   {
     id: "character-shaper",

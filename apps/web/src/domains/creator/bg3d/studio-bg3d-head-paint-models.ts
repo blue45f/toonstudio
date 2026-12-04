@@ -157,7 +157,7 @@ export const STUDIO_BG3D_HEAD_PAINT_UNAVAILABLE_MODELS: readonly StudioBg3dHeadP
   Object.freeze([
     {
       id: "shaper-cel-head-bust",
-      labelKo: "SHAPER 셀 두상·보브 헤어 마네킹",
+      labelKo: "셀 셰이딩 두상·보브 헤어 마네킹",
       assetUrl: "/assets/3d/shaper/shaper_cel_head_bust.glb",
       fileName: "shaper_cel_head_bust.glb",
       sha256: "sha256:bc638d2e6ce360a4f0b017e675d56990ad88a715f0027efded76141a57c88c91",

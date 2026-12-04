@@ -16,6 +16,13 @@
   z-index: 1000;
   top: 10px;
   left: 12px;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
   transform: translateY(-160%);
   padding: 10px 15px;
   border-radius: 8px;
@@ -25,7 +32,14 @@
   text-decoration: none;
 }
 
-.learn-page > .learn-skip-link:focus {
+.learn-page > .learn-skip-link:focus,
+.learn-page > .learn-skip-link:focus-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  pointer-events: auto;
   transform: translateY(0);
 }
 

@@ -14,6 +14,7 @@ const EXPECTED_LEGACY_REDIRECTS = [
   { id: "legacy-story", path: "/story", target: "/story-lab" },
   { id: "legacy-canvas", path: "/canvas", target: "/studio/canvas" },
   { id: "legacy-marketplace", path: "/marketplace", target: "/market" },
+  { id: "legacy-ai", path: "/ai", target: "/studio/ai-lab" },
 ] as const;
 
 describe("레거시 단축 URL redirect", () => {
