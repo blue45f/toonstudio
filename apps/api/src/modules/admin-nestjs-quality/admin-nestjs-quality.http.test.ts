@@ -13,7 +13,11 @@ import { AdminNestjsQualityController } from "./admin-nestjs-quality.controller"
 import { AdminNestjsQualityRepository } from "./admin-nestjs-quality.repository";
 
 const { verify, allowed } = vi.hoisted(() => ({ verify: vi.fn(), allowed: vi.fn() }));
-vi.mock("../../server/session", () => ({ verifySessionToken: verify, SESSION_TOKEN_TTL_MS: 60_000 }));
+vi.mock("../../server/session", () => ({
+  decryptSessionCookieToken: (token: string | null) => token,
+  verifySessionToken: verify,
+  SESSION_TOKEN_TTL_MS: 60_000,
+}));
 vi.mock("../../server/user-lifecycle", () => ({ isSessionAllowed: allowed }));
 
 describe("NestJS 검증 보드 HTTP 인증·CSRF 경계", () => {

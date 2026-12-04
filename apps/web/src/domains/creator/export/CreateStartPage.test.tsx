@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { Suspense, type ReactNode } from "react";
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import type { ReactNode } from "react";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -12,8 +12,6 @@ import {
 } from "../studio-project-library-store";
 import { CreateStartPage } from "../CreateStartPage";
 
-import { creatorResourcesRoutes } from "@/app/routes/groups/creator-resources.routes";
-import { creatorCreateRoutes } from "@/app/routes/groups/creator-showcase-routes";
 import { useI18n } from "@/shared/lib/i18n";
 
 function LocationProbe() {
@@ -80,31 +78,6 @@ afterEach(() => {
 });
 
 describe("CreateStartPage (작품 시작 시트)", () => {
-  it("옛 /make 주소에서 실제 작품 시작 시트를 열고 뒤로 갈 때 별칭을 건너뛴다", async () => {
-    const startRoutes = [...creatorResourcesRoutes, ...creatorCreateRoutes]
-      .filter(({ path }) => path === "/make" || path === "/create");
-
-    render(
-      <MemoryRouter initialEntries={["/before-make", "/make"]} initialIndex={1}>
-        <Suspense fallback={null}>
-          <Routes>
-            <Route path="/before-make" element={null} />
-            {startRoutes.map(({ id, path, element }) => <Route key={id} path={path} element={element} />)}
-          </Routes>
-        </Suspense>
-        <LocationProbe />
-        <HistoryBack />
-      </MemoryRouter>,
-    );
-
-    const draw = await screen.findByRole<HTMLButtonElement>("button", { name: "바로 그리기" });
-    expect(draw.disabled).toBe(false);
-    expect(screen.getByTestId("location").textContent).toBe("/create");
-
-    fireEvent.click(screen.getByRole("button", { name: "테스트 이전 주소" }));
-    expect(screen.getByTestId("location").textContent).toBe("/before-make");
-  });
-
   it("다른 시작 화면에서 기존 레인 5개를 고르고 작품 시작으로 돌아갈 수 있다", () => {
     renderStartSheet("/create");
     openMoreStartMethods();

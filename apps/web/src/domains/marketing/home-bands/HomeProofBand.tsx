@@ -32,7 +32,7 @@ export function HomeProofBand({ motionAllowed }: { readonly motionAllowed: boole
         </h2>
       </div>
       <p className="hb-product-caption">{bi("툰스튜디오 실제 작업 화면", "Actual ToonStudio screens")}</p>
-      <ol className="hb-product-steps" role="list" data-home-product-steps>
+      <ol className="hb-product-steps" data-home-product-steps>
         {PRODUCT_STEPS.map(({ id, image, icon: Icon, ko, en }, index) => (
           <li key={id} className="hb-product-step" data-home-product-step={id}>
             <img src={`/brand/product-tour/${image}`} alt="" width={1440} height={1000} loading="lazy" decoding="async" />

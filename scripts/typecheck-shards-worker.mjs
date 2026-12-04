@@ -1,18 +1,25 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-import ts from "typescript";
-
 import { resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
+
+const require = createRequire(import.meta.url);
+let cachedTypeScript = null;
+
+function getTypeScript() {
+  return (cachedTypeScript ??= require("typescript"));
+}
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 
 /** 진단 체인과 관련 위치를 보존하고 SourceFile AST 자체는 프로세스 밖으로 보내지 않는다. */
 export function serializeDiagnostic(diagnostic) {
+  const ts = getTypeScript();
   const record = {
     code: diagnostic.code,
     category: diagnostic.category,
@@ -42,6 +49,7 @@ function assertReadOnlyMode(options) {
 }
 
 export function loadFullProgram(project, cwd) {
+  const ts = getTypeScript();
   const reads = new Map();
   // 전체 파일 본문(text)을 Map에 중복 보관하지 않고 길이·바이트·해시 메타만 유지해
   // 대규모 모노레포(3만+ 파일) 로드 시 불필요한 힙 점유를 줄인다.
@@ -118,6 +126,7 @@ export function loadFullProgram(project, cwd) {
  * 하나라도 있으면 fail-closed({ matched: false })를 반환한다.
  */
 export function verifyProgramInputsSnapshot(project, cwd, expectedIdentity, expectedFingerprint) {
+  const ts = getTypeScript();
   if (
     !expectedIdentity
     || typeof expectedIdentity !== "object"
@@ -224,6 +233,7 @@ export function verifyProgramInputsSnapshot(project, cwd, expectedIdentity, expe
 
 /** CLI noEmit의 진단 단계 순서를 유지한다. 구문 오류 때 의미 검사를 통과했다고 기록하지 않는다. */
 export function preflightDiagnostics(program) {
+  const ts = getTypeScript();
   const diagnostics = [...program.getConfigFileParsingDiagnostics()];
   const configCount = diagnostics.length;
   diagnostics.push(...program.getSyntacticDiagnostics());
@@ -259,6 +269,7 @@ function executePhaseOnLoaded(loaded, job) {
       checked.push(path);
     }
     diagnostics.push(...program.getGlobalDiagnostics());
+    const ts = getTypeScript();
     return {
       fingerprint,
       checked,

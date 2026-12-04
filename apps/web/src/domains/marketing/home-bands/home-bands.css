@@ -448,7 +448,7 @@
 }
 
 .hb-finale-start:focus-visible,
-.hb-finale-next:focus-visible,
+.hb-finale-next:focus-visible { outline: 2px solid var(--hb-on); outline-offset: 3px; }
 
 @media (min-width: 768px) {
   .reference-dashboard .hb-finale-start { flex: 0 0 auto; }

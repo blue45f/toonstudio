@@ -16,6 +16,7 @@ function request(headers: Request["headers"]): Request {
 }
 
 vi.mock("./server/session", () => ({
+  decryptSessionCookieToken: (token: string | null) => token,
   verifySessionToken: vi.fn(),
 }));
 

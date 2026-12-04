@@ -14,7 +14,11 @@ import { AdminProductionChangesRepository } from "./admin-production-changes.rep
 import { AdminProductionChangesCaptureService } from "./admin-production-changes-capture.service";
 
 const { verify, allowed } = vi.hoisted(() => ({ verify: vi.fn(), allowed: vi.fn() }));
-vi.mock("../../server/session", () => ({ verifySessionToken: verify, SESSION_TOKEN_TTL_MS: 60_000 }));
+vi.mock("../../server/session", () => ({
+  decryptSessionCookieToken: (token: string | null) => token,
+  verifySessionToken: verify,
+  SESSION_TOKEN_TTL_MS: 60_000,
+}));
 vi.mock("../../server/user-lifecycle", () => ({ isSessionAllowed: allowed }));
 
 describe("제작 변경 HTTP 인증·CSRF·본문 경계", () => {
