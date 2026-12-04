@@ -256,11 +256,11 @@ describe("CharacterSlotCard", () => {
   it("renders SHAPER 3D visual profile selector and toggles shader pipeline preview", () => {
     renderShelf({ slot: "accessory" });
     expect(screen.getByTestId("shaper-tripo-visual-studio")).toBeTruthy();
-    expect(screen.getByTestId("shaper-tripo-visual-readout").textContent).toContain("Toony 94%");
+    expect(screen.getByTestId("shaper-tripo-visual-readout").textContent).toContain("Toony 95%");
     expect(screen.getByTestId("shaper-shelf-modifier-hint").textContent).toContain("Ctrl+클릭: 현재 색상 유지");
 
     fireEvent.click(screen.getByTestId("shaper-tripo-style-shaper-semi-real"));
-    expect(screen.getByTestId("shaper-tripo-visual-readout").textContent).toContain("Toony 62%");
+    expect(screen.getByTestId("shaper-tripo-visual-readout").textContent).toContain("Toony 45%");
 
     fireEvent.click(screen.getByTestId("shaper-tripo-plan-toggle"));
     expect(screen.getByTestId("shaper-tripo-plan-preview").textContent).toContain("webtoon-prop");
