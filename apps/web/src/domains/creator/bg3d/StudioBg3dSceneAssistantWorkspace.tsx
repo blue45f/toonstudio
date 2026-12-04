@@ -12,7 +12,9 @@ import { StudioBg3dAssistantFrameStep } from "./StudioBg3dAssistantFrameStep";
 import { StudioBg3dAssistantHostReadinessBanner, type StudioBg3dAssistantReadinessHostLike } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker";
 import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
+import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
 import { placeCharacterShaperHandoffOnBg3dHost, readPendingCharacterShaperHandoff, type Bg3dCharacterHandoffSnapshot } from "./studio-bg3d-character-handoff";
+import { applySelectedCharacterHeightMeters } from "./studio-stage-actor-spawner";
 import { fetchStudioBg3dEssentialGlbAsFile, findStudioBg3dEssentialAsset } from "./studio-bg3d-essential-pose-prop-catalog";
 import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
@@ -320,7 +322,7 @@ function ChooseStep({
                     onClick={() => onStageCatalogSpawn(item)}
                     className="flex min-h-12 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
                   >
-                    <span className="text-[10px] font-semibold text-accent">{item.badgeKo}</span>
+                    <span className="text-xs font-semibold text-accent">{item.badgeKo}</span>
                     <span className="text-xs font-bold text-fg">{item.labelKo}</span>
                   </button>
                 ))}
@@ -329,16 +331,16 @@ function ChooseStep({
           ) : null}
           {goal === "character" ? (
             <div className="scene-assistant__tool-links" aria-label="인물 제작 도구">
-              <a href={studioAssistantSurfaceHref("poser")}>
+              <StudioSafeRouterLink to={studioAssistantSurfaceHref("poser")}>
                 <CircleUserRound size={18} aria-hidden />
                 <span><strong>포즈 편집기</strong><small>프로젝트 캐릭터의 표정, 포즈, 의상 조정</small></span>
                 <ArrowRight size={15} aria-hidden />
-              </a>
-              <a href={studioAssistantSurfaceHref("character")}>
+              </StudioSafeRouterLink>
+              <StudioSafeRouterLink to={studioAssistantSurfaceHref("character")}>
                 <UserPlus size={18} aria-hidden />
                 <span><strong>새 캐릭터 만들기</strong><small>외형을 만들고 프로젝트 소재로 재사용</small></span>
                 <ArrowRight size={15} aria-hidden />
-              </a>
+              </StudioSafeRouterLink>
             </div>
           ) : null}
           {assets.length > 0 ? (
@@ -360,7 +362,7 @@ function ChooseStep({
 
       <section className="scene-assistant__handoff" aria-label="이미지에서 3D 만들기">
         <div><Upload size={18} aria-hidden /><span><strong>이미지에서 3D 만들기</strong><small>캐릭터, 소품, 배경 이미지를 입체 장면으로 변환</small></span></div>
-        <a href="/studio/lift3d">이미지 선택</a>
+        <StudioSafeRouterLink to="/studio/lift3d">이미지 선택</StudioSafeRouterLink>
       </section>
     </div>
   );
@@ -592,7 +594,15 @@ export function StudioBg3dSceneAssistantWorkspace({
     setPreparingModel(pendingHandoff.labelKo);
     try {
       const neutralPose = findStudioBg3dEssentialAsset("pose-neutral-3d");
-      await placeCharacterShaperHandoffOnBg3dHost({ importMarketplaceModelFiles: h.importMarketplaceModelFiles, addPrimitive: h.addPrimitive, applyWebtoonAtmospherePreset: h.applyWebtoonAtmospherePreset, setLineArtPreview: h.setLineArtPreview, loadPoseFile: () => (neutralPose ? fetchStudioBg3dEssentialGlbAsFile(neutralPose) : Promise.resolve(null)) });
+      await placeCharacterShaperHandoffOnBg3dHost({
+        importMarketplaceModelFiles: h.importMarketplaceModelFiles,
+        addPrimitive: h.addPrimitive,
+        applyWebtoonAtmospherePreset: h.applyWebtoonAtmospherePreset,
+        setLineArtPreview: h.setLineArtPreview,
+        loadPoseFile: () => (neutralPose ? fetchStudioBg3dEssentialGlbAsFile(neutralPose) : Promise.resolve(null)),
+        pendingHandoff,
+        onApplyHeightMeters: (meters) => applySelectedCharacterHeightMeters(h, meters),
+      });
       setPendingHandoff(null);
       setStep("arrange");
       setSheetState("half");
@@ -820,7 +830,7 @@ export function StudioBg3dSceneAssistantWorkspace({
           <div className="scene-assistant__footer-secondary">
             {step !== "choose" && (
               <button type="button" onClick={goBack}>
-                <ArrowLeft size={15} aria-hidden /> 이전
+                <ArrowLeft size={15} aria-hidden /> {step === "frame" ? bt("배치로 돌아가기", "Back to placement") : "이전"}
               </button>
             )}
           </div>

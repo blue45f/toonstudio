@@ -151,11 +151,13 @@ describe("시작 방법 지연 경계", () => {
     expect(screen.queryByRole("list", { name: "예시 장면" })).toBeNull();
   });
 
-  it("지연된 선택지의 사용법 콜백도 원래 순서로 한 번 실행한다", async () => {
+  it("다른 시작 방법을 펼쳐도 사용법 버튼은 하나이며 콜백을 한 번 실행한다", async () => {
     const tutorial = vi.fn();
     render(<StudioCinematicCanvasWelcome pageKey="one" visible onOpenTutorial={tutorial} />);
     await loadWays();
-    fireEvent.click(screen.getByRole("button", { name: "처음이라면 사용법 따라 하기" }));
+    const guide = screen.getAllByRole("button", { name: /사용법 따라 하기/u });
+    expect(guide).toHaveLength(1);
+    fireEvent.click(guide[0]!);
     expect(tutorial).toHaveBeenCalledOnce();
     expect(screen.queryByRole("region")).toBeNull();
     expect(window.localStorage.getItem(STUDIO_CANVAS_START_DOCK_STORAGE_KEY)).toBe("collapsed");

@@ -7,6 +7,7 @@ import { useAtelierMotion } from "@/shared/components/site-experience/use-atelie
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import { HomeNowCard } from "../HomeNowCard";
 import { HomeQuickDrawBlockedNotice } from "../home-quick-draw/HomeQuickDrawBlockedNotice";
 import { HOME_SCENE_REEL_SCENE_MS, HOME_SCENE_REEL_SCENES } from "./home-scene-reel-content";
 import { HomeSceneStage } from "./HomeSceneStage";
@@ -129,6 +130,7 @@ export function HomeSceneReelHero() {
           </h1>
           <p key={scene.id} className="home-reel__promise">{bi(scene.promise.ko, scene.promise.en)}</p>
           <div className="home-reel__actions">
+            <HomeNowCard />
             <Link
               className="home-reel__start min-h-11"
               href={START_FALLBACK_HREF}

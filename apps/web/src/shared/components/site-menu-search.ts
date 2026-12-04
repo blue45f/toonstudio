@@ -79,13 +79,25 @@ export const EXTRA_SITE_MENU_DESTINATIONS: readonly ExtraSiteMenuItem[] = [
   ),
 ];
 
-/** 정본 목적지에서 검색하므로 메뉴를 접거나 페이지로 나눠도 기능이 누락되지 않는다. */
+const searchDestinations = [...canonicalDestinations, ...EXTRA_SITE_MENU_DESTINATIONS, ...SEARCH_ONLY_SITE_MENU_DESTINATIONS];
+const referenceHrefs = new Set(SEARCH_ONLY_SITE_MENU_DESTINATIONS.map((item) => item.href));
+const normalizeSearch = (value: string) => value.normalize("NFKC").trim().toLowerCase().replace(/\s+/gu, " ");
+
+/** Keep all matches, but put an exact destination and everyday task names ahead of incidental text. */
 export function searchSiteMenu(query: string): readonly SiteNavigationItem[] {
-  const terms = query.normalize("NFKC").trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
-  if (!terms.length) return [];
-  return [...canonicalDestinations, ...EXTRA_SITE_MENU_DESTINATIONS, ...SEARCH_ONLY_SITE_MENU_DESTINATIONS].filter((item) => {
-    const text = [item.label.ko, item.label.en, item.description.ko, item.description.en, item.href]
-      .join(" ").normalize("NFKC").toLocaleLowerCase();
-    return terms.every((term) => text.includes(term));
-  });
+  const normalized = normalizeSearch(query);
+  if (!normalized) return [];
+  const terms = normalized.split(" ");
+  return searchDestinations.flatMap((item) => {
+    const labels = [item.label.ko, item.label.en].map(normalizeSearch);
+    const href = normalizeSearch(item.href);
+    const text = [...labels, item.description.ko, item.description.en, href].map(normalizeSearch).join(" ");
+    if (!terms.every((term) => text.includes(term))) return [];
+    const labelMatch = labels.some((label) => terms.every((term) => label.includes(term)));
+    const priority = href === normalized ? 0
+      : labels.includes(normalized) ? 1
+      : labelMatch ? (referenceHrefs.has(item.href) ? 3 : 2)
+      : referenceHrefs.has(item.href) ? 5 : 4;
+    return [{ item, priority }];
+  }).sort((a, b) => a.priority - b.priority).map(({ item }) => item);
 }
