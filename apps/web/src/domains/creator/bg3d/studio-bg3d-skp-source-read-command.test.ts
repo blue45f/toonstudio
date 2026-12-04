@@ -128,7 +128,7 @@ describe("실제 선택 모델의 SKP 원본 정보 조회", () => {
     expect(result).toEqual({ ok: true, value: source });
     if (!result.ok || result.value.status !== "available") throw new Error("actual source unavailable");
     expect(result.value).not.toBe(source);
-    expect(result.value.manifest.pages.total).toBe(2);
+    expect(result.value.manifest.pages.total).toBe(3);
     expect(JSON.stringify({ document: host.document, history: host.history, root: root.userData, selection: [...host.selectedIdsRef.current] })).toBe(before);
     host.selectedIdsRef.current = new Set(["instance-b"]);
     expect(await createStudioBg3dSkpSourceReaderFromHost(host)()).toEqual({ ok: true, value: unavailableStudioBg3dSkpSceneSource("parser-unavailable") });

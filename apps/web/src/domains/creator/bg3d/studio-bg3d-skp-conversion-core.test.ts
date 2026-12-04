@@ -465,7 +465,7 @@ describe("convertStudioBg3dSkpBytes — metadata pass", () => {
     });
     const { conversion } = options({ scene: sceneOf(), model });
     const hiddenWarnings = [
-      { code: "hidden-instances-included", severity: "warning", count: 1, detail: null },
+      { code: "hidden-instances-excluded", severity: "info", count: 1, detail: null },
       { code: "hidden-tags-included", severity: "warning", count: 1, detail: "Scratch" },
     ];
     // OpenSKP 소스는 레거시(레이어 레코드)와 2021 이후(8E3C) 모두에서 태그 숨김을 읽는다.
