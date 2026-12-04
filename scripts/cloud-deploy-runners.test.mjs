@@ -174,6 +174,28 @@ describe("클라우드 배포 실행기 및 정본 워크플로 정책 검증", 
     });
   });
 
+  test("static lane binds selected built bytes before dry-run and live publisher, keeping only the tiny receipt", () => {
+    const workflow = parse(readFileSync(join(ROOT, CANONICAL_CLOUD_DEPLOY_WORKFLOW), "utf8"));
+    const steps = workflow.jobs["cloudflare-web"].steps;
+    const build = steps.findIndex((step) => /verify-static-service-worker\.mjs/u.test(step.run ?? ""));
+    const record = steps.findIndex((step) => step.id === "create_web_artifact");
+    const verify = steps.findIndex((step) => step.id === "verify_web_artifact");
+    const dryRun = steps.findIndex((step) => /cloud-deploy-cloudflare\.mjs --unit=static-web --dry-run/u.test(step.run ?? ""));
+    const live = steps.findIndex((step) => step.id === "deploy_web");
+    assert.ok(build >= 0 && record === build + 1 && verify === record + 1 && dryRun > verify && live > dryRun);
+    assert.match(steps[record].run, /web-artifact-receipt\.mjs create dist "\$RELEASE_SHA" > artifacts\/cloud-deploy\/web-entry-receipt\.json/u);
+    assert.match(steps[verify].run, /web-artifact-receipt\.mjs verify dist "\$RELEASE_SHA" artifacts\/cloud-deploy\/web-entry-receipt\.json/u);
+    assert.equal(steps[record].env, undefined);
+    assert.equal(steps[verify].env, undefined);
+    assert.equal(steps[verify].if, undefined, "both publishers must pass the same verification");
+    assert.notEqual(steps[verify]["continue-on-error"], true);
+    assert.equal(steps[live].if, "${{ needs.verify-release-gate.outputs.effective_deploy_web == 'true' }}");
+    const receipt = steps.find((step) => step.with?.path === "artifacts/cloud-deploy/web-entry-receipt.json");
+    assert.match(receipt?.uses ?? "", /^actions\/upload-artifact@[a-f0-9]{40}/u);
+    assert.match(receipt?.if ?? "", /steps\.verify_web_artifact\.outcome == 'success'/u);
+    for (const step of [steps[dryRun], steps[live]]) assert.doesNotMatch(step.if ?? "", /always\(/u);
+  });
+
   test("정본 cloud-production-deploy.yml은 정책을 통과하되 안전 게이트 훼손이나 타 워크플로 퍼블리셔는 차단한다", () => {
     assert.deepEqual(validateReleaseWorkflows(ROOT), []);
 

@@ -230,6 +230,21 @@ jobs:
           pnpm run prepare:cloudflare-static-assets
           node scripts/verify-static-service-worker.mjs
 
+      - name: Record SHA and selected web artifact digests
+        id: create_web_artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/cloud-deploy
+          node scripts/web-artifact-receipt.mjs create dist "$RELEASE_SHA" > artifacts/cloud-deploy/web-entry-receipt.json
+
+      - name: Verify selected web artifact bytes before any deploy step
+        id: verify_web_artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/web-artifact-receipt.mjs verify dist "$RELEASE_SHA" artifacts/cloud-deploy/web-entry-receipt.json
+
       - name: Execute Cloudflare static web & R2 dry-run
         if: ${{ needs.verify-release-gate.outputs.effective_deploy_web != 'true' }}
         shell: bash
@@ -263,6 +278,14 @@ jobs:
           path: artifacts/cloud-deploy/cloudflare-rollback.json
           if-no-files-found: ignore
           retention-days: 14
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ always() && steps.verify_web_artifact.outcome == 'success' }}
+        with:
+          name: cloudflare-web-entry-receipt-${{ needs.verify-release-gate.outputs.release_sha }}
+          path: artifacts/cloud-deploy/web-entry-receipt.json
+          if-no-files-found: error
+          retention-days: 5
 
   deploy-cloudflare-apex:
     name: Deploy Cloudflare apex redirect Worker
