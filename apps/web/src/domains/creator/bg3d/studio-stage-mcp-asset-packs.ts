@@ -288,3 +288,64 @@ export const STUDIO_STAGE_CROSS_MCP_QUICK_CARDS: readonly StudioStageCrossMcpQui
     summaryKo: "문짝·서랍·무기를 개별 가동 파츠로 나누고 그림자 없는 웹툰 알베도로 재도장",
   },
 ]);
+
+export const STUDIO_STAGE_MOBILE_TRIANGLE_BUDGET = 150_000;
+
+export interface StudioStageMcpBudgetSummary {
+  readonly selectedCount: number;
+  readonly totalTriangles: number;
+  readonly totalKilobytes: number;
+  readonly mobileUtilizationPercent: number;
+  readonly grade: "optimal" | "balanced" | "heavy";
+  readonly statusKo: string;
+  readonly statusEn: string;
+}
+
+/** 통합 3D 스테이지에 소환된 Tripo·Meshy 에셋의 누적 폴리곤·용량 및 모바일 뷰포트 여유율을 계산한다. */
+export function evaluateStudioStageMcpPackBudget(
+  selectedIds: readonly string[],
+): StudioStageMcpBudgetSummary {
+  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK];
+  const byId = new Map(catalog.map((entry) => [entry.id, entry]));
+  let totalTriangles = 0;
+  let totalBytes = 0;
+  let selectedCount = 0;
+
+  for (const id of selectedIds) {
+    const found = byId.get(id);
+    if (!found) continue;
+    selectedCount += 1;
+    totalTriangles += found.triangles;
+    totalBytes += found.byteLength;
+  }
+
+  const totalKilobytes = Math.round(totalBytes / 1024);
+  const mobileUtilizationPercent = Math.min(
+    999,
+    Math.round((totalTriangles / STUDIO_STAGE_MOBILE_TRIANGLE_BUDGET) * 100),
+  );
+  const grade: StudioStageMcpBudgetSummary["grade"] =
+    mobileUtilizationPercent <= 45
+      ? "optimal"
+      : mobileUtilizationPercent <= 80
+        ? "balanced"
+        : "heavy";
+  const gradeKo = grade === "optimal" ? "모바일 쾌적" : grade === "balanced" ? "표준 균형" : "고밀도 주의";
+  const gradeEn = grade === "optimal" ? "Mobile smooth" : grade === "balanced" ? "Balanced" : "High density";
+
+  return Object.freeze({
+    selectedCount,
+    totalTriangles,
+    totalKilobytes,
+    mobileUtilizationPercent,
+    grade,
+    statusKo:
+      selectedCount === 0
+        ? "에셋 선택 전 · 모바일 예산 150k△"
+        : `${selectedCount}종 배치 · ${totalTriangles.toLocaleString("en-US")}△ · ${totalKilobytes.toLocaleString("en-US")}KB · ${gradeKo} (${mobileUtilizationPercent}%)`,
+    statusEn:
+      selectedCount === 0
+        ? "No pack spawned · 150k tris budget"
+        : `${selectedCount} spawned · ${totalTriangles.toLocaleString("en-US")} tris · ${totalKilobytes.toLocaleString("en-US")}KB · ${gradeEn} (${mobileUtilizationPercent}%)`,
+  });
+}
