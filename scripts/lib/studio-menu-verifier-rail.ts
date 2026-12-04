@@ -1,7 +1,5 @@
-import { STUDIO_RAIL_TOOL_CATALOG } from "../../apps/web/src/domains/creator/studio-app-settings";
-
 import { studioMenuVerifierRail } from "./studio-menu-verifier-surface";
-import { pinStudioRailToolFromCatalog } from "./studio-rail-tool-catalog-pin";
+import { studioPinnedToolButton } from "./studio-verifier-entry-points";
 import { visibleStudioControl } from "./studio-shell-interactions";
 
 import type { StudioRailToolId } from "../../apps/web/src/domains/creator/studio-app-settings";
@@ -17,7 +15,7 @@ export const FIRST_RUN_RAIL_TOOL_IDS = [
 /** 현재 원고 셸은 고정한 도구와 별도로 이 여덟 명령 및 색상·레이어 진입을 표시한다. */
 export const CLARITY_RAIL_TOOL_IDS = ["select", "pen", "eraser", "fill", "cut-split", "bubble", "bg3d", "pin-comment"] as const;
 
-export const IMAGE_RAIL_ENTRY = { id: "image", label: "이미지·소재" } as const;
+export const IMAGE_RAIL_ENTRY = { id: "image", label: "이미지·소재", railLabel: "이미지 추가" } as const;
 
 /** Every first-run tool and the specialized tools added below must remain reachable. */
 const PERSISTENT_RAIL_TOOLS = [
@@ -31,7 +29,7 @@ const PERSISTENT_RAIL_TOOLS = [
   "색 가져오기 (I / Alt+클릭)",
   "텍스트",
   "말풍선",
-  IMAGE_RAIL_ENTRY.label,
+  IMAGE_RAIL_ENTRY.railLabel,
 ] as const;
 
 /** More uses catalogue names; the exposed rail also preserves its shortcut suffix. */
@@ -71,9 +69,7 @@ export async function assertRailTools(page: Page): Promise<string[]> {
       const tool = rail.locator(`[data-studio-rail-tool-id="${id}"]`);
       try {
         if (!await tool.isVisible()) {
-          const entry = STUDIO_RAIL_TOOL_CATALOG.find(candidate => candidate.id === id);
-          if (!entry) throw new Error(`도구 분류에 ${id}가 없습니다.`);
-          await pinStudioRailToolFromCatalog(page, entry.label);
+          await studioPinnedToolButton(page, id);
           await tool.waitFor({ state: "visible", timeout: 5_000 });
         }
       } catch (error) {
@@ -86,7 +82,7 @@ export async function assertRailTools(page: Page): Promise<string[]> {
     const tool = rail.locator(`[data-studio-rail-tool-id="${id}"]`);
     try {
       if (!(await tool.isVisible().catch(() => false))) {
-        await pinStudioRailToolFromCatalog(page, moreLabel);
+        await studioPinnedToolButton(page, id);
         await tool.waitFor({ state: "visible", timeout: 5_000 });
       }
       const exposedLabel = await tool.getAttribute("aria-label") ?? (await tool.innerText()).trim();
