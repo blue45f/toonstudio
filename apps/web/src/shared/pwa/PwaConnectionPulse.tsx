@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, WifiOff } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, WifiOff } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import {
@@ -30,15 +30,28 @@ type PulseState =
   | { kind: "online-hidden" }
   | { kind: "offline" }
   | { kind: "syncing"; done: number; total: number }
-  | { kind: "synced-toast"; report: PwaOutboxSyncReport };
+  | { kind: "synced-toast"; report: PwaOutboxSyncReport }
+  | { kind: "sync-error" };
 
 const SYNCED_TOAST_MS = 4_500;
+
+function countOutboxConflicts(): number {
+  return getBrowserPwaOfflineOutbox()
+    .list()
+    .filter((item) => item.status === "conflicted").length;
+}
 
 /**
  * 연결 상태 pill. 알림 열(왼쪽 아래) 맨 아래 칸을 쓰며, 점유 높이를 게시해
  * 그 위의 OST 알약·베타 안내가 이 알림을 가리지 않게 한다(pwa-connection-pulse.css).
  */
-function PulseBadge({ state, children }: { readonly state: "offline" | "syncing" | "synced"; readonly children: ReactNode }) {
+function PulseBadge({
+  state,
+  children,
+}: {
+  readonly state: "offline" | "syncing" | "synced" | "sync-error";
+  readonly children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useOverlayClearance(ref, true);
   return (
@@ -58,6 +71,9 @@ export function PwaConnectionPulse() {
   useBilingualI18nRevision();
   const [state, setState] = useState<PulseState>({ kind: "online-hidden" });
   const [conflictOpen, setConflictOpen] = useState(false);
+  const [unresolvedConflicts, setUnresolvedConflicts] = useState(0);
+  const conflictActiveRef = useRef(false);
+  conflictActiveRef.current = unresolvedConflicts > 0 || conflictOpen;
   const toastTimer = useRef<number | undefined>(undefined);
 
   const clearToastTimer = useCallback(() => {
@@ -70,27 +86,39 @@ export function PwaConnectionPulse() {
   const runSync = useCallback(async () => {
     const outbox = getBrowserPwaOfflineOutbox();
     if (outbox.pending().length === 0) return;
-    dispatchPwaOutboxSyncEvent("started");
-    const report = await outbox.syncAll(getRegisteredPwaSyncHandler(), (done, total) => {
-      setState({ kind: "syncing", done, total });
-      dispatchPwaOutboxSyncEvent("progress", { done, total });
-    });
-    dispatchPwaOutboxSyncEvent("finished", { report });
     clearToastTimer();
-    setState({ kind: "synced-toast", report });
-    toastTimer.current = window.setTimeout(() => {
-      setState({ kind: "online-hidden" });
-      toastTimer.current = undefined;
-    }, SYNCED_TOAST_MS);
+    dispatchPwaOutboxSyncEvent("started");
+    try {
+      const report = await outbox.syncAll(getRegisteredPwaSyncHandler(), (done, total) => {
+        setState({ kind: "syncing", done, total });
+        dispatchPwaOutboxSyncEvent("progress", { done, total });
+      });
+      dispatchPwaOutboxSyncEvent("finished", { report });
+      const liveConflicts = countOutboxConflicts();
+      setUnresolvedConflicts(liveConflicts > 0 ? liveConflicts : report.conflicted);
+      setState({ kind: "synced-toast", report });
+    } catch {
+      dispatchPwaOutboxSyncEvent("finished");
+      setState({ kind: "sync-error" });
+    }
   }, [clearToastTimer]);
 
   useEffect(() => {
+    const outbox = getBrowserPwaOfflineOutbox();
+    const unsubscribeOutbox = outbox.subscribe(() => {
+      const nextConflicts = countOutboxConflicts();
+      setUnresolvedConflicts(nextConflicts);
+    });
     const onOnline = () => {
       clearToastTimer();
       void runSync();
-      setState((previous) =>
-        previous.kind === "syncing" ? previous : { kind: "online-hidden" },
-      );
+      setState((previous) => {
+        if (previous.kind === "syncing") return previous;
+        if (previous.kind === "synced-toast" && conflictActiveRef.current) {
+          return previous;
+        }
+        return { kind: "online-hidden" };
+      });
     };
     const onOffline = () => {
       clearToastTimer();
@@ -112,12 +140,25 @@ export function PwaConnectionPulse() {
     window.addEventListener("offline", onOffline);
     window.addEventListener(PWA_OUTBOX_SYNC_EVENT, onSyncEvent);
     return () => {
+      unsubscribeOutbox();
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener(PWA_OUTBOX_SYNC_EVENT, onSyncEvent);
       clearToastTimer();
     };
   }, [clearToastTimer, runSync]);
+
+  // 미해결 충돌이 남아 있거나 충돌 해결 창이 열린 동안에는 4.5초 자동 닫힘을 시작하지 않는다.
+  useEffect(() => {
+    clearToastTimer();
+    if (state.kind !== "synced-toast") return;
+    if (unresolvedConflicts > 0 || conflictOpen) return;
+    toastTimer.current = window.setTimeout(() => {
+      setState({ kind: "online-hidden" });
+      toastTimer.current = undefined;
+    }, SYNCED_TOAST_MS);
+    return clearToastTimer;
+  }, [clearToastTimer, conflictOpen, state, unresolvedConflicts]);
 
   if (state.kind === "online-hidden") return null;
 
@@ -143,8 +184,25 @@ export function PwaConnectionPulse() {
     );
   }
 
+  if (state.kind === "sync-error") {
+    return (
+      <PulseBadge state="sync-error">
+        <AlertCircle size={16} aria-hidden="true" />
+        <span>{bi("오프라인 작업을 동기화하지 못했어요", "Could not sync offline changes")}</span>
+        <button
+          type="button"
+          className="pwa-pulse__conflict-button"
+          onClick={() => void runSync()}
+        >
+          {bi("다시 시도", "Retry")}
+        </button>
+      </PulseBadge>
+    );
+  }
+
   const { report } = state;
-  const hasConflicts = report.conflicted > 0;
+  const hasConflicts = report.conflicted > 0 || unresolvedConflicts > 0 || conflictOpen;
+  const displayConflictCount = Math.max(report.conflicted, unresolvedConflicts);
   return (
     <>
       <PulseBadge state="synced">
@@ -152,8 +210,8 @@ export function PwaConnectionPulse() {
         <span>
           {hasConflicts
             ? bi(
-                `연결됐어요 · ${report.synced}건 동기화, ${report.conflicted}건 확인 필요`,
-                `Back online · ${report.synced} synced, ${report.conflicted} need review`,
+                `연결됐어요 · ${report.synced}건 동기화, ${displayConflictCount}건 확인 필요`,
+                `Back online · ${report.synced} synced, ${displayConflictCount} need review`,
               )
             : bi(`연결됐어요 · ${report.synced}건 동기화됨`, `Back online · ${report.synced} synced`)}
         </span>
@@ -169,7 +227,13 @@ export function PwaConnectionPulse() {
       </PulseBadge>
       {hasConflicts && (
         <Suspense fallback={null}>
-          <ConflictPanel open={conflictOpen} onClose={() => setConflictOpen(false)} />
+          <ConflictPanel
+            open={conflictOpen}
+            onClose={() => {
+              setConflictOpen(false);
+              setUnresolvedConflicts(countOutboxConflicts());
+            }}
+          />
         </Suspense>
       )}
     </>

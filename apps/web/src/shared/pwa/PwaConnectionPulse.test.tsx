@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PwaConnectionPulse } from "./PwaConnectionPulse";
-import { PWA_OUTBOX_SYNC_EVENT } from "./pwa-offline-outbox";
+import {
+  PWA_OUTBOX_SYNC_EVENT,
+  PwaOutboxConflictError,
+  getBrowserPwaOfflineOutbox,
+} from "./pwa-offline-outbox";
+import { registerPwaOutboxSyncHandler } from "./pwa-sync-handler";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   translateBilingualValueForActiveLocale: (_scope: string, ko: unknown) => ko,
@@ -20,6 +25,7 @@ function setOnline(online: boolean) {
 
 beforeEach(() => {
   cleanup();
+  localStorage.clear();
   setOnline(true);
   vi.useFakeTimers();
 });
@@ -91,5 +97,91 @@ describe("PwaConnectionPulse", () => {
       );
     });
     expect(screen.getByRole("status").textContent).toContain("동기화 중");
+  });
+
+  it("충돌이 발생하면 10초 이상 지나도 알림과 충돌 해결 창을 자동으로 닫지 않고, 해결 후 닫히면 4.5초 뒤 숨긴다", async () => {
+    const outbox = getBrowserPwaOfflineOutbox();
+    outbox.enqueue("note", "에피소드 1 메모", { text: "로컬 버전" });
+    const unregister = registerPwaOutboxSyncHandler(async () => {
+      throw new PwaOutboxConflictError(Date.now() + 1_000, "원격 메모", { text: "원격 버전" });
+    });
+
+    try {
+      render(<PwaConnectionPulse />);
+      await act(async () => {
+        window.dispatchEvent(new Event("online"));
+        await Promise.resolve();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      const status = screen.getByRole("status");
+      expect(status.textContent).toContain("확인 필요");
+      const reviewButton = screen.getByRole("button", { name: "확인하기" });
+
+      // 15초 경과해도 미해결 충돌이 남아 있으므로 사라지지 않는다.
+      await act(async () => {
+        await import("./PwaOutboxConflictPanel");
+        await vi.advanceTimersByTimeAsync(15_000);
+      });
+      expect(screen.getByRole("status").textContent).toContain("확인 필요");
+
+      // 충돌 패널을 연 뒤에도 12초 동안 유지된다.
+      await act(async () => {
+        fireEvent.click(reviewButton);
+        for (let i = 0; i < 6; i += 1) await Promise.resolve();
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(12_000);
+      });
+      expect(screen.getByRole("dialog")).toBeTruthy();
+
+      // 모든 충돌을 해결하고 패널을 닫은 뒤에만 4.5초 토스트 타이머로 숨긴다.
+      const [item] = outbox.list();
+      expect(item?.status).toBe("conflicted");
+      await act(async () => {
+        outbox.resolveConflict(item!.id, "mine");
+      });
+      const closeButtons = screen.getAllByRole("button", { name: "닫기" });
+      await act(async () => {
+        fireEvent.click(closeButtons[0]!);
+      });
+
+      expect(screen.getByRole("status")).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4_500);
+      });
+      expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      unregister();
+    }
+  });
+
+  it("동기화 중 예기치 않은 예외가 발생하면 sync-error 상태와 다시 시도 버튼을 표시한다", async () => {
+    const outbox = getBrowserPwaOfflineOutbox();
+    outbox.enqueue("note", "대기 메모", { text: "초안" });
+    const syncSpy = vi.spyOn(outbox, "syncAll")
+      .mockRejectedValueOnce(new Error("storage read crash"))
+      .mockResolvedValueOnce({ synced: 1, failed: 0, conflicted: 0, remaining: 0 });
+
+    render(<PwaConnectionPulse />);
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("data-state")).toBe("sync-error");
+    expect(status.textContent).toContain("동기화하지 못했어요");
+
+    const retryButton = screen.getByRole("button", { name: "다시 시도" });
+    await act(async () => {
+      fireEvent.click(retryButton);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(syncSpy).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("status").getAttribute("data-state")).toBe("synced");
   });
 });

@@ -137,6 +137,21 @@ export function checkBrowserCompatibility(): BrowserCompatibilityResult {
   };
 }
 
+const MISSING_FEATURE_LABELS: Readonly<Record<string, string>> = {
+  "Promise API": "비동기 작업 처리(Promise)",
+  "Fetch API": "네트워크 통신(Fetch)",
+  "ES6 Symbol": "최신 자바스크립트(Symbol)",
+  "URL / URLSearchParams": "웹 주소 처리(URL)",
+  "ES6 Map/Set": "데이터 집합 처리(Map/Set)",
+  "WebGL 3D Graphic Engine": "3D 그래픽 가속(WebGL)",
+  "LocalStorage Web Storage": "브라우저 로컬 저장소(LocalStorage)",
+  "Modern CSS (CSS.supports)": "최신 화면 스타일(CSS)",
+};
+
+export function formatMissingFeatureLabel(feature: string): string {
+  return MISSING_FEATURE_LABELS[feature] ?? feature;
+}
+
 /**
  * 런타임 에러를 정밀 분석하여 브라우저 호환성 문제인지 일반 오류인지 분류합니다.
  */
@@ -154,7 +169,7 @@ export function classifyError(error: unknown): ErrorAnalysis {
   ) {
     const errObj = error instanceof Error ? error : new Error(String(error));
     const missingInfo = compatResult.missingFeatures.length > 0
-      ? `미지원 주요 기능: ${compatResult.missingFeatures.join(", ")}`
+      ? `미지원 주요 기능: ${compatResult.missingFeatures.map(formatMissingFeatureLabel).join(", ")}`
       : `${compatResult.browserInfo.name} ${compatResult.browserInfo.version} 환경`;
     const inApp = compatResult.inAppBrowser;
 

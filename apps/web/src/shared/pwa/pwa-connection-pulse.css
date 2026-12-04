@@ -30,7 +30,8 @@
 
 .pwa-pulse > span { min-width: 0; }
 
-.pwa-pulse[data-state="offline"] {
+.pwa-pulse[data-state="offline"],
+.pwa-pulse[data-state="sync-error"] {
   border-color: color-mix(in oklch, var(--color-bad) 55%, transparent);
   color: var(--color-bad);
 }

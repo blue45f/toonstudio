@@ -108,4 +108,34 @@ describe("ErrorBoundary chunk recovery with durable reload guards", () => {
     expect(sessionStorage.getItem(CHUNK_RELOAD_FLAG)).toBeNull();
     expect(consumeStudioProgrammaticReloadAllowance()).toBe(false);
   });
+
+  it("provides a Home link and programmatic reload allowance on network errors", () => {
+    function NetworkFail(): never {
+      throw new TypeError("Failed to fetch");
+    }
+    render(<ErrorBoundary><NetworkFail /></ErrorBoundary>);
+
+    const homeLink = screen.getByRole("link", { name: "홈으로" });
+    expect(homeLink.getAttribute("href")).toBe("/");
+    expect(homeLink.className).toContain("min-h-11");
+
+    const retryButton = screen.getByRole("button", { name: "연결 재시도" });
+    expect(retryButton.className).toContain("min-h-11");
+    fireEvent.click(retryButton);
+    expect(reload).toHaveBeenCalledOnce();
+    expect(consumeStudioProgrammaticReloadAllowance()).toBe(true);
+  });
+
+  it("tucks compatibility details inside a collapsed disclosure and formats missing features in Korean", async () => {
+    function CompatFail(): never {
+      throw new TypeError("WebGL is not supported in this browser");
+    }
+    render(<ErrorBoundary><CompatFail /></ErrorBoundary>);
+
+    const summary = await screen.findByText("기술 세부 정보");
+    expect(summary.closest("details")?.open).toBe(false);
+    expect((await screen.findAllByText(/3D 그래픽 가속\(WebGL\)/u)).length).toBeGreaterThanOrEqual(1);
+    const updateButton = screen.getByRole("button", { name: "브라우저 업데이트 안내 보기" });
+    expect(updateButton.className).toContain("min-h-11");
+  });
 });
