@@ -168,6 +168,20 @@ describe("/explore 결과 우선 레이아웃", () => {
     expect(document.querySelector('[data-density="compact"]')).not.toBeNull();
   });
 
+  it("/explore?q=로판 진입 시 중복 검색·밀도 팝오버 없이 상단 단일 검색창과 보기 설정만 렌더링한다", () => {
+    boundary.data = response([
+      { ...title("one"), title: "황녀의 로판 정원", genres: ["로맨스판타지"], tags: ["로판"] },
+      { ...title("two"), title: "무림 협객전", genres: ["액션"], tags: ["무협"] },
+    ]);
+    page("/explore?q=로판");
+
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.queryByText("결과 내 검색·표시")).toBeNull();
+    expect(screen.getAllByTestId("explore-page-view")).toHaveLength(1);
+    expect(screen.getAllByTestId("title-card")).toHaveLength(1);
+    expect(screen.getByTestId("title-card").textContent).toBe("황녀의 로판 정원");
+  });
+
   it("모드 링크가 공유 URL 변환과 선택 상태를 유지한다", () => {
     page("/explore?genres=판타지&status=completed&pricing=free&sort=rating&savedOnly=true&view=list");
     toggle(detail("explore-page-mode-menu"));

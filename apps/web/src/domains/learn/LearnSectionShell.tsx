@@ -121,7 +121,7 @@ function LearningProgressStrip() {
         max={Math.max(LESSONS.length, 1)}
         aria-label={t(STRIP_LABEL)}
       />
-      <span className="learn-progress-strip__count">
+      <span className="learn-progress-strip__count tabular-nums">
         <strong>{completed} / {LESSONS.length}</strong> {t(STRIP_DONE)}
       </span>
       <Link className="learn-progress-strip__link" to="/learn/records">
