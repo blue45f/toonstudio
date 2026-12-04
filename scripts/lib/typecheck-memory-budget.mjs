@@ -89,7 +89,7 @@ export function clampHeapToFreeMemory(desiredHeapMb, desiredMaxBytes, freeMemory
     ? Math.min(desiredMaxBytes, 2 * MIB)
     : heapMb < 8192
       ? Math.min(desiredMaxBytes, 4 * MIB)
-      : heapMb < 10240
+      : heapMb < 11264
         ? Math.min(desiredMaxBytes, 8 * MIB)
         : heapMb < 12288
           ? Math.min(desiredMaxBytes, 16 * MIB)
@@ -128,12 +128,16 @@ export function resolveWorkerConcurrency(
  * 워커 프로세스 재사용 중 한도가 가까워지면 샤드 경계에서 깨끗하게 프로세스를 교체한다.
  */
 export function resolveWorkerRecycleThresholds({ heapMb, safeFreeCapMb = null }) {
-  const rssLimitMb = safeFreeCapMb !== null && Number.isFinite(safeFreeCapMb)
-    ? Math.min(heapMb * 0.9, safeFreeCapMb * 0.95)
+  const effectiveFreeCapMb = safeFreeCapMb !== null && Number.isFinite(safeFreeCapMb)
+    ? Math.max(safeFreeCapMb, heapMb * 0.95)
     : heapMb * 0.9;
+  const rssLimitMb = safeFreeCapMb !== null && Number.isFinite(safeFreeCapMb)
+    ? Math.min(heapMb * 0.9, safeFreeCapMb >= heapMb ? safeFreeCapMb * 0.95 : effectiveFreeCapMb)
+    : heapMb * 0.9;
+  const heapUsedRatio = heapMb >= 12288 ? 0.85 : 0.78;
   return {
     maxRssBytes: Math.floor(rssLimitMb * MIB),
-    maxHeapUsedBytes: Math.floor(heapMb * 0.78 * MIB),
+    maxHeapUsedBytes: Math.floor(heapMb * heapUsedRatio * MIB),
   };
 }
 
@@ -275,7 +279,15 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
     return effective;
   }
   const safeHostHeapMb = Math.floor((totalMemoryBytes / MIB) * 0.72);
-  const freeCeilingMb = freeGuard?.safeFreeCapMb ?? Infinity;
+  const singleWorkerDenseCapMb = effectiveConcurrency === 1
+    && totalGiB >= 28
+    && freeMemoryBytes !== undefined
+    && freeMemoryBytes >= 12.5 * GIB
+    ? Math.floor(((freeMemoryBytes / MIB) * 0.9) / 64) * 64
+    : null;
+  const freeCeilingMb = singleWorkerDenseCapMb !== null
+    ? Math.max(freeGuard?.safeFreeCapMb ?? 0, singleWorkerDenseCapMb)
+    : (freeGuard?.safeFreeCapMb ?? Infinity);
   const heapMb = Math.max(
     effective.heapMb,
     Math.min(nodeOptionsHeapMb, safeHostHeapMb, freeCeilingMb),
@@ -283,9 +295,11 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
   if (heapMb <= effective.heapMb) return effective;
   const maxBytes = heapMb >= 16384
     ? Math.max(effective.maxBytes, 32 * MIB)
-    : heapMb >= 11264
-      ? Math.max(effective.maxBytes, 8 * MIB)
-      : effective.maxBytes;
+    : heapMb >= 12288
+      ? Math.max(effective.maxBytes, 12 * MIB)
+      : heapMb >= 11264
+        ? Math.max(effective.maxBytes, 8 * MIB)
+        : effective.maxBytes;
   return {
     ...effective,
     heapMb,

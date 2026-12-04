@@ -200,7 +200,7 @@ export function parseArguments(args, runtimeOrEnv) {
     } else if (adaptive.memoryClamped) {
       options.heapMb = adaptive.heapMb;
       options.maxBytes = explicitMaxBytes !== undefined
-        ? (explicitHeapMb !== undefined && adaptive.heapMb >= explicitHeapMb
+        ? (explicitHeapMb !== undefined && adaptive.heapMb >= explicitHeapMb && adaptive.heapMb >= 12288
           ? Math.max(explicitMaxBytes, adaptive.maxBytes)
           : Math.min(explicitMaxBytes, adaptive.maxBytes))
         : adaptive.maxBytes;
@@ -739,7 +739,11 @@ export async function main(args = process.argv.slice(2)) {
         runOptions.maxBytes,
         perWorkerFreeForAdaptive(readHostAvailableMemoryBytes(), runOptions.workerConcurrency ?? 1),
       );
-    const recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: runOptions.heapMb, safeFreeCapMb: freeGuard?.safeFreeCapMb ?? null });
+    const effectiveFreeCapMb = freeGuard?.safeFreeCapMb != null
+      && String(runOptions.tuningTier ?? "").includes("+host-heap")
+      ? Math.max(freeGuard.safeFreeCapMb, Math.floor(runOptions.heapMb * 0.95))
+      : (freeGuard?.safeFreeCapMb ?? null);
+    const recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: runOptions.heapMb, safeFreeCapMb: effectiveFreeCapMb });
     const onProgress = (message) => process.stdout.write(`${message}\n`);
     pool = createPersistentWorkerPool(runOptions, scratch, { onProgress, recycleThresholds });
     const existingCheckpoint = runOptions.noCache ? null : readExistingCheckpoint(runOptions.report);

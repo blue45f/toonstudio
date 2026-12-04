@@ -1059,11 +1059,36 @@ test("영속 워커 풀은 RSS·heapUsed 임계치 초과 시에만 워커를 �
     await fallbackPool.closeAll();
   }
 
-  // 3) 10240~12287MB 클램프 구간은 16MiB 샤드를 허용하고, --worker-concurrency > 1은 가용 >= concurrency * 12GiB일 때만 허용한다.
+  // 3) 10240~11263MB 클램프 구간은 8MiB로 안전 제한하고, 11264~12287MB는 16MiB를 허용하며,
+  // --worker-concurrency > 1은 가용 >= concurrency * 12GiB일 때만 허용한다.
+  const tightModerateClamp = clampHeapToFreeMemory(16384, 32 * MiB, 13 * GiB);
+  assert.equal(tightModerateClamp.clamped, true);
+  assert.ok(tightModerateClamp.heapMb >= 10240 && tightModerateClamp.heapMb < 11264);
+  assert.equal(tightModerateClamp.maxBytes, 8 * MiB);
+
   const relaxedClamp = clampHeapToFreeMemory(16384, 32 * MiB, 14 * GiB);
   assert.equal(relaxedClamp.clamped, true);
-  assert.ok(relaxedClamp.heapMb >= 10240 && relaxedClamp.heapMb < 12288);
+  assert.ok(relaxedClamp.heapMb >= 11264 && relaxedClamp.heapMb < 12288);
   assert.equal(relaxedClamp.maxBytes, 16 * MiB);
+
+  // 32GiB 단일 워커 환경에서 가용 메모리가 13.5GiB이고 NODE_OPTIONS=--max-old-space-size=16384이면
+  // V8 10GB+ 프로그램 로딩을 위해 12288MB 이상 단일 워커 힙을 허용한다.
+  const singleDenseRuntime = resolveRuntimeExecutionBudget(
+    parseArguments(["--heap-mb", "8192", "--max-source-bytes", String(12 * MiB), "--auto-tune"], {
+      totalMemoryBytes: 32 * GiB,
+      freeMemoryBytes: 13.5 * GiB,
+      isCi: false,
+      env: {},
+    }),
+    {
+      env: { NODE_OPTIONS: "--max-old-space-size=16384" },
+      totalMemoryBytes: 32 * GiB,
+      freeMemoryBytes: 13.5 * GiB,
+      isCi: false,
+    },
+  );
+  assert.ok(singleDenseRuntime.heapMb >= 12288, `expected >= 12288MB on 32G+NODE_OPTIONS, got ${singleDenseRuntime.heapMb}`);
+  assert.ok(singleDenseRuntime.maxBytes <= 12 * MiB, `expected <= 12MiB shard cap, got ${singleDenseRuntime.maxBytes}`);
 
   assert.equal(resolveWorkerConcurrency(2, false, 32 * GiB), 1);
   assert.equal(resolveWorkerConcurrency(2, true, 24 * GiB), 2);
