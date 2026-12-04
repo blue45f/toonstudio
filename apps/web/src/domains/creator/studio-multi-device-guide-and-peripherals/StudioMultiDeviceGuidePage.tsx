@@ -345,7 +345,7 @@ export function StudioMultiDeviceGuidePage({
     const paired = completeQrPhonePairingHandshake(fresh, now) ?? fresh;
     qrSeqRef.current = 0;
     setQrSession(paired);
-    recordFeedback("qr-phone-palette", `새 CSPRNG QR 세션(${paired.sessionId.slice(0, 11)}…) 발급 완료`, startedAt);
+    recordFeedback("qr-phone-palette", "새 보안 QR 연결 코드 발급 완료", startedAt);
   };
 
   const handleTriggerQrSwatch = (swatch: (typeof QR_PALETTE_OKLCH_SWATCHES)[number]): void => {

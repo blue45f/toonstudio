@@ -65,6 +65,20 @@ const PATH_SCENARIOS: readonly PathScenarioSpec[] = Object.freeze([
   }),
 ]);
 
+const TRANSPORT_PATH_LABELS_KO: Readonly<
+  Record<"lan-host-direct" | "stun-direct-p2p" | "turn-control-only" | "local-fallback", string>
+> = Object.freeze({
+  "lan-host-direct": "같은 Wi-Fi 직접 연결",
+  "stun-direct-p2p": "외부 직접 연결(STUN)",
+  "turn-control-only": "제어 신호 전용 중계",
+  "local-fallback": "이 기기에서 직접 처리",
+});
+
+const FALLBACK_TARGET_LABELS_KO: Readonly<Record<"local-webgpu" | "local-wasm64", string>> = Object.freeze({
+  "local-webgpu": "이 기기 그래픽 엔진(WebGPU)",
+  "local-wasm64": "이 기기 CPU 엔진(Wasm64)",
+});
+
 interface LocalBridgeHealthResult {
   readonly status: "idle" | "checking" | "connected" | "unreachable";
   readonly pairingCode: string | null;
@@ -409,7 +423,7 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
                     : "border-line bg-warning-soft text-warn"
                 }`}
               >
-                {turnGuard.allowed ? "직결 승인 · ₩0" : "TURN 차단 · 로컬 폴백 ₩0"}
+                {turnGuard.allowed ? "직결 승인 · ₩0" : "TURN 차단 · 이 기기에서 처리 ₩0"}
               </span>
             </div>
             <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
@@ -446,16 +460,20 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
           <dl className="grid gap-2 rounded-lg border border-line bg-card p-3 text-xs tabular-nums">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <dt className="font-semibold text-fg-3">전송 경로 · 무료 상한</dt>
-              <dd className="font-semibold text-fg">
-                {turnGuard.transportPath} · 월 {TURN_FREE_SAFETY_CEILING_GB}/{TURN_FREE_MONTHLY_LIMIT_GB}GB 캡
+              <dd className="font-semibold text-fg" data-transport-path={turnGuard.transportPath}>
+                {TRANSPORT_PATH_LABELS_KO[turnGuard.transportPath]} · 월 {TURN_FREE_SAFETY_CEILING_GB}/{TURN_FREE_MONTHLY_LIMIT_GB}GB 캡
               </dd>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <dt className="font-semibold text-fg-3">3D 프리뷰 협상</dt>
-              <dd className="font-semibold text-fg" data-viewport-preview-summary="true">
+              <dd
+                className="font-semibold text-fg"
+                data-viewport-preview-summary="true"
+                data-fallback-target={viewportPreview.enabled ? undefined : (viewportPreview.fallbackTarget ?? "local-webgpu")}
+              >
                 {viewportPreview.enabled
                   ? `${viewportPreview.selectedCodec} ${viewportPreview.width}×${viewportPreview.height}@${viewportPreview.fps}fps`
-                  : `릴레이 차단 → ${viewportPreview.fallbackTarget ?? "local-webgpu"}`}
+                  : `릴레이 차단 → ${FALLBACK_TARGET_LABELS_KO[viewportPreview.fallbackTarget ?? "local-webgpu"]}`}
               </dd>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -474,7 +492,7 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3">
         <p className="text-xs leading-relaxed text-fg-2 tabular-nums [word-break:keep-all]">
-          4K 영상·렌더 타일 바이너리는 TURN 릴레이를 통과하지 못하며, 직결이 어려우면 로컬 기기 WebGPU로 즉시 폴백합니다.
+          4K 영상·렌더 타일 바이너리는 TURN 릴레이를 통과하지 못하며, 직결이 어려우면 WebGPU로 이 기기에서 바로 처리합니다.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {inRouter ? (
