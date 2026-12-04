@@ -24,6 +24,7 @@
  * 와 동일하게 캔버스 팩토리를 주입받는다(PuppetWarpCanvasFactory). 모두 결정적(랜덤·Date 없음).
  */
 import { flipNormalizedPoint } from "./studio-magic-wand";
+import { tryWasmDelaunayTriangulate2d } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 import type { MaskCanvasLike, MaskCtx2DLike, MaskImageSource, SelPoint } from "./studio-selection-tools";
 
@@ -250,6 +251,23 @@ function boundaryEdgesOf(triangles: readonly MutableTriangle[]): Edge[] {
 export function delaunayTriangulate(points: readonly SelPoint[]): PuppetTriangle[] {
   const n = points.length;
   if (n < 3) return [];
+
+  if (points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) {
+    const ptsF64 = new Float64Array(n * 2);
+    for (let k = 0; k < n; k += 1) {
+      ptsF64[k * 2] = points[k]!.x;
+      ptsF64[k * 2 + 1] = points[k]!.y;
+    }
+    const wasmRes = tryWasmDelaunayTriangulate2d(ptsF64);
+    if (wasmRes) {
+      const out: PuppetTriangle[] = [];
+      const u32 = wasmRes.trianglesU32;
+      for (let i = 0; i + 2 < u32.length; i += 3) {
+        out.push([u32[i]!, u32[i + 1]!, u32[i + 2]!]);
+      }
+      return out;
+    }
+  }
 
   const superPts = buildSuperTriangle(points);
   const all: SelPoint[] = [...points, ...superPts]; // 인덱스 n, n+1, n+2 = 슈퍼 삼각형.

@@ -22,11 +22,16 @@ function renderAt(entry: string) {
 }
 
 describe("StudioStoryworldRoute", () => {
-  it("passes the plausibility view from the address to the lab page", async () => {
+  it("passes the plausibility and settings views from the address to the lab page", async () => {
     renderAt("/studio/work/work-1/storyworld?view=plausibility");
     const lab = await screen.findByTestId("lab");
     expect(lab.getAttribute("data-view")).toBe("plausibility");
     expect(lab.getAttribute("data-work")).toBe("work-1");
+
+    cleanup();
+    renderAt("/studio/work/work-1/storyworld?view=settings");
+    const settingsLab = await screen.findByTestId("lab");
+    expect(settingsLab.getAttribute("data-view")).toBe("settings");
   });
 
   it("ignores unknown view values and an absent view", async () => {

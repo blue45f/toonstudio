@@ -18,10 +18,116 @@ export const NATIVE_WAVE3_REQUIRED_SYMBOLS = [
 
 export type DesktopWave3BackendTier =
   | "native-dylib"
+  | "wasm64-memory64"
   | "wasm-relaxed-simd"
   | "wasm-simd128"
   | "wasm-scalar"
   | "js-fallback";
+
+const MEMORY64_PTR_INDICES: Readonly<Record<string, readonly number[]>> = {
+  wasm_fnv1a_checksum: [0],
+  wasm_xor_tile_delta_bytes: [0, 1, 2],
+  wasm_gaussian_blur_rgba: [0, 1, 2],
+  wasm_audio_mix_master_stereo: [0, 3, 4, 5, 6, 7],
+  wasm_vector_expand_stroke_outline: [0, 4],
+  wasm_webtoon_plan_smart_slices: [0, 3, 4],
+  wasm_webtoon_dedup_tiles_fnv64: [0, 4, 5],
+  wasm_color_rgba_to_cmyk_tac_batch: [0, 1, 3, 4],
+  wasm_color_extract_palette_median_cut: [0, 4],
+};
+
+/** WebAssembly Section 5(Memory)에 `memory64` (`flags & 0x04`)가 활성화되어 있는지 검사한다. */
+export function isDesktopWasmMemory64Binary(bytes: Uint8Array): boolean {
+  if (
+    bytes.byteLength < 8 ||
+    bytes[0] !== 0x00 ||
+    bytes[1] !== 0x61 ||
+    bytes[2] !== 0x73 ||
+    bytes[3] !== 0x6d ||
+    bytes[4] !== 0x01 ||
+    bytes[5] !== 0x00 ||
+    bytes[6] !== 0x00 ||
+    bytes[7] !== 0x00
+  ) {
+    return false;
+  }
+  const readVarU32 = (start: number): readonly [number, number] | null => {
+    let result = 0;
+    let shift = 0;
+    let pos = start;
+    while (pos < bytes.byteLength && shift < 35) {
+      const byte = bytes[pos] ?? 0;
+      pos += 1;
+      result |= (byte & 0x7f) << shift;
+      if ((byte & 0x80) === 0) return [result >>> 0, pos];
+      shift += 7;
+    }
+    return null;
+  };
+  let offset = 8;
+  while (offset < bytes.byteLength) {
+    const sectionId = bytes[offset] ?? 0;
+    offset += 1;
+    const lenEntry = readVarU32(offset);
+    if (!lenEntry) return false;
+    const [sectionLen, bodyStart] = lenEntry;
+    const sectionEnd = bodyStart + sectionLen;
+    if (sectionEnd > bytes.byteLength) return false;
+    if (sectionId === 5) {
+      const countEntry = readVarU32(bodyStart);
+      if (!countEntry || countEntry[0] === 0) return false;
+      const flagsEntry = readVarU32(countEntry[1]);
+      return flagsEntry !== null && (flagsEntry[0] & 0x04) === 0x04;
+    }
+    offset = sectionEnd;
+  }
+  return false;
+}
+
+/** `memory64` (`i64` `BigInt` 포인터 ABI) WASM 인스턴스 exports를 숫자 포인터 호환 표면으로 어댑트한다. */
+export function adaptDesktopMemory64Exports(
+  rawExports: Record<string, unknown>,
+  isMemory64: boolean,
+): Record<string, unknown> {
+  if (!isMemory64) return rawExports;
+  const toI64 = (v: unknown): bigint => {
+    if (typeof v === "bigint") return v;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? BigInt(Math.trunc(n)) : 0n;
+  };
+  const out: Record<string, unknown> = { memory: rawExports.memory };
+  for (const [key, fn] of Object.entries(rawExports)) {
+    if (key === "memory" || typeof fn !== "function") {
+      out[key] = fn;
+      continue;
+    }
+    const callable = fn as (...args: unknown[]) => unknown;
+    if (key === "wasm_alloc") {
+      out[key] = (byteLen: number): number => {
+        const ptr = callable(toI64(byteLen));
+        const big = typeof ptr === "bigint" ? ptr : BigInt(Number(ptr) >>> 0);
+        if (big > BigInt(Number.MAX_SAFE_INTEGER)) {
+          throw new RangeError(`wasm64 pointer overflow: ${big.toString()}`);
+        }
+        return Number(big);
+      };
+      continue;
+    }
+    if (key === "wasm_free") {
+      out[key] = (ptr: number, byteLen: number): void => {
+        callable(toI64(ptr), toI64(byteLen));
+      };
+      continue;
+    }
+    const ptrSet = new Set(MEMORY64_PTR_INDICES[key] ?? []);
+    out[key] = (...args: unknown[]): number => {
+      const marshaled = args.map((arg, idx) => (ptrSet.has(idx) ? toI64(arg) : Number(arg)));
+      const res = callable(...marshaled);
+      return typeof res === "bigint" ? Number(res) : Number(res);
+    };
+  }
+  return out;
+}
 
 export interface DesktopAudioMixTrack {
   readonly gain: number;

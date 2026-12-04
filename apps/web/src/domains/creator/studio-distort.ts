@@ -1,3 +1,4 @@
+import { tryWasmGeometricDistortRgba } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Distort / Warp Engine
  * 포토샵 "왜곡(Distort/Warp)" 기하 필터 갤러리 —
@@ -153,6 +154,14 @@ export function applyDistort(img: StudioImageDataLike, d: Distort): void {
   if (isIdentityDistort(d)) return;
   const { data, width, height } = img;
   if (!(width > 0) || !(height > 0)) return;
+  const modeCode: 0 | 1 | 2 | 3 = d.type === "twirl" ? 0 : d.type === "ripple" ? 1 : d.type === "pinch" ? 2 : 3;
+  if (data.length === width * height * 4) {
+    const wasmDist = tryWasmGeometricDistortRgba(data, width, height, modeCode, d.amount, d.scale);
+    if (wasmDist) {
+      data.set(wasmDist);
+      return;
+    }
+  }
 
   // 역매핑은 원본을 읽으며 목적지를 덮어쓰므로 반드시 읽기용 스냅샷이 필요하다.
   const src = new Uint8ClampedArray(data);

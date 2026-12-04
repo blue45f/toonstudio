@@ -9,6 +9,7 @@
  */
 
 import type { StudioImageDataLike } from "./studio-filters";
+import { tryWasmRasterAdjustmentInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 // ---------------------------------------------------------------------------
 // 파라미터 타입·기본값·범위
@@ -72,9 +73,17 @@ export function isIdentityVibrance(v: Vibrance): boolean {
  */
 export function applyVibrance(img: StudioImageDataLike, v: Vibrance): void {
   if (isIdentityVibrance(v)) return;
+  const data = img.data;
+  const pixelCount = data.length >>> 2;
+  if (
+    pixelCount > 0 &&
+    pixelCount * 4 === data.length &&
+    tryWasmRasterAdjustmentInPlace(data, pixelCount, 1, "vibrance", [v.vibrance, v.saturation])
+  ) {
+    return;
+  }
   const satScale = 1 + v.saturation / 100;
   const vibUnit = v.vibrance / 100;
-  const data = img.data;
   for (let i = 0; i < data.length; i += 4) {
     const r = data[i]!;
     const g = data[i + 1]!;

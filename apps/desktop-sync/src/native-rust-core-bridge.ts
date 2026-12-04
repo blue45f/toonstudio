@@ -3,7 +3,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  adaptDesktopMemory64Exports,
   EXPECTED_WAVE3_CAPABILITIES,
+  isDesktopWasmMemory64Binary,
   isRawWasmWave3Exports,
   jsWave3AudioMixMaster,
   jsWave3DedupTilesFnv64,
@@ -30,7 +32,13 @@ import {
 
 export * from "./native-rust-wave3-bridge.js";
 
-export type RustCoreBackendTier = "native-dylib" | "wasm-relaxed-simd" | "wasm-simd128" | "wasm-scalar" | "js-fallback";
+export type RustCoreBackendTier =
+  | "native-dylib"
+  | "wasm64-memory64"
+  | "wasm-relaxed-simd"
+  | "wasm-simd128"
+  | "wasm-scalar"
+  | "js-fallback";
 export type NativeBinaryFormat = "mach-o" | "elf" | "pe" | "unknown";
 
 export const EXPECTED_RUST_CORE_ABI = 1;
@@ -69,6 +77,7 @@ export interface RustCoreDiscoveryAttempt {
 export interface RustCoreBridgeTelemetry {
   readonly activeBackend: RustCoreBackendTier; readonly resolvedPath: string | null;
   readonly wave3Backend: RustCoreBackendTier; readonly wave3ResolvedPath: string | null;
+  readonly addressBits: 64 | 32; readonly memory64Active: boolean;
   readonly abiVersion: number; readonly capabilitiesMask: number; readonly wave3CapabilitiesMask: number;
   readonly fallbackReason: string | null;
   readonly nativeLibrary: NativeDylibProbe; readonly discoveryTrail: readonly RustCoreDiscoveryAttempt[];
@@ -92,6 +101,7 @@ export interface TileThumbnailHashResult { readonly blurredRgba: Uint8Array; rea
 export interface CreateNativeRustCoreBridgeOptions {
   readonly repoRoot?: string; readonly nativeLibraryPath?: string; readonly wasmDir?: string;
   readonly nativeRunner?: NativeRustRunnerHook; readonly preferredBackend?: RustCoreBackendTier;
+  readonly preferMemory64?: boolean;
   readonly allowExtendedSuiteWasm?: boolean; readonly validateWasm?: (bytes: Uint8Array) => boolean;
 }
 
@@ -130,7 +140,15 @@ interface RawWasmCoreExports {
 
 const f = Math.fround;
 const DEFAULT_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const TIER_ORDER: readonly RustCoreBackendTier[] = ["native-dylib", "wasm-relaxed-simd", "wasm-simd128", "wasm-scalar", "js-fallback"];
+const TIER_ORDER: readonly RustCoreBackendTier[] = [
+  "native-dylib",
+  "wasm64-memory64",
+  "wasm-relaxed-simd",
+  "wasm-simd128",
+  "wasm-scalar",
+  "js-fallback",
+];
+const WASM_MEMORY64_PROBE = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x05, 0x03, 0x01, 0x04, 0x01]);
 const WASM_SIMD128_PROBE = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x05, 0x01, 0x60, 0x00, 0x01, 0x7b, 0x03, 0x02, 0x01, 0x00, 0x0a, 0x16, 0x01, 0x14, 0x00, 0xfd, 0x0c, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x0b]);
 const WASM_RELAXED_PROBE = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x01, 0x60, 0x03, 0x7b, 0x7b, 0x7b, 0x01, 0x7b, 0x03, 0x02, 0x01, 0x00, 0x0a, 0x0d, 0x01, 0x0b, 0x00, 0x20, 0x00, 0x20, 0x01, 0x20, 0x02, 0xfd, 0x85, 0x02, 0x0b]);
 
@@ -247,17 +265,25 @@ function isRawWasmCoreExports(exp: Record<string, unknown>, wasm: WasmGlobalApi)
   return exp.memory instanceof wasm.Memory && NATIVE_CORE_REQUIRED_SYMBOLS.every((sym) => typeof exp[sym] === "function");
 }
 
+export function createNativeRustMemory64Bridge(
+  options: CreateNativeRustCoreBridgeOptions = {},
+): Promise<NativeRustCoreBridge> {
+  return createNativeRustCoreBridge({ ...options, preferMemory64: options.preferMemory64 ?? true });
+}
+
 export async function createNativeRustCoreBridge(options: CreateNativeRustCoreBridgeOptions = {}): Promise<NativeRustCoreBridge> {
   const repoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT;
   const wasmDir = options.wasmDir ?? join(repoRoot, "apps/web/public/wasm");
   const wasmApi = (globalThis as { readonly WebAssembly?: WasmGlobalApi }).WebAssembly;
   const validate = options.validateWasm ?? ((b: Uint8Array) => (wasmApi ? wasmApi.validate(b) : false));
+  const wantMemory64 = options.preferMemory64 === true || options.preferredBackend === "wasm64-memory64";
   const minTierIdx = options.preferredBackend ? TIER_ORDER.indexOf(options.preferredBackend) : 0;
   const trail: RustCoreDiscoveryAttempt[] = [];
   const nativeLibrary = await probeNativeRustDylib({ repoRoot, nativeLibraryPath: options.nativeLibraryPath, runnerAttached: Boolean(options.nativeRunner) });
 
   let activeBackend: RustCoreBackendTier = "js-fallback";
   let resolvedPath: string | null = null; let abiVersion = 0; let capabilitiesMask = 0;
+  let memory64Active = false;
   let fallbackReason: string | null = null; let wasmExports: RawWasmCoreExports | null = null;
   let wave3Backend: RustCoreBackendTier = "js-fallback";
   let wave3ResolvedPath: string | null = null; let wave3CapabilitiesMask = 0;
@@ -281,6 +307,15 @@ export async function createNativeRustCoreBridge(options: CreateNativeRustCoreBr
   }
 
   const wasmTiers: ReadonlyArray<{ readonly tier: Exclude<RustCoreBackendTier, "native-dylib" | "js-fallback">; readonly files: readonly string[]; readonly probe: Uint8Array | null }> = [
+    ...(wantMemory64
+      ? [{
+          tier: "wasm64-memory64" as const,
+          files: options.allowExtendedSuiteWasm === false
+            ? ["studio-wasm64-drawing-core-memory64.wasm"]
+            : ["studio-wasm64-drawing-core-memory64.wasm", "studio-wasm64-extended-suite-memory64.wasm"],
+          probe: WASM_MEMORY64_PROBE,
+        }]
+      : []),
     { tier: "wasm-relaxed-simd", files: options.allowExtendedSuiteWasm === false ? ["studio-wasm64-drawing-core-relaxed-simd.wasm"] : ["studio-wasm64-drawing-core-relaxed-simd.wasm", "studio-wasm64-extended-suite.wasm"], probe: WASM_RELAXED_PROBE },
     { tier: "wasm-simd128", files: ["studio-wasm64-drawing-core-simd.wasm"], probe: WASM_SIMD128_PROBE },
     { tier: "wasm-scalar", files: ["studio-wasm64-drawing-core.wasm"], probe: null },
@@ -292,16 +327,21 @@ export async function createNativeRustCoreBridge(options: CreateNativeRustCoreBr
     for (const file of item.files) {
       const candidatePath = join(wasmDir, file);
       try {
-        const { instance } = await wasmApi.instantiate(new Uint8Array(await readFile(candidatePath)), {});
-        if (!isRawWasmCoreExports(instance.exports, wasmApi)) throw new Error("missing-wasm-exports");
-        const abi = instance.exports.wasm_drawing_core_abi_version() >>> 0;
-        const caps = instance.exports.wasm_hotpath_capabilities() >>> 0;
+        const rawBytes = new Uint8Array(await readFile(candidatePath));
+        const isMem64 = isDesktopWasmMemory64Binary(rawBytes);
+        if (item.tier === "wasm64-memory64" && !isMem64) throw new Error("not-memory64-binary");
+        const { instance } = await wasmApi.instantiate(rawBytes, {});
+        const adapted = adaptDesktopMemory64Exports(instance.exports, isMem64);
+        if (!isRawWasmCoreExports(adapted, wasmApi)) throw new Error("missing-wasm-exports");
+        const abi = adapted.wasm_drawing_core_abi_version() >>> 0;
+        const caps = adapted.wasm_hotpath_capabilities() >>> 0;
         if (abi !== EXPECTED_RUST_CORE_ABI || (caps & EXPECTED_RUST_CORE_CAPABILITIES) !== EXPECTED_RUST_CORE_CAPABILITIES) throw new Error(`abi-or-caps-mismatch:${abi}:${caps}`);
-        wasmExports = instance.exports; activeBackend = item.tier; resolvedPath = candidatePath; abiVersion = abi; capabilitiesMask = caps;
-        if (isRawWasmWave3Exports(instance.exports, wasmApi.Memory)) {
-          const w3 = instance.exports.wasm_wave3_capabilities() >>> 0;
+        wasmExports = adapted; activeBackend = item.tier; resolvedPath = candidatePath; abiVersion = abi; capabilitiesMask = caps;
+        memory64Active = isMem64;
+        if (isRawWasmWave3Exports(adapted, wasmApi.Memory)) {
+          const w3 = adapted.wasm_wave3_capabilities() >>> 0;
           if ((w3 & EXPECTED_WAVE3_CAPABILITIES) === EXPECTED_WAVE3_CAPABILITIES) {
-            wave3Exports = instance.exports; wave3Backend = item.tier; wave3ResolvedPath = candidatePath; wave3CapabilitiesMask = w3;
+            wave3Exports = adapted; wave3Backend = item.tier; wave3ResolvedPath = candidatePath; wave3CapabilitiesMask = w3;
           }
         }
         trail.push({ tier: item.tier, candidatePath, status: "selected", reason: null });
@@ -317,29 +357,33 @@ export async function createNativeRustCoreBridge(options: CreateNativeRustCoreBr
     trail.push({ tier: "js-fallback", candidatePath: null, status: "selected", reason: fallbackReason });
   }
 
-  // Wave-3 확장 스위트 자동 발견 (`native-dylib` 미선택 && 아직 Wave-3 WASM 미로드 시 relaxed-simd → simd128 → scalar 순 시도)
-  if (wave3Backend === "js-fallback" && options.allowExtendedSuiteWasm !== false && wasmApi && minTierIdx <= 3) {
-    const extPath = join(wasmDir, "studio-wasm64-extended-suite.wasm");
-    const wave3TierOrder: ReadonlyArray<{ readonly tier: Exclude<RustCoreBackendTier, "native-dylib" | "js-fallback">; readonly probe: Uint8Array | null }> = [
-      { tier: "wasm-relaxed-simd", probe: WASM_RELAXED_PROBE },
-      { tier: "wasm-simd128", probe: WASM_SIMD128_PROBE },
-      { tier: "wasm-scalar", probe: null },
+  // Wave-3 확장 스위트 자동 발견 (`native-dylib` 미선택 && 아직 Wave-3 WASM 미로드 시 memory64(요청 시) → relaxed-simd → simd128 → scalar 순 시도)
+  if (wave3Backend === "js-fallback" && options.allowExtendedSuiteWasm !== false && wasmApi && minTierIdx <= 4) {
+    const wave3TierOrder: ReadonlyArray<{ readonly tier: Exclude<RustCoreBackendTier, "native-dylib" | "js-fallback">; readonly file: string; readonly probe: Uint8Array | null }> = [
+      ...(wantMemory64 ? [{ tier: "wasm64-memory64" as const, file: "studio-wasm64-extended-suite-memory64.wasm", probe: WASM_MEMORY64_PROBE }] : []),
+      { tier: "wasm-relaxed-simd", file: "studio-wasm64-extended-suite.wasm", probe: WASM_RELAXED_PROBE },
+      { tier: "wasm-simd128", file: "studio-wasm64-extended-suite.wasm", probe: WASM_SIMD128_PROBE },
+      { tier: "wasm-scalar", file: "studio-wasm64-extended-suite.wasm", probe: null },
     ];
     for (const wt of wave3TierOrder) {
       if (TIER_ORDER.indexOf(wt.tier) < minTierIdx) continue;
       if (wt.probe && !validate(wt.probe)) continue;
+      const extPath = join(wasmDir, wt.file);
       try {
         const raw = new Uint8Array(await readFile(extPath));
-        if (!validate(raw)) break;
+        const isMem64 = isDesktopWasmMemory64Binary(raw);
+        if (wt.tier === "wasm64-memory64" && !isMem64) continue;
+        if (!validate(raw)) continue;
         const { instance } = await wasmApi.instantiate(raw, {});
-        if (isRawWasmWave3Exports(instance.exports, wasmApi.Memory)) {
-          const w3 = instance.exports.wasm_wave3_capabilities() >>> 0;
+        const adapted = adaptDesktopMemory64Exports(instance.exports, isMem64);
+        if (isRawWasmWave3Exports(adapted, wasmApi.Memory)) {
+          const w3 = adapted.wasm_wave3_capabilities() >>> 0;
           if ((w3 & EXPECTED_WAVE3_CAPABILITIES) === EXPECTED_WAVE3_CAPABILITIES) {
-            wave3Exports = instance.exports; wave3Backend = wt.tier; wave3ResolvedPath = extPath; wave3CapabilitiesMask = w3;
+            wave3Exports = adapted; wave3Backend = wt.tier; wave3ResolvedPath = extPath; wave3CapabilitiesMask = w3;
           }
         }
         break;
-      } catch { break; }
+      } catch { continue; }
     }
   }
 
@@ -552,7 +596,7 @@ export async function createNativeRustCoreBridge(options: CreateNativeRustCoreBr
       return { swatches, backend: usedBackend, elapsedMs };
     },
 
-    getTelemetry: () => ({ activeBackend: currentBackend(), resolvedPath, wave3Backend: currentWave3Backend(), wave3ResolvedPath, abiVersion, capabilitiesMask, wave3CapabilitiesMask, fallbackReason, nativeLibrary, discoveryTrail: [...trail], poolHits, poolMisses, pooledBytes: pooledBytes(), peakPooledBytes, linearMemoryBytes: wasmExports && !disposed ? wasmExports.memory.buffer.byteLength : 0, ops: { ...ops }, totalElapsedMs }),
+    getTelemetry: () => ({ activeBackend: currentBackend(), resolvedPath, wave3Backend: currentWave3Backend(), wave3ResolvedPath, addressBits: memory64Active ? 64 : 32, memory64Active, abiVersion, capabilitiesMask, wave3CapabilitiesMask, fallbackReason, nativeLibrary, discoveryTrail: [...trail], poolHits, poolMisses, pooledBytes: pooledBytes(), peakPooledBytes, linearMemoryBytes: wasmExports && !disposed ? wasmExports.memory.buffer.byteLength : 0, ops: { ...ops }, totalElapsedMs }),
     dispose: () => {
       if (disposed) return;
       disposed = true;

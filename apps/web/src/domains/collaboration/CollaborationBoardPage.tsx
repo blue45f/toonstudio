@@ -4,6 +4,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 
 import { COLLABORATION_MODES, COLLABORATION_PAY, COLLABORATION_ROLES, COLLABORATION_STATUS } from "../../../../../packages/core/src/collaboration";
 
+import { CollaborationActiveFilterBar } from "./CollaborationActiveFilterBar";
 import { CollaborationCrewDivisionPlanner } from "./CollaborationCrewDivisionPlanner";
 import { CollaborationInstantQuoteMatcherSuite } from "./CollaborationInstantQuoteMatcherSuite";
 import { CollaborationQuickMatchStrip } from "./CollaborationQuickMatchStrip";
@@ -39,7 +40,6 @@ const categories = [
   { type: "commission", label: "작업 의뢰", enLabel: "Commission work", description: "이번 회차에 필요한 전문 작업", enDescription: "Specialist help for this episode", icon: BriefcaseBusiness },
   { type: "available", label: "작업자 홍보", enLabel: "Promote yourself", description: "나의 작업 스타일과 가능 일정", enDescription: "Your style and availability", icon: Paintbrush },
 ] as const;
-/** 작성 예시로 바로 시작하는 링크. 편집기는 저장된 초안이 없을 때만 예시를 채운다. */
 const templates = [
   { kind: "ink", label: "선화 보조 의뢰", enLabel: "Line-art help" },
   { kind: "background", label: "배경 작업 의뢰", enLabel: "Background work" },
@@ -57,7 +57,6 @@ const PROCESS_ROLE_CHIPS = [
   { role: "lettering", labelKo: "식자·후보정", labelEn: "Lettering & retouch" },
 ] as const;
 
-// 작업 분야 이름표는 제작 공정과의 정본 매핑표(production-labels의 COLLABORATION_ROLE_PROCESS_MAP)가 맡는다.
 const EN_LABELS: Record<string, string> = {
   "유료": "Paid",
   "금액 협의": "Negotiable",
@@ -77,10 +76,6 @@ const EN_LABELS: Record<string, string> = {
 
 const VIEW_SWITCH_ID = "collab-view-switch";
 const PLAZA_VIEW_ID = "collab-suite-plaza";
-/**
- * 사이트 머리 높이는 이미 전역 `html:has(.site-header) { scroll-padding-block-start: var(--site-header-height) }`가 비워 둔다.
- * 여기서 머리 높이를 한 번 더 더하면 두 배로 내려가므로, 보기 전환 줄은 머리 아래 12px 숨만 더한다.
- */
 const VIEW_SWITCH_SCROLL_MARGIN = "scroll-mt-3";
 
 function scrollToAnchor(anchorId: string) {
@@ -120,6 +115,12 @@ export function CollaborationBoardPage() {
     if (key === "view") next.delete("status");
     setParams(next);
   }
+  function clearSingleFilter(key: string) {
+    const next = new URLSearchParams(params);
+    next.delete(key);
+    next.delete("cursor");
+    setParams(next);
+  }
   function handleSelectQuickMatch(scenario: CollaborationQuickMatchScenario) {
     setParams(applyQuickMatchToSearchParams(params, scenario));
   }
@@ -130,7 +131,6 @@ export function CollaborationBoardPage() {
     setOpenSuites((prev) => (prev[suiteId] ? prev : { ...prev, [suiteId]: true }));
     scrollToAnchor(anchorId);
   }
-  /** 광장은 접힘 상자가 아니라 보기 하나다. 이미 광장 보기면 보기 전환 줄로만 옮긴다. */
   function handleOpenPlazaView() {
     if (isPlazaView) {
       scrollPlazaViewIntoPlace();
@@ -144,17 +144,16 @@ export function CollaborationBoardPage() {
   function handleToggleSuite(suiteId: CollaborationAdvancedSuiteId, open: boolean) {
     setOpenSuites((prev) => (prev[suiteId] === open ? prev : { ...prev, [suiteId]: open }));
   }
-  // 광장 보기로 들어온 순간(단추·탭·직접 주소) 보기 전환 줄이 화면 위에 오게 한 번만 옮긴다. 움직임은 없다.
   const prevIsPlazaViewRef = useRef(false);
   useEffect(() => {
     const enteredPlaza = !prevIsPlazaViewRef.current && isPlazaView;
     prevIsPlazaViewRef.current = isPlazaView;
     if (enteredPlaza) scrollPlazaViewIntoPlace();
   }, [isPlazaView]);
-  // 게스트에게는 전체 공고와 구인 광장을 공개하고, 내 공고/지원/저장은 로그인 전용으로 둔다.
   const visibleViews = userId
     ? Object.entries(views)
     : Object.entries(views).filter(([key]) => key === "all" || key === "plaza");
+
   const renderSuiteDisclosure = (
     suite: (typeof COLLABORATION_ADVANCED_SUITES)[number],
   ) => (
@@ -168,18 +167,10 @@ export function CollaborationBoardPage() {
     >
       <summary className="text-left [word-break:keep-all]">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="text-sm font-semibold text-fg">
-            {bt(suite.labelKo, suite.labelEn)}
-          </span>
-          <span className="text-xs font-normal text-fg-3">
-            {bt(suite.summaryKo, suite.summaryEn)}
-          </span>
+          <span className="text-sm font-semibold text-fg">{bt(suite.labelKo, suite.labelEn)}</span>
+          <span className="text-xs font-normal text-fg-3">{bt(suite.summaryKo, suite.summaryEn)}</span>
         </span>
-        <ChevronDown
-          size={16}
-          aria-hidden="true"
-          className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
-        />
+        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="collab-suite-disclosure__body">
         {suite.id === "crew-planner" ? (
@@ -194,7 +185,6 @@ export function CollaborationBoardPage() {
       </div>
     </details>
   );
-  // 광장은 접지 않는다: 같은 모양의 한 줄 단추가 광장 보기로 데려간다(펼쳐 둔 광장이 늘 마운트되지 않게).
   const renderPlazaSuiteRow = (
     suite: (typeof COLLABORATION_ADVANCED_SUITES)[number],
   ) => (
@@ -206,12 +196,8 @@ export function CollaborationBoardPage() {
       className="collab-suite-link text-left [word-break:keep-all]"
     >
       <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="text-sm font-semibold text-fg">
-          {bt(suite.labelKo, suite.labelEn)}
-        </span>
-        <span className="text-xs font-normal text-fg-3">
-          {bt(suite.summaryKo, suite.summaryEn)}
-        </span>
+        <span className="text-sm font-semibold text-fg">{bt(suite.labelKo, suite.labelEn)}</span>
+        <span className="text-xs font-normal text-fg-3">{bt(suite.summaryKo, suite.summaryEn)}</span>
       </span>
       <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-fg-3" />
     </button>
@@ -224,25 +210,11 @@ export function CollaborationBoardPage() {
         ? bt("구인 광장은 보조 작가나 외주 파트너를 찾는 곳이에요. 대화는 광장 전체 또는 공고에 공개돼요. 팀끼리 작업하려면 내 작업에서 프로젝트의 가상 작업실을 열어요.", "Use the recruiting plaza to find assistants and freelancers. Messages are visible to the plaza or the listing. To work with your team, open the project's virtual studio from My work.")
         : bt("콘티·선화·채색·배경·3D 작업을 함께할 사람을 찾고, 내 작업을 알리는 공고를 올려요. 공고 등록과 지원은 무료예요.", "Find people for storyboards, line art, color, backgrounds and 3D, or post your own availability. Posting and applying are free.")}</p>
       <div className="mt-5 flex flex-wrap gap-3">
-        {/* 광장 보기에서는 광장 안의 주 단추가 화면의 유일한 채움이라, 여기는 테두리형으로 낮춘다. */}
-        <Link
-          href="/collaborate/new"
-          data-testid="collab-hero-post-btn"
-          className={isPlazaView ? collabButton : collabPrimary}
-        >
-          <Plus size={17} aria-hidden="true" />
-          {bt("공고 올리기", "Post a gig")}
-        </Link>
+        <Link href="/collaborate/new" data-testid="collab-hero-post-btn" className={isPlazaView ? collabButton : collabPrimary}><Plus size={17} aria-hidden="true" />{bt("공고 올리기", "Post a gig")}</Link>
         {isPlazaView ? (
-          <button type="button" onClick={handleBrowsePosts} className={collabButton}>
-            <Search size={17} aria-hidden="true" />
-            {bt("공고 둘러보기", "Browse posts")}
-          </button>
+          <button type="button" onClick={handleBrowsePosts} className={collabButton}><Search size={17} aria-hidden="true" />{bt("공고 둘러보기", "Browse posts")}</button>
         ) : (
-          <a href="#collaboration-results" className={collabButton}>
-            <Search size={17} aria-hidden="true" />
-            {bt("공고 둘러보기", "Browse posts")}
-          </a>
+          <a href="#collaboration-results" className={collabButton}><Search size={17} aria-hidden="true" />{bt("공고 둘러보기", "Browse posts")}</a>
         )}
         <button type="button" data-testid="collab-hero-plaza-btn" onClick={handleOpenPlazaView} className={collabButton}><Compass size={17} aria-hidden="true" />{bt("구인 광장 보기", "Open recruiting plaza")}</button>
       </div>
@@ -255,34 +227,17 @@ export function CollaborationBoardPage() {
       </nav>
       <p className="mt-3 flex items-center gap-2 text-xs text-fg-3"><ShieldCheck size={15} aria-hidden="true" />{bt("지원 연락처 비공개 · 보수 조건 명시 · 결제 중개 없음", "Application contacts stay private · pay terms required · no payment brokering")}</p>
     </header>
-    {isPlazaView ? null : (
-      <CollaborationQuickMatchStrip
-        params={params}
-        onSelectScenario={handleSelectQuickMatch}
-        onResetFilters={handleResetQuickMatch}
-      />
-    )}
+    {isPlazaView ? null : <CollaborationQuickMatchStrip params={params} onSelectScenario={handleSelectQuickMatch} onResetFilters={handleResetQuickMatch} />}
     {isPlazaView ? null : (
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label={bt("공고 종류", "Post type")}>{categories.map(({ type: category, label, enLabel, description, enDescription, icon: Icon }) => <button key={category} type="button" aria-pressed={type === category} onClick={() => change("type", type === category ? "all" : category)} className={`${collabButton} ${type === category ? "border-accent text-accent" : ""}`}><Icon size={17} aria-hidden="true" />{bt(label, enLabel)}<span className="sr-only"> · {bt(description, enDescription)}</span></button>)}</div>
     )}
-    <section
-      id="collaboration-results"
-      className={`${isPlazaView ? "mt-6" : "mt-8"} scroll-mt-24`}
-      aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}
-    >
+    <section id="collaboration-results" className={`${isPlazaView ? "mt-6" : "mt-8"} scroll-mt-24`} aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
       {visibleViews.length > 1 ? (
         <div id={VIEW_SWITCH_ID} className={`flex flex-wrap gap-2 ${VIEW_SWITCH_SCROLL_MARGIN}`} role="group" aria-label={bt("협업 보기 전환", "Switch collaboration view")}>
           {visibleViews.map(([key]) => {
             const pressed = key === "plaza" ? isPlazaView : view === key && !isPlazaView;
             return (
-              <button
-                key={key}
-                type="button"
-                data-testid={`collab-view-tab-${key}`}
-                aria-pressed={pressed}
-                onClick={() => (key === "plaza" ? handleOpenPlazaView() : change("view", key))}
-                className={`${collabButton} ${pressed ? "border-accent text-accent" : ""}`}
-              >
+              <button key={key} type="button" data-testid={`collab-view-tab-${key}`} aria-pressed={pressed} onClick={() => (key === "plaza" ? handleOpenPlazaView() : change("view", key))} className={`${collabButton} ${pressed ? "border-accent text-accent" : ""}`}>
                 {viewLabel(key as keyof typeof views)}
               </button>
             );
@@ -290,38 +245,15 @@ export function CollaborationBoardPage() {
         </div>
       ) : null}
       {isPlazaView ? (
-        // 광장 보기일 때만 광장을 마운트한다. 다른 보기에서는 광장 API·스트림을 부르지 않는다.
-        <div id={PLAZA_VIEW_ID} data-testid="collab-plaza-view" className="mt-3">
-          <div id="plaza">
-            <MmorpgRecruitmentPlazaPanel />
-          </div>
-        </div>
+        <div id={PLAZA_VIEW_ID} data-testid="collab-plaza-view" className="mt-3"><div id="plaza"><MmorpgRecruitmentPlazaPanel /></div></div>
       ) : (
         <>
-          <div
-            role="group"
-            aria-label={bt("작업 분야로 거르기", "Filter by role")}
-            data-collaboration-role-chips="true"
-            className="mt-4 flex flex-wrap items-center gap-2"
-          >
-            <span className="mr-1 text-xs font-medium text-fg-3">
-              {bt("작업 분야", "Role")}
-            </span>
+          <div role="group" aria-label={bt("작업 분야로 거르기", "Filter by role")} data-collaboration-role-chips="true" className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs font-medium text-fg-3">{bt("작업 분야", "Role")}</span>
             {PROCESS_ROLE_CHIPS.map((chip) => {
               const selected = activeRole === chip.role;
               return (
-                <button
-                  key={chip.role}
-                  type="button"
-                  aria-pressed={selected}
-                  data-collab-role-chip={chip.role}
-                  onClick={() => change("role", selected && chip.role !== "all" ? "all" : chip.role)}
-                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                    selected
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-canvas text-fg-2 hover:border-accent/50 hover:text-fg"
-                  }`}
-                >
+                <button key={chip.role} type="button" aria-pressed={selected} data-collab-role-chip={chip.role} onClick={() => change("role", selected && chip.role !== "all" ? "all" : chip.role)} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${selected ? "border-accent bg-accent/15 text-accent" : "border-line bg-canvas text-fg-2 hover:border-accent/50 hover:text-fg"}`}>
                   {bt(chip.labelKo, chip.labelEn)}
                 </button>
               );
@@ -330,6 +262,7 @@ export function CollaborationBoardPage() {
           <form className="mt-5 flex gap-2" onSubmit={(event) => { event.preventDefault(); change("q", String(new FormData(event.currentTarget).get("q") || "").trim()); }}>
             <label className="min-w-0 flex-1"><span className="sr-only">{bt("공고 검색어", "Post search keyword")}</span><input key={params.get("q") || ""} name="q" type="search" maxLength={100} defaultValue={params.get("q") || ""} placeholder={bt("제목·작업 소개 검색", "Search titles and descriptions")} className={`${collabInput} mt-0`} /></label><button className={collabButton} type="submit"><Search size={17} aria-hidden="true" />{bt("검색", "Search")}</button>
           </form>
+          <CollaborationActiveFilterBar params={params} view={view} onClearFilter={clearSingleFilter} />
           <details className="mt-4 rounded-2xl border border-line bg-panel/60 px-4 py-1 open:pb-4">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
               <span>{bt("상세 조건", "Detailed filters")}</span>
@@ -344,57 +277,23 @@ export function CollaborationBoardPage() {
       )}
     </section>
     {isPlazaView ? null : view !== "all" && !userId ? <CollabLogin /> : <CollaborationResults key={`${params.toString()}:${userId || "guest"}`} params={params} userId={userId} onNext={(cursor) => { const next = new URLSearchParams(params); next.set("cursor", cursor); setParams(next); }} />}
-    <section
-      aria-labelledby="collaboration-advanced-suites-title"
-      data-testid="collaboration-advanced-suites-hub"
-      className="collab-suite-hub mt-10"
-    >
+    <section aria-labelledby="collaboration-advanced-suites-title" data-testid="collaboration-advanced-suites-hub" className="collab-suite-hub mt-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2
-            id="collaboration-advanced-suites-title"
-            className="text-lg font-semibold text-fg [word-break:keep-all]"
-          >
-            {bt("협업 도구", "Collaboration tools")}
-          </h2>
-          <p className="mt-1 text-xs leading-6 text-fg-3 [word-break:keep-all]">
-            {bt(
-              "분업 계산, 견적, 회차별 대화방, 역할별 권한은 필요할 때 펼쳐 봐요. 구인 광장은 광장 보기로 열려요.",
-              "Expand the workload planner, quotes, episode threads and permissions when you need them. The recruiting plaza opens as its own view.",
-            )}
-          </p>
+          <h2 id="collaboration-advanced-suites-title" className="text-lg font-semibold text-fg [word-break:keep-all]">{bt("협업 도구", "Collaboration tools")}</h2>
+          <p className="mt-1 text-xs leading-6 text-fg-3 [word-break:keep-all]">{bt("분업 계산, 견적, 회차별 대화방, 역할별 권한은 필요할 때 펼쳐 봐요. 구인 광장은 광장 보기로 열려요.", "Expand the workload planner, quotes, episode threads and permissions when you need them. The recruiting plaza opens as its own view.")}</p>
         </div>
-        <a
-          href="#collaboration-results"
-          className="collab-qm-jump-btn [word-break:keep-all]"
-        >
-          <ArrowUp size={14} aria-hidden="true" />
-          <span>{bt("공고 목록으로", "Back to posts")}</span>
-        </a>
+        <a href="#collaboration-results" className="collab-qm-jump-btn [word-break:keep-all]"><ArrowUp size={14} aria-hidden="true" /><span>{bt("공고 목록으로", "Back to posts")}</span></a>
       </div>
-
-      <nav
-        aria-label={bt("협업 고급 도구 빠른 이동", "Quick jump to collaboration tools")}
-        className="mt-4 flex flex-wrap gap-2"
-      >
+      <nav aria-label={bt("협업 고급 도구 빠른 이동", "Quick jump to collaboration tools")} className="mt-4 flex flex-wrap gap-2">
         {COLLABORATION_ADVANCED_SUITES.map((suite) => (
-          <button
-            key={suite.id}
-            type="button"
-            // 광장 칸의 한 줄 단추가 collab-suite-jump-recruitment-plaza를 쓰므로 여기 광장 단추는 이름을 달리한다.
-            data-testid={suite.id === "recruitment-plaza" ? "collab-suite-nav-recruitment-plaza" : `collab-suite-jump-${suite.id}`}
-            onClick={() => (suite.id === "recruitment-plaza" ? handleOpenPlazaView() : handleJumpToSuite(suite.id, suite.anchorId))}
-            className="collab-qm-jump-btn [word-break:keep-all]"
-          >
+          <button key={suite.id} type="button" data-testid={suite.id === "recruitment-plaza" ? "collab-suite-nav-recruitment-plaza" : `collab-suite-jump-${suite.id}`} onClick={() => (suite.id === "recruitment-plaza" ? handleOpenPlazaView() : handleJumpToSuite(suite.id, suite.anchorId))} className="collab-qm-jump-btn [word-break:keep-all]">
             <span>{bt(suite.labelKo, suite.labelEn)}</span>
           </button>
         ))}
       </nav>
-
       <div className="mt-4 space-y-4">
-        {COLLABORATION_ADVANCED_SUITES.map((suite) =>
-          suite.id === "recruitment-plaza" ? renderPlazaSuiteRow(suite) : renderSuiteDisclosure(suite),
-        )}
+        {COLLABORATION_ADVANCED_SUITES.map((suite) => suite.id === "recruitment-plaza" ? renderPlazaSuiteRow(suite) : renderSuiteDisclosure(suite))}
       </div>
     </section>
     <div className="mt-10 grid gap-5 lg:grid-cols-2"><CollaborationSafety /><section className="rounded-2xl border border-line bg-panel p-5"><h2 className="text-lg font-semibold text-fg">{bt("함께 만든 뒤에", "After you team up")}</h2><p className="mt-3 text-sm leading-7 text-fg-2">{bt("갤러리에서 작업 스타일을 확인하고, 공고에서 범위와 조건을 합의하세요. 지원만으로 스튜디오의 비공개 작업 권한이 생기지는 않아요.", "Check styles in the gallery, agree on scope and terms in posts. Applying doesn't grant private studio access.")}</p><div className="mt-4 flex flex-wrap gap-3"><Link href="/studio" className={collabButton}>{bt("내 작업", "My work")}</Link><Link href="/production" className={collabButton}>{bt("제작 관리", "Production")}</Link><Link href="/market" className={collabButton}>{bt("마켓", "Asset market")}</Link><Link href="/community" className={collabButton}>{bt("커뮤니티", "Community")}</Link><Link href="/opportunities" className={collabButton}>{bt("공모·기회", "Contests")}</Link></div></section></div>
@@ -407,7 +306,6 @@ function TemplateLinks() {
     {templates.map((template) => <Link key={template.kind} href={`/collaborate/new?template=${template.kind}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><PenLine size={14} aria-hidden="true" />{bt(template.label, template.enLabel)}</Link>)}
   </div>;
 }
-/** 목록을 불러오지 못했을 때: 이유와 재시도, 그리고 기다리는 동안 할 수 있는 일을 함께 보여 준다. */
 function CollaborationUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
   const bt = useBilingual(SCOPE);
   return <section role="alert" aria-labelledby="collaboration-unavailable-title" className="rounded-2xl border border-warn/35 bg-panel p-5 sm:p-6">

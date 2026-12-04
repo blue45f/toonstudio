@@ -1,3 +1,4 @@
+import { tryWasmTonalColorOpInPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Channel Mixer Engine
  * 포토샵 "채널 혼합(Channel Mixer)" 보정 — 출력 R·G·B 각각을 입력 R·G·B의
@@ -105,6 +106,16 @@ export function applyChannelMixer(img: StudioImageDataLike, cm: ChannelMixer): v
   const safe = normalizeChannelMixer(cm);
   if (isIdentityChannelMixer(safe)) return;
   const { red, green, blue, monochrome } = safe;
+  const pxCount = img.data.length >>> 2;
+  const flatParams = channelMixerToFlat(safe);
+  if (
+    pxCount > 0 &&
+    pxCount * 4 === img.data.length &&
+    flatParams.every((v) => Math.fround(v) === v) &&
+    tryWasmTonalColorOpInPlace(img.data, pxCount, 1, 1, flatParams)
+  ) {
+    return;
+  }
   const rOff = red.constant * 255;
   const gOff = green.constant * 255;
   const bOff = blue.constant * 255;

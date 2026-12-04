@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   Store,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 
@@ -19,6 +20,7 @@ import type { MarketBrowseQueryValues } from "../models/market-query";
 import type { MarketDisplaySortMode } from "../models/market-similar-resources";
 import type {
   CreatorMarketplaceResourceEngine,
+  CreatorMarketplaceResourceLicense,
   CreatorMarketplaceResourceProvenanceOrigin,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 
@@ -55,6 +57,36 @@ const ORIGIN_OPTIONS: readonly {
   { value: "permissive", labelKo: "공개 라이선스(Permissive)", labelEn: "Permissive source" },
 ] as const;
 
+const USAGE_SCOPE_PRESETS: readonly {
+  readonly id: string;
+  readonly license: CreatorMarketplaceResourceLicense;
+  readonly commercial: "true" | "false";
+  readonly labelKo: string;
+  readonly labelEn: string;
+}[] = [
+  {
+    id: "team-open-cc0",
+    license: "cc0-1.0",
+    commercial: "true",
+    labelKo: "팀·어시 공동 자유 (CC0)",
+    labelEn: "Team & Studio Free (CC0)",
+  },
+  {
+    id: "team-attr-ccby",
+    license: "cc-by-4.0",
+    commercial: "true",
+    labelKo: "출처표시 팀·상업 허용 (CC BY)",
+    labelEn: "Attribution Commercial OK (CC BY)",
+  },
+  {
+    id: "solo-standard",
+    license: "toonspectrum-standard",
+    commercial: "true",
+    labelKo: "표준 스튜디오 작품 사용권",
+    labelEn: "Standard Studio Work License",
+  },
+] as const;
+
 const QUICK_WORKFLOW_TAGS = [
   "학교",
   "배경",
@@ -76,7 +108,7 @@ function facetPillClass(active: boolean): string {
 
 /**
  * 마켓 탐색 고도화 패싯 바:
- * - 서버 연동 패싯: AI 미포함만(`containsAi=false`), 상업 연재 허용(`commercial=true`), 호환 엔진(`engine`), 출처 구분(`origin`), 빠른 태그
+ * - 서버 연동 패싯: AI 미포함만(`containsAi=false`), 상업 연재 허용(`commercial=true`), 사용 인원·범위 빠른 프리셋, 호환 엔진(`engine`), 출처 구분(`origin`), 빠른 태그
  * - 팔로우 중인 배급자 빠른 필터 및 스토어 이동
  * - 최근 검색어 칩 & 저장한 필터 프리셋
  * - 현재 페이지 보조 정렬
@@ -223,6 +255,39 @@ export function MarketBrowseFacetBar({
             </button>
           ) : null}
         </div>
+      </div>
+
+      <div
+        role="group"
+        aria-label={t("사용 인원 및 사용권 범위 빠른 필터", "Team seat and license scope quick filters")}
+        data-testid="market-usage-scope-presets"
+        className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5"
+      >
+        <span className="mr-1 inline-flex items-center gap-1 text-xs font-semibold text-fg-3">
+          <Users className="size-3.5 text-accent" aria-hidden="true" />
+          {t("사용 인원·권리 범위:", "Team & license scope:")}
+        </span>
+        {USAGE_SCOPE_PRESETS.map((preset) => {
+          const active =
+            query.license === preset.license && query.commercial === true;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              data-testid={`market-scope-${preset.id}`}
+              aria-pressed={active}
+              onClick={() =>
+                onPatchParams({
+                  license: active ? null : preset.license,
+                  commercial: active ? null : preset.commercial,
+                })
+              }
+              className={facetPillClass(active)}
+            >
+              {t(preset.labelKo, preset.labelEn)}
+            </button>
+          );
+        })}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2.5">
