@@ -1277,3 +1277,10 @@ body[data-studio-app="true"] .route-stage::before,
   background: var(--color-raised) !important;
   color: var(--color-fg) !important;
 }
+
+
+/* Only the Stage with a painted brush outline replaces the fallback crosshair.
+ * Toolbars, disabled tools and the rest of the viewport keep their own cursors. */
+[data-studio-canvas-cursor="crosshair"] .konvajs-content:has(> canvas[data-studio-brush-cursor-visible]) {
+  cursor: none;
+}

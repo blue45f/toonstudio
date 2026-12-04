@@ -228,9 +228,9 @@ export function studioCanvasViewportCursorClassName(
 }
 
 /**
- * Resolves one native cursor for the whole canvas viewport. Pen and eraser keep a crosshair under
- * their richer Konva footprint ring, so a lost/unmounted overlay can never leave the artist with
- * an invisible pointer. Other precision overlays still replace the system cursor completely.
+ * Resolves the native cursor fallback. While the pen or eraser footprint is actually painted,
+ * the Stage hides its crosshair; when the footprint goes away, the crosshair returns.
+ * Other precision overlays still replace the system cursor completely.
  */
 export function studioCanvasCursorClassName(
   input: StudioCanvasCursorInput
