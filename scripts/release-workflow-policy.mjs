@@ -266,6 +266,30 @@ function stepPublishers(step, workflow, job, root) {
   return found;
 }
 
+const RESOLVED_PUBLISHER_GUARDS = {
+  "cloudflare-web": {
+    provider: "Cloudflare",
+    step: "needs.verify-release-gate.outputs.effective_deploy_web == 'true'",
+  },
+  "deploy-cloudflare-apex": {
+    provider: "Cloudflare",
+    job: "github.ref == 'refs/heads/main' && needs.verify-release-gate.outputs.effective_deploy_apex == 'true'",
+  },
+  "deploy-onpod-api": {
+    provider: "Onpod",
+    job: [
+      "always() && github.ref == 'refs/heads/main' && needs.verify-release-gate.result == 'success' &&",
+      "(needs.build-api-container.result == 'success' || needs.build-api-container.result == 'skipped') &&",
+      "(needs.verify-release-gate.outputs.effective_deploy_api_onpod == 'true' || needs.verify-release-gate.outputs.effective_sync_api_env_onpod == 'true') &&",
+      "inputs.onpod_confirm == 'CONFIRM-ONPOD-TOONSTUDIO-API'",
+    ].join(" "),
+  },
+};
+
+function normalizePublisherGuard(value) {
+  return typeof value === "string" ? value.trim().replace(/^\$\{\{\s*|\s*\}\}$/gu, "").replace(/\s+/gu, " ").replace(/\( /gu, "(").replace(/ \)/gu, ")") : "";
+}
+
 function validateCanonicalCloudDeployWorkflow(workflow, path, root) {
   const issues = [];
   const triggers = workflow?.on ?? workflow?.[true];
@@ -321,9 +345,11 @@ function validateCanonicalCloudDeployWorkflow(workflow, path, root) {
         if (jobHasExternalSecret) {
           issues.push(`${path} jobs.${jobName}.steps[${index}]: publisher job must scope secrets to step.env only`);
         }
-        const combinedIf = `${job?.if ?? ""} ${step?.if ?? ""}`;
-        if (!/\binputs\.(?:deploy_web|deploy_apex_redirect|deploy_api_onpod|sync_api_env_onpod)\b/u.test(combinedIf)) {
-          issues.push(`${path} jobs.${jobName}.steps[${index}]: publisher (${provider}) requires explicit manual input guard`);
+        const expected = RESOLVED_PUBLISHER_GUARDS[jobName];
+        if (expected?.provider !== provider
+          || (expected.job && normalizePublisherGuard(job.if) !== expected.job)
+          || (expected.step && normalizePublisherGuard(step.if) !== expected.step)) {
+          issues.push(`${path} jobs.${jobName}.steps[${index}]: publisher (${provider}) requires exact resolved deployment guard`);
         }
       }
     }
