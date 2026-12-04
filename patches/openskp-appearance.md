@@ -1,7 +1,7 @@
 # OpenSKP 1.3.0 앞뒷면·텍스처 식별 보정
 
 - 날짜: 2026-10-30
-- 상태: 저장소 patch·workspace·pnpm lockfile 등록, 정상 설치본 적용과 집중 회귀 완료. 실제 브라우저·필수 하네스 검증은 대기 중이다.
+- 상태: 1.3.0에 대한 과거 기록이다. 배포 의존성은 공식 OpenSKP 1.8.0으로 전환하며 기존 패치 파일과 적용 설정을 제거한다.
 - 대상: MIT 라이선스의 `openskp@1.3.0`.
 - upstream: <https://github.com/iamahsanmehmood/openskp>
 - 적용 파일: `dist/index.js`와 `dist/index.mjs`만. 라이선스·공개 API·exports·타입은 변경하지 않는다.
@@ -73,3 +73,7 @@ upstream 정식 릴리스가 앞뒷면 동치 판정과 전체 바이트 dedup�
 그 릴리스에서 실제 앞뒤 UV·이미지·alpha 분리와 동일 appearance 공유 회귀를 다시 확인해야 한다.
 검증 후 workspace의 `patchedDependencies` 항목과 이 patch를 함께 제거하고 pnpm으로 lockfile을 재생성한다.
 버전만 변경하거나 patch 적용 실패를 무시하여 기존 품질 보정을 조용히 없애지 않는다.
+
+## 1.8.0 전환
+
+공식 릴리스에서 텍스처의 전체 바이트와 앞뒤 재질을 구분한다. 이름이 다른 재질은 시각 결과가 같아도 앞뒤를 보존하되 같은 이미지 데이터는 공유한다. 최종 GLB의 단색은 OpenSKP가 선형광으로 변환하므로 ToonStudio에서 다시 변환하지 않는다. 이전 원고와 같은 결과를 위해 미도색 면의 태그 색 정책은 유지하고, 1.3.0이 기록한 메타데이터는 계속 읽을 수 있다. 참조: [공식 릴리스 노트](https://openskp.com/release-notes.html).

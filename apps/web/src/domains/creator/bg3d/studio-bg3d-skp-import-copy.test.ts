@@ -123,6 +123,7 @@ describe("describeStudioBg3dSkpWarning", () => {
       "texture-unsupported-format",
       "textures-omitted",
       "hidden-instances-included",
+      "hidden-instances-excluded",
       "hidden-tags-included",
       "metadata-unavailable",
       "main-thread-fallback",

@@ -93,19 +93,21 @@ function SourceContent({ source, renderCameraAction }: { readonly source: Studio
     <p role="status" className="text-fg-2">{t("studio.bg3d.skpSource.available", "파서가 읽은 원본 정보를 확인했어요. 원본 파일 전체의 개수와 생략된 정보는 확인되지 않았어요.")}</p>
     <dl aria-label={t("studio.bg3d.skpSource.counts", "파서가 읽은 기록 수")} className="grid grid-cols-2 gap-2">
       {[
-        { label: t("studio.bg3d.skpSource.cameraCount", "카메라"), value: manifest.pages.stored },
+        { label: t("studio.bg3d.skpSource.cameraCount", "카메라"), value: manifest.pages.items.filter((page) => page.eye && page.target).length },
         { label: t("studio.bg3d.skpSource.tagCount", "태그"), value: manifest.tags.stored },
         { label: t("studio.bg3d.skpSource.definitionCount", "정의 (루트 포함)"), value: manifest.definitions.stored },
         { label: t("studio.bg3d.skpSource.instanceCount", "배치 기록 (정의별)"), value: manifest.instances.stored },
       ].map(({ label, value }) => <div key={label} className="min-w-0 rounded-lg border border-line bg-panel p-2.5"><dt className="text-fg-2">{label}</dt><dd className="mt-1 text-base font-bold text-fg">{value}</dd></div>)}
     </dl>
     <p className="text-fg-2">{t("studio.bg3d.skpSource.cameraLimit", "FOV는 파서가 읽은 원본 값이에요. 가로·세로 기준과 화면 비율이 확인되지 않아 현재 장면 카메라에 적용하지 않아요.")}</p>
-    <SourceList label={t("studio.bg3d.skpSource.cameraLabel", "카메라")} items={manifest.pages.items} name={(page) => page.name} itemKey={(page) => page.key} initiallyOpen
+    <SourceList label={t("studio.bg3d.skpSource.sceneLabel", "장면")} items={manifest.pages.items} name={(page) => page.name} itemKey={(page) => page.key} initiallyOpen
       renderItem={(page) => <>
-        <p className="font-semibold text-fg">{page.name || t("studio.bg3d.skpSource.unnamedCamera", "이름 없는 카메라")}</p>
-        <p className="text-fg-2">{page.parallel ? t("studio.bg3d.skpSource.parallel", "평행 투영") : t("studio.bg3d.skpSource.perspective", "원근 투영")}</p>
-        <p className="text-fg-2">{t("studio.bg3d.skpSource.originalFov", { value: page.fov }, "원본 FOV {value}° · 기준 미확인")}</p>
-        {page.parallel ? <><p className="text-fg-2">{t("studio.bg3d.skpSource.originalOrthoHeight", { value: page.orthoHeight }, "원본 평행 높이 {value} in")}</p>{renderCameraAction(page.key)}</> : null}
+        <p className="font-semibold text-fg">{page.name || t("studio.bg3d.skpSource.unnamedScene", "이름 없는 장면")}</p>
+        {page.eye && page.target ? <>
+          <p className="text-fg-2">{page.parallel ? t("studio.bg3d.skpSource.parallel", "평행 투영") : t("studio.bg3d.skpSource.perspective", "원근 투영")}</p>
+          <p className="text-fg-2">{t("studio.bg3d.skpSource.originalFov", { value: page.fov }, "원본 FOV {value}° · 기준 미확인")}</p>
+          {page.parallel ? <><p className="text-fg-2">{t("studio.bg3d.skpSource.originalOrthoHeight", { value: page.orthoHeight }, "원본 평행 높이 {value} in")}</p>{renderCameraAction(page.key)}</> : null}
+        </> : <p className="text-fg-2">{t("studio.bg3d.skpSource.noSavedCamera", "저장된 카메라 정보 없음")}</p>}
       </>} />
     <SourceList label={t("studio.bg3d.skpSource.tagLabel", "태그")} items={manifest.tags.items} name={(tag) => tag.name} itemKey={(tag) => tag.key}
       renderItem={(tag) => <><p className="font-semibold text-fg">{tag.name || t("studio.bg3d.skpSource.unnamedTag", "이름 없는 태그")}</p><p className="text-fg-2">{tag.hidden ? t("studio.bg3d.skpSource.tagHidden", "파서 상태: 숨김") : t("studio.bg3d.skpSource.tagVisible", "파서 상태: 표시")}</p></>} />

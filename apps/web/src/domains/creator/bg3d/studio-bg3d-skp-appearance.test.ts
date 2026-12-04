@@ -6,13 +6,14 @@
  */
 import { unzlibSync } from "fflate";
 import {
-  buildInstancedScene, buildScene, create, parseSkp,
+  buildInstancedScene, buildScene, create, parseSkp, toGLB, toInstancedGLB,
   type Face, type LocalPrimitive, type Material, type Point3, type SceneTexture, type SkpModel, type UvPair,
 } from "openskp";
 import { describe, expect, it } from "vitest";
 
 import { pngChunkCrc32 } from "../studio-apng-encoder";
 import { encodeStudioBg3dSceneGlbRgbaPng } from "./studio-bg3d-scene-glb-exact-images";
+import { readGlbJson } from "./studio-bg3d-skp.test-fixture";
 
 type Mode = "baked" | "instanced";
 const MODES: readonly Mode[] = ["baked", "instanced"];
@@ -107,11 +108,12 @@ function uvPins(shiftU = 0, shiftV = 0): UvPair[] {
 
 function faceFixture(options: {
   readonly frontPng: Uint8Array; readonly backPng: Uint8Array;
-  readonly backOpacity?: number; readonly shiftedBackUv?: boolean;
+  readonly backOpacity?: number; readonly shiftedBackUv?: boolean; readonly sameMaterial?: boolean;
 }) {
   const builder = create();
   const front = builder.addTextureMaterial("front", options.frontPng, "front.png", 1, 1, 1);
-  const back = builder.addTextureMaterial("back", options.backPng, "back.png", 1, 1, options.backOpacity ?? 1);
+  const back = options.sameMaterial ? front
+    : builder.addTextureMaterial("back", options.backPng, "back.png", 1, 1, options.backOpacity ?? 1);
   builder.addFace(triangle(), { material: front, backMaterial: back, frontUv: uvPins(),
     backUv: options.shiftedBackUv ? uvPins(0.25, 0.5) : uvPins() });
   const bytes = fileBuffer(builder.toBytes()), parsed: SkpModel = parseSkp(bytes);
@@ -119,8 +121,6 @@ function faceFixture(options: {
   const face = parsed.root.faces[0];
   if (!face) throw new Error("공개 writer/parser의 실제 면이 없습니다.");
   const materials = faceMaterials(parsed, face);
-  expect([materials.front.color.r, materials.front.color.g, materials.front.color.b])
-    .toEqual([materials.back.color.r, materials.back.color.g, materials.back.color.b]);
   expect(face.uvProjected).toBe(false); expect(face.uvProjectedBack).toBe(false);
   expect(materials.front.texture?.data).toEqual(options.frontPng);
   expect(materials.back.texture?.data).toEqual(options.backPng);
@@ -193,6 +193,7 @@ function expectSide(scene: AppearanceScene, side: 1 | -1, material: Material, pn
   const actual = appearance(scene, match.primitive);
   expect(actual.doubleSided).toBe(false);
   const color = material.color;
+  // 중간 Scene은 sRGB 원본 값이고 최종 GLB exporter가 색 공간을 처리한다.
   expect(actual.factor.slice(0, 3)).toEqual([color.r / 255, color.g / 255, color.b / 255]);
   expect(actual.factor[3]).toBeCloseTo(color.a / 255 * material.transparency, 8);
   expect(scene.textures[actual.textureIndex]?.data).toEqual(png);
@@ -208,7 +209,8 @@ function expectSide(scene: AppearanceScene, side: 1 | -1, material: Material, pn
 describe.each(MODES)("SK13/SK24 공개 %s appearance 보존", (mode) => {
   it("같은 RGB·image·alpha라도 다른 back affine UV는 별도 앞뒤 삼각형에 보존한다", () => {
     const png = rgbaPng([20, 40, 60, 255]); expect(pngPixel(png)).toEqual([20, 40, 60, 255]);
-    const fixture = faceFixture({ frontPng: png, backPng: Uint8Array.from(png), shiftedBackUv: true });
+    const fixture = faceFixture({ frontPng: png, backPng: Uint8Array.from(png), shiftedBackUv: true, sameMaterial: true });
+    expect(fixture.face.materialId).toBe(fixture.face.backMaterialId);
     expect(fixture.face.uvTransform).not.toBeNull(); expect(fixture.face.uvTransformBack).not.toBeNull();
     expect(fixture.face.uvTransformBack).not.toEqual(fixture.face.uvTransform);
     const scene = sceneFor(mode, fixture.bytes);
@@ -216,7 +218,7 @@ describe.each(MODES)("SK13/SK24 공개 %s appearance 보존", (mode) => {
     expectSide(scene, 1, fixture.front, png); expectSide(scene, -1, fixture.back, png, 0.25, 0.5);
   });
 
-  it("같은 RGB·UV·alpha라도 서로 다른 back image는 앞뒤 texture 참조를 보존한다", () => {
+  it("같은 UV·alpha라도 서로 다른 back image는 앞뒤 texture 참조를 보존한다", () => {
     const { a, b } = collisionPngs(), fixture = faceFixture({ frontPng: a, backPng: b });
     const scene = sceneFor(mode, fixture.bytes);
     expect(scene.textures).toHaveLength(2); expect(triangles(scene)).toHaveLength(2);
@@ -265,25 +267,33 @@ describe.each(MODES)("SK13/SK24 공개 %s appearance 보존", (mode) => {
     for (const texture of scene.textures) expect(texture.mimeType).toBe("image/png");
   });
 
-  it("다른 material handle이어도 image·UV·RGB·alpha가 완전히 같으면 불필요한 양면 기하·image 중복을 만들지 않는다", () => {
+  it("이름이 다른 동일 색·UV·alpha 재질은 양면을 분리하되 같은 이미지 바이트는 공유한다", () => {
     const png = rgbaPng([20, 40, 60, 255]);
     const fixture = faceFixture({ frontPng: png, backPng: Uint8Array.from(png) });
     expect(fixture.face.materialId).not.toBe(fixture.face.backMaterialId);
     expect(fixture.face.uvTransformBack).toEqual(fixture.face.uvTransform);
-    const scene = sceneFor(mode, fixture.bytes), all = triangles(scene);
-    expect(scene.textures).toHaveLength(1); expect(scene.materials).toHaveLength(1); expect(all).toHaveLength(1);
-    const only = all[0];
-    if (!only) throw new Error("동일 appearance의 실제 삼각형이 없습니다.");
-    const actual = appearance(scene, only.primitive);
-    expect(actual.doubleSided).toBe(true);
-    expect(actual.factor).toEqual([fixture.front.color.r / 255, fixture.front.color.g / 255,
-      fixture.front.color.b / 255, fixture.front.color.a / 255 * fixture.front.transparency]);
-    expect(scene.textures[actual.textureIndex]?.data).toEqual(png);
-    for (const index of only.vertices) {
-      const xInches = at(only.primitive.positions, index * 3) / 0.0254;
-      const yInches = -at(only.primitive.positions, index * 3 + 2) / 0.0254;
-      expect(at(only.primitive.uvs, index * 2)).toBeCloseTo(xInches / 10, 5);
-      expect(at(only.primitive.uvs, index * 2 + 1)).toBeCloseTo(yInches / 10, 5);
-    }
+    const scene = sceneFor(mode, fixture.bytes);
+    expect(scene.textures).toHaveLength(1);
+    expect(scene.materials).toHaveLength(2);
+    expect(triangles(scene)).toHaveLength(2);
+    expectSide(scene, 1, fixture.front, png);
+    expectSide(scene, -1, fixture.back, png);
+  });
+
+  it("단색의 glTF 색상은 선형광으로 한 번만 변환하고 alpha는 그대로 보존한다", () => {
+    const builder = create();
+    const paint = builder.addMaterial("midtones", [128, 64, 32, 255], 0.5);
+    builder.addFace(triangle(), { material: paint, backMaterial: paint });
+    const bytes = fileBuffer(builder.toBytes());
+    const glb = mode === "baked" ? toGLB(buildScene(bytes)) : toInstancedGLB(buildInstancedScene(bytes));
+    const { materials } = readGlbJson(glb);
+    expect(Array.isArray(materials)).toBe(true);
+    const material: unknown = Array.isArray(materials) ? materials[0] : null;
+    if (!record(material) || !record(material.pbrMetallicRoughness)) throw new Error("단색 glTF 재질이 없습니다.");
+    const factor: unknown = material.pbrMetallicRoughness.baseColorFactor;
+    expect(factor).toEqual([
+      expect.closeTo(0.2158605001, 8), expect.closeTo(0.0512694584, 8),
+      expect.closeTo(0.0144438436, 8), expect.closeTo(0.5, 8),
+    ]);
   });
 });

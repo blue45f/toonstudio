@@ -3,7 +3,7 @@
  * 원본 바이트를 돌려주는 경계로 대체하므로 native decode·pixel·GPU 성공의 근거는 아니다.
  */
 import { buildScene, create, parseSkp } from "openskp";
-import { DoubleSide, FrontSide, Mesh, MeshStandardMaterial } from "three";
+import { Color, DoubleSide, FrontSide, Mesh, MeshStandardMaterial, SRGBColorSpace } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -398,11 +398,17 @@ describe("공개 GLTFLoader embedded 이미지 소유권", () => {
     expect(originalFace.backMaterialId).toBeNull();
     const originalMaterial = originalFace.materialId === null ? undefined : parsed.materialsById.get(originalFace.materialId);
     if (!originalMaterial) throw new Error("원본 앞면 재질 누락");
-    const backMaterial = buildScene(skp).gltfMaterials.find((value) =>
+    // Match the product’s legacy unpainted-face policy, not OpenSKP’s new default.
+    const backMaterial = buildScene(skp, { unpaintedFaces: "tag" }).gltfMaterials.find((value) =>
       requiredRecord(requiredRecord(value).pbrMetallicRoughness).baseColorTexture === undefined);
     const backFactor = requiredArray(requiredRecord(requiredRecord(backMaterial).pbrMetallicRoughness).baseColorFactor).map((value) => {
       if (typeof value !== "number") throw new Error("원본 뒷면 색·alpha 누락"); return value;
     });
+    const [backR, backG, backB, backAlpha] = backFactor;
+    if (backR === undefined || backG === undefined || backB === undefined || backAlpha === undefined) {
+      throw new Error("원본 뒷면 RGBA 누락");
+    }
+    const backLinear = new Color().setRGB(backR, backG, backB, SRGBColorSpace).toArray();
     const outputs = await convertStudioBg3dModelFilesToGlb([new File([skp], "embedded.skp")], { executionBackend: "direct" });
     expect(outputs).toHaveLength(1); const output = outputs[0]; if (!output) throw new Error("최종 GLB 누락");
     const outputBytes = await output.arrayBuffer();
@@ -436,7 +442,8 @@ describe("공개 GLTFLoader embedded 이미지 소유권", () => {
       expect(Math.sign(abZ * acX - abX * acZ)).toBe(front ? 1 : -1);
       if (front) {
         expect(mat.map).not.toBeNull();
-        expect(mat.color.toArray()).toEqual([originalMaterial.color.r / 255, originalMaterial.color.g / 255, originalMaterial.color.b / 255]);
+        // An ordinary texture is its own base color; the SKP preview swatch must not darken it.
+        expect(mat.color.toArray()).toEqual([1, 1, 1]);
         expect(mat.opacity).toBeCloseTo(originalMaterial.color.a / 255 * originalMaterial.transparency, 6);
         const uv = mesh.geometry.getAttribute("uv"); if (!uv) throw new Error("최종 앞면 UV 누락");
         for (let index = 0; index < position.count; index += 1) {
@@ -444,9 +451,9 @@ describe("공개 GLTFLoader embedded 이미지 소유권", () => {
           expect(uv.getY(index)).toBeCloseTo(-position.getZ(index) / 0.0254, 5);
         }
       } else {
-        expect(mat.map).toBeNull(); expect(mat.color.toArray()).toEqual(backFactor.slice(0, 3));
-        const alpha = backFactor[3]; if (alpha === undefined) throw new Error("원본 뒷면 alpha 누락");
-        expect(mat.opacity).toBeCloseTo(alpha, 6);
+        expect(mat.map).toBeNull();
+        mat.color.toArray().forEach((channel, index) => expect(channel).toBeCloseTo(backLinear[index] ?? NaN, 6));
+        expect(mat.opacity).toBeCloseTo(backAlpha, 6);
       }
     }
     expect(sides.toSorted()).toEqual([-1, 1]);

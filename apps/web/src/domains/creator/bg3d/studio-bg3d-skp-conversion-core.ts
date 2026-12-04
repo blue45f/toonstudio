@@ -57,6 +57,7 @@ export interface OpenSkpProgressInfo {
 export interface OpenSkpBuildOptions {
   readonly respectEdgeVisibility?: boolean;
   readonly onProgress?: (info: OpenSkpProgressInfo) => void;
+  readonly unpaintedFaces?: "tag";
 }
 
 /** openskp 모듈의 최소 구조 계약 — 설치본의 실제 export 와 대조해 런타임에 검증한다. */
@@ -286,6 +287,8 @@ function buildSceneOrFail(
   try {
     scene = module.buildScene(source, {
       respectEdgeVisibility: true,
+      // 기존 원고의 미도색 면은 태그 색으로 유지한다. 실제로 칠한 앞뒷면은 따로 내보낸다.
+      unpaintedFaces: "tag",
       onProgress: (info) => {
         // openskp 는 VFF 최상위 레코드(tlv_walk)에서만 실제 총량을 알려 준다. 나머지는 미정(null)으로 둔다.
         const fraction = info.stage === "tlv_walk" && info.total > 0
@@ -360,7 +363,7 @@ function collectMetadataWarnings(outcome: MetadataOutcome): StudioBg3dSkpReportW
   }
   const summary = outcome.summary;
   if (summary && summary.hiddenInstanceCount > 0) {
-    warnings.push(createStudioBg3dSkpWarning("hidden-instances-included", "warning", {
+    warnings.push(createStudioBg3dSkpWarning("hidden-instances-excluded", "info", {
       count: summary.hiddenInstanceCount,
     }));
   }

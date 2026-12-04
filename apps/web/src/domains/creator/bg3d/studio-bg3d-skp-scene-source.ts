@@ -1,4 +1,4 @@
-import { parseStudioBg3dSkpSceneManifest } from "./studio-bg3d-skp-scene-manifest";
+import { STUDIO_BG3D_OPENSKP_VERSION, parseStudioBg3dSkpSceneManifest } from "./studio-bg3d-skp-scene-manifest";
 import { isStudioBg3dSkpUnit, studioBg3dSkpUnitScaleFactor } from "./studio-bg3d-skp-unit";
 
 import type { StudioBg3dSkpSceneManifest } from "./studio-bg3d-skp-scene-manifest";
@@ -8,10 +8,14 @@ export type StudioBg3dSkpSceneSourceReason =
   | "metadata-pass-size-limit" | "parser-unavailable" | "metadata-parse-failed"
   | "manifest-invalid-source" | "manifest-budget-exceeded";
 
+const LEGACY_GEOMETRY_AUTHORITY = "openskp-1.3.0/buildScene+toonstudio-unit-override";
+const CURRENT_GEOMETRY_AUTHORITY = `openskp-${STUDIO_BG3D_OPENSKP_VERSION}/buildScene+toonstudio-unit-override` as const;
+type GeometryAuthority = typeof LEGACY_GEOMETRY_AUTHORITY | typeof CURRENT_GEOMETRY_AUTHORITY;
+
 export type StudioBg3dSkpGeometryTransform =
   | {
     readonly status: "known";
-    readonly authority: "openskp-1.3.0/buildScene+toonstudio-unit-override";
+    readonly authority: GeometryAuthority;
     readonly sourceUnit: "inch";
     readonly sourceUpAxis: "z";
     readonly outputUnit: "meter";
@@ -43,11 +47,12 @@ export type StudioBg3dSkpSceneSourceParseResult =
 
 export function studioBg3dSkpGeometryTransform(
   appliedUnit: StudioBg3dSkpUnit = "inch", userSelectedUnit = false,
+  authority: GeometryAuthority = CURRENT_GEOMETRY_AUTHORITY,
 ): StudioBg3dSkpGeometryTransform {
   if (appliedUnit !== "inch" && !userSelectedUnit) throw new TypeError("studio-bg3d-skp:unit-override-not-selected");
   const unitScaleFactor = studioBg3dSkpUnitScaleFactor(appliedUnit);
   return {
-    status: "known", authority: "openskp-1.3.0/buildScene+toonstudio-unit-override",
+    status: "known", authority,
     sourceUnit: "inch", sourceUpAxis: "z", outputUnit: "meter", outputUpAxis: "y", axisMapping: "x,z,-y",
     appliedUnit, unitScaleFactor, userSelectedUnit, metersPerSourceUnit: 0.0254 * unitScaleFactor,
   };
@@ -68,7 +73,7 @@ export function applyStudioBg3dSkpSceneSourceUnit(
 ): StudioBg3dSkpSceneSource {
   if (source.geometryTransform.status === "unknown") return source;
   if (units.scaleFactor !== studioBg3dSkpUnitScaleFactor(units.appliedUnit)) throw new TypeError("studio-bg3d-skp:inconsistent-unit-authority");
-  return { ...source, geometryTransform: studioBg3dSkpGeometryTransform(units.appliedUnit, units.userSelected) };
+  return { ...source, geometryTransform: studioBg3dSkpGeometryTransform(units.appliedUnit, units.userSelected, source.geometryTransform.authority) };
 }
 
 function dataRecord(value: unknown): value is Record<string, unknown> {
@@ -96,11 +101,12 @@ function readTransform(value: unknown): StudioBg3dSkpGeometryTransform | null {
   if (value.status === "unknown") return fields(value, ["status", "reason"]) && value.reason === "legacy-not-recorded"
     ? { status: "unknown", reason: "legacy-not-recorded" } : null;
   if (!fields(value, ["status", "authority", "sourceUnit", "sourceUpAxis", "outputUnit", "outputUpAxis", "axisMapping", "appliedUnit", "unitScaleFactor", "userSelectedUnit", "metersPerSourceUnit"])
-    || value.status !== "known" || value.authority !== "openskp-1.3.0/buildScene+toonstudio-unit-override"
+    || value.status !== "known"
+    || (value.authority !== LEGACY_GEOMETRY_AUTHORITY && value.authority !== CURRENT_GEOMETRY_AUTHORITY)
     || value.sourceUnit !== "inch" || value.sourceUpAxis !== "z" || value.outputUnit !== "meter" || value.outputUpAxis !== "y"
     || value.axisMapping !== "x,z,-y" || !isStudioBg3dSkpUnit(value.appliedUnit) || typeof value.userSelectedUnit !== "boolean") return null;
   if (value.appliedUnit !== "inch" && !value.userSelectedUnit) return null;
-  const transform = studioBg3dSkpGeometryTransform(value.appliedUnit, value.userSelectedUnit);
+  const transform = studioBg3dSkpGeometryTransform(value.appliedUnit, value.userSelectedUnit, value.authority);
   return transform.status === "known" && value.unitScaleFactor === transform.unitScaleFactor && value.metersPerSourceUnit === transform.metersPerSourceUnit
     ? transform : null;
 }

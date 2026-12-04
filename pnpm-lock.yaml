@@ -84,7 +84,6 @@ patchedDependencies:
   manifold-3d@3.5.1: 53990fc6cbf1cc1a3839a32a88a8a1d4b76e28d2699332b21e2afeca78e466ad
   minimatch@3.1.5: aca1d8399af2982e5768804674be5b9e960aca1163ca31ae6516db8e30699822
   node-gyp@12.4.0: d58f9c76edac5db5937ba13516be3354657dca43ee3f027b021ac789ab0b3056
-  openskp@1.3.0: 68b4e19d0b31d0fad5f13ae1e86d54b0e45a31ddc749fee45735a5dd5b01ddf1
   p5.brush@2.2.1: 6b307bc36f52c10edfb448c81f93799eeba30e77015abf4031960ce9907a78cb
 
 importers:
@@ -311,8 +310,8 @@ importers:
         specifier: 1.1.1
         version: 1.1.1
       openskp:
-        specifier: 1.3.0
-        version: 1.3.0(patch_hash=68b4e19d0b31d0fad5f13ae1e86d54b0e45a31ddc749fee45735a5dd5b01ddf1)
+        specifier: 1.8.0
+        version: 1.8.0
       p5.brush:
         specifier: 2.2.1
         version: 2.2.1(patch_hash=6b307bc36f52c10edfb448c81f93799eeba30e77015abf4031960ce9907a78cb)(p5@2.3.1(typescript@6.0.3))
@@ -7996,9 +7995,9 @@ packages:
   opencascade.js@1.1.1:
     resolution: {integrity: sha512-lw6/vOl86+CkJ8d3V01mlbGAC0A49gc1HbwGcqGeKjk5SGRLiF15jyUuA8aYEvizcPNTu4Ta4A+Ut2DJgsa7AQ==}
 
-  openskp@1.3.0:
-    resolution: {integrity: sha512-YSQPGVzBOSEbAgIWA+oOUMyKzcuUCLoDzRis8sF7VPa2SM9PcZyt11YyRH84VDOSSL8TPtqJaEAF12wFNkxAWw==}
-    engines: {node: '>=20'}
+  openskp@1.8.0:
+    resolution: {integrity: sha512-ALBGwRR4D0gxjn8ymAjYsRFjWtBzazhThvUaT19UMSGhtEfq1v7EK7JXRAEovEOVkiEkMWDXtocbVHIgQ+Ysmw==}
+    engines: {node: '>=22.12.0'}
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -16991,7 +16990,7 @@ snapshots:
 
   opencascade.js@1.1.1: {}
 
-  openskp@1.3.0(patch_hash=68b4e19d0b31d0fad5f13ae1e86d54b0e45a31ddc749fee45735a5dd5b01ddf1):
+  openskp@1.8.0:
     dependencies:
       earcut: 3.2.3
       fflate: 0.8.3
