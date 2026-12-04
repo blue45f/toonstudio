@@ -92,6 +92,12 @@ function nowMs(): number {
   return globalThis.performance?.now?.() ?? 0;
 }
 
+/** 기본 비활성인 CPU 베이크 진단을 수동으로 시작한다. 렌더 평면은 수집하지 않는다. */
+export async function beginStudioWetPaperHostTiming(sampleLimit?: number) {
+  const diagnostics = await import("./studio-wet-paper-runtime");
+  return diagnostics.beginStudioWetPaperBakeTiming(nowMs, sampleLimit);
+}
+
 /** dab별 정확한 수치 스냅숏(해시 충돌은 이 배열 비교로 걸러진다). */
 function computeSignature(dabs: readonly WetPaperInputDab[]): Float64Array {
   const signature = new Float64Array(dabs.length * SIGNATURE_FIELDS_PER_DAB);
@@ -394,20 +400,28 @@ function scheduleSlice(): void {
 
 /** 솔버 작업 한 단위(시드 또는 한 스텝 또는 마감). 이 작업이 끝났으면 true. */
 function advanceSolveJob(loaded: WetPaperRuntime, job: PendingSolveJob, ready: Set<() => void>): boolean {
+  const timing = loaded.getStudioWetPaperBakeTiming();
   if (!job.seeded) {
+    const started = timing?.start("seed");
     const settings = loaded.normalizeStudioWetPaperBakeSettings(job.request);
     // 갈필 강모 지도는 처음 만들 때 수십 ms 가 걸려 한 단위씩 나눠 만든다(결과 바이트는 같다).
-    if (settings && settings.program.dryBrush > 0 && !loaded.advanceWetPaperBristleFieldBuild()) return false;
+    if (settings && settings.program.dryBrush > 0 && !loaded.advanceWetPaperBristleFieldBuild()) {
+      timing?.finish("seed", started);
+      return false;
+    }
     job.solve = settings ? loaded.createWetPaperSolve(job.dabs, settings) : null;
     job.seeded = true;
+    timing?.finish("seed", started);
     if (job.solve) return false;
   }
   if (job.solve && job.solve.state.stepIndex < job.solve.steps) {
-    loaded.advanceWetPaperSolve(job.solve, 1);
+    loaded.advanceWetPaperSolve(job.solve, 1, timing);
     return false;
   }
+  const finishing = timing?.start("finish");
   solveJobs.delete(job.key);
   const entry = storeEntry(job.key, job.signature, job.solve ? loaded.finishWetPaperSolve(job.solve) : null);
+  timing?.finish("finish", finishing);
   // 하드 상한으로 보관하지 못했으면 알리지 않는다(다시 그려도 같은 거절이라 헛돈다 — 베이스 워시 유지).
   if (!entry) return true;
   if (entry.result) {
@@ -435,21 +449,28 @@ function enqueueSolvedComposites(job: PendingSolveJob, entry: WetPaperBakeCacheE
 
 /** 합성 작업 한 단위(시작 또는 몇 행 또는 캔버스 마감). 이 작업이 끝났으면 true. */
 function advanceCompositeJob(loaded: WetPaperRuntime, job: PendingCompositeJob, ready: Set<() => void>): boolean {
+  const timing = loaded.getStudioWetPaperBakeTiming();
   if (!job.started) {
+    const started = timing?.start("composite");
     job.started = true;
     job.raster = job.entry.result ? loaded.createStudioWetPaperRasterJob(job.entry.result, job.color) : null;
+    timing?.finish("composite", started);
     if (job.raster) return false;
   } else if (job.raster && job.raster.nextRow < job.raster.raster.height) {
     const rows = Math.max(1, Math.floor(WET_PAPER_COMPOSITE_PIXELS_PER_UNIT / Math.max(1, job.raster.raster.width)));
+    const started = timing?.start("composite");
     loaded.advanceStudioWetPaperRasterJob(job.raster, rows);
+    timing?.finish("composite", started);
     return false;
   }
   compositeJobs.delete(job.key);
   // 합성하는 사이 결과가 LRU에서 밀려났으면 래스터를 보관하지 않는다(다시 요청하면 처음부터 다시 굽는다).
   // 하드 상한으로 보관하지 못했으면 알리지 않는다(다시 그려도 같은 거절이라 헛돈다).
-  if (bakeCache.get(job.entryKey) === job.entry
-    && !storeRaster(job.entryKey, job.entry, job.color, job.raster ? createStudioWetPaperCanvasBake(job.raster.raster) : null)) {
-    return true;
+  if (bakeCache.get(job.entryKey) === job.entry) {
+    const started = timing?.start("publication");
+    const stored = storeRaster(job.entryKey, job.entry, job.color, job.raster ? createStudioWetPaperCanvasBake(job.raster.raster) : null);
+    timing?.finish("publication", started);
+    if (!stored) return true;
   }
   for (const listener of job.listeners) ready.add(listener);
   return true;
