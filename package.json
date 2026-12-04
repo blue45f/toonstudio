@@ -349,7 +349,7 @@
     "verify:studio-service-worker": "tsx scripts/verify-studio-service-worker.mts",
     "verify:studio-space-board:browser": "tsx scripts/verify-studio-space-board.mts",
     "verify:studio-space-poll:browser": "tsx scripts/verify-studio-space-poll.mts",
-    "verify:studio-thorvg-browser": "THORVG_BROWSER_PROBE=1 vitest run packages/studio-engine-thorvg/src/browser-probe.test.ts --pool=threads --maxWorkers=1",
+    "verify:studio-thorvg-browser": "node scripts/materialize-thorvg-wasm.mjs && THORVG_BROWSER_PROBE=1 vitest run packages/studio-engine-thorvg/src/browser-probe.test.ts --pool=threads --maxWorkers=1",
     "verify:studio-ux-task-benchmark": "tsx scripts/verify-studio-ux-task-benchmark.mts",
     "verify:studio-vello-candidate": "tsx scripts/verify-studio-vello-candidate.mts",
     "verify:studio-virtual-art": "node scripts/verify-virtual-studio-art-manifest.mjs && node scripts/verify-virtual-studio-v3-art.mjs && node scripts/verify-virtual-studio-v4-art.mjs && node scripts/verify-virtual-studio-v5-art.mjs && node scripts/verify-virtual-studio-living-town-v6.mjs && node scripts/verify-virtual-studio-imagegen25-v7.mjs && node scripts/verify-virtual-studio-world-v2-art.mjs",
