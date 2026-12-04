@@ -59,8 +59,9 @@ describe("auth session cookie parser", () => {
     )).toBe("trusted");
   });
 
-  it("세션 발급은 서명 토큰을 강화된 쿠키 옵션 그대로 내보낸다", () => {
+  it("세션 발급은 암호화한 토큰에 기존 강화된 쿠키 옵션을 적용한다", () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("AUTH_SESSION_SECRET", "synthetic-cookie-fixture-secret-at-least-32");
     const cookie = vi.fn();
     applyAuthSessionCookie(
       { cookie } as unknown as Response,
@@ -69,7 +70,7 @@ describe("auth session cookie parser", () => {
     expect(cookie).toHaveBeenCalledTimes(1);
     expect(cookie).toHaveBeenCalledWith(
       "__Host-toonstudio-auth-session",
-      "header.payload.signature",
+      expect.stringMatching(/^enc1\./u),
       resolveSessionCookieOptions(),
     );
   });
@@ -80,5 +81,28 @@ describe("auth session cookie parser", () => {
     expect(resolveSessionCookieOptions()).toMatchObject({ secure: false, path: "/" });
     expect(resolveSessionCookieValue(`${AUTH_SESSION_COOKIE_NAME}=local`)).toBe("local");
     expect(resolveSessionCookieValue("__Host-toonstudio-auth-session=other")).toBeNull();
+  });
+});
+
+describe("encrypted auth cookie", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("roundtrips issued claims across independent reads, keeps legacy expiry, and isolates the Apple bridge", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("AUTH_SESSION_SECRET", "synthetic-cookie-fixture-secret-at-least-32");
+    const { decryptSessionCookieToken, encryptSessionCookieToken, signSession, verifySessionToken } =
+      await import("./server/session");
+    const now = 1_800_000_000_000;
+    const jwt = signSession("fictional-artist", 3, now);
+    const issued = encryptSessionCookieToken(jwt);
+    expect(issued).not.toContain(jwt.split(".")[1]);
+    expect(encryptSessionCookieToken(jwt)).not.toBe(issued);
+    const header = (value: string) => `${resolveSessionCookieName()}=${value}`;
+    expect(verifySessionToken(resolveSessionCookieValue(header(issued)), now)).toEqual(verifySessionToken(jwt, now));
+    expect(verifySessionToken(resolveSessionCookieValue(header(jwt)), now)).toMatchObject({ sessionVersion: 3 });
+    expect(verifySessionToken(resolveSessionCookieValue(header(issued)), now + 31 * 86_400_000)).toBeNull();
+    expect(decryptSessionCookieToken(issued, "apple-link")).toBeNull();
+    expect(decryptSessionCookieToken(encryptSessionCookieToken(jwt, "apple-link"), "apple-link")).toBe(jwt);
+    expect(decryptSessionCookieToken(issued + ".")).toBeNull();
   });
 });
