@@ -12,23 +12,16 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { materializeThorvgWasm } from "./materialize-thorvg-wasm.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PKG_DIR = join(ROOT, "crates", "studio-engine-vello", "pkg");
 // V12 lane 2 (ADR-0011): separate GPU artifact built with
 // `wasm-pack build --target web --release --out-dir pkg-gpu -- --features hybrid,lottie,svg`.
 const PKG_GPU_DIR = join(ROOT, "crates", "studio-engine-vello", "pkg-gpu");
-// V14 E13: bounded ThorVG WebCanvas specialist provider. The vendored WASM
-// is copied byte-for-byte from @thorvg/webcanvas@1.1.4 and hash-pinned.
-const THORVG_WASM_DIR = join(
-  ROOT,
-  "packages",
-  "studio-engine-thorvg",
-  "wasm",
-);
 // V12 lane 11 (ADR-0011): pinned libmypaint v1.6.1 emcc build (MyPaint
 // reference parity lane) — artifacts + bridge sources are hash-pinned.
 const LIBMYPAINT_DIR = join(
@@ -93,24 +86,11 @@ verifyPkgIntegrity(
   "rebuild via `wasm-pack build --target web --release --out-dir pkg-gpu -- --features hybrid,lottie,svg` " +
     "(then re-apply the eslint-disable banner per docs/engines/vello-baseline.md §2) and refresh INTEGRITY.sha256",
 );
-verifyPkgIntegrity(
-  THORVG_WASM_DIR,
-  "thorvg-webcanvas",
-  "copy thorvg.wasm from @thorvg/webcanvas@1.1.4 and refresh INTEGRITY.sha256",
-);
-
-const thorvgRequire = createRequire(join(THORVG_WASM_DIR, "..", "package.json"));
-const thorvgDist = dirname(thorvgRequire.resolve("@thorvg/webcanvas"));
-const thorvgPackage = JSON.parse(readFileSync(join(thorvgDist, "..", "package.json"), "utf8"));
-const thorvgExpectedVersion = JSON.parse(
-  readFileSync(join(THORVG_WASM_DIR, "..", "package.json"), "utf8"),
-).dependencies["@thorvg/webcanvas"];
-if (thorvgPackage.version !== thorvgExpectedVersion) {
-  fail("ThorVG installed JS version differs from the pinned package dependency");
-}
-if (!readFileSync(join(THORVG_WASM_DIR, "thorvg.wasm"))
-  .equals(readFileSync(join(thorvgDist, "thorvg.wasm")))) {
-  fail("ThorVG vendored WASM differs from the installed @thorvg/webcanvas package");
+try {
+  materializeThorvgWasm({ checkOnly: true });
+  console.log("thorvg-webcanvas wasm integrity: OK");
+} catch (error) {
+  fail(error.message);
 }
 
 verifyPkgIntegrity(
