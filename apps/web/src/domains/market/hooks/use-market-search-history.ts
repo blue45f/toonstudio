@@ -11,7 +11,7 @@ import {
 export const MARKET_SEARCH_HISTORY_STORAGE_KEY = "toonspectrum:market:search-history:v1";
 export const MARKET_SEARCH_HISTORY_EVENT = "toonspectrum:market:search-history-changed";
 const MAX_RECENT_SEARCHES = 10;
-const MAX_SAVED_PRESETS = 8;
+export const MARKET_MAX_SAVED_PRESETS = 10;
 
 export interface MarketSavedFilterPreset {
   readonly id: string;
@@ -60,7 +60,7 @@ function parseSearchHistoryPayload(raw: unknown): SearchHistoryPayload {
           ? candidate.savedAt
           : new Date().toISOString(),
       });
-      if (savedPresets.length >= MAX_SAVED_PRESETS) break;
+      if (savedPresets.length >= MARKET_MAX_SAVED_PRESETS) break;
     }
   }
 
@@ -78,6 +78,12 @@ export function buildMarketQuerySearchParams(values: MarketBrowseQueryValues): U
   if (values.engine) params.set("engine", values.engine);
   if (values.commercial !== undefined) params.set("commercial", String(values.commercial));
   if (values.origin) params.set("origin", values.origin);
+  if (values.excludeTerms && values.excludeTerms.length > 0) {
+    params.set("exclude", values.excludeTerms.join(","));
+  }
+  if (values.hideAcquired !== undefined) {
+    params.set("hideAcquired", String(values.hideAcquired));
+  }
   if (values.sort) params.set("sort", values.sort);
   return params;
 }
@@ -220,7 +226,7 @@ export function useMarketSearchHistory() {
       savedPresets: [
         preset,
         ...current.savedPresets.filter((item) => item.name !== trimmedName),
-      ].slice(0, MAX_SAVED_PRESETS),
+      ].slice(0, MARKET_MAX_SAVED_PRESETS),
     };
     if (
       !writeScopedMarketJson(

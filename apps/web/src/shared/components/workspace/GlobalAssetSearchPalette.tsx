@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Bookmark,
   Box,
   Brush,
   CornerDownLeft,
@@ -22,8 +23,13 @@ import {
   GLOBAL_ASSET_CATALOG,
   GLOBAL_ASSET_QUICK_HUBS,
   filterGlobalAssetCatalog,
+  readPinnedGlobalAssetIds,
+  readRecentGlobalAssetIds,
+  recordRecentGlobalAssetId,
+  togglePinnedGlobalAssetId,
   type GlobalAssetCatalogEntry,
   type GlobalAssetCategory,
+  type GlobalAssetGenreFilter,
 } from "./global-asset-search-index";
 import "./global-asset-search-palette.css";
 
@@ -47,6 +53,16 @@ const CATEGORY_TABS: readonly { readonly id: GlobalAssetCategory; readonly label
     { id: "sfx", labelKo: "효과음", labelEn: "SFX" },
   ]);
 
+const GENRE_TABS: readonly { readonly id: GlobalAssetGenreFilter; readonly labelKo: string; readonly labelEn: string }[] =
+  Object.freeze([
+    { id: "all", labelKo: "전체 장르", labelEn: "All Genres" },
+    { id: "로판", labelKo: "로판", labelEn: "Rofan" },
+    { id: "서울·현대", labelKo: "서울·현대", labelEn: "Seoul / Modern" },
+    { id: "무협", labelKo: "무협", labelEn: "Wuxia" },
+    { id: "학원·일상", labelKo: "학원·일상", labelEn: "School / Slice" },
+    { id: "공용", labelKo: "공용", labelEn: "Common" },
+  ]);
+
 function CategoryGlyph({ category }: { readonly category: GlobalAssetCatalogEntry["category"] }) {
   switch (category) {
     case "3d-hero": return <Box size={15} strokeWidth={1.8} aria-hidden="true" />;
@@ -58,10 +74,6 @@ function CategoryGlyph({ category }: { readonly category: GlobalAssetCatalogEntr
   }
 }
 
-/**
- * 어느 페이지에서든 ⌘⇧K / Ctrl+Shift+K 또는 런처 버튼으로 여는
- * ToonStudio 전역 통합 소재 검색 커맨드 팔레트.
- */
 export function GlobalAssetSearchPalette({
   open,
   onClose,
@@ -80,17 +92,31 @@ export function GlobalAssetSearchPalette({
 
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<GlobalAssetCategory>("all");
+  const [genre, setGenre] = useState<GlobalAssetGenreFilter>("all");
   const [freeCommercialOnly, setFreeCommercialOnly] = useState(false);
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [pinnedIds, setPinnedIds] = useState<readonly string[]>(() => readPinnedGlobalAssetIds());
+  const [recentIds, setRecentIds] = useState<readonly string[]>(() => readRecentGlobalAssetIds());
   const [activeIndex, setActiveIndex] = useState(0);
 
   const results = useMemo(
-    () => filterGlobalAssetCatalog(GLOBAL_ASSET_CATALOG, { query, category, freeCommercialOnly }),
-    [query, category, freeCommercialOnly],
+    () =>
+      filterGlobalAssetCatalog(GLOBAL_ASSET_CATALOG, {
+        query,
+        category,
+        genre,
+        freeCommercialOnly,
+        pinnedOnly,
+        pinnedIds,
+        recentIds,
+      }),
+    [query, category, genre, freeCommercialOnly, pinnedOnly, pinnedIds, recentIds],
   );
   const clampedActiveIndex = results.length === 0 ? -1 : Math.min(activeIndex, results.length - 1);
 
   const handleOpenDestination = useCallback(
     (asset: GlobalAssetCatalogEntry, targetHref: string) => {
+      setRecentIds(recordRecentGlobalAssetId(asset.id));
       onSelectAsset?.(asset, targetHref);
       onClose();
       navigate(targetHref);
@@ -98,7 +124,10 @@ export function GlobalAssetSearchPalette({
     [navigate, onClose, onSelectAsset],
   );
 
-  // 단독 마운트 단축키 지원 (⌘⇧K / Ctrl+Shift+K) 및 열림 상태 Escape 닫기
+  const handleTogglePin = useCallback((assetId: string) => {
+    setPinnedIds(togglePinnedGlobalAssetId(assetId));
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (open && event.key === "Escape") {
@@ -119,6 +148,8 @@ export function GlobalAssetSearchPalette({
 
   useEffect(() => {
     if (!open) return undefined;
+    setPinnedIds(readPinnedGlobalAssetIds());
+    setRecentIds(readRecentGlobalAssetIds());
     const rafId = window.requestAnimationFrame(() => inputRef.current?.focus());
     return () => window.cancelAnimationFrame(rafId);
   }, [open]);
@@ -128,6 +159,9 @@ export function GlobalAssetSearchPalette({
   const activeItem = clampedActiveIndex >= 0 ? results[clampedActiveIndex] : undefined;
 
   const handleNavigationKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.nativeEvent.isComposing) {
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       onClose();
@@ -182,10 +216,10 @@ export function GlobalAssetSearchPalette({
             aria-expanded="true"
             aria-controls={listboxId}
             aria-activedescendant={activeItem ? `ts-cmdk-opt-${activeItem.id}` : undefined}
-            aria-label={bt("소재 검색어 입력 (초성·한영 지원)", "Search assets by Korean, Choseong or English")}
+            aria-label={bt("소재 검색어 입력 (초성·한영·-제외어 지원)", "Search assets by Korean, Choseong, English or -exclude")}
             placeholder={bt(
-              "3D 배경·로판·서울·무협·브러시·효과음 검색 (예: ㄹㅍ, ㅅㅇ, G펜, 3D)",
-              "Search 3D scenes, Rofan, Seoul, Wuxia, brushes, SFX...",
+              "3D 배경·로판·서울·무협·브러시·효과음 검색 (예: ㄹㅍ, 궁전, -효과음)",
+              "Search 3D scenes, Rofan, Seoul, Wuxia, brushes, -sfx...",
             )}
             className="ts-cmdk-input"
             value={query}
@@ -219,19 +253,55 @@ export function GlobalAssetSearchPalette({
             ))}
           </div>
 
-          <button
-            type="button"
-            className="ts-cmdk-chip"
-            data-license-toggle="true"
-            aria-pressed={freeCommercialOnly}
-            onClick={() => {
-              setFreeCommercialOnly((prev) => !prev);
-              setActiveIndex(0);
-            }}
-          >
-            <ShieldCheck size={15} strokeWidth={1.9} aria-hidden="true" />
-            <span>{bt("상업 무료·CC0만", "Commercial Free / CC0 only")}</span>
-          </button>
+          <div className="ts-cmdk-chip-row">
+            <button
+              type="button"
+              className="ts-cmdk-chip"
+              data-pinned-toggle="true"
+              aria-pressed={pinnedOnly}
+              onClick={() => {
+                setPinnedOnly((prev) => !prev);
+                setActiveIndex(0);
+              }}
+            >
+              <Bookmark size={14} strokeWidth={1.9} aria-hidden="true" />
+              <span>{bt(`즐겨찾기 (${pinnedIds.length})`, `Pinned (${pinnedIds.length})`)}</span>
+            </button>
+
+            <button
+              type="button"
+              className="ts-cmdk-chip"
+              data-license-toggle="true"
+              aria-pressed={freeCommercialOnly}
+              onClick={() => {
+                setFreeCommercialOnly((prev) => !prev);
+                setActiveIndex(0);
+              }}
+            >
+              <ShieldCheck size={15} strokeWidth={1.9} aria-hidden="true" />
+              <span>{bt("상업 무료·CC0만", "Commercial Free / CC0 only")}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="ts-cmdk-filters" role="group" aria-label={bt("장르 필터", "Genre filter")}>
+          <div className="ts-cmdk-chip-row">
+            {GENRE_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className="ts-cmdk-chip"
+                data-genre-chip={tab.id}
+                aria-pressed={genre === tab.id}
+                onClick={() => {
+                  setGenre(tab.id);
+                  setActiveIndex(0);
+                }}
+              >
+                {isKo ? tab.labelKo : tab.labelEn}
+              </button>
+            ))}
+          </div>
         </div>
 
         <nav className="ts-cmdk-hub-bar" aria-label={bt("소재 핵심 허브 바로 열기", "Quick open asset hubs")}>
@@ -253,6 +323,8 @@ export function GlobalAssetSearchPalette({
           ) : (
             results.map((asset, index) => {
               const isActive = index === clampedActiveIndex;
+              const isPinned = pinnedIds.includes(asset.id);
+              const isRecent = recentIds.includes(asset.id);
               return (
                 <div
                   key={asset.id}
@@ -277,11 +349,33 @@ export function GlobalAssetSearchPalette({
                       </span>
                       <span className="ts-cmdk-badge" data-tone="genre">{asset.genre}</span>
                       <span className="ts-cmdk-badge" data-tone="format">{asset.formatLabel}</span>
+                      {isRecent ? (
+                        <span className="ts-cmdk-badge" data-tone="genre">
+                          {bt("최근 사용", "Recent")}
+                        </span>
+                      ) : null}
                     </div>
                     <p className="ts-cmdk-item-sub">{isKo ? asset.subtitleKo : asset.subtitleEn}</p>
                   </div>
 
                   <div className="ts-cmdk-item-actions">
+                    <button
+                      type="button"
+                      className="ts-cmdk-action-btn"
+                      aria-pressed={isPinned}
+                      aria-label={
+                        isPinned
+                          ? bt(`${asset.titleKo} 즐겨찾기 해제`, `Unpin ${asset.titleEn}`)
+                          : bt(`${asset.titleKo} 즐겨찾기 고정`, `Pin ${asset.titleEn}`)
+                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleTogglePin(asset.id);
+                      }}
+                    >
+                      <Bookmark size={13} strokeWidth={1.9} aria-hidden="true" />
+                      <span>{isPinned ? bt("고정됨", "Pinned") : bt("핀", "Pin")}</span>
+                    </button>
                     <button
                       type="button"
                       className="ts-cmdk-action-btn"
