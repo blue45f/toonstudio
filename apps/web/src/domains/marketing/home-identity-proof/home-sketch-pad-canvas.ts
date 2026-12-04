@@ -74,9 +74,11 @@ export function renderStrokesToCanvas(
   context.lineWidth = 1;
   context.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-  context.lineWidth = 3;
+  context.lineWidth = 3.2;
   context.lineCap = "round";
   context.lineJoin = "round";
+
+  const supportsQuadratic = typeof context.quadraticCurveTo === "function";
 
   const drawPath = (points: readonly SketchPoint[], pigment: SketchPigmentId) => {
     if (points.length === 0) return;
@@ -87,6 +89,21 @@ export function renderStrokesToCanvas(
     context.moveTo(first.x * canvas.width, first.y * canvas.height);
     if (points.length === 1) {
       context.lineTo(first.x * canvas.width + 0.5, first.y * canvas.height + 0.5);
+    } else if (supportsQuadratic && points.length >= 3) {
+      for (let index = 1; index < points.length - 1; index += 1) {
+        const current = points[index];
+        const next = points[index + 1];
+        if (!current || !next) continue;
+        const cx = current.x * canvas.width;
+        const cy = current.y * canvas.height;
+        const midX = (cx + next.x * canvas.width) * 0.5;
+        const midY = (cy + next.y * canvas.height) * 0.5;
+        context.quadraticCurveTo(cx, cy, midX, midY);
+      }
+      const last = points[points.length - 1];
+      if (last) {
+        context.lineTo(last.x * canvas.width, last.y * canvas.height);
+      }
     } else {
       for (let index = 1; index < points.length; index += 1) {
         const point = points[index];

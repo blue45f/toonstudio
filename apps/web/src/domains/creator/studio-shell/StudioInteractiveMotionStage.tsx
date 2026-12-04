@@ -15,7 +15,15 @@ import {
 import { Player, type PlayerRef } from "@remotion/player";
 import { Box, CheckCircle2, Pause, PenLine, Play } from "lucide-react";
 import type { AnyZodObject } from "remotion";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import {
@@ -54,7 +62,9 @@ export function StudioInteractiveMotionStage({
   useBilingualI18nRevision();
   const bt = (ko: string, en: string): string =>
     translateBilingualValueForLocale(locale, "StudioInteractiveMotionStage", ko, en);
+  const baseId = useId();
   const playerRef = useRef<PlayerRef>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [reducedMotion, setReducedMotion] = useState<boolean>(prefersReducedMotionNow);
   const [activeIndex, setActiveIndex] = useState<0 | 1 | 2>(0);
   const [liveMotionActive, setLiveMotionActive] = useState<boolean>(false);
@@ -123,6 +133,28 @@ export function StudioInteractiveMotionStage({
     [liveMotionActive, playerFailed],
   );
 
+  const handleTabKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
+      const count = ATELIER_FLOW_STAGES.length;
+      let next: number | null = null;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        next = (activeIndex + 1) % count;
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        next = (activeIndex - 1 + count) % count;
+      } else if (event.key === "Home") {
+        next = 0;
+      } else if (event.key === "End") {
+        next = count - 1;
+      }
+      if (next === null) return;
+      event.preventDefault();
+      const clamped = next as 0 | 1 | 2;
+      selectStage(clamped);
+      tabRefs.current[clamped]?.focus();
+    },
+    [activeIndex, selectStage],
+  );
+
   const togglePlayback = useCallback(() => {
     if (reducedMotion || playerFailed) return;
     if (!liveMotionActive) {
@@ -143,6 +175,8 @@ export function StudioInteractiveMotionStage({
 
   const activeStage = ATELIER_FLOW_STAGES[activeIndex];
   const showRemotionPlayer = liveMotionActive && !reducedMotion && !playerFailed;
+  const panelId = `${baseId}-panel`;
+  const activeTabId = `${baseId}-tab-${activeStage.id}`;
 
   return (
     <section
@@ -156,19 +190,28 @@ export function StudioInteractiveMotionStage({
         <div
           className="sims-tabs"
           role="tablist"
+          aria-orientation="horizontal"
           aria-label={bt("창작 공정 미리보기 단계", "Creation workflow preview stages")}
         >
           {ATELIER_FLOW_STAGES.map((stage, idx) => {
             const Icon = STAGE_ICONS[stage.id];
             const selected = idx === activeIndex;
             const stageIdx = idx as 0 | 1 | 2;
+            const tabId = `${baseId}-tab-${stage.id}`;
             return (
               <button
                 key={stage.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                id={tabId}
                 type="button"
                 role="tab"
+                tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
+                aria-controls={panelId}
                 data-stage-tab={stage.id}
+                onKeyDown={handleTabKeyDown}
                 onClick={() => selectStage(stageIdx)}
                 className="sims-tab fx-press min-h-11"
               >
@@ -190,7 +233,7 @@ export function StudioInteractiveMotionStage({
                 ? bt("모션 릴 일시정지", "Pause motion reel")
                 : bt("Remotion 모션 릴 재생", "Play Remotion motion reel")
             }
-            className="sims-play-btn fx-press min-h-11"
+            className="sims-play-btn fx-sheen fx-press min-h-11"
           >
             {playing ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
             <span>{playing ? bt("일시정지", "Pause") : bt("모션 재생", "Play Motion")}</span>
@@ -198,7 +241,21 @@ export function StudioInteractiveMotionStage({
         ) : null}
       </div>
 
+      <div className="sims-progress-rail" aria-hidden="true">
+        {ATELIER_FLOW_STAGES.map((stage, idx) => (
+          <span
+            key={stage.id}
+            className="sims-progress-segment"
+            data-segment-state={idx < activeIndex ? "done" : idx === activeIndex ? "active" : "idle"}
+            data-segment-stage={stage.id}
+          />
+        ))}
+      </div>
+
       <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={activeTabId}
         ref={tilt.ref}
         {...tilt.handlers}
         className="sims-viewport atelier-stage-3d"
@@ -252,6 +309,9 @@ export function StudioInteractiveMotionStage({
                   loading="lazy"
                   decoding="async"
                 />
+                <span className="sims-diorama-hud" aria-hidden="true">
+                  {activeStage.hudTag[locale]}
+                </span>
               </div>
               <div className="sims-diorama-sub atelier-depth-front">
                 <img

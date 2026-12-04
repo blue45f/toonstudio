@@ -30,6 +30,7 @@ export interface AtelierFlowStageSpec {
   readonly emblemSrc: string;
   readonly badge: Readonly<Record<AtelierFlowLocale, string>>;
   readonly title: Readonly<Record<AtelierFlowLocale, string>>;
+  readonly hudTag: Readonly<Record<AtelierFlowLocale, string>>;
   readonly chips: readonly [
     Readonly<Record<AtelierFlowLocale, string>>,
     Readonly<Record<AtelierFlowLocale, string>>,
@@ -54,6 +55,7 @@ export const ATELIER_FLOW_STAGES: readonly [
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-studio.webp",
     badge: { ko: "2D 작화 · 채색", en: "2D Ink & Color" },
     title: { ko: "필압 펜·말풍선으로 바로 첫 컷", en: "Draw & letter your first cut" },
+    hudTag: { ko: "필압 1,024단 · 스마트 말풍선", en: "1,024-Level Ink · Smart Balloon" },
     chips: [
       { ko: "필압 브러시", en: "Pressure Brush" },
       { ko: "스마트 말풍선", en: "Smart Balloon" },
@@ -72,6 +74,7 @@ export const ATELIER_FLOW_STAGES: readonly [
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-bg3d-stage.webp",
     badge: { ko: "3D 구도 · 라이브 선화", en: "3D Stage & Live Ink" },
     title: { ko: "3D 공간 돌리고 1초 선화 추출", en: "Orbit 3D sets & bake crisp lines" },
+    hudTag: { ko: "FOV 38° · 실시간 선화 변환", en: "FOV 38° · Live Ink Bake" },
     chips: [
       { ko: "공간 배치", en: "Set Blocking" },
       { ko: "캐릭터 포즈", en: "Pose Rig" },
@@ -90,6 +93,7 @@ export const ATELIER_FLOW_STAGES: readonly [
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-production.webp",
     badge: { ko: "검수 · 원클릭 출고", en: "Review & Export" },
     title: { ko: "모바일 가독성 확인 후 바로 출고", en: "Verify mobile scroll & export" },
+    hudTag: { ko: "800×1280px · 출고 규격 통과", en: "800×1280px · Preflight Ready" },
     chips: [
       { ko: "핀 피드백", en: "Pinned Review" },
       { ko: "권리 자동 점검", en: "Rights Check" },
@@ -112,6 +116,7 @@ const SURFACE = {
   stageBg: "oklch(0.145 0.008 66)",
   cardBg: "oklch(0.195 0.01 66 / 0.92)",
   panelBg: "oklch(0.17 0.009 66 / 0.88)",
+  hudBg: "oklch(0.155 0.01 66 / 0.88)",
   fg: "oklch(0.965 0.008 84)",
   fgMuted: "oklch(0.8 0.012 78)",
   line: "oklch(0.96 0.008 84 / 0.16)",
@@ -140,6 +145,12 @@ export function AtelierVisualFlowClip({
     config: { damping: 22, stiffness: 210, mass: 0.8 },
   });
 
+  const hudSpring = spring({
+    frame: Math.max(0, localFrame - 12),
+    fps,
+    config: { damping: 20, stiffness: 230, mass: 0.75 },
+  });
+
   const stageProgress = interpolate(
     localFrame,
     [0, ATELIER_FLOW_STAGE_FRAMES - 1],
@@ -150,7 +161,7 @@ export function AtelierVisualFlowClip({
   const wipePct = interpolate(
     localFrame,
     [8, ATELIER_FLOW_STAGE_FRAMES - 12],
-    [18, 84],
+    [16, 86],
     {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
@@ -182,7 +193,7 @@ export function AtelierVisualFlowClip({
   const strokeDashOffset = interpolate(
     localFrame,
     [4, 52],
-    [420, 0],
+    [460, 0],
     {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
@@ -285,7 +296,7 @@ export function AtelierVisualFlowClip({
           })}
         </div>
 
-        {/* 3단 스테이지 도트 인디케이터 */}
+        {/* 3단 스테이지 진행 인디케이터 */}
         <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
           {ATELIER_FLOW_STAGES.map((item, idx) => {
             const active = idx === stageIndex;
@@ -351,7 +362,66 @@ export function AtelierVisualFlowClip({
             }}
           />
 
-          {/* Stage 1(3D)에서 실시간 스플릿 와이프 선화 스캔 바 연출 */}
+          {/* 공정별 맞춤형 인터랙티브 벡터 연출 레이어 */}
+          <svg
+            viewBox="0 0 520 360"
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              pointerEvents: "none",
+            }}
+          >
+            {stage.id === "draw" ? (
+              <>
+                <path
+                  d="M 42 292 C 128 192, 224 314, 332 162 C 392 86, 444 126, 486 72"
+                  fill="none"
+                  stroke={stage.pigment}
+                  strokeWidth={5}
+                  strokeLinecap="round"
+                  strokeDasharray={460}
+                  strokeDashoffset={strokeDashOffset}
+                />
+                <path
+                  d="M 64 306 C 148 228, 240 322, 352 184"
+                  fill="none"
+                  stroke={stage.pigmentSecondary}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                  strokeDasharray={360}
+                  strokeDashoffset={strokeDashOffset * 0.85}
+                  opacity={0.82}
+                />
+              </>
+            ) : stage.id === "stage3d" ? (
+              <g opacity={0.58}>
+                <line x1="0" y1="268" x2="520" y2="268" stroke={stage.pigment} strokeWidth="1.2" strokeDasharray="6 6" />
+                <line x1="260" y1="128" x2="56" y2="360" stroke={stage.pigment} strokeWidth="1.2" />
+                <line x1="260" y1="128" x2="260" y2="360" stroke={stage.pigment} strokeWidth="1.2" />
+                <line x1="260" y1="128" x2="464" y2="360" stroke={stage.pigment} strokeWidth="1.2" />
+              </g>
+            ) : (
+              <g opacity={0.78}>
+                <rect
+                  x="156"
+                  y="24"
+                  width="208"
+                  height="312"
+                  rx="18"
+                  fill="none"
+                  stroke={stage.pigment}
+                  strokeWidth="2"
+                  strokeDasharray="8 6"
+                />
+                <line x1="156" y1="142" x2="364" y2="142" stroke={stage.pigmentSecondary} strokeWidth="1.5" />
+                <line x1="156" y1="246" x2="364" y2="246" stroke={stage.pigmentSecondary} strokeWidth="1.5" />
+              </g>
+            )}
+          </svg>
+
+          {/* Stage 2(3D)에서 실시간 스플릿 와이프 선화 스캔 바 연출 */}
           {stage.id === "stage3d" ? (
             <div
               style={{
@@ -366,27 +436,26 @@ export function AtelierVisualFlowClip({
             />
           ) : null}
 
-          {/* 라이브 잉크 스트로크 SVG 오버레이 */}
-          <svg
-            viewBox="0 0 520 360"
+          {/* 우상단 공정 상태 텔레메트리 배지 */}
+          <div
             style={{
               position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              pointerEvents: "none",
+              top: 14,
+              right: 14,
+              padding: "6px 12px",
+              borderRadius: 999,
+              border: `1px solid ${stage.pigment}`,
+              background: SURFACE.hudBg,
+              color: SURFACE.fg,
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: "-0.01em",
+              transform: `translate3d(0, ${((1 - hudSpring) * -10).toFixed(1)}px, 0) scale(${(0.9 + hudSpring * 0.1).toFixed(3)})`,
+              opacity: hudSpring,
             }}
           >
-            <path
-              d="M 48 286 C 138 196, 232 308, 336 164 C 392 92, 444 128, 482 78"
-              fill="none"
-              stroke={stage.pigment}
-              strokeWidth={4.5}
-              strokeLinecap="round"
-              strokeDasharray={420}
-              strokeDashoffset={strokeDashOffset}
-            />
-          </svg>
+            {stage.hudTag[locale]}
+          </div>
         </div>
 
         {/* 전면 플로팅 실제 에디터 미니 프레임 (Z-depth 패럴랙스) */}

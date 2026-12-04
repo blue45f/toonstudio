@@ -78,8 +78,7 @@
     0 14px 32px -20px color-mix(in oklch, var(--color-fg) 18%, transparent);
   transition:
     border-color 180ms var(--ink-ease, ease),
-    background-color 180ms var(--ink-ease, ease),
-    box-shadow 180ms var(--ink-ease, ease);
+    background-color 180ms var(--ink-ease, ease);
 }
 
 .create-start-choice-drawing {

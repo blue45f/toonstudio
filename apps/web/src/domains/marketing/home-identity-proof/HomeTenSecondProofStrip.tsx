@@ -3,6 +3,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
@@ -56,6 +57,7 @@ export function HomeTenSecondProofStrip() {
   const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const [touchDrawArmed, setTouchDrawArmed] = useState<boolean>(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const swatchRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const pointerIdRef = useRef<number | null>(null);
   const activePointsRef = useRef<SketchPoint[]>([]);
   const saveSeqRef = useRef<number>(0);
@@ -119,6 +121,27 @@ export function HomeTenSecondProofStrip() {
     commitNewStroke(finished);
   };
 
+  const handleSwatchKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    const currentIndex = PIGMENT_SWATCHES.findIndex((item) => item.id === activePigment);
+    const count = PIGMENT_SWATCHES.length;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (currentIndex + 1) % count;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (currentIndex - 1 + count) % count;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const target = PIGMENT_SWATCHES[nextIndex];
+    if (!target) return;
+    setActivePigment(target.id);
+    swatchRefs.current[nextIndex]?.focus();
+  };
+
   const handlePadPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (event.pointerType === "touch" && !touchDrawArmed) return;
     if (pointerIdRef.current !== null || event.isPrimary === false || event.button !== 0) return;
@@ -179,13 +202,17 @@ export function HomeTenSecondProofStrip() {
         role="group"
         aria-label={bi("브러시 잉크 색상", "Brush ink color")}
       >
-        {PIGMENT_SWATCHES.map((swatch) => (
+        {PIGMENT_SWATCHES.map((swatch, index) => (
           <button
             key={swatch.id}
+            ref={(el) => {
+              swatchRefs.current[index] = el;
+            }}
             type="button"
             className="hip-swatch min-h-11"
             data-pigment={swatch.id}
             aria-pressed={activePigment === swatch.id}
+            onKeyDown={handleSwatchKeyDown}
             onClick={() => setActivePigment(swatch.id)}
           >
             <span className="hip-swatch-dot" aria-hidden="true" />

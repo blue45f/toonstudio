@@ -53,9 +53,9 @@ describe("StudioInteractiveMotionStage & CreateStartPage integration", () => {
     expect(atelierFlowStageIndexAtFrame(999)).toBe(2);
   });
 
-  it("switches 3D diorama stages interactively via stage tabs", () => {
+  it("switches 3D diorama stages via click and roving Arrow/Home/End keyboard navigation", () => {
     mockReducedMotion(false);
-    render(<StudioInteractiveMotionStage locale="ko" />);
+    const { container } = render(<StudioInteractiveMotionStage locale="ko" />);
 
     const stage = screen.getByTestId("studio-interactive-motion-stage");
     expect(stage.getAttribute("data-active-stage")).toBe("draw");
@@ -64,14 +64,32 @@ describe("StudioInteractiveMotionStage & CreateStartPage integration", () => {
 
     const tabs = screen.getAllByRole("tab");
     expect(tabs).toHaveLength(3);
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
 
-    fireEvent.click(tabs[1]!);
+    const panel = screen.getByRole("tabpanel");
+    expect(panel.getAttribute("aria-labelledby")).toBe(tabs[0]?.id);
+
+    // 키보드 방향키(ArrowRight / End / Home)로 로빙 포커스 및 스테이지 프로그레스 세그먼트가 즉시 동기화된다.
+    tabs[0]!.focus();
+    fireEvent.keyDown(tabs[0]!, { key: "ArrowRight" });
     expect(stage.getAttribute("data-active-stage")).toBe("stage3d");
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([-1, 0, -1]);
     expect(screen.getByText("3D 공간 돌리고 1초 선화 추출")).toBeTruthy();
 
-    fireEvent.click(tabs[2]!);
+    fireEvent.keyDown(tabs[1]!, { key: "End" });
     expect(stage.getAttribute("data-active-stage")).toBe("publish");
+    expect(document.activeElement).toBe(tabs[2]);
     expect(screen.getByText("모바일 가독성 확인 후 바로 출고")).toBeTruthy();
+
+    const segments = [...container.querySelectorAll(".sims-progress-segment")].map((el) =>
+      el.getAttribute("data-segment-state"),
+    );
+    expect(segments).toEqual(["done", "done", "active"]);
+
+    fireEvent.keyDown(tabs[2]!, { key: "Home" });
+    expect(stage.getAttribute("data-active-stage")).toBe("draw");
+    expect(document.activeElement).toBe(tabs[0]);
   });
 
   it("renders English locale with zero Korean characters", () => {
