@@ -61,6 +61,7 @@ import {
   setCompareSyncView,
   stepComparePinSelection,
   swapCompareLeadPanes,
+  type ComparePin,
   type ComparePoolItem,
   type ComparePresetId,
   type CompareReviewMode,

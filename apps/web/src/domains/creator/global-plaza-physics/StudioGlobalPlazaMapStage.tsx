@@ -117,11 +117,11 @@ function personaForGuild(zoneId: PlazaGuildZoneId): StudioFullSpritePersonaId {
   switch (zoneId) {
     case "lineart-storyboard":
       return "line-artist";
-    case "color-retouch":
+    case "color-post":
       return "colorist";
-    case "bg3d-unreal":
+    case "bg3d-modeling":
       return "cgi-director";
-    case "typeset-localization":
+    case "global-lettering-sea":
       return "sound-letterer";
     default:
       return "line-artist";
@@ -201,22 +201,22 @@ export function StudioGlobalPlazaMapStage({
         vfxId: "crimson-ink-slash",
         frameIndex: 2,
       }),
-      "color-retouch": renderDynamicCreatorSpriteDataUri({
-        personaId: personaForGuild("color-retouch"),
+      "color-post": renderDynamicCreatorSpriteDataUri({
+        personaId: personaForGuild("color-post"),
         actionId: "idle-breathe",
         expressionId: "sparkle-star",
         vfxId: "prism-stardust-burst",
         frameIndex: 1,
       }),
-      "bg3d-unreal": renderDynamicCreatorSpriteDataUri({
-        personaId: personaForGuild("bg3d-unreal"),
+      "bg3d-modeling": renderDynamicCreatorSpriteDataUri({
+        personaId: personaForGuild("bg3d-modeling"),
         actionId: "dcc-3d-sculpt",
         expressionId: "smug-grin",
         vfxId: "holo-floating-monitors",
         frameIndex: 3,
       }),
-      "typeset-localization": renderDynamicCreatorSpriteDataUri({
-        personaId: personaForGuild("typeset-localization"),
+      "global-lettering-sea": renderDynamicCreatorSpriteDataUri({
+        personaId: personaForGuild("global-lettering-sea"),
         actionId: "wave-greet",
         expressionId: "joyful-wink",
         vfxId: "neon-magic-circle",

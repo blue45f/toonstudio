@@ -98,6 +98,7 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
     dodgeBurnStroke(dodgeWasmImg.data, w, h, [{ x: 4, y: 5 }, { x: 12, y: 11 }], {
       mode: "dodge",
       range: "midtones",
+      sponge: "saturate",
       exposure: 0.5,
       radiusPx: 4,
       hardness: 0.4,
@@ -107,6 +108,7 @@ describe("Studio 프로 드로잉 툴 Native wasm64(memory64) 실런타임 통�
     dodgeBurnStroke(dodgeJsImg.data, w, h, [{ x: 4, y: 5 }, { x: 12, y: 11 }], {
       mode: "dodge",
       range: "midtones",
+      sponge: "saturate",
       exposure: 0.5,
       radiusPx: 4,
       hardness: 0.4,

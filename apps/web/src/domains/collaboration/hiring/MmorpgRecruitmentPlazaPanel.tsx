@@ -112,7 +112,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
       if (seenAssigned.current.has(key)) continue;
       seenAssigned.current.add(key);
       const post = posts.find((entry) => entry.postId === item.postId);
-      const slot = post?.slots.find((entry) => entry.slotId === slot.slotId);
+      const slot = post?.slots.find((entry) => entry.slotId === item.slotId);
       if (post && slot) act.announce(pc("sr.assigned", { title: post.title, role: roleShort(slot.roleCode) }));
     }
   }, [data.assignedToMe, posts, act, pc, roleShort]);
