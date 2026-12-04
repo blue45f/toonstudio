@@ -10,16 +10,16 @@ import {
   characterSupportMargin,
 } from "./character-support-polygon";
 import {
-  computeShaperBoneWeightHighlightColor,
-  computeShaperGroundedBodyHeightCm,
-  computeShaperMultiBonePivot,
-  computeShaperMuscleFatBlendShapeAttenuation,
-  cycleShaperBoneAiFixVector,
-  evaluateShaperBoneAiConfidenceGate,
-  mirrorShaperPoseEffectorOffset,
-  SHAPER_BONE_AI_24_KEYPOINTS,
-  solveShaperOrientationConstraintHalfSlerp,
-} from "./character-pose-v3";
+  computeSkinWeightHeatmapColor,
+  computeGroundedBodyHeightCm,
+  computeMultiBoneSelectionPivot,
+  computeBodyGarmentMorphAttenuation,
+  cyclePosePoleRollMode,
+  evaluatePoseKeypointConfidenceGate,
+  mirrorPoseEffectorOffset,
+  POSE_ESTIMATION_24_KEYPOINTS,
+  solveHalfAngleTwistSlerp,
+} from "./character-pose-rig-kinematics";
 
 import type { CharacterPoseCandidateV2 } from "../pose/character-pose-v2";
 
@@ -109,30 +109,30 @@ describe("character pose v3 foundation", () => {
 
   it("evaluates BoneAIManager 24-bone uncertainty < 0.03 confidence gate, cycles FixVector (0->1->2->0), and solves 50% Slerp orientation constraint", () => {
     const uncertainties: Record<string, number> = {};
-    for (let i = 0; i < SHAPER_BONE_AI_24_KEYPOINTS.length; i += 1) {
-      const joint = SHAPER_BONE_AI_24_KEYPOINTS[i]!;
+    for (let i = 0; i < POSE_ESTIMATION_24_KEYPOINTS.length; i += 1) {
+      const joint = POSE_ESTIMATION_24_KEYPOINTS[i]!;
       uncertainties[joint] = i < 18 ? 0.015 : 0.05;
     }
-    const gatePass = evaluateShaperBoneAiConfidenceGate(uncertainties);
+    const gatePass = evaluatePoseKeypointConfidenceGate(uncertainties);
     expect(gatePass.accepted).toBe(true);
     expect(gatePass.validJointCount).toBe(18);
     expect(gatePass.rejectedJoints).toHaveLength(6);
 
-    const step1 = cycleShaperBoneAiFixVector(0);
-    const step2 = cycleShaperBoneAiFixVector(step1.nextMode);
-    const step3 = cycleShaperBoneAiFixVector(step2.nextMode);
+    const step1 = cyclePosePoleRollMode(0);
+    const step2 = cyclePosePoleRollMode(step1.nextMode);
+    const step3 = cyclePosePoleRollMode(step2.nextMode);
     expect(step1).toEqual({ nextMode: 1, rollOffsetDeg: 90, label: "+90° 롤 보정 축 (Mode 1)" });
     expect(step2.rollOffsetDeg).toBe(180);
     expect(step3.nextMode).toBe(0);
 
     // 90 deg rotation around Z: [0, 0, sin(45°), cos(45°)] => half slerp is 45 deg: [0, 0, sin(22.5°), cos(22.5°)]
-    const half = solveShaperOrientationConstraintHalfSlerp([0, 0, Math.SQRT1_2, Math.SQRT1_2]);
+    const half = solveHalfAngleTwistSlerp([0, 0, Math.SQRT1_2, Math.SQRT1_2]);
     expect(half[2]).toBeCloseTo(Math.sin(Math.PI / 8), 5);
     expect(half[3]).toBeCloseTo(Math.cos(Math.PI / 8), 5);
   });
 
   it("computes SHAPER grounded body height in cm, 100/90 blendshape attenuation, Alt-click effector mirroring, multi-bone pivot, and 4*w1^2 heatmap", () => {
-    const height = computeShaperGroundedBodyHeightCm({
+    const height = computeGroundedBodyHeightCm({
       headTopY: 1.75,
       leftAnkleY: 0.03,
       rightAnkleY: -0.02,
@@ -143,7 +143,7 @@ describe("character pose v3 foundation", () => {
     expect(height.heightCm).toBe(180);
     expect(height.formattedBadge).toBe("신장 : 180 cm");
 
-    const att = computeShaperMuscleFatBlendShapeAttenuation(0.8, 0.5);
+    const att = computeBodyGarmentMorphAttenuation(0.8, 0.5);
     expect(att).toEqual({
       bodyMuscleWeight: 80,
       bodyFatWeight: 50,
@@ -153,7 +153,7 @@ describe("character pose v3 foundation", () => {
       shoeFatWeight: 0,
     });
 
-    const mirrored = mirrorShaperPoseEffectorOffset("leftHand", [0.15, 0.05, -0.1], {
+    const mirrored = mirrorPoseEffectorOffset("leftHand", [0.15, 0.05, -0.1], {
       leftHand: "rightHand",
       rightHand: "leftHand",
     });
@@ -163,21 +163,21 @@ describe("character pose v3 foundation", () => {
       ikYawOffsetDeg: 180,
     });
 
-    const ikPivot = computeShaperMultiBonePivot([
+    const ikPivot = computeMultiBoneSelectionPivot([
       { boneId: "leftHand", position: [-0.4, 1.0, 0], parentDepth: 4 },
       { boneId: "rightHand", position: [0.4, 1.2, 0.2], parentDepth: 4 },
     ], "ik");
     expect(ikPivot.pivotPosition).toEqual([0, 1.1, 0.1]);
     expect(ikPivot.activeGizmos).toEqual(["move", "rotate"]);
 
-    const fkPivot = computeShaperMultiBonePivot([
+    const fkPivot = computeMultiBoneSelectionPivot([
       { boneId: "leftLowerArm", position: [-0.3, 1.1, 0], parentDepth: 3 },
       { boneId: "leftUpperArm", position: [-0.2, 1.4, 0], parentDepth: 2 },
     ], "fk");
     expect(fkPivot.anchorBoneId).toBe("leftUpperArm");
     expect(fkPivot.activeGizmos).toEqual(["rotate"]);
 
-    const heatmap = computeShaperBoneWeightHighlightColor({
+    const heatmap = computeSkinWeightHeatmapColor({
       slot: 1,
       secondaryWeight1: 0.35,
       state: "selected",

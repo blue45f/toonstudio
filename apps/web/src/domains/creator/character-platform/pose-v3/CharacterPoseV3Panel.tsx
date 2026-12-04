@@ -3,14 +3,14 @@ import { useId, useState } from "react";
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { type CharacterPoseEffectorBone } from "./character-pose-runtime-adapter";
 import {
-  computeShaperBoneWeightHighlightColor,
-  computeShaperGroundedBodyHeightCm,
-  computeShaperMultiBonePivot,
-  computeShaperMuscleFatBlendShapeAttenuation,
-  cycleShaperBoneAiFixVector,
-  mirrorShaperPoseEffectorOffset,
-  type ShaperBoneAiFixVectorMode,
-} from "./character-pose-v3";
+  computeBodyGarmentMorphAttenuation,
+  computeGroundedBodyHeightCm,
+  computeMultiBoneSelectionPivot,
+  computeSkinWeightHeatmapColor,
+  cyclePosePoleRollMode,
+  mirrorPoseEffectorOffset,
+  type PosePoleRollMode,
+} from "./character-pose-rig-kinematics";
 import type { CharacterPoseRuntime } from "./use-character-pose-runtime";
 
 import { cn } from "@/shared/lib/utils";
@@ -32,20 +32,20 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
   const id = useId();
   const [selected, setSelected] = useState<CharacterPoseEffectorBone>("leftHand");
   const [offset, setOffset] = useState<readonly [number, number, number]>([0, 0, 0]);
-  const [fixVectorMode, setFixVectorMode] = useState<ShaperBoneAiFixVectorMode>(0);
+  const [fixVectorMode, setFixVectorMode] = useState<PosePoleRollMode>(0);
   const [muscleSlider, setMuscleSlider] = useState(0.5);
   const [fatSlider, setFatSlider] = useState(0.2);
-  const fixVectorInfo = cycleShaperBoneAiFixVector(((fixVectorMode + 2) % 3) as ShaperBoneAiFixVectorMode);
+  const fixVectorInfo = cyclePosePoleRollMode(((fixVectorMode + 2) % 3) as PosePoleRollMode);
   const effector = runtime.effectors.includes(selected) ? selected : runtime.effectors[0];
   const disabled = !runtime.ready || runtime.blockedByPreview;
-  const groundedHeight = computeShaperGroundedBodyHeightCm({
+  const groundedHeight = computeGroundedBodyHeightCm({
     headTopY: 1.72,
     leftAnkleY: effector === "leftFoot" ? 0.03 + offset[1] : 0.03,
     rightAnkleY: effector === "rightFoot" ? 0.03 + offset[1] : 0.03,
   });
-  const blendAttenuation = computeShaperMuscleFatBlendShapeAttenuation(muscleSlider, fatSlider);
-  const boneHeatmap = computeShaperBoneWeightHighlightColor({ slot: 1, secondaryWeight1: 0.35, state: "selected" });
-  const multiBonePivot = computeShaperMultiBonePivot(
+  const blendAttenuation = computeBodyGarmentMorphAttenuation(muscleSlider, fatSlider);
+  const boneHeatmap = computeSkinWeightHeatmapColor({ slot: 1, secondaryWeight1: 0.35, state: "selected" });
+  const multiBonePivot = computeMultiBoneSelectionPivot(
     [{ boneId: effector ?? "leftHand", position: offset, parentDepth: 2 }],
     "ik",
   );
@@ -80,7 +80,7 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
         <button type="button" className={cn(BUTTON, "w-full")} disabled={!effector || (runtime.preserveFootPlant && Boolean(effector?.endsWith("Foot")))} onClick={() => { if (effector) runtime.previewTarget(effector, offset); }}>{t("studio.character.poseV3.previewTarget", "위치 수정 미리보기")}</button>
         <button type="button" data-testid="shaper-pose-mirror-btn" className={cn(BUTTON, "w-full")} disabled={!effector} onClick={() => {
           if (!effector) return;
-          const mirrored = mirrorShaperPoseEffectorOffset(effector, offset, MIRROR_MAP);
+          const mirrored = mirrorPoseEffectorOffset(effector, offset, MIRROR_MAP);
           if (runtime.effectors.includes(mirrored.mirroredBone)) setSelected(mirrored.mirroredBone);
           setOffset(mirrored.mirroredOffset);
         }}>{t("studio.character.poseV3.mirrorPose", "Alt+클릭 좌우 반전")}</button>
@@ -113,7 +113,7 @@ export function CharacterPoseV3Panel({ runtime }: { readonly runtime: CharacterP
           setFatSlider((prev) => prev);
         }} />
       </label>
-      <button type="button" className={cn(BUTTON, "w-full")} disabled={disabled} onClick={() => setFixVectorMode((prev) => cycleShaperBoneAiFixVector(prev).nextMode)}>{t("studio.character.poseV3.cycleFixVector", "AI 관절 롤 보정 축 순환 (+90°)")}</button>
+      <button type="button" className={cn(BUTTON, "w-full")} disabled={disabled} onClick={() => setFixVectorMode((prev) => cyclePosePoleRollMode(prev).nextMode)}>{t("studio.character.poseV3.cycleFixVector", "AI 관절 롤 보정 축 순환 (+90°)")}</button>
     </div>
     {runtime.runtimeError ? <div role="alert" className="space-y-2 text-xs text-danger"><p>{runtime.runtimeError}</p><button type="button" className={BUTTON} onClick={runtime.retryRuntime}>{t("studio.character.poseV3.retry", "포즈 연결 다시 시도")}</button></div> : null}
     {runtime.message ? <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2">{runtime.message}</p> : null}

@@ -70,7 +70,7 @@ export function buildAllFiveCrossLabsFullDrafts(
         "기획부터 3대 랩스 통합 작화, Verify AI 검증, 7종 멀티 클라우드·로컬 배포까지 10분 완성 플레이북",
       bodyParagraphsKo: [
         "1단계 (Blender 5.2 × 3D Labs): 콘티 아키타입(액션 타격·클라이맥스)을 선택해 22mm 광각·역광 대비율 2.45:1·세로 스크롤 안전영역(B_SZ)을 확정해요.",
-        "2단계 (Character Labs): SHAPER × Tripo 비주얼 룩과 Tripo v3.5 Delight, 헤어 내부 주선 억제(hID*1)를 켜고 'Verify AI 캐릭터 툰 최적 보정'을 원클릭 적용해요.",
+        "2단계 (Character Labs): 웹툰 비주얼 룩과 Tripo v3.5 Delight, 헤어 내부 주선 억제를 켜고 'Verify AI 캐릭터 툰 최적 보정'을 원클릭 적용해요.",
         "3단계 (Brush Labs): 웹툰 장르 프리셋(칼선 G펜 / 수채 감성광)을 적용해 38밴드 분광 혼색과 Linked Ink 3D 투영 위에서 외곽선·이펙트를 작화해요.",
         "4단계 (Verify AI & Multi-Cloud Deploy): verify-all-labs-production-release.mts로 전사 PASS를 확인한 뒤 Docker Compose 또는 GitHub Actions 다이나믹 매트릭스로 7종 환경에 즉시 배포해요.",
       ],

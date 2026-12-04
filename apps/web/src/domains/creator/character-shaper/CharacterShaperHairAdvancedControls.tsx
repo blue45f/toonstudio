@@ -5,7 +5,7 @@ import { AVATAR_FORGE_HAIR_STYLE_RECIPES } from "../vrm/studio-vrm-avatar-forge"
 import { useT } from "@/shared/lib/i18n";
 
 import { resolveHairCommitPatch } from "./character-shaper-custom-quality";
-import { applyHairSpringBoneToVrm } from "./character-shaper-mtoon-uniforms";
+import { applyHairSpringBoneToVrm } from "./character-toon-material-uniforms";
 import { CharacterColorControl, CharacterRangeControl } from "./CharacterShaperControls";
 import { InspectorSection, InspectorToggleRow } from "./CharacterShaperInspectorParts";
 import type { CharacterShaperInspectorProps } from "./character-shaper-ui-contract";

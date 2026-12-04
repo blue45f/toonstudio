@@ -4,27 +4,29 @@ import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  applyCameraFocalLengthToCamera,
-  applyEyeballHighlightSettingsToVrm,
-  applyFrontLightLockToScene,
   CHARACTER_GENRE_STARTERS,
   computeOriginalCostumeHiddenKeysForWardrobe,
-  computeShaperBodyMetrics,
   deriveHarmoniousHairTipColor,
-  focalLengthMmToVerticalFovDeg,
   resolveHairCommitPatch,
   sampleOriginalVrmHairColors,
   syncCustomAttachmentQuality,
 } from "./character-shaper-custom-quality";
+import {
+  applyCameraFocalLengthToCamera,
+  applyEyeballHighlightSettingsToVrm,
+  applyFrontLightLockToScene,
+  computeCharacterBodyMetrics,
+  focalLengthMmToVerticalFovDeg,
+} from "./character-camera-optics-metrics";
 import { createCharacterCapabilityProfile } from "./character-shaper-capability";
 import { findCharacterSlotEntry } from "./character-shaper-catalog";
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
 import {
   applyHairSpringBoneToVrm,
-  applyShaperMtoonUniformsToVrm,
-  DEFAULT_SHAPER_MTOON_SETTINGS,
-  resetShaperMtoonUniformsOnVrm,
-} from "./character-shaper-mtoon-uniforms";
+  applyToonMaterialUniformsToVrm,
+  DEFAULT_TOON_MATERIAL_SETTINGS,
+  resetToonMaterialUniformsOnVrm,
+} from "./character-toon-material-uniforms";
 import { CharacterShaperCameraControls } from "./CharacterShaperCameraControls";
 import { CharacterShaperGenreStarters } from "./CharacterShaperGenreStarters";
 import { CharacterShaperInspector } from "./CharacterShaperInspector";
@@ -183,7 +185,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     sourceHair.name = "Hair"; // 원본 VRM에 포함된 머리카락
     root.add(hairMesh, swordMesh, sourceHair);
 
-    const synced = syncCustomAttachmentQuality([root], DEFAULT_SHAPER_MTOON_SETTINGS);
+    const synced = syncCustomAttachmentQuality([root], DEFAULT_TOON_MATERIAL_SETTINGS);
     expect(synced.harmonizedMaterials).toBe(2);
     expect(synced.smoothShadedMeshes).toBe(1);
     expect(synced.srgbMapsNormalized).toBe(1);
@@ -199,7 +201,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(sourceMaterial.roughness).toBe(0.21);
     expect(sourceMaterial.flatShading).toBe(true);
     const version = hairMat.version;
-    syncCustomAttachmentQuality([root, hairMesh], DEFAULT_SHAPER_MTOON_SETTINGS);
+    syncCustomAttachmentQuality([root, hairMesh], DEFAULT_TOON_MATERIAL_SETTINGS);
     expect(hairMat.version).toBe(version);
   });
 
@@ -210,8 +212,8 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     mesh.name = "Body";
     scene.add(mesh);
 
-    applyShaperMtoonUniformsToVrm({ scene }, {
-      ...DEFAULT_SHAPER_MTOON_SETTINGS,
+    applyToonMaterialUniformsToVrm({ scene }, {
+      ...DEFAULT_TOON_MATERIAL_SETTINGS,
       shaderMode: "toon",
       shadeColorHex: "#9da8c4",
       rimColorHex: "#d9ecff",
@@ -223,14 +225,14 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(skinMat.outlineColorFactor.getHexString()).toBe("2b3048");
     expect(skinMat.outlineWidthFactor).toBeGreaterThan(0.003);
 
-    applyShaperMtoonUniformsToVrm({ scene }, {
-      ...DEFAULT_SHAPER_MTOON_SETTINGS,
+    applyToonMaterialUniformsToVrm({ scene }, {
+      ...DEFAULT_TOON_MATERIAL_SETTINGS,
       shaderMode: "modeling",
     });
     expect(skinMat.shadingToonyFactor).toBe(0.25);
     expect(skinMat.outlineWidthFactor).toBe(0);
 
-    resetShaperMtoonUniformsOnVrm({ scene });
+    resetToonMaterialUniformsOnVrm({ scene });
     expect(skinMat.shadingToonyFactor).toBe(0.9);
     expect(skinMat.outlineWidthFactor).toBe(0.002);
     expect(skinMat.shadeColorFactor.getHexString()).toBe("b08a84");
@@ -294,7 +296,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
     expect(applyFrontLightLockToScene(scene, camera.position, false)).toBe(1);
     expect(light.position.x).toBeCloseTo(3, 2);
 
-    const metrics = computeShaperBodyMetrics({ overallHeight: 1.05, headBodyRatio: 1.1 });
+    const metrics = computeCharacterBodyMetrics({ overallHeight: 1.05, headBodyRatio: 1.1 });
     expect(metrics.heightCm).toBe(173);
     expect(metrics.headRatio).toBe(7.7);
 
