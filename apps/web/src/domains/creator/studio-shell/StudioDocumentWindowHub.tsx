@@ -479,7 +479,7 @@ export function StudioDocumentWindowHub({
             </button>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
             <StudioDocumentStagePillBar
               workspace={resolution.workspace}
               onSelectWorkspace={(workspace) => {

@@ -96,9 +96,9 @@ export function StudioProjectLibraryCardActions(props: CardProps & {
           <button type="button" onClick={onOpenSave}><Save size={15} strokeWidth={1.6} aria-hidden="true" />{bt("정식 저장", "Save")}</button>
         ) : localFileSaved ? (
           <button type="button" disabled={busy} onClick={onSavePackage}><Download size={15} strokeWidth={1.6} aria-hidden="true" />{bt("파일 다시 저장", "Save file again")}</button>
-        ) : <Link href={storageHref}>{bt("저장·백업", "Save & backup")}</Link>}
+        ) : null}
         <Link href={overviewHref} data-studio-recent-work-overview={props.isMostRecent || undefined}>{bt("작품 단계", "Project stages")}</Link>
-        <Link href={storageHref}>{bt("저장 상태 확인", "Check save status")}</Link>
+        <Link href={storageHref}>{temporary || localFileSaved ? bt("저장 상태 확인", "Check save status") : bt("저장·백업", "Save & backup")}</Link>
         <button
           type="button"
           disabled={busy}

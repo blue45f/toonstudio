@@ -236,7 +236,7 @@ export function StudioProjectLibraryModal({
         aria-describedby={descriptionId}
         data-studio-shortcut-boundary="true"
         tabIndex={-1}
-        className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto rounded-3xl border border-line bg-card p-5 shadow-2xl sm:p-6"
+        className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-3xl border border-line bg-card p-5 shadow-2xl sm:p-6"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
