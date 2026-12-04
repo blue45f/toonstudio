@@ -6,21 +6,25 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
-// 레지스트리 braces 3.0.3은 GHSA-grv7-fg5c-xmjg 수정판이다.
-// 별도로 적용하는 기존 깊이 가드는 설치본과 기존 포크의 바이트 일치로 검증한다.
+// GHSA-vfj7-8cjw-p6xm(CVE-2026-93687) 완화 회귀 테스트.
+// braces <=3.0.3은 업스트림 수정 릴리스가 없어, 레지스트리 3.0.3(GHSA-grv7-fg5c-xmjg의
+// 수정판) 위에 중첩 깊이 가드와 업스트림 master 수정을 patches/braces@3.0.3.patch로 얹는다.
+// 2026-12-01 이전에는 file: 포크(patches/braces)를 썼는데, 의존성 그래프·OSV 스캐너가
+// file: 버전은 읽지 못해 수정판인데도 GHSA-grv7을 취약하다고 판정했다(Scorecard #805).
+// 레지스트리 버전은 스캐너가 읽으므로, 깊이 가드의 실제 적용은 이 테스트가 지킨다.
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const FORK_DIRECTORY = join(ROOT, "patches", "braces");
+const PATCH_FILE = join(ROOT, "patches", "braces@3.0.3.patch");
 const OVERRIDE_KEY = "braces@>=3.0.0 <3.0.4";
 const PATCH_KEY = "braces@3.0.3";
 const REGISTRY_VERSION = "3.0.3";
-const FORK_RUNTIME_FILES = [
-  "index.js",
-  "lib/compile.js",
-  "lib/constants.js",
-  "lib/expand.js",
-  "lib/parse.js",
-  "lib/stringify.js",
-  "lib/utils.js",
+// 패치가 얹는 깊이 가드의 흔적: 설치본에 패치가 적용됐는지 확인한다.
+const PATCH_MARKERS = [
+  ["lib/constants.js", "MAX_DEPTH: 100,"],
+  ["lib/utils.js", "exports.assertDepth"],
+  ["lib/parse.js", "utils.assertDepth(stack.length)"],
+  ["lib/compile.js", "utils.assertDepth(depth)"],
+  ["lib/expand.js", "utils.assertDepth(depth)"],
+  ["lib/stringify.js", "utils.assertDepth(depth)"],
 ];
 const DEPTH_ERROR = /^Nesting depth \(101\), exceeds max depth \(100\)$/u;
 
@@ -73,6 +77,14 @@ describe("registry braces with the depth-guard patch", () => {
     expect(workspace.patchedDependencies?.[PATCH_KEY]).toBe("patches/braces@3.0.3.patch");
   });
 
+  it("keeps the depth guard in the patch file", () => {
+    const patch = readFileSync(PATCH_FILE, "utf8");
+    for (const [, marker] of PATCH_MARKERS) {
+      expect(patch).toContain(marker);
+    }
+    expect(patch).toContain("MAX_DEPTH: 100,");
+  });
+
   it("records the registry version, integrity and exact patch in the dependency graph", () => {
     const patchHash = lock.patchedDependencies?.[PATCH_KEY];
     expect(patchHash).toMatch(/^[0-9a-f]{64}$/u);
@@ -90,11 +102,11 @@ describe("patched braces depth guard (GHSA-vfj7-8cjw-p6xm)", () => {
     expect(new Set(bracesPaths).size).toBe(1);
     const installedDirectory = dirname(bracesPaths[0]);
     expect(JSON.parse(readFileSync(join(installedDirectory, "package.json"), "utf8")).version).toBe(REGISTRY_VERSION);
-    for (const file of FORK_RUNTIME_FILES) {
+    for (const [file, marker] of PATCH_MARKERS) {
       expect(
         readFileSync(join(installedDirectory, file), "utf8"),
-        `설치된 braces/${file}가 patches/braces와 다릅니다. pnpm install로 node_modules를 다시 연결하세요.`,
-      ).toBe(readFileSync(join(FORK_DIRECTORY, file), "utf8"));
+        `설치된 braces/${file}에 패치가 적용되지 않았습니다. pnpm install로 node_modules를 다시 연결하세요.`,
+      ).toContain(marker);
     }
   });
 

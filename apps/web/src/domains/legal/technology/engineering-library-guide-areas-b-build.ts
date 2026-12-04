@@ -188,7 +188,7 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
         "정확한 버전에만 묶여 라이브러리를 올릴 때마다 다시 써야 합니다. 원본에 보낸 PR은 저장소에서 찾지 못했고, CSP 호환은 라이브러리 전체가 아니라 검증한 작업 기준입니다.",
         "Patches are tied to exact versions and must be redone at each upgrade. We found no upstream PR in the repository, and CSP compatibility holds for the verified jobs, not for whole libraries.",
       ),
-      paths: ["pnpm-workspace.yaml", "patches/ag-psd@31.0.1.patch", "patches/braces/README.md"],
+      paths: ["pnpm-workspace.yaml", "patches/ag-psd@31.0.1.patch", "patches/braces@3.0.3.patch"],
       license: "원본 라이선스를 따름",
       licenseSource: "THIRD_PARTY_NOTICES.md",
       status: "live",
