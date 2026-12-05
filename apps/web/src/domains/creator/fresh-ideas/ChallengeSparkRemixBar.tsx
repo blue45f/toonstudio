@@ -6,7 +6,7 @@
  * 클립보드 복사(실패 시 인라인 복사 영역 안내)와 스튜디오 진입까지 원클릭으로 이어 준다.
  */
 
-import { Camera, Check, Copy, Dices, Film, PenLine, Sparkles } from "lucide-react";
+import { Camera, Check, Copy, Dices, Film, Layers, PenLine, Sparkles } from "lucide-react";
 import { useMemo, useState, type CSSProperties } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -23,6 +23,11 @@ import {
   type SparkCameraId,
   type SparkMoodId,
 } from "./challenge-spark-remix";
+import {
+  buildSparkToFreshIdeasHandoff,
+  publishSparkHandoffToFreshIdeas,
+  type SparkToFreshIdeasHandoffPacket,
+} from "./fresh-ideas-spark-pace-bridge";
 
 import "./challenge-spark-remix.css";
 
@@ -75,8 +80,10 @@ function CutCameraGuideGlyph({
 
 export function ChallengeSparkRemixBar({
   challenge,
+  onSendToFreshIdeas,
 }: {
   readonly challenge: ChallengeSparkInput;
+  readonly onSendToFreshIdeas?: (packet: SparkToFreshIdeasHandoffPacket) => void;
 }) {
   const bt = useBilingual("ChallengeSparkRemixBar");
   const isKorean = useI18n((state) => state.lang.startsWith("ko"));
@@ -84,6 +91,7 @@ export function ChallengeSparkRemixBar({
   const [cameraId, setCameraId] = useState<SparkCameraId>("closeup-twist");
   const [seed, setSeed] = useState(0);
   const [copyFeedback, setCopyFeedback] = useState<CopyFeedbackState | null>(null);
+  const [sentFreshIdeasPlanKey, setSentFreshIdeasPlanKey] = useState<string | null>(null);
 
   const plan = useMemo(
     () => buildChallengeSparkPlan({ challenge, moodId, cameraId, seed }),
@@ -92,7 +100,15 @@ export function ChallengeSparkRemixBar({
 
   const planKey = `${plan.challengeId}:${plan.mood.id}:${plan.camera.id}:${plan.seed}`;
   const activeCopyStatus = copyFeedback?.planKey === planKey ? copyFeedback.status : null;
+  const sentToFreshIdeas = sentFreshIdeasPlanKey === planKey;
   const clipboardText = isKorean ? plan.clipboardTextKo : plan.clipboardTextEn;
+
+  const handleSendToFreshIdeas = () => {
+    const packet = buildSparkToFreshIdeasHandoff(plan);
+    publishSparkHandoffToFreshIdeas(packet);
+    setSentFreshIdeasPlanKey(planKey);
+    onSendToFreshIdeas?.(packet);
+  };
 
   const handleShuffle = () => {
     setSeed((prev) => prev + 1);
@@ -279,6 +295,28 @@ export function ChallengeSparkRemixBar({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            data-testid="challenge-spark-send-fresh-ideas-btn"
+            onClick={handleSendToFreshIdeas}
+            className={buttonClass({
+              size: "sm",
+              variant: "outline",
+              className: "min-h-11 gap-1.5 px-3.5 text-xs",
+            })}
+          >
+            {sentToFreshIdeas ? (
+              <Check size={14} aria-hidden="true" />
+            ) : (
+              <Layers size={14} aria-hidden="true" />
+            )}
+            <span>
+              {sentToFreshIdeas
+                ? bt("5렌즈 시드 전달됨", "Sent to 5-lens seed")
+                : bt("5렌즈 시드로 확장", "Expand to 5-lens seed")}
+            </span>
+          </button>
+
+          <button
+            type="button"
             data-testid="challenge-spark-copy-btn"
             onClick={() => {
               void handleCopyMemo();
@@ -316,6 +354,22 @@ export function ChallengeSparkRemixBar({
           </Link>
         </div>
       </div>
+
+      {sentToFreshIdeas ? (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="challenge-spark-fresh-ideas-status"
+          className="mt-3 rounded-xl border border-accent/40 bg-card/85 px-3.5 py-2.5 text-xs text-fg-2"
+        >
+          <p className="font-medium text-fg">
+            {bt(
+              "이 3컷 스파크를 Fresh Ideas 시드함에 전달했어요. 스튜디오 워크벤치에서 5개 에디토리얼 렌즈와 4컷 콘티로 바로 확장해 보세요.",
+              "Sent this 3-cut spark to Fresh Ideas. Open the Studio workbench to expand it across 5 editorial lenses.",
+            )}
+          </p>
+        </div>
+      ) : null}
 
       {/* 클립보드 복사 결과 또는 실패 시 인라인 안내 */}
       {activeCopyStatus ? (

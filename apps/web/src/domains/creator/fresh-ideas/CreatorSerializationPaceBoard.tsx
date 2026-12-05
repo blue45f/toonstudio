@@ -5,9 +5,10 @@
  * 5단계 공정 컷 수·남은 일수 세부 조절은 1탭 접힘 영역으로 수납해 초보자도 한눈에 바로 쓰게 한다.
  */
 
-import { CalendarClock, Check, ChevronDown, Flame, Minus, Plus, RotateCcw } from "lucide-react";
-import { useMemo, useState, type CSSProperties } from "react";
+import { CalendarClock, Check, ChevronDown, Clapperboard, Flame, Layers, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
@@ -23,6 +24,15 @@ import {
   type PaceCadencePresetId,
   type SerializationPaceState,
 } from "./serialization-pace-model";
+import {
+  acknowledgePaceStoryboardSync,
+  diagnosePaceForFreshIdeasHandoff,
+  loadFreshIdeasBridgeEnvelope,
+  publishPaceHandoffToFreshIdeas,
+  subscribeFreshIdeasBridgeSync,
+  type FreshIdeasToPaceStoryboardSyncPacket,
+  type PaceToFreshIdeasHandoffPacket,
+} from "./fresh-ideas-spark-pace-bridge";
 
 import "./serialization-pace.css";
 
@@ -39,16 +49,38 @@ function todayDateKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function CreatorSerializationPaceBoard() {
+export function CreatorSerializationPaceBoard({
+  onSendToFreshIdeas,
+}: {
+  readonly onSendToFreshIdeas?: (packet: PaceToFreshIdeasHandoffPacket) => void;
+} = {}) {
   const bt = useBilingual("CreatorSerializationPaceBoard");
+  const isKorean = useI18n((s) => s.lang.startsWith("ko"));
   const [state, setState] = useState<SerializationPaceState>(() => loadSerializationPaceState());
   const [burstNonce, setBurstNonce] = useState(0);
   const [noticeEvent, setNoticeEvent] = useState<
     | { readonly kind: "preset" }
     | { readonly kind: "reset" }
     | { readonly kind: "checkin"; readonly streak: number }
+    | { readonly kind: "seed-sent" }
+    | { readonly kind: "storyboard-applied"; readonly cutCount: number }
     | null
   >(null);
+  const [inboundStoryboard, setInboundStoryboard] =
+    useState<FreshIdeasToPaceStoryboardSyncPacket | null>(() => {
+      const item = loadFreshIdeasBridgeEnvelope().storyboardToPace;
+      return item && !item.applied ? item : null;
+    });
+  const [sentSeedHandoffId, setSentSeedHandoffId] = useState<string | null>(null);
+
+  useEffect(
+    () =>
+      subscribeFreshIdeasBridgeSync(() => {
+        const item = loadFreshIdeasBridgeEnvelope().storyboardToPace;
+        setInboundStoryboard(item && !item.applied ? item : null);
+      }),
+    [],
+  );
 
   const persist = (next: SerializationPaceState) => {
     setState(next);
@@ -56,6 +88,11 @@ export function CreatorSerializationPaceBoard() {
   };
 
   const summary = useMemo(() => computePaceSummary(state), [state]);
+  const paceDiagnosis = useMemo(
+    () => diagnosePaceForFreshIdeasHandoff(state, summary),
+    [state, summary],
+  );
+  const seedSentForCurrentPace = sentSeedHandoffId === paceDiagnosis.handoffId;
   const today = todayDateKey();
   const checkedToday = state.lastCheckInDate === today;
   const cutStep = state.targetCuts <= 16 ? 2 : 5;
@@ -107,16 +144,44 @@ export function CreatorSerializationPaceBoard() {
     }
   };
 
+  const handleSendPaceSeed = () => {
+    publishPaceHandoffToFreshIdeas(paceDiagnosis);
+    setSentSeedHandoffId(paceDiagnosis.handoffId);
+    setNoticeEvent({ kind: "seed-sent" });
+    onSendToFreshIdeas?.(paceDiagnosis);
+  };
+
+  const handleApplyInboundStoryboard = () => {
+    if (!inboundStoryboard) return;
+    persist(nudgeStageCuts(state, "storyboard", inboundStoryboard.cutCount));
+    acknowledgePaceStoryboardSync(inboundStoryboard.packetId);
+    setInboundStoryboard(null);
+    setNoticeEvent({ kind: "storyboard-applied", cutCount: inboundStoryboard.cutCount });
+  };
+
+  const handleDismissInboundStoryboard = () => {
+    if (!inboundStoryboard) return;
+    acknowledgePaceStoryboardSync(inboundStoryboard.packetId);
+    setInboundStoryboard(null);
+  };
+
   const notice = !noticeEvent
     ? ""
     : noticeEvent.kind === "preset"
       ? bt("연재 주기 프리셋을 바꿨어요.", "Switched serialization cadence preset.")
       : noticeEvent.kind === "reset"
         ? bt("현재 주기 기본값으로 되돌렸어요.", "Reset to preset baseline.")
-        : bt(
-            `오늘 작업 출석을 기록했어요 (연속 ${noticeEvent.streak}일).`,
-            `Logged today's work check-in (${noticeEvent.streak}-day streak).`,
-          );
+        : noticeEvent.kind === "seed-sent"
+          ? bt("마감 페이스 맞춤 시드를 Fresh Ideas로 전달했어요.", "Sent pace-matched seed to Fresh Ideas.")
+          : noticeEvent.kind === "storyboard-applied"
+            ? bt(
+                `Fresh Ideas 콘티 +${noticeEvent.cutCount}컷을 공정에 반영했어요.`,
+                `Applied +${noticeEvent.cutCount} Fresh Ideas storyboard cuts.`,
+              )
+            : bt(
+                `오늘 작업 출석을 기록했어요 (연속 ${noticeEvent.streak}일).`,
+                `Logged today's work check-in (${noticeEvent.streak}-day streak).`,
+              );
 
   return (
     <section
@@ -228,6 +293,73 @@ export function CreatorSerializationPaceBoard() {
         <p data-testid="pace-status-detail" className="mt-1.5 text-xs text-fg-2">
           {statusCopy.detail}
         </p>
+      </div>
+
+      {inboundStoryboard ? (
+        <div
+          data-testid="pace-inbound-storyboard-banner"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/45 bg-card px-3 py-2.5 text-xs"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-fg-2">
+            <Clapperboard size={14} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden="true" />
+            <span className="truncate">
+              {isKorean
+                ? `Fresh Ideas ${inboundStoryboard.lensIndexTag} (${inboundStoryboard.lensLabelKo}) · ${inboundStoryboard.cutCount}컷 콘티 초안이 준비됐어요.`
+                : `Fresh Ideas ${inboundStoryboard.lensIndexTag} (${inboundStoryboard.lensLabelEn}) · ${inboundStoryboard.cutCount}-cut storyboard draft is ready.`}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="pace-apply-inbound-storyboard-btn"
+              onClick={handleApplyInboundStoryboard}
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <Check size={13} strokeWidth={1.5} aria-hidden="true" />
+              <span>
+                {bt(
+                  `콘티 +${inboundStoryboard.cutCount}컷 반영`,
+                  `Apply +${inboundStoryboard.cutCount} storyboard cuts`,
+                )}
+              </span>
+            </button>
+            <button
+              type="button"
+              data-testid="pace-dismiss-inbound-storyboard-btn"
+              aria-label={bt("콘티 반영 알림 닫기", "Dismiss storyboard sync")}
+              onClick={handleDismissInboundStoryboard}
+              className="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-3 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <X size={13} strokeWidth={1.5} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <div
+        data-testid="pace-fresh-ideas-bar"
+        className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card/85 px-3 py-2.5 text-xs"
+      >
+        <p data-testid="pace-fresh-ideas-prescription" className="min-w-0 flex-1 text-fg-2">
+          {isKorean ? paceDiagnosis.prescriptionKo : paceDiagnosis.prescriptionEn}
+        </p>
+        <button
+          type="button"
+          data-testid="pace-send-fresh-ideas-btn"
+          onClick={handleSendPaceSeed}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          {seedSentForCurrentPace ? (
+            <Check size={13} strokeWidth={1.5} className="text-good" aria-hidden="true" />
+          ) : (
+            <Layers size={13} strokeWidth={1.5} className="text-accent" aria-hidden="true" />
+          )}
+          <span>
+            {seedSentForCurrentPace
+              ? bt("시드 전달 완료", "Seed sent")
+              : bt("페이스 맞춤 시드 보내기", "Send pace-matched seed")}
+          </span>
+        </button>
       </div>
 
       {/* 2단계: 5단계 공정 컷 수·남은 일수 조절은 1탭 접힘 영역으로 수납 */}

@@ -40,6 +40,12 @@ import {
 } from "./fresh-ideas-storyboard-seed-packet";
 import { studioLocalDatabaseOwnershipBusyUserMessage } from "../studio-local-database-ownership";
 import { freshIdeasIdeaBank } from "./fresh-ideas-idea-bank-repository";
+import { FreshIdeasCrossSurfaceBridgeBar } from "./FreshIdeasCrossSurfaceBridgeBar";
+import {
+  buildFreshIdeasToPaceStoryboardSync, clearFreshIdeasInboundHandoff, loadFreshIdeasBridgeEnvelope,
+  publishStoryboardToPaceBoard, subscribeFreshIdeasBridgeSync,
+  type PaceToFreshIdeasHandoffPacket, type SparkToFreshIdeasHandoffPacket,
+} from "./fresh-ideas-spark-pace-bridge";
 import { FreshIdeasModeALensAndStoryboardPanel } from "./StudioFreshIdeasModeAPanel";
 import { StudioFreshIdeasQualityInspector } from "./StudioFreshIdeasQualityInspector";
 import { FreshIdeasModeBChannelPanel } from "./StudioFreshIdeasV2ModeBPanel";
@@ -113,9 +119,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
     readonly key: string;
     readonly packet: FreshIdeasThreeCutStoryboardPacket;
   } | null>(null);
+  const [bridgeEnvelope, setBridgeEnvelope] = useState(() => loadFreshIdeasBridgeEnvelope());
   const streamAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => { streamAbortRef.current?.abort(); }, []);
+  useEffect(() => subscribeFreshIdeasBridgeSync(() => setBridgeEnvelope(loadFreshIdeasBridgeEnvelope())), []);
 
   useEffect(() => {
     if (activeMode !== "mode-c-ecosystem") return;
@@ -437,9 +445,38 @@ export function StudioFreshIdeasV2WorkbenchCard({
       preservedUrls: pipeline.bundle.preservedUrls, cutCountOption: cutCount,
     });
     setStoryboardPacketState({ key: makeStoryboardKey(lens, cutCount), packet });
+    publishStoryboardToPaceBoard(buildFreshIdeasToPaceStoryboardSync(packet, lens));
     onCreateStoryboardSeedPacket?.(packet);
     const mdOut = privacyMaskEnabled ? deidentifyInternalDraftText(packet.clipboardMarkdownKo) : packet.clipboardMarkdownKo;
     await publishWithClipboard(mdOut, (copied) => `${packet.summaryKo}${copied ? " · 클립보드 복사됨" : ""}`);
+  };
+
+  const handleImportSparkHandoff = (spark: SparkToFreshIdeasHandoffPacket) => {
+    setPromotedHybridLens(null);
+    setCustomDraft((prev) => ({
+      ...prev, enabled: true, kind: "visual-diagram",
+      titleKo: spark.sourceTitleKo, contentKo: spark.sourceContentKo,
+      secondDocTitleKo: "", secondDocContentKo: "",
+    }));
+    setSelectedLensIndex(spark.recommendedLensIndex);
+    setStoryboardCutCount(spark.recommendedCutCount);
+    setActiveMode("mode-a-5-lens");
+    setBridgeEnvelope(clearFreshIdeasInboundHandoff("spark"));
+    onStatusChange?.(`챌린지 3컷 스파크 연동 완료: ${spark.challengeTitle}`);
+  };
+
+  const handleImportPaceHandoff = (pace: PaceToFreshIdeasHandoffPacket) => {
+    setPromotedHybridLens(null);
+    setCustomDraft((prev) => ({
+      ...prev, enabled: true, kind: "sheet-csv",
+      titleKo: pace.sourceTitleKo, contentKo: pace.sourceContentKo,
+      secondDocTitleKo: "", secondDocContentKo: "",
+    }));
+    setSelectedLensIndex(pace.recommendedLensIndex);
+    setStoryboardCutCount(pace.recommendedCutCount);
+    setActiveMode("mode-a-5-lens");
+    setBridgeEnvelope(clearFreshIdeasInboundHandoff("pace"));
+    onStatusChange?.(`연재 마감 페이스 시드 연동 완료: ${pace.episodeLabel}`);
   };
 
   const handlePromoteHybridToModeB = (hybridLens: FreshIdeaLensCardV2) => {
@@ -519,6 +556,14 @@ export function StudioFreshIdeasV2WorkbenchCard({
           <span data-testid="fresh-ideas-v3-metric-silent" className="rounded border border-line bg-card px-2 py-0.5">무대사 액션 {episodeTelemetry.metricsDisplayKo.silentActionCutRatioKo}</span>
         </div>
       </div>
+
+      <FreshIdeasCrossSurfaceBridgeBar
+        disabled={disabled} envelope={bridgeEnvelope}
+        onImportSpark={handleImportSparkHandoff}
+        onDismissSpark={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("spark"))}
+        onImportPace={handleImportPaceHandoff}
+        onDismissPace={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("pace"))}
+      />
 
       <FreshIdeasSourceAndDeconstructDrawer
         disabled={disabled} draft={customDraft} bundle={pipeline.bundle}
