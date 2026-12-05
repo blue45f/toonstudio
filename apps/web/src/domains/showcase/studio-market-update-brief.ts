@@ -354,6 +354,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "With soft texture on, a low grain strength keeps the pattern nearly invisible. Raising the strength reveals the pattern.",
         },
       },
+      {
+        id: "texture-invert-eraser",
+        live: true,
+        title: {
+          ko: "지우개에서 질감 반전",
+          en: "Invert texture while erasing",
+        },
+        detail: {
+          ko: "그레인에서 지우개 질감 반전을 켜면 지우는 획만 패턴이 뒤집힌다. 칠하는 획은 같은 패턴을 유지한다.",
+          en: "With texture invert on, only an eraser stroke flips the pattern. A paint stroke keeps the same pattern.",
+        },
+      },
     ],
   },
   {

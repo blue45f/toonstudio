@@ -54,6 +54,19 @@ describe("부드러운 질감", () => {
     expect(applyStudioBrushTextureV1(softFull, 1, 0.25, 1, 0)).toBeCloseTo(0.25);
     expect(normalizeStudioBrushTextureSettingsV1().soft).toBeUndefined();
   });
+
+  it("지우개에서 질감 반전을 켜면 패턴이 뒤집히고, 칠할 때는 그대로다", () => {
+    const settings = normalizeStudioBrushTextureSettingsV1({
+      mode: "multiply",
+      depth: 1,
+      invertForEraser: true,
+    });
+    const paint = applyStudioBrushTextureV1(settings, 1, 0.2, 1, 0, null, false);
+    const erase = applyStudioBrushTextureV1(settings, 1, 0.2, 1, 0, null, true);
+    expect(paint).toBeCloseTo(0.2);
+    expect(erase).toBeCloseTo(0.8);
+    expect(normalizeStudioBrushTextureSettingsV1().invertForEraser).toBeUndefined();
+  });
 });
 
 describe("resolveStudioBrushTextureLevelV1", () => {
