@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { snapStudioAdvancedRulerStrokePoint } from "./studio-advanced-ruler-snap";
-import { snapPointToThreePointArc } from "./studio-curve-arc-snap";
+import { sampleThreePointArc, snapPointToThreePointArc } from "./studio-curve-arc-snap";
 import type { StudioAuthoredCurveRuler } from "./studio-advanced-ruler-document";
 
 describe("snapPointToThreePointArc", () => {
@@ -20,6 +20,13 @@ describe("snapPointToThreePointArc", () => {
       { x: 1, y: -3 },
     );
     expect(below?.y).toBeGreaterThanOrEqual(0);
+    const samples = sampleThreePointArc({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }, 8);
+    expect(samples?.[0]?.x).toBeCloseTo(0, 5);
+    expect(samples?.[0]?.y).toBeCloseTo(0, 5);
+    expect(samples?.at(-1)?.x).toBeCloseTo(2, 5);
+    expect(samples?.at(-1)?.y).toBeCloseTo(0, 5);
+    expect(samples?.some((point) => point.y > 0.5)).toBe(true);
+    expect(sampleThreePointArc({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 })).toBeNull();
     expect(snapPointToThreePointArc(
       { x: 0, y: 0 },
       { x: 1, y: 0 },

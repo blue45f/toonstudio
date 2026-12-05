@@ -42,6 +42,31 @@ function circleThroughThreePoints(
   return { x, y, radius };
 }
 
+/** 세 점을 지나는 호를 따라 점을 고른다. 한 직선이면 null이다. */
+export function sampleThreePointArc(
+  start: StudioArcPoint,
+  through: StudioArcPoint,
+  end: StudioArcPoint,
+  sampleCount = 48,
+): StudioArcPoint[] | null {
+  const circle = circleThroughThreePoints(start, through, end);
+  if (!circle) return null;
+  const count = Math.max(2, Math.floor(sampleCount));
+  const startAngle = Math.atan2(start.y - circle.y, start.x - circle.x);
+  const throughAngle = Math.atan2(through.y - circle.y, through.x - circle.x);
+  const endAngle = Math.atan2(end.y - circle.y, end.x - circle.x);
+  const endDelta = ccwDelta(startAngle, endAngle);
+  const throughDelta = ccwDelta(startAngle, throughAngle);
+  const span = throughDelta <= endDelta ? endDelta : endDelta - Math.PI * 2;
+  return Array.from({ length: count + 1 }, (_, index) => {
+    const angle = startAngle + (span * index) / count;
+    return {
+      x: circle.x + Math.cos(angle) * circle.radius,
+      y: circle.y + Math.sin(angle) * circle.radius,
+    };
+  });
+}
+
 /** 세 점을 지나는 호 위로 점을 붙인다. 호 밖이면 더 가까운 끝점으로 보낸다. */
 export function snapPointToThreePointArc(
   start: StudioArcPoint,

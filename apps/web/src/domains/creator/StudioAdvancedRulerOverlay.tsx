@@ -5,6 +5,7 @@ import {
   createStudioParallelGuideSegments,
   createStudioRadialGuideSegments,
 } from "./studio-advanced-ruler-guide-snap";
+import { sampleThreePointArc } from "./studio-curve-arc-snap";
 import { sampleStudioCurveParallelOffset } from "./studio-curve-ruler";
 import {
   createStudioFisheyeGuideCurves,
@@ -55,7 +56,9 @@ export function StudioAdvancedRulerOverlay({
         const active = ruler.id === document.activeSnapRulerId;
         const stroke = active ? "#f97316" : selected ? "#38bdf8" : "#94a3b8";
         if (ruler.type === "curve") {
-          const points = sampleStudioCurveParallelOffset(ruler, 0, 72);
+          const points = (ruler.snapMode === "arc"
+            ? sampleThreePointArc(ruler.p0, ruler.p1, ruler.p3, 48)
+            : null) ?? sampleStudioCurveParallelOffset(ruler, 0, 72);
           const controls = [ruler.p0, ruler.p1, ruler.p2, ruler.p3];
           return (
             <Group key={ruler.id}>
