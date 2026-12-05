@@ -52,9 +52,36 @@ export interface FreshIdeaLensCardV2 {
   readonly retrievalPlaceholdersKo?: readonly string[];
   readonly playbookStepsKo?: readonly { readonly actionKo: string; readonly doneCriteriaKo: string }[];
   readonly blindSpotAxis?: BlindSpotAxisId;
+  readonly boundExperienceKo?: string;
   readonly preservedUrls: readonly string[];
   readonly orthogonalityPivoted?: boolean;
   readonly recommendedForUser?: boolean;
+}
+
+export function bindPersonalExperienceToLensCard(
+  lens: FreshIdeaLensCardV2,
+  experienceNoteKo?: string,
+): FreshIdeaLensCardV2 {
+  const cleaned = (experienceNoteKo ?? "").replace(/[🔥📖📊✅🎯💡✨🚀🎉]/gu, "").trim();
+  if (lens.id !== "personal-story-hook" || !cleaned) return lens;
+  const baseBeats = lens.fourBeatArcKo ?? [
+    "기존 통념 점검",
+    "예상 밖의 마찰 장면",
+    "관점 전환 계기",
+    "바뀐 행동 원칙",
+  ];
+  return Object.freeze({
+    ...lens,
+    angleKo: `실제 현장 회고(${cleaned})를 출발점으로 삼아 원문 원칙이 작동하는 조건을 4박자로 입증해요.`,
+    experienceSlotPromptKo: `실제 경험 바인딩됨: ${cleaned}`,
+    boundExperienceKo: cleaned,
+    fourBeatArcKo: Object.freeze([
+      baseBeats[0] ?? "기존 통념 점검",
+      `실제 마찰 장면: ${cleaned}`,
+      baseBeats[2] ?? "관점 전환 계기",
+      baseBeats[3] ?? "바뀐 행동 원칙",
+    ]),
+  });
 }
 
 export interface ExtendedLensDefinition {
@@ -160,6 +187,7 @@ export function generateFiveOrthogonalLenses(
     readonly contrarianMode?: ContrarianIntensityMode;
     readonly preferredLensId?: CoreLensId;
     readonly blindSpotAxisOverride?: BlindSpotAxisId;
+    readonly personalExperienceNoteKo?: string;
   },
 ): readonly FreshIdeaLensCardV2[] {
   const isRegulated = bundle.regulatedDomain !== "none";
@@ -212,7 +240,7 @@ export function generateFiveOrthogonalLenses(
     recommendedForUser: options?.preferredLensId === "contrarian-take",
   };
 
-  const storyCard: FreshIdeaLensCardV2 = {
+  const rawStoryCard: FreshIdeaLensCardV2 = {
     id: "personal-story-hook",
     indexTag: "02",
     labelKo: "경험담 오프닝",
@@ -231,6 +259,7 @@ export function generateFiveOrthogonalLenses(
     preservedUrls: bundle.preservedUrls,
     recommendedForUser: options?.preferredLensId === "personal-story-hook",
   };
+  const storyCard = bindPersonalExperienceToLensCard(rawStoryCard, options?.personalExperienceNoteKo);
 
   const lowDensitySkipNoteKo = isLowDensity
     ? "원문이 짧은 인용구라 무리한 외부 통계 추정을 생략하고, 내일 당장 직접 측정할 수 있는 현장 관찰 지표 2건으로 전환했어요."

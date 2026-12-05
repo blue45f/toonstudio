@@ -244,6 +244,7 @@ export function FreshIdeasModeBChannelPanel({
               placeholder="추가 차단할 상투어 입력"
               onChange={(e) => setBannedDraft(e.target.value)}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Enter") {
                   e.preventDefault();
                   handleSubmitBannedPhrase();

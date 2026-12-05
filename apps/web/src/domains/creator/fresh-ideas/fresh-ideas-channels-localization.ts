@@ -83,11 +83,20 @@ export function localizeKoreanEditorialCopy(
   options?: {
     readonly register?: KoreanSpeechRegister;
     readonly bridgeForeignSourceToKorea?: boolean;
+    readonly extraBannedPhrases?: readonly string[];
   },
 ): string {
   let text = rawText.replace(/!+/g, ".");
   for (const [pattern, replacement] of TRANSLATIONESE_REPLACEMENTS) {
     text = text.replace(pattern, replacement);
+  }
+  if (options?.extraBannedPhrases && options.extraBannedPhrases.length > 0) {
+    for (const rawPhrase of options.extraBannedPhrases) {
+      const phrase = rawPhrase.trim();
+      if (phrase.length > 0) {
+        text = text.split(phrase).join("원칙");
+      }
+    }
   }
   text = text.replace(/\s{2,}/g, " ").trim();
 

@@ -68,6 +68,7 @@ export interface FreshIdeasUserConfig {
   readonly defaultKoreanRegister: KoreanSpeechRegister;
   readonly extraBannedPhrases: readonly string[];
   readonly enableUnslopRedlines: boolean;
+  readonly personalExperienceNoteKo?: string;
 }
 
 export interface FreshIdeasCapabilitySpec {
@@ -114,6 +115,7 @@ export const DEFAULT_FRESH_IDEAS_USER_CONFIG: FreshIdeasUserConfig = Object.free
   defaultKoreanRegister: "haeyo",
   extraBannedPhrases: Object.freeze([] as readonly string[]),
   enableUnslopRedlines: true,
+  personalExperienceNoteKo: "",
 });
 
 export const SOURCE_KIND_OPTIONS: readonly {
@@ -491,6 +493,10 @@ export function loadFreshIdeasUserConfig(customStorage?: ConfigStorageLike): Fre
       defaultKoreanRegister: register,
       extraBannedPhrases,
       enableUnslopRedlines: parsed.enableUnslopRedlines !== false,
+      personalExperienceNoteKo:
+        typeof parsed.personalExperienceNoteKo === "string"
+          ? parsed.personalExperienceNoteKo.trim()
+          : "",
     });
   } catch {
     return DEFAULT_FRESH_IDEAS_USER_CONFIG;
@@ -510,6 +516,7 @@ export function saveFreshIdeasUserConfig(
       config.extraBannedPhrases.map((p) => p.trim()).filter(Boolean),
     ),
     enableUnslopRedlines: config.enableUnslopRedlines,
+    personalExperienceNoteKo: (config.personalExperienceNoteKo ?? "").trim(),
   });
   if (storage) {
     try {

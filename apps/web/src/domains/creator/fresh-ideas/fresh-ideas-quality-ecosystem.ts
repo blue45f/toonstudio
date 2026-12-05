@@ -406,8 +406,14 @@ export function runFreshIdeasModeCWorkflow(params: {
   });
 
   const sourceTitleAndUrl = sourceUrl ? `${sourceTitle} (${sourceUrl})` : sourceTitle;
+  const fiveBankLenses =
+    lenses.length <= 5
+      ? lenses
+      : lenses.slice(0, 5).some((l) => l.id === primary.id)
+        ? lenses.slice(0, 5)
+        : [...lenses.slice(0, 4), primary];
   const ideaBankRows: readonly IdeaBankSpreadsheetRow[] = Object.freeze(
-    lenses.map((lens): IdeaBankSpreadsheetRow => ({
+    fiveBankLenses.map((lens): IdeaBankSpreadsheetRow => ({
       dateIso,
       sourceTitleAndUrl,
       lensId: `${lens.indexTag}-${lens.id}`,

@@ -16,6 +16,8 @@ import {
   FileText,
   GitMerge,
   Layers,
+  RotateCcw,
+  Shield,
   SlidersHorizontal,
 } from "lucide-react";
 
@@ -36,6 +38,7 @@ import type {
 } from "./fresh-ideas-lenses-engine";
 import {
   buildHybridFusedLensCard,
+  deidentifyInternalDraftText,
   fuseTwoLensAngles,
   type IdeaBankSpreadsheetRow,
   type ModeCEcosystemBundle,
@@ -84,6 +87,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
   blindSpotAxes,
   selectedBlindSpotAxis,
   onChangeDraft,
+  onResetToLiveSource,
   onSelectBlindSpotAxis,
 }: {
   readonly disabled?: boolean;
@@ -93,6 +97,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
   readonly blindSpotAxes: readonly BlindSpotAxisFinding[];
   readonly selectedBlindSpotAxis?: BlindSpotAxisId;
   readonly onChangeDraft: (next: CustomSourceDraftState) => void;
+  readonly onResetToLiveSource?: () => void;
   readonly onSelectBlindSpotAxis: (axis: BlindSpotAxisId) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -132,6 +137,43 @@ export function FreshIdeasSourceAndDeconstructDrawer({
           data-testid="fresh-ideas-source-drawer-body"
           className="mt-3 flex flex-col gap-3 border-t border-line pt-3"
         >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-preset-review-feedback"
+              onClick={() =>
+                onChangeDraft({
+                  ...draft,
+                  enabled: true,
+                  kind: "meeting-transcript",
+                  titleKo: "PD 검수 반려 피드백 · 1화 클라이맥스 선굵기 지적",
+                  contentKo:
+                    "PD 검수 메모: 3D 배경 투시는 안정적이지만 주인공 클로즈업 외곽선이 얇아 시선이 분산되고 감정선 전달이 지연된다. 하지만 일정상 전면 재작화는 불가하다.",
+                  secondDocTitleKo: "독자 베스트 댓글 이탈 반응",
+                  secondDocContentKo:
+                    "베스트 댓글 요약: 세계관 설명 말풍선이 한 컷에 몰려 스크롤이 멈추고 하이라이트 대사가 눈에 안 들어온다.",
+                })
+              }
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
+            >
+              <Layers size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+              <span>검수 반려 + 독자 댓글 교차 리믹스 프리셋</span>
+            </button>
+            {draft.enabled && onResetToLiveSource && (
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-source-reset-btn"
+                onClick={onResetToLiveSource}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                <RotateCcw size={13} strokeWidth={1.5} className="shrink-0" aria-hidden />
+                <span>원본 라이브 원고 복원</span>
+              </button>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {coldStartOptions.map((opt) => (
               <button
@@ -337,8 +379,11 @@ export function FreshIdeasModeCEcosystemPanel({
   onExportSheetsCsv,
   onDownloadSheetsCsvFile,
   onExportStorySeed,
+  privacyMaskEnabled = false,
+  onTogglePrivacyMask,
   onPromoteHybridToModeB,
   onPromoteHybridToStoryboard,
+  onSelectSeriesEpisodeToModeB,
   onChangeRecordStatus,
 }: {
   readonly disabled?: boolean;
@@ -346,6 +391,8 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly modeC: ModeCEcosystemBundle;
   readonly exportNoticeKo: string;
   readonly bankError: string;
+  readonly privacyMaskEnabled?: boolean;
+  readonly onTogglePrivacyMask?: () => void;
   readonly onImportLegacyBank: () => void;
   readonly onReopenBank: () => void;
   readonly savedRecords: readonly StoredIdeaBankRecord[];
@@ -356,8 +403,10 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onExportStorySeed?: () => void;
   readonly onPromoteHybridToModeB?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onPromoteHybridToStoryboard?: (hybridLens: FreshIdeaLensCardV2) => void;
+  readonly onSelectSeriesEpisodeToModeB?: (lensIndex: number) => void;
   readonly onChangeRecordStatus: (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) => void;
 }) {
+  const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
   const [fusionIdxA, setFusionIdxA] = useState(0);
   const [fusionIdxB, setFusionIdxB] = useState(2);
   const [osmuTab, setOsmuTab] = useState<"newsletter" | "linkedin" | "shorts">("linkedin");
@@ -412,6 +461,23 @@ export function FreshIdeasModeCEcosystemPanel({
           >
             이전 브라우저 기록 가져오기
           </button>
+          {onTogglePrivacyMask && (
+            <button
+              type="button"
+              disabled={disabled}
+              aria-pressed={privacyMaskEnabled}
+              data-testid="fresh-ideas-mode-c-privacy-toggle"
+              onClick={onTogglePrivacyMask}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${
+                privacyMaskEnabled
+                  ? "border-accent bg-raised font-medium text-fg"
+                  : "border-line bg-card text-fg-2 hover:bg-raised"
+              } ${MOTION_BTN}`}
+            >
+              <Shield size={13} strokeWidth={1.5} className="shrink-0" aria-hidden />
+              <span>비식별 마스킹</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={disabled}
@@ -559,11 +625,11 @@ export function FreshIdeasModeCEcosystemPanel({
               ))}
             </div>
           </div>
-          <p className="mt-2 font-medium text-fg">
-            {activeOsmuDraft.headlineVariants.directThesisKo}
+          <p data-testid="fresh-ideas-osmu-headline" className="mt-2 font-medium text-fg">
+            {applyMask(activeOsmuDraft.headlineVariants.directThesisKo)}
           </p>
-          <p className="mt-1 whitespace-pre-line leading-5 text-fg-2">
-            {activeOsmuDraft.bodySectionsKo[0]}
+          <p data-testid="fresh-ideas-osmu-body" className="mt-1 whitespace-pre-line leading-5 text-fg-2">
+            {applyMask(activeOsmuDraft.bodySectionsKo[0] ?? "")}
           </p>
         </div>
       </div>
@@ -573,10 +639,21 @@ export function FreshIdeasModeCEcosystemPanel({
           <span className="font-medium text-fg">
             5부작 연재 커리큘럼 · 스킬 체이닝 ({modeC.serializedSeries.length}부작)
           </span>
-          <ul className="mt-2 space-y-1 text-fg-2">
+          <ul className="mt-2 space-y-1.5 text-fg-2">
             {modeC.serializedSeries.map((ep) => (
-              <li key={ep.partNumber} className="truncate">
-                {ep.episodeTitleKo}
+              <li key={ep.partNumber} className="flex items-center justify-between gap-2">
+                <span className="min-w-0 flex-1 truncate">{applyMask(ep.episodeTitleKo)}</span>
+                {onSelectSeriesEpisodeToModeB && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    data-testid={`fresh-ideas-promote-series-part-${ep.partNumber}`}
+                    onClick={() => onSelectSeriesEpisodeToModeB(ep.partNumber - 1)}
+                    className={`min-h-11 shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  >
+                    초안 전개
+                  </button>
+                )}
               </li>
             ))}
           </ul>

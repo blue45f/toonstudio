@@ -3,6 +3,7 @@
  * Connects BG3D, Brush-Lab, and Character-Lab telemetry via pure JSON DTOs (zero cross-app imports).
  */
 
+import type { KoreanSpeechRegister, TargetChannelId } from "./fresh-ideas-contracts";
 import {
   deconstructFreshIdeasThesis,
   ingestFreshIdeasSources,
@@ -108,8 +109,17 @@ export function parseCrossLabFreshIdeasEnvelope(
   });
 }
 
+export interface CrossLabsUnifiedRemixOptions {
+  readonly register?: KoreanSpeechRegister;
+  readonly preferredChannel?: TargetChannelId;
+  readonly bridgeForeignSourceToKorea?: boolean;
+  readonly extraBannedPhrases?: readonly string[];
+  readonly personalExperienceNoteKo?: string;
+}
+
 export function synthesizeCrossLabsUnifiedRemix(
   envelope: CrossLabFreshIdeasEnvelopeV2,
+  options?: CrossLabsUnifiedRemixOptions,
 ): CrossLabsUnifiedRemixSynthesis {
   const coherenceScore100 = Number(
     (
@@ -144,16 +154,24 @@ export function synthesizeCrossLabsUnifiedRemix(
   const deconstruction = deconstructFreshIdeasThesis(bundle);
   const lenses = generateFiveOrthogonalLenses(bundle, deconstruction, {
     preferredLensId: "data-evidence-angle",
+    personalExperienceNoteKo: options?.personalExperienceNoteKo,
   });
   const modeC = runFreshIdeasModeCWorkflow({
     sourceTitle: envelope.episodeTitleKo,
     targetPersonaKo: bundle.targetPersonaKo,
     lenses,
-    preferredChannel: "linkedin-kr",
+    preferredChannel: options?.preferredChannel ?? "linkedin-kr",
+    register: options?.register,
+    bridgeForeignSourceToKorea: options?.bridgeForeignSourceToKorea,
   });
   const audit = auditFreshIdeasQualityAndSafety(
     lenses,
-    modeC.osmuPackage.linkedInFeedCut.bodySectionsKo.join("\n"),
+    modeC.googleDocExportPayload.mainDraftKo,
+    bundle.preservedUrls,
+    {
+      sourceCorpus: bundle.normalizedBodyText,
+      extraBannedPhrases: options?.extraBannedPhrases,
+    },
   );
 
   return Object.freeze({

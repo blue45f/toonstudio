@@ -10,10 +10,15 @@ import {
 } from "./fresh-ideas-channels-localization";
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "./fresh-ideas-ingest-deconstruct";
 import {
+  bindPersonalExperienceToLensCard,
   buildExtendedLensCardById,
   EXTENDED_LENS_PACK,
   generateFiveOrthogonalLenses,
 } from "./fresh-ideas-lenses-engine";
+import {
+  buildCrossLabsEnvelopeFromBg3dInputs,
+  synthesizeCrossLabsUnifiedRemix,
+} from "./fresh-ideas-cross-labs-adapter";
 import {
   auditFreshIdeasQualityAndSafety,
   buildHybridFusedLensCard,
@@ -231,5 +236,118 @@ describe("Fresh Ideas 6-Pillar Advancement Suite", () => {
     expect(screen.getByTestId("fresh-ideas-audit-violations").textContent).toContain("BANNED_CLICHE");
     fireEvent.click(screen.getByTestId("fresh-ideas-remove-banned-기준선"));
     expect(screen.queryByTestId("fresh-ideas-audit-violations")).toBeNull();
+  });
+
+  it("binds 02 personal experience slot with Korean IME guard, enforces Cross-Labs & Mode C privacy parity, and wires review-feedback preset & 5-part series promotion", async () => {
+    const writeTextMock = vi.fn(async () => undefined);
+    Object.assign(navigator, { clipboard: { writeText: writeTextMock } });
+
+    // 1) Pure unit check: 02 experience binding + Cross-Labs options parity
+    const bundle = ingestFreshIdeasSources([
+      {
+        id: "exp-src",
+        title: "주간 70컷 마감 선굵기 기준선",
+        kind: "article",
+        content: "마감 직전 선폭 불일치로 재작업이 반복된다.",
+      },
+    ]);
+    const decon = deconstructFreshIdeasThesis(bundle);
+    const lenses = generateFiveOrthogonalLenses(bundle, decon, {
+      personalExperienceNoteKo: "지난달 14화 마감 3시간 전에 외곽선 두께가 어긋나 18컷을 재검수했다",
+    });
+    const boundStory = bindPersonalExperienceToLensCard(
+      lenses[1]!,
+      "지난달 14화 마감 3시간 전에 외곽선 두께가 어긋나 18컷을 재검수했다",
+    );
+    expect(boundStory.boundExperienceKo).toContain("18컷을 재검수했다");
+    expect(boundStory.experienceSlotPromptKo).toContain("실제 경험 바인딩됨:");
+
+    const crossEnv = buildCrossLabsEnvelopeFromBg3dInputs({
+      episodeTitleKo: "침수 도서관 2화",
+      bg3dOverallScore100: 91,
+      weeklyHoursSaved: 16.5,
+      contrastRatio: 4.8,
+      lineThicknessPx: 1.4,
+      brushOverallScore100: 89,
+      taperSharpness100: 88,
+      averageStrokePx: 1.38,
+      presetNameKo: "주선 G펜",
+      characterOverallScore100: 92,
+      turnaroundScore100: 90,
+      faceSdfScore100: 93,
+      outlineWidthMm: 0.35,
+    });
+    const crossUnified = synthesizeCrossLabsUnifiedRemix(crossEnv, {
+      register: "hapsyo",
+      preferredChannel: "internal-1pager",
+      bridgeForeignSourceToKorea: true,
+      extraBannedPhrases: ["재작업"],
+      personalExperienceNoteKo: "3시간 전 외곽선 재검수",
+    });
+    expect(crossUnified.modeC.osmuPackage.linkedInFeedCut.register).toBe("hapsyo");
+    expect(crossUnified.lenses[1]?.boundExperienceKo).toBe("3시간 전 외곽선 재검수");
+    expect(crossUnified.audit.violations.some((v) => v.code === "BANNED_CLICHE")).toBe(true);
+
+    // 2) UI integration check: 02 experience slot + Korean IME guard + script copy + review-feedback preset + Mode C privacy & series promotion
+    render(
+      <StudioFreshIdeasV2WorkbenchCard
+        sourceTitle="알파고객사 35억원 배경 파이프라인"
+        sourceSummaryKo="알파고객사와 35억원 예산으로 주간 70컷 3D 배경 기준선을 잠근다."
+        crossLabsEnvelope={crossEnv}
+      />,
+    );
+
+    // Select 02 lens -> test Korean IME composing Enter guard -> apply experience -> clear
+    fireEvent.click(screen.getByTestId("fresh-ideas-v2-lens-02"));
+    const expInput = screen.getByTestId("fresh-ideas-experience-slot-input");
+    fireEvent.change(expInput, { target: { value: "마감 2시간 전 외곽선 반려 12컷 수정" } });
+    fireEvent.keyDown(expInput, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(screen.getByTestId("fresh-ideas-experience-slot-status").textContent).not.toContain(
+      "실제 경험 바인딩됨:",
+    );
+    fireEvent.click(screen.getByTestId("fresh-ideas-experience-slot-apply-btn"));
+    expect(screen.getByTestId("fresh-ideas-experience-slot-status").textContent).toContain(
+      "실제 경험 바인딩됨: 마감 2시간 전 외곽선 반려 12컷 수정",
+    );
+
+    // Generate storyboard & 1-click copy script
+    fireEvent.click(screen.getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
+    await waitFor(() => expect(screen.getByTestId("fresh-ideas-v3-copy-script-btn")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("fresh-ideas-v3-copy-script-btn"));
+    await waitFor(() => expect(writeTextMock).toHaveBeenCalled());
+    fireEvent.click(screen.getByTestId("fresh-ideas-experience-slot-clear-btn"));
+
+    // Source drawer: Review/Comment feedback multi-doc preset & live reset
+    fireEvent.click(screen.getByTestId("fresh-ideas-source-drawer-toggle"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-preset-review-feedback"));
+    expect(screen.getByTestId("fresh-ideas-density-badge").textContent).toContain("소스 2건");
+    fireEvent.click(screen.getByTestId("fresh-ideas-source-reset-btn"));
+    expect(screen.getByTestId("fresh-ideas-density-badge").textContent).toContain("소스 1건");
+
+    // Mode B Korean IME guard on banned phrase input & streaming banned-phrase sanitization
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-b-channel-draft"));
+    const bannedInput = screen.getByTestId("fresh-ideas-banned-phrase-input");
+    fireEvent.change(bannedInput, { target: { value: "기준선" } });
+    fireEvent.keyDown(bannedInput, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(screen.queryByTestId("fresh-ideas-remove-banned-기준선")).toBeNull();
+    fireEvent.click(screen.getByTestId("fresh-ideas-add-banned-phrase-btn"));
+    expect(screen.getByTestId("fresh-ideas-remove-banned-기준선")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("fresh-ideas-stream-btn"));
+    await waitFor(() => expect(screen.getByTestId("fresh-ideas-stream-output")).toBeTruthy());
+    expect(screen.getByTestId("fresh-ideas-stream-output").textContent).not.toContain("기준선");
+    fireEvent.click(screen.getByTestId("fresh-ideas-remove-banned-기준선"));
+
+    // Mode C privacy masking end-to-end (OSMU + Docs copy) & 5-part series promotion to Mode B
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-c-privacy-toggle"));
+    expect(screen.getByTestId("fresh-ideas-osmu-headline").textContent).not.toContain("35억원");
+    expect(screen.getByTestId("fresh-ideas-osmu-headline").textContent).toContain("국내 중견 파트너사");
+    writeTextMock.mockClear();
+    fireEvent.click(screen.getByTestId("fresh-ideas-copy-docs-btn"));
+    await waitFor(() => expect(writeTextMock).toHaveBeenCalledTimes(1));
+    expect(String(writeTextMock.mock.calls[0]?.[0] ?? "")).not.toContain("35억원");
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-promote-series-part-3"));
+    expect(screen.getByTestId("fresh-ideas-mode-b-panel")).toBeTruthy();
   });
 });
