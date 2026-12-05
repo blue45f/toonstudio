@@ -572,5 +572,6 @@ export interface StudioWasm64ExtendedSuiteRuntime {
   readonly solveFingerFabrikChain: (input: WasmFingerFabrikInput) => WasmFingerFabrikResult;
   readonly renderFoleyBiquadBlock: (input: WasmFoleyBiquadInput) => WasmFoleyBiquadResult;
   readonly wave5: import("./wasm64-extended-suite-production-drawing").ExtendedWave5Ops;
+  readonly naturalMedia: import("./wasm64-extended-suite-natural-media").ExtendedNaturalMediaOps;
   readonly dispose: () => void;
 }

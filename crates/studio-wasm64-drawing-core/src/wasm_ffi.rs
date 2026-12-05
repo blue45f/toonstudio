@@ -741,3 +741,19 @@ pub use production_vector_trace::{
     wasm_expand_dihedral_symmetry_points, wasm_quantize_image_trace_layers,
     wasm_smooth_polyline_around_anchor,
 };
+#[cfg(feature = "pro-raster-tools")]
+mod natural_media_ink;
+#[cfg(feature = "pro-raster-tools")]
+mod wet_media_pixel_qa;
+#[cfg(feature = "pro-raster-tools")]
+pub use natural_media_ink::{
+    wasm_dip_pen_nib_flex_batch, wasm_dip_pen_railroad_lut, wasm_impasto_bingham_and_normals,
+    wasm_impasto_oil_deposit_and_push, wasm_linked_ink_barycentric_eval,
+    wasm_natural_media_qa_capabilities, wasm_project_world_points_screen, WASM_NATURAL_MEDIA_QA_CAPABILITIES,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use wet_media_pixel_qa::{
+    wasm_apply_cross_media_rgba, wasm_apply_impasto_sobel_relief_rgba, wasm_composite_dual_brush_f32,
+    wasm_deposit_impasto_bristle_ridge, wasm_generate_dual_brush_texture_tile,
+    wasm_scan_and_seal_pinhole_bleed_rgba, wasm_simulate_capillary_soak_rgba,
+};

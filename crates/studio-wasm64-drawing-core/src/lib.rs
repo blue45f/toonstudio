@@ -26,6 +26,8 @@ pub mod color_cmyk_oklch_kernel;
 #[cfg(feature = "pro-raster-tools")]
 pub mod color_halftone_kernel;
 #[cfg(feature = "pro-raster-tools")]
+pub mod dip_pen_impasto_kernel;
+#[cfg(feature = "pro-raster-tools")]
 pub mod drawing_tools_pro_adjust;
 #[cfg(feature = "pro-raster-tools")]
 pub mod drawing_tools_pro_geom;
@@ -33,11 +35,19 @@ pub mod drawing_tools_pro_geom;
 pub mod drawing_tools_pro_heal_liquify;
 #[cfg(feature = "pro-raster-tools")]
 pub mod drawing_tools_pro_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod dual_brush_soak_kernel;
 pub mod filter_warp_kernel;
 #[cfg(feature = "pro-raster-tools")]
 pub mod flood_fill_selection_kernel;
 #[cfg(feature = "extended-3d")]
 pub mod humanoid_body_ik_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod impasto_cross_media_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod linked_ink_barycentric_kernel;
+#[cfg(feature = "pro-raster-tools")]
+pub mod pinhole_bleed_qa_kernel;
 #[cfg(feature = "pro-raster-tools")]
 pub mod production_brush_promotion_kernel;
 #[cfg(feature = "pro-raster-tools")]
@@ -411,4 +421,27 @@ pub use wasm_ffi::{
     wasm_rasterize_lasso_polygon_mask, wasm_rasterize_soft_falloff_stamp_rgba,
     wasm_shrink_selection_inward_mask, wasm_smooth_polyline_around_anchor,
     WASM_PRODUCTION_WAVE5_CAPABILITIES,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use dip_pen_impasto_kernel::{
+    compute_dip_pen_nib_target, compute_impasto_relief_normals, deposit_impasto_oil_window,
+    evaluate_dip_pen_railroading_profile, push_impasto_oil_window,
+    sample_dip_pen_cross_section_lut, scrape_impasto_palette_knife, step_dip_pen_nib_flex_batch,
+    step_impasto_bingham_leveling, DipPenNibSpec,
+};
+#[cfg(feature = "pro-raster-tools")]
+pub use dual_brush_soak_kernel::{composite_dual_brush_f32, generate_dual_brush_texture_tile, simulate_capillary_soak_rgba};
+#[cfg(feature = "pro-raster-tools")]
+pub use impasto_cross_media_kernel::{apply_cross_media_rgba, apply_impasto_sobel_relief_rgba, deposit_impasto_bristle_ridge};
+#[cfg(feature = "pro-raster-tools")]
+pub use linked_ink_barycentric_kernel::{evaluate_linked_ink_barycentric_batch, project_world_points_screen_batch};
+#[cfg(feature = "pro-raster-tools")]
+pub use pinhole_bleed_qa_kernel::{scan_and_seal_pinhole_bleed_rgba, PINHOLE_BLEED_RECORD_STRIDE, PINHOLE_BLEED_SUMMARY_LEN};
+#[cfg(feature = "pro-raster-tools")]
+pub use wasm_ffi::{
+    wasm_apply_cross_media_rgba, wasm_apply_impasto_sobel_relief_rgba, wasm_composite_dual_brush_f32,
+    wasm_deposit_impasto_bristle_ridge, wasm_dip_pen_nib_flex_batch, wasm_dip_pen_railroad_lut,
+    wasm_generate_dual_brush_texture_tile, wasm_impasto_bingham_and_normals, wasm_impasto_oil_deposit_and_push,
+    wasm_linked_ink_barycentric_eval, wasm_natural_media_qa_capabilities, wasm_project_world_points_screen,
+    wasm_scan_and_seal_pinhole_bleed_rgba, wasm_simulate_capillary_soak_rgba, WASM_NATURAL_MEDIA_QA_CAPABILITIES,
 };

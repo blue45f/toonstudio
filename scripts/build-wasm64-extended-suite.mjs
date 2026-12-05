@@ -169,6 +169,23 @@ export const PRODUCTION_WAVE5_EXPORTS = Object.freeze([
   "wasm_quantize_image_trace_layers",
 ]);
 
+export const NATURAL_MEDIA_QA_EXPORTS = Object.freeze([
+  "wasm_natural_media_qa_capabilities",
+  "wasm_dip_pen_nib_flex_batch",
+  "wasm_dip_pen_railroad_lut",
+  "wasm_impasto_oil_deposit_and_push",
+  "wasm_impasto_bingham_and_normals",
+  "wasm_project_world_points_screen",
+  "wasm_linked_ink_barycentric_eval",
+  "wasm_generate_dual_brush_texture_tile",
+  "wasm_composite_dual_brush_f32",
+  "wasm_simulate_capillary_soak_rgba",
+  "wasm_deposit_impasto_bristle_ridge",
+  "wasm_apply_impasto_sobel_relief_rgba",
+  "wasm_apply_cross_media_rgba",
+  "wasm_scan_and_seal_pinhole_bleed_rgba",
+]);
+
 export const EXTENDED_SUITE_EXPORTS = Object.freeze([
   ...CORE_EXPORTS,
   ...EXTENDED_3D_EXPORTS,
@@ -178,6 +195,7 @@ export const EXTENDED_SUITE_EXPORTS = Object.freeze([
   ...WAVE3_NATIVE_EXPORTS,
   ...DRAWING_TOOLS_PRO_EXPORTS,
   ...PRODUCTION_WAVE5_EXPORTS,
+  ...NATURAL_MEDIA_QA_EXPORTS,
 ]);
 
 export const ARTIFACT_SPECS = Object.freeze([

@@ -227,7 +227,7 @@ describe("실물 wasm64-unknown-unknown (memory64, flags=0x04) 바이너리 계�
     const extWasm32Bytes = readWasmFile("studio-wasm64-extended-suite.wasm");
 
     const { instance: rawInst64 } = await WebAssembly.instantiate(extMem64Bytes.slice().buffer, {});
-    expect(Object.keys(rawInst64.exports).length).toBe(95);
+    expect(Object.keys(rawInst64.exports).length).toBe(109);
     const rawDual64 = createDualAddressWidthWasmAdapter<Record<string, unknown>>(rawInst64.exports, {
       binaryBytes: extMem64Bytes,
     });

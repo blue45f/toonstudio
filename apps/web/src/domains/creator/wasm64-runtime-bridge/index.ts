@@ -101,6 +101,7 @@ export {
   type StudioWasmDrawingToolsTelemetry,
 } from "./studio-wasm64-drawing-tools-bridge";
 export * from "./studio-wasm64-production-drawing-bridge";
+export * from "./studio-wasm64-natural-media-bridge";
 
 /** 확장 스위트 런타임을 동적 청크로 지연 로드한다 (`preferMemory64: true` 옵션 지원). */
 export async function loadStudioWasm64ExtendedSuite(

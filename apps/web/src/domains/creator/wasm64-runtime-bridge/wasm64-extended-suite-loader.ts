@@ -21,6 +21,7 @@ import {
   type RawExtendedSuiteExports,
 } from "./wasm64-extended-suite-arena";
 import { createExtendedDrawingProOps } from "./wasm64-extended-suite-drawing-pro";
+import { createExtendedNaturalMediaOps } from "./wasm64-extended-suite-natural-media";
 import { createExtendedRasterOps } from "./wasm64-extended-suite-raster";
 import { createExtendedWave5Ops } from "./wasm64-extended-suite-production-drawing";
 import {
@@ -95,6 +96,7 @@ function buildExtendedSuiteRuntime(
   const drawingProOps = createExtendedDrawingProOps(e, manager);
   const ops3d = createExtended3dOps(e, manager);
   const wave5 = createExtendedWave5Ops(e, manager);
+  const naturalMedia = createExtendedNaturalMediaOps(e, manager);
 
   return {
     getMetadata: () => ({
@@ -106,6 +108,7 @@ function buildExtendedSuiteRuntime(
     ...drawingProOps,
     ...ops3d,
     wave5,
+    naturalMedia,
     dispose: manager.dispose,
   };
 }

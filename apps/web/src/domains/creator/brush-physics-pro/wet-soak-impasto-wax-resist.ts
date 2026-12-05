@@ -3,6 +3,7 @@
  * 이종 매체 물리 상호작용(왁스 레지스트 / 떡지우개 / 찰필) · 256×256 더티 타일 증분 합성 풀.
  */
 
+import { tryWasmApplyCrossMediaRgba, tryWasmApplyImpastoSobelReliefRgba, tryWasmDepositImpastoBristleRidge, tryWasmSimulateCapillarySoakRgba } from "../wasm64-runtime-bridge/studio-wasm64-natural-media-bridge";
 import { DirtyTilePaintedCoverage } from "./dirty-tile-painted-coverage";
 import {
   PAPER_PRESETS, getWorldPaperHeightfieldTile, samplePaperHeightFast,
@@ -119,6 +120,9 @@ export function simulateCapillarySoakAndWetEdge(
   const iterations = Math.max(1, Math.min(8, Math.round(options.iterations ?? 3)));
 
   const paperHeights = new Float32Array(pixelCount);
+  for (let y = 0; y < height; y += 1) { const row = y * width; for (let x = 0; x < width; x += 1) paperHeights[row + x] = samplePaperHeightFast(paperTile, x + 0.5, y + 0.5, invScale); }
+  const wasmSoak = tryWasmSimulateCapillarySoakRgba(rgba, paperHeights, options.wetnessMap ?? null, width, height, iterations, [paperRgb[0], paperRgb[1], paperRgb[2], spec.absorbency, soakStrength, wetEdgeStrength, granulationStrength]);
+  if (wasmSoak) return wasmSoak;
   let [curDens, nxtDens] = [new Float32Array(pixelCount), new Float32Array(pixelCount)];
   let [curWet, nxtWet] = [new Float32Array(pixelCount), new Float32Array(pixelCount)];
   let [curR, nxtR] = [new Float32Array(pixelCount), new Float32Array(pixelCount)];
@@ -133,7 +137,6 @@ export function simulateCapillarySoakAndWetEdge(
       const r = rgba[off] ?? paperRgb[0];
       const g = rgba[off + 1] ?? paperRgb[1];
       const b = rgba[off + 2] ?? paperRgb[2];
-      paperHeights[idx] = samplePaperHeightFast(paperTile, x + 0.5, y + 0.5, invScale);
       const dens = opticalDensity(r, g, b, rgba[off + 3] ?? 255, paperRgb);
       curDens[idx] = dens;
       curWet[idx] = options.wetnessMap ? clamp01(options.wetnessMap[idx] ?? 0) : clamp01(dens * 1.45);
@@ -270,6 +273,8 @@ export function simulateCapillarySoakAndWetEdge(
 export function depositImpastoBristleRidge(
   rgba: Uint8ClampedArray, heightField: Float32Array, width: number, height: number, params: ImpastoBristleRidgeParams,
 ): number {
+  const wasmTouched = tryWasmDepositImpastoBristleRidge(rgba, heightField, width, height, [params.x0, params.y0, params.x1, params.y1, params.radiusPx, params.pigmentRgb[0], params.pigmentRgb[1], params.pigmentRgb[2], params.thickness ?? 0.9, params.bristleCount ?? 7, params.opacity ?? 0.94]);
+  if (wasmTouched !== null) return wasmTouched;
   const dx = params.x1 - params.x0;
   const dy = params.y1 - params.y0;
   const length = Math.hypot(dx, dy);
@@ -330,6 +335,13 @@ export function applyImpastoReliefLighting(
   const shadowStrength = clamp01(options.shadowStrength ?? 0.78);
   const paperInfluence = clamp01(options.ambientPaperInfluence ?? 0.08);
   const paperTile = options.paperPreset ? getWorldPaperHeightfieldTile(options.paperPreset, options.paperSeed ?? 1337) : null;
+  let effHeights = heightField;
+  if (paperTile && paperInfluence > 0) {
+    effHeights = new Float32Array(width * height);
+    for (let y = 0; y < height; y += 1) { const row = y * width; for (let x = 0; x < width; x += 1) { const bH = heightField[row + x] ?? 0; effHeights[row + x] = bH <= 0.01 ? bH : bH + samplePaperHeightFast(paperTile, x + 0.5, y + 0.5, 1) * paperInfluence; } }
+  }
+  const wasmLit = tryWasmApplyImpastoSobelReliefRgba(rgba, effHeights, heightField, width, height, [options.lightAzimuthDeg, options.lightElevationDeg ?? 38, reliefDepth, specularStrength, shadowStrength]);
+  if (wasmLit) return wasmLit;
 
   const lx = Math.cos(elRad) * Math.cos(azRad);
   const ly = Math.cos(elRad) * Math.sin(azRad);
@@ -398,10 +410,16 @@ export function applyImpastoReliefLighting(
 export function applyCrossMediaInteraction(input: CrossMediaInteractionInput): CrossMediaInteractionResult {
   const { width, height, baseRgba, mode } = input;
   const pixelCount = width * height;
-  const outRgba = new Uint8ClampedArray(baseRgba);
   const paperRgb = input.paperBackground ?? PAPER_PRESETS[input.paperPreset].basePaperRgb;
   const paperTile = getWorldPaperHeightfieldTile(input.paperPreset, input.paperSeed ?? 1337);
   const invScale = 1 / Math.max(0.1, input.paperScale ?? 1);
+  const sampledPaperH = new Float32Array(pixelCount);
+  for (let y = 0; y < height; y += 1) { const row = y * width; for (let x = 0; x < width; x += 1) sampledPaperH[row + x] = samplePaperHeightFast(paperTile, x + 0.5, y + 0.5, invScale); }
+  const modeCode: 0 | 1 | 2 = mode === "wax-resist" ? 0 : mode === "kneaded-eraser" ? 1 : 2;
+  const defWc = input.watercolorColor ?? ([38, 108, 178] as const);
+  const wasmCross = tryWasmApplyCrossMediaRgba(modeCode, baseRgba, sampledPaperH, modeCode === 0 ? (input.waxMask ?? null) : (input.toolMask ?? null), input.watercolorRgba ?? null, input.watercolorMask ?? null, width, height, [paperRgb[0], paperRgb[1], paperRgb[2], defWc[0], defWc[1], defWc[2], input.watercolorCoverage ?? 0.72, modeCode === 0 ? (input.resistStrength ?? 0.94) : (input.strength ?? 0.78), input.smudgeRadiusPx ?? 3]);
+  if (wasmCross) { const m = wasmCross.metrics9; return { mode, rgba: wasmCross.rgba, affectedPixelCount: Math.round(m[0] ?? 0), waxProtectedPixels: Math.round(m[1] ?? 0), openValleyPaintedPixels: Math.round(m[2] ?? 0), waxResistRejectionRatio: m[3] ?? 0, peakLiftDelta: m[4] ?? 0, valleyLiftDelta: m[5] ?? 0, valleyFillDelta: m[6] ?? 0, toothVarianceBefore: m[7] ?? 0, toothVarianceAfter: m[8] ?? 0 }; }
+  const outRgba = new Uint8ClampedArray(baseRgba);
 
   if (mode === "wax-resist") {
     const waxMask = input.waxMask ?? new Float32Array(pixelCount);
