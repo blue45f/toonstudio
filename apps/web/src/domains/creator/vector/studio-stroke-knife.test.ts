@@ -43,4 +43,10 @@ describe("polylineCutParameter", () => {
     expect(joined).toHaveLength(2);
     expect(joined[0]?.points).toEqual([40, 0, 0, 0, 10, 0]);
   });
+
+  it("closes a triangle and a default polygon", () => {
+    expect(closedShapeOutlinePoints("triangle", [0, 0, 40, 30])?.length).toBe(8);
+    expect(closedShapeOutlinePoints("polygon", [0, 0, 40, 30])?.length).toBe(14);
+    expect(closedShapeOutlinePoints("star", [0, 0, 40, 40])?.length).toBe(22);
+  });
 });

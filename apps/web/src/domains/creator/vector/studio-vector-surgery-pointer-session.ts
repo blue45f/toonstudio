@@ -546,7 +546,7 @@ function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]):
     const cut = { x1: anchor.x, y1: anchor.y, x2: cursor.x, y2: cursor.y };
     const affected: string[] = [];
     const previewStrokes = baseStrokes.flatMap((stroke) => {
-      const outline = closedShapeOutlinePoints(stroke.kind, stroke.points);
+      const outline = closedShapeOutlinePoints(stroke.kind, stroke.points, stroke.shapeParams);
       const source = outline
         ? { ...stroke, kind: "freehand" as const, points: outline, pressures: undefined, fill: undefined }
         : stroke;

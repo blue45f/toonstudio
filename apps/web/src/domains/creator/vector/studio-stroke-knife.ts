@@ -1,3 +1,5 @@
+import { DEFAULT_SHAPE_PARAMS, polygonPathNodeLayoutInBounds } from "../brush/studio-stroke-shapes";
+
 export interface StudioCutSegment {
   readonly x1: number;
   readonly y1: number;
@@ -65,9 +67,18 @@ export function polylineCutParameter(points: readonly number[], cut: StudioCutSe
   return polylineCutParameters(points, cut)[0] ?? null;
 }
 
-/** 사각형·타원의 두 꼭짓점을 닫힌 테두리 점으로 펼친다. */
-export function closedShapeOutlinePoints(kind: string | undefined, points: readonly number[]): number[] | null {
-  if (kind !== "rect" && kind !== "ellipse") return null;
+export interface ClosedShapeOutlineOptions {
+  readonly polygonSides?: number;
+  readonly starPoints?: number;
+  readonly starInnerRatio?: number;
+}
+
+function closeLoop(points: readonly number[]): number[] {
+  if (points.length < 4) return [...points];
+  return [...points, points[0] ?? 0, points[1] ?? 0];
+}
+
+function shapeBounds(points: readonly number[]): { minX: number; minY: number; maxX: number; maxY: number } | null {
   const count = Math.floor(points.length / 2);
   if (count < 2) return null;
   let minX = Number.POSITIVE_INFINITY;
@@ -83,18 +94,74 @@ export function closedShapeOutlinePoints(kind: string | undefined, points: reado
     maxY = Math.max(maxY, y);
   }
   if (!(maxX > minX) || !(maxY > minY)) return null;
-  if (kind === "rect") return [minX, minY, maxX, minY, maxX, maxY, minX, maxY, minX, minY];
-  const centerX = (minX + maxX) / 2;
-  const centerY = (minY + maxY) / 2;
-  const radiusX = (maxX - minX) / 2;
-  const radiusY = (maxY - minY) / 2;
-  const steps = 24;
-  const outline: number[] = [];
-  for (let step = 0; step <= steps; step += 1) {
-    const angle = (step / steps) * Math.PI * 2;
-    outline.push(centerX + radiusX * Math.cos(angle), centerY + radiusY * Math.sin(angle));
+  return { minX, minY, maxX, maxY };
+}
+
+function polygonOutline(bounds: { minX: number; minY: number; maxX: number; maxY: number }, sides: number): number[] {
+  const width = bounds.maxX - bounds.minX;
+  const height = bounds.maxY - bounds.minY;
+  const layout = polygonPathNodeLayoutInBounds(bounds.minX, bounds.minY, width, height, sides);
+  const world: number[] = [];
+  for (let index = 0; index < layout.points.length; index += 2) {
+    world.push((layout.points[index] ?? 0) + layout.x, (layout.points[index + 1] ?? 0) + layout.y);
   }
-  return outline;
+  return closeLoop(world);
+}
+
+function starOutline(
+  bounds: { minX: number; minY: number; maxX: number; maxY: number },
+  points: number,
+  innerRatio: number,
+): number[] {
+  const centerX = (bounds.minX + bounds.maxX) / 2;
+  const centerY = (bounds.minY + bounds.maxY) / 2;
+  const outer = Math.max(0.1, Math.min(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) / 2);
+  const inner = Math.max(0.1, outer * innerRatio);
+  const count = Math.max(3, Math.round(points));
+  const outline: number[] = [];
+  for (let index = 0; index < count * 2; index += 1) {
+    const radius = index % 2 === 0 ? outer : inner;
+    const angle = -Math.PI / 2 + (index * Math.PI) / count;
+    outline.push(centerX + radius * Math.cos(angle), centerY + radius * Math.sin(angle));
+  }
+  return closeLoop(outline);
+}
+
+/** 도형의 두 꼭짓점을 화면에 보이는 닫힌 테두리 점으로 펼친다. */
+export function closedShapeOutlinePoints(
+  kind: string | undefined,
+  points: readonly number[],
+  options: ClosedShapeOutlineOptions = {},
+): number[] | null {
+  const bounds = shapeBounds(points);
+  if (!bounds) return null;
+  if (kind === "rect") {
+    const { minX, minY, maxX, maxY } = bounds;
+    return [minX, minY, maxX, minY, maxX, maxY, minX, maxY, minX, minY];
+  }
+  if (kind === "ellipse") {
+    const centerX = (bounds.minX + bounds.maxX) / 2;
+    const centerY = (bounds.minY + bounds.maxY) / 2;
+    const radiusX = (bounds.maxX - bounds.minX) / 2;
+    const radiusY = (bounds.maxY - bounds.minY) / 2;
+    const steps = 24;
+    const outline: number[] = [];
+    for (let step = 0; step <= steps; step += 1) {
+      const angle = (step / steps) * Math.PI * 2;
+      outline.push(centerX + radiusX * Math.cos(angle), centerY + radiusY * Math.sin(angle));
+    }
+    return outline;
+  }
+  if (kind === "triangle") return polygonOutline(bounds, 3);
+  if (kind === "polygon") return polygonOutline(bounds, options.polygonSides ?? DEFAULT_SHAPE_PARAMS.polygonSides);
+  if (kind === "star") {
+    return starOutline(
+      bounds,
+      options.starPoints ?? DEFAULT_SHAPE_PARAMS.starPoints,
+      options.starInnerRatio ?? DEFAULT_SHAPE_PARAMS.starInnerRatio,
+    );
+  }
+  return null;
 }
 
 /** 닫힌 테두리를 자른 첫 조각과 마지막 조각을 한 획으로 잇는다. */

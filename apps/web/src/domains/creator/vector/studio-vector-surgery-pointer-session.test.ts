@@ -354,4 +354,16 @@ describe("studio-vector-surgery-pointer-session", () => {
     expect(tops).toHaveLength(1);
     expect(bottoms).toHaveLength(1);
   });
+
+  it("칼이 삼각형 테두리를 가로지르면 열린 획 두 개로 나눈다", () => {
+    const triangle = makeStroke("tri", [0, 0, 60, 60], { kind: "triangle" });
+    let session = beginVectorSurgeryPointerSession(
+      [triangle],
+      { x: -5, y: 40, pointerId: 4 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 70, y: 40, pointerId: 4 });
+    expect(session.previewStrokes).toHaveLength(2);
+    expect(session.previewStrokes.every((stroke) => stroke.kind === "freehand")).toBe(true);
+  });
 });
