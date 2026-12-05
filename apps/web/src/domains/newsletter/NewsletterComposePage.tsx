@@ -10,7 +10,7 @@
  * (`newsletter-mail-adapter.ts`, `newsletter-mail-resend.ts` 참조).
  */
 
-import { Eye, History, Mail, PenLine, Plus, Save, Send, Trash2, Users } from "lucide-react";
+import { CheckCircle2, Clock3, Eye, History, Mail, PenLine, Plus, Save, Send, Trash2, Users } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 
@@ -183,6 +183,16 @@ export function NewsletterComposePage() {
   const editingSent = editingIssue?.status === "sent";
   const editorLocked = !penName || editingSent;
   const preview = buildNewsletterPreview({ authorName: penName ?? "", title, body });
+  const titleChars = title.trim().length;
+  const bodyChars = body.trim().length;
+  const paragraphCount = preview.paragraphs.length;
+  const readingMinutes = bodyChars === 0 ? 0 : Math.max(1, Math.ceil(bodyChars / 500));
+  const readinessItems = [
+    { id: "pen", done: Boolean(penName), label: pickLang("필명", "Pen name") },
+    { id: "title", done: titleChars > 0, label: pickLang("제목", "Subject") },
+    { id: "body", done: bodyChars > 0, label: pickLang("본문", "Body") },
+  ] as const;
+  const readyCount = readinessItems.filter((item) => item.done).length;
 
   const failureCopy = (reason: SendIssueFailureReason): string => {
     switch (reason) {
@@ -338,7 +348,7 @@ export function NewsletterComposePage() {
         <nav aria-label={t("뉴스레터 메뉴", "Newsletter navigation")} className="flex flex-wrap gap-2">
           <a
             href="/newsletter"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
           >
             <Mail size={15} aria-hidden />
             {t("내 구독 관리", "My subscriptions")}
@@ -346,7 +356,7 @@ export function NewsletterComposePage() {
           <a
             href="/newsletter/compose"
             aria-current="page"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-white"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent"
           >
             <PenLine size={15} aria-hidden />
             {t("작가용 뉴스레터 발송", "Author compose")}
@@ -390,8 +400,8 @@ export function NewsletterComposePage() {
                 onClick={() => setCampaignTemplate(item.id)}
                 className={
                   active
-                    ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
                 }
               >
                 {pickLang(item.ko, item.en)}
@@ -418,8 +428,8 @@ export function NewsletterComposePage() {
                 onClick={() => setAudienceSegment(item.id)}
                 className={
                   active
-                    ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
                 }
               >
                 {pickLang(item.ko, item.en)}
@@ -453,7 +463,7 @@ export function NewsletterComposePage() {
           <button
             type="button"
             onClick={() => requestAuthModalOpen({ reason: "protected-action", mode: "login" })}
-            className="mt-4 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-opacity hover:opacity-90"
           >
             {t("로그인하기", "Sign in")}
           </button>
@@ -475,13 +485,13 @@ export function NewsletterComposePage() {
                   value={penNameInput}
                   onChange={(event) => setPenNameInput(event.target.value)}
                   placeholder={t("예: 김밤하늘", "e.g. Your pen name")}
-                  className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg"
+                  className="min-h-11 rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg"
                 />
               </label>
               <button
                 type="button"
                 onClick={() => setPenName(penNameInput, actorId)}
-                className="rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:border-line-strong"
+                className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:border-line-strong"
               >
                 {t("저장", "Save")}
               </button>
@@ -513,7 +523,7 @@ export function NewsletterComposePage() {
               <button
                 type="button"
                 onClick={startNew}
-                className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
               >
                 <Plus size={14} /> {t("새 글", "New")}
               </button>
@@ -541,7 +551,7 @@ export function NewsletterComposePage() {
                   onChange={(event) => setTitle(event.target.value)}
                   disabled={editorLocked}
                   placeholder={t("예: 「하늘 고래」 24화 소식", "e.g. New episode news")}
-                  className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg disabled:opacity-60"
+                  className="min-h-11 rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg disabled:opacity-60"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm text-fg-2">
@@ -560,6 +570,56 @@ export function NewsletterComposePage() {
               </label>
             </div>
 
+            <div
+              data-testid="newsletter-compose-metrics-bar"
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs text-fg-2"
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <span className="inline-flex items-center gap-1 font-medium text-fg">
+                  <Clock3 size={13} aria-hidden="true" className="text-accent" />
+                  {readingMinutes === 0
+                    ? pickLang("예상 읽기 0분", "0 min read")
+                    : pickLang(`예상 읽기 약 ${readingMinutes}분`, `~${readingMinutes} min read`)}
+                </span>
+                <span className="tabular-nums text-fg-3">
+                  {pickLang(
+                    `제목 ${titleChars}자 · 본문 ${bodyChars}자 · ${paragraphCount}개 단락`,
+                    `Subject ${titleChars} chars · Body ${bodyChars} chars · ${paragraphCount} paragraphs`,
+                  )}
+                </span>
+                <span
+                  data-testid="newsletter-readiness-summary"
+                  className="inline-flex flex-wrap items-center gap-1.5"
+                >
+                  <span className={readyCount === 3 ? "font-semibold text-good" : "font-semibold text-fg-2"}>
+                    {pickLang(`발송 준비 ${readyCount}/3`, `Ready ${readyCount}/3`)}
+                  </span>
+                  {readinessItems.map((item) => (
+                    <span
+                      key={item.id}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                        item.done
+                          ? "border-good/40 bg-good/10 text-good"
+                          : "border-line bg-panel text-fg-3"
+                      }`}
+                    >
+                      {item.done ? <CheckCircle2 size={11} aria-hidden="true" /> : null}
+                      {item.label}
+                    </span>
+                  ))}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="newsletter-quick-preview-btn"
+                onClick={() => navigateScreen("preview")}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:border-accent/50 hover:bg-accent-soft"
+              >
+                <Eye size={14} aria-hidden="true" />
+                {pickLang("미리보기 확인", "Open preview")}
+              </button>
+            </div>
+
             {notice && (
               <p
                 role={notice.kind === "error" ? "alert" : "status"}
@@ -575,7 +635,7 @@ export function NewsletterComposePage() {
                   type="button"
                   onClick={handleSaveDraft}
                   disabled={!penName}
-                  className="flex items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:border-line-strong disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:border-line-strong disabled:opacity-50"
                 >
                   <Save size={15} /> {t("임시 저장", "Save draft")}
                 </button>
@@ -583,7 +643,7 @@ export function NewsletterComposePage() {
                   <button
                     type="button"
                     onClick={handleDelete}
-                    className="flex items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
                   >
                     <Trash2 size={15} /> {t("초안 삭제", "Delete draft")}
                   </button>
@@ -592,7 +652,7 @@ export function NewsletterComposePage() {
                   type="button"
                   onClick={handleSend}
                   disabled={!penName || sending}
-                  className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   <Send size={15} />
                   {sending ? t("보내는 중…", "Sending…") : t("발송하기", "Send")}
@@ -665,7 +725,7 @@ export function NewsletterComposePage() {
                       <button
                         type="button"
                         onClick={() => loadIssue(issue)}
-                        className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-4 py-3 text-left transition-colors hover:border-line-strong"
+                        className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-4 py-3 text-left transition-colors hover:border-line-strong"
                       >
                         <span className="text-sm font-medium text-fg">
                           {issue.title.trim() || t("(제목 없음)", "(no subject)")}

@@ -9,8 +9,10 @@ import { manualArticleScreen, manualSectionTool, manualStepRegions, type ManualA
 import { manualSectionToolHref, manualWorkspaceHref } from "./manual-deep-link";
 import { manualRegionCopy, manualRegionNumber } from "./manual-screen-map";
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
+import { ManualCrossToolTranslator, ManualExportSpecSimulator } from "./ManualInteractiveWorkbench";
 import { ManualArticleStageBridge } from "./ManualPipelineCompassSection";
 import { ManualScreenMap } from "./ManualScreenMap";
+import { preserveManualReturnQuery } from "./manual-workbench-model";
 import { MANUAL_SHORTCUTS, MANUAL_UPDATED, MANUAL_WORKSPACE_LABELS, type ManualArticle } from "./studio-manual-data";
 import {
   adjacentManualArticles,
@@ -159,7 +161,7 @@ function useScrollToKnownAnchor(article: ManualArticle) {
       return;
     }
     const knownAnchor = article.sections.some((section) => section.id === anchor)
-      || (article.id === "shortcuts" && anchor === "shortcut-table");
+      || (article.id === "shortcuts" && (anchor === "shortcut-table" || anchor === "manual-translator-title"));
     if (!knownAnchor) return;
     const frame = requestAnimationFrame(() => {
       document.getElementById(anchor)?.scrollIntoView({ block: "start" });
@@ -168,9 +170,10 @@ function useScrollToKnownAnchor(article: ManualArticle) {
   }, [article, hash]);
 }
 
-/** 문서 한 편: 머리말·공정 브리지·목차·따라하기 체크 단계·관련 도구 바로가기·이전/다음 문서. */
+/** 문서 한 편: 머리말·공정 브리지·목차·따라하기 체크 단계·규격 시뮬레이터·관련 도구 바로가기·이전/다음 문서. */
 export function ManualArticleView({ article }: { readonly article: ManualArticle }) {
   const bt = useBilingual("StudioManualPage.article");
+  const location = useLocation();
   useScrollToKnownAnchor(article);
   const [doneSteps, setDoneSteps] = useState<Record<string, boolean>>(() =>
     loadArticleStepProgress(article.id),
@@ -235,7 +238,7 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
         </div>
       </header>
 
-      <ManualArticleStageBridge article={article} />
+      <ManualArticleStageBridge article={article} currentSearch={location.search} />
 
       {category && !screen ? (
         <figure className="manual-figure">
@@ -325,23 +328,32 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
                   ) : null}
                   {section.note ? <aside className="manual-note"><strong>{bt("확인하세요", "Good to know")}</strong><p>{section.note}</p></aside> : null}
                   <SectionToolLink articleId={article.id} sectionId={section.id} />
+                  {article.id === "export" && section.id === "platform-slicer-rights-bom" ? (
+                    <ManualExportSpecSimulator />
+                  ) : null}
                 </section>
               );
             })}
             {article.id === "shortcuts" ? (
-              <section className="manual-section" aria-labelledby="shortcut-table">
-                <div className="manual-section-head">
-                  <h2 id="shortcut-table">기본 단축키 표</h2>
-                  <SectionAnchorCopyButton sectionId="shortcut-table" sectionTitle="기본 단축키 표" />
-                </div>
-                <div className="manual-table-wrap">
-                  <table>
-                    <caption>스튜디오 기본 단축키 일부. 사용자 지정 키맵은 스튜디오의 단축키 도움말에서 확인하세요.</caption>
-                    <thead><tr><th scope="col">키</th><th scope="col">동작</th></tr></thead>
-                    <tbody>{MANUAL_SHORTCUTS.map((row) => <tr key={row.keys}><th scope="row"><kbd>{row.keys}</kbd></th><td>{row.action}</td></tr>)}</tbody>
-                  </table>
-                </div>
-              </section>
+              <>
+                <section className="manual-section" aria-labelledby="shortcut-table">
+                  <div className="manual-section-head">
+                    <h2 id="shortcut-table">기본 단축키 표</h2>
+                    <SectionAnchorCopyButton sectionId="shortcut-table" sectionTitle="기본 단축키 표" />
+                  </div>
+                  <div className="manual-table-wrap">
+                    <table>
+                      <caption>스튜디오 기본 단축키 일부. 사용자 지정 키맵은 스튜디오의 단축키 도움말에서 확인하세요.</caption>
+                      <thead><tr><th scope="col">키</th><th scope="col">동작</th></tr></thead>
+                      <tbody>{MANUAL_SHORTCUTS.map((row) => <tr key={row.keys}><th scope="row"><kbd>{row.keys}</kbd></th><td>{row.action}</td></tr>)}</tbody>
+                    </table>
+                  </div>
+                </section>
+                <ManualCrossToolTranslator
+                  currentSearch={location.search}
+                  onNavigate={() => undefined}
+                />
+              </>
             ) : null}
           </div>
         </div>
@@ -364,12 +376,34 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
         <h2 id="manual-related-title">{bt("함께 보면 좋은 문서", "Related articles")}</h2>
         <div className="manual-tags">{article.related.map((id) => {
           const related = findManualArticle(id);
-          return related ? <Link key={id} to={manualArticleHref(id)} lang="ko">{related.title}<ArrowRight size={13} aria-hidden="true" /></Link> : null;
+          return related ? (
+            <Link
+              key={id}
+              to={preserveManualReturnQuery(manualArticleHref(id), location.search)}
+              lang="ko"
+            >
+              {related.title}<ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          ) : null;
         })}</div>
       </section>
       <nav className="manual-pagination manual-no-print" aria-label={bt("이전 다음 문서", "Previous and next articles")}>
-        <div>{previous ? <Link to={manualArticleHref(previous.id)}><span><ArrowLeft size={13} aria-hidden="true" />{bt("이전 문서", "Previous")}</span><strong lang="ko">{previous.title}</strong></Link> : null}</div>
-        <div>{next ? <Link to={manualArticleHref(next.id)}><span>{bt("다음 문서", "Next")}<ArrowRight size={13} aria-hidden="true" /></span><strong lang="ko">{next.title}</strong></Link> : null}</div>
+        <div>
+          {previous ? (
+            <Link to={preserveManualReturnQuery(manualArticleHref(previous.id), location.search)}>
+              <span><ArrowLeft size={13} aria-hidden="true" />{bt("이전 문서", "Previous")}</span>
+              <strong lang="ko">{previous.title}</strong>
+            </Link>
+          ) : null}
+        </div>
+        <div>
+          {next ? (
+            <Link to={preserveManualReturnQuery(manualArticleHref(next.id), location.search)}>
+              <span>{bt("다음 문서", "Next")}<ArrowRight size={13} aria-hidden="true" /></span>
+              <strong lang="ko">{next.title}</strong>
+            </Link>
+          ) : null}
+        </div>
       </nav>
     </>
   );

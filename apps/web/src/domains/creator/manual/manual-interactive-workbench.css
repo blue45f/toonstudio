@@ -1,0 +1,324 @@
+/*
+ * 매뉴얼 심화 인터랙티브 워크벤치 스타일 (복귀 배너 · 연재처 규격 시뮬레이터 · 익숙한 용어 변환표).
+ * studio-manual.css의 디자인 토큰(--manual-accent, --manual-soft, --manual-line, --manual-surface)을 그대로 계승한다.
+ */
+
+.manual-origin-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1320px;
+  margin: 12px auto 0;
+  padding: 10px clamp(16px, 3vw, 24px);
+  border: 1px solid color-mix(in oklch, var(--manual-accent, var(--color-accent)) 45%, var(--color-line));
+  border-radius: 16px;
+  background: var(--manual-soft, var(--color-accent-soft));
+  word-break: keep-all;
+}
+
+.manual-origin-banner-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-fg);
+}
+
+.manual-origin-banner-copy svg {
+  flex: none;
+  color: var(--manual-accent, var(--color-accent));
+}
+
+.manual-origin-banner-path {
+  padding: 2px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-card);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--color-fg-2);
+}
+
+.manual-origin-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 연재처 규격 · 분할 · 가독성 시뮬레이터 */
+.manual-sim-box {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 32px;
+  padding: 20px;
+  border: 1px solid var(--manual-line, var(--color-line));
+  border-radius: 20px;
+  background: var(--color-card);
+  word-break: keep-all;
+}
+
+.manual-sim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--manual-line, var(--color-line));
+}
+
+.manual-sim-head h3 {
+  margin: 4px 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-fg);
+}
+
+.manual-sim-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-fg-2);
+}
+
+.manual-sim-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.manual-sim-preset-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--manual-line, var(--color-line));
+  border-radius: 999px;
+  background: var(--manual-surface, var(--color-panel));
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-fg-2);
+}
+
+.manual-sim-preset-btn:hover,
+.manual-sim-preset-btn[aria-pressed="true"] {
+  border-color: var(--manual-accent, var(--color-accent));
+  background: var(--manual-soft, var(--color-accent-soft));
+  color: var(--color-fg);
+}
+
+.manual-sim-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.8fr));
+  gap: 10px;
+}
+
+.manual-sim-field {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-fg-2);
+}
+
+.manual-sim-field select,
+.manual-sim-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--manual-line, var(--color-line));
+  border-radius: 12px;
+  background: var(--color-canvas);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.manual-sim-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--manual-line, var(--color-line));
+  border-bottom: 1px solid var(--manual-line, var(--color-line));
+}
+
+.manual-sim-metrics > div {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-width: 0;
+}
+
+.manual-sim-metrics dt {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--color-fg-3);
+}
+
+.manual-sim-metrics dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--color-fg);
+}
+
+.manual-sim-metrics dd small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-fg-2);
+}
+
+.manual-sim-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-fg-2);
+}
+
+.manual-sim-cli {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--manual-line, var(--color-line));
+  border-radius: 12px;
+  background: var(--color-raised);
+}
+
+.manual-sim-cli code {
+  flex: 1;
+  min-width: min(100%, 16rem);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+
+/* 익숙한 작업 용어 -> ToonStudio 기능·단축키 빠른 변환표 */
+.manual-translator {
+  margin-bottom: 40px;
+}
+
+.manual-translator-shell {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--manual-line, var(--color-line));
+  border-radius: 22px;
+  background: var(--color-card);
+}
+
+.manual-translator-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--manual-line, var(--color-line));
+}
+
+.manual-translator-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manual-translator-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.25fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--manual-line, var(--color-line));
+}
+
+.manual-translator-row:last-child {
+  border-bottom: 0;
+}
+
+.manual-translator-familiar {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-fg);
+}
+
+.manual-translator-feature {
+  font-size: 13px;
+  color: var(--color-fg-2);
+}
+
+.manual-translator-kbd {
+  justify-self: start;
+  padding: 3px 8px;
+  border: 1px solid var(--manual-line, var(--color-line));
+  border-radius: 8px;
+  background: var(--color-raised);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--color-fg);
+}
+
+.manual-translator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.manual-translator-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--manual-line, var(--color-line));
+  border-radius: 10px;
+  background: var(--manual-surface, var(--color-panel));
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.manual-translator-link:hover {
+  border-color: var(--manual-accent, var(--color-accent));
+  background: var(--manual-soft, var(--color-accent-soft));
+}
+
+@media (max-width: 1023px) {
+  .manual-sim-controls,
+  .manual-sim-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .manual-translator-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 12px 4px;
+  }
+}
+
+@media (max-width: 640px) {
+  .manual-sim-controls,
+  .manual-sim-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

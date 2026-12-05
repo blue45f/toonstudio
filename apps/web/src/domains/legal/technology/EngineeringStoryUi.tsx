@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   CircleDashed,
@@ -10,6 +11,7 @@ import {
   FlaskConical,
   GitCompareArrows,
   LayoutGrid,
+  Link2,
   Presentation,
 } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -412,8 +414,30 @@ export function EngineeringPageIntro({
   readonly pageId?: EngineeringPageId;
 }) {
   useBilingualI18nRevision();
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  const pageIndex = pageId ? ENGINEERING_PAGES.findIndex((entry) => entry.id === pageId) : -1;
   const page = pageId ? findEngineeringPage(pageId) : undefined;
   const group = page ? ENGINEERING_PAGE_GROUPS.find((entry) => entry.id === page.group) : undefined;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const copyCanonicalDocLink = async () => {
+    if (!page) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${page.href}`);
+      setCopiedLink(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
   // 레지스트리 머리말의 안내·정체성은 유지하고, 별도 안내가 없는 도감 검색 화면만 압축한다.
   if (variant === "catalog" && !page) {
     return (
@@ -453,10 +477,27 @@ export function EngineeringPageIntro({
           <div className="mt-4 mb-4"><EngineeringPageHeroArt page={page} /></div>
         </details> : null}
         {page ? (
-          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-fg-3">
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-fg-3">
+            {pageIndex >= 0 ? (
+              <span
+                data-testid="engineering-doc-position"
+                className="rounded-full border border-line bg-panel px-2.5 py-1 font-mono tabular-nums text-fg-2"
+              >
+                {`${pageIndex + 1} / ${ENGINEERING_PAGES.length}`}
+              </span>
+            ) : null}
             <PageMeta page={page} />
             <span>{bi(page.purpose.ko, page.purpose.en)}</span>
-          </p>
+            <button
+              type="button"
+              data-testid="engineering-copy-doc-link"
+              onClick={() => void copyCanonicalDocLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copiedLink ? <Check size={13} aria-hidden="true" className="text-good" /> : <Link2 size={13} aria-hidden="true" />}
+              {copiedLink ? bi("문서 주소 복사됨", "Document link copied") : bi("문서 주소 복사", "Copy document link")}
+            </button>
+          </div>
         ) : null}
       </div>
       {aside ? <div className="lg:max-w-sm">{aside}</div> : null}

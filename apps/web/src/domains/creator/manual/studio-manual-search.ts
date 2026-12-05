@@ -57,8 +57,56 @@ const SEARCH_INDEX = MANUAL_ARTICLES.map((article) => ({
   text: normalizeManualSearch(`${articleText(article)} ${article.keywords.join(" ")}`),
 }));
 
+/**
+ * 창작자가 붙여 쓰거나 일상 실무 용어로 입력해도 대응 문서를 놓치지 않도록 확장하는 결정론적 동의어 사전.
+ * 원문 토큰이 직접 일치하는 경우에는 기존 점수를 그대로 유지하며, 직접 일치가 없을 때만 동의어로 보조 매칭한다.
+ */
+const MANUAL_TOKEN_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
+  알파잠금: ["투명 픽셀 잠금", "클리핑"],
+  클리핑마스크: ["클리핑", "레이어"],
+  참조레이어: ["참조 레이어", "틈 닫기"],
+  페인트통: ["버킷", "채우기"],
+  블렌딩: ["혼색", "스머지"],
+  선화추출: ["선화 추출", "live ink"],
+  데생인형: ["마네킹", "포즈", "vrm"],
+  포즈인형: ["포즈", "vrm"],
+  말풍선인식: ["말풍선 글자 인식", "ocr"],
+  식자번역: ["번역", "ocr"],
+  컷분할: ["분할", "슬라이서"],
+  가독성: ["375px", "말풍선"],
+  용량초과: ["2mb", "분할"],
+  저작권검수: ["rights bom", "권리 원장"],
+  강제종료: ["복구", "opfs"],
+  단축키모음: ["단축키", "키맵"],
+};
+
 function manualSearchTokens(query: string): readonly string[] {
   return normalizeManualSearch(query.slice(0, MANUAL_QUERY_LIMIT)).split(" ").filter(Boolean);
+}
+
+function matchesSearchToken(text: string, token: string): boolean {
+  if (text.includes(token)) return true;
+  const synonyms = MANUAL_TOKEN_SYNONYMS[token];
+  if (!synonyms) return false;
+  return synonyms.some((synonym) => text.includes(synonym));
+}
+
+function scoreSearchToken(
+  entry: { readonly title: string; readonly keywords: string; readonly text: string },
+  token: string,
+): number {
+  if (entry.text.includes(token)) {
+    return (entry.title.includes(token) ? 10 : 0) + (entry.keywords.includes(token) ? 5 : 0);
+  }
+  const synonyms = MANUAL_TOKEN_SYNONYMS[token];
+  if (!synonyms) return 0;
+  let best = 0;
+  for (const synonym of synonyms) {
+    if (!entry.text.includes(synonym)) continue;
+    const candidate = (entry.title.includes(synonym) ? 6 : 0) + (entry.keywords.includes(synonym) ? 3 : 1);
+    if (candidate > best) best = candidate;
+  }
+  return best;
 }
 
 /** Literal token matching only: user input is never compiled into a regular expression. */
@@ -66,11 +114,10 @@ export function searchManual(query: string, category = "all"): readonly ManualAr
   const tokens = manualSearchTokens(query);
   return SEARCH_INDEX
     .filter(({ article, text }) => (category === "all" || article.category === category)
-      && tokens.every((token) => text.includes(token)))
+      && tokens.every((token) => matchesSearchToken(text, token)))
     .map((entry) => ({
       article: entry.article,
-      score: tokens.reduce((sum, token) => sum + (entry.title.includes(token) ? 10 : 0)
-        + (entry.keywords.includes(token) ? 5 : 0), 0),
+      score: tokens.reduce((sum, token) => sum + scoreSearchToken(entry, token), 0),
     }))
     .sort((left, right) => right.score - left.score)
     .map(({ article }) => article);

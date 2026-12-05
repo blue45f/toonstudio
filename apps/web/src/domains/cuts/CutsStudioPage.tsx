@@ -6,8 +6,8 @@
  * 게스트에게 로그인 유도를 띄운다.
  */
 
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Clapperboard, Coins, Shuffle, Upload } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Clapperboard, Coins, Copy, Shuffle, Upload } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -17,10 +17,11 @@ import { awardCutsClipPublished } from "@/domains/account/public/asset-points";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 
+import { CutsEpisodePicker } from "./CutsEpisodePicker";
 import { CutsPlayer } from "./CutsPlayer";
 import { CutsRemixBadge } from "./CutsRemixBadge";
 import { CutsRhythmDirectorPanel } from "./CutsRhythmDirectorPanel";
-import { buildCutsClip, formatClipDuration } from "./cuts-clip-builder";
+import { buildCutsClip } from "./cuts-clip-builder";
 import {
   applyPresetToRhythmConfig,
   applyRhythmToClip,
@@ -38,7 +39,6 @@ import {
   buildRemixClip,
   guardRemixPublish,
   resolveRemixAllowed,
-  type RemixPolicyOverrides,
 } from "./cuts-remix";
 import { DEMO_EPISODES } from "./cuts-seed";
 import { useCutsHydrated, useCutsStore } from "./cuts-store";
@@ -82,62 +82,6 @@ function Stepper({ step }: Readonly<{ step: StudioStep }>) {
         </li>
       ))}
     </ol>
-  );
-}
-
-function EpisodePicker({
-  selected,
-  onSelect,
-  remixOverrides,
-}: Readonly<{
-  selected: EpisodeSource | null;
-  onSelect: (episode: EpisodeSource) => void;
-  remixOverrides: RemixPolicyOverrides;
-}>) {
-  const t = useBilingual("cuts");
-  return (
-    <div
-      className="cuts-episode-list"
-      role="radiogroup"
-      aria-label={t("회차 선택", "Choose an episode")}
-    >
-      {DEMO_EPISODES.map((episode) => {
-        const checked = selected?.titleId === episode.titleId
-          && selected?.episodeNumber === episode.episodeNumber;
-        const preview = buildCutsClip(episode, "preview");
-        const remixAllowed = resolveRemixAllowed(episode, remixOverrides);
-        return (
-          <button
-            key={`${episode.titleId}-ep${episode.episodeNumber}`}
-            type="button"
-            role="radio"
-            aria-checked={checked}
-            className={`cuts-episode-card${checked ? " cuts-episode-card--selected" : ""}`}
-            onClick={() => onSelect(episode)}
-          >
-            {preview ? (
-              <img src={preview.thumbnailUrl} alt="" aria-hidden="true" />
-            ) : null}
-            <span>
-              <h3>{episode.title}</h3>
-              <p>{t("{{episode}}화 · {{episodeTitle}}", "Ep.{{episode}} · {{episodeTitle}}")
-                .replace("{{episode}}", String(episode.episodeNumber))
-                .replace("{{episodeTitle}}", episode.episodeTitle)}</p>
-              <p>{episode.author}</p>
-              <p>
-                {t("{{panels}}개 패널", "{{panels}} panels").replace("{{panels}}", String(episode.panels.length))}
-                {preview ? ` · ${formatClipDuration(preview.durationMs)}` : ""}
-              </p>
-              {remixAllowed ? (
-                <p className="cuts-episode-card__remix">
-                  <Shuffle size={13} aria-hidden="true" /> {t("팬 리믹스 허용 중", "Fan remixes allowed")}
-                </p>
-              ) : null}
-            </span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -246,6 +190,26 @@ function ClipPreview({
   const [muted, setMuted] = useState(true);
   const [activeShotIndex, setActiveShotIndex] = useState(0);
   const [jumpRequest, setJumpRequest] = useState<{ readonly shotIndex: number; readonly nonce: number } | null>(null);
+  const [copiedSsml, setCopiedSsml] = useState(false);
+  const ssmlTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (ssmlTimerRef.current !== null) window.clearTimeout(ssmlTimerRef.current);
+    };
+  }, []);
+
+  const copySsml = async () => {
+    try {
+      await navigator.clipboard.writeText(clip.narrationSsml);
+      setCopiedSsml(true);
+      if (ssmlTimerRef.current !== null) window.clearTimeout(ssmlTimerRef.current);
+      ssmlTimerRef.current = window.setTimeout(() => setCopiedSsml(false), 2200);
+    } catch {
+      setCopiedSsml(false);
+    }
+  };
+
   return (
     <div className="cuts-studio__preview">
       <CutsPlayer
@@ -276,6 +240,17 @@ function ClipPreview({
         />
         <details className="cuts-ssml mt-4">
           <summary>{t("내레이션 대본 코드 보기 (음성 내보내기용)", "View narration script (for cloud voice export)")}</summary>
+          <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              data-testid="cuts-copy-ssml-btn"
+              onClick={() => void copySsml()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+            >
+              {copiedSsml ? <Check size={14} aria-hidden="true" className="text-good" /> : <Copy size={14} aria-hidden="true" />}
+              {copiedSsml ? t("대본 복사됨", "Script copied") : t("SSML 대본 복사", "Copy SSML script")}
+            </button>
+          </div>
           <pre>{clip.narrationSsml}</pre>
         </details>
       </div>
@@ -329,16 +304,28 @@ export function CutsStudioPage() {
     return buildCutsClip(remixEpisode, "preview")?.id ?? null;
   }, [remixEpisode, clips]);
 
+  const fromTitleParam = searchParams.get("fromTitle")?.trim() || null;
+  const fromEpisodeParam = searchParams.get("ep")?.trim() || null;
+  const handoffEpisode = useMemo(() => {
+    if (remixOfParam || !fromTitleParam) return null;
+    const parsedEp = fromEpisodeParam ? Number(fromEpisodeParam) : Number.NaN;
+    if (Number.isFinite(parsedEp)) {
+      const exact = DEMO_EPISODES.find(
+        (entry) => entry.titleId === fromTitleParam && entry.episodeNumber === parsedEp,
+      );
+      if (exact) return exact;
+    }
+    return DEMO_EPISODES.find((entry) => entry.titleId === fromTitleParam) ?? null;
+  }, [remixOfParam, fromTitleParam, fromEpisodeParam]);
+
   const [step, setStep] = useState<StudioStep>("select");
-  const [selected, setSelected] = useState<EpisodeSource | null>(remixEpisode);
+  const [selected, setSelected] = useState<EpisodeSource | null>(remixEpisode ?? handoffEpisode);
   const [publishedId, setPublishedId] = useState<string | null>(null);
   const [publishBlocked, setPublishBlocked] = useState(false);
   const [studioEngine, setStudioEngine] = useState<StudioEnginePreset>("gsap-parallax-25d");
   const [targetFps, setTargetFps] = useState<StudioTargetFps>("60fps-webgpu");
   const [cameraCurve, setCameraCurve] = useState<"spring-impact" | "smooth-pan-25d" | "shonen-shake-burst" | "emotional-slowzoom">("spring-impact");
   const [duckingProfile, setDuckingProfile] = useState<"dialogue-minus12db" | "sfx-punch-minus6db" | "cinema-lufs14">("dialogue-minus12db");
-  const fromTitleParam = searchParams.get("fromTitle")?.trim() || null;
-  const fromEpisodeParam = searchParams.get("ep")?.trim() || null;
   const initialMoodPreset = parseCutsRhythmPresetParam(searchParams.get("mood"));
   const [rhythmConfig, setRhythmConfig] = useState<CutsRhythmConfig>(() => {
     const base = loadCutsRhythmConfig();
@@ -475,7 +462,7 @@ export function CutsStudioPage() {
               )}
             </p>
           ) : null}
-          <EpisodePicker
+          <CutsEpisodePicker
             selected={selected}
             onSelect={handleSelect}
             remixOverrides={remixPolicyOverrides}
