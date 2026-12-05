@@ -15,7 +15,7 @@ import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
 const SKELETON_SHELF_COUNT = 2;
 const SKELETON_CARD_COUNT = 6;
 const INITIAL_VISIBLE_SHELVES = 3;
-const INITIAL_CARDS_PER_SHELF = 4;
+const INITIAL_CARDS_PER_SHELF = 8;
 
 type ShelfFilterKey = "all" | DiscoverShelfId;
 
@@ -255,6 +255,7 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
                       index={idx}
                       rank={idx + 1}
                       size="sm"
+                      hideOverlayText
                       className="w-[150px] shrink-0 sm:w-[172px]"
                     />
                   ))}

@@ -12,6 +12,8 @@ import { useCatalogInkIndicator } from "./use-catalog-ink-indicator";
 import type { TitleTrustSeal } from "./use-title-trust-seal";
 import { ReaderTrustSealBadge } from "@/shared/components/ReaderTrustSealBadge";
 import { TitlePoster } from "@/shared/components/title-poster";
+import { GenreChip } from "@/shared/components/ui/chip";
+import { GenreSpectrum } from "@/shared/components/ui/spectrum-bar";
 import { isRenderableCoverUrl, proxiedCoverSrc } from "@/shared/lib/cover-proxy";
 import {
   formatI18nTemplate,
@@ -129,6 +131,13 @@ export function TitleDetailHero({
   return (
     <section aria-label={bi("작품 소개", "About this title")} className="title-detail-hero">
       <div className="title-detail-hero-stage">
+        {title.genres.length > 0 ? (
+          <GenreSpectrum
+            genres={title.genres}
+            height={3}
+            className="title-detail-spectrum-edge"
+          />
+        ) : null}
         {showBlurredBackdrop && backdropCoverSrc ? (
           <div aria-hidden="true" className="title-detail-stage-backdrop">
             <img
@@ -188,6 +197,13 @@ export function TitleDetailHero({
                 <span>{bi("첫 리뷰 대기 중", "Awaiting first review")}</span>
               )}
             </p>
+            {title.genres.length > 0 ? (
+              <div data-testid="title-detail-hero-genres" className="title-detail-genres">
+                {title.genres.slice(0, 3).map((genre) => (
+                  <GenreChip key={genre} genre={genre} size="sm" />
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <div className="title-detail-actions">
@@ -227,7 +243,7 @@ export function TitleDetailHero({
 
           {showSynopsis && title.synopsis && (
             <div className="title-detail-synopsis-preview">
-              <p aria-hidden="true">{title.synopsis}</p>
+              <p>{title.synopsis}</p>
               <Link href={sectionHref("#title-introduction")} className="ink-arrow">
                 {bi("소개 더 보기", "Read the synopsis")}
                 <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />

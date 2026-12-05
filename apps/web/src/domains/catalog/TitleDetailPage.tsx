@@ -60,7 +60,7 @@ import { TitleCard } from "@/shared/components/title-card";
 import { TitleExternal } from "@/shared/components/title-external";
 import { TitleFanWorks } from "@/shared/components/title-fan-works";
 import { TitleOst } from "@/shared/components/title-ost";
-import { Badge } from "@/shared/components/ui/chip";
+import { Badge, GenreChip } from "@/shared/components/ui/chip";
 import { DistributionBars, GenreSpectrum, MeterBar } from "@/shared/components/ui/spectrum-bar";
 import { Stars } from "@/shared/components/ui/stars";
 import { statsAreEstimated } from "@/shared/lib/estimate";
@@ -348,7 +348,14 @@ export function TitleDetailPage() {
       </div>
 
       <details id="title-introduction" className="title-purpose-section">
-        <summary>{bi("작품 소개", "About this story")}</summary>
+        <summary>
+          <span>{bi("작품 소개", "About this story")}</span>
+          {title.genres.length > 0 ? (
+            <span className="title-purpose-summary-meta">
+              {title.genres.slice(0, 2).map((genre) => <GenreChip key={genre} genre={genre} size="sm" />)}
+            </span>
+          ) : null}
+        </summary>
         <div className="title-introduction-body">
           {showSynopsis && title.synopsis ? <p>{title.synopsis}</p> : <p className="text-fg-2">{bi("현재 제공되는 작품 소개가 없어요.", "A synopsis isn't available right now.")}</p>}
           <dl className="title-introduction-facts">
@@ -361,7 +368,12 @@ export function TitleDetailPage() {
       </details>
 
       <details id="title-reviews" className="title-purpose-section">
-        <summary>{bi("독자 리뷰", "Reader reviews")}</summary>
+        <summary>
+          <span>{bi("독자 리뷰", "Reader reviews")}</span>
+          <span className="title-purpose-summary-meta tabular-nums">
+            {reviewsAvailable ? `${reviews.length} · ${reviewAvg.toFixed(1)}` : bi("확인 불가", "Unavailable")}
+          </span>
+        </summary>
       <Section
         className="mt-6 sm:mt-8"
         title={
@@ -425,7 +437,10 @@ export function TitleDetailPage() {
       {/* 중첩 <details> 없이 단일 탭 패널로 감상처·가격, 내 기록·태그, 창작·바로가기를 분리한다. */}
       <details id="title-detail-secondary-tools" data-testid="title-detail-secondary-tools" className="title-purpose-section">
         <summary className="min-h-12 cursor-pointer content-center text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          {bi("감상처 · 내 기록 · 창작 도구", "Platforms, records & create")}
+          <span>{bi("감상처 · 내 기록 · 창작 도구", "Platforms, records & create")}</span>
+          <span className="title-purpose-summary-meta tabular-nums">
+            {formatI18nTemplate(String(bi("{v0}곳 · 태그 {v1}", "{v0} platforms · {v1} tags")), { v0: String(title.availability.length), v1: String(title.tags.length) })}
+          </span>
         </summary>
         <div className="pb-4 pt-3">
           <SiteSectionTabs
@@ -638,7 +653,10 @@ export function TitleDetailPage() {
       {/* 기존 2단 중첩이던 지표·관련 콘텐츠를 최상위 형제 <details>로 승격하고 단일 탭으로 정돈한다. */}
       <details id="title-detail-related-tools" data-testid="title-detail-related-tools" className="title-purpose-section">
         <summary className="min-h-12 cursor-pointer content-center text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          {translateBilingualValueForActiveLocale("TitleDetailPage", "작품 지표 · 관련 콘텐츠", "Title metrics and related content")}
+          <span>{translateBilingualValueForActiveLocale("TitleDetailPage", "작품 지표 · 관련 콘텐츠", "Title metrics and related content")}</span>
+          <span className="title-purpose-summary-meta tabular-nums">
+            {hasMoreStories ? formatI18nTemplate(String(bi("관련 {v0}편 · 지표", "{v0} related · metrics")), { v0: String(similar.length + (hasAuthorWorks ? byAuthor.length : 0)) }) : bi("평점·정주행 지표", "Ratings & binge metrics")}
+          </span>
         </summary>
         <div className="pb-4 pt-3">
           <SiteSectionTabs

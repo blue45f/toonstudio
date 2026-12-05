@@ -1,6 +1,7 @@
-/* 소재 마켓 정문 — 비대칭 원고 책상 히어로와 슬라이딩 카테고리 레일. */
+/* 소재 마켓 정문 — 비대칭 원고 책상 히어로와 마켓 비리디안 안료 카테고리 레일. */
 .market-home-front {
   color: var(--color-fg);
+  --market-ink-accent: var(--spectrum-pigment-market, var(--spectrum-domain-pigment, var(--color-accent)));
 }
 
 .market-category-rail {
@@ -15,7 +16,7 @@
   inset-inline: 8px;
   bottom: 0;
   height: 2px;
-  background: var(--color-accent);
+  background: var(--market-ink-accent);
 }
 
 .market-category-rail__indicator {
@@ -29,11 +30,22 @@
   bottom: 0;
   width: 100px;
   height: 2px;
-  background: var(--color-accent);
+  background: var(--market-ink-accent);
   transform-origin: left center;
   transform: translateX(var(--rail-x, 0px)) scaleX(var(--rail-scale, 0));
   transition: transform 240ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
   pointer-events: none;
+}
+
+:root[data-design-theme="contrast"] .market-home-front {
+  --market-ink-accent: var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  .market-category-rail[data-rail-measured="true"] .market-category-rail__indicator,
+  .market-category-rail:not([data-rail-measured="true"]) .market-category-rail__btn[aria-pressed="true"]::after {
+    background: Highlight;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

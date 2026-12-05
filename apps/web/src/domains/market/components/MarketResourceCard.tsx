@@ -246,39 +246,23 @@ export function MarketResourceCard({
             <Store className="size-3.5 shrink-0 text-fg-3" aria-hidden="true" />
             <span className="truncate">{record.publisher.name}</span>
           </Link>
-          <span className="numeral tnum shrink-0 text-[11px] text-fg-3 tabular-nums">
-            v{record.resourceVersion} · {bi(`${record.entries.length}종`, `${record.entries.length}`)}
-          </span>
-        </div>
-
-        <div className="space-y-1 text-xs leading-relaxed text-fg-2">
-          <span className="inline-flex max-w-full items-center gap-1.5 rounded-[6px] border border-line bg-panel px-2 py-0.5 font-medium text-fg">
+          <span className="inline-flex max-w-[55%] shrink-0 items-center gap-1.5 rounded-[6px] border border-line bg-panel px-2 py-0.5 font-medium text-fg">
             <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", licenseDot)} />
-            <span data-market-license-badge="true" className="break-words">
+            <span data-market-license-badge="true" className="truncate">
               {license.label}
             </span>
           </span>
-          <p className="break-words text-fg-2 [word-break:keep-all]">{license.summary}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div data-market-card-badges="" className="flex flex-wrap items-center gap-1.5">
           <MarketProductionFitBadge record={record} />
           {!record.containsAi ? (
             <span
               data-market-no-ai-disclosed="true"
-              className="inline-flex items-center gap-1 rounded-[6px] border border-good/30 bg-good/10 px-2 py-0.5 text-[0.68rem] font-medium text-good"
+              className="inline-flex items-center gap-1 rounded-[6px] border border-good/30 bg-good/10 px-2 py-0.5 text-xs font-medium text-good"
             >
               <ShieldCheck className="size-3" aria-hidden="true" />
-              {bi("AI 미포함 공개", "No-AI disclosed")}
-            </span>
-          ) : null}
-          {record.compatibility.engines.length > 0 ? (
-            <span
-              data-market-studio-ready="true"
-              className="inline-flex items-center gap-1 rounded-[6px] border border-line bg-panel px-2 py-0.5 text-[0.68rem] font-medium text-fg-2"
-            >
-              <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              {bi("호환 정보 있음", "Compatibility info")}
+              {bi("No-AI", "No-AI")}
             </span>
           ) : null}
         </div>
@@ -289,31 +273,19 @@ export function MarketResourceCard({
           </p>
         ) : null}
 
-        <div
-          className={cn(
-            "mt-auto grid gap-1.5 border-t border-line/70 pt-2.5",
-            onQuickPreview ? "grid-cols-2" : "grid-cols-1",
-          )}
-        >
-          <Link
-            href={`/market/resource/${record.id}`}
-            aria-label={bi(`${record.name} 자세히 보기`, `View ${record.name} details`)}
-            className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-[8px] border border-accent/45 bg-accent-soft text-xs font-medium text-accent transition-colors duration-150 hover:border-accent hover:bg-accent hover:text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-          >
-            {bi("자세히", "Details")}
-          </Link>
-          {onQuickPreview ? (
+        {onQuickPreview ? (
+          <div className="mt-auto border-t border-line/70 pt-2.5">
             <button
               type="button"
               onClick={() => onQuickPreview(record)}
               aria-label={bi(`${record.name} 미리보기`, `Preview ${record.name}`)}
-              className="inline-flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-[8px] border border-line bg-panel text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-[8px] border border-line bg-panel text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-accent/55 hover:bg-accent-soft/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             >
-              <Eye className="hidden size-3.5 shrink-0 sm:inline" aria-hidden="true" />
+              <Eye className="size-3.5 shrink-0" aria-hidden="true" />
               {bi("미리보기", "Preview")}
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </article>
   );

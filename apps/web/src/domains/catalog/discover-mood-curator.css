@@ -84,13 +84,29 @@
 .discover-mood-pick-thumb {
   position: relative;
   display: block;
-  width: 3.25rem;
-  height: 4.375rem;
+  width: 4.5rem;
+  aspect-ratio: 3 / 4;
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 0.625rem;
   border: 1px solid color-mix(in oklch, var(--mood-active-tone, var(--color-accent)) 34%, var(--color-line));
   background: var(--color-panel);
+}
+
+.discover-mood-pick-band {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  height: 3px;
+  pointer-events: none;
+  background: var(--mood-active-tone, var(--color-accent));
+}
+
+@media (min-width: 640px) {
+  .discover-mood-pick-thumb {
+    width: 100%;
+    max-height: 12.5rem;
+  }
 }
 
 .discover-mood-pick-thumb > img {
@@ -159,15 +175,18 @@
   position: absolute;
   inset: 0 0 auto 0;
   z-index: 3;
-  height: 2px;
+  height: 3px;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    var(--spectrum-pigment-draw, var(--color-accent)),
-    var(--spectrum-pigment-3d, var(--color-cool, var(--color-accent))),
-    transparent 88%
+  background: var(
+    --spotlight-spectrum,
+    linear-gradient(
+      90deg,
+      var(--spectrum-pigment-draw, var(--color-accent)),
+      var(--spectrum-pigment-3d, var(--color-cool, var(--color-accent))),
+      transparent 88%
+    )
   );
-  opacity: 0.88;
+  opacity: 0.92;
 }
 
 .discover-spotlight__specular-glow {
@@ -179,7 +198,7 @@
   background: radial-gradient(
     380px circle at var(--spot-x, 62%) var(--spot-y, 42%),
     oklch(0.99 0.008 82 / 0.18),
-    color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 12%, transparent) 44%,
+    color-mix(in oklch, var(--spotlight-tint, var(--spectrum-domain-pigment-specular, var(--color-accent))) 16%, transparent) 44%,
     transparent 74%
   );
   transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -206,7 +225,7 @@
 }
 
 .discover-spotlight-progress__dot[data-active="true"] {
-  background: var(--spectrum-pigment-draw, var(--color-accent));
+  background: var(--spotlight-tint, var(--spectrum-pigment-draw, var(--color-accent)));
   transform: scaleX(2.2);
 }
 
@@ -235,6 +254,7 @@
 }
 
 :root[data-design-theme="contrast"] .discover-mood-ribbon,
+:root[data-design-theme="contrast"] .discover-mood-pick-band,
 :root[data-design-theme="contrast"] .discover-spotlight__prism-rim,
 :root[data-design-theme="contrast"] .discover-spotlight__specular-glow {
   display: none;
@@ -251,6 +271,7 @@
   }
 
   .discover-mood-ribbon,
+  .discover-mood-pick-band,
   .discover-spotlight__prism-rim,
   .discover-spotlight__specular-glow {
     display: none;

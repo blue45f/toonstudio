@@ -78,7 +78,7 @@ export const MARKET_KINDS: readonly MarketKindMeta[] = Object.freeze([
     english: "FILTER",
     description: "색보정·분위기·마감 효과를 비파괴적으로 적용",
     icon: SlidersHorizontal,
-    hue: 280,
+    hue: 215,
   },
 ]);
 

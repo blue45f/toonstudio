@@ -112,20 +112,43 @@ function RefreshCountdown({ nextRefreshAt }: { nextRefreshAt: number | null }) {
 
 export function RankingBoard({
   initialAxis = "popular",
+  initialPeriod,
   initialPlatform = "all",
+  onQuerySync,
 }: {
   initialAxis?: RankAxis;
+  initialPeriod?: RankPeriod;
   initialPlatform?: PlatformId | "all";
+  onQuerySync?: (patch: {
+    axis?: RankAxis;
+    period?: RankPeriod;
+    platform?: PlatformId | "all";
+  }) => void;
 }) {
   const bt = useBilingual("RankingBoard");
   const [axis, setAxis] = useState<RankAxis>(initialAxis);
-  const [period, setPeriod] = useState<RankPeriod>("weekly");
+  const [period, setPeriod] = useState<RankPeriod>(initialPeriod ?? "weekly");
   const [type, setType] = useState<WorkType | "all">("all");
   const [genre, setGenre] = useState<string>("all");
   const [platform, setPlatform] = useState<PlatformId | "all">(initialPlatform);
   // 주소 이동·뒤로 가기로 바뀐 진입 조건을 보드 선택에도 반영한다.
   useEffect(() => setAxis(initialAxis), [initialAxis]);
+  useEffect(() => {
+    if (initialPeriod) setPeriod(initialPeriod);
+  }, [initialPeriod]);
   useEffect(() => setPlatform(initialPlatform), [initialPlatform]);
+  const handleAxisChange = (nextAxis: RankAxis) => {
+    setAxis(nextAxis);
+    onQuerySync?.({ axis: nextAxis });
+  };
+  const handlePeriodChange = (nextPeriod: RankPeriod) => {
+    setPeriod(nextPeriod);
+    onQuerySync?.({ period: nextPeriod });
+  };
+  const handlePlatformChange = (nextPlatform: PlatformId | "all") => {
+    setPlatform(nextPlatform);
+    onQuerySync?.({ platform: nextPlatform });
+  };
   const [status, setStatus] = useState<SerialStatus | "all">("all");
   const [pricing, setPricing] = useState<Pricing | "all">("all");
   const [minRating, setMinRating] = useState(0);
@@ -312,11 +335,11 @@ export function RankingBoard({
     <div className="ranking-board-content-first flex flex-col gap-3">
       <RankingPrimaryControls
         axis={axis}
-        onAxisChange={setAxis}
+        onAxisChange={handleAxisChange}
         period={period}
-        onPeriodChange={setPeriod}
+        onPeriodChange={handlePeriodChange}
         platform={platform}
-        onPlatformChange={setPlatform}
+        onPlatformChange={handlePlatformChange}
         platforms={platformItems}
         filtersOpen={showFilters}
         filterCount={advancedFilterCount}
@@ -366,7 +389,7 @@ export function RankingBoard({
               value={platform}
               onValueChange={(value) => {
                 const selected = platformItems.find((item) => item.value === value);
-                if (selected) setPlatform(selected.value);
+                if (selected) handlePlatformChange(selected.value);
               }}
               ariaLabel="플랫폼 필터"
               triggerClassName="min-h-11 rounded-lg border border-line bg-card px-2.5 text-sm text-fg-2"
@@ -596,7 +619,7 @@ export function RankingBoard({
                   key={a.key}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setAxis(a.key)}
+                  onClick={() => handleAxisChange(a.key)}
                   className={cn(
                     "group flex min-w-36 shrink-0 items-center gap-3 rounded-2xl border px-3.5 py-3 text-left text-sm font-medium transition-[background,border-color,color,transform,box-shadow] duration-150 ease-out-expo sm:min-w-0",
                     active

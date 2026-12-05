@@ -106,15 +106,25 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
   const filterPreview = filterPreviewData(record)?.[0];
   const templatePreview = templatePreviewData(record)?.[0];
   const recipe = recipePreviewData(record)?.[0];
+  const kindHueGradient = `radial-gradient(110% 90% at 18% 12%, oklch(0.72 0.14 ${kind.hue} / 0.24), transparent 64%), linear-gradient(145deg, color-mix(in oklch, oklch(0.66 0.14 ${kind.hue}) 16%, var(--color-card)) 0%, var(--color-panel) 58%, var(--color-canvas) 100%)`;
 
   return (
     <>
       {!paletteColors ? (
         <span
           aria-hidden="true"
+          data-market-cover-base={record.kind}
           className="absolute inset-0 bg-[linear-gradient(140deg,var(--color-card)_0%,var(--color-panel)_55%,var(--color-canvas)_100%)]"
+          style={{ background: kindHueGradient }}
         />
       ) : null}
+
+      <span
+        aria-hidden="true"
+        data-market-kind-band={record.kind}
+        className="pointer-events-none absolute inset-x-0 top-0 z-[2] h-[2px]"
+        style={{ background: `oklch(0.68 0.15 ${kind.hue})` }}
+      />
 
       {paletteColors ? (
         <span className="absolute inset-0 flex" aria-hidden="true">
@@ -150,7 +160,14 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
       ) : null}
 
       {record.kind === "template" && !paletteColors && templatePreview ? (
-        <TemplateCardArtwork templateId={templatePreview.templateId} />
+        <div
+          aria-hidden="true"
+          data-market-procedural-cover="template"
+          className="absolute inset-0"
+          style={{ background: kindHueGradient }}
+        >
+          <TemplateCardArtwork templateId={templatePreview.templateId} />
+        </div>
       ) : null}
 
       {record.kind === "filter" && filterPreview ? (
@@ -167,20 +184,33 @@ export function MarketResourceCover({ record }: { readonly record: CreatorMarket
         return referenceImage ? (
           <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
             <MarketCoverThumbnail key={referenceImage} src={referenceImage} className="size-full object-cover opacity-90 transition-transform duration-300 group-hover:scale-[1.035]" />
-            <span className="absolute bottom-2 right-2 rounded bg-canvas/85 px-2 py-1 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur-sm">씬 참고</span>
+            <span className="absolute bottom-2 right-2 rounded bg-canvas/85 px-2 py-1 text-xs font-semibold text-fg-2 shadow-sm backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">씬 참고</span>
           </div>
         ) : null;
       })() : null}
 
       {record.kind === "3d-asset" && !paletteColors && recipe ? (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,var(--color-raised),var(--color-panel))]">
+        <div
+          data-market-procedural-cover="3d-asset"
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 50% 42%, oklch(0.72 0.14 ${kind.hue} / 0.24), transparent 64%), linear-gradient(148deg, color-mix(in oklch, oklch(0.66 0.14 ${kind.hue}) 16%, var(--color-raised)), var(--color-panel))`,
+          }}
+        >
           <ProceduralAssetCardArtwork recipeId={recipe.recipeId} />
-          <span className="absolute bottom-2 right-2 rounded bg-canvas/80 px-2 py-1 text-xs font-semibold text-fg-3 shadow-sm backdrop-blur-sm">레시피</span>
+          <span className="absolute bottom-2 right-2 rounded bg-canvas/80 px-2 py-1 text-xs font-semibold text-fg-3 shadow-sm backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">레시피</span>
         </div>
       ) : null}
 
       {record.kind === "asset" && recipe && !paletteColors ? (
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_40%_40%,var(--color-card),var(--color-panel))]">
+        <div
+          aria-hidden="true"
+          data-market-procedural-cover="asset"
+          className="absolute inset-0"
+          style={{
+            background: `radial-gradient(circle at 40% 38%, oklch(0.72 0.14 ${kind.hue} / 0.24), transparent 62%), linear-gradient(148deg, color-mix(in oklch, oklch(0.66 0.14 ${kind.hue}) 16%, var(--color-card)), var(--color-panel))`,
+          }}
+        >
           <svg className="size-full p-7 text-fg/55" viewBox="0 0 240 120">
             <path d="M35 31c0-13 11-24 24-24h91c13 0 24 11 24 24v31c0 13-11 24-24 24H96l-30 23 7-23H59c-13 0-24-11-24-24V31Z" fill="var(--color-card)" stroke="currentColor" strokeWidth="4" strokeLinejoin="round"/>
             <path d="M118 58c0-10 8-18 18-18h49c10 0 18 8 18 18v19c0 10-8 18-18 18h-19l-18 14 4-14h-16c-10 0-18-8-18-18V58Z" fill="var(--color-raised)" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" opacity=".82"/>

@@ -112,19 +112,19 @@ describe("MarketResourceCard", () => {
     expect(html).toContain("적용 전 확인");
     expect(html).not.toContain("6/7");
     expect(html).toContain("bg-canvas");
-    expect(html).toContain("bg-accent");
-    expect(html).toContain("text-on-accent");
     expect(html).toContain("찜하기");
     expect(html).not.toContain("비교 목록에 추가");
     expect(html).not.toContain('data-market-rights-bom="true"');
     expect(html).not.toContain("Rights BOM");
     expect(html).not.toContain("원고 위 시험 (Fit Lab)");
     expect(html).toContain("min-h-12");
-    expect(html).toContain("호환 정보 있음");
-    expect(html).toContain("AI 미포함 공개");
+    // 슬림화 계약: 카드 상태 배지는 최대 2개(제작 적합도 + No-AI)로 압축하고 장문 라이선스 설명·중복 자세히 버튼은 상세로 위임한다.
+    expect(html).not.toContain("호환 정보 있음");
+    expect(html).toContain('data-market-no-ai-disclosed="true"');
+    expect(html).not.toContain("manifest");
     expect(html).not.toContain("256 B");
-    expect(html).toContain("저작자 표시 조건으로 상업 이용·수정·재배포 가능");
-    expect(html).toContain("자세히");
+    expect(html).not.toContain("저작자 표시 조건으로 상업 이용·수정·재배포 가능");
+    expect(html).not.toContain(">자세히<");
     expect(html).toContain(`href="/market/creator/${record.publisher.id}"`);
     expect(html).not.toContain(">4.9<");
     expect(html).not.toContain("공식 인증 배급자");
@@ -165,8 +165,9 @@ describe("MarketResourceCard", () => {
     fireEvent.click(screen.getByRole("button", { name: `${record.name} 찜하기` }));
     expect(wishlist.toggle).toHaveBeenCalledTimes(1); expect(wishlist.toggle).toHaveBeenCalledWith(record);
     expect(screen.getByRole("alert").textContent).toBe(wishlist.error);
-    expect(screen.getByRole("link", { name: `${record.name} 자세히 보기` }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: `${record.name} 상세 보기` }).getAttribute("href"))
       .toBe(`/market/resource/${record.id}`);
+    expect(screen.queryByRole("link", { name: `${record.name} 자세히 보기` })).toBeNull();
   });
 
   it("행 카드의 단일 미리보기는 원본을 전달하고 이용 조건으로 직접 이어진다", async () => {

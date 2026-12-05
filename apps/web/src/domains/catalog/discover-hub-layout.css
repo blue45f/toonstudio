@@ -141,17 +141,17 @@
   margin-top: 0.75rem;
 }
 
-/* 대표 작품 무대(Spotlight) — 18px 칸 패널 + 프리즘 상단 림 + 시점 전환 크로스페이드 */
+/* 대표 작품 무대(Spotlight) — 18px 칸 패널 + 장르 스펙트럼 반응형 상단 림 + 시점 전환 크로스페이드 */
 .discover-spotlight {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in oklch, var(--spectrum-pigment-3d, var(--color-accent)) 34%, var(--color-line));
+  border: 1px solid color-mix(in oklch, var(--spotlight-tint, var(--spectrum-domain-pigment, var(--color-accent))) 34%, var(--color-line));
   border-radius: 1.125rem;
   background:
-    radial-gradient(95% 90% at 0% 0%, color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 12%, transparent), transparent 58%),
+    radial-gradient(95% 90% at 0% 0%, color-mix(in oklch, var(--spotlight-tint, var(--spectrum-domain-pigment-wash, var(--color-accent))) 14%, transparent), transparent 58%),
     var(--color-panel);
   box-shadow:
-    inset 0 1.5px 0 color-mix(in oklch, var(--spectrum-pigment-draw, var(--color-accent)) 48%, transparent),
+    inset 0 1.5px 0 color-mix(in oklch, var(--spotlight-tint, var(--spectrum-domain-pigment-ring, var(--color-accent))) 48%, transparent),
     0 20px 44px -24px color-mix(in oklch, var(--color-fg) 22%, transparent);
 }
 .discover-spotlight-stage {
@@ -187,20 +187,21 @@
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    var(--color-canvas) 8%,
-    color-mix(in oklch, var(--color-canvas) 95%, transparent) 34%,
-    color-mix(in oklch, var(--color-canvas) 68%, transparent) 68%,
-    color-mix(in oklch, var(--color-canvas) 14%, transparent)
+    var(--color-canvas) 6%,
+    color-mix(in oklch, var(--color-canvas) 92%, transparent) 26%,
+    color-mix(in oklch, var(--color-canvas) 54%, transparent) 46%,
+    color-mix(in oklch, var(--color-canvas) 10%, transparent) 78%,
+    transparent
   );
 }
 @media (max-width: 639px) {
   .discover-spotlight-scrim {
     background: linear-gradient(
       90deg,
-      var(--color-canvas) 16%,
-      color-mix(in oklch, var(--color-canvas) 94%, transparent) 52%,
-      color-mix(in oklch, var(--color-canvas) 76%, transparent) 82%,
-      color-mix(in oklch, var(--color-canvas) 36%, transparent)
+      var(--color-canvas) 14%,
+      color-mix(in oklch, var(--color-canvas) 90%, transparent) 38%,
+      color-mix(in oklch, var(--color-canvas) 62%, transparent) 62%,
+      color-mix(in oklch, var(--color-canvas) 20%, transparent)
     );
   }
 }

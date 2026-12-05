@@ -355,12 +355,12 @@ it("짧은 유형 이름 뒤에 상세 안내를 접어 두되 장착과 카탈�
   expect(within(section).getByRole("link", { name: "전체 소재 카탈로그" }).getAttribute("href")).toBe("/market/browse");
 });
 
-it("Luminous Atelier 엠블럼과 44px 빠른 라이선스·소재 필터 칩을 제공한다", () => {
+it("Luminous Atelier 엠블럼과 카테고리 탭에 직교하는 44px 권리·무료 4토글을 제공한다", () => {
   useResources.mockReturnValue(
     marketPage({
       items: [
-        { ...cachedRecord, id: "cc0-bg", kind: "3d-asset", license: "cc0-1.0" },
-        { ...cachedRecord, id: "nc-brush", kind: "brush", license: "cc-by-nc-4.0" },
+        { ...cachedRecord, id: "cc0-bg", kind: "3d-asset", license: "cc0-1.0", containsAi: false },
+        { ...cachedRecord, id: "nc-brush", kind: "brush", license: "cc-by-nc-4.0", containsAi: true },
       ],
     }),
   );
@@ -372,24 +372,29 @@ it("Luminous Atelier 엠블럼과 44px 빠른 라이선스·소재 필터 칩을
   const quickGroup = screen.getByRole("group", { name: "빠른 라이선스·소재 필터" });
   const chips = within(quickGroup).getAllByRole("button");
   expect(chips.map((chip) => chip.textContent)).toEqual([
-    "전체",
     "무료·CC0",
-    "상업용 즉시 가능",
-    "No-AI 직접 제작 검증",
-    "팀 공동 작업 공유 가능",
-    "펜·브러시",
-    "3D 배경·포즈",
+    "상업 허용",
+    "No-AI",
+    "팀 공유",
   ]);
   for (const chip of chips) {
     expect(chip.className).toContain("min-h-11");
   }
 
-  fireEvent.click(within(quickGroup).getByRole("button", { name: "상업용 즉시 가능" }));
+  // 카테고리 탭과 충돌하는 펜·브러시/3D 배경 중복 칩은 권리 행에 두지 않는다.
+  expect(within(quickGroup).queryByRole("button", { name: "펜·브러시" })).toBeNull();
+  expect(within(quickGroup).queryByRole("button", { name: "3D 배경·포즈" })).toBeNull();
+
+  const commercialToggle = within(quickGroup).getByRole("button", { name: "상업 허용" });
+  fireEvent.click(commercialToggle);
+  expect(commercialToggle.getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByTestId("resource-cc0-bg")).toBeTruthy();
   expect(screen.queryByTestId("resource-nc-brush")).toBeNull();
 
-  fireEvent.click(within(quickGroup).getByRole("button", { name: "펜·브러시" }));
-  expect(screen.queryByTestId("resource-cc0-bg")).toBeNull();
+  // 재클릭 시 토글이 해제되어 전체 목록으로 복원된다.
+  fireEvent.click(commercialToggle);
+  expect(commercialToggle.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByTestId("resource-cc0-bg")).toBeTruthy();
   expect(screen.getByTestId("resource-nc-brush")).toBeTruthy();
 });
 

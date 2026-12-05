@@ -82,6 +82,7 @@ export function TitleCard({
   rank,
   size = "md",
   feature = false,
+  hideOverlayText,
   className,
   index,
 }: {
@@ -89,6 +90,8 @@ export function TitleCard({
   rank?: number;
   size?: "sm" | "md" | "lg";
   feature?: boolean;
+  /** 좁은 레일에서 표지 위 암막·중복 텍스트를 숨기고 아트 중심(제목+대표 장르/평점 1줄)으로 압축한다. */
+  hideOverlayText?: boolean;
   className?: string;
   /** 그리드 안에서의 0-base 위치 — 그리드만 넘긴다. 첫 행이면 표지가 priority가 된다. */
   index?: number;
@@ -96,6 +99,8 @@ export function TitleCard({
   const posterRef = useRef<HTMLDivElement>(null);
   const priority = index != null ? coverGridPriority(index) : undefined;
   const price = bestPricing(title.availability);
+  const artFirst = hideOverlayText ?? size === "sm";
+  const primaryGenre = title.genres[0];
   // 이미 관심 등록된 작품은 북마크를 상시 노출(그리드에서 한눈에 식별), 그 외엔 호버/포커스 시 노출.
   const saved = useIsBookmarked(title.id);
   const bookmarkReveal = saved
@@ -147,7 +152,10 @@ export function TitleCard({
           </div>
         </article>
         <StretchedTitleLink title={title} posterRef={posterRef} />
-        <div className={cn("absolute right-2 top-2 z-20 transition-opacity duration-150", bookmarkReveal)}>
+        <div
+          data-title-card-bookmark=""
+          className={cn("absolute right-2 top-2 z-20 transition-opacity duration-150", bookmarkReveal)}
+        >
           <BookmarkButton titleId={title.id} size={14} />
         </div>
       </Card3D>
@@ -163,10 +171,17 @@ export function TitleCard({
               kind: "story",
               exposure: "public",
             }]} />
-      <article className="relative block rounded-2xl">
+      <article className="relative block rounded-2xl" data-art-first={artFirst ? "true" : undefined}>
         <div className="relative transform-gpu overflow-hidden rounded-2xl border border-line/70 bg-panel/35 p-1 backface-hidden transition-[box-shadow,border-color] duration-200 group-hover:border-line-strong group-hover:shadow-[0_20px_45px_-18px_oklch(0.14_0.02_68/0.4)] group-focus-within:border-line-strong">
           <div ref={posterRef} className="relative overflow-hidden rounded-[0.9rem] transition-transform duration-300 ease-out-expo group-hover:scale-[1.035]">
-            <TitlePoster title={title} size={size} rank={rank} priority={priority} />
+            <TitlePoster
+              title={title}
+              size={size}
+              rank={rank}
+              priority={priority}
+              titleAs={artFirst ? "div" : "h3"}
+              hideOverlayText={artFirst}
+            />
             <CoverSheen />
           </div>
           {/* 호버 보더 */}
@@ -178,26 +193,45 @@ export function TitleCard({
           />
         </div>
 
-        <div className="mt-2.5 flex flex-col gap-1.5 px-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
-            {title.availability.length > 0 ? (
-              <span className={cn("shrink-0 text-[0.7rem] font-medium", price.tone)}>{price.label}</span>
-            ) : null}
+        {artFirst ? (
+          <div className="mt-2 flex flex-col gap-1 px-1">
+            <h3 className="line-clamp-2 text-pretty text-sm font-semibold leading-snug text-fg [word-break:keep-all] transition-colors group-hover:text-accent">
+              {title.title}
+            </h3>
+            <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
+              {primaryGenre ? (
+                <span className="min-w-0 truncate text-xs text-fg-2">{primaryGenre}</span>
+              ) : (
+                <span className="min-w-0 truncate text-xs text-fg-3">{STATUS_LABEL[title.status]}</span>
+              )}
+              <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
+            </div>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-xs text-fg-2">
-              {STATUS_LABEL[title.status]} · {title.releaseYear}
-            </span>
-            <AvailabilityDots availability={title.availability} max={3} className="shrink-0" />
+        ) : (
+          <div className="mt-2.5 flex flex-col gap-1.5 px-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
+              {title.availability.length > 0 ? (
+                <span className={cn("shrink-0 text-[0.7rem] font-medium", price.tone)}>{price.label}</span>
+              ) : null}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-xs text-fg-2">
+                {STATUS_LABEL[title.status]} · {title.releaseYear}
+              </span>
+              <AvailabilityDots availability={title.availability} max={3} className="shrink-0" />
+            </div>
+            <p className="mt-1 line-clamp-2 border-t border-line/50 pt-2 text-xs leading-relaxed text-fg-2">
+              {title.synopsis}
+            </p>
           </div>
-          <p className="mt-1 line-clamp-2 border-t border-line/50 pt-2 text-xs leading-relaxed text-fg-2">
-            {title.synopsis}
-          </p>
-        </div>
+        )}
 
         <StretchedTitleLink title={title} posterRef={posterRef} />
-        <div className={cn("absolute right-1.5 top-1.5 z-20 transition-opacity duration-150", bookmarkReveal)}>
+        <div
+          data-title-card-bookmark=""
+          className={cn("absolute right-2 top-2 z-20 transition-opacity duration-150", bookmarkReveal)}
+        >
           <BookmarkButton titleId={title.id} size={14} />
         </div>
       </article>

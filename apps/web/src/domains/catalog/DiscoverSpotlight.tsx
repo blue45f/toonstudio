@@ -9,6 +9,7 @@ import type { Title } from "@/shared/lib/types";
 import { CoverImage } from "@/shared/components/cover-image";
 import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
+import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -166,10 +167,15 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
   const stageCandidates = [lead, ...more.slice(0, 2)];
   const safeIndex = selectedIndex < stageCandidates.length ? selectedIndex : 0;
   const active = stageCandidates[safeIndex] ?? lead;
+  const activeGenres = Array.isArray(active.genres) ? active.genres : [];
+  const spotlightSpectrum = spectrumGradient(activeGenres, 90);
+  const spotlightTint = activeGenres[0]
+    ? genreColor(activeGenres[0], 0.72)
+    : "var(--spectrum-domain-pigment, var(--color-accent))";
   const rating = active.stats.ratingAvg;
   const meta = [
     active.author,
-    active.genres.slice(0, 2).join("·"),
+    activeGenres.slice(0, 2).join("·"),
     bt(...STATUS_LABEL[active.status]),
   ]
     .filter(Boolean)
@@ -228,7 +234,11 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
       data-discover-spotlight=""
       data-spotlight-slot={safeIndex}
       data-ink-enter="panel"
-      style={{ "--ink-radius": "16px" } as CSSProperties}
+      style={{
+        "--ink-radius": "16px",
+        "--spotlight-spectrum": spotlightSpectrum,
+        "--spotlight-tint": spotlightTint,
+      } as CSSProperties}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       className="discover-spotlight ink-stage-tilt"

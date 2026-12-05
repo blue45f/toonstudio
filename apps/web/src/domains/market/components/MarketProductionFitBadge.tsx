@@ -18,19 +18,16 @@ const STATUS_META = {
   ready: {
     label: "제작 조건 일치",
     icon: CheckCircle2,
-    dotClass: "bg-good",
     className: "border-good/35 bg-good/10 text-good",
   },
   review: {
     label: "적용 전 확인",
     icon: CircleAlert,
-    dotClass: "bg-warn",
     className: "border-warn/40 bg-warn/10 text-warn",
   },
   blocked: {
     label: "현재 조건 차단",
     icon: ShieldX,
-    dotClass: "bg-danger",
     className: "border-danger/35 bg-danger/10 text-danger",
   },
 } as const;
@@ -54,7 +51,7 @@ export function MarketProductionFitBadge({
     .filter((check) => check.status !== "pass")
     .map((check) => `${check.label}: ${check.summary}`)
     .join(" · ");
-  const title = issueSummary || "선택한 제작 조건을 manifest 기준으로 통과했어요.";
+  const title = issueSummary || "선택한 제작 조건을 출고 기준으로 통과했어요.";
 
   return (
     <span
@@ -66,7 +63,6 @@ export function MarketProductionFitBadge({
         className,
       )}
     >
-      <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", meta.dotClass)} />
       <Icon className="size-3 shrink-0" aria-hidden="true" />
       <span className="truncate">{meta.label}</span>
       {showCounts ? (
