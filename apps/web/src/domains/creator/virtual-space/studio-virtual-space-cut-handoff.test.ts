@@ -9,6 +9,8 @@ import {
   createSpaceCutHandoffItem,
   findBottleneckCutStage,
   filterSpaceCutHandoffsByQuery,
+  countStaleSpaceCutHandoffs,
+  formatSpaceCutElapsedBadge,
   formatSpaceCutEpisodeBriefMarkdown,
   formatSpaceCutHandoffSummary,
   isSpaceCutAssignedToMember,
@@ -194,5 +196,15 @@ describe("studio-virtual-space-cut-handoff", () => {
     expect(md).toContain("### 웹툰 컷 공정 인계 브리핑");
     expect(md).toContain("진행·대기: 2건 · 완료: 1건 · 미해결 검수 핀: 2건");
     expect(md).toContain("[긴급] EP.12 #18컷 · 선화 → 채색 (담당: 최채색) — 역광 분리");
+  });
+
+  it("컷 체류 경과 배지와 2시간 이상 장기 대기 SLA 건수를 정확히 계산하고 브리핑에 포함한다", () => {
+    const baseNow = 1_700_000_000_000;
+    const staleCut = createSpaceCutHandoffItem({ id: "stale-1", episodeLabel: "EP.10", cutLabel: "12", fromStage: "line", toStage: "color", authorSessionId: "s1", authorName: "작가", now: baseNow - 3 * 60 * 60 * 1_000 })!;
+    const freshCut = createSpaceCutHandoffItem({ id: "fresh-1", episodeLabel: "EP.10", cutLabel: "13", fromStage: "color", toStage: "bg3d", authorSessionId: "s1", authorName: "작가", now: baseNow - 25 * 60 * 1_000 })!;
+    expect(formatSpaceCutElapsedBadge(freshCut.updatedAt, baseNow, "ko")).toBe("25분 경과");
+    expect(formatSpaceCutElapsedBadge(staleCut.updatedAt, baseNow, "ko")).toBe("3시간 경과");
+    expect(countStaleSpaceCutHandoffs([staleCut, freshCut], baseNow)).toBe(1);
+    expect(formatSpaceCutEpisodeBriefMarkdown([staleCut, freshCut], 0, "ko", baseNow)).toContain("장기 체류(2시간 이상): 1건");
   });
 });

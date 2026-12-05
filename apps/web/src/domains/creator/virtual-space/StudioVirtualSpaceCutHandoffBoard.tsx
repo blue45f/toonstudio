@@ -1,5 +1,5 @@
-import { AlertCircle, ArrowRight, Check, ClipboardCheck, Copy, Flame, MapPin, MessageSquare, Search, Send, Sparkles, Trash2 } from "lucide-react";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { AlertCircle, ArrowRight, Check, ClipboardCheck, Clock, Copy, Flame, MapPin, MessageSquare, Pin, Search, Send, Sparkles, Trash2 } from "lucide-react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
 
@@ -8,7 +8,10 @@ import {
   SPACE_CUT_BOTTLENECK_THRESHOLD,
   SPACE_CUT_HANDOFF_PRESETS,
   SPACE_CUT_HANDOFF_STAGES,
+  SPACE_CUT_STALE_THRESHOLD_MS,
+  countStaleSpaceCutHandoffs,
   filterSpaceCutHandoffsByQuery,
+  formatSpaceCutElapsedBadge,
   findBottleneckCutStage,
   formatSpaceCutEpisodeBriefMarkdown,
   formatSpaceCutHandoffSummary,
@@ -42,6 +45,8 @@ interface StudioVirtualSpaceCutHandoffBoardProps {
   readonly onAdvanceHandoff: (id: string) => void;
   readonly onRemoveHandoff: (id: string) => void;
   readonly onToggleReviewPin: (id: string) => void;
+  readonly onAddReviewPin?: ((draft: { readonly cutId: string; readonly x: number; readonly y: number; readonly comment: string }) => void) | undefined;
+  readonly nowMs?: number | undefined;
   readonly onClearCompleted?: (() => void) | undefined;
   readonly onMoveToRoom?: ((roomId: SpaceCutHandoffRoomId) => void) | undefined;
   readonly onShareToChat?: ((message: string) => void) | undefined;
@@ -70,6 +75,8 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
     onAdvanceHandoff,
     onRemoveHandoff,
     onToggleReviewPin,
+    onAddReviewPin,
+    nowMs,
     onClearCompleted,
     onMoveToRoom,
     onShareToChat,
@@ -87,6 +94,15 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
   const [urgent, setUrgent] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [briefCopied, setBriefCopied] = useState(false);
+  const [pinCutId, setPinCutId] = useState("");
+  const [pinComment, setPinComment] = useState("");
+  const [mountedNow, setMountedNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (nowMs !== undefined) return undefined;
+    const timer = globalThis.setInterval(() => setMountedNow(Date.now()), 60_000);
+    return () => globalThis.clearInterval(timer);
+  }, [nowMs]);
+  const resolvedNow = nowMs ?? mountedNow;
 
   const activeStages = SPACE_CUT_HANDOFF_STAGES.filter((stage) => stage !== "done");
   const stageCounts = summarizeSpaceCutStageCounts(cutHandoffs);
@@ -94,6 +110,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
   const computedToStage = nextSpaceCutHandoffStage(fromStage);
   const openPinCount = reviewPins.filter((pin) => pin.status === "open").length;
   const doneCount = cutHandoffs.filter((item) => item.status === "done").length;
+  const staleCount = countStaleSpaceCutHandoffs(cutHandoffs, resolvedNow);
   const myActiveCount = cutHandoffs.filter(
     (item) => item.status !== "done" && isSpaceCutAssignedToMember(item, selfDisplayName),
   ).length;
@@ -139,7 +156,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
   };
 
   const handleCopyBrief = (): void => {
-    const markdown = formatSpaceCutEpisodeBriefMarkdown(cutHandoffs, openPinCount, lang);
+    const markdown = formatSpaceCutEpisodeBriefMarkdown(cutHandoffs, openPinCount, lang, resolvedNow);
     void copyText(markdown)
       .then((ok) => {
         if (ok) setBriefCopied(true);
@@ -222,7 +239,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
                 onClick={() => setSelectedStage((prev) => (prev === stage ? null : stage))}
                 aria-pressed={selected}
                 aria-label={`${label} ${count}`}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition [word-break:keep-all] ${selected ? "border-accent bg-accent text-accent-contrast" : isHot ? "border-warn bg-card text-fg" : "border-line bg-card text-fg-2 hover:text-fg"}`}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [word-break:keep-all] ${selected ? "border-accent bg-accent text-accent-contrast" : isHot ? "border-warn bg-card text-fg" : "border-line bg-card text-fg-2 hover:text-fg"}`}
               >
                 <span>{label}</span>
                 <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${selected ? "bg-accent-hover text-accent-contrast" : "bg-raised text-fg"}`}>{count}</span>
@@ -231,6 +248,15 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
           })}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          {staleCount > 0 ? (
+            <span
+              data-testid="space-cut-stale-summary"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-warn bg-card px-2.5 text-xs font-semibold text-warn tabular-nums"
+            >
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{en ? `2h+ idle ${staleCount}` : `2시간+ 체류 ${staleCount}건`}</span>
+            </span>
+          ) : null}
           <button
             type="button"
             data-testid="space-cut-copy-brief-btn"
@@ -311,7 +337,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
             ["urgent", en ? "Urgent" : "긴급"],
             ["pins", en ? `Review Pins (${openPinCount})` : `검수 핀 (${openPinCount})`],
           ] as const).map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={activeTab === key} aria-label={label} onClick={() => setActiveTab(key)} className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition tabular-nums [word-break:keep-all] ${activeTab === key ? "bg-accent text-accent-contrast" : "bg-raised text-fg-2 hover:text-fg"}`}>{label}</button>
+            <button key={key} type="button" role="tab" aria-selected={activeTab === key} aria-label={label} onClick={() => setActiveTab(key)} className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors tabular-nums [word-break:keep-all] ${activeTab === key ? "bg-accent text-accent-contrast" : "bg-raised text-fg-2 hover:text-fg"}`}>{label}</button>
           ))}
         </div>
         <div className="flex flex-1 flex-wrap items-center justify-end gap-1.5">
@@ -352,28 +378,99 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
       </div>
 
       {activeTab === "pins" ? (
-        sortedPins.length === 0 ? (
-          <p className="py-6 text-center text-xs text-fg-3 [word-break:keep-all]">{en ? "No review pins have been placed on cuts yet." : "등록된 컷 검수 핀이 아직 없습니다."}</p>
-        ) : (
-          <ul className="flex flex-col gap-2" aria-label={en ? "Review pin list" : "검수 핀 목록"}>
-            {sortedPins.map((pin) => (
-              <li key={pin.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card p-2.5 text-xs">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2 font-semibold">
-                    <span className={`rounded px-1.5 py-0.5 text-[11px] ${pin.status === "open" ? "bg-raised text-warn" : "bg-raised text-good"}`}>{pin.status === "open" ? (en ? "Open" : "미해결") : (en ? "Resolved" : "해결됨")}</span>
-                    <span>{pin.cutId}</span>
-                    <span className="text-fg-3">({Math.round(pin.x)}, {Math.round(pin.y)}) · {pin.authorName}</span>
+        <div className="flex flex-col gap-2.5">
+          {onAddReviewPin ? (
+            <form
+              data-testid="space-review-pin-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const cut = pinCutId.trim();
+                const commentText = pinComment.trim();
+                if (!canEdit || !cut || !commentText) return;
+                onAddReviewPin({ cutId: cut, x: 0.5, y: 0.5, comment: commentText });
+                setPinCutId("");
+                setPinComment("");
+              }}
+              className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-raised p-2"
+            >
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={pinCutId}
+                onChange={(e) => setPinCutId(e.target.value)}
+                onKeyDown={(e) => { if (e.nativeEvent.isComposing) e.stopPropagation(); }}
+                placeholder={en ? "Cut ID (#18)" : "컷 ID (#18컷)"}
+                aria-label={en ? "Review pin cut ID" : "검수 핀 컷 번호"}
+                className="min-h-11 w-28 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+              />
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={pinComment}
+                onChange={(e) => setPinComment(e.target.value)}
+                onKeyDown={(e) => { if (e.nativeEvent.isComposing) e.stopPropagation(); }}
+                placeholder={en ? "Feedback note on cut…" : "수정이 필요한 검수 코멘트 입력"}
+                aria-label={en ? "Review pin comment" : "검수 핀 코멘트"}
+                className="min-h-11 min-w-44 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+              />
+              <button
+                type="submit"
+                disabled={!canEdit || !pinCutId.trim() || !pinComment.trim()}
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-contrast hover:bg-accent-hover disabled:opacity-50"
+              >
+                <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{en ? "Add Pin" : "검수 핀 등록"}</span>
+              </button>
+            </form>
+          ) : null}
+          {sortedPins.length === 0 ? (
+            <p className="py-6 text-center text-xs text-fg-3 [word-break:keep-all]">{en ? "No review pins have been placed on cuts yet." : "등록된 컷 검수 핀이 아직 없습니다."}</p>
+          ) : (
+            <ul className="flex flex-col gap-2" aria-label={en ? "Review pin list" : "검수 핀 목록"}>
+              {sortedPins.map((pin) => (
+                <li key={pin.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card p-2.5 text-xs">
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-2 font-semibold">
+                      <span className={`rounded px-1.5 py-0.5 text-[11px] ${pin.status === "open" ? "bg-raised text-warn" : "bg-raised text-good"}`}>{pin.status === "open" ? (en ? "Open" : "미해결") : (en ? "Resolved" : "해결됨")}</span>
+                      <span>{pin.cutId}</span>
+                      <span className="text-fg-3 tabular-nums">({Math.round(pin.x * 100)}%, {Math.round(pin.y * 100)}%) · {pin.authorName}</span>
+                    </div>
+                    <p className="text-fg-2">{pin.comment}</p>
                   </div>
-                  <p className="text-fg-2">{pin.comment}</p>
-                </div>
-                <button type="button" disabled={!canEdit} onClick={() => onToggleReviewPin(pin.id)} aria-label={pin.status === "open" ? (en ? `Mark pin ${pin.cutId} resolved` : `${pin.cutId} 해결 완료`) : (en ? `Reopen pin ${pin.cutId}` : `${pin.cutId} 다시 열기`)} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-raised px-3 text-xs font-semibold text-fg hover:border-accent disabled:opacity-50 [word-break:keep-all]">
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{pin.status === "open" ? (en ? "Mark Resolved" : "해결 완료") : (en ? "Reopen" : "다시 열기")}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {pin.status === "open" ? (
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        data-testid={`review-pin-to-handoff-${pin.id}`}
+                        onClick={() => {
+                          onCreateHandoff({
+                            episodeLabel: episodeLabel.trim() || "EP.01",
+                            cutLabel: pin.cutId,
+                            fromStage: "review",
+                            toStage: "line",
+                            note: pin.comment,
+                            urgent: true,
+                          });
+                          setActiveTab("all");
+                        }}
+                        aria-label={en ? `Create handoff from ${pin.cutId}` : `${pin.cutId} 인계 생성`}
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-raised px-2.5 text-xs font-semibold text-fg hover:border-accent disabled:opacity-50"
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{en ? "To Handoff" : "인계 생성"}</span>
+                      </button>
+                    ) : null}
+                    <button type="button" disabled={!canEdit} onClick={() => onToggleReviewPin(pin.id)} aria-label={pin.status === "open" ? (en ? `Mark pin ${pin.cutId} resolved` : `${pin.cutId} 해결 완료`) : (en ? `Reopen pin ${pin.cutId}` : `${pin.cutId} 다시 열기`)} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-raised px-3 text-xs font-semibold text-fg hover:border-accent disabled:opacity-50 [word-break:keep-all]">
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{pin.status === "open" ? (en ? "Mark Resolved" : "해결 완료") : (en ? "Reopen" : "다시 열기")}</span>
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       ) : filteredHandoffs.length === 0 ? (
         <p className="py-6 text-center text-xs text-fg-3 [word-break:keep-all]">{en ? "No cut handoffs match the selected filter. Register a cut above to pass the baton." : "현재 조건에 해당하는 컷 인계 내역이 없습니다. 위 입력창에서 완료한 컷을 등록해 다음 공정으로 바통을 넘겨 보세요."}</p>
       ) : (
@@ -389,7 +486,17 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
                     <span>{item.episodeLabel} · {item.cutLabel}</span>
                     <span className="text-accent">{spaceCutHandoffStageLabel(item.fromStage, lang)} → {spaceCutHandoffStageLabel(item.toStage, lang)}</span>
                   </div>
-                  <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-semibold text-fg-2">{statusText}</span>
+                  <div className="flex items-center gap-1.5">
+                    {item.status !== "done" ? (
+                      <span
+                        data-testid={`cut-elapsed-${item.id}`}
+                        className={`rounded-full bg-raised px-2 py-0.5 text-[11px] tabular-nums ${resolvedNow - item.updatedAt >= SPACE_CUT_STALE_THRESHOLD_MS ? "font-semibold text-warn" : "text-fg-3"}`}
+                      >
+                        {formatSpaceCutElapsedBadge(item.updatedAt, resolvedNow, lang)}
+                      </span>
+                    ) : null}
+                    <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-semibold text-fg-2">{statusText}</span>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-3 text-[11px] text-fg-3">
                   <span>{en ? "Author" : "작성자"}: {item.authorName}</span>

@@ -438,6 +438,25 @@ export function useVirtualSpaceYjsDoc(input: {
     }, "local");
   }, [input.canEdit, input.selfSessionId]);
 
+  const importBoardNoteAsSticky = useCallback((boardNote: StudioP2pBoardNote) => {
+    if (!input.canEdit) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const importedId = `imported-${boardNote.id}`;
+    const map = doc.getMap<StudioStickyNote>("stickyNotes");
+    if (map.has(importedId)) return;
+    const note = createStickyNote({
+      id: importedId,
+      x: boardNote.x,
+      y: boardNote.y,
+      text: boardNote.text,
+      authorSessionId: input.selfSessionId,
+      authorName: input.selfDisplayName,
+    });
+    if (!note) return;
+    doc.transact(() => { map.set(note.id, note); }, "local");
+  }, [input.canEdit, input.selfDisplayName, input.selfSessionId]);
+
   const createSticky = useCallback((draft: {
     readonly x: number;
     readonly y: number;
@@ -573,6 +592,27 @@ export function useVirtualSpaceYjsDoc(input: {
     doc.transact(() => { doc.getMap<SpaceBulletinItem>("bulletinBoard").set(id, item); }, "local");
   }, [input.canEdit, input.selfDisplayName]);
 
+  const toggleBulletinPinned = useCallback((id: string) => {
+    if (!input.canEdit) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const map = doc.getMap<SpaceBulletinItem>("bulletinBoard");
+    const existing = map.get(id);
+    if (!existing) return;
+    doc.transact(() => {
+      map.set(id, { ...existing, pinned: !existing.pinned });
+    }, "local");
+  }, [input.canEdit]);
+
+  const removeBulletin = useCallback((id: string) => {
+    if (!input.canEdit) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const map = doc.getMap<SpaceBulletinItem>("bulletinBoard");
+    if (!map.has(id)) return;
+    doc.transact(() => { map.delete(id); }, "local");
+  }, [input.canEdit]);
+
   const upsertDeadline = useCallback((deadline: { readonly id?: string; readonly episodeLabel: string; readonly title: string; readonly targetIso: string }) => {
     if (!input.canEdit || !deadline.title.trim()) return;
     const doc = docRef.current;
@@ -653,6 +693,7 @@ export function useVirtualSpaceYjsDoc(input: {
     addBoardNote,
     removeBoardEntity,
     clearOwnBoardEntities,
+    importBoardNoteAsSticky,
     createSticky,
     moveSticky: (id: string, x: number, y: number) => mutateSticky(id, (n) => moveStickyNote(n, x, y)),
     resizeSticky: (id: string, w: number, h: number) => mutateSticky(id, (n) => resizeStickyNote(n, w, h)),
@@ -668,6 +709,8 @@ export function useVirtualSpaceYjsDoc(input: {
     addReviewPin,
     toggleReviewPinResolved,
     addBulletin,
+    toggleBulletinPinned,
+    removeBulletin,
     upsertDeadline,
     updateRoomPreset,
     mergeSoloToCloud,

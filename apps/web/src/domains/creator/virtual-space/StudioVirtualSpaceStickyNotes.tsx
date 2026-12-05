@@ -1,6 +1,7 @@
 import "./studio-virtual-space-sticky-notes.css";
 
 import {
+  ArrowRightLeft,
   Check,
   ChevronDown,
   Download,
@@ -46,6 +47,7 @@ export interface StudioVirtualSpaceStickyNotesProps {
   readonly onRemove: (id: string) => void;
   readonly onRecolor: (id: string, color: StudioStickyNoteColor) => void;
   readonly onImportBoardNote?: (note: StudioP2pBoardNote) => void;
+  readonly onPromoteToCutHandoff?: (note: StudioStickyNote) => void;
 }
 
 type StickyFilter = "all" | "todo" | "done";
@@ -139,6 +141,7 @@ interface StickyNoteCardProps {
   readonly onStartEditing: (note: StudioStickyNote) => void;
   readonly onCommitEditing: (note: StudioStickyNote) => void;
   readonly onCancelEditing: () => void;
+  readonly onPromoteToCutHandoff?: (note: StudioStickyNote) => void;
 }
 
 /* 낱장 포스트잇 카드: 드래그·키보드 이동·인라인 편집·색상 변경을 담당한다. */
@@ -159,7 +162,9 @@ function StickyNoteCard({
   onStartEditing,
   onCommitEditing,
   onCancelEditing,
+  onPromoteToCutHandoff,
 }: StickyNoteCardProps) {
+  const en = typeof document !== "undefined" && Boolean(document.documentElement.lang?.toLowerCase().startsWith("en"));
   const bt = useBilingual("StudioVirtualSpaceStickyNotes");
   // 드래그 가능한 위젯: 포인터 + 키보드(방향키 이동/Enter 편집/Delete 삭제)를 모두 지원한다.
   // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -207,6 +212,14 @@ function StickyNoteCard({
         {note.authorName} · {timeAgo(bt, note.updatedAt)}
       </span>
       {canEdit ? <span className="studio-sticky-note-buttons">
+        {!note.done && onPromoteToCutHandoff ? <button
+          type="button"
+          data-testid={`sticky-promote-handoff-${note.id}`}
+          aria-label={en ? "Promote to cut handoff" : "컷 인계로 전환"}
+          title={en ? "Promote to cut handoff" : "컷 인계로 전환"}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => { event.stopPropagation(); onPromoteToCutHandoff(note); }}
+        ><ArrowRightLeft size={12} aria-hidden /></button> : null}
         <button
           type="button"
           aria-label={bt("편집", "Edit")}
@@ -284,6 +297,7 @@ export function StudioVirtualSpaceStickyNotes({
   onRemove,
   onRecolor,
   onImportBoardNote,
+  onPromoteToCutHandoff,
 }: StudioVirtualSpaceStickyNotesProps) {
   const bt = useBilingual("StudioVirtualSpaceStickyNotes");
   const [filter, setFilter] = useState<StickyFilter>("all");
@@ -590,6 +604,7 @@ export function StudioVirtualSpaceStickyNotes({
         onStartEditing={startEditing}
         onCommitEditing={commitEditing}
         onCancelEditing={() => setEditingId(null)}
+        onPromoteToCutHandoff={onPromoteToCutHandoff}
       />)}
     </div>
   </section>;

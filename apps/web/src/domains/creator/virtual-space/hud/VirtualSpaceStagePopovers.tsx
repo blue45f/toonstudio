@@ -5,6 +5,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { StudioVirtualSpaceActionSheet } from "../StudioVirtualSpaceActionSheet";
 import { StudioVirtualSpaceCutHandoffBoard } from "../StudioVirtualSpaceCutHandoffBoard";
+import { promoteStickyNoteToCutHandoffDraft } from "../space-chat-pipeline-bridge";
+import type { StudioP2pBoardNote } from "../studio-virtual-space-p2p-board";
 import { StudioVirtualSpaceAppEmbedPanel } from "../StudioVirtualSpaceAppEmbedPanel";
 import { StudioVirtualSpaceDirectory } from "../StudioVirtualSpaceDirectory";
 import { StudioVirtualSpaceNpcDialoguePanel, type StudioNpcDialogueAction } from "../StudioVirtualSpaceNpcDialoguePanel";
@@ -366,6 +368,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
                     onRemoveHandoff={yjsSpace.removeCutHandoff}
                     onClearCompleted={yjsSpace.clearCompletedCutHandoffs}
                     onToggleReviewPin={yjsSpace.toggleReviewPinResolved}
+                    onAddReviewPin={yjsSpace.addReviewPin}
                     onMoveToRoom={(roomId) => {
                       setSoloBoardOpen(null);
                       const spawn = worldManifest.spawns.find((s) => s.id === roomId)?.point;
@@ -393,6 +396,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
                 ) : (
                   <StudioVirtualSpaceStickyNotes
                     notes={yjsSpace.state.stickyNotes}
+                    boardNotes={yjsSpace.state.boardEntities.filter((e): e is StudioP2pBoardNote => e.kind === "note")}
                     canEdit={permissions.canUseBoard}
                     onCreate={yjsSpace.createSticky}
                     onMove={yjsSpace.moveSticky}
@@ -401,6 +405,14 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
                     onToggleDone={yjsSpace.toggleStickyDone}
                     onRemove={yjsSpace.removeSticky}
                     onRecolor={yjsSpace.recolorSticky}
+                    onImportBoardNote={yjsSpace.importBoardNoteAsSticky}
+                    onPromoteToCutHandoff={(sticky) => {
+                      const draft = promoteStickyNoteToCutHandoffDraft(sticky.text);
+                      if (!draft) return;
+                      yjsSpace.createCutHandoff(draft);
+                      yjsSpace.toggleStickyDone(sticky.id);
+                      setSoloBoardOpen("handoffs");
+                    }}
                   />
                 )}
               </Suspense>
