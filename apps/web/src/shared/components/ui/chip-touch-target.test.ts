@@ -5,10 +5,13 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { TagChip } from "./chip";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
-const chipSource = readFileSync(join(HERE, "chip.tsx"), "utf-8");
 const calendarSource = readFileSync(
   join(HERE, "../../../domains/catalog/CalendarPage.tsx"),
   "utf-8",
@@ -23,17 +26,17 @@ const exploreSource = readFileSync(
 
 describe("칩 터치 타겟 44px 계약", () => {
   it("TagChip 기본값은 min-h-11 이고 예외는 명시 prop(compact)뿐이다", () => {
-    // 기본 분기(compact=false)에 44px 하한이 있어야 한다.
-    expect(chipSource).toContain('"min-h-11 px-3 py-1 text-[0.7rem]"');
-    expect(chipSource).toContain('"min-h-11 px-3.5 py-1 text-xs"');
-    // compact 는 구조분해로 소비되어 DOM 속성으로 새지 않아야 한다.
-    expect(chipSource).toContain("compact = false,");
-    expect(chipSource).toContain("compact?: boolean;");
-    // 기본 분기가 compact 분기보다 뒤(삼항의 else)에만 등장 — 즉 기본값이 44px 이다.
-    const compactIdx = chipSource.indexOf('? "px-2 py-0.5 text-[0.7rem]"');
-    const defaultIdx = chipSource.indexOf('"min-h-11 px-3 py-1 text-[0.7rem]"');
-    expect(compactIdx).toBeGreaterThan(-1);
-    expect(defaultIdx).toBeGreaterThan(compactIdx);
+    for (const size of ["sm", "md"] as const) {
+      const props = { label: "Tag", size, onClick: () => undefined };
+      const defaultHtml = renderToStaticMarkup(createElement(TagChip, props));
+      const compactHtml = renderToStaticMarkup(createElement(TagChip, { ...props, compact: true }));
+      const heightTokens = (html: string) => (/class="([^"]+)"/u.exec(html)?.[1] ?? "")
+        .split(/\s+/u).filter((token) => /(?:^|:)min-h-/u.test(token));
+
+      expect(heightTokens(defaultHtml)).toEqual(["min-h-11"]);
+      expect(heightTokens(compactHtml)).toEqual([]);
+      expect(compactHtml).not.toMatch(/\scompact(?:=|\s|>)/u);
+    }
   });
 
   it("CalendarPage 플랫폼 칩은 44px 이고 coarse 우회(36px)로 되돌아가지 않는다", () => {
@@ -46,9 +49,8 @@ describe("칩 터치 타겟 44px 계약", () => {
   });
 
   it("TitleFilterPanel 공용 칩 헬퍼와 ExplorePage 태그 칩도 44px 이다", () => {
-    expect(panelSource).toContain(
-      '"inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-[0.72rem] transition-colors"',
-    );
+    const panelChipClasses = /function chip\(active: boolean\) \{\s*return cn\(\s*"([^"]+)"/u.exec(panelSource)?.[1];
+    expect(panelChipClasses?.split(/\s+/u).filter((token) => /(?:^|:)min-h-/u.test(token))).toEqual(["min-h-11"]);
     expect(panelSource).not.toContain('"inline-flex h-7 items-center');
     // 2026-11-18 개편의 모서리 모양과 무관하게 실제 태그 토글의 44px 하한을 검사한다.
     const tagClasses = /visibleTags\.map\([\s\S]*?key=\{entry\}[\s\S]*?aria-pressed=\{active\}[\s\S]*?className=\{cn\(\s*"([^"]+)"/u.exec(exploreSource)?.[1];
