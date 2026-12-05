@@ -64,15 +64,15 @@ const SEARCH_INDEX = MANUAL_ARTICLES.map((article) => ({
 const MANUAL_TOKEN_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   알파잠금: ["투명 픽셀 잠금", "클리핑"],
   클리핑마스크: ["클리핑", "레이어"],
-  참조레이어: ["참조 레이어", "틈 닫기"],
+  참조레이어: ["참조 레이어", "채우기"],
   페인트통: ["버킷", "채우기"],
   블렌딩: ["혼색", "스머지"],
-  선화추출: ["선화 추출", "live ink"],
+  선화추출: ["선화 추출", "공간 모델러"],
   데생인형: ["마네킹", "포즈", "vrm"],
   포즈인형: ["포즈", "vrm"],
   말풍선인식: ["말풍선 글자 인식", "ocr"],
   식자번역: ["번역", "ocr"],
-  컷분할: ["분할", "슬라이서"],
+  컷분할: ["분할", "슬라이서", "내보내기"],
   가독성: ["375px", "말풍선"],
   용량초과: ["2mb", "분할"],
   저작권검수: ["rights bom", "권리 원장"],
@@ -100,12 +100,13 @@ function scoreSearchToken(
   }
   const synonyms = MANUAL_TOKEN_SYNONYMS[token];
   if (!synonyms) return 0;
-  let total = 0;
+  let best = 0;
   for (const synonym of synonyms) {
     if (!entry.text.includes(synonym)) continue;
-    total += (entry.title.includes(synonym) ? 6 : 0) + (entry.keywords.includes(synonym) ? 3 : 1);
+    const candidate = (entry.title.includes(synonym) ? 6 : 0) + (entry.keywords.includes(synonym) ? 3 : 1);
+    if (candidate > best) best = candidate;
   }
-  return total;
+  return best;
 }
 
 /** Literal token matching only: user input is never compiled into a regular expression. */

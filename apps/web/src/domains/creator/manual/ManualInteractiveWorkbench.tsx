@@ -308,7 +308,7 @@ const DOMAIN_TABS: readonly {
 ];
 
 /**
- * 다른 그래픽·3D 도구에서 쓰던 익숙한 작업 개념으로 ToonStudio의 대응 기능·단축키·매뉴얼 문서를
+ * 익숙한 작업 개념으로 ToonStudio의 대응 기능·단축키·매뉴얼 문서를
  * 1초 만에 찾아 주는 인터랙티브 빠른 변환 가이드.
  */
 export function ManualCrossToolTranslator({

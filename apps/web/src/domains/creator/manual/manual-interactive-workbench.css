@@ -1,20 +1,19 @@
-/*
- * 매뉴얼 심화 인터랙티브 워크벤치 스타일 (복귀 배너 · 연재처 규격 시뮬레이터 · 익숙한 용어 변환표).
- * studio-manual.css의 디자인 토큰(--manual-accent, --manual-soft, --manual-line, --manual-surface)을 그대로 계승한다.
- */
+/* ============================================================================
+   Manual Interactive Workbench — 역방향 복귀 배너 · 연재처 규격 계산기 · 개념 변환표
+   (`studio-manual.css` 800줄 상한 준수를 위해 전용 스타일시트로 분리)
+   ============================================================================ */
 
 .manual-origin-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  max-width: 1320px;
-  margin: 12px auto 0;
-  padding: 10px clamp(16px, 3vw, 24px);
-  border: 1px solid color-mix(in oklch, var(--manual-accent, var(--color-accent)) 45%, var(--color-line));
-  border-radius: 16px;
-  background: var(--manual-soft, var(--color-accent-soft));
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  padding: 0.85rem 1.05rem;
+  border: 1px solid var(--manual-accent);
+  border-radius: var(--radius-xl);
+  background: var(--manual-accent-soft);
   word-break: keep-all;
 }
 
@@ -22,43 +21,42 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0.45rem 0.65rem;
   min-width: 0;
-  font-size: 13px;
-  color: var(--color-fg);
+  color: var(--manual-ink);
 }
 
 .manual-origin-banner-copy svg {
-  flex: none;
-  color: var(--manual-accent, var(--color-accent));
+  flex-shrink: 0;
+  color: var(--manual-accent);
+}
+
+.manual-origin-banner-copy strong {
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
 .manual-origin-banner-path {
-  padding: 2px 8px;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background: var(--color-card);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  color: var(--color-fg-2);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--manual-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .manual-origin-banner-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 0.45rem;
 }
 
-/* 연재처 규격 · 분할 · 가독성 시뮬레이터 */
+/* 연재처 규격 · 컷 분할 · 가독성 시뮬레이터 */
 .manual-sim-box {
-  display: grid;
-  gap: 16px;
-  margin: 24px 0 32px;
-  padding: 20px;
-  border: 1px solid var(--manual-line, var(--color-line));
-  border-radius: 20px;
-  background: var(--color-card);
+  margin-top: 1.35rem;
+  padding: 1.2rem;
+  border: 1px solid var(--manual-line-strong);
+  border-radius: var(--radius-2xl);
+  background: var(--manual-surface);
   word-break: keep-all;
 }
 
@@ -67,125 +65,131 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--manual-line, var(--color-line));
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
 }
 
 .manual-sim-head h3 {
-  margin: 4px 0 4px;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--color-fg);
+  margin: 0.15rem 0 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--manual-ink);
 }
 
 .manual-sim-head p {
   margin: 0;
-  font-size: 13px;
+  font-size: 0.86rem;
   line-height: 1.55;
-  color: var(--color-fg-2);
+  color: var(--manual-muted);
 }
 
 .manual-sim-presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0.4rem;
 }
 
 .manual-sim-preset-btn {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--manual-line, var(--color-line));
+  padding: 0.4rem 0.78rem;
+  border: 1px solid var(--manual-line);
   border-radius: 999px;
-  background: var(--manual-surface, var(--color-panel));
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-fg-2);
+  background: var(--manual-bg);
+  color: var(--manual-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
 
-.manual-sim-preset-btn:hover,
+.manual-sim-preset-btn:hover {
+  border-color: var(--manual-accent);
+  color: var(--manual-ink);
+}
+
 .manual-sim-preset-btn[aria-pressed="true"] {
-  border-color: var(--manual-accent, var(--color-accent));
-  background: var(--manual-soft, var(--color-accent-soft));
-  color: var(--color-fg);
+  border-color: var(--manual-accent);
+  background: var(--manual-accent-soft);
+  color: var(--manual-accent);
+  font-weight: 700;
 }
 
 .manual-sim-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.8fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
 }
 
 .manual-sim-field {
-  display: grid;
-  gap: 5px;
-  align-content: start;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-fg-2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.manual-sim-field span {
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--manual-muted);
 }
 
 .manual-sim-field select,
 .manual-sim-field input {
-  width: 100%;
   min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--manual-line, var(--color-line));
-  border-radius: 12px;
-  background: var(--color-canvas);
-  font-size: 14px;
-  font-weight: 700;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--manual-line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--manual-bg);
+  color: var(--manual-ink);
+  font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
-  color: var(--color-fg);
 }
 
 .manual-sim-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 14px 0;
-  border-top: 1px solid var(--manual-line, var(--color-line));
-  border-bottom: 1px solid var(--manual-line, var(--color-line));
+  gap: 0.65rem;
+  margin: 0 0 0.85rem;
 }
 
 .manual-sim-metrics > div {
-  display: grid;
-  gap: 3px;
-  align-content: start;
-  min-width: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--manual-line);
+  border-radius: var(--radius-xl);
+  background: var(--manual-bg);
 }
 
 .manual-sim-metrics dt {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--color-fg-3);
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--manual-muted);
 }
 
 .manual-sim-metrics dd {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 900;
+  margin: 0.25rem 0 0;
+  font-size: 1.02rem;
+  font-weight: 750;
+  color: var(--manual-ink);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-  color: var(--color-fg);
 }
 
 .manual-sim-metrics dd small {
   display: block;
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 600;
+  margin-top: 0.2rem;
+  font-size: 0.74rem;
+  font-weight: 500;
   line-height: 1.45;
-  color: var(--color-fg-2);
+  color: var(--manual-muted);
 }
 
 .manual-sim-note {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--color-fg-2);
+  margin: 0 0 0.8rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--manual-muted);
 }
 
 .manual-sim-cli {
@@ -193,49 +197,45 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--manual-line, var(--color-line));
-  border-radius: 12px;
-  background: var(--color-raised);
+  gap: 0.6rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--manual-line);
+  border-radius: var(--radius-xl);
+  background: var(--manual-bg);
 }
 
 .manual-sim-cli code {
-  flex: 1;
-  min-width: min(100%, 16rem);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-fg);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--manual-ink);
   overflow-wrap: anywhere;
 }
 
-/* 익숙한 작업 용어 -> ToonStudio 기능·단축키 빠른 변환표 */
+/* 익숙한 작업 용어 → ToonStudio 기능·단축키 변환표 */
 .manual-translator {
-  margin-bottom: 40px;
+  margin: 2.25rem 0;
+  word-break: keep-all;
 }
 
 .manual-translator-shell {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--manual-line, var(--color-line));
-  border-radius: 22px;
-  background: var(--color-card);
+  margin-top: 0.9rem;
+  padding: 1.1rem;
+  border: 1px solid var(--manual-line);
+  border-radius: var(--radius-2xl);
+  background: var(--manual-surface);
 }
 
 .manual-translator-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--manual-line, var(--color-line));
+  gap: 0.45rem;
+  margin-bottom: 0.95rem;
 }
 
 .manual-translator-list {
   display: grid;
-  gap: 0;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -243,65 +243,69 @@
 
 .manual-translator-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.25fr) auto auto;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.35fr) auto auto;
   align-items: center;
-  gap: 12px;
-  padding: 10px 4px;
-  border-bottom: 1px solid var(--manual-line, var(--color-line));
-}
-
-.manual-translator-row:last-child {
-  border-bottom: 0;
+  gap: 0.65rem 0.9rem;
+  padding: 0.68rem 0.85rem;
+  border: 1px solid var(--manual-line);
+  border-radius: var(--radius-xl);
+  background: var(--manual-bg);
 }
 
 .manual-translator-familiar {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--color-fg);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--manual-ink);
 }
 
 .manual-translator-feature {
-  font-size: 13px;
-  color: var(--color-fg-2);
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: var(--manual-muted);
 }
 
 .manual-translator-kbd {
   justify-self: start;
-  padding: 3px 8px;
-  border: 1px solid var(--manual-line, var(--color-line));
-  border-radius: 8px;
-  background: var(--color-raised);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-  color: var(--color-fg);
+  padding: 0.22rem 0.5rem;
+  border: 1px solid var(--manual-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--manual-surface);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--manual-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .manual-translator-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 0.35rem;
 }
 
 .manual-translator-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 0.28rem;
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--manual-line, var(--color-line));
-  border-radius: 10px;
-  background: var(--manual-surface, var(--color-panel));
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-fg);
+  min-width: 44px;
+  padding: 0.35rem 0.68rem;
+  border: 1px solid var(--manual-line);
+  border-radius: var(--radius-lg);
+  background: var(--manual-surface);
+  color: var(--manual-ink);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .manual-translator-link:hover {
-  border-color: var(--manual-accent, var(--color-accent));
-  background: var(--manual-soft, var(--color-accent-soft));
+  border-color: var(--manual-accent);
+  color: var(--manual-accent);
 }
 
 @media (max-width: 1023px) {
@@ -309,16 +313,24 @@
   .manual-sim-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
   .manual-translator-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-    padding: 12px 4px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .manual-translator-feature {
+    grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 640px) {
   .manual-sim-controls,
-  .manual-sim-metrics {
+  .manual-sim-metrics,
+  .manual-translator-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .manual-translator-actions {
+    justify-content: flex-start;
   }
 }

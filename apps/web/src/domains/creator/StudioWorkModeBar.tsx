@@ -12,6 +12,8 @@
  */
 import { useId, useState } from "react";
 
+import { buildReturnContextHref } from "@/shared/navigation/return-context";
+
 import {
   STUDIO_WORK_MODES,
   STUDIO_WORK_MODE_META,
@@ -38,6 +40,23 @@ const WORK_MODE_MANUAL_HREFS: Readonly<Record<StudioWorkMode, string>> = {
   finish: "/studio/manual/export",
 };
 
+function resolveWorkModeManualHref(mode: StudioWorkMode): string {
+  const baseHref = WORK_MODE_MANUAL_HREFS[mode];
+  if (typeof window === "undefined") return baseHref;
+  const { pathname, search } = window.location;
+  if (
+    (pathname === "/studio" || pathname.startsWith("/studio/")) &&
+    pathname !== "/studio/manual" &&
+    !pathname.startsWith("/studio/manual/")
+  ) {
+    return buildReturnContextHref(baseHref, {
+      returnTo: `${pathname}${search}`,
+      intent: "manual-deep-link",
+    });
+  }
+  return baseHref;
+}
+
 export function StudioWorkModeBar({
   mode,
   onModeChange,
@@ -52,7 +71,7 @@ export function StudioWorkModeBar({
   const next = mode === "all" ? null : nextStudioWorkMode(mode);
   const showSuggestion = suggestedMode != null && suggestedMode !== mode;
   const suggestionMeta = showSuggestion ? STUDIO_WORK_MODE_META[suggestedMode] : null;
-  const manualHref = WORK_MODE_MANUAL_HREFS[mode];
+  const manualHref = resolveWorkModeManualHref(mode);
 
   return (
     <div className="border-b border-line bg-panel/60 px-3 py-2" data-work-mode-bar={mode}>
@@ -157,7 +176,9 @@ export function StudioWorkModeBar({
         </div>
       )}
       {showSuggestion && suggestionMeta && (
-        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/5 px-3 py-2">
+        <div
+          className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/5 px-3 py-2"
+        >
           <p className="text-sm text-fg">
             {lang === "ko"
               ? `지금 회차 단계는 ${suggestionMeta.labelKo}예요. ${suggestionMeta.labelKo} 모드로 바꿀까요?`

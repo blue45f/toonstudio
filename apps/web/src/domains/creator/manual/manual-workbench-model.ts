@@ -220,7 +220,7 @@ export interface ManualCrossToolConcept {
 }
 
 /**
- * 타 그래픽·3D 도구에서 넘어온 창작자가 익숙한 작업 용어로 ToonStudio 기능·단축키·매뉴얼을 즉시 찾는 변환표.
+ * 익숙한 작업 개념 용어로 ToonStudio 기능·단축키·매뉴얼을 즉시 찾는 변환표.
  * (네이밍 위생 정책 준수: 경쟁 제품 상표명 없이 순수 작업 개념 용어만 사용한다.)
  */
 export const MANUAL_CROSS_TOOL_CONCEPTS: readonly ManualCrossToolConcept[] = [

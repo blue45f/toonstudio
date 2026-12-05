@@ -533,6 +533,14 @@ export function ManualArticleStageBridge({
 /** 스튜디오 통합 도움말 홈 하단에 배치되는 5단계 공정 매뉴얼 빠른 이동 스트립. */
 export function HelpHubPipelineQuickGuide() {
   const bt = useBilingual("StudioHelpHubDialog.pipeline");
+  const studioOriginPath =
+    typeof window !== "undefined" &&
+    (window.location.pathname === "/studio" || window.location.pathname.startsWith("/studio/")) &&
+    window.location.pathname !== "/studio/manual" &&
+    !window.location.pathname.startsWith("/studio/manual/")
+      ? `${window.location.pathname}${window.location.search}`
+      : null;
+
   return (
     <section aria-label={bt("5단계 제작 공정 빠른 안내", "5-stage workflow quick guide")}>
       <div className="mb-2 flex items-center justify-between gap-3">
@@ -541,23 +549,29 @@ export function HelpHubPipelineQuickGuide() {
         </h3>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        {MANUAL_PIPELINE_STAGES.map((stage) => (
-          <a
-            key={stage.id}
-            href={manualArticleHref(stage.primaryArticleId)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-16 flex-col justify-between rounded-xl border border-line bg-card p-2.5 text-left transition hover:border-accent/45 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]"
-          >
-            <span className="flex items-center justify-between gap-1 font-mono text-[0.66rem] font-bold tabular-nums text-accent">
-              <span>{stage.stepNumber}</span>
-              <ExternalLink className="size-3 text-fg-3" aria-hidden="true" />
-            </span>
-            <span className="mt-1 block text-xs font-semibold text-fg">
-              {bt(stage.shortLabel.ko, stage.shortLabel.en)}
-            </span>
-          </a>
-        ))}
+        {MANUAL_PIPELINE_STAGES.map((stage) => {
+          const baseHref = manualArticleHref(stage.primaryArticleId);
+          const stageHref = studioOriginPath
+            ? `${baseHref}?returnTo=${encodeURIComponent(studioOriginPath)}&intent=manual-deep-link`
+            : baseHref;
+          return (
+            <a
+              key={stage.id}
+              href={stageHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-16 flex-col justify-between rounded-xl border border-line bg-card p-2.5 text-left transition hover:border-accent/45 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]"
+            >
+              <span className="flex items-center justify-between gap-1 font-mono text-[0.66rem] font-bold tabular-nums text-accent">
+                <span>{stage.stepNumber}</span>
+                <ExternalLink className="size-3 text-fg-3" aria-hidden="true" />
+              </span>
+              <span className="mt-1 block text-xs font-semibold text-fg">
+                {bt(stage.shortLabel.ko, stage.shortLabel.en)}
+              </span>
+            </a>
+          );
+        })}
       </div>
     </section>
   );
