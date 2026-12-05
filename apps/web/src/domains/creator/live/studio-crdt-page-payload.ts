@@ -29,7 +29,7 @@ import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stag
 
 const PAGE_PAYLOAD_KEYS = [
   "bg", "bgGrad", "canvasH", "name", "note", "hideMaster", "shotType", "cameraAngle",
-  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "layerComps", "colorProof",
+  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "guideLattice", "guideAxis", "layerComps", "colorProof",
 ] as const;
 
 export const STUDIO_CRDT_PAGE_PAYLOAD_VERSION = 1 as const;
@@ -67,6 +67,7 @@ export interface StudioCrdtCompatibleOrderedPage<
   paperGrainVisible?: boolean;
   guideColor?: string;
   guideLattice?: "isometric" | "hex";
+  guideAxis?: "both" | "horizontal" | "vertical";
   layerComps?: readonly StudioLayerComp[];
   colorProof?: StudioColorProofDocument;
   /** Synchronized through the dedicated per-stage CRDT sidecar, never the 8 KiB page envelope. */
@@ -133,6 +134,9 @@ function validateOptionalPageProperties(props: StudioCrdtJsonObject): void {
   }
   if ("guideLattice" in props && props.guideLattice !== "isometric" && props.guideLattice !== "hex") {
     throw new Error("페이지 격자 종류가 올바르지 않아요.");
+  }
+  if ("guideAxis" in props && props.guideAxis !== "both" && props.guideAxis !== "horizontal" && props.guideAxis !== "vertical") {
+    throw new Error("페이지 격자 줄 방향이 올바르지 않아요.");
   }
 }
 

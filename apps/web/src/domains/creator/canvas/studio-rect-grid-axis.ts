@@ -1,6 +1,6 @@
-const STORAGE_KEY = "toonstudio:rect-grid-axis:v1";
-
 export type StudioRectGridAxis = "both" | "horizontal" | "vertical";
+
+export const STUDIO_RECT_GRID_AXIS_EVENT = "toonstudio:rect-grid-axis";
 
 export function normalizeStudioRectGridAxis(value: unknown): StudioRectGridAxis {
   return value === "horizontal" || value === "vertical" ? value : "both";
@@ -46,36 +46,38 @@ export function drawStudioRectGridCadence(
   }
 }
 
-let axis: StudioRectGridAxis | null = null;
+let axis: StudioRectGridAxis = "both";
 const listeners = new Set<() => void>();
-
-function readStoredAxis(): StudioRectGridAxis {
-  try {
-    return normalizeStudioRectGridAxis(globalThis.localStorage?.getItem(STORAGE_KEY));
-  } catch {
-    return "both";
-  }
-}
 
 function notify(): void {
   for (const listener of listeners) listener();
 }
 
 export function readStudioRectGridAxis(): StudioRectGridAxis {
-  axis ??= readStoredAxis();
   return axis;
+}
+
+/** 가로·세로는 기본이라 페이지 키를 남기지 않는다. */
+export function studioRectGridAxisForDocument(next: StudioRectGridAxis): "horizontal" | "vertical" | undefined {
+  const normalized = normalizeStudioRectGridAxis(next);
+  return normalized === "both" ? undefined : normalized;
 }
 
 export function setStudioRectGridAxis(next: StudioRectGridAxis): void {
   const normalized = normalizeStudioRectGridAxis(next);
-  if (readStudioRectGridAxis() === normalized) return;
+  if (axis === normalized) return;
   axis = normalized;
-  try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, normalized);
-  } catch {
-    // 저장소가 막혀 있어도 이번 화면의 격자는 바꾼다.
-  }
   notify();
+}
+
+/** 화면 격자를 바꾸고, 편집 호스트가 현재 페이지에 적도록 알린다. */
+export function requestStudioRectGridAxis(next: StudioRectGridAxis): StudioRectGridAxis {
+  const normalized = normalizeStudioRectGridAxis(next);
+  setStudioRectGridAxis(normalized);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(STUDIO_RECT_GRID_AXIS_EVENT, { detail: normalized }));
+  }
+  return normalized;
 }
 
 export function subscribeStudioRectGridAxis(listener: () => void): () => void {
@@ -87,10 +89,5 @@ export function subscribeStudioRectGridAxis(listener: () => void): () => void {
 
 export function resetStudioRectGridAxisForTests(): void {
   axis = "both";
-  try {
-    globalThis.localStorage?.removeItem(STORAGE_KEY);
-  } catch {
-    // 테스트 환경에 저장소가 없어도 메모리 값은 초기화한다.
-  }
   notify();
 }

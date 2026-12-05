@@ -53,6 +53,8 @@ export interface PageState {
   guideColor?: string;
   /** 아이소메트릭 또는 육각 격자. 미설정은 아이소메트릭이며 키를 남기지 않는다. */
   guideLattice?: "isometric" | "hex";
+  /** 사각 격자의 줄 방향. 미설정은 가로·세로이며 키를 남기지 않는다. */
+  guideAxis?: "horizontal" | "vertical";
   /** 페이지 소유 원근자·아이소메트릭 가이드. 미설정 레거시는 비활성 기본값으로 정규화. */
   drawingAssist?: StudioDrawingAssistDocument;
   /** 페이지에 정렬된 비출력 따라 그리기 가이드. 원본 바이트는 에셋 저장소에만 존재한다. */

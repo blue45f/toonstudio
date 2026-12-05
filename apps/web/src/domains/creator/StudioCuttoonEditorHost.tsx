@@ -142,6 +142,7 @@ import {
 import { isStudioCanvasInteractionBlocked } from "./canvas/studio-canvas-cursor";
 import { setStudioGuideColor, STUDIO_GUIDE_COLOR_DEFAULT, STUDIO_GUIDE_COLOR_EVENT, studioGuideColorForDocument } from "./canvas/studio-guide-color";
 import { studioViewportCenterClientPoint } from "./canvas/studio-keyboard-zoom";
+import { setStudioRectGridAxis, STUDIO_RECT_GRID_AXIS_EVENT, studioRectGridAxisForDocument, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
 import { studioCreationLinkParams } from "./creator-studio-links";
 import type { StudioAppSettings } from "./studio-app-settings";
 import { bindStudioSavedBg3dInsertion } from "./studio-cuttoon-editor/studio-saved-bg3d-insertion";
@@ -2441,6 +2442,23 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     setStudioGuideLattice(activePage.guideLattice ?? "isometric");
   }, [activePage.id, activePage.guideLattice]);
+  const applyGuideAxisRef = useRef<(axis: StudioRectGridAxis) => void>(() => {});
+  applyGuideAxisRef.current = (axis: StudioRectGridAxis) => {
+    if ((activePage.guideAxis ?? "both") === axis) return;
+    if (!markStudioDocumentChanged()) return;
+    updateActivePage({ guideAxis: studioRectGridAxisForDocument(axis) });
+  };
+  useEffect(() => {
+    const onGuideAxis = (event: Event) => {
+      const detail = (event as CustomEvent<StudioRectGridAxis>).detail;
+      if (detail === "both" || detail === "horizontal" || detail === "vertical") applyGuideAxisRef.current(detail);
+    };
+    window.addEventListener(STUDIO_RECT_GRID_AXIS_EVENT, onGuideAxis);
+    return () => window.removeEventListener(STUDIO_RECT_GRID_AXIS_EVENT, onGuideAxis);
+  }, []);
+  useEffect(() => {
+    setStudioRectGridAxis(activePage.guideAxis ?? "both");
+  }, [activePage.id, activePage.guideAxis]);
   // ── 페이지 색보정(그레이드) ──────────────────────────────────────────────
   // 그레이드 슬라이더는 연속 입력이라 저장 중 차단(fail-closed)을 쓰면 드래그가 끊긴다.
   // 대신 저장 중이 아닐 때 조용히 범프해 오토세이브 게이트가 이 커밋을 버리지 않게 한다.

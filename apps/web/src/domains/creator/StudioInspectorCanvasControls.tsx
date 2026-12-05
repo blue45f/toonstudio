@@ -18,7 +18,7 @@ import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
 import { StudioPaperSurfacePicker } from "./StudioPaperSurfacePicker";
 import { StudioPercentGuideControls } from "./StudioPercentGuideControls";
 import { readStudioGuideColor, requestStudioGuideColor, subscribeStudioGuideColor } from "./canvas/studio-guide-color";
-import { readStudioRectGridAxis, setStudioRectGridAxis, subscribeStudioRectGridAxis, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
+import { readStudioRectGridAxis, requestStudioRectGridAxis, subscribeStudioRectGridAxis, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
 
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
 import type { BgPreset } from "./studio-assets";
@@ -254,7 +254,7 @@ export function StudioInspectorCanvasControls({
             {showGrid && (
               <select
                 value={gridAxis}
-                onChange={(event) => setStudioRectGridAxis(event.currentTarget.value as StudioRectGridAxis)}
+                onChange={(event) => requestStudioRectGridAxis(event.currentTarget.value as StudioRectGridAxis)}
                 disabled={controlsDisabled}
                 aria-label={localizeText(t, "격자 줄 방향", "studio.canvas.gridAxis")}
                 className="min-h-11 rounded border border-line bg-card px-1 text-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"

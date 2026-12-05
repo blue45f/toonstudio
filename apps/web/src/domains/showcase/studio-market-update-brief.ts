@@ -638,8 +638,8 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Show only the horizontal or vertical lines of a grid",
         },
         detail: {
-          ko: "그리드를 켠 뒤 격자 줄 방향에서 가로줄만 또는 세로줄만 고르면 그 방향의 선만 남는다. 가로·세로를 고르면 둘 다 돌아온다.",
-          en: "With the grid on, choosing only horizontal or only vertical lines leaves that direction. Choosing both brings the full grid back.",
+          ko: "그리드를 켠 뒤 격자 줄 방향에서 가로줄만 또는 세로줄만 고르면 그 방향의 선만 남고, 그 선택은 페이지에 남는다. 가로·세로를 고르면 둘 다 돌아오고 키는 빠진다.",
+          en: "With the grid on, choosing only horizontal or only vertical lines leaves that direction, and the page keeps the choice. Choosing both brings the full grid back and drops the key.",
         },
       },
       {
