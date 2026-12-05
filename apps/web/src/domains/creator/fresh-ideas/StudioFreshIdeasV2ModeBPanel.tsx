@@ -1,4 +1,4 @@
-import { Play, Square } from "lucide-react";
+import { Copy, Play, ShieldAlert, Square } from "lucide-react";
 
 import {
   SPEECH_REGISTER_OPTIONS,
@@ -18,13 +18,18 @@ export function FreshIdeasModeBChannelPanel({
   selectedChannelId,
   selectedRegister,
   bridgeForeignToKorea,
+  deidentifyBeforeExport = true,
+  hasConfidentialRedaction = false,
   isStreaming,
   streamedText,
   streamProgressPct,
   modeBDraft,
+  copyNoticeKo = "",
   onSelectChannelId,
   onChangeRegister,
   onToggleKoreaBridge,
+  onToggleDeidentify,
+  onCopyDraft,
   onRunStream,
   onStopStream,
 }: {
@@ -32,13 +37,18 @@ export function FreshIdeasModeBChannelPanel({
   readonly selectedChannelId: TargetChannelId;
   readonly selectedRegister: KoreanSpeechRegister;
   readonly bridgeForeignToKorea: boolean;
+  readonly deidentifyBeforeExport?: boolean;
+  readonly hasConfidentialRedaction?: boolean;
   readonly isStreaming: boolean;
   readonly streamedText: string;
   readonly streamProgressPct: number;
   readonly modeBDraft: ExpandedChannelDraftV2;
+  readonly copyNoticeKo?: string;
   readonly onSelectChannelId: (channelId: TargetChannelId) => void;
   readonly onChangeRegister: (register: KoreanSpeechRegister) => void;
   readonly onToggleKoreaBridge: () => void;
+  readonly onToggleDeidentify?: () => void;
+  readonly onCopyDraft?: () => void;
   readonly onRunStream: () => void;
   readonly onStopStream: () => void;
 }) {
@@ -56,7 +66,7 @@ export function FreshIdeasModeBChannelPanel({
               disabled={disabled}
               data-testid={`fresh-ideas-channel-${ch.id}`}
               onClick={() => onSelectChannelId(ch.id)}
-              className={`min-h-10 rounded-lg border px-2.5 py-1 text-xs ${
+              className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs ${
                 selectedChannelId === ch.id
                   ? "border-accent bg-raised font-medium text-fg"
                   : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -74,7 +84,7 @@ export function FreshIdeasModeBChannelPanel({
             data-testid="fresh-ideas-register-select"
             value={selectedRegister}
             onChange={(e) => onChangeRegister(e.target.value as KoreanSpeechRegister)}
-            className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg"
+            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
           >
             {SPEECH_REGISTER_OPTIONS.map((reg) => (
               <option key={reg.id} value={reg.id}>
@@ -88,7 +98,7 @@ export function FreshIdeasModeBChannelPanel({
             disabled={disabled}
             data-testid="fresh-ideas-korea-bridge-btn"
             onClick={onToggleKoreaBridge}
-            className={`min-h-10 rounded-lg border px-2.5 py-1 text-xs ${
+            className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs ${
               bridgeForeignToKorea
                 ? "border-accent bg-raised font-medium text-fg"
                 : "border-line bg-card text-fg-3"
@@ -97,12 +107,43 @@ export function FreshIdeasModeBChannelPanel({
             국내 시장 브리지
           </button>
 
+          {onToggleDeidentify && (
+            <button
+              type="button"
+              disabled={disabled}
+              aria-pressed={deidentifyBeforeExport}
+              data-testid="fresh-ideas-deidentify-toggle-btn"
+              onClick={onToggleDeidentify}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
+                deidentifyBeforeExport
+                  ? "border-accent bg-raised font-medium text-fg"
+                  : "border-line bg-card text-fg-3"
+              } ${MOTION_BTN}`}
+            >
+              <ShieldAlert size={13} strokeWidth={1.5} className="shrink-0" aria-hidden />
+              <span>비식별화 보호</span>
+            </button>
+          )}
+
+          {onCopyDraft && (
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-copy-mode-b-btn"
+              onClick={onCopyDraft}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+            >
+              <Copy size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+              <span>채널 초안 복사</span>
+            </button>
+          )}
+
           <button
             type="button"
             disabled={disabled || isStreaming}
             data-testid="fresh-ideas-stream-btn"
             onClick={onRunStream}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1 text-xs font-medium text-fg ${MOTION_BTN}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1 text-xs font-medium text-fg ${MOTION_BTN}`}
           >
             <Play size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
             <span>실시간 스트리밍 생성</span>
@@ -111,7 +152,7 @@ export function FreshIdeasModeBChannelPanel({
             <button
               type="button"
               onClick={onStopStream}
-              className={`inline-flex min-h-10 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 ${MOTION_BTN}`}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-xs text-fg-2 ${MOTION_BTN}`}
             >
               <Square size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
               <span>중지</span>
@@ -119,6 +160,19 @@ export function FreshIdeasModeBChannelPanel({
           )}
         </div>
       </div>
+
+      {(hasConfidentialRedaction || copyNoticeKo) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-2">
+          {hasConfidentialRedaction ? (
+            <span data-testid="fresh-ideas-privacy-redaction-badge">
+              사내 고객사·원화 금액·연락처 패턴이 감지되어 복사 시 비식별화 필터가 자동 적용돼요.
+            </span>
+          ) : (
+            <span />
+          )}
+          {copyNoticeKo ? <span role="status">{copyNoticeKo}</span> : null}
+        </div>
+      )}
 
       {streamedText && (
         <div

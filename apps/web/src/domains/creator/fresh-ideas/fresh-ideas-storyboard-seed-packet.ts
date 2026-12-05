@@ -1,15 +1,24 @@
 /**
- * Fresh Ideas v3 — 5렌즈 → 결정론 3컷 스토리보드 시드 패킷 변환기 (#076–#080).
+ * Fresh Ideas v3 — 14렌즈(01~14) & 40/60 결합 → 결정론 3컷·4컷 스토리보드 시드 패킷 변환기 (#076–#080).
  *
  * 순수 TypeScript 도메인 모듈 (React/DOM/Konva/외부 네트워크/브라우저 KV 무의존).
- * 5대 핵심 렌즈(`역발상·현장 공감·실측 근거·실전 플레이북·히든 디테일`) 및 확장 렌즈(06~14)에서
- * 선택한 각도를 결정론 3컷 콘티 시드 패킷(컷별 구도·대사 초안·조명 힌트)으로 즉시 변환한다.
+ * 5대 핵심 렌즈(`역발상·현장 공감·실측 근거·실전 플레이북·히든 디테일`), 확장 렌즈(`06`~`14`),
+ * 그리고 `40/60` 하이브리드 결합 렌즈를 결정론 3컷(오프닝/훅) 또는 4컷(기·승·전·결) 콘티 시드 패킷으로 변환한다.
  * 빈 새 문서(0컷)에서는 `첫 1화 오프닝 3컷 설계 모드`로 안전 폴백하고 미측정 항목에 `[측정 필요]`를 유지한다.
  */
 
 import type { AnyLensId, CoreLensId, KoreanSpeechRegister } from "./fresh-ideas-contracts";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
-import { formatKoreanRegisterSentence } from "./fresh-ideas-story-seed-bridge";
+import {
+  CORE_FOURTH_CUT_BLUEPRINTS,
+  EXTENDED_LENS_BLUEPRINTS,
+  MOBILE_BALLOON_MAX_CHARS,
+  buildExtendedLensCutDialogues,
+  enforceMobileBalloonBudget,
+  isExtendedLensId,
+  type CutBlueprintTemplate,
+  type StoryboardCameraShotCode,
+} from "./fresh-ideas-storyboard-blueprints";
 import {
   EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG,
   FIRST_EPISODE_OPENING_3CUT_MODE_LABEL_KO,
@@ -27,7 +36,10 @@ import {
   type SeededScriptCanvasResult,
 } from "../lettering/studio-script-to-panels-seed";
 
-export type StoryboardCameraShotCode = "EWS" | "WS" | "MS" | "MCU" | "CU" | "ECU" | "OTS" | "LOW" | "HIGH";
+export type { StoryboardCameraShotCode };
+export { MOBILE_BALLOON_MAX_CHARS };
+
+export type StoryboardCutCountMode = 3 | 4;
 
 export const V3_FIVE_LENS_ANGLE_LABELS_KO: Readonly<Record<CoreLensId, string>> = Object.freeze({
   "contrarian-take": "역발상",
@@ -38,13 +50,15 @@ export const V3_FIVE_LENS_ANGLE_LABELS_KO: Readonly<Record<CoreLensId, string>> 
 });
 
 export interface StoryboardSeedCutV3 {
-  readonly cutNumber: 1 | 2 | 3;
+  readonly cutNumber: 1 | 2 | 3 | 4;
   readonly beatRoleKo: string;
   readonly cameraShotCode: StoryboardCameraShotCode;
   readonly compositionKo: string;
   readonly speakerKo: string | null;
   readonly dialogueKind: ScriptDialogueKind;
   readonly dialogueDraftKo: string;
+  readonly balloonsKo: readonly string[];
+  readonly mobileBalloonPassed: boolean;
   readonly dialogueCharacterCount: number;
   readonly dialogueBudgetNoteKo: string;
   readonly lightingHintKo: string;
@@ -55,6 +69,7 @@ export interface StoryboardSeedCutV3 {
 export interface FreshIdeasThreeCutStoryboardPacket {
   readonly schemaVersion: 3;
   readonly packetId: string;
+  readonly cutCountMode: StoryboardCutCountMode;
   readonly sourceTitleKo: string;
   readonly lensId: AnyLensId;
   readonly lensIndexTag: string;
@@ -65,7 +80,7 @@ export interface FreshIdeasThreeCutStoryboardPacket {
   readonly generationModeLabelKo: string;
   readonly telemetry: FreshIdeasEpisodeTelemetrySnapshot;
   readonly telemetryBasisKo: string;
-  readonly cuts: readonly [StoryboardSeedCutV3, StoryboardSeedCutV3, StoryboardSeedCutV3];
+  readonly cuts: readonly StoryboardSeedCutV3[];
   readonly scriptText: string;
   readonly parsedScript: ParsedScriptDocument;
   readonly canvasSeed: SeededScriptCanvasResult;
@@ -80,18 +95,8 @@ export interface BuildThreeCutStoryboardSeedInput {
   readonly telemetrySource?: EpisodeTelemetrySourceInput | null;
   readonly sourceTitle?: string;
   readonly register?: KoreanSpeechRegister;
+  readonly cutCountMode?: StoryboardCutCountMode;
   readonly preservedUrls?: readonly string[];
-}
-
-interface CutBlueprintTemplate {
-  readonly beatRoleKo: string;
-  readonly openingBeatRoleKo: string;
-  readonly cameraShotCode: StoryboardCameraShotCode;
-  readonly compositionKo: string;
-  readonly lightingHintKo: string;
-  readonly speakerKo: string | null;
-  readonly dialogueKind: ScriptDialogueKind;
-  readonly actionDirectionKo: string;
 }
 
 type ThreeCutBlueprint = readonly [CutBlueprintTemplate, CutBlueprintTemplate, CutBlueprintTemplate];
@@ -181,7 +186,8 @@ function isCoreLensId(id: AnyLensId): id is CoreLensId {
   return id in V3_FIVE_LENS_ANGLE_LABELS_KO;
 }
 
-export function resolveV3LensAngleLabelKo(lens: Pick<FreshIdeaLensCardV2, "id" | "labelKo">): string {
+export function resolveV3LensAngleLabelKo(lens: Pick<FreshIdeaLensCardV2, "id" | "labelKo" | "indexTag">): string {
+  if (lens.indexTag?.includes("+")) return lens.labelKo;
   return isCoreLensId(lens.id) ? V3_FIVE_LENS_ANGLE_LABELS_KO[lens.id] : lens.labelKo;
 }
 
@@ -198,21 +204,26 @@ function stripLeadingTag(text: string): string {
   return text.replace(/^\[[^\]]+\]\s*/u, "").trim();
 }
 
-function resolveDialogueBudgetNoteKo(telemetry: FreshIdeasEpisodeTelemetrySnapshot, cutNumber: 1 | 2 | 3): string {
+function resolveDialogueBudgetNoteKo(
+  telemetry: FreshIdeasEpisodeTelemetrySnapshot,
+  cutNumber: 1 | 2 | 3 | 4,
+  balloonCount: number,
+): string {
+  const splitSuffix = balloonCount > 1 ? ` · 375px 가독성 기준 말풍선 ${balloonCount}개 분할` : ` · 단일 말풍선(${MOBILE_BALLOON_MAX_CHARS}자 이내)`;
   if (telemetry.isEmptyDocument || telemetry.averageDialogueCharsPerCut === null) {
-    return `원고 평균 대사 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} · 첫 1화 오프닝 기준 컷 ${cutNumber} 대사 20자 안팎 권장`;
+    return `원고 평균 대사 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} · 컷 ${cutNumber} 대사 20~45자 권장${splitSuffix}`;
   }
   const avg = telemetry.averageDialogueCharsPerCut;
-  if (avg >= 28) return `실측 평균 ${avg}자/컷(고밀도) · 컷 ${cutNumber}은 말풍선 호흡을 22자 이내로 압축 권장`;
-  if (avg <= 10) return `실측 평균 ${avg}자/컷(간결형) · 현재 짧은 호흡을 유지해 시각 리듬 보존`;
-  return `실측 평균 ${avg}자/컷 리듬 유지 · 컷 ${cutNumber} 대사 밀도 균형`;
+  if (avg >= 28) return `실측 평균 ${avg}자/컷(고밀도) · 컷 ${cutNumber} 호흡 압축 권장${splitSuffix}`;
+  if (avg <= 10) return `실측 평균 ${avg}자/컷(간결형) · 짧은 호흡 유지${splitSuffix}`;
+  return `실측 평균 ${avg}자/컷 리듬 유지 · 컷 ${cutNumber} 대사 밀도 균형${splitSuffix}`;
 }
 
-function resolveBg3dGuidanceKo(telemetry: FreshIdeasEpisodeTelemetrySnapshot, cutNumber: 1 | 2 | 3): string {
+function resolveBg3dGuidanceKo(telemetry: FreshIdeasEpisodeTelemetrySnapshot, cutNumber: 1 | 2 | 3 | 4): string {
   if (telemetry.isEmptyDocument || telemetry.bg3dCutPercent === null) {
     return cutNumber === 1
       ? `3D 배경 컷 비율 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} · 오프닝 1컷 설정 샷에 기준 공간 톤 먼저 고정`
-      : `3D 배경 컷 비율 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} · 첫 3컷 배치 후 실측 비율 자동 집계`;
+      : `3D 배경 컷 비율 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} · 오프닝 컷 배치 후 실측 비율 자동 집계`;
   }
   const pct = telemetry.bg3dCutPercent;
   if (pct >= 50) return `실측 3D 배경 ${pct}% (${telemetry.bg3dCutCount}/${telemetry.cutCount}컷) · 배경 LT 외곽선과 인물 선굵기 정합 유지`;
@@ -220,20 +231,39 @@ function resolveBg3dGuidanceKo(telemetry: FreshIdeasEpisodeTelemetrySnapshot, cu
   return `실측 3D 배경 ${pct}% (${telemetry.bg3dCutCount}/${telemetry.cutCount}컷) · 설정 컷은 3D 투시, 감정 컷은 2D 집중선 배합`;
 }
 
+function resolveLensBlueprints(
+  lens: FreshIdeaLensCardV2,
+  cutCountMode: StoryboardCutCountMode,
+): readonly CutBlueprintTemplate[] {
+  if (isExtendedLensId(lens.id)) {
+    const ext = EXTENDED_LENS_BLUEPRINTS[lens.id];
+    return cutCountMode === 4 ? ext : ext.slice(0, 3);
+  }
+  const coreId: CoreLensId = isCoreLensId(lens.id) ? lens.id : "contrarian-take";
+  const base3 = CORE_LENS_BLUEPRINTS[coreId];
+  return cutCountMode === 4 ? [...base3, CORE_FOURTH_CUT_BLUEPRINTS[coreId]] : base3;
+}
+
 function buildCutDialogueRawTexts(
   lens: FreshIdeaLensCardV2,
   sourceTitleKo: string,
   telemetry: FreshIdeasEpisodeTelemetrySnapshot,
-): readonly [string, string, string] {
+): readonly [string, string, string, string] {
+  if (isExtendedLensId(lens.id)) {
+    return buildExtendedLensCutDialogues(lens, sourceTitleKo, telemetry);
+  }
+
   const headline = stripLeadingTag(lens.headlineKo) || `${sourceTitleKo}의 핵심 국면을 여는 첫 장면`;
   const angle = stripLeadingTag(lens.angleKo) || `${sourceTitleKo}의 전제를 다시 짚는다`;
   const openingLead = telemetry.isEmptyDocument ? `1화 첫 장면에서 ${headline}` : headline;
+  const closingFourth = `${sourceTitleKo}의 검증된 기준선을 다음 회차 핵심 복선으로 확정한다.`;
 
   if (lens.id === "personal-story-hook" && lens.fourBeatArcKo) {
     return [
       stripLeadingTag(lens.fourBeatArcKo[0]),
       stripLeadingTag(lens.fourBeatArcKo[1]),
-      `${stripLeadingTag(lens.fourBeatArcKo[2])} ${stripLeadingTag(lens.fourBeatArcKo[3])}`.trim(),
+      stripLeadingTag(lens.fourBeatArcKo[2]),
+      stripLeadingTag(lens.fourBeatArcKo[3]),
     ];
   }
   if (lens.id === "practical-playbook" && lens.playbookStepsKo && lens.playbookStepsKo.length >= 3) {
@@ -241,25 +271,28 @@ function buildCutDialogueRawTexts(
       stripLeadingTag(lens.playbookStepsKo[0]!.actionKo),
       stripLeadingTag(lens.playbookStepsKo[1]!.actionKo),
       stripLeadingTag(lens.playbookStepsKo[2]!.actionKo),
+      closingFourth,
     ];
   }
   if (lens.id === "data-evidence-angle") {
     const evidenceLine = telemetry.isEmptyDocument
-      ? `${sourceTitleKo}의 첫 3컷 지표는 아직 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} 상태이므로 현장 관찰 기준부터 세운다.`
-      : `현재 열린 원고 ${telemetry.cutCount}컷(평균 대사 ${telemetry.averageDialogueCharsPerCut}자, 3D 배경 ${telemetry.bg3dCutPercent}%)의 실측 리듬을 먼저 대조한다.`;
-    return [openingLead, evidenceLine, angle];
+      ? `첫 3컷 지표는 ${EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG} 상태라 현장 관찰 기준부터 세운다.`
+      : `열린 원고 ${telemetry.cutCount}컷(평균 ${telemetry.averageDialogueCharsPerCut}자, 3D ${telemetry.bg3dCutPercent}%) 실측 호흡을 대조한다.`;
+    return [openingLead, evidenceLine, angle, closingFourth];
   }
   if (lens.id === "what-they-missed") {
     return [
       openingLead,
       lens.falsifiableBoundaryKo ? stripLeadingTag(lens.falsifiableBoundaryKo) : `표면 뒤 사각지대에서 ${angle}`,
       `${sourceTitleKo}에서 놓친 작은 디테일이 다음 회차 갈등의 방아쇠로 이어진다.`,
+      closingFourth,
     ];
   }
   return [
     openingLead,
     lens.falsifiableBoundaryKo ? stripLeadingTag(lens.falsifiableBoundaryKo) : angle,
     `${sourceTitleKo}의 기존 순서를 뒤집어 다음 컷에서 새 기준선을 확정한다.`,
+    closingFourth,
   ];
 }
 
@@ -267,60 +300,68 @@ function formatCutForScript(cut: StoryboardSeedCutV3): string {
   const header = `[컷 ${cut.cutNumber} - ${cut.beatRoleKo} · ${cut.cameraShotCode} · ${cut.compositionKo}]`;
   const action = `${cut.actionDirectionKo} / 조명 · ${cut.lightingHintKo}`.replace(/[:：]/gu, " · ");
   const speaker = cut.speakerKo ?? "주인공";
-  const dialogue =
-    cut.dialogueKind === "narration" ? `나레이션: ${cut.dialogueDraftKo}`
-      : cut.dialogueKind === "thought" ? `${speaker}(생각): ${cut.dialogueDraftKo}`
-        : cut.dialogueKind === "shout" ? `${speaker}(외침): ${cut.dialogueDraftKo}`
-          : `${speaker}: ${cut.dialogueDraftKo}`;
-  return [header, action, dialogue].join("\n");
+  const formatLine = (text: string) =>
+    cut.dialogueKind === "narration" ? `나레이션: ${text}`
+      : cut.dialogueKind === "thought" ? `${speaker}(생각): ${text}`
+        : cut.dialogueKind === "shout" ? `${speaker}(외침): ${text}`
+          : `${speaker}: ${text}`;
+  return [header, action, formatLine(cut.dialogueDraftKo)].join("\n");
 }
 
 /**
- * 선택한 5렌즈(또는 확장 렌즈)와 열린 원고 실측 텔레메트리를 결합해
- * 결정론 3컷 스토리보드 시드 패킷(구도·대사 초안·조명 힌트)을 즉시 생성한다.
+ * 선택한 14렌즈(01~14 또는 40/60 하이브리드)와 열린 원고 실측 텔레메트리를 결합해
+ * 결정론 3컷(오프닝/훅) 또는 4컷(기·승·전·결) 스토리보드 시드 패킷을 즉시 생성한다.
  */
 export function buildThreeCutStoryboardSeedPacket(
   input: BuildThreeCutStoryboardSeedInput,
 ): FreshIdeasThreeCutStoryboardPacket {
+  const cutCountMode: StoryboardCutCountMode = input.cutCountMode === 4 ? 4 : 3;
   const telemetry =
     input.telemetry ??
     extractEpisodeTelemetryForFreshIdeas(input.telemetrySource ?? { episodeTitleKo: input.sourceTitle });
   const sourceTitleKo = input.sourceTitle?.trim() || telemetry.episodeTitleKo || "현재 열린 원고";
   const register: KoreanSpeechRegister = input.register ?? "haeyo";
   const v3LensAngleKo = resolveV3LensAngleLabelKo(input.lens);
-  const blueprint = isCoreLensId(input.lens.id)
-    ? CORE_LENS_BLUEPRINTS[input.lens.id]
-    : CORE_LENS_BLUEPRINTS["contrarian-take"];
+  const blueprints = resolveLensBlueprints(input.lens, cutCountMode);
   const rawDialogues = buildCutDialogueRawTexts(input.lens, sourceTitleKo, telemetry);
 
-  const builtCuts = ([0, 1, 2] as const).map((idx): StoryboardSeedCutV3 => {
-    const cutNumber = (idx + 1) as 1 | 2 | 3;
-    const item = blueprint[idx];
-    const dialogueDraftKo = formatKoreanRegisterSentence(rawDialogues[idx], register);
+  const builtCuts = blueprints.map((item, idx): StoryboardSeedCutV3 => {
+    const cutNumber = (idx + 1) as 1 | 2 | 3 | 4;
+    const rawLine =
+      cutCountMode === 3 && input.lens.id === "personal-story-hook" && idx === 2 && input.lens.fourBeatArcKo
+        ? `${rawDialogues[2]} ${rawDialogues[3]}`.trim()
+        : rawDialogues[idx]!;
+    const balloonBudget = enforceMobileBalloonBudget(rawLine, register);
+    const dialogueDraftKo = balloonBudget.primaryBalloonKo;
     const compositionKo = telemetry.isEmptyDocument
       ? cutNumber === 1 ? `${item.compositionKo} (오프닝 1컷 공간 앵커)` : item.compositionKo
       : cutNumber === 2 && telemetry.silentActionCutPercent !== null && telemetry.silentActionCutPercent >= 45
         ? `${item.compositionKo} · 실측 무대사 비중(${telemetry.silentActionCutPercent}%) 반영 액션 여백 확보`
         : item.compositionKo;
     return Object.freeze({
-      cutNumber, beatRoleKo: telemetry.isEmptyDocument ? item.openingBeatRoleKo : item.beatRoleKo,
-      cameraShotCode: item.cameraShotCode, compositionKo, speakerKo: item.speakerKo,
-      dialogueKind: item.dialogueKind, dialogueDraftKo,
+      cutNumber,
+      beatRoleKo: telemetry.isEmptyDocument ? item.openingBeatRoleKo : item.beatRoleKo,
+      cameraShotCode: item.cameraShotCode,
+      compositionKo,
+      speakerKo: item.speakerKo,
+      dialogueKind: item.dialogueKind,
+      dialogueDraftKo,
+      balloonsKo: balloonBudget.balloonsKo,
+      mobileBalloonPassed: balloonBudget.mobileBalloonPassed,
       dialogueCharacterCount: countEpisodeDialogueChars(dialogueDraftKo),
-      dialogueBudgetNoteKo: resolveDialogueBudgetNoteKo(telemetry, cutNumber),
+      dialogueBudgetNoteKo: resolveDialogueBudgetNoteKo(telemetry, cutNumber, balloonBudget.balloonsKo.length),
       lightingHintKo: item.lightingHintKo,
       bg3dGuidanceKo: resolveBg3dGuidanceKo(telemetry, cutNumber),
       actionDirectionKo: item.actionDirectionKo,
     });
   });
 
-  const cuts: readonly [StoryboardSeedCutV3, StoryboardSeedCutV3, StoryboardSeedCutV3] = Object.freeze([
-    builtCuts[0]!, builtCuts[1]!, builtCuts[2]!,
-  ]);
+  const cuts: readonly StoryboardSeedCutV3[] = Object.freeze(builtCuts);
+  const safeIndexSlug = input.lens.indexTag.replace(/[^0-9A-Za-z]+/gu, "-");
   const scriptText = cuts.map(formatCutForScript).join("\n\n");
   const parsedScript = parseWebtoonScript(scriptText);
   const canvasSeed = seedPanelsFromScript(scriptText, {
-    pageIdPrefix: `fresh-ideas-v3-ep${telemetry.episodeNumber}-${input.lens.indexTag}`,
+    pageIdPrefix: `fresh-ideas-v3-ep${telemetry.episodeNumber}-${safeIndexSlug}-c${cutCountMode}`,
   });
 
   const urlSet = new Set<string>();
@@ -331,23 +372,26 @@ export function buildThreeCutStoryboardSeedPacket(
   const preservedUrls = Object.freeze([...urlSet]);
   const generationMode = telemetry.mode;
   const generationModeLabelKo = telemetry.isEmptyDocument
-    ? FIRST_EPISODE_OPENING_3CUT_MODE_LABEL_KO
-    : "열린 원고 실측 기반 3컷 보강";
+    ? cutCountMode === 4
+      ? "첫 1화 오프닝 4컷(기·승·전·결) 설계 모드"
+      : FIRST_EPISODE_OPENING_3CUT_MODE_LABEL_KO
+    : `열린 원고 실측 기반 ${cutCountMode}컷 보강`;
   const need = EPISODE_TELEMETRY_MEASUREMENT_NEEDED_TAG;
   const telemetryBasisKo = telemetry.isEmptyDocument
     ? `0컷 빈 문서 폴백 · 평균 대사 ${need} · 3D 배경 비율 ${need} · 무대사 액션 비율 ${need}`
     : telemetry.badgeSummaryKo;
 
-  const packetId = `sb3-${input.lens.indexTag}-${fnv1aHex32(
+  const prefix = cutCountMode === 4 ? "sb4" : "sb3";
+  const packetId = `${prefix}-${safeIndexSlug}-${fnv1aHex32(
     [
       sourceTitleKo, input.lens.id, input.lens.indexTag, input.lens.headlineKo, register,
-      generationMode, String(telemetry.cutCount), String(telemetry.totalDialogueChars),
+      String(cutCountMode), generationMode, String(telemetry.cutCount), String(telemetry.totalDialogueChars),
       String(telemetry.bg3dCutCount), String(telemetry.silentActionCutCount),
     ].join("|"),
   )}`;
 
   const markdownLines = [
-    `# ${sourceTitleKo} — 3컷 콘티 초안 패킷 (${input.lens.indexTag} · ${v3LensAngleKo})`,
+    `# ${sourceTitleKo} — ${cutCountMode}컷 콘티 초안 패킷 (${input.lens.indexTag} · ${v3LensAngleKo})`,
     `- 패킷 ID: ${packetId}`,
     `- 생성 모드: ${generationModeLabelKo}`,
     `- 원고 실측 근거: ${telemetryBasisKo}`,
@@ -355,7 +399,10 @@ export function buildThreeCutStoryboardSeedPacket(
     ...cuts.flatMap((cut) => [
       `## 컷 ${cut.cutNumber} · ${cut.beatRoleKo} (${cut.cameraShotCode})`,
       `- 구도: ${cut.compositionKo}`,
-      `- 대사 초안: ${cut.dialogueDraftKo}`,
+      `- 대사 초안 (${cut.dialogueCharacterCount}자): ${cut.dialogueDraftKo}`,
+      ...(cut.balloonsKo.length > 1
+        ? [`- 말풍선 분할 (${MOBILE_BALLOON_MAX_CHARS}자 가드): ${cut.balloonsKo.map((b, i) => `(${i + 1}) ${b}`).join(" / ")}`]
+        : []),
       `- 조명 힌트: ${cut.lightingHintKo}`,
       `- 3D 배경·선화 가이드: ${cut.bg3dGuidanceKo}`,
       "",
@@ -364,11 +411,11 @@ export function buildThreeCutStoryboardSeedPacket(
   ];
 
   return Object.freeze({
-    schemaVersion: 3, packetId, sourceTitleKo, lensId: input.lens.id,
+    schemaVersion: 3, packetId, cutCountMode, sourceTitleKo, lensId: input.lens.id,
     lensIndexTag: input.lens.indexTag, lensLabelKo: input.lens.labelKo, v3LensAngleKo,
     register, generationMode, generationModeLabelKo, telemetry, telemetryBasisKo,
     cuts, scriptText, parsedScript, canvasSeed, preservedUrls,
     clipboardMarkdownKo: markdownLines.join("\n").trim(),
-    summaryKo: `3컷 콘티 초안 패킷 생성 완료 (${input.lens.indexTag} · ${v3LensAngleKo} · ${generationModeLabelKo})`,
+    summaryKo: `${cutCountMode}컷 콘티 초안 패킷 생성 완료 (${input.lens.indexTag} · ${v3LensAngleKo} · ${generationModeLabelKo})`,
   });
 }

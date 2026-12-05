@@ -165,3 +165,42 @@ export function synthesizeCrossLabsUnifiedRemix(
     summaryBadgeKo: `3대 랩스 통합 리믹스 ${coherenceScore100}점 · Unslop ${audit.score100}점`,
   });
 }
+
+export function buildCrossLabsEnvelopeFromBg3dInputs(params: {
+  readonly episodeTitleKo: string;
+  readonly bg3dOverallScore100: number;
+  readonly weeklyHoursSaved: number;
+  readonly contrastRatio: number;
+  readonly lineThicknessPx: number;
+  readonly brushOverallScore100: number;
+  readonly taperSharpness100: number;
+  readonly averageStrokePx: number;
+  readonly presetNameKo: string;
+  readonly characterOverallScore100: number;
+  readonly turnaroundScore100: number;
+  readonly faceSdfScore100: number;
+  readonly outlineWidthMm: number;
+}): CrossLabFreshIdeasEnvelopeV2 {
+  return Object.freeze({
+    schemaVersion: 2,
+    episodeTitleKo: params.episodeTitleKo,
+    bg3d: Object.freeze({
+      overallScore100: params.bg3dOverallScore100,
+      weeklyHoursSaved: params.weeklyHoursSaved,
+      contrastRatio: params.contrastRatio,
+      lineThicknessPx: params.lineThicknessPx,
+    }),
+    brushLab: Object.freeze({
+      overallScore100: params.brushOverallScore100,
+      taperSharpness100: params.taperSharpness100,
+      averageStrokePx: params.averageStrokePx,
+      presetNameKo: params.presetNameKo,
+    }),
+    characterLab: Object.freeze({
+      overallScore100: params.characterOverallScore100,
+      turnaroundScore100: params.turnaroundScore100,
+      faceSdfScore100: params.faceSdfScore100,
+      outlineWidthMm: params.outlineWidthMm,
+    }),
+  });
+}

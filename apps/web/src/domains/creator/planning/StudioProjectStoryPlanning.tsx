@@ -51,6 +51,7 @@ import { createWorldLoreExamples } from "./studio-world-lore";
 import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorldLore, saveStudioWorldLoreEntries, type StudioWorldLoreState } from "./studio-world-lore-store";
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 
 export { STUDIO_STORY_PLANNING_VIEWS };
 export type { StudioProjectStoryPlanningView };
@@ -270,6 +271,8 @@ function EpisodeSynopsisSurface({
   const [freshIdeasMounted, setFreshIdeasMounted] = useState(false);
   const [livingSpecMounted, setLivingSpecMounted] = useState(false);
   const [storySeedNotice, setStorySeedNotice] = useState<FreshIdeasStorySeedPayload | null>(null);
+  const [storyboardPacketNotice, setStoryboardPacketNotice] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
+  const [seedAppliedBannerKo, setSeedAppliedBannerKo] = useState<string | null>(null);
   const [planning, setPlanning] = useProjectPlanning(projectId);
   const [source] = useProjectStorySource(projectId);
   const [lore] = useProjectWorldLore(projectId);
@@ -396,22 +399,50 @@ function EpisodeSynopsisSurface({
         <StudioCharacterCoverageMap characters={bibleCharacters} episodes={planning.plans} appearances={appearances} episodeMetrics={episodeMetrics} onOpenEpisode={onPickEpisode} />
       </div>
       {storySeedNotice ? (
-        <div role="status" aria-live="polite" data-testid="story-planning-fresh-ideas-seed-banner" className="mt-4 rounded-xl border border-accent bg-raised px-4 py-3 text-xs text-fg [word-break:keep-all]">
-          <p className="font-semibold text-fg">{storySeedNotice.summaryKo}</p>
-          <p className="mt-1 text-fg-2">
-            회차 목표 초안: {storySeedNotice.livingSpecSeed.goalKo} · <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.cuts.length}컷</span> · 출처 <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.preservedUrls.length}건</span>
-          </p>
+        <div role="status" aria-live="polite" data-testid="story-planning-fresh-ideas-seed-banner" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent bg-raised px-4 py-3 text-xs text-fg [word-break:keep-all]">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-fg">{storySeedNotice.summaryKo}</p>
+            <p className="mt-1 text-fg-2">
+              회차 목표 초안: {storySeedNotice.livingSpecSeed.goalKo} · <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.cuts.length}컷</span> · 출처 <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.preservedUrls.length}건</span>
+            </p>
+            {seedAppliedBannerKo ? <p className="mt-1 font-mono text-[11px] text-good">{seedAppliedBannerKo}</p> : null}
+          </div>
+          {targetPlan ? (
+            <button
+              type="button"
+              data-testid="story-planning-apply-fresh-ideas-seed-btn"
+              onClick={() => {
+                const patch = storySeedNotice.livingSpecSeed.episodePlanPatch;
+                const saved = handleSavePlan({
+                  ...targetPlan,
+                  goal: patch.goal,
+                  coreConflict: patch.coreConflict,
+                  logline: targetPlan.logline.trim() || patch.logline,
+                  turningPoints: patch.turningPoints.slice(0, 5),
+                });
+                if (saved) setSeedAppliedBannerKo(`${targetPlan.episodeNumber}화 기획(목표·핵심 갈등·전환점)에 시드를 반영했어요.`);
+              }}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-panel"
+            >
+              {t("현재 회차 기획에 반영", "Apply to current episode plan")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {storyboardPacketNotice ? (
+        <div role="status" aria-live="polite" data-testid="story-planning-storyboard-packet-banner" className="mt-3 rounded-xl border border-line bg-panel px-4 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
+          <strong className="text-fg">{storyboardPacketNotice.summaryKo}</strong> · <span className="font-mono tabular-nums">{storyboardPacketNotice.packetId}</span> ({storyboardPacketNotice.cuts.map((c) => c.cameraShotCode).join(" → ")})
         </div>
       ) : null}
       <details data-testid="story-planning-fresh-ideas-disclosure" onToggle={(event) => { if (event.currentTarget.open) setFreshIdeasMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
         <summary onClick={() => setFreshIdeasMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("아이디어 리믹스 · 스토리 컷 시드 작업대", "Idea remix · Story cut seed workbench")}</span>
-          <span className="font-mono text-xs text-fg-3">{t("5대 렌즈 → 대본·기획 명세", "5 lenses → script & spec")}</span>
+          <span className="font-mono text-xs text-fg-3">{t("14렌즈·40/60 결합 → 3·4컷 콘티·기획 명세", "14 lenses & 40/60 → 3/4-cut script & spec")}</span>
         </summary>
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} onExportStorySeed={setStorySeedNotice} />
+              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={setStoryboardPacketNotice} />
             </Suspense>
           </div>
         ) : null}
