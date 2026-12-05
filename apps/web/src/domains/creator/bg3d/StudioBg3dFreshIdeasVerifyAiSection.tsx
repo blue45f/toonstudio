@@ -1,24 +1,11 @@
 import {
-  ArrowLeftRight,
-  CheckCircle2,
-  Cpu,
-  FileCheck2,
-  Gem,
-  Layers,
-  Link2,
-  Lock,
-  MessageSquare,
-  ShieldCheck,
-  SlidersHorizontal,
-  Swords,
-  Timer,
-  Unlock,
-  Wand2,
-  Wrench,
+  ArrowLeftRight, CheckCircle2, Cpu, FileCheck2, Gem, Layers, Link2, Lock,
+  MessageSquare, ShieldCheck, SlidersHorizontal, Swords, Timer, Unlock, Wand2, Wrench,
 } from "lucide-react";
 
 import { evaluateCrossLabsUnifiedProductionBridge } from "./studio-cross-labs-production-bridge";
 import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import { buildCrossLabsEnvelopeFromBg3dInputs } from "../fresh-ideas/fresh-ideas-cross-labs-adapter";
 import type {
   BlenderSceneVerifyAiReport,
   FreshIdeaLensId,
@@ -489,6 +476,18 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
         sourceTitle={verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ?? "웹툰 3D 연출"}
         sourceSummaryKo={activeLensRemix.angleKo}
         sourceMetricsSummaryKo={`${verifyAiReport.cycleTimeBenchmark.summaryKo} · ${verifyAiReport.weeklyEpisodeRoi.summaryKo}`}
+        crossLabsEnvelope={buildCrossLabsEnvelopeFromBg3dInputs({
+          episodeTitleKo: verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ?? "웹툰 3D 연출",
+          bg3dOverallScore100: verifyAiReport.evaluation.overallScore, weeklyHoursSaved: verifyAiReport.weeklyEpisodeRoi.totalWeeklyHoursSaved,
+          contrastRatio: crossLabsLiveTelemetry?.lightingContrastRatio ?? 3.2, lineThicknessPx: crossLabsLiveTelemetry?.freestyleAverageThicknessPx ?? 1.35,
+          brushOverallScore100: crossLabsLiveTelemetry?.brushOverallScore100 ?? verifyAiReport.evaluation.dimensionScores.editability,
+          taperSharpness100: crossLabsLiveTelemetry?.brushTaperSharpness100 ?? verifyAiReport.evaluation.dimensionScores.editability,
+          averageStrokePx: crossLabsLiveTelemetry?.freestyleAverageThicknessPx ?? 4.48,
+          presetNameKo: genreLockReport.lockMode === "action-impact-lock" ? "2.8px G펜 락인" : "1.35px 세공 펜",
+          characterOverallScore100: crossLabsLiveTelemetry?.characterOverallScore100 ?? verifyAiReport.evaluation.dimensionScores.characterIdentity,
+          turnaroundScore100: crossLabsLiveTelemetry?.characterTurnaroundScore100 ?? verifyAiReport.evaluation.dimensionScores.characterIdentity,
+          faceSdfScore100: crossLabsLiveTelemetry?.characterFaceSdfScore100 ?? v06Score, outlineWidthMm: crossLabsLiveTelemetry?.characterOutlineWidthMm ?? 4.0,
+        })}
         disabled={disabled}
         onStatusChange={onStatusChange}
       />

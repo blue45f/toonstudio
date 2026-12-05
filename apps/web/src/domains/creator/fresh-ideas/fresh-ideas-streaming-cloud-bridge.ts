@@ -25,6 +25,8 @@ export interface FreshIdeasStreamRequest {
   readonly lens: FreshIdeaLensCardV2;
   readonly channelId: TargetChannelId;
   readonly registerOverride?: KoreanSpeechRegister;
+  readonly bridgeForeignSourceToKorea?: boolean;
+  readonly extraBannedPhrases?: readonly string[];
   readonly cloudEndpointUrl?: string;
   readonly signal?: AbortSignal;
   readonly chunkDelayMs?: number;
@@ -39,9 +41,13 @@ export interface FreshIdeasStreamSummary {
   readonly draft: ExpandedChannelDraftV2;
 }
 
-function sanitizeStreamToken(raw: string, register: KoreanSpeechRegister): string {
+function sanitizeStreamToken(
+  raw: string,
+  register: KoreanSpeechRegister,
+  extraBannedPhrases?: readonly string[],
+): string {
   const withoutEmoji = raw.replace(/[🔥📖📊✅🎯💡✨🚀🎉]/gu, "");
-  return localizeKoreanEditorialCopy(withoutEmoji, { register });
+  return localizeKoreanEditorialCopy(withoutEmoji, { register, extraBannedPhrases });
 }
 
 function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
@@ -68,6 +74,8 @@ export async function* streamFreshIdeasRemixDraft(
 ): AsyncGenerator<FreshIdeasStreamChunk, FreshIdeasStreamSummary, void> {
   const draft = expandLensToChannelDraft(request.lens, request.channelId, {
     registerOverride: request.registerOverride,
+    bridgeForeignSourceToKorea: request.bridgeForeignSourceToKorea,
+    extraBannedPhrases: request.extraBannedPhrases,
   });
   const register = draft.register;
   let accumulated = "";
@@ -92,6 +100,8 @@ export async function* streamFreshIdeasRemixDraft(
         body: JSON.stringify({
           lensId: request.lens.id,
           channelId: request.channelId,
+          register,
+          bridgeForeignSourceToKorea: Boolean(request.bridgeForeignSourceToKorea),
           headlineKo: request.lens.headlineKo,
           angleKo: request.lens.angleKo,
         }),
@@ -113,7 +123,7 @@ export async function* streamFreshIdeasRemixDraft(
               if (!line.startsWith("data:")) continue;
               const payload = line.slice(5).trim();
               if (!payload || payload === "[DONE]") continue;
-              const cleaned = sanitizeStreamToken(payload, register);
+              const cleaned = sanitizeStreamToken(payload, register, request.extraBannedPhrases);
               accumulated = accumulated ? `${accumulated}\n${cleaned}` : cleaned;
               chunkCount += 1;
               yield {
@@ -174,7 +184,7 @@ export async function* streamFreshIdeasRemixDraft(
         draft,
       };
     }
-    const cleaned = sanitizeStreamToken(item.text, register);
+    const cleaned = sanitizeStreamToken(item.text, register, request.extraBannedPhrases);
     accumulated = accumulated ? `${accumulated}\n\n${cleaned}` : cleaned;
     chunkCount += 1;
     yield {

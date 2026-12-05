@@ -2,7 +2,7 @@
  * Quality Gates, Safety Guardrails & Mode C Ecosystem Chaining Engine (REQ-071 ~ REQ-100).
  */
 
-import type { TargetChannelId } from "./fresh-ideas-contracts";
+import type { KoreanSpeechRegister, TargetChannelId } from "./fresh-ideas-contracts";
 import {
   expandLensToChannelDraft,
   type ExpandedChannelDraftV2,
@@ -42,6 +42,7 @@ export interface QualitySafetyAuditReport {
   readonly verbatimQuotesVerified: boolean;
   readonly violations: readonly QualitySafetyViolation[];
   readonly deidentifiedPreviewKo: string;
+  readonly hasConfidentialRedaction: boolean;
   readonly unconnectedFallbackGuideKo: string;
 }
 
@@ -82,6 +83,7 @@ export interface ModeCEcosystemBundle {
   readonly energyTaggingSummaryKo: string;
   readonly osmuPackage: OsmuThreeAssetPackage;
   readonly hybridFusion: HybridAngleFusionResult;
+  readonly synthesizedHybridLens: FreshIdeaLensCardV2;
   readonly googleDocExportPayload: {
     readonly titleKo: string;
     readonly mainDraftKo: string;
@@ -111,20 +113,13 @@ const VAGUE_PLACEHOLDER_RE = /\[\s*(?:X|XX|X%|XX%|TBD|\.\.\.|수치|수치\s*입
 const REGULATED_UNSAFE_RE = /(?:처방약\s*임의\s*중단|탈세\s*방법|무조건\s*레버리지\s*올인)/;
 
 const GENERIC_STOP_WORDS = new Set([
-  "우리가",
-  "모두가",
-  "중요한",
-  "이유는",
-  "방법은",
-  "성공하는",
-  "더나은",
-  "진짜",
-  "핵심",
-  "본질",
-  "결국",
-  "생각",
-  "이야기",
+  "우리가", "모두가", "중요한", "이유는", "방법은", "성공하는", "더나은",
+  "진짜", "핵심", "본질", "결국", "생각", "이야기",
 ]);
+
+function currentLocalDateIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
 
 export function evaluateSubjectSwapSpecificity(
   headlineKo: string,
@@ -171,9 +166,13 @@ export function verifyVerbatimQuotesAgainstSource(
 
 export function deidentifyInternalDraftText(rawText: string): string {
   return rawText
-    .replace(/([가-힣A-Za-z0-9]+)\s*(?:고객사|파트너사)/g, "국내 중견 파트너사")
-    .replace(/\d{1,3}(?:,\d{3})+\s*(?:억|만)?\s*원/g, "[비공개 매출·비용 구간]")
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[담당자 연락처 비식별화]");
+    .replace(/(?:\(주\)|㈜)?[가-힣A-Za-z0-9]{1,20}\s*(?:고객사|파트너사|거래처)/g, "국내 중견 파트너사")
+    .replace(
+      /(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*(?:억|천만|백만|만))\s*(?:\d{1,4}(?:,\d{3})*\s*(?:천만|백만|만)?\s*)?원/g,
+      "[비공개 매출·비용 구간]",
+    )
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[담당자 연락처 비식별화]")
+    .replace(/\b0\d{1,2}-\d{3,4}-\d{4}\b/g, "[연락처 비식별화]");
 }
 
 export function auditFreshIdeasQualityAndSafety(
@@ -279,6 +278,7 @@ export function auditFreshIdeasQualityAndSafety(
     }
   }
 
+  const deidentifiedPreviewKo = deidentifyInternalDraftText(draftText);
   const score100 = Math.max(0, 100 - violations.length * 15);
   return Object.freeze({
     passed: violations.length === 0,
@@ -287,7 +287,8 @@ export function auditFreshIdeasQualityAndSafety(
     subjectSwapPassed,
     verbatimQuotesVerified,
     violations: Object.freeze(violations),
-    deidentifiedPreviewKo: deidentifyInternalDraftText(draftText),
+    deidentifiedPreviewKo,
+    hasConfidentialRedaction: deidentifiedPreviewKo !== draftText,
     unconnectedFallbackGuideKo:
       "문서·메일 앱이 미연결 상태인 경우 핵심 결론 1문단 또는 목차만 붙여 넣으면 즉시 5개 각도를 생성해요.",
   });
@@ -308,6 +309,72 @@ export function fuseTwoLensAngles(
   });
 }
 
+/**
+ * 상단 40% 문제 재정의 렌즈(`lensA`)와 하단 60% 해결·검증 렌즈(`lensB`)를 결합해
+ * Mode B 10종 채널 초안·스트리밍·3컷/4컷 콘티 패킷·스토리 시드에 즉시 투입 가능한 하이브리드 렌즈 카드를 생성한다.
+ */
+export function synthesizeHybridLensCard(
+  lensA: FreshIdeaLensCardV2,
+  lensB: FreshIdeaLensCardV2,
+): FreshIdeaLensCardV2 {
+  const sameLens = lensA.id === lensB.id && lensA.indexTag === lensB.indexTag;
+  const indexTag = sameLens ? lensA.indexTag : `${lensA.indexTag}+${lensB.indexTag}`;
+  const labelKo = sameLens ? lensA.labelKo : `${lensA.labelKo} × ${lensB.labelKo}`;
+  const labelEn = sameLens ? lensA.labelEn : `${lensA.labelEn} × ${lensB.labelEn} (40/60)`;
+  const headlineKo = sameLens
+    ? lensA.headlineKo
+    : `${lensA.headlineKo} — ${lensB.labelKo} 실행 해법 결합`;
+  const angleKo = sameLens
+    ? lensA.angleKo
+    : `상단 40%에서는 ${lensA.labelKo} 시각으로 기존 공정 병목을 재정의하고, 하단 60%에서는 ${lensB.labelKo} 기준선으로 검증해요. ${lensA.angleKo} ${lensB.angleKo}`.replace(
+        /!+/gu,
+        ".",
+      );
+  const preservedUrls = Object.freeze(
+    Array.from(new Set([...lensA.preservedUrls, ...lensB.preservedUrls])),
+  );
+  const playbookStepsKo =
+    lensB.playbookStepsKo ??
+    lensA.playbookStepsKo ??
+    Object.freeze([
+      {
+        actionKo: `상단 40% 훅 고정: ${lensA.labelKo} 기준에서 반복 재작업 구간 1곳을 특정해요.`,
+        doneCriteriaKo: "완료 기준 (Done): 문제 재정의 1문장 및 대상 공정 지정 완료",
+      },
+      {
+        actionKo: `하단 60% 검증 실행: ${lensB.labelKo} 기준으로 핵심 파라미터 2개를 잠가요.`,
+        doneCriteriaKo: "완료 기준 (Done): 전후 리드타임·반려율 비교 메모 1건 확보",
+      },
+      {
+        actionKo: "후속 회차 핸드오프: 검증 통과 기준선을 팀 공용 체크리스트에 반영해요.",
+        doneCriteriaKo: "완료 기준 (Done): 다음 1회차 파일럿 통과 여부 기록 완료",
+      },
+    ]);
+
+  return Object.freeze({
+    id: lensA.id,
+    indexTag,
+    labelKo,
+    labelEn,
+    headlineKo,
+    angleKo,
+    effortTagKo: "30분 40/60 결합 초안",
+    contrarianMode: lensA.contrarianMode ?? lensB.contrarianMode,
+    falsifiableBoundaryKo: lensA.falsifiableBoundaryKo ?? lensB.falsifiableBoundaryKo,
+    regulatedSafetyNoteKo: lensA.regulatedSafetyNoteKo ?? lensB.regulatedSafetyNoteKo,
+    experienceSlotPromptKo:
+      lensA.id === "personal-story-hook"
+        ? lensA.experienceSlotPromptKo
+        : lensB.experienceSlotPromptKo,
+    fourBeatArcKo: lensA.fourBeatArcKo ?? lensB.fourBeatArcKo,
+    retrievalPlaceholdersKo: lensB.retrievalPlaceholdersKo ?? lensA.retrievalPlaceholdersKo,
+    playbookStepsKo,
+    blindSpotAxis: lensB.blindSpotAxis ?? lensA.blindSpotAxis,
+    preservedUrls,
+    recommendedForUser: true,
+  });
+}
+
 export function runFreshIdeasModeCWorkflow(params: {
   readonly sourceTitle: string;
   readonly sourceUrl?: string;
@@ -316,6 +383,9 @@ export function runFreshIdeasModeCWorkflow(params: {
   readonly primaryLensIndex?: number;
   readonly secondaryLensIndex?: number;
   readonly preferredChannel?: TargetChannelId;
+  readonly register?: KoreanSpeechRegister;
+  readonly bridgeForeignSourceToKorea?: boolean;
+  readonly extraBannedPhrases?: readonly string[];
   readonly dateIso?: string;
 }): ModeCEcosystemBundle {
   const {
@@ -326,19 +396,28 @@ export function runFreshIdeasModeCWorkflow(params: {
     primaryLensIndex = 0,
     secondaryLensIndex = 2,
     preferredChannel = "linkedin-kr",
-    dateIso = "2026-11-20",
+    register,
+    bridgeForeignSourceToKorea,
+    extraBannedPhrases,
+    dateIso = currentLocalDateIso(),
   } = params;
 
   const primary = lenses[primaryLensIndex] ?? lenses[0]!;
   const secondary = lenses[secondaryLensIndex] ?? lenses[Math.min(1, lenses.length - 1)]!;
+  const draftOpts = {
+    registerOverride: register,
+    bridgeForeignSourceToKorea,
+    extraBannedPhrases,
+  };
 
   const osmuPackage: OsmuThreeAssetPackage = Object.freeze({
-    longFormNewsletter: expandLensToChannelDraft(primary, "newsletter"),
-    linkedInFeedCut: expandLensToChannelDraft(primary, "linkedin-kr"),
-    shortFormThreadsOrShorts: expandLensToChannelDraft(primary, "shorts-reels-60s"),
+    longFormNewsletter: expandLensToChannelDraft(primary, "newsletter", draftOpts),
+    linkedInFeedCut: expandLensToChannelDraft(primary, "linkedin-kr", draftOpts),
+    shortFormThreadsOrShorts: expandLensToChannelDraft(primary, "shorts-reels-60s", draftOpts),
   });
 
   const hybridFusion = fuseTwoLensAngles(primary, secondary);
+  const synthesizedHybridLens = synthesizeHybridLensCard(primary, secondary);
 
   const googleDocExportPayload = Object.freeze({
     titleKo: `[Fresh Ideas v2] ${sourceTitle} — ${primary.indexTag} ${primary.labelKo}`,
@@ -394,6 +473,7 @@ export function runFreshIdeasModeCWorkflow(params: {
     energyTaggingSummaryKo: `focus-my-energy 연동: 저에너지 상태에는 [${primary.indexTag} · ${primary.effortTagKo}] 단문 시드부터, 집중 시간대에는 장문 뉴스레터 초안으로 배정해요.`,
     osmuPackage,
     hybridFusion,
+    synthesizedHybridLens,
     googleDocExportPayload,
     ideaBankRows,
     serializedSeries,

@@ -2,6 +2,7 @@ import {
   appendIdeaBankRows,
   IDEA_BANK_LIMIT,
   parseIdeaBankSnapshot,
+  removeIdeaBankRecord,
   updateIdeaBankRecordStatus,
   type StoredIdeaBankRecord,
 } from "./fresh-ideas-workspace-export-bridge";
@@ -70,6 +71,8 @@ export function createFreshIdeasIdeaBankRepository({
       mutate((records) => appendIdeaBankRows(records, rows, now())),
     updateStatus: (id: string, status: IdeaBankSpreadsheetRow["draftStatus"]) =>
       mutate((records) => updateIdeaBankRecordStatus(records, id, status)),
+    remove: (id: string) =>
+      mutate((records) => removeIdeaBankRecord(records, id)),
     importLegacy: () => enqueue(async () => {
       const database = await acquireDatabase();
       const current = await read(database);
