@@ -61,4 +61,26 @@ const propagate: StudioFilterGalleryEffectDef = {
   },
 };
 
-export const STUDIO_FILTER_GALLERY_PROPAGATE_COLORS_EFFECTS: readonly StudioFilterGalleryEffectDef[] = [propagate];
+const resetTransparent: StudioFilterGalleryEffectDef = {
+  id: "color.reset-transparent",
+  category: "color",
+  label: "투명 칸 색 지우기",
+  description: "알파가 0인 칸의 남은 색을 검정으로 지운다. 보이는 픽셀은 그대로 둔다.",
+  references: ["Krita · Reset Transparent"],
+  params: [],
+  cost: 1,
+  apply(image) {
+    const { data } = image;
+    for (let offset = 0; offset + 3 < data.length; offset += 4) {
+      if ((data[offset + 3] ?? 0) !== 0) continue;
+      data[offset] = 0;
+      data[offset + 1] = 0;
+      data[offset + 2] = 0;
+    }
+  },
+};
+
+export const STUDIO_FILTER_GALLERY_PROPAGATE_COLORS_EFFECTS: readonly StudioFilterGalleryEffectDef[] = [
+  propagate,
+  resetTransparent,
+];

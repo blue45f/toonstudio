@@ -402,6 +402,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "In the selection tools, a box angle scales the selection and the picture inside it along that width and height.",
         },
       },
+      {
+        id: "reset-transparent",
+        live: true,
+        title: {
+          ko: "투명 칸에 남은 색 지우기",
+          en: "Clear color left in transparent pixels",
+        },
+        detail: {
+          ko: "필터 갤러리의 투명 칸 색 지우기는 알파가 0인 칸의 남은 색만 검정으로 만든다. 보이는 픽셀은 그대로다.",
+          en: "Clear Transparent Color in the filter gallery sets leftover color to black only where alpha is 0. Visible pixels stay as they are.",
+        },
+      },
     ],
   },
   {
