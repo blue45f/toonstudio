@@ -2,12 +2,16 @@
  * 무대 입력 바인딩. 키보드는 무대 조작 버튼에 초점이 있을 때만(방향키 preventDefault도 그때만),
  * 포인터는 바닥을 눌렀을 때만(토큰·간판·카드 단추는 자기 클릭을 쓴다).
  * 키 반복은 무시하고 눌린 키 집합만 엔진에 넘긴다.
+ * - 숫자 1~6: 분야 구역으로 걷기
+ * - Shift + 숫자 1~6: 6종 감정 표현 즉석 발동
  */
 
 import { useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
+import { PLAZA_EMOTE_SPECS } from "../avatar/plaza-avatar-catalog";
 import { PLAZA_ZONE_ORDER } from "../plaza-guild-icons";
+import type { PlazaEmoteId } from "../plaza-types";
 
 import type { FloorKey, PlazaFloorEngine } from "./PlazaFloorEngine";
 import { classifyDrag } from "./plaza-floor-motion";
@@ -20,6 +24,8 @@ export interface FloorInputActions {
   readonly assignIntent: () => void;
   /** 키보드로 카드를 열었다(걷지 않음). */
   readonly cardOpened: () => void;
+  /** Shift + 1~6: 걷는 도중 감정 표현 즉석 발동. */
+  readonly triggerEmote?: (emoteId: PlazaEmoteId) => void;
 }
 
 const MOVE_KEYS: Readonly<Record<string, FloorKey>> = {
@@ -31,6 +37,15 @@ const MOVE_KEYS: Readonly<Record<string, FloorKey>> = {
   KeyS: "down",
   KeyA: "left",
   KeyD: "right",
+};
+
+const DIGIT_CODES: Readonly<Record<string, number>> = {
+  Digit1: 1,
+  Digit2: 2,
+  Digit3: 3,
+  Digit4: 4,
+  Digit5: 5,
+  Digit6: 6,
 };
 
 function moveKeyOf(e: KeyboardEvent<HTMLElement>): FloorKey | null {
@@ -96,6 +111,15 @@ export function usePlazaFloorInput(engine: PlazaFloorEngine, actions: FloorInput
       const next = index < 0 ? (step > 0 ? 0 : order.length - 1) : (index + step + order.length) % order.length;
       engine.openPersonCard(order[next], "keyboard", false);
       actions.cardOpened();
+      return;
+    }
+    const codeDigit = DIGIT_CODES[e.code];
+    if (e.shiftKey && codeDigit !== undefined && actions.triggerEmote && !e.repeat) {
+      const emote = PLAZA_EMOTE_SPECS[codeDigit - 1];
+      if (emote) {
+        e.preventDefault();
+        actions.triggerEmote(emote.id);
+      }
       return;
     }
     const digit = Number.parseInt(e.key, 10);

@@ -264,14 +264,28 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
           {ui.paneTab === "posts" ? (
             <PlazaPostsTab posts={posts} people={people} actor={data.actor} self={data.self} liveness={data.liveness} primaryId={primaryId} assignedToMe={data.assignedToMe} onPost={data.postOpening} onRetry={data.retryPost} onDiscard={data.discardPost} onHide={data.hidePost} onTalkAboutPost={onTalkAboutPost} onCurrentStepChange={setCurrentStep} />
           ) : ui.paneTab === "people" ? (
-            <PlazaPeopleTab people={people} posts={posts} selectedPostId={ui.selectedPostId} selectedSlotId={ui.selectedSlotId} hiddenStaleCount={data.hiddenStaleCount} liveness={data.liveness} actor={data.actor} primaryId={primaryId} fitFor={fitFor} visibleAxes={axes} inviteGate={inviteGate} onTalk={onTalk} onAssign={onAssign} />
+            <PlazaPeopleTab people={people} posts={posts} selectedPostId={ui.selectedPostId} selectedSlotId={ui.selectedSlotId} hiddenStaleCount={data.hiddenStaleCount} liveness={data.liveness} actor={data.actor} primaryId={primaryId} fitFor={fitFor} visibleAxes={axes} inviteGate={inviteGate} onTalk={onTalk} onAssign={onAssign} liveStage={liveStage} />
           ) : (
             <PlazaTalkTab posts={posts} selectedPostId={ui.selectedPostId} actor={data.actor} liveness={data.liveness} streamEvents={data.streamEvents} primaryId={primaryId} people={people} />
           )}
         </PlazaContextPane>
       </div>
       <PlazaBoardBridgeStrip posts={boardBridge.posts} loaded={boardBridge.loaded} />
-      <PlazaPresenceSheet open={ui.sheet === "presence"} onClose={act.closeSheet} actor={data.actor} self={data.self} liveness={data.liveness} primaryId={primaryId} initialZone={ui.composeZone} onSubmit={data.setSelf} onLeave={data.leavePlaza} />
+      <PlazaPresenceSheet
+        open={ui.sheet === "presence"}
+        onClose={act.closeSheet}
+        actor={data.actor}
+        self={data.self}
+        liveness={data.liveness}
+        primaryId={primaryId}
+        initialZone={ui.composeZone}
+        archetypeId={liveStage.archetypeId}
+        headline={liveStage.headline}
+        onChangeArchetype={liveStage.setArchetypeId}
+        onApplyHeadline={liveStage.setHeadline}
+        onSubmit={data.setSelf}
+        onLeave={data.leavePlaza}
+      />
       <PlazaClassBoardSheet open={ui.sheet === "class"} onClose={act.closeSheet} actor={data.actor} />
       <div className="sr-only" aria-live="polite" data-plaza-announcer>{ui.announcement?.text ?? ""}</div>
     </section>

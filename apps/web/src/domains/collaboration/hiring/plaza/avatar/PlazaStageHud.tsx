@@ -1,10 +1,10 @@
 /**
- * 광장 무대 하단 가상 스튜디오 컨트롤 바 & 즉석 말풍선 입력 도크.
+ * 광장 무대 하단 가상 스튜디오 컨트롤 바 & 즉석 말풍선 입력·1클릭 프리셋 도크.
  * - `h1~h3` 태그와 `data-plaza-primary="true"`를 쓰지 않아 상위 셸 불변 조건을 지킨다.
  * - 모든 문구·라벨은 `usePlazaCopy().pc(...)`만 거쳐 영어 모드에서 한글이 남지 않는다.
  */
 
-import { MessageCircle, Sparkles, Tag, Volume2, VolumeX } from "lucide-react";
+import { Megaphone, MessageCircle, Sparkles, Tag, Volume2, VolumeX } from "lucide-react";
 import { useId, useState } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
@@ -38,6 +38,13 @@ export interface PlazaStageHudProps {
   readonly onTriggerEmote: (emoteId: PlazaEmoteId) => void;
   readonly onSendQuickBubble: (text: string) => void;
 }
+
+const SHOUTOUT_PRESETS = [
+  { id: "ink", chipKey: "shout.chip1", textKey: "shout.preset1" },
+  { id: "color", chipKey: "shout.chip2", textKey: "shout.preset2" },
+  { id: "bg3d", chipKey: "shout.chip3", textKey: "shout.preset3" },
+  { id: "ready", chipKey: "shout.chip4", textKey: "shout.preset4" },
+] as const;
 
 const FOCUS =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
@@ -216,7 +223,7 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
               onClick={() => props.onTriggerEmote(emote.id)}
               className={`${CHIP_BTN} shrink-0`}
             >
-              <span className="font-mono text-[11px] text-fg-3">{emote.shortcut}</span>
+              <span className="font-mono text-[11px] text-fg-3">⇧{emote.shortcut}</span>
               <span>{pc(emote.copyKey)}</span>
             </button>
           ))}
@@ -253,6 +260,27 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
             <span>{pc("hud.shoutSend")}</span>
           </button>
         </div>
+      </div>
+
+      {/* 3단: 1클릭 구인·구직 빠른 말풍선 외침 칩 */}
+      <div
+        role="group"
+        aria-label={pc("shout.presetsLabel")}
+        data-testid="plaza-shout-presets"
+        className="flex items-center gap-1.5 overflow-x-auto overscroll-x-contain pt-0.5 [scrollbar-width:none]"
+      >
+        <Megaphone className="size-3.5 shrink-0 text-fg-3" aria-hidden="true" />
+        {SHOUTOUT_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            data-testid={`plaza-shout-preset-${preset.id}`}
+            onClick={() => props.onSendQuickBubble(pc(preset.textKey))}
+            className={`${CHIP_BTN} shrink-0`}
+          >
+            <span>{pc(preset.chipKey)}</span>
+          </button>
+        ))}
       </div>
 
       {props.stageToast ? (

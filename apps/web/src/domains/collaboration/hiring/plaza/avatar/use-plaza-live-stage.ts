@@ -1,8 +1,8 @@
 /**
  * 구인 광장 가상 스튜디오 무대 동기화 훅.
  * - 로컬 저장소(`toonstudio.plaza.stagePrefs`)에 무대 보기·배경 테마·내 캐릭터·머리 위 간판·효과음 설정을 보존한다.
- * - SSE 스트림(`plaza.message_posted`, `plaza.emote_triggered`)과 다중 탭 `BroadcastChannel`을 결합해
- *   아바타 머리 위 말풍선, 감정 이펙트, 동시 보행 피어를 끊김 없이 갱신한다.
+ * - SSE 스트림(`plaza.message_posted`, `plaza.emote_triggered`, `plaza.party_created`)과 다중 탭 `BroadcastChannel`을 결합해
+ *   아바타 머리 위 말풍선, 감정 이펙트, 광장 전광판 티커, 동시 보행 피어를 끊김 없이 갱신한다.
  * - 영감의 분수대 버프, 모닥불 커피 건배, 오늘의 작화 궁합 캡슐 상호작용을 처리한다.
  */
 
@@ -40,6 +40,7 @@ import {
 const STAGE_CHANNEL_NAME = "toonstudio-recruitment-plaza-stage";
 const SPEECH_TTL_MS = 9_000;
 const EMOTE_TTL_MS = 5_000;
+const TICKER_TTL_MS = 12_000;
 const PEER_TTL_MS = 45_000;
 const FOUNTAIN_BUFF_SEC = 45;
 const MOVE_THROTTLE_MS = 120;
@@ -151,6 +152,15 @@ export interface EmoteBurstEntry {
   readonly expiresAtMs: number;
 }
 
+export interface PlazaStageTickerItem {
+  readonly id: string;
+  readonly kind: "post" | "shout";
+  readonly postId?: string;
+  readonly senderName?: string;
+  readonly text: string;
+  readonly expiresAtMs: number;
+}
+
 export interface UsePlazaLiveStageOptions {
   readonly actor: PlazaActor;
   readonly self: PlazaSelf;
@@ -170,6 +180,7 @@ export interface PlazaLiveStageState {
   readonly fountainBuffSecLeft: number;
   readonly campfireCheers: number;
   readonly stageToast: string | null;
+  readonly latestTicker: PlazaStageTickerItem | null;
   readonly fortuneOpen: boolean;
   readonly fortuneIndex: number;
   readonly peers: readonly LiveWalkingPeer[];
@@ -183,6 +194,7 @@ export interface PlazaLiveStageState {
   readonly triggerEmote: (emoteId: PlazaEmoteId) => void;
   readonly sendQuickBubble: (text: string) => void;
   readonly interactLandmark: (id: PlazaLandmarkId) => void;
+  readonly dismissTicker: () => void;
   readonly redrawFortune: () => void;
   readonly closeFortune: () => void;
   readonly shareFortuneToChat: () => void;
@@ -197,6 +209,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
   const [nowSecTick, setNowSecTick] = useState<number>(() => Date.now());
   const [campfireCheers, setCampfireCheers] = useState<number>(0);
   const [stageToast, setStageToast] = useState<string | null>(null);
+  const [latestTicker, setLatestTicker] = useState<PlazaStageTickerItem | null>(null);
   const [fortuneOpen, setFortuneOpen] = useState<boolean>(false);
   const [fortuneIndex, setFortuneIndex] = useState<number>(0);
   const [peers, setPeers] = useState<readonly LiveWalkingPeer[]>([]);
@@ -251,14 +264,19 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     });
   }, []);
 
-  // 만료된 말풍선·이모트·다중 탭 피어 및 분수대 오라 타이머 정리
+  // 만료된 말풍선·이모트·전광판·다중 탭 피어 및 분수대 오라 타이머 정리
   useEffect(() => {
     const hasExpiring =
-      fountainBuffUntilMs > Date.now() || speechMap.size > 0 || emoteMap.size > 0 || peers.length > 0;
+      fountainBuffUntilMs > Date.now() ||
+      latestTicker !== null ||
+      speechMap.size > 0 ||
+      emoteMap.size > 0 ||
+      peers.length > 0;
     if (!hasExpiring) return undefined;
     const timer = window.setInterval(() => {
       const now = Date.now();
       setNowSecTick(now);
+      setLatestTicker((prev) => (prev && prev.expiresAtMs <= now ? null : prev));
       setSpeechMap((prev) => {
         if (prev.size === 0) return prev;
         let changed = false;
@@ -286,7 +304,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [fountainBuffUntilMs, speechMap.size, emoteMap.size, peers.length]);
+  }, [fountainBuffUntilMs, latestTicker, speechMap.size, emoteMap.size, peers.length]);
 
   // 다중 탭 BroadcastChannel 연결
   useEffect(() => {
@@ -327,6 +345,13 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
       }
       if (pkt.kind === "bubble") {
         recordBubble([pkt.peerId, normalizeSpeakerKey(pkt.senderName)], pkt.senderName, pkt.text);
+        setLatestTicker({
+          id: `peer-bubble-${Date.now()}`,
+          kind: "shout",
+          senderName: pkt.senderName,
+          text: pkt.text,
+          expiresAtMs: Date.now() + TICKER_TTL_MS,
+        });
         return;
       }
       if (pkt.kind === "emote") {
@@ -347,7 +372,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     };
   }, [recordBubble, recordEmote]);
 
-  // SSE 스트림 사건(plaza.message_posted, plaza.emote_triggered) → 머리 위 말풍선·이모트 연동
+  // SSE 스트림 사건(plaza.message_posted, plaza.emote_triggered, plaza.party_created) → 말풍선·이모트·전광판 연동
   useEffect(() => {
     if (seenEventIdsRef.current === null) {
       seenEventIdsRef.current = new Set(streamEvents.map((e) => e.id));
@@ -375,6 +400,13 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
             keys.push(SELF_SPEAKER_KEY);
           }
           recordBubble(keys, senderName, text);
+          setLatestTicker({
+            id: ev.id,
+            kind: "shout",
+            senderName,
+            text,
+            expiresAtMs: nowMs + TICKER_TTL_MS,
+          });
         }
       } else if (ev.type === "plaza.emote_triggered") {
         const senderId = typeof ev.payload.senderId === "string" ? ev.payload.senderId : "";
@@ -385,6 +417,18 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
           const keys = [senderId, normalizeSpeakerKey(senderName)];
           if (actor.userId && senderId === actor.userId) keys.push(SELF_SPEAKER_KEY);
           recordEmote(keys, validEmote);
+        }
+      } else if (ev.type === "plaza.party_created") {
+        const partyId = typeof ev.payload.partyId === "string" ? ev.payload.partyId : undefined;
+        const title = typeof ev.payload.title === "string" ? ev.payload.title.trim() : "";
+        if (title) {
+          setLatestTicker({
+            id: ev.id,
+            kind: "post",
+            ...(partyId ? { postId: partyId } : {}),
+            text: title,
+            expiresAtMs: nowMs + TICKER_TTL_MS,
+          });
         }
       }
     }
@@ -541,6 +585,8 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     [pc, prefs.soundEnabled, triggerEmote, onOpenInterviewRoom],
   );
 
+  const dismissTicker = useCallback(() => setLatestTicker(null), []);
+
   const redrawFortune = useCallback(() => {
     setFortuneIndex((prev) => (prev + 1) % FORTUNE_COPY_KEYS.length);
     playGentleChime(prefs.soundEnabled, 783.99);
@@ -566,6 +612,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     fountainBuffSecLeft,
     campfireCheers,
     stageToast,
+    latestTicker,
     fortuneOpen,
     fortuneIndex,
     peers,
@@ -579,6 +626,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     triggerEmote,
     sendQuickBubble,
     interactLandmark,
+    dismissTicker,
     redrawFortune,
     closeFortune,
     shareFortuneToChat,

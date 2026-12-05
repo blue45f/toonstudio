@@ -9,6 +9,8 @@ import { createElement } from "react";
 
 import { PlazaCandidateRow } from "./PlazaCandidateRow";
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
+import { normalizeSpeakerKey } from "./avatar/plaza-avatar-catalog";
+import type { PlazaLiveStageState } from "./avatar/use-plaza-live-stage";
 import { legendCopyKey, usePlazaCopy } from "./plaza-copy";
 import { sortPeopleByFit } from "./plaza-fit";
 import { PLAZA_GUILD_ICONS } from "./plaza-guild-icons";
@@ -41,6 +43,7 @@ export interface PlazaPeopleTabProps {
   readonly onTalk: (personId: string) => void;
   /** 확인 줄 [넣기] 뒤에만 불린다. 실패 시 PlazaWriteError를 담아 throw. */
   readonly onAssign: (personId: string) => Promise<void>;
+  readonly liveStage?: PlazaLiveStageState;
 }
 
 const LEGEND: readonly PlazaAvailability[] = ["now", "with-notice", "on-deadline"];
@@ -61,6 +64,7 @@ export function PlazaPeopleTab({
   inviteGate,
   onTalk,
   onAssign,
+  liveStage,
 }: PlazaPeopleTabProps) {
   const { pc, pair, roleShort, zoneLabel } = usePlazaCopy();
   const bt = (ko: string, en: string) => pair({ ko, en });
@@ -137,22 +141,30 @@ export function PlazaPeopleTab({
         </p>
       ) : (
         <ul aria-label={pc("tab.people")} className="flex flex-col">
-          {ordered.map((person) => (
-            <PlazaCandidateRow
-              key={person.id}
-              person={person}
-              fit={fitFor(person.id)}
-              axes={axes}
-              gate={inviteGate(person.id)}
-              target={target}
-              expanded={expandedPersonId === person.id}
-              primaryId={primaryId}
-              onToggle={togglePerson}
-              onTalk={onTalk}
-              onShowOnFloor={showOnFloor}
-              onAssign={onAssign}
-            />
-          ))}
+          {ordered.map((person) => {
+            const speakerKey = normalizeSpeakerKey(person.name);
+            const bubbleText = liveStage?.speechBySpeaker.get(person.id)?.text ?? liveStage?.speechBySpeaker.get(speakerKey)?.text ?? null;
+            const emoteId = liveStage?.emotesBySpeaker.get(person.id)?.emoteId ?? liveStage?.emotesBySpeaker.get(speakerKey)?.emoteId ?? null;
+            return (
+              <PlazaCandidateRow
+                key={person.id}
+                person={person}
+                fit={fitFor(person.id)}
+                axes={axes}
+                gate={inviteGate(person.id)}
+                target={target}
+                expanded={expandedPersonId === person.id}
+                primaryId={primaryId}
+                visualMode={liveStage?.visualMode ?? "blueprint"}
+                bubbleText={bubbleText}
+                emoteId={emoteId}
+                onToggle={togglePerson}
+                onTalk={onTalk}
+                onShowOnFloor={showOnFloor}
+                onAssign={onAssign}
+              />
+            );
+          })}
         </ul>
       )}
 

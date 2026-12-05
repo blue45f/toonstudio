@@ -1,5 +1,5 @@
 /**
- * 사람 탭의 후보 한 줄: 도장 · 이름 / 직군 · 상태 · 미터 + 가장 안 맞는 축 한 마디 · 금액 · [자리에 넣기].
+ * 사람 탭의 후보 한 줄: 전신 크리에이터 아바타(스튜디오 무대) / 추상 도장(도면) · 이름 / 직군 · 상태 · 한줄 간판 · 실시간 말풍선 · 미터 · 금액 · [자리에 넣기].
  * 줄을 누르면 펼침: 24시간 띠(시간대를 알 때만) · 신뢰 기록(서버 사람, 확인된 인계 3회 이상만) · 맞는/안 맞는 이유 · [말 걸기] [바닥에서 보기].
  * 점수 숫자는 없다. 줄 순서가 적합 순서다.
  */
@@ -11,9 +11,19 @@ import { PlazaAssignControl } from "./PlazaAssignControl";
 import { PlazaDayBand } from "./PlazaDayBand";
 import { PlazaFitMeter } from "./PlazaFitMeter";
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
+import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
+import { resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { availabilityCopyKey, reasonCopyKey, usePlazaCopy, worstCopyKey } from "./plaza-copy";
 import { pickRowReasons, showsTrust } from "./plaza-people-model";
-import type { FitAxis, InviteGate, PlazaFit, PlazaPerson, PlazaPrimaryId } from "./plaza-types";
+import type {
+  FitAxis,
+  InviteGate,
+  PlazaEmoteId,
+  PlazaFit,
+  PlazaPerson,
+  PlazaPrimaryId,
+  PlazaVisualMode,
+} from "./plaza-types";
 
 export interface PlazaCandidateRowProps {
   readonly person: PlazaPerson;
@@ -24,6 +34,9 @@ export interface PlazaCandidateRowProps {
   readonly target: { readonly postId: string; readonly slotId: string } | null;
   readonly expanded: boolean;
   readonly primaryId: PlazaPrimaryId | null;
+  readonly visualMode?: PlazaVisualMode;
+  readonly bubbleText?: string | null;
+  readonly emoteId?: PlazaEmoteId | null;
   readonly onToggle: (personId: string) => void;
   readonly onTalk: (personId: string) => void;
   readonly onShowOnFloor: (personId: string) => void;
@@ -43,6 +56,9 @@ export function PlazaCandidateRow({
   target,
   expanded,
   primaryId,
+  visualMode = "blueprint",
+  bubbleText = null,
+  emoteId = null,
   onToggle,
   onTalk,
   onShowOnFloor,
@@ -52,6 +68,8 @@ export function PlazaCandidateRow({
   const { pc, krw, roleLabel } = usePlazaCopy();
   const detailsId = useId();
   const isExample = person.provenance === "example";
+  const isStudio = visualMode === "studio";
+  const archetypeId = resolveArchetypeForRole(person.roleCode, person.avatarArchetype);
   const [mountedAtMs] = useState(() => Date.now());
   const minutesAgo = Math.max(1, Math.round(((nowMs ?? mountedAtMs) - person.updatedAtMs) / 60_000));
   const status =
@@ -80,14 +98,26 @@ export function PlazaCandidateRow({
           onClick={() => onToggle(person.id)}
           className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <PlazaPersonGlyph
-            roleCode={person.roleCode}
-            availability={person.availability}
-            kind={isExample ? "example" : "person"}
-            freshness={person.freshness}
-            size={28}
-          />
-          <span className="flex min-w-0 flex-col">
+          {isStudio ? (
+            <PlazaAvatarFigure
+              archetypeId={archetypeId}
+              availability={person.availability}
+              freshness={person.freshness}
+              facing={person.facing ?? "down"}
+              emoteId={emoteId ?? person.emoteId ?? null}
+              kind={isExample ? "example" : "person"}
+              size={38}
+            />
+          ) : (
+            <PlazaPersonGlyph
+              roleCode={person.roleCode}
+              availability={person.availability}
+              kind={isExample ? "example" : "person"}
+              freshness={person.freshness}
+              size={28}
+            />
+          )}
+          <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-center gap-2">
               <span className="truncate text-sm font-semibold text-fg" data-user-content={isExample ? undefined : ""}>
                 {person.name}
@@ -97,6 +127,16 @@ export function PlazaCandidateRow({
             <span className="text-xs text-fg-2 [word-break:keep-all]">
               {roleLabel(person.roleCode)} · {status}
             </span>
+            {person.headline ? (
+              <span className="mt-0.5 truncate text-xs text-fg-3" data-user-content={isExample ? undefined : ""}>
+                {person.headline}
+              </span>
+            ) : null}
+            {bubbleText ? (
+              <span className="mt-1 inline-flex max-w-full truncate rounded-md border border-accent/50 bg-accent-soft px-2 py-0.5 text-xs font-medium text-fg" data-user-content="">
+                {bubbleText}
+              </span>
+            ) : null}
             {fit && axes.length > 0 ? (
               <span className="mt-1 flex items-center gap-2">
                 <PlazaFitMeter fit={fit} axes={axes} />

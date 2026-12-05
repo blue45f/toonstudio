@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight,
   BadgeCheck,
   Clock,
   Coins,
@@ -11,6 +12,13 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+
+import {
+  validateCollaborationInput,
+  type CollaborationInput,
+  type CollaborationRole,
+} from "../../../../../../packages/core/src/collaboration";
+import { collaborationClient } from "@/platform/collaboration-client";
 
 import {
   GLOBAL_TIMEZONE_REGIONS,
@@ -33,6 +41,21 @@ import {
   PLAZA_LANGUAGE_METADATA,
   type PlazaLanguageCode,
 } from "./realtime-meeting-voice-chat-engine";
+
+function mapGuildToCollaborationRole(guildZoneId: PlazaGuildZoneId): CollaborationRole {
+  switch (guildZoneId) {
+    case "lineart-storyboard":
+      return "ink";
+    case "color-retouch":
+      return "color";
+    case "bg3d-unreal":
+      return "background";
+    case "typeset-localization":
+      return "lettering";
+    default:
+      return "other";
+  }
+}
 
 export interface GlobalFreelancerDirectoryViewProps {
   readonly freelancers: readonly PlazaFreelancerAvatar[];
@@ -438,8 +461,11 @@ export function OutsourcingQuestHandoffView({
   const [cutStart, setCutStart] = useState(1);
   const [cutEnd, setCutEnd] = useState(20);
   const [budgetPerCut, setBudgetPerCut] = useState(selectedFreelancer.ratePerCutKrw);
+  const [syncFormalBoard, setSyncFormalBoard] = useState(false);
+  const [formalPostId, setFormalPostId] = useState<string | null>(null);
+  const [formalBoardNotice, setFormalBoardNotice] = useState<string | null>(null);
 
-  const handlePublish = (event: FormEvent<HTMLFormElement>) => {
+  const handlePublish = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     onPublishQuest({
       titleKo: questTitle,
@@ -449,6 +475,42 @@ export function OutsourcingQuestHandoffView({
       budgetPerCutKrw: budgetPerCut,
       targetCurrency,
     });
+
+    if (!syncFormalBoard) return;
+
+    const cleanTitle = questTitle.trim().length >= 5 ? questTitle.trim().slice(0, 100) : `[외주 모집] ${questTitle.trim()}`.slice(0, 100);
+    const rate = Math.max(5000, Math.round(budgetPerCut));
+    const candidate: CollaborationInput = {
+      type: "commission",
+      role: mapGuildToCollaborationRole(questGuild),
+      title: cleanTitle,
+      payType: "paid",
+      workMode: "remote",
+      details: {
+        description: `가상 스튜디오 글로벌 외주 광장에서 발행한 ${episodeId} (${cutStart}~${cutEnd}컷) 작업 의뢰예요. 희망 컷당 단가는 ${rate.toLocaleString("ko-KR")}원 기준이며 포트폴리오 확인 후 바로 인계를 진행해요.`,
+        deliverables: `${cutStart}~${cutEnd}컷 원고 파일 (.clip / .psd 레이어 분리 납품)`,
+        terms: "상업 연재 원고 활용 · Zero-Leak 워터마크 및 수정 횟수 사전 합의",
+        compensation: `컷당 ${rate.toLocaleString("ko-KR")}원 기준 · 검수 완료 후 정산`,
+        budgetMin: rate,
+        budgetMax: null,
+        budgetUnit: "cut",
+        deadline: "",
+        location: "",
+        genre: "",
+        tools: ["Clip Studio Paint"],
+        portfolioUrl: "",
+      },
+    };
+    const checked = validateCollaborationInput(candidate);
+    try {
+      const created = await collaborationClient.create(checked.value ?? candidate);
+      if (created?.id) {
+        setFormalPostId(created.id);
+        setFormalBoardNotice("구인·의뢰 게시판에도 정식 공고로 함께 게시되었어요.");
+      }
+    } catch {
+      setFormalBoardNotice("광장 보드에는 등록되었어요. 정식 게시판 동시 게시는 로그인 후 다시 시도해 주세요.");
+    }
   };
 
   return (
@@ -527,7 +589,7 @@ export function OutsourcingQuestHandoffView({
           ) : null}
         </section>
 
-        {/* 원클릭 파티(퀘스트) 모집 공고 발행기 */}
+        {/* 원클릭 파티(퀘스트) 모집 공고 발행기 + 정식 구인 게시판 연동 */}
         <section className="gpp-card space-y-3" aria-label="원클릭 글로벌 외주 퀘스트 발행">
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
@@ -537,7 +599,7 @@ export function OutsourcingQuestHandoffView({
             <span className="gpp-pill" data-tone="warn">실시간 + 비동기 보드 동시 게시</span>
           </div>
 
-          <form className="space-y-2.5" onSubmit={handlePublish}>
+          <form className="space-y-2.5" onSubmit={(event) => void handlePublish(event)}>
             <label className="flex flex-col gap-1 text-xs font-semibold text-fg">
               <span className="text-fg-2">퀘스트 공고 제목</span>
               <input
@@ -600,6 +662,17 @@ export function OutsourcingQuestHandoffView({
               />
             </label>
 
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-canvas px-3 text-xs font-semibold text-fg">
+              <input
+                type="checkbox"
+                data-testid="gpp-sync-formal-board-checkbox"
+                checked={syncFormalBoard}
+                onChange={(event) => setSyncFormalBoard(event.target.checked)}
+                className="size-4"
+              />
+              <span>정식 구인·의뢰 게시판(/collaborate)에도 지원 접수용 공고 동시 등록</span>
+            </label>
+
             <button
               type="submit"
               className="gpp-btn w-full"
@@ -608,6 +681,18 @@ export function OutsourcingQuestHandoffView({
             >
               <span>광장 + 상시 비동기 퀘스트 보드에 1클릭 발행</span>
             </button>
+
+            {formalBoardNotice ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas p-2 text-xs text-fg-2">
+                <span>{formalBoardNotice}</span>
+                {formalPostId ? (
+                  <a href={`/collaborate/${formalPostId}`} className="gpp-btn">
+                    <span>정식 공고 열기</span>
+                    <ArrowUpRight className="size-3.5 text-accent" aria-hidden="true" />
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
           </form>
         </section>
       </div>
@@ -619,9 +704,15 @@ export function OutsourcingQuestHandoffView({
             <FileSignature className="size-4 text-accent" aria-hidden="true" />
             <span>상시 외주 퀘스트 보드 ({quests.length}건) · 분업 OS Cut-Slice 즉시 인계</span>
           </h3>
-          <span className="gpp-pill" data-tone="good">
-            Zero-Leak 워터마크 + 3단계 에스크로 필수
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <a href="/team/recruiting?panel=rooms" className="gpp-chip-btn">
+              <span>채용 면접·회의실 열기</span>
+              <ArrowUpRight className="size-3.5 text-accent" aria-hidden="true" />
+            </a>
+            <span className="gpp-pill" data-tone="good">
+              Zero-Leak 워터마크 + 3단계 에스크로 필수
+            </span>
+          </div>
         </div>
 
         <div className="grid gap-2.5 md:grid-cols-2">

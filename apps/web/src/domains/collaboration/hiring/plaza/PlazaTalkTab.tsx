@@ -1,15 +1,17 @@
 /**
  * 대화 탭: 공개 대화(모집 하나 또는 광장 전체). 1:1은 없다 — '말 걸기'는 공개 대화에 이름을 불러 남기는 일이다.
- * 머리(범위 · 더 보기) → 목록(오래된 것 위, 최근 50개까지) → 입력 줄 → 통화 전 카메라·마이크 확인.
+ * 머리(범위 · 더 보기) → 목록(오래된 것 위, 최근 50개까지, 발화자 전신 미니 아바타 + 바닥에서 보기 연동) → 입력 줄 → 통화 전 카메라·마이크 확인.
  */
 
-import { Clock, MoreHorizontal } from "lucide-react";
-import { useId, useState } from "react";
+import { Clock, MapPin, MoreHorizontal } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 
 import { DeviceTest } from "../CreatorMeetingDeviceTest";
 import { PLAZA_LANGUAGE_OPTIONS, getPlazaLanguageOption, translatePlazaChatSnippet } from "../plaza-global-sourcing-bridge";
 import type { PlazaLanguageCode } from "../plaza-global-sourcing-bridge";
 
+import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
+import { normalizeSpeakerKey, resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { usePlazaCopy } from "./plaza-copy";
 import { usePlazaStore } from "./plaza-store";
 import type { PlazaActor, PlazaData, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId } from "./plaza-types";
@@ -24,63 +26,100 @@ export interface PlazaTalkTabProps {
   readonly liveness: PlazaLiveness;
   readonly streamEvents: PlazaData["streamEvents"];
   readonly primaryId: PlazaPrimaryId | null;
-  /** 초안 대상 이름·예시 여부 확인용. */
+  /** 초안 대상 이름·예시 여부·발화자 아바타 매칭용. */
   readonly people: readonly PlazaPerson[];
 }
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
 const SMALL_BUTTON = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm ${FOCUS}`;
 
-function MessageRow({ message, preview, onResend, onDiscard }: { message: PlazaTalkMessage; preview: string | null; onResend: () => void; onDiscard: () => void }) {
+function MessageRow({
+  message,
+  speakerPerson,
+  preview,
+  onWalkToSpeaker,
+  onResend,
+  onDiscard,
+}: {
+  readonly message: PlazaTalkMessage;
+  readonly speakerPerson: PlazaPerson | null;
+  readonly preview: string | null;
+  readonly onWalkToSpeaker: (personId: string) => void;
+  readonly onResend: () => void;
+  readonly onDiscard: () => void;
+}) {
   const { pc, isKo } = usePlazaCopy();
   const time = message.createdAtMs > 0 ? new Intl.DateTimeFormat(isKo ? "ko-KR" : "en-US", { hour: "2-digit", minute: "2-digit" }).format(message.createdAtMs) : null;
   const pending = message.sync === "pending" || message.sync === "slow";
+  const archetypeId = speakerPerson ? resolveArchetypeForRole(speakerPerson.roleCode, speakerPerson.avatarArchetype) : "line-artist";
+
   return (
-    <li className="flex flex-col gap-0.5 py-2" data-provenance={message.provenance} data-sync={message.sync}>
-      <p className="flex flex-wrap items-baseline gap-x-2 text-xs">
-        {message.senderName ? (
-          <span className="font-medium text-fg" data-user-content>
-            {message.senderName}
-          </span>
-        ) : (
-          <span className="font-medium text-fg-2">{pc("talk.noName")}</span>
-        )}
-        {message.roleLabel ? (
-          <span className="text-fg-3" data-user-content>
-            {message.roleLabel}
-          </span>
+    <li className="flex items-start gap-2.5 py-2.5" data-provenance={message.provenance} data-sync={message.sync}>
+      <PlazaAvatarFigure
+        archetypeId={archetypeId}
+        availability={speakerPerson?.availability ?? null}
+        kind={message.provenance === "example" ? "example" : "person"}
+        size={34}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            {message.senderName ? (
+              <span className="font-semibold text-fg" data-user-content>
+                {message.senderName}
+              </span>
+            ) : (
+              <span className="font-medium text-fg-2">{pc("talk.noName")}</span>
+            )}
+            {message.roleLabel ? (
+              <span className="text-fg-3" data-user-content>
+                {message.roleLabel}
+              </span>
+            ) : null}
+            {message.provenance === "example" ? <span className="rounded-sm border border-dashed border-line-strong px-1 text-fg-3">{pc("ex.tag")}</span> : null}
+            {time && !pending ? <span className="text-fg-3 tabular-nums">{time}</span> : null}
+          </p>
+          {speakerPerson ? (
+            <button
+              type="button"
+              onClick={() => onWalkToSpeaker(speakerPerson.id)}
+              className={`inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-canvas px-2 text-[11px] text-fg-2 hover:border-line-strong hover:text-fg ${FOCUS}`}
+            >
+              <MapPin className="size-3 shrink-0" aria-hidden="true" />
+              <span>{pc("people.showOnFloor")}</span>
+            </button>
+          ) : null}
+        </div>
+        <p className={`text-sm [word-break:keep-all] ${pending ? "text-fg-3" : "text-fg"}`} data-user-content>
+          {message.text}
+        </p>
+        {preview ? <p className="text-xs text-fg-3">{preview}</p> : null}
+        {pending ? (
+          <p className="flex items-center gap-1 text-xs text-fg-3">
+            <Clock className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+            {pc(message.sync === "slow" ? "talk.slow" : "talk.sending")}
+          </p>
         ) : null}
-        {message.provenance === "example" ? <span className="rounded-sm border border-dashed border-line-strong px-1 text-fg-3">{pc("ex.tag")}</span> : null}
-        {time && !pending ? <span className="text-fg-3 tabular-nums">{time}</span> : null}
-      </p>
-      <p className={`text-sm [word-break:keep-all] ${pending ? "text-fg-3" : "text-fg"}`} data-user-content>
-        {message.text}
-      </p>
-      {preview ? <p className="text-xs text-fg-3">{preview}</p> : null}
-      {pending ? (
-        <p className="flex items-center gap-1 text-xs text-fg-3">
-          <Clock className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
-          {pc(message.sync === "slow" ? "talk.slow" : "talk.sending")}
-        </p>
-      ) : null}
-      {message.sync === "failed" ? (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-bad" role="alert">
-          {pc("talk.fail")}
-          <button type="button" className={`${SMALL_BUTTON} border border-line text-fg hover:bg-card`} onClick={onResend}>
-            {pc("sync.resend")}
-          </button>
-          <button type="button" className={`${SMALL_BUTTON} text-fg-2 hover:text-fg`} onClick={onDiscard}>
-            {pc("sync.discard")}
-          </button>
-        </p>
-      ) : null}
+        {message.sync === "failed" ? (
+          <p className="flex flex-wrap items-center gap-2 text-xs text-bad" role="alert">
+            {pc("talk.fail")}
+            <button type="button" className={`${SMALL_BUTTON} border border-line text-fg hover:bg-card`} onClick={onResend}>
+              {pc("sync.resend")}
+            </button>
+            <button type="button" className={`${SMALL_BUTTON} text-fg-2 hover:text-fg`} onClick={onDiscard}>
+              {pc("sync.discard")}
+            </button>
+          </p>
+        ) : null}
+      </div>
     </li>
   );
 }
 
-export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEvents, primaryId }: PlazaTalkTabProps) {
+export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEvents, primaryId, people }: PlazaTalkTabProps) {
   const { pc, isKo } = usePlazaCopy();
   const exampleMode = usePlazaStore((state) => state.exampleMode);
+  const requestWalkTo = usePlazaStore((state) => state.requestWalkTo);
   const baseId = useId();
   const selectedPost = posts.find((post) => post.postId === selectedPostId);
   const postScopeOk = selectedPost !== undefined && selectedPost.provenance === "server" && selectedPost.sync === "synced";
@@ -100,6 +139,14 @@ export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEve
   const [deviceOpen, setDeviceOpen] = useState(false);
 
   const talk = usePlazaMessages({ partyId, streamEvents, includeExamples: exampleMode });
+
+  const personBySpeakerKey = useMemo(() => {
+    const map = new Map<string, PlazaPerson>();
+    for (const person of people) {
+      map.set(normalizeSpeakerKey(person.name), person);
+    }
+    return map;
+  }, [people]);
 
   const previewOf = (text: string): string | null => {
     if (!previewOn) return null;
@@ -173,7 +220,15 @@ export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEve
       {talk.messages.length > 0 ? (
         <ol aria-label={pc("tab.talk")} className="flex flex-col divide-y divide-line">
           {talk.messages.map((message) => (
-            <MessageRow key={message.id} message={message} preview={previewOf(message.text)} onResend={() => talk.resend(message.id)} onDiscard={() => talk.discard(message.id)} />
+            <MessageRow
+              key={message.id}
+              message={message}
+              speakerPerson={message.senderName ? (personBySpeakerKey.get(normalizeSpeakerKey(message.senderName)) ?? null) : null}
+              preview={previewOf(message.text)}
+              onWalkToSpeaker={(personId) => requestWalkTo({ personId })}
+              onResend={() => talk.resend(message.id)}
+              onDiscard={() => talk.discard(message.id)}
+            />
           ))}
         </ol>
       ) : null}

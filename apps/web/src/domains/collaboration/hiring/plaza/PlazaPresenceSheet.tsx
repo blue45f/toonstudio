@@ -1,8 +1,7 @@
 /**
  * 내 상태 알리기 시트. 맥락 칸 위에 뜨는 모달(폰은 바닥 시트): role="dialog" aria-modal, 초점 가두기, 닫으면 연 단추로 복귀.
  * 서버가 빈 값을 기본값으로 채우므로(도구 clip-studio-ex · 금액 15,000) 도구 1–5개 · 금액 5,000원 이상을 꼭 보낸다.
- * 손님은 시트 대신 로그인 안내. 떠 있는 면 조리법: 불투명 바탕 + border-line + 그림자 하나.
- * 놓을 곳: 768px 이상에서는 가장 가까운 `relative` 조상의 오른쪽 380px(맥락 칸 자리)을 덮는다. 폰은 화면 바닥 시트.
+ * 가상 스튜디오 무대가 연결된 경우 전신 아바타 프리뷰·8종 캐릭터 선택·머리 위 한줄 간판도 함께 고를 수 있다.
  */
 
 import { Minus, Plus, X } from "lucide-react";
@@ -13,11 +12,14 @@ import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
 
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
 import { PlazaRolePicker } from "./PlazaRolePicker";
+import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
+import { PLAZA_AVATAR_ARCHETYPES, resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { TOOL_ORDER, availabilityCopyKey, legendCopyKey, usePlazaCopy } from "./plaza-copy";
 import type {
   ExtendedWebtoonRoleCode,
   PlazaActor,
   PlazaAvailability,
+  PlazaAvatarArchetypeId,
   PlazaData,
   PlazaLiveness,
   PlazaPrimaryId,
@@ -34,6 +36,10 @@ export interface PlazaPresenceSheetProps {
   readonly liveness: PlazaLiveness;
   readonly primaryId: PlazaPrimaryId | null;
   readonly initialZone?: PlazaZoneId | null;
+  readonly archetypeId?: PlazaAvatarArchetypeId;
+  readonly headline?: string;
+  readonly onChangeArchetype?: (id: PlazaAvatarArchetypeId) => void;
+  readonly onApplyHeadline?: (headline: string) => void;
   readonly onSubmit: PlazaData["setSelf"];
   readonly onLeave: PlazaData["leavePlaza"];
 }
@@ -54,7 +60,20 @@ export function PlazaPresenceSheet(props: PlazaPresenceSheetProps) {
   return <PresenceDialog {...props} />;
 }
 
-function PresenceDialog({ onClose, actor, self, liveness, primaryId, initialZone, onSubmit, onLeave }: PlazaPresenceSheetProps) {
+function PresenceDialog({
+  onClose,
+  actor,
+  self,
+  liveness,
+  primaryId,
+  initialZone,
+  archetypeId,
+  headline = "",
+  onChangeArchetype,
+  onApplyHeadline,
+  onSubmit,
+  onLeave,
+}: PlazaPresenceSheetProps) {
   const { pc, pair, krw, roleLabel, toolLabel } = usePlazaCopy();
   const bt = (ko: string, en: string) => pair({ ko, en });
   const titleId = useId();
@@ -64,9 +83,14 @@ function PresenceDialog({ onClose, actor, self, liveness, primaryId, initialZone
   const [availability, setAvailability] = useState<PlazaAvailability>(self.availability ?? "now");
   const [tools, setTools] = useState<readonly WebtoonProductionTool[]>(self.tools.slice(0, PLAZA_SELF_MAX_TOOLS));
   const [rate, setRate] = useState<number>(self.cutRateKrw !== undefined && self.cutRateKrw > 0 ? self.cutRateKrw : DEFAULT_RATE);
+  const [selectedArchetype, setSelectedArchetype] = useState<PlazaAvatarArchetypeId>(() =>
+    resolveArchetypeForRole(self.roleCode, archetypeId),
+  );
+  const [signDraft, setSignDraft] = useState<string>(headline);
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
   const isGuest = !actor.userId;
+  const hasStudioCustomizer = Boolean(onChangeArchetype);
   const name = actor.displayName || (actor.userId ? pc("self.fallbackName", { id: actor.userId.slice(0, 4) }) : "");
 
   useEffect(() => {
@@ -123,6 +147,8 @@ function PresenceDialog({ onClose, actor, self, liveness, primaryId, initialZone
     setBusy(true);
     let failed = false;
     try {
+      onChangeArchetype?.(selectedArchetype);
+      onApplyHeadline?.(signDraft);
       await onSubmit({ roleCode, availability, tools, cutRateKrw: Math.round(rate) });
     } catch {
       failed = true;
@@ -177,9 +203,23 @@ function PresenceDialog({ onClose, actor, self, liveness, primaryId, initialZone
         ) : (
           <div className="flex flex-col gap-5 px-4 py-4">
             <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas p-3" data-plaza-self-preview="">
-              <PlazaPersonGlyph roleCode={roleCode} availability={availability} size={28} />
-              <div className="flex min-w-0 flex-col text-sm">
+              {hasStudioCustomizer ? (
+                <PlazaAvatarFigure
+                  archetypeId={selectedArchetype}
+                  availability={availability}
+                  kind="me"
+                  size={48}
+                />
+              ) : (
+                <PlazaPersonGlyph roleCode={roleCode} availability={availability} size={28} />
+              )}
+              <div className="flex min-w-0 flex-1 flex-col text-sm">
                 <span className="truncate font-semibold text-fg" data-user-content="">{name}</span>
+                {signDraft.trim() ? (
+                  <span className="truncate text-xs font-medium text-accent" data-user-content="">
+                    {signDraft.trim()}
+                  </span>
+                ) : null}
                 <span className="text-xs text-fg-2 [word-break:keep-all]">
                   {[roleCode ? roleLabel(roleCode) : null, pc(availabilityCopyKey(availability)), tools.map(toolLabel).join(", ") || null,
                     rate >= PLAZA_SELF_MIN_RATE ? pc("card.rate", { amount: krw(rate) }) : null]
@@ -188,6 +228,45 @@ function PresenceDialog({ onClose, actor, self, liveness, primaryId, initialZone
                 </span>
               </div>
             </div>
+
+            {hasStudioCustomizer ? (
+              <div className="flex flex-col gap-3 rounded-lg border border-line bg-canvas p-3">
+                <fieldset className="flex flex-col gap-1.5">
+                  <legend className="mb-1.5 text-xs font-semibold text-fg">{pc("avatar.pick")}</legend>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {PLAZA_AVATAR_ARCHETYPES.map((arch) => {
+                      const active = selectedArchetype === arch.id;
+                      return (
+                        <button
+                          key={arch.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setSelectedArchetype(arch.id)}
+                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs ${active ? "border-accent bg-accent-soft font-semibold text-fg" : "border-line text-fg-2 hover:border-line-strong hover:text-fg"}`}
+                        >
+                          <PlazaAvatarFigure archetypeId={arch.id} size={24} />
+                          <span className="truncate">{pc(arch.copyKey)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor={`${titleId}-signboard`} className="text-xs font-semibold text-fg">
+                    {pc("hud.signboard")}
+                  </label>
+                  <input
+                    id={`${titleId}-signboard`}
+                    type="text"
+                    maxLength={48}
+                    value={signDraft}
+                    placeholder={pc("hud.signboardPh")}
+                    onChange={(event) => setSignDraft(event.target.value)}
+                    className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg placeholder:text-fg-3 focus-visible:outline-2 focus-visible:outline-accent"
+                  />
+                </div>
+              </div>
+            ) : null}
 
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-semibold text-fg">{pc("compose.role")}</legend>
