@@ -31,6 +31,7 @@ import {
   lastNMonths,
   monthRange,
   previousPeriod,
+  type MonthlyRevenue,
   type RevenueSourceId,
 } from "../models/revenue-model";
 import { buildCreatorRevenueCsv } from "../models/creator-revenue-csv";

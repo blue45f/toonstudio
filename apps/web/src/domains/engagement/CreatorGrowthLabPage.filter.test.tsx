@@ -28,11 +28,13 @@ function makeExperiment(
       {
         id: `${id}-a`,
         label: "A안",
+        note: "",
         metrics: { impressions: 120, opens: 45, starts: 30, completes: 20, subscribes: 8 },
       },
       {
         id: `${id}-b`,
         label: "B안",
+        note: "",
         metrics: { impressions: 120, opens: 62, starts: 40, completes: 29, subscribes: 14 },
       },
     ],

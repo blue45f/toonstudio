@@ -78,7 +78,7 @@ describe("Lettering · MTPE Review · Publishing Preflight × Korean Editorial G
       },
     ];
 
-    const onSaveDrafts = vi.fn(() => ({ applied: [], conflicts: [], changedPageIds: [] }));
+    const onSaveDrafts = vi.fn(() => ({ pages, applied: [], conflicts: [], changedPageIds: [] }));
     render(
       <StudioStoryEditorSurface
         pages={pages}
