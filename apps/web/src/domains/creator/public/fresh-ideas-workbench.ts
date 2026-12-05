@@ -70,3 +70,10 @@ export {
   type MeetingSyncTypeId,
   type MeetingTimeHorizonId,
 } from "../fresh-ideas/fresh-ideas-meeting-prep-engine";
+export {
+  buildLivingSpecThirtySecBrief,
+  buildReviewSessionThirtySecBrief,
+  type LivingSpecThirtySecBrief,
+  type ReviewSessionThirtySecBrief,
+  type SurfaceGlanceCard,
+} from "../fresh-ideas/studio-surface-meeting-brief-bridge";

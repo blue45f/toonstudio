@@ -60,6 +60,7 @@ import {
   StudioReviewRoleAndPinBoard,
 } from "./StudioReviewCutPinAndHistorySection";
 import { StudioReviewResubmitSection } from "./StudioReviewResubmitSection";
+import { StudioReviewThirtySecBriefCard } from "./StudioReviewThirtySecBriefCard";
 import {
   ReviewStat,
   ReviewThreadCard,
@@ -533,6 +534,10 @@ export function StudioReviewPanel({
         ) : null}
       </div>
 
+      <StudioReviewThirtySecBriefCard
+        session={session} activeRole={activeRole} locale={locale}
+        onSelectCut={(nextCutId) => { setSelectedCutId(nextCutId); const nextPin = { cutId: nextCutId, xPercent: pinCoordinate.xPercent, yPercent: pinCoordinate.yPercent }; setPinCoordinate(nextPin); setTargetId(formatCutPinTargetId(nextPin)); }}
+      />
       <StudioReviewResubmitSection
         session={session}
         selectedCutId={selectedCutId}

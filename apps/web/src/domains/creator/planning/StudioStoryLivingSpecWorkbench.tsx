@@ -13,6 +13,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type
 
 import { cn } from "@/shared/lib/utils";
 import { StudioAiProposalDiffGate } from "./StudioAiProposalDiffGate";
+import { StudioLivingSpecMeetingBriefPanel } from "./StudioLivingSpecMeetingBriefPanel";
 import { StudioSixPerspectiveReviewDrawer } from "./StudioSixPerspectiveReviewDrawer";
 import { StudioStoryThreeViewWorkspace } from "./StudioStoryThreeViewWorkspace";
 import type { StudioProjectPlanningState } from "./studio-planning-store";
@@ -80,7 +81,7 @@ export interface StudioStoryLivingSpecWorkbenchProps {
   readonly selectedEpisodeId?: string | null;
 }
 
-type WorkbenchTabId = "synced-3view" | "living-spec" | "proposal-gate" | "review-drawer" | "plotr-atelier";
+type WorkbenchTabId = "synced-3view" | "living-spec" | "proposal-gate" | "review-drawer" | "meeting-brief" | "plotr-atelier";
 
 const EXPANDED_TOOL_COMMIT_EVENT = "toonstudio:expanded-tool-commit";
 const LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
@@ -91,6 +92,7 @@ const TAB_ITEMS: readonly { readonly id: WorkbenchTabId; readonly labelKo: strin
   { id: "living-spec", labelKo: "리빙 스펙 뷰" },
   { id: "proposal-gate", labelKo: "AI 제안 Diff 게이트" },
   { id: "review-drawer", labelKo: "6관점 증분 검수" },
+  { id: "meeting-brief", labelKo: "30초 회의 브리프" },
   { id: "plotr-atelier", labelKo: "대본·컷 아틀리에" },
 ]);
 
@@ -347,7 +349,7 @@ export function StudioStoryLivingSpecWorkbench({
         <div role="tablist" aria-label="스토리 리빙 스펙 영역 전환" className="flex flex-wrap gap-1.5">
           {TAB_ITEMS.map((tab) => {
             const active = activeTab === tab.id;
-            const badge = tab.id === "proposal-gate" ? pendingProposalCount : tab.id === "review-drawer" ? openReviewCount : tab.id === "synced-3view" ? cutNodes.length : null;
+            const badge = tab.id === "proposal-gate" ? pendingProposalCount : tab.id === "review-drawer" ? openReviewCount : tab.id === "meeting-brief" ? pendingProposalCount + staleCutCount + openReviewCount : tab.id === "synced-3view" ? cutNodes.length : null;
             return (
               <button
                 key={tab.id} type="button" role="tab" aria-selected={active} data-testid={`living-spec-tab-${tab.id}`}
@@ -604,6 +606,20 @@ export function StudioStoryLivingSpecWorkbench({
             onJumpToNode={(nodeKey) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) })); setActiveTab("synced-3view"); }}
           />
         </div>
+      ) : null}
+
+      {activeTab === "meeting-brief" ? (
+        <StudioLivingSpecMeetingBriefPanel
+          state={state}
+          seasonTitleKo={planning.season.title}
+          onJumpToNode={(nodeKey) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) })); setActiveTab("synced-3view"); }}
+          onSendDecisionsToProposalGate={(decisions) => {
+            persistRecord((prev, now) => ({ ...prev, state: convertConfirmedDecisionsToProposals(prev.state, decisions, now) }));
+            setActiveTab("proposal-gate");
+            setNoticeKo("30초 회의 브리프 확정 안건을 AI 제안 Diff 게이트에 등록했어요.");
+          }}
+          onNotify={setNoticeKo}
+        />
       ) : null}
 
       {activeTab === "plotr-atelier" ? (
