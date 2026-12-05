@@ -100,13 +100,12 @@ function scoreSearchToken(
   }
   const synonyms = MANUAL_TOKEN_SYNONYMS[token];
   if (!synonyms) return 0;
-  let best = 0;
+  let total = 0;
   for (const synonym of synonyms) {
     if (!entry.text.includes(synonym)) continue;
-    const candidate = (entry.title.includes(synonym) ? 6 : 0) + (entry.keywords.includes(synonym) ? 3 : 1);
-    if (candidate > best) best = candidate;
+    total += (entry.title.includes(synonym) ? 6 : 0) + (entry.keywords.includes(synonym) ? 3 : 1);
   }
-  return best;
+  return total;
 }
 
 /** Literal token matching only: user input is never compiled into a regular expression. */

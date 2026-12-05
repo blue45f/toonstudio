@@ -24,7 +24,7 @@ describe("StudioProjectLibraryResumeCard 3D 틸트 표지 및 도메인 안료 �
     const project = createStudioProject(window.localStorage, {
       id: "proj-cuttoon-1",
       title: "네 컷 산책 일기",
-      kind: "cuttoon",
+      kind: "webtoon",
       createdAt: "2026-12-01T09:00:00.000Z",
     });
     const profile = createDefaultStudioSaveProfile(project.id, { now: "2026-12-01T09:00:00.000Z" });
@@ -45,7 +45,7 @@ describe("StudioProjectLibraryResumeCard 3D 틸트 표지 및 도메인 안료 �
     );
 
     const region = screen.getByRole("region", { name: "최근 작업 빠른 이어하기" });
-    expect(region.getAttribute("data-project-kind")).toBe("cuttoon");
+    expect(region.getAttribute("data-project-kind")).toBe("webtoon");
 
     const tiltCover = container.querySelector("[data-studio-resume-tilt-cover='true']");
     expect(tiltCover).toBeTruthy();

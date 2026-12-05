@@ -43,7 +43,9 @@ describe("CutsStudioPage 뷰어 딥링크 회차 자동 선택·필터링·SSML 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
-    expect(String(writeText.mock.calls[0]?.[0])).toContain("<speak>");
+    const copiedSsml = String(writeText.mock.calls[0]?.[0]);
+    expect(copiedSsml).toContain("<speak");
+    expect(copiedSsml).toContain("</speak>");
     expect(copySsmlBtn.textContent).toContain("대본 복사됨");
   });
 

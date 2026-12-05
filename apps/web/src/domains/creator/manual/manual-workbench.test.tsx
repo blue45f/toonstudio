@@ -57,10 +57,10 @@ describe("Manual interactive workbench & bidirectional return flow", () => {
 
   it("preserves studio workspace return context across manual navigation while rejecting self-loops", () => {
     const incoming = resolveManualIncomingReturnContext(
-      "?returnTo=%2Fstudio%2Fwork%2Fep01&intent=manual-deep-link&stageId=draw",
+      "?returnTo=%2Fstudio%2Fwork%2Fep01&intent=manual-deep-link&stageId=art",
     );
     expect(incoming?.returnTo).toBe("/studio/work/ep01");
-    expect(incoming?.stageId).toBe("draw");
+    expect(incoming?.stageId).toBe("art");
 
     expect(
       resolveManualIncomingReturnContext(
@@ -144,7 +144,7 @@ describe("Manual interactive workbench & bidirectional return flow", () => {
       <MemoryRouter
         initialEntries={["/publish?returnTo=%2Fstudio%2Fmanual%2Fexport&intent=manual-deep-link"]}
       >
-        <PublishSurfaceGuide surface="integrations" />
+        <PublishSurfaceGuide surface="serial" />
       </MemoryRouter>,
     );
 
