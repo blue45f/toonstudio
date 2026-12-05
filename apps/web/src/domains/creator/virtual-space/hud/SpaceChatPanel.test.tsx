@@ -111,4 +111,46 @@ describe("SpaceChatPanel", () => {
     expect(csv).toContain('"안녕하세요!"');
     expect(props.onTyping).toHaveBeenCalled();
   });
+  it("공정 호출 태그 칩 삽입, 한글 조합 중 Esc 보호, 채팅 내 컷·공정 감지 방 이동 및 인계 등록을 지원한다", () => {
+    const onJumpToStageRoom = vi.fn();
+    const onCaptureCutHandoff = vi.fn();
+    const cutMessages: StudioVirtualSpaceChatMessage[] = [
+      {
+        id: "m-cut",
+        sessionId: "peer-2",
+        displayName: "박선화",
+        scope: "all",
+        text: "[긴급] EP.08 #18컷 선화 → 채색 밑색 부탁드려요",
+        at: 10,
+        self: false,
+      },
+    ];
+    const { props } = renderPanel({
+      messages: cutMessages,
+      open: true,
+      onJumpToStageRoom,
+      onCaptureCutHandoff,
+    });
+
+    const input = screen.getByRole("textbox", { name: "채팅 입력" }) as HTMLInputElement;
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+    expect(props.onOpenChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("chat-stage-tag-color"));
+    expect(input.value).toBe("[채색] ");
+    expect(screen.getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByTestId("chat-jump-room-m-cut"));
+    expect(onJumpToStageRoom).toHaveBeenCalledWith("hq-color-lab");
+
+    fireEvent.click(screen.getByTestId("chat-capture-handoff-m-cut"));
+    expect(onCaptureCutHandoff).toHaveBeenCalledOnce();
+    expect(onCaptureCutHandoff.mock.calls[0]?.[0]).toMatchObject({
+      episodeLabel: "EP.08",
+      cutLabel: "#18컷",
+      fromStage: "line",
+      toStage: "color",
+      urgent: true,
+    });
+  });
 });

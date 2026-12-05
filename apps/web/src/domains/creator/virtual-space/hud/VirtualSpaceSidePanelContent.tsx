@@ -401,7 +401,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
             onCreateHandoff={yjsSpace.createCutHandoff}
             onAcceptHandoff={yjsSpace.acceptCutHandoff}
             onAdvanceHandoff={yjsSpace.advanceCutHandoff}
-            onRemoveHandoff={yjsSpace.removeCutHandoff}
+            onRemoveHandoff={yjsSpace.removeCutHandoff} onClearCompleted={yjsSpace.clearCompletedCutHandoffs}
             onToggleReviewPin={yjsSpace.toggleReviewPinResolved}
             onMoveToRoom={(roomId) => moveToRoomOrPlace(roomId)}
             onShareToChat={!personal && onBroadcastChat ? (msg) => { onBroadcastChat(msg); notify("전체 채팅에 컷 인계 알림을 보냈어요."); } : undefined}

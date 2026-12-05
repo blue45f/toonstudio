@@ -2715,3 +2715,11 @@ button.space-location__pulse:hover {
     max-width: min(100%, calc(100vw - 24px));
   }
 }
+
+.space-chat__intent-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+}

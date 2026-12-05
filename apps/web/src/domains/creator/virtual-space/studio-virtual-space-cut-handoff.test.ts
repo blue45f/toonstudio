@@ -8,6 +8,8 @@ import {
   advanceSpaceCutHandoffItem,
   createSpaceCutHandoffItem,
   findBottleneckCutStage,
+  filterSpaceCutHandoffsByQuery,
+  formatSpaceCutEpisodeBriefMarkdown,
   formatSpaceCutHandoffSummary,
   isSpaceCutAssignedToMember,
   nextSpaceCutHandoffStage,
@@ -176,5 +178,21 @@ describe("studio-virtual-space-cut-handoff", () => {
     expect(formatSpaceCutHandoffSummary(urgentWithDetails)).toBe(
       "[긴급 인계] EP.12 #18컷 · 선화 → 채색 (담당: 채색팀) — 역광 레이어 분리 완료",
     );
+  });
+  it("filters cut handoffs by multi-token query and formats episode markdown briefing", () => {
+    const items: readonly SpaceCutHandoffItem[] = [
+      mustCreateItem({ id: "q-1", episodeLabel: "EP.12", cutLabel: "18", fromStage: "line", toStage: "color", assigneeName: "최채색", note: "역광 분리", urgent: true }),
+      mustCreateItem({ id: "q-2", episodeLabel: "EP.12", cutLabel: "25", fromStage: "bg3d", toStage: "lettering", assigneeName: "한식자", note: "말풍선 위치" }),
+      mustCreateItem({ id: "q-3", episodeLabel: "EP.12", cutLabel: "30", fromStage: "review", toStage: "done" }),
+    ];
+
+    expect(filterSpaceCutHandoffsByQuery(items, "18 채색").map((i) => i.id)).toEqual(["q-1"]);
+    expect(filterSpaceCutHandoffsByQuery(items, "한식자 말풍선").map((i) => i.id)).toEqual(["q-2"]);
+    expect(filterSpaceCutHandoffsByQuery(items, "   ")).toHaveLength(3);
+
+    const md = formatSpaceCutEpisodeBriefMarkdown(items, 2, "ko");
+    expect(md).toContain("### 웹툰 컷 공정 인계 브리핑");
+    expect(md).toContain("진행·대기: 2건 · 완료: 1건 · 미해결 검수 핀: 2건");
+    expect(md).toContain("[긴급] EP.12 #18컷 · 선화 → 채색 (담당: 최채색) — 역광 분리");
   });
 });

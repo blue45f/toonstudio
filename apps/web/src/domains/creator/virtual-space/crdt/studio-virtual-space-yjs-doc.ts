@@ -471,6 +471,18 @@ export function useVirtualSpaceYjsDoc(input: {
     doc.transact(() => { map.delete(id); }, "local");
   }, [input.canEdit]);
 
+  const clearCompletedCutHandoffs = useCallback(() => {
+    if (!input.canEdit) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const map = doc.getMap<SpaceCutHandoffItem>("cutHandoffs");
+    doc.transact(() => {
+      for (const [key, item] of map.entries()) {
+        if (item.status === "done") map.delete(key);
+      }
+    }, "local");
+  }, [input.canEdit]);
+
   const addBulletin = useCallback((title: string, body: string) => {
     if (!input.canEdit || !title.trim()) return;
     const doc = docRef.current;
@@ -578,6 +590,7 @@ export function useVirtualSpaceYjsDoc(input: {
     acceptCutHandoff,
     advanceCutHandoff,
     removeCutHandoff,
+    clearCompletedCutHandoffs,
     addReviewPin,
     toggleReviewPinResolved,
     addBulletin,
