@@ -8,7 +8,9 @@ import {
   rotateSelection,
   selectionCentroidNorm,
   MIN_SELECTION_SUBPATH_AREA,
+  type MaskImageSource,
   type PixelSelection,
+  type SelectionCanvasFactory,
   type SelectionSubpath,
 } from "../studio-selection-tools";
 
@@ -66,4 +68,54 @@ export function scaleSelectionAlongFrame(
   const turned = rotateSelection(sel, -angle, { aspect });
   const scaled = turned ? scaleAxisAligned(turned, sx, sy, aspect) : null;
   return scaled ? rotateSelection(scaled, angle, { aspect }) : null;
+}
+
+/**
+ * 선택으로 오린 그림을 상자 각도의 가로·세로로 늘려 원본 위에 다시 그린다.
+ * 알파는 마스크로 남기고, 상자 밖은 지운 뒤 변형본을 얹는다.
+ */
+export function applySelectionFrameScaleToCanvas(
+  source: MaskImageSource,
+  width: number,
+  height: number,
+  mask: MaskImageSource,
+  scaleX: number,
+  scaleY: number,
+  angleDeg: number,
+  createCanvas: SelectionCanvasFactory,
+  boundsPx?: { x: number; y: number; w: number; h: number },
+): (MaskImageSource & { width: number; height: number }) | null {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  const sx = Number.isFinite(scaleX) ? Math.min(8, Math.max(0.05, scaleX)) : 1;
+  const sy = Number.isFinite(scaleY) ? Math.min(8, Math.max(0.05, scaleY)) : 1;
+  if (sx === 1 && sy === 1) return null;
+  const piece = createCanvas(width, height);
+  const out = createCanvas(width, height);
+  if (!piece || !out) return null;
+  const ctx = out.ctx;
+  if (!ctx.save || !ctx.restore || !ctx.translate || !ctx.rotate || !ctx.scale) return null;
+  piece.ctx.drawImage(source, 0, 0);
+  piece.ctx.globalCompositeOperation = "destination-in";
+  piece.ctx.drawImage(mask, 0, 0);
+  piece.ctx.globalCompositeOperation = "source-over";
+  ctx.drawImage(source, 0, 0);
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.drawImage(mask, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  let cx = width / 2;
+  let cy = height / 2;
+  if (boundsPx && boundsPx.w > 0 && boundsPx.h > 0) {
+    cx = boundsPx.x + boundsPx.w / 2;
+    cy = boundsPx.y + boundsPx.h / 2;
+  }
+  const angle = ((Number.isFinite(angleDeg) ? angleDeg : 0) * Math.PI) / 180;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.scale(sx, sy);
+  ctx.rotate(-angle);
+  ctx.translate(-cx, -cy);
+  ctx.drawImage(piece.canvas, 0, 0);
+  ctx.restore();
+  return out.canvas;
 }

@@ -23,7 +23,6 @@ import {
 } from "./studio-selection-tools";
 import { StudioGapRepairPenControl } from "./selection/StudioGapRepairPenControl";
 import { StudioSelectionFrameScale } from "./selection/StudioSelectionFrameScale";
-import { scaleSelectionAlongFrame } from "./selection/studio-selection-frame-scale";
 import { useStudioSelectionBorderDraw } from "./selection/useStudioSelectionBorderDraw";
 import { StudioBgRemoveButton } from "./StudioBgRemoveButton";
 import { StudioRasterVectorizeButton } from "./StudioRasterVectorizeButton";
@@ -60,7 +59,7 @@ export function StudioInspectorSelectedImageTools({
     advancedFillReferenceLayerCount, advancedFillSettings, advancedFillColorDropView, advancedFillStatus,
     advancedFillUnsupportedReason, advancedFillVisibleRasterCount, aiColorizeBusy, aiColorizeError,
     aiColorizeExtras, aiColorizePrompt, aiSettings, applyContentAwareFill, applyCropToSelectedImage,
-    applyPixelSelectionAdjust, applyPixelSelectionContentTransform, applyPuppetWarpToSelectedImage,
+    applyPixelSelectionAdjust, applyPixelSelectionContentTransform, applySelectionFrameScale, applyPuppetWarpToSelectedImage,
     autoColorCanvasSeedHit, autoColorCanvasSeedHits, autoColorScribbleCanvasArmed,
     clearHealCloneSource, clearPolyLassoDraft, color, colorRangeFuzziness, colorRangePickActive,
     colorRangePreviewEnabled, colorRangeSamples, commit, commitPixelSelectionState, commitQuickMask,
@@ -392,10 +391,7 @@ export function StudioInspectorSelectedImageTools({
                           <StudioGapRepairPenControl active={Boolean(model.gapRepairPenActive)} disabled={pixelBusy || inspectorInteractionPolicy.selection.disabled}
                             radius={pixelBrushRadius} onRadiusChange={setPixelBrushRadius} onToggle={() => activatePixelSelectionToolFromInspector("brush", "gap-repair")} />
                         )}
-                        <StudioSelectionFrameScale disabled={pixelBusy || inspectorInteractionPolicy.selection.disabled} onScaleAlong={(scaleX, scaleY, angle) => {
-                          const aspect = selected.width > 0 ? selected.height / selected.width : 1;
-                          commitPixelSelectionState((selection) => scaleSelectionAlongFrame(selection, scaleX, scaleY, angle, { aspect }) ?? selection, "transform");
-                        }} />
+                        <StudioSelectionFrameScale disabled={pixelBusy || inspectorInteractionPolicy.selection.disabled} onScaleAlong={(scaleX, scaleY, angle) => { void applySelectionFrameScale(scaleX, scaleY, angle); }} />
                         <StudioSelectionToolsPanel
                           selection={pixelSel}
                           activeTool={model.gapRepairPenActive || pixelTool === "wand" || pixelTool === "quick-select" ? null : pixelTool}

@@ -127,6 +127,7 @@ export interface StudioInspectorAsideHandlers {
   applyPageGrade: (grade: PageGrade) => void;
   applyPixelSelectionAdjust: (plan: SelectionAdjustPlan) => Promise<void>;
   applyPixelSelectionContentTransform: (transform: SelectionContentTransform) => Promise<void>;
+  applySelectionFrameScale: (scaleX: number, scaleY: number, angleDeg: number) => Promise<void>;
   applyPuppetWarpToSelectedImage: () => Promise<void>;
   applySavedBrush: (saved: StudioSavedBrush) => void;
   assignElementToGroup: (elId: string, groupId: string | undefined) => void;

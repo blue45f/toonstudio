@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addSelectionSubpath, rectSelectionPolygon, selectionBoundsNorm } from "../studio-selection-tools";
-import { scaleSelectionAlongFrame } from "./studio-selection-frame-scale";
+import { applySelectionFrameScaleToCanvas, scaleSelectionAlongFrame } from "./studio-selection-frame-scale";
 
 describe("scaleSelectionAlongFrame", () => {
   it("각도 0에서는 가로만 늘리고 세로는 유지한다", () => {
@@ -20,5 +20,36 @@ describe("scaleSelectionAlongFrame", () => {
     const after = selectionBoundsNorm(scaled)!;
     expect(after.h).toBeGreaterThan(before.h * 1.5);
     expect(after.w).toBeLessThan(before.w * 1.2);
+  });
+
+  it("그림은 상자 각도로 돌린 뒤 가로·세로를 따로 늘린다", () => {
+    const steps: string[] = [];
+    const ctx = {
+      globalCompositeOperation: "source-over",
+      drawImage() { steps.push("draw"); },
+      save() { steps.push("save"); },
+      restore() { steps.push("restore"); },
+      translate() { steps.push("translate"); },
+      rotate(angle: number) { steps.push(`rotate:${angle.toFixed(2)}`); },
+      scale(x: number, y: number) { steps.push(`scale:${x},${y}`); },
+    };
+    const canvas = { width: 4, height: 4 };
+    const result = applySelectionFrameScaleToCanvas(
+      canvas,
+      4,
+      4,
+      canvas,
+      1.5,
+      0.5,
+      90,
+      () => ({ canvas, ctx }),
+      { x: 0, y: 0, w: 4, h: 4 },
+    );
+    expect(result).toBe(canvas);
+    expect(steps).toContain("scale:1.5,0.5");
+    expect(steps.filter((step) => step.startsWith("rotate:"))).toEqual([
+      "rotate:1.57",
+      "rotate:-1.57",
+    ]);
   });
 });

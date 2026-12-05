@@ -953,6 +953,10 @@ import {
   type SelectionToolKind,
   type SelPoint,
 } from "./studio-selection-tools";
+import {
+  applySelectionFrameScaleToCanvas,
+  scaleSelectionAlongFrame,
+} from "./selection/studio-selection-frame-scale";
 import { studioMagneticLassoFieldKey, type StudioMagneticLassoFieldState } from "./studio-magnetic-lasso-authority";
 import type {
   StudioServerAiProviderPreference,
@@ -16012,6 +16016,57 @@ const puppetWarpArmed =
     }
   }
 
+  async function applySelectionFrameScale(scaleX: number, scaleY: number, angleDeg: number) {
+    if (pixelBusy || (scaleX === 1 && scaleY === 1)) return;
+    if (selected?.type !== "image" || !pixelSel || !isSelectionUsable(pixelSel)) return;
+    const target = selected;
+    const mutationTicket = captureStudioMutationTicket();
+    if (activeSurfaceReviewLocked || isEffectivelyLocked(target, groups)) return;
+    const sel = pixelSel;
+    setPixelBusy(true);
+    try {
+      const { runStudioPixelEditBakePipeline } = await import("./studio-pixel-edit-async");
+      const img = await loadStudioPixelEditImage(target.src);
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const featherScale = target.width > 0 ? w / target.width : 1;
+      const maskPlan = buildSelectionMaskPlan(sel, w, h, {
+        featherScale,
+        flipX: target.flipped,
+        flipY: target.flippedY,
+      });
+      if (!maskPlan) return;
+      const boundsN = selectionBoundsNorm(sel);
+      const boundsPx = boundsN
+        ? { x: boundsN.x * w, y: boundsN.y * h, w: boundsN.w * w, h: boundsN.h * h }
+        : undefined;
+      const src = await runStudioPixelEditBakePipeline({
+        rasterize: () => rasterizeSelectionMask(maskPlan, createStudioPixelEditCanvas),
+        apply: (mask) => applySelectionFrameScaleToCanvas(
+          img, w, h, mask, scaleX, scaleY, angleDeg, createStudioPixelEditCanvas, boundsPx,
+        ),
+        encode: (out) => encodeStudioPixelEditResultPng(out as HTMLCanvasElement),
+        yieldControl: yieldStudioPixelEditMainThread,
+      });
+      if (!src) return;
+      if (!canApplyStudioMutation(mutationTicket)) return;
+      if (isLatestLayerContentMutationLocked(target.id)) return;
+      if (!patchEl(target.id, { src } as Partial<El>)) return;
+      const aspect = target.width > 0 ? target.height / target.width : 1;
+      const nextSel = scaleSelectionAlongFrame(sel, scaleX, scaleY, angleDeg, { aspect });
+      if (nextSel) {
+        resetPixelSelectionHistoryState(target.id, nextSel);
+        pixelSelectionDocumentHistoryOwnsLatestEditRef.current = true;
+      }
+      setError(null);
+    } catch (err) {
+      console.error("Failed to scale selection along frame:", err);
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했어요."));
+    } finally {
+      setPixelBusy(false);
+    }
+  }
+
   // ── 콘텐츠 인식으로 채우기 — 선택 영역을 지우고 주변 텍스처 근사로 채워 원본 픽셀에 굽는다.
   // applyPixelSelectionAdjust와 동일한 구조(원본 자연 해상도로 마스크 래스터 → 합성 → data URL 교체)
   // 이되, studio-content-aware-fill.ts의 bakeContentAwareFillToCanvas를 호출한다. 선택 영역은
@@ -20631,7 +20686,7 @@ function clearSelectionForEdit() {
         onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill,
         extractPixelSelectionToLayer, applyCropToSelectedImage, applyDynamicsPreset,
         applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust,
-        applyPixelSelectionContentTransform, applyPuppetWarpToSelectedImage, applySavedBrush,
+        applyPixelSelectionContentTransform, applySelectionFrameScale, applyPuppetWarpToSelectedImage, applySavedBrush,
         assignElementToGroup, changeInspectorLayout, clearHealCloneSource, clearPolyLassoDraft,
         commit, commitCoalesced, createEditableRasterCopyForInspector, deleteFilterMask,
         deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected,
