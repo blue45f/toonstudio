@@ -4,9 +4,14 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowLeft,
+  Check,
+  ChevronDown,
+  ChevronUp,
   Coffee,
+  Copy,
   Crown,
   DoorOpen,
+  Link2,
   Lock,
   Settings,
   ShieldCheck,
@@ -48,6 +53,8 @@ const SharePageButton = lazy(async () => {
   return { default: module.SharePageButton };
 });
 
+const COLLAPSED_RULE_LIMIT = 4;
+
 export function CafeDetailPage() {
   const { slug: rawSlug } = useParams();
   const [searchParams] = useSearchParams();
@@ -70,6 +77,10 @@ export function CafeDetailPage() {
   const [joinMessage, setJoinMessage] = useState("");
   const [inviteCode, setInviteCode] = useState(() => searchParams.get("invite") ?? "");
   const [refreshTick, setRefreshTick] = useState(0);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [inviteLinkCopied, setInviteLinkCopied] = useState(false);
+  const [rulesCopied, setRulesCopied] = useState(false);
+  const [rulesExpanded, setRulesExpanded] = useState(false);
 
   const shareable = cafe ? canShareCommunityCafe(cafe) : false;
   const sharePath = slug ? `/community/cafes/${encodeURIComponent(slug)}` : "/community/cafes";
@@ -169,6 +180,48 @@ export function CafeDetailPage() {
     setLeaveConfirmOpen(false);
   }
 
+  async function handleCopyCafeLink() {
+    if (!shareable) return;
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${sharePath}`);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      setLinkCopied(false);
+    }
+  }
+
+  async function handleCopyInviteLink() {
+    const trimmedInvite = inviteCode.trim();
+    if (!trimmedInvite) return;
+    try {
+      await navigator.clipboard?.writeText(
+        `${window.location.origin}${sharePath}?invite=${encodeURIComponent(trimmedInvite)}`,
+      );
+      setInviteLinkCopied(true);
+      window.setTimeout(() => setInviteLinkCopied(false), 1800);
+    } catch {
+      setInviteLinkCopied(false);
+    }
+  }
+
+  async function handleCopyRulesSummary() {
+    if (!cafe || cafe.rules.length === 0) return;
+    const summary = [
+      `[${cafe.name}]`,
+      ...cafe.rules.map((rule, index) =>
+        rule.description ? `${index + 1}. ${rule.title} — ${rule.description}` : `${index + 1}. ${rule.title}`,
+      ),
+    ].join("\n");
+    try {
+      await navigator.clipboard?.writeText(summary);
+      setRulesCopied(true);
+      window.setTimeout(() => setRulesCopied(false), 1800);
+    } catch {
+      setRulesCopied(false);
+    }
+  }
+
   if (loading && !cafe) {
     return <Container size="wide" className="py-10"><div className="skeleton h-40 rounded-3xl" /><div className="skeleton mt-6 h-72 rounded-3xl" /></Container>;
   }
@@ -206,6 +259,7 @@ export function CafeDetailPage() {
   const canPost = Boolean(cafe.viewerCanPost);
   const requiresInvite = cafe.joinPolicy === "invite";
   const requiresApproval = cafe.joinPolicy === "approval";
+  const visibleRules = rulesExpanded ? cafe.rules : cafe.rules.slice(0, COLLAPSED_RULE_LIMIT);
   const composeLock = canPost
     ? null
     : {
@@ -221,8 +275,8 @@ export function CafeDetailPage() {
   return (
     <Container size="wide" className="relative py-8 lg:py-10">
       <nav aria-label={translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "이동 경로")} className="mb-5 flex flex-wrap items-center gap-2 text-xs text-fg-3">
-        <Link href="/community" className="hover:text-fg">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티")}</Link><span aria-hidden>/</span>
-        <Link href="/community/cafes" className="hover:text-fg">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "회원 커뮤니티")}</Link><span aria-hidden>/</span>
+        <Link href="/community" className="inline-flex min-h-11 items-center hover:text-fg">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티")}</Link><span aria-hidden>/</span>
+        <Link href="/community/cafes" className="inline-flex min-h-11 items-center hover:text-fg">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "회원 커뮤니티")}</Link><span aria-hidden>/</span>
         <span className="text-fg-2">{cafe.name}</span>
       </nav>
 
@@ -244,13 +298,38 @@ export function CafeDetailPage() {
             <p className="eyebrow flex items-center gap-1.5 text-accent"><Coffee size={14} />{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_KIND_LABELS[cafe.kind])}</p>
             <h1 className="mt-2 flex flex-wrap items-center gap-2 text-[clamp(1.4rem,6vw,1.5rem)] font-bold tracking-tight sm:text-3xl">
               {cafe.name}
-              <span className="rounded-full border border-line bg-canvas/45 px-2 py-0.5 text-xs font-medium text-fg-3">{cafe.genre || translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "자유")}</span>
+              {cafe.genre ? (
+                <Link
+                  href={`/community/cafes?genre=${encodeURIComponent(cafe.genre)}`}
+                  data-testid="cafe-genre-filter-link"
+                  className="inline-flex min-h-11 items-center rounded-full border border-line bg-canvas/45 px-3 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-accent"
+                >
+                  {cafe.genre}
+                </Link>
+              ) : (
+                <span className="rounded-full border border-line bg-canvas/45 px-2 py-0.5 text-xs font-medium text-fg-3">
+                  {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "자유")}
+                </span>
+              )}
               {cafe.visibility === "private" && <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-xs text-fg-3"><Lock size={10} />{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "비공개")}</span>}
               {cafe.status === "archived" && <span className="rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs text-warn">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "보관됨")}</span>}
               {isOwner && <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent"><Crown size={11} />{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "소유자")}</span>}
             </h1>
             <p className="mt-2 max-w-2xl whitespace-pre-wrap text-sm leading-relaxed text-fg-2">{cafe.description}</p>
-            {cafe.tags.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{cafe.tags.map((tag) => <span key={tag} className="rounded-full bg-canvas/70 px-2 py-0.5 text-xs text-fg-3">#{tag}</span>)}</div>}
+            {cafe.tags.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {cafe.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/community/cafes?q=${encodeURIComponent(tag)}`}
+                    data-testid={`cafe-tag-link-${tag}`}
+                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-canvas/70 px-3 py-1 text-xs text-fg-2 transition-colors hover:border-accent/45 hover:text-accent"
+                  >
+                    #{tag}
+                  </Link>
+                ))}
+              </div>
+            )}
             <p className="mt-3 text-xs text-fg-3">
               {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_VISIBILITY_LABELS[cafe.visibility])} · {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_JOIN_POLICY_LABELS[cafe.joinPolicy])} · {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", COMMUNITY_CAFE_POSTING_POLICY_LABELS[cafe.postingPolicy])}
             </p>
@@ -259,16 +338,42 @@ export function CafeDetailPage() {
 
           <div className="w-full max-w-xs space-y-2 sm:w-auto">
             {shareable && (
-              <Suspense fallback={null}>
-                <SharePageButton
-                  path={sharePath}
-                  text={cafe.name}
-                  description={shareDescription}
-                  label={translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 공유")}
-                  actionLabel={translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 보기")}
-                  className="w-full justify-center rounded-lg"
-                />
-              </Suspense>
+              <>
+                <Suspense fallback={null}>
+                  <SharePageButton
+                    path={sharePath}
+                    text={cafe.name}
+                    description={shareDescription}
+                    label={translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 공유")}
+                    actionLabel={translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 보기")}
+                    className="w-full justify-center rounded-lg"
+                  />
+                </Suspense>
+                <button
+                  type="button"
+                  data-testid="cafe-copy-link-btn"
+                  onClick={() => void handleCopyCafeLink()}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-canvas/55 px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
+                >
+                  {linkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+                  {linkCopied
+                    ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "링크 복사됨")
+                    : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 주소 복사")}
+                </button>
+              </>
+            )}
+            {(shareable || canManage) && inviteCode.trim().length > 0 && (
+              <button
+                type="button"
+                data-testid="cafe-copy-invite-link-btn"
+                onClick={() => void handleCopyInviteLink()}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/60 px-3 py-2 text-xs font-semibold text-accent"
+              >
+                {inviteLinkCopied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+                {inviteLinkCopied
+                  ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "초대 링크 복사됨")
+                  : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "초대 코드 링크 복사")}
+              </button>
             )}
             {canManage && (
               <Link href={formatI18nTemplate(translateCurrentStaticSourceText("domains.community.CafeDetailPage", "en", "/community/cafes/{v0}/manage"), { v0: String(encodeURIComponent(cafe.slug)) })} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent"><Settings size={14} />{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "운영 관리")}</Link>
@@ -300,9 +405,42 @@ export function CafeDetailPage() {
 
       {cafe.rules.length > 0 && (
         <section className="mt-5 rounded-2xl border border-line bg-card/60 p-4" aria-labelledby="community-rules-title">
-          <h2 id="community-rules-title" className="inline-flex items-center gap-1.5 text-sm font-semibold"><ShieldCheck size={15} className="text-accent" />{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 규칙")}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="community-rules-title" className="inline-flex items-center gap-1.5 text-sm font-semibold">
+              <ShieldCheck size={15} className="text-accent" />
+              {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 규칙")}
+              <span className="numeral text-xs font-normal text-fg-3">({cafe.rules.length})</span>
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="cafe-rules-copy-btn"
+                onClick={() => void handleCopyRulesSummary()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-canvas/50 px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
+              >
+                {rulesCopied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+                {rulesCopied
+                  ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "규칙 복사됨")
+                  : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "규칙 요약 복사")}
+              </button>
+              {cafe.rules.length > COLLAPSED_RULE_LIMIT && (
+                <button
+                  type="button"
+                  data-testid="cafe-rules-toggle-btn"
+                  aria-expanded={rulesExpanded}
+                  onClick={() => setRulesExpanded((prev) => !prev)}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-canvas/50 px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
+                >
+                  {rulesExpanded ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
+                  {rulesExpanded
+                    ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "규칙 접기")
+                    : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "전체 규칙 펼치기")}
+                </button>
+              )}
+            </div>
+          </div>
           <ol className="mt-3 grid gap-2 sm:grid-cols-2">
-            {cafe.rules.map((rule, index) => <li key={rule.id} className="rounded-xl border border-line bg-canvas/40 p-3"><p className="text-xs font-semibold text-fg">{index + 1}. {rule.title}</p>{rule.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg-3">{rule.description}</p>}</li>)}
+            {visibleRules.map((rule, index) => <li key={rule.id} className="rounded-xl border border-line bg-canvas/40 p-3"><p className="text-xs font-semibold text-fg">{index + 1}. {rule.title}</p>{rule.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg-3">{rule.description}</p>}</li>)}
           </ol>
         </section>
       )}
