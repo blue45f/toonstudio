@@ -1,6 +1,6 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from "react";
-import { ArrowRight, Compass, UsersRound } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, Check, Compass, Copy, Link2, UsersRound } from "lucide-react";
+import { useParams, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
@@ -74,10 +74,6 @@ interface PencafeFeedBoundaryState {
   hasError: boolean;
 }
 
-/**
- * 페이지 레벨 에러 경계. FanCafePanel 내부의 로딩/에러 처리를 보완해
- * 렌더 크래시나 지연 로드 실패 시에도 페이지가 빈 화면이 되지 않게 한다.
- */
 class PencafeFeedBoundary extends Component<PencafeFeedBoundaryProps, PencafeFeedBoundaryState> {
   state: PencafeFeedBoundaryState = { hasError: false };
 
@@ -174,6 +170,14 @@ const LIVE_MODE_OPTIONS: readonly {
   },
 ];
 
+function parseFandomTier(raw: string | null): FandomTierId {
+  return raw === "verified-binge-fan" || raw === "patron-inner-circle" ? raw : "rookie-reader";
+}
+
+function parseLiveMode(raw: string | null): LiveModeId {
+  return raw === "live-sketch-ama" || raw === "goods-group-order" ? raw : "episode-watch-party";
+}
+
 export function PencafePage() {
   useBilingualI18nRevision();
   const t = useT();
@@ -182,9 +186,44 @@ export function PencafePage() {
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const { name } = useParams();
   const targetLabel = name ?? "";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTier = parseFandomTier(searchParams.get("tier"));
+  const urlLive = parseLiveMode(searchParams.get("live"));
+
   const [feedRetryTick, setFeedRetryTick] = useState(0);
-  const [fandomTier, setFandomTier] = useState<FandomTierId>("rookie-reader");
-  const [liveMode, setLiveMode] = useState<LiveModeId>("episode-watch-party");
+  const [fandomTier, setFandomTier] = useState<FandomTierId>(() => urlTier);
+  const [liveMode, setLiveMode] = useState<LiveModeId>(() => urlLive);
+  const [copiedDeepLink, setCopiedDeepLink] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  useEffect(() => {
+    setFandomTier(urlTier);
+  }, [urlTier]);
+  useEffect(() => {
+    setLiveMode(urlLive);
+  }, [urlLive]);
+
+  const syncWatchPartyParams = (patch: { readonly tier?: FandomTierId; readonly live?: LiveModeId }) => {
+    if (patch.tier !== undefined) setFandomTier(patch.tier);
+    if (patch.live !== undefined) setLiveMode(patch.live);
+    setCopiedDeepLink(false);
+    setCopiedInvite(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (patch.tier !== undefined) {
+          if (patch.tier !== "rookie-reader") next.set("tier", patch.tier);
+          else next.delete("tier");
+        }
+        if (patch.live !== undefined) {
+          if (patch.live !== "episode-watch-party") next.set("live", patch.live);
+          else next.delete("live");
+        }
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  };
 
   const activeTier = FANDOM_TIER_OPTIONS.find((item) => item.id === fandomTier) ?? FANDOM_TIER_OPTIONS[0];
   const activeLive = LIVE_MODE_OPTIONS.find((item) => item.id === liveMode) ?? LIVE_MODE_OPTIONS[0];
@@ -200,6 +239,34 @@ export function PencafePage() {
       : null,
     t(COPY.shareDescriptionFallback),
   );
+
+  const buildConfiguredUrl = () => {
+    const qs = searchParams.toString();
+    return `${window.location.origin}${sharePath}${qs ? `?${qs}` : ""}`;
+  };
+
+  const handleCopyDeepLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(buildConfiguredUrl());
+    } catch {
+      // 클립보드 권한 제한 무시
+    }
+    setCopiedDeepLink(true);
+  };
+
+  const handleCopyInvite = async () => {
+    const url = buildConfiguredUrl();
+    const inviteText = pickLang(
+      `[${shareTitle}] ${activeTier.ko} · ${activeLive.ko} 세션 초대: ${activeLive.detailKo} (${url})`,
+      `[${shareTitle}] ${activeTier.en} · ${activeLive.en} Invite: ${activeLive.detailEn} (${url})`,
+    );
+    try {
+      await navigator.clipboard?.writeText(inviteText);
+    } catch {
+      // 클립보드 권한 제한 무시
+    }
+    setCopiedInvite(true);
+  };
 
   useDocumentTitle(shareTitle);
   useMetaDescription(shareDescription);
@@ -274,9 +341,29 @@ export function PencafePage() {
           <span className="inline-flex items-center rounded-md border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">
             {pickLang("팬덤 등급 · 라이브 워치파티 구성", "Fandom Tier & Live Watch-Party Setup")}
           </span>
-          <span className="rounded-md border border-line bg-card px-2.5 py-1 font-mono text-xs text-fg-3">
-            Naver Cafe · Weverse · Discord Stage · Chzzk Watch Party
-          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-md border border-line bg-card px-2.5 py-1 font-mono text-xs text-fg-3">
+              Naver Cafe · Weverse · Discord Stage · Chzzk Watch Party
+            </span>
+            <button
+              type="button"
+              data-testid="pencafe-copy-deeplink-btn"
+              onClick={() => void handleCopyDeepLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:border-accent/45 hover:text-fg"
+            >
+              {copiedDeepLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+              <span>{copiedDeepLink ? pickLang("링크 복사됨", "Link copied") : pickLang("설정 링크 복사", "Copy setup link")}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="pencafe-copy-invite-btn"
+              onClick={() => void handleCopyInvite()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:border-accent/45 hover:text-fg"
+            >
+              {copiedInvite ? <Check size={13} className="text-good" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+              <span>{copiedInvite ? pickLang("초대문 복사됨", "Invite copied") : pickLang("워치파티 초대문 복사", "Copy watch-party invite")}</span>
+            </button>
+          </div>
         </div>
         <div
           className="mt-3.5 flex flex-wrap items-center gap-2"
@@ -294,7 +381,7 @@ export function PencafePage() {
                 type="button"
                 data-testid={`pencafe-rea-tier-${item.id}`}
                 aria-pressed={active}
-                onClick={() => setFandomTier(item.id)}
+                onClick={() => syncWatchPartyParams({ tier: item.id })}
                 className={
                   active
                     ? "inline-flex min-h-11 items-center rounded-lg border border-accent/55 bg-accent-soft px-3 text-xs font-medium text-accent"
@@ -322,7 +409,7 @@ export function PencafePage() {
                 type="button"
                 data-testid={`pencafe-rea-live-${item.id}`}
                 aria-pressed={active}
-                onClick={() => setLiveMode(item.id)}
+                onClick={() => syncWatchPartyParams({ live: item.id })}
                 className={
                   active
                     ? "inline-flex min-h-11 items-center rounded-lg border border-accent/55 bg-accent-soft px-3 text-xs font-medium text-accent"

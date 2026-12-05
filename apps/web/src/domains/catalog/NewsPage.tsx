@@ -1,5 +1,6 @@
-import { BookOpen, CalendarClock, Compass, ExternalLink, MessagesSquare, Newspaper, Search } from "lucide-react";
-import { useState } from "react";
+import { BookOpen, CalendarClock, Check, Compass, ExternalLink, Link2, MessagesSquare, Newspaper, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { SiteFilterChips, type SiteFilterChip } from "@/domains/legal/public/site-filter-chips";
 import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
@@ -15,7 +16,6 @@ import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/l
 import { relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-// 카테고리는 scripts/news-gen.ts 의 NewsCategory 와 동일 키 — 정적 JSON 경계라 타입만 복제.
 type NewsCategory = "industry" | "adaptation" | "event" | "novel" | "title";
 type CategoryFilter = NewsCategory | "all";
 
@@ -28,15 +28,14 @@ interface NewsItem {
   source: string;
   url: string;
   date: string;
-  category?: NewsCategory; // 구버전 news.json 호환(없을 수 있음)
-  related?: NewsRelatedTitle[]; // 카탈로그 작품 매칭(최대 2)
+  category?: NewsCategory;
+  related?: NewsRelatedTitle[];
 }
 interface NewsResponse {
   items: NewsItem[];
   generatedAt: string;
 }
 
-/** 처음 보여 주는 소식 수 — 80건을 한 번에 펼치면 모바일에서 13화면이 넘는다. */
 const NEWS_PAGE_SIZE = 8;
 
 const CATEGORY_LABEL: Readonly<Record<NewsCategory, readonly [ko: string, en: string]>> = {
@@ -48,7 +47,10 @@ const CATEGORY_LABEL: Readonly<Record<NewsCategory, readonly [ko: string, en: st
 };
 const CATEGORY_ORDER: readonly NewsCategory[] = ["industry", "adaptation", "event", "novel", "title"];
 
-// RSS pubDate(RFC822)·ISO 모두 받아 "오늘/어제/n일 전" 상대시간으로. 파싱 불가면 숨김.
+function parseNewsCategoryParam(raw: string | null): CategoryFilter {
+  return raw && (CATEGORY_ORDER as readonly string[]).includes(raw) ? (raw as NewsCategory) : "all";
+}
+
 function newsDateLabel(raw: string, locale: string): string {
   const time = new Date(raw).getTime();
   if (Number.isNaN(time)) return "";
@@ -62,7 +64,6 @@ function fmtGeneratedAt(raw: string): string {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** 매체 이름의 첫 글자 — 외부 파비콘을 불러오지 않고(방문 추적 없이) 매체를 한눈에 구분하는 표지. */
 function sourceInitial(source: string): string {
   const match = /[\p{L}\p{N}]/u.exec(source);
   return match ? match[0].toUpperCase() : "N";
@@ -112,36 +113,82 @@ function NewsRow({ item, categoryLabel, dateLabel, openLabel }: {
   );
 }
 
-// 웹툰·웹소설 뉴스 — 공개 뉴스 피드(Google News)에서 받은 헤드라인을 발행처로 링크아웃.
-// 저작권 안전: 헤드라인·출처·날짜만 표기하고 본문은 담지 않으며, 클릭 시 원 발행처로 이동.
-// 카테고리 칩·키워드 검색은 클라이언트에서, 관련 작품 칩은 카탈로그 매칭(빌드 시) 결과.
-// 처음 8건만 보여 주고 "더 보기"로 늘려 모바일 길이를 줄인다. 끝에는 소식에서 이어지는 다음 행동을 둔다.
 export function NewsPage() {
   const bt = useBilingual("NewsPage");
   const { data, loading, error, reload } = useApiResource<NewsResponse>(
     "/data/news.json",
     bt("뉴스를 불러오지 못했어요.", "Couldn't load the news."),
   );
-  const [tab, setTab] = useState<CategoryFilter>("all");
-  const [q, setQ] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = parseNewsCategoryParam(searchParams.get("cat"));
+  const urlQuery = searchParams.get("q") ?? "";
+  const urlRelatedOnly = searchParams.get("withWorks") === "1";
+
+  const [tab, setTab] = useState<CategoryFilter>(() => urlTab);
+  const [q, setQ] = useState(() => urlQuery);
+  const [relatedOnly, setRelatedOnly] = useState<boolean>(() => urlRelatedOnly);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    setTab(urlTab);
+  }, [urlTab]);
+  useEffect(() => {
+    setQ(urlQuery);
+  }, [urlQuery]);
+  useEffect(() => {
+    setRelatedOnly(urlRelatedOnly);
+  }, [urlRelatedOnly]);
+
+  const syncNewsParams = (patch: {
+    readonly cat?: CategoryFilter;
+    readonly q?: string;
+    readonly withWorks?: boolean;
+  }) => {
+    if (patch.cat !== undefined) setTab(patch.cat);
+    if (patch.q !== undefined) setQ(patch.q);
+    if (patch.withWorks !== undefined) setRelatedOnly(patch.withWorks);
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (patch.cat !== undefined) {
+          if (patch.cat !== "all") next.set("cat", patch.cat);
+          else next.delete("cat");
+        }
+        if (patch.q !== undefined) {
+          if (patch.q.trim()) next.set("q", patch.q);
+          else next.delete("q");
+        }
+        if (patch.withWorks !== undefined) {
+          if (patch.withWorks) next.set("withWorks", "1");
+          else next.delete("withWorks");
+        }
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  };
 
   const items = data?.items ?? [];
   const query = q.trim().toLowerCase();
 
   const countByCategory: Partial<Record<NewsCategory, number>> = {};
+  let relatedMatchCount = 0;
   for (const item of items) {
     if (item.category) countByCategory[item.category] = (countByCategory[item.category] ?? 0) + 1;
+    if ((item.related?.length ?? 0) > 0) relatedMatchCount += 1;
   }
 
   const filtered = items.filter((item) => {
     if (tab !== "all" && item.category !== tab) return false;
+    if (relatedOnly && (item.related?.length ?? 0) === 0) return false;
     if (!query) return true;
     const haystack = `${item.title} ${item.source} ${(item.related ?? []).map((entry) => entry.title).join(" ")}`.toLowerCase();
     return haystack.includes(query);
   });
-  const feed = useShowMore(filtered.length, NEWS_PAGE_SIZE, `${tab}|${query}`);
+  const feed = useShowMore(filtered.length, NEWS_PAGE_SIZE, `${tab}|${query}|${relatedOnly ? "1" : "0"}`);
 
-  const filterActive = tab !== "all" || query.length > 0;
+  const filterActive = tab !== "all" || query.length > 0 || relatedOnly;
   const generatedAtLabel = data?.generatedAt ? fmtGeneratedAt(data.generatedAt) : "";
   const chips: readonly SiteFilterChip<CategoryFilter>[] = [
     { id: "all", label: bt("전체", "All"), count: items.length },
@@ -150,8 +197,21 @@ export function NewsPage() {
   const resetFilters = () => {
     setTab("all");
     setQ("");
+    setRelatedOnly(false);
+    setSearchParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
   };
-  // 소식에서 이어지는 행동 — 공모전 소식은 작가 기회센터, 작품 소식은 탐색·커뮤니티로 잇는다.
+
+  const handleCopyNewsLink = async () => {
+    const qs = searchParams.toString();
+    const shareUrl = `${window.location.origin}/news${qs ? `?${qs}` : ""}`;
+    try {
+      await navigator.clipboard?.writeText(shareUrl);
+    } catch {
+      // 클립보드 미지원 환경 무시
+    }
+    setCopiedLink(true);
+  };
+
   const discoverStep = { href: "/discover", icon: Compass, title: bt("작품 탐색", "Discover stories"), body: bt("소식에 나온 작품을 검색하고 비슷한 작품을 찾아요.", "Search the stories in the news and find similar ones.") };
   const opportunityStep = { href: "/opportunities", icon: CalendarClock, title: bt("작가 기회센터", "Creator opportunities"), body: bt("공모전·지원사업을 저장하고 접수를 준비해요.", "Save contests and grants and prepare your entry.") };
   const communityStep = { href: "/community", icon: MessagesSquare, title: bt("커뮤니티", "Community"), body: bt("읽은 소식과 작품 이야기를 함께 나눠요.", "Talk about what you read with other fans and creators.") };
@@ -176,20 +236,59 @@ export function NewsPage() {
 
       {!loading && !error && items.length > 0 ? (
         <div className="mt-5 flex flex-col gap-3" data-news-filters="">
-          <SiteFilterChips chips={chips} value={tab} onChange={setTab} label={bt("소식 카테고리", "News categories")} />
-          <label className="flex min-h-12 max-w-md items-center gap-2.5 rounded-2xl border border-line bg-canvas px-4 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/25">
-            <Search size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
-            <span className="sr-only">{bt("뉴스 키워드 검색", "Search the news")}</span>
-            <input
-              type="search"
-              value={q}
-              onChange={(event) => setQ(event.target.value)}
-              placeholder={bt("헤드라인·매체·작품 검색", "Search headlines, outlets or stories")}
-              autoComplete="off"
-              enterKeyHint="search"
-              className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-3"
-            />
-          </label>
+          <SiteFilterChips
+            chips={chips}
+            value={tab}
+            onChange={(nextCat) => syncNewsParams({ cat: nextCat })}
+            label={bt("소식 카테고리", "News categories")}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex min-h-12 min-w-[15rem] flex-1 max-w-md items-center gap-2.5 rounded-2xl border border-line bg-canvas px-4 transition-colors focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/25">
+              <Search size={16} className="shrink-0 text-fg-3" aria-hidden="true" />
+              <span className="sr-only">{bt("뉴스 키워드 검색", "Search the news")}</span>
+              <input
+                type="search"
+                value={q}
+                onChange={(event) => syncNewsParams({ q: event.target.value })}
+                placeholder={bt("헤드라인·매체·작품 검색", "Search headlines, outlets or stories")}
+                autoComplete="off"
+                enterKeyHint="search"
+                className="min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-3"
+              />
+            </label>
+
+            {relatedMatchCount > 0 ? (
+              <button
+                type="button"
+                aria-pressed={relatedOnly}
+                data-testid="news-related-only-toggle"
+                onClick={() => syncNewsParams({ withWorks: !relatedOnly })}
+                className={
+                  relatedOnly
+                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/55 bg-accent-soft px-3.5 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-xs font-medium text-fg-2 hover:bg-raised"
+                }
+              >
+                <BookOpen size={13} aria-hidden="true" />
+                <span>
+                  {formatI18nTemplate(
+                    bt("수록 작품 연결만 ({v0})", "Catalog-linked only ({v0})"),
+                    { v0: relatedMatchCount },
+                  )}
+                </span>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              data-testid="news-copy-filter-link"
+              onClick={() => void handleCopyNewsLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-xs font-medium text-fg-2 hover:bg-raised"
+            >
+              {copiedLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+              <span>{copiedLink ? bt("링크 복사됨", "Link copied") : bt("소식 링크 복사", "Copy feed link")}</span>
+            </button>
+          </div>
         </div>
       ) : null}
 
