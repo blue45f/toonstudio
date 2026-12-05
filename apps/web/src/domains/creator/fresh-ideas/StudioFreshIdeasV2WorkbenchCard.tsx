@@ -15,7 +15,7 @@ import { deconstructFreshIdeasThesis, ingestFreshIdeasSources, type FreshIdeasSo
 import {
   applyExtendedLensSwap, buildExtendedLensCardById, EXTENDED_LENS_PACK,
   generateFiveOrthogonalLenses, recommendExtendedLensSwap, scanFiveBlindSpotAxes,
-  type BlindSpotAxisId, type ContrarianIntensityMode, type FreshIdeaLensCardV2,
+  type BlindSpotAxisId, type ContrarianIntensityMode, type FreshIdeaLensCardV2, type FreshIdeasReviewFeedbackSignal,
 } from "./fresh-ideas-lenses-engine";
 import { expandLensToChannelDraft } from "./fresh-ideas-channels-localization";
 import {
@@ -48,6 +48,7 @@ import {
   type PaceToFreshIdeasHandoffPacket, type SparkToFreshIdeasHandoffPacket,
 } from "./fresh-ideas-spark-pace-bridge";
 import { FreshIdeasModeALensAndStoryboardPanel } from "./StudioFreshIdeasModeAPanel";
+import { FreshIdeasReviewFeedbackBanner } from "./StudioFreshIdeasReviewFeedbackBanner";
 import { StudioFreshIdeasQualityInspector } from "./StudioFreshIdeasQualityInspector";
 import { StudioFreshIdeasTelemetryBar } from "./StudioFreshIdeasTelemetryBar";
 import { FreshIdeasModeBChannelPanel } from "./StudioFreshIdeasV2ModeBPanel";
@@ -73,6 +74,7 @@ export interface StudioFreshIdeasV2WorkbenchCardProps {
   readonly disabled?: boolean;
   readonly crossLabsEnvelope?: CrossLabFreshIdeasEnvelopeV2;
   readonly episodeTelemetrySource?: EpisodeTelemetrySourceInput;
+  readonly reviewFeedback?: FreshIdeasReviewFeedbackSignal | null;
   readonly onExportStorySeed?: (payload: FreshIdeasStorySeedPayload) => void;
   readonly onCreateStoryboardSeedPacket?: (packet: FreshIdeasThreeCutStoryboardPacket) => void;
   readonly onStatusChange?: (summaryKo: string) => void;
@@ -80,7 +82,7 @@ export interface StudioFreshIdeasV2WorkbenchCardProps {
 
 export function StudioFreshIdeasV2WorkbenchCard({
   sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, disabled = false,
-  crossLabsEnvelope, episodeTelemetrySource, onExportStorySeed, onCreateStoryboardSeedPacket, onStatusChange,
+  crossLabsEnvelope, episodeTelemetrySource, reviewFeedback = null, onExportStorySeed, onCreateStoryboardSeedPacket, onStatusChange,
 }: StudioFreshIdeasV2WorkbenchCardProps) {
   const [userConfig, setUserConfig] = useState(() => loadFreshIdeasUserConfig());
   const [preferredCoreLensId, setPreferredCoreLensId] = useState<CoreLensId>(
@@ -141,12 +143,14 @@ export function StudioFreshIdeasV2WorkbenchCard({
     () => extractEpisodeTelemetryForFreshIdeas(episodeTelemetrySource ?? { episodeTitleKo: sourceTitle, pages: [] }),
     [episodeTelemetrySource, sourceTitle],
   );
+  const effectiveBlindSpotAxis = selectedBlindSpotAxis ?? reviewFeedback?.recommendedBlindSpotAxis;
 
   const pipeline = useMemo(() => {
     const effectiveTitle = (customDraft.enabled ? customDraft.titleKo.trim() : "") || sourceTitle || "핵심 원문";
-    const mergedLiveContent = buildFreshIdeasEpisodeSourceContentKo({
-      sourceSummaryKo, sourceMetricsSummaryKo, telemetry: episodeTelemetry,
-    });
+    const baseLiveContent = buildFreshIdeasEpisodeSourceContentKo({ sourceSummaryKo, sourceMetricsSummaryKo, telemetry: episodeTelemetry });
+    const mergedLiveContent = reviewFeedback?.findingDigestLinesKo.length
+      ? `${baseLiveContent}\n6관점 검수 보완: ${reviewFeedback.findingDigestLinesKo.join(" / ")}`
+      : baseLiveContent;
 
     const sources: FreshIdeasSourceItem[] = customDraft.enabled
       ? [
@@ -205,11 +209,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
     }
 
     const rawCoreLenses = generateFiveOrthogonalLenses(bundle, deconstruction, {
-      contrarianMode, preferredLensId: preferredCoreLensId, blindSpotAxisOverride: selectedBlindSpotAxis,
-      personalExperienceNoteKo: userConfig.personalExperienceNoteKo,
+      contrarianMode, preferredLensId: reviewFeedback?.recommendedCoreLensId ?? preferredCoreLensId,
+      blindSpotAxisOverride: effectiveBlindSpotAxis, personalExperienceNoteKo: userConfig.personalExperienceNoteKo,
     });
     const swapRecommendation = recommendExtendedLensSwap(bundle);
-    const effectiveExtendedId = selectedExtendedLensId ?? swapRecommendation.withExtendedLensId;
+    const effectiveExtendedId = selectedExtendedLensId ?? reviewFeedback?.recommendedExtendedLensId ?? swapRecommendation.withExtendedLensId;
     const swappedBaseLenses = swapCoreWithExtended
       ? applyExtendedLensSwap(rawCoreLenses, { ...swapRecommendation, withExtendedLensId: effectiveExtendedId }, bundle, deconstruction)
       : rawCoreLenses;
@@ -241,8 +245,8 @@ export function StudioFreshIdeasV2WorkbenchCard({
       crossLabsTelemetryState: crossLabsUnified ? ("missing" as const) : ("off" as const),
     };
   }, [
-    sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, episodeTelemetry, customDraft,
-    contrarianMode, preferredCoreLensId, selectedBlindSpotAxis, includeExtendedLens,
+    sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, episodeTelemetry, customDraft, reviewFeedback,
+    contrarianMode, preferredCoreLensId, effectiveBlindSpotAxis, includeExtendedLens,
     swapCoreWithExtended, selectedExtendedLensId, crossLabsUnified, crossLabsEnvelope,
     selectedLensIndex, promotedHybridLens, selectedChannelId, selectedRegister, bridgeForeignToKorea,
     seriesPartCount, userConfig.extraBannedPhrases, userConfig.personalExperienceNoteKo,
@@ -582,10 +586,21 @@ export function StudioFreshIdeasV2WorkbenchCard({
         onDismissPace={() => setBridgeEnvelope(clearFreshIdeasInboundHandoff("pace"))}
       />
 
+      <FreshIdeasReviewFeedbackBanner
+        disabled={disabled} reviewFeedback={reviewFeedback}
+        onApplyReviewFocus={(signal) => {
+          setPromotedHybridLens(null); setSelectedBlindSpotAxis(signal.recommendedBlindSpotAxis);
+          setSelectedExtendedLensId(signal.recommendedExtendedLensId); setSwapCoreWithExtended(false);
+          setIncludeExtendedLens(true); setActiveMode("mode-a-5-lens");
+          const targetIdx = pipeline.activeLenses.findIndex((l) => l.id === signal.recommendedCoreLensId);
+          if (targetIdx >= 0) setSelectedLensIndex(targetIdx);
+          onStatusChange?.(`6관점 검수 보완 전환: ${signal.recommendedBlindSpotAxis} · ${signal.recommendedExtendedLensId}`);
+        }}
+      />
       <FreshIdeasSourceAndDeconstructDrawer
         disabled={disabled} draft={customDraft} bundle={pipeline.bundle}
         deconstruction={pipeline.deconstruction} blindSpotAxes={pipeline.blindSpotAxes}
-        selectedBlindSpotAxis={selectedBlindSpotAxis} onChangeDraft={setCustomDraft}
+        selectedBlindSpotAxis={effectiveBlindSpotAxis} onChangeDraft={setCustomDraft}
         onResetToLiveSource={() => {
           setCustomDraft((prev) => ({ ...prev, enabled: false, secondDocTitleKo: "", secondDocContentKo: "" }));
           onStatusChange?.("원본 라이브 원고 바인딩 복원 완료");
